@@ -46,13 +46,24 @@ _Measured_ with stand-in colours on a part of 120 × 56 (`p11`):
 - **No state shows a dark label on dark glass.** Both come from one decision. If layer 2 fails alone, the packed level is never below 0.5, and dark ink keeps at least 5.3:1 on it.
 - **The label stays real text.** Selection, focus, find in page and the accessibility tree are untouched. The layers take no pointer events.
 
-## What it costs
+## Open problems of this way
 
-- Levels: each state has 56 of 256 levels before unpacking, so smooth backdrops may show steps. The tolerance of the optics lane decides.
-- One ink only: a coloured icon or a picture would change colour. That is why the part has to say it.
-- A second filter pass, only on parts small enough to turn.
-- The turn is one hard step without memory. A video near the threshold can flicker; Apple's timing comes with the third capture.
-- Executor B and native executors can read or compute the average, and set the ink directly.
+- **Steps:** each state has 56 of 256 levels before unpacking, so smooth backdrops may show steps. A frame check on a smooth ramp comes before the label counts as done.
+- **Hysteresis:** the turn is one hard step without memory. A video near the threshold can flicker.
+- **One ink:** a coloured icon or a picture would change colour. That is why the part has to say it.
+- **Cost:** a second filter pass, only on parts small enough to turn.
+
+Executor B and native executors read or compute the average and set the ink directly.
+
+## What is measured about Apple
+
+| Fact                                            | State                      |
+| ----------------------------------------------- | -------------------------- |
+| Small regular glass turns with a plain backdrop | Measured in light and dark |
+| The colour of the label on each side            | Open, third capture        |
+| Which area of an uneven backdrop decides        | Open, third capture        |
+| The size at which the turn stops                | Open, third capture        |
+| Hysteresis and duration                         | Open, third capture        |
 
 Until the numbers are accepted, a part holds its scheme's appearance and reports `appearance-held`.
 

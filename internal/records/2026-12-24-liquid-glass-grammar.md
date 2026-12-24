@@ -26,7 +26,7 @@ All fields in this table are authored. "New" fields need the contract revision b
 | `tint` | `'style-fill'` | The glass takes the fill that style gives the part | None yet |
 | `deformation` | `press`: `rest` or `pressed`, `contact: 'pointer'` | The glass answers a press, and the pointer inside it | None yet; needs a real touch |
 | `content` (new) | `'follows-glass'` | The content has one ink, which turns light or dark with the glass | The turn of the glass: yes. Apple's ink: none yet |
-| `joins` (proposed) | `{ family, role }` | This glass merges with the other glass in the named container | None yet, so no field yet |
+| `joins` (proposal only) | `{ family, role }` | This glass merges with the other glass in the named container | None yet, so no field yet |
 
 `intent`, `variant`, `tint` and `deformation` belong to the candidate, which state selects. `source`, `content` and `joins` belong to the slot, because they describe the structure of the part.
 
@@ -69,7 +69,7 @@ def.rule({
 });
 ```
 
-The form proposed for merging, once frames exist:
+The form proposed for merging. It enters neither the grammar nor a contract before frames of merging glass exist:
 
 ```ts
 def.view.material({
@@ -98,7 +98,8 @@ Flutter on Skia and GPUI on a live backdrop refuse with a located diagnostic. To
 | --- | --- |
 | `variant` and `tint` | Tint needs `regular`, as `styleTintVariants` states today |
 | `content` and `regular` | Small glass may turn with its backdrop, and the content turns in the same frame |
-| No `content` and `regular` | The glass keeps the appearance of the scheme; the report says `appearance-held` |
+| No `content` and `regular` | The glass keeps the appearance of the scheme, by the author's choice |
+| `content` on a host without support | The glass keeps the appearance of the scheme; the report says `appearance-held` |
 | `content` and `tint` | Held, until frames show whether tinted glass turns |
 | `content` and `clear` | No effect: clear glass in light never turned from grey `00` to `f0` |
 | `deformation` and all others | Independent |
@@ -124,7 +125,7 @@ Proposals for the gaps:
 - **Ink of the other appearance:** the theme already states every role for light and dark. The compiler and the Adapters pass both values of the part's foreground role.
 - **Content boxes:** the host measures the content root. The proof needs no boxes when the bound covers the whole interior.
 - **Corner curve:** a property of the shape in style, for every part and not only for glass. It stays out of this grammar.
-- **Scheme:** the host reports the scheme of the element, and the guess goes away.
+- **Scheme:** the theme passes it as `light` or `dark`. Without it the part refuses glass with a located diagnostic, and the guess from the text colour goes away.
 
 ## Portable data
 
