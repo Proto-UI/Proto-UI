@@ -135,6 +135,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'hitParticipation',
       'motion',
       'text-control',
+      'image-view',
       'material',
       'material-rule',
       'style-rule',

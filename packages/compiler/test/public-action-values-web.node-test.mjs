@@ -984,7 +984,7 @@ test('passive state keeps its initial prop while the view reads live input', asy
           : [];
       assert.deepEqual(await exercise(generated), { text, events, errors });
       // Substitute the captured operand for the live read only in the emitted label.
-      const stale = generated.replace(/(\breturn\s+([\w$]+)\s*\+\s*":"\s*\+\s*)[\w$]+/, '$1$2');
+      const stale = generated.replace(/\b([\w$]+)( \+ ":" \+ )[\w$]+/, '$1$2$1');
       assert.notEqual(stale, generated);
       assert.deepEqual(await exercise(stale), { text: ['A:A', 'A:A'], events, errors });
     });

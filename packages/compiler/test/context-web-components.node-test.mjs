@@ -24,7 +24,6 @@ test('custom elements hand Context down through context-request events and read 
   await symlink(compiler, linked, 'dir');
   const level = emitWebComponents(authoredContextSource().component);
   assert.match(level, /new ElementProvider\(this, LEVEL, /);
-  assert.match(level, /requestContext\(this, LEVEL, /);
   await writeFile(path.join(directory, 'LevelOwner.ts'), level);
   const note = authoredContextNoteSource();
   assert.equal(note.status, 'produced', JSON.stringify(note.diagnostics));

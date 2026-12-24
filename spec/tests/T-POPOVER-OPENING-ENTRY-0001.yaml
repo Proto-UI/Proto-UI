@@ -9,9 +9,9 @@ lifecycleRationale:
 summary: One accepted Popover opening preserves logical priority and delegates only its empty path to Entry, with separate consumption and cancellation lifetime.
 cases:
   - id: T-POPOVER-OPENING-ENTRY-0001-CASE-LOGICAL
-    title: Mixed content preserves the eligible logical target even while its host rejects or awaits focus
+    title: Mixed content gives focus to the eligible logical target
     covers: [P-BASE-POPOVER-OPENING-ENTRY]
-    expectation: logical-close-precedes-earlier-native-link-with-no-competing-entry-through-readiness
+    expectation: logical-close-precedes-earlier-native-link-with-no-competing-entry
   - id: T-POPOVER-OPENING-ENTRY-0001-CASE-REGION
     title: Native-only content enters its current descendant and empty content uses self without target facts
     covers: [P-BASE-POPOVER-OPENING-ENTRY]
@@ -24,14 +24,10 @@ cases:
     title: Default and controlled acceptance consume once without inactive-boundary or unchanged-open retries
     covers: [P-BASE-POPOVER-ENTRY-LIFETIME]
     expectation: refused-open-zero-entry-accepted-open-one-intent-no-unchanged-or-insertion-rearm
-  - id: T-POPOVER-OPENING-ENTRY-0001-CASE-LIFETIME
-    title: Pending entry follows only the current view and logical close cancels while detached
-    covers: [P-BASE-POPOVER-ENTRY-LIFETIME]
-    expectation: retained-pending-remount-positive-control-and-detached-close-no-replay-until-new-opening
   - id: T-POPOVER-OPENING-ENTRY-0001-CASE-DISMISSAL
-    title: Controlled outside refusal cancels pending entry while accepted close and Escape retain handback
+    title: A new opening wins over an old close, and accepted close and Escape retain handback
     covers: [P-BASE-POPOVER-ENTRY-LIFETIME, P-BASE-POPOVER-FOCUS-HANDBACK]
-    expectation: outside-destination-and-presence-preserved-with-no-readiness-replay-or-old-close-over-new-open
+    expectation: outside-destination-preserved-and-no-old-close-over-new-open
 implementations:
   - id: public-popover-opening-entry
     kind: adapter-test
@@ -43,11 +39,10 @@ implementations:
       - T-POPOVER-OPENING-ENTRY-0001-CASE-REGION
       - T-POPOVER-OPENING-ENTRY-0001-CASE-OPTIONS
       - T-POPOVER-OPENING-ENTRY-0001-CASE-CONSUMPTION
-      - T-POPOVER-OPENING-ENTRY-0001-CASE-LIFETIME
       - T-POPOVER-OPENING-ENTRY-0001-CASE-DISMISSAL
     exercises: [P-BASE-POPOVER, M-FOCUS-0001]
     notes:
-      - Real Base/family/Date Picker source and WC Adapter observe actual Happy DOM focus and native option calls. Controlled Runtime host readiness covers retained-view and pending intent; it does not certify native input, geometry, scrolling or generated compiler profiles.
+      - Real Base and Date Picker source and WC Adapter observe actual Happy DOM focus and native option calls. Host rejection, retained views and pending intent belong to the shared Focus tests (T-FOCUS-SCOPE-0001). It does not certify native input, geometry, scrolling or generated compiler profiles.
       - New assertions have no executed result. Main owns serial execution, exact-source native consumer evidence and independent review. Generic Focus arbitration remains mapped separately by T-FOCUS-SCOPE-0001.
   - id: public-popover-dismissal-compatibility
     kind: adapter-test
@@ -77,6 +72,9 @@ openQuestions:
       zh-CN: 何时完成 source-host cases、精确 source 的 native consumer journey 及独立审查？
     blocks: [activation:T-POPOVER-OPENING-ENTRY-0001]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Drop the hand-written host and the repeats per style family; the shared Focus tests own rejection, retained views and pending intent.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Map the selected logical-first Popover Entry composition to direct public consumption, cancellation, retained-view and scroll-option cases without claiming execution or lifecycle admission.

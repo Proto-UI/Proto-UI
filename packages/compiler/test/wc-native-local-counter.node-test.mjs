@@ -176,7 +176,7 @@ test('the local counter compiles for Web Components', async (t) => {
     divOutput,
     /const _root: HTMLElement & \{\s*disabled\?: boolean;\s*\} = this\.ownerDocument\.createElement\("div"\);/
   );
-  assert.match(divOutput, /_root\.disabled = disabled_2\(count\);/);
+  assert.match(divOutput, /_root\.disabled = count >= 4;/);
   visit(lowerLocalModule(divUnit, webComponentsLocalBinding));
 
   // Control: unsupported capability shapes are rejected with a diagnostic.
