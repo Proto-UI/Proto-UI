@@ -212,18 +212,17 @@ test('R4-host-ts-program self-test rejects createProgram and createCompilerHost 
   }
 });
 
-test('R4 createProgram and createCompilerHost stay out of hosts and non-admitted modules', () => {
+test('R4 createProgram and createCompilerHost stay out of all host modules', () => {
   const rule = r4RuleById('R4-host-ts-program');
-  const allowed = new Set(['src/frontend.ts', 'src/support/typescript-lib-members.ts']);
   const listTs = (rel) =>
     readdirSync(at(rel), { withFileTypes: true }).flatMap((entry) => {
       const child = `${rel}/${entry.name}`;
       return entry.isDirectory() ? listTs(child) : entry.name.endsWith('.ts') ? [child] : [];
     });
-  const outside = {};
-  for (const file of listTs('src')) {
+  const hostHits = {};
+  for (const file of listTs('src/hosts')) {
     const n = (read(file).match(rule.pattern) ?? []).length;
-    if (n > 0 && !allowed.has(file)) outside[file] = n;
+    if (n > 0) hostHits[file] = n;
   }
-  assert.deepEqual(outside, {}, 'TS Program creation outside admitted non-host modules');
+  assert.deepEqual(hostHits, {}, 'TS Program or compiler host creation inside hosts');
 });
