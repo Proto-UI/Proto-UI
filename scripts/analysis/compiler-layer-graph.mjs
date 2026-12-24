@@ -9,13 +9,13 @@
  *
  * Layer mapping summary (full rule list in LAYER_MAPPING_DOC):
  *   entry          public API barrel (`index.ts`, `entry/**`) and CLI entry files (`*-cli.*`, `cli-entry.*`)
- *   parser         frontend TypeScript program/source construction (`frontend.ts`, `parser/**`)
- *   semantic       type/lint/IR validation and semantic analysis (`targets/validate.ts`, `targets/validation/**`, `semantic/**`)
- *   ir             IR types and shared schema catalogs (`ir.ts`, `ir/**`, `diagnostic-catalog.ts`, `capabilities.ts`, `sourcemap.ts`)
+ *   parser         frontend TypeScript program/source construction and analysis (`frontend.ts`, `frontend/**`, `parser/**`)
+ *   semantic       IR/type/lint validation, semantic analysis and pure value-domain predicates (`targets/validate.ts`, `targets/validation/**`, `support/value-domain.ts`, `semantic/**`)
+ *   ir             IR types, shared schema catalogs and static target descriptor contract (`ir.ts`, `ir/**`, `diagnostic-catalog.ts`, `capabilities.ts`, `sourcemap.ts`, `target-description.ts`)
  *   lowering       producer / middle / normalize / pass pipeline (`producer/**`, `middle.ts`, `passes.ts`, `lowering/**`, ...)
- *   backend        emission backends (`targets/**` except validate, `hosts/**`, `emit/**`, target-dispatch/description); subLayer preserves targets/hosts/emit
- *   runtime-bridge runtime support bridge modules (`support/**`, `runtime-bridge/**`)
- *   fallback       any other file maps deterministically to `lowering` (subLayer `shared-lowering`) — never `other`/`unknown`.
+ *   backend        emission backends and target dispatch (`targets/**` except validate, `hosts/**`, `emit/**`, `target-dispatch.ts`); subLayer preserves targets/hosts/emit
+ *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except value-domain.ts, `runtime-bridge/**`)
+ *   fallback       rule id `fallback`: genuinely unknown future paths outside documented rules map deterministically to `lowering` — never `other`/`unknown`.
  */
 
 import fs from 'node:fs';
@@ -87,7 +87,7 @@ export const LAYER_MAPPING_DOC = Object.freeze({
   canonicalLayers: [...CANONICAL_LAYERS],
   fallbackLayer: 'lowering',
   subLayerNote:
-    'backend files carry subLayer targets | hosts | emit | target-description; other layers carry a descriptive subLayer.',
+    'backend files carry subLayer targets | hosts | emit | backend; ir files carry subLayer ir | shared-schema | target-description; other layers carry a descriptive subLayer (frontend, validation, value-domain, etc.).',
   rules: Object.freeze([
     {
       rule: 'entry-public-api',
@@ -118,18 +118,37 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       description: 'Shared diagnostic codes, capability vocabulary and sourcemap contracts.',
     },
     {
+      rule: 'ir-target-description',
+      layer: 'ir',
+      subLayer: 'target-description',
+      pattern: 'target-description.ts',
+      description:
+        'Static target capability/language descriptor contract (TARGET_DESCRIPTIONS, DOM_CONTROLS, TargetDescription, TargetCapabilities) consumed as frozen spec data by IR capability validation (capabilities.ts), checked lowering (middle.ts) and backend types — performs no code emission. Reclassified from backend on code evidence; its own value leak to targets/gpui-roles.ts and type-only leak to support/native-controls.ts stay reported.',
+    },
+    {
       rule: 'parser-frontend',
       layer: 'parser',
       subLayer: 'frontend',
       pattern: 'frontend.ts, parser/**, parse/**, syntax/**, parse-*.ts',
-      description: 'TypeScript program/source-file construction and parsing helpers.',
+      description:
+        'TypeScript program/source-file construction facade (frontend.ts re-exports frontend/*) and parsing helpers.',
+    },
+    {
+      rule: 'parser-frontend-modules',
+      layer: 'parser',
+      subLayer: 'frontend',
+      pattern:
+        'frontend/** (analyze.ts, ast-utils.ts, captures.ts, closure.ts, program.ts, purity.ts, types.ts)',
+      description:
+        'Decomposed Proto 0.4 frontend modules extracted from frontend.ts: closed-world TS Program construction (program.ts), TS AST/symbol helpers (ast-utils.ts), write-target/capture analysis (captures.ts), source closure digest and TS semantic diagnostics (closure.ts), purity/type-domain lint helpers (purity.ts) and program lint driver (analyze.ts), plus frontend types/constants (types.ts). Same parser layer as frontend.ts; never lowering fallback.',
     },
     {
       rule: 'semantic-validation',
       layer: 'semantic',
       subLayer: 'validation',
       pattern: 'targets/validate.ts or targets/validation/**',
-      description: 'Structural IR validation and type/literal/behavior checks.',
+      description:
+        'Structural IR validation and type/literal/behavior/capability/shape/view checks (targets/validate.ts orchestrator and decomposed targets/validation/*.ts modules).',
     },
     {
       rule: 'semantic-modules',
@@ -139,32 +158,36 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       description: 'Semantic analysis, type-checking and lint modules.',
     },
     {
+      rule: 'semantic-value-domain',
+      layer: 'semantic',
+      subLayer: 'value-domain',
+      pattern: 'support/value-domain.ts',
+      description:
+        'Pure lexical value-domain predicates (isScalarText well-formed Unicode scalar string, isStyleToken non-whitespace token) with zero imports, shared by IR admission (targets/validation/**) and host value readers (support/values.ts). Value-domain semantics rather than host runtime bridge despite support/ path; reverse value import from runtime-bridge support/values.ts remains reported.',
+    },
+    {
       rule: 'backend-targets',
       layer: 'backend',
       subLayer: 'targets',
       pattern: 'targets/** (after semantic-validation) or target-dispatch.ts',
-      description: 'Target entry points, target admission and target emission dispatch.',
-    },
-    {
-      rule: 'backend-target-description',
-      layer: 'backend',
-      subLayer: 'target-description',
-      pattern: 'target-description.ts',
-      description: 'Target capability description consumed when selecting/printing backends.',
+      description:
+        'Target entry points, target admission and target emission dispatch (including target-specific role/admission tables such as targets/gpui-roles.ts).',
     },
     {
       rule: 'backend-hosts',
       layer: 'backend',
       subLayer: 'hosts',
-      pattern: 'hosts/**',
-      description: 'Host-specific printers and host adapters.',
+      pattern: 'hosts/** (including hosts/flutter/** and hosts/vue/**)',
+      description:
+        'Host-specific printers and host adapters, including decomposed Flutter host modules (hosts/flutter/*) and Vue host modules (hosts/vue/*).',
     },
     {
       rule: 'backend-emit',
       layer: 'backend',
       subLayer: 'emit',
-      pattern: 'emit/**',
-      description: 'AST/text printers and emission code generators.',
+      pattern: 'emit/** (including emit/typescript-local/**)',
+      description:
+        'AST/text printers and emission code generators, including decomposed TypeScript-local emitters (emit/typescript-local/*).',
     },
     {
       rule: 'backend-dir',
@@ -177,8 +200,10 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       rule: 'runtime-bridge',
       layer: 'runtime-bridge',
       subLayer: 'support',
-      pattern: 'support/**, runtime-bridge/**, bridge/** or runtime/**',
-      description: 'Runtime support bridge modules re-exporting or bridging host runtime modules.',
+      pattern:
+        'support/** (except support/value-domain.ts), support/react/**, runtime-bridge/**, bridge/** or runtime/**',
+      description:
+        'Runtime support bridge modules re-exporting or bridging external host runtime modules (@proto.ui/module-*, @proto.ui/core) for generated runtime code.',
     },
     {
       rule: 'lowering-producer',
@@ -211,12 +236,12 @@ export const LAYER_MAPPING_DOC = Object.freeze({
         'Lowering-time domain/segment/style/setup helpers and shared declaration lowering.',
     },
     {
-      rule: 'fallback-compiler-module',
+      rule: 'fallback',
       layer: 'lowering',
       subLayer: 'shared-lowering',
-      pattern: '<any other path under scanned root>',
+      pattern: '<any genuinely unknown future path outside all documented rules above>',
       description:
-        'Deterministic fallback for oddly named/root-level modules; guarantees 100% canonical assignment and never other/unknown.',
+        'Explicit deterministic fallback (rule id `fallback`) reserved ONLY for genuinely unknown future paths not matching any documented prefix/file rule; guarantees canonical layer and never other/unknown. Known compiler directories must match explicit rules above (zero fallback files on packages/compiler/src).',
     },
   ]),
 });
@@ -266,6 +291,9 @@ export function getLayerAssignment(relPath) {
   if (['diagnostic-catalog.ts', 'capabilities.ts', 'sourcemap.ts'].includes(rel)) {
     return has('ir', 'shared-schema', 'ir-shared-schema');
   }
+  if (rel === 'target-description.ts') {
+    return has('ir', 'target-description', 'ir-target-description');
+  }
   if (
     rel === 'frontend.ts' ||
     rel.startsWith('parser/') ||
@@ -274,6 +302,9 @@ export function getLayerAssignment(relPath) {
     (isTsLike && !rel.includes('/') && base.startsWith('parse-'))
   ) {
     return has('parser', rel === 'frontend.ts' ? 'frontend' : 'parser', 'parser-frontend');
+  }
+  if (rel.startsWith('frontend/')) {
+    return has('parser', 'frontend', 'parser-frontend-modules');
   }
   if (rel === 'targets/validate.ts' || rel.startsWith('targets/validation/')) {
     return has('semantic', 'validation', 'semantic-validation');
@@ -287,11 +318,11 @@ export function getLayerAssignment(relPath) {
   ) {
     return has('semantic', 'semantic', 'semantic-modules');
   }
+  if (rel === 'support/value-domain.ts') {
+    return has('semantic', 'value-domain', 'semantic-value-domain');
+  }
   if (rel.startsWith('targets/') || rel === 'target-dispatch.ts') {
     return has('backend', 'targets', 'backend-targets');
-  }
-  if (rel === 'target-description.ts') {
-    return has('backend', 'target-description', 'backend-target-description');
   }
   if (rel.startsWith('hosts/')) {
     return has('backend', 'hosts', 'backend-hosts');
@@ -341,7 +372,7 @@ export function getLayerAssignment(relPath) {
   ) {
     return has('lowering', 'lowering-helpers', 'lowering-shared-helpers');
   }
-  return has('lowering', 'shared-lowering', 'fallback-compiler-module');
+  return has('lowering', 'shared-lowering', 'fallback');
 }
 
 /** Pure layer lookup returning the canonical layer name for any relative path. */
@@ -1659,7 +1690,10 @@ export function analyzeLayerGraph(input, options = {}) {
     syntax: e.syntax,
     reason: `Dependency ${e.fromLayer} -> ${e.toLayer} is outside ALLOWED_LAYER_DIRECTIONS.${e.fromLayer} (${(ALLOWED_LAYER_DIRECTIONS[e.fromLayer] ?? []).join(', ') || 'none allowed'})`,
   });
-  const violationAll = disallowed.map(toViolation);
+  const violationAll = disallowed.map((e, index) => ({
+    id: `L99-VIO-${String(index + 1).padStart(4, '0')}`,
+    ...toViolation(e),
+  }));
   const violationValue = violationAll.filter((v) => !v.typeOnly);
   const violationTypeOnly = violationAll.filter((v) => v.typeOnly);
 
@@ -1747,6 +1781,7 @@ export function analyzeLayerGraph(input, options = {}) {
   const otherBucketFiles = files.filter(
     (f) => !CANONICAL_LAYER_SET.has(f.layer) || f.layer === 'other' || f.layer === 'unknown'
   ).length;
+  const fallbackPaths = files.filter((f) => f.rule === 'fallback').map((f) => f.path);
 
   const commit =
     options.commit !== undefined
@@ -1766,7 +1801,7 @@ export function analyzeLayerGraph(input, options = {}) {
     findings: audit.findings.length,
   };
 
-  return {
+  const analysis = {
     schemaVersion: 1,
     tool: 'compiler-layer-graph',
     root: graph.root,
@@ -1778,6 +1813,8 @@ export function analyzeLayerGraph(input, options = {}) {
       assignedFiles,
       assignmentComplete: assignedFiles === graph.fileCount && otherBucketFiles === 0,
       otherBucketFiles,
+      fallbackFiles: fallbackPaths.length,
+      fallbackPaths,
       byLayer: byLayerAssignment,
     },
     canonicalLayers: [...CANONICAL_LAYERS],
@@ -1839,6 +1876,602 @@ export function analyzeLayerGraph(input, options = {}) {
     },
     findings: audit.findings,
   };
+
+  const { remediationTasks, registerSummary } = buildRemediationRegister(analysis, { sources });
+  analysis.remediationTasks = remediationTasks;
+  analysis.deletionTasks = remediationTasks;
+  analysis.registerSummary = registerSummary;
+  return analysis;
+}
+
+export const REMEDIATION_TASK_KINDS = Object.freeze([
+  'cross-layer-violation',
+  'layer-cycle',
+  'codegen-hotspot-review',
+  'component-dispatch-review',
+]);
+
+const MAX_VIOLATIONS_PER_TASK = 20;
+const REMEDIATION_TRACKED_AS = 'registered-in-report-and-Life-baseline';
+const REMEDIATION_KIND_ORDER = new Map(REMEDIATION_TASK_KINDS.map((kind, index) => [kind, index]));
+
+function remediationEdgeKey(e) {
+  return `${e.from}\u0000${e.to}\u0000${e.line}\u0000${e.typeOnly ? '1' : '0'}`;
+}
+
+function sortedUniqueStrings(values) {
+  return [...new Set(values.filter((v) => typeof v === 'string'))].sort(compareStrings);
+}
+
+function layerRank(layer) {
+  return LAYER_ORDER.get(layer) ?? 99;
+}
+
+function canonicalOr(value, fallback) {
+  return CANONICAL_LAYER_SET.has(value) ? value : fallback;
+}
+
+function formatFileList(files, max = 4) {
+  if (files.length === 0) return '(none)';
+  const shown = files.slice(0, max).join(', ');
+  return files.length > max ? `${shown} (+${files.length - max} more)` : shown;
+}
+
+/**
+ * Concrete remediation proposal for a cross-layer violation cluster.
+ * Known module clusters get evidence-specific relocation/inversion recipes; any other
+ * (fromLayer, toLayer) boundary gets a deterministic boundary-specific recipe naming its files.
+ */
+function proposeBoundaryAction(fromLayer, toLayer, toSubLayer, fromFiles, toFiles) {
+  const srcList = formatFileList(fromFiles);
+  const dstList = formatFileList(toFiles);
+
+  if (toFiles.includes('targets/gpui-roles.ts')) {
+    return `Relocate the pure GPUI_ROLES accessible-role mapping table out of ${dstList} (backend target table) into a shared IR/contract accessible-role vocabulary module imported by both ${srcList} and targets/gpui-admission.ts, removing the ${fromLayer} -> ${toLayer} value edge (${srcList} -> GPUI_ROLES) without moving printer code.`;
+  }
+  if (toFiles.includes('support/native-controls.ts')) {
+    return `Replace factory: keyof typeof NativeControls in ${srcList} with an explicit string-literal union of DOM control factory names (or a shared factory-name contract type declared in ir) so ${srcList} stops deriving types via keyof typeof from runtime bridge module ${dstList}; drop the type-only ${fromLayer} -> ${toLayer} import.`;
+  }
+  if (toFiles.includes('support/value-domain.ts')) {
+    return `Give pure value-domain predicates isScalarText/isStyleToken (${dstList}) a zero-dependency shared value-domain contract entry that both ${fromLayer} runtime readers (${srcList}) and semantic validators import (or explicitly admit this pure leaf predicate module in runtime-bridge rules), eliminating the reverse ${fromLayer} -> ${toLayer} value import from ${srcList} without moving host bridges.`;
+  }
+  if (fromLayer === 'parser' && toLayer === 'lowering') {
+    return `Relocate pure AST/source/program helpers imported from ${dstList} into parser/frontend leaf modules (or pass them as parameters into ${srcList}) so ${fromLayer} frontend modules depend only on parser/ir contracts instead of lowering modules.`;
+  }
+  if (fromLayer === 'ir') {
+    return `Apply dependency inversion on ${srcList} -> ${dstList}: ir contract modules must stay self-contained, so hoist the shared pure table/type vocabulary imported from ${dstList} into ir/shared-schema (or ir/target-description) and re-point ${toLayer} consumers to it, cutting the upward ${fromLayer} -> ${toLayer} edge.`;
+  }
+  if (toLayer === 'backend') {
+    return `Invert dependency between ${srcList} and backend/${toSubLayer || 'targets'} modules ${dstList}: move pure shared contracts/tables into ir/shared-schema or semantic contract modules (or pass capability tables in from entry/backend callers) so ${fromLayer} no longer imports backend implementation modules.`;
+  }
+  if (toLayer === 'runtime-bridge') {
+    return `Separate pure contracts from host runtime bridges in ${dstList}: relocate pure predicates/constants imported by ${srcList} into semantic or ir contract modules and keep only @proto.ui host runtime re-exports in runtime-bridge, removing the ${fromLayer} -> ${toLayer} dependency.`;
+  }
+  if (toLayer === 'lowering') {
+    return `Extract pure helpers imported by ${srcList} out of lowering modules ${dstList} into a lower shared contract/helper module (parser or ir pure helpers) or inject them via parameters, so ${fromLayer} does not depend upward on lowering.`;
+  }
+  return `Invert ${fromLayer} -> ${toLayer} coupling between ${srcList} and ${dstList} by extracting the shared pure dependency into a lower canonical contract layer (ir/shared-schema or semantic contract) imported by both sides, and passing ${toLayer} behavior in from outer callers.`;
+}
+
+function proposeCycleEdgeHint(v) {
+  if (v.to === 'targets/gpui-roles.ts') {
+    return `hoist GPUI_ROLES out of ${v.to} into a shared ir role vocabulary so ${v.from} stops importing backend`;
+  }
+  if (v.to === 'support/native-controls.ts') {
+    return `replace keyof typeof NativeControls in ${v.from} with an explicit factory-name union type so it no longer references runtime-bridge ${v.to}`;
+  }
+  if (v.to === 'support/value-domain.ts') {
+    return `place pure value-domain predicates ${v.to} in a shared contract entry importable by ${v.from} (or admit pure leaf value-domain helpers in runtime-bridge policy)`;
+  }
+  if (v.toLayer === 'backend') {
+    return `invert ${v.from} -> ${v.to} by moving shared contract data to ir/shared-schema or injecting it from outer callers`;
+  }
+  if (v.toLayer === 'runtime-bridge') {
+    return `extract pure contract types/predicates out of ${v.to} into ir/semantic contracts so ${v.from} stops importing runtime bridges`;
+  }
+  return `extract the pure shared contract imported by ${v.from} from ${v.to} into a lower layer or invert via parameter/dependency injection`;
+}
+
+function collectCycleEdges(cycle, scope, edgeKind, crossLayerEdges) {
+  const isValue = edgeKind === 'value';
+  const found = new Map();
+  const add = (e) => {
+    if (!e || typeof e.from !== 'string' || typeof e.to !== 'string') return;
+    const norm = {
+      from: e.from,
+      to: e.to,
+      fromLayer: e.fromLayer,
+      toLayer: e.toLayer,
+      line: Number.isInteger(e.line) ? e.line : 0,
+      typeOnly: Boolean(e.typeOnly),
+    };
+    found.set(remediationEdgeKey(norm), norm);
+  };
+  for (const e of cycle.witnessEdges ?? []) add(e);
+  for (const e of cycle.exampleEdges ?? []) add(e);
+  if (scope === 'file-scc' && Array.isArray(cycle.files)) {
+    const memberFiles = new Set(cycle.files);
+    for (const e of crossLayerEdges) {
+      if (e.fromLayer === e.toLayer || (isValue && e.typeOnly)) continue;
+      if (memberFiles.has(e.from) && memberFiles.has(e.to)) add(e);
+    }
+  } else if (scope === 'layer-projection' && Array.isArray(cycle.layers)) {
+    const memberLayers = new Set(cycle.layers);
+    for (const e of crossLayerEdges) {
+      if (e.fromLayer === e.toLayer || (isValue && e.typeOnly)) continue;
+      if (memberLayers.has(e.fromLayer) && memberLayers.has(e.toLayer)) add(e);
+    }
+  }
+  return [...found.values()].sort(
+    (a, b) =>
+      compareStrings(a.from, b.from) ||
+      a.line - b.line ||
+      compareStrings(a.to, b.to) ||
+      Number(a.typeOnly) - Number(b.typeOnly)
+  );
+}
+
+function collectImportedValueNames(sourceText, targetSuffix) {
+  const names = new Set();
+  const re = /import\s+([^;]+?)\s+from\s*['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = re.exec(sourceText)) !== null) {
+    if (!m[2].endsWith(targetSuffix)) continue;
+    const clause = m[1].trim();
+    if (clause.startsWith('type ')) continue;
+    const open = clause.indexOf('{');
+    const close = clause.lastIndexOf('}');
+    if (open !== -1 && close > open) {
+      for (const rawPart of clause.slice(open + 1, close).split(',')) {
+        const part = rawPart.trim();
+        if (!part || part.startsWith('type ')) continue;
+        const orig = part.split(/\s+as\s+/)[0].trim();
+        if (/^[A-Za-z_$][\w$]*$/.test(orig)) names.add(orig);
+      }
+    } else {
+      const def = clause.split(',')[0].trim();
+      if (/^[A-Za-z_$][\w$]*$/.test(def)) names.add(def);
+    }
+  }
+  return [...names].sort(compareStrings);
+}
+
+/**
+ * Build the deterministic 99.1 remediation task register from an analysis-shaped object.
+ *
+ * Guarantees:
+ *  - cross-layer-violation tasks form an exact 1-partition of violations (`violationIds` pairwise
+ *    disjoint, union === all violation ids); all other task kinds carry `violationIds: []`.
+ *  - Every reported cycle record (file-level value/all-edge SCCs and coarse layer-projection SCCs)
+ *    gets a `layer-cycle` task enumerating its concrete `cycleEdges` and cross-linking the subset
+ *    covered by violation tasks (`coveredViolationIds`, `coveredByViolationTaskIds`).
+ *  - `registerSummary` is computed by auditing the emitted tasks back against violations and cycles:
+ *      violationCount = violations count;
+ *      cycleCount = all-edge file-level cycle count (cycles.all.length / totals.allEdgeCycles);
+ *      unregisteredCycleEdgeCount = cycle SCC edges absent from both assigned violation edges and
+ *      task `cycleEdges` (always 0 because every cycle's edges are registered on its cycle task).
+ */
+export function buildRemediationRegister(analysis, options = {}) {
+  const rawViolations = Array.isArray(analysis?.violations?.all)
+    ? analysis.violations.all
+    : Array.isArray(analysis?.violations)
+      ? analysis.violations
+      : [];
+  const usedIds = new Set();
+  let fallbackCounter = 0;
+  const nextFallbackId = () => {
+    let id;
+    do {
+      fallbackCounter += 1;
+      id = `L99-VIO-${String(fallbackCounter).padStart(4, '0')}`;
+    } while (usedIds.has(id));
+    return id;
+  };
+  const violations = rawViolations.map((v) => {
+    const id =
+      typeof v.id === 'string' && v.id.length > 0 && !usedIds.has(v.id) ? v.id : nextFallbackId();
+    usedIds.add(id);
+    return { ...v, id };
+  });
+  const violationById = new Map(violations.map((v) => [v.id, v]));
+  const violationsByEdgeKey = new Map();
+  for (const v of violations) {
+    const k = remediationEdgeKey(v);
+    if (!violationsByEdgeKey.has(k)) violationsByEdgeKey.set(k, []);
+    violationsByEdgeKey.get(k).push(v);
+  }
+
+  const crossLayerEdges = Array.isArray(analysis?.crossLayerEdges)
+    ? analysis.crossLayerEdges
+    : Array.isArray(analysis?.edges)
+      ? analysis.edges.filter((e) => e.fromLayer !== e.toLayer)
+      : [];
+
+  const drafts = [];
+
+  // 1. Deterministic 1-partition of cross-layer violations by boundary + target subLayer cluster.
+  const groups = new Map();
+  for (const v of violations) {
+    const sub = typeof v.toSubLayer === 'string' ? v.toSubLayer : '';
+    const key = `${v.fromLayer}\u0000${v.toLayer}\u0000${sub}`;
+    if (!groups.has(key)) {
+      groups.set(key, { fromLayer: v.fromLayer, toLayer: v.toLayer, toSubLayer: sub, items: [] });
+    }
+    groups.get(key).items.push(v);
+  }
+  const orderedGroups = [...groups.values()].sort(
+    (a, b) =>
+      layerRank(a.fromLayer) - layerRank(b.fromLayer) ||
+      layerRank(a.toLayer) - layerRank(b.toLayer) ||
+      compareStrings(a.toSubLayer, b.toSubLayer)
+  );
+  for (const g of orderedGroups) {
+    const items = [...g.items].sort(
+      (a, b) =>
+        compareStrings(a.from, b.from) ||
+        compareStrings(a.to, b.to) ||
+        (a.line ?? 0) - (b.line ?? 0) ||
+        (a.column ?? 0) - (b.column ?? 0) ||
+        compareStrings(a.id, b.id)
+    );
+    for (let i = 0; i < items.length; i += MAX_VIOLATIONS_PER_TASK) {
+      const chunk = items.slice(i, i + MAX_VIOLATIONS_PER_TASK);
+      const fromFiles = sortedUniqueStrings(chunk.map((v) => v.from));
+      const toFiles = sortedUniqueStrings(chunk.map((v) => v.to));
+      const files = sortedUniqueStrings(chunk.flatMap((v) => [v.from, v.to]));
+      const valueCount = chunk.filter((v) => !v.typeOnly).length;
+      const typeOnlyCount = chunk.length - valueCount;
+      const pairSamples = chunk
+        .slice(0, 6)
+        .map((v) => `${v.from}:${v.line}->${v.to} (${v.typeOnly ? 'type-only' : 'value'})`);
+      const evidenceSummary =
+        `${valueCount} value and ${typeOnlyCount} type-only disallowed ${g.fromLayer} -> ${g.toLayer} imports` +
+        `${g.toSubLayer ? ` into subLayer ${g.toSubLayer}` : ''} across ${fromFiles.length} source and ${toFiles.length} target files: ` +
+        `${pairSamples.join('; ')}${chunk.length > pairSamples.length ? ` (+${chunk.length - pairSamples.length} more)` : ''}.`;
+      drafts.push({
+        sortKey: `${g.toSubLayer}\u0000${chunk[0].id}`,
+        kind: 'cross-layer-violation',
+        title: `${g.fromLayer} -> ${g.toLayer} violations into ${g.toSubLayer || g.toLayer} (${formatFileList(toFiles, 2)})`,
+        fromLayer: canonicalOr(g.fromLayer, 'ir'),
+        toLayer: canonicalOr(g.toLayer, 'ir'),
+        violationIds: chunk.map((v) => v.id),
+        files,
+        evidenceSummary,
+        proposedAction: proposeBoundaryAction(
+          g.fromLayer,
+          g.toLayer,
+          g.toSubLayer,
+          fromFiles,
+          toFiles
+        ),
+        targetSubLayer: g.toSubLayer,
+        valueCount,
+        typeOnlyCount,
+      });
+    }
+  }
+
+  // 2. Cycle tasks: complete file-level (all-edge and value-only) and layer-projection cycle records.
+  const cycles = analysis?.cycles ?? {};
+  const cycleRecords = [];
+  const pushCycles = (list, scope, edgeKind) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((cycle, cycleIndex) => cycleRecords.push({ scope, edgeKind, cycleIndex, cycle }));
+  };
+  pushCycles(cycles.all, 'file-scc', 'all');
+  pushCycles(cycles.value, 'file-scc', 'value');
+  pushCycles(cycles.layerProjection?.all, 'layer-projection', 'all');
+  pushCycles(cycles.layerProjection?.value, 'layer-projection', 'value');
+
+  for (const rec of cycleRecords) {
+    const { cycle, scope, edgeKind, cycleIndex } = rec;
+    const cycleEdges = collectCycleEdges(cycle, scope, edgeKind, crossLayerEdges);
+    const cycleEdgeKeys = new Set(cycleEdges.map(remediationEdgeKey));
+    const coveredViolationIds = sortedUniqueStrings(
+      violations.filter((v) => cycleEdgeKeys.has(remediationEdgeKey(v))).map((v) => v.id)
+    );
+    const violationCoveredCycleEdgeCount = cycleEdges.filter((e) =>
+      violationsByEdgeKey.has(remediationEdgeKey(e))
+    ).length;
+    const nonViolationCycleEdgeCount = cycleEdges.length - violationCoveredCycleEdgeCount;
+    const allCycleEdgesCoveredByViolations =
+      cycleEdges.length > 0 && nonViolationCycleEdgeCount === 0;
+    const files =
+      scope === 'file-scc' && Array.isArray(cycle.files) && cycle.files.length > 0
+        ? sortedUniqueStrings(cycle.files)
+        : sortedUniqueStrings(cycleEdges.flatMap((e) => [e.from, e.to]));
+    const layers = Array.isArray(cycle.layers) ? [...cycle.layers] : [];
+    const violatingSccViolations = violations.filter((v) =>
+      cycleEdgeKeys.has(remediationEdgeKey(v))
+    );
+    const firstAnchor = violatingSccViolations[0] ?? (cycle.witnessEdges ?? [])[0] ?? cycleEdges[0];
+    const fromLayer = canonicalOr(firstAnchor?.fromLayer ?? layers[0], CANONICAL_LAYERS[0]);
+    const toLayer = canonicalOr(firstAnchor?.toLayer ?? layers[1] ?? layers[0], fromLayer);
+    const witnessPath = Array.isArray(cycle.witnessFilePath)
+      ? cycle.witnessFilePath.join(' -> ')
+      : Array.isArray(cycle.witnessLayerPath)
+        ? cycle.witnessLayerPath.join(' -> ')
+        : layers.join(' -> ');
+    const witnessEdges = (cycle.witnessEdges ?? []).map((e) => {
+      const match = violationsByEdgeKey.get(remediationEdgeKey(e));
+      return match ? match[0] : e;
+    });
+    const violatingToCut = witnessEdges.filter((e) =>
+      violationsByEdgeKey.has(remediationEdgeKey(e))
+    );
+    const fallbackViolating = cycleEdges
+      .map((e) => (violationsByEdgeKey.get(remediationEdgeKey(e)) ?? [])[0])
+      .filter(Boolean);
+    const cutCandidates = (violatingToCut.length ? violatingToCut : fallbackViolating).slice(0, 3);
+    const hints = [...new Set(cutCandidates.map((v) => proposeCycleEdgeHint(v)))].join(' ');
+    const label =
+      scope === 'file-scc'
+        ? `${edgeKind === 'value' ? 'value-only' : 'all-edge'} file-level cycle`
+        : `${edgeKind === 'value' ? 'value-only' : 'all-edge'} layer-projection cycle`;
+    // ALLOWED_LAYER_DIRECTIONS is a strict DAG under rank {ir:0, runtime-bridge:0, parser:1,
+    // semantic:2, lowering:3, backend:4, entry:5}; therefore removing/inverting ALL disallowed
+    // edges in the SCC (coveredViolationIds, cross-linked to violation tasks) provably breaks
+    // every cycle in the SCC, not merely the single witness path.
+    const violatingPairs = [
+      ...new Set(
+        violatingSccViolations.map((v) => `${v.from} -> ${v.to} (${v.fromLayer}->${v.toLayer})`)
+      ),
+    ].sort(compareStrings);
+    const pairSummary =
+      violatingPairs.slice(0, 4).join('; ') +
+      (violatingPairs.length > 4
+        ? ` (+${violatingPairs.length - 4} more in coveredViolationIds)`
+        : '');
+    const proposedAction =
+      cutCandidates.length > 0
+        ? `Break cycle [${witnessPath}] and all alternate SCC loops by relocating/inverting all ${coveredViolationIds.length} disallowed-direction SCC edge(s) [${pairSummary}, cross-linked in coveredViolationIds]: ${hints} Remaining edges obey ALLOWED_LAYER_DIRECTIONS (a DAG), so no cycle can re-form.`
+        : `Break the closed import loop [${witnessPath}] by relocating shared contracts into ir/shared-schema or inverting imports along [${cycleEdges
+            .slice(0, 3)
+            .map((e) => `${e.from}->${e.to}`)
+            .join(', ')}] through parameter/dependency injection.`;
+
+    drafts.push({
+      sortKey: `${scope}:${edgeKind}:${String(cycleIndex).padStart(6, '0')}`,
+      kind: 'layer-cycle',
+      title: `Break ${label} across ${layers.join(' / ') || `${fromLayer} / ${toLayer}`} (${cycleEdges.length} SCC edges)`,
+      fromLayer,
+      toLayer,
+      violationIds: [],
+      files,
+      evidenceSummary: `Closed loop [${witnessPath}] with ${cycleEdges.length} cross-layer SCC edge(s): ${violationCoveredCycleEdgeCount} disallowed-direction edge(s) covered by violation tasks and ${nonViolationCycleEdgeCount} allowed-direction SCC edge(s) registered directly on this cycle task.`,
+      proposedAction,
+      cycleScope: scope,
+      cycleEdgeKind: edgeKind,
+      cycleIndex,
+      cycleLayers: layers,
+      cycleEdges,
+      coveredViolationIds,
+      violationCoveredCycleEdgeCount,
+      nonViolationCycleEdgeCount,
+      allCycleEdgesCoveredByViolations,
+    });
+  }
+
+  // 3. Bounded codegen-hotspot-review tasks from real cross-layer coupling and audit findings.
+  const emitMiddleEdges = crossLayerEdges
+    .filter(
+      (e) =>
+        e.fromLayer === 'backend' &&
+        e.toLayer === 'lowering' &&
+        e.to === 'middle.ts' &&
+        !e.typeOnly &&
+        typeof e.from === 'string' &&
+        e.from.startsWith('emit/')
+    )
+    .sort((a, b) => compareStrings(a.from, b.from) || a.line - b.line);
+  if (emitMiddleEdges.length > 0) {
+    const files = sortedUniqueStrings(emitMiddleEdges.map((e) => e.from));
+    const helperNames = new Set();
+    const sourceTextByPath = new Map(
+      (Array.isArray(options.sources) ? options.sources : []).map((s) => [s.path, s.text])
+    );
+    for (const f of files) {
+      const text = sourceTextByPath.get(f);
+      if (typeof text !== 'string') continue;
+      for (const name of collectImportedValueNames(text, 'middle.ts')) helperNames.add(name);
+    }
+    const sortedHelpers = [...helperNames].sort(compareStrings);
+    const helperLabel =
+      sortedHelpers.length > 0
+        ? sortedHelpers.slice(0, 12).join(', ') + (sortedHelpers.length > 12 ? ', ...' : '')
+        : emitMiddleEdges
+            .slice(0, 8)
+            .map((e) => `${e.from}:${e.line}`)
+            .join(', ');
+    drafts.push({
+      sortKey: 'emit-to-middle',
+      kind: 'codegen-hotspot-review',
+      title: `Emitter value coupling to middle-end helpers in middle.ts (${files.length} emit modules, ${emitMiddleEdges.length} value edges)`,
+      fromLayer: 'backend',
+      toLayer: 'lowering',
+      violationIds: [],
+      files,
+      evidenceSummary: `Currently allowed by ALLOWED_LAYER_DIRECTIONS.backend but flagged by architecture audit: ${emitMiddleEdges.length} value imports from emit/** into lowering middle.ts referencing helpers [${helperLabel}] at ${emitMiddleEdges
+        .slice(0, 8)
+        .map((e) => `${e.from}:${e.line}`)
+        .join(', ')}${emitMiddleEdges.length > 8 ? ', ...' : ''}.`,
+      proposedAction: `Relocate pure middle-end fact helpers used by printers (${helperLabel}) out of orchestration module middle.ts into pure body/IR analysis modules (a lowering fact-query leaf or ir pure query helpers) imported by both middle.ts and the ${files.length} emit modules, so printers depend on pure analysis helpers rather than middle-end orchestration and backend -> lowering coupling can later be narrowed.`,
+      auditFindingIds: [],
+    });
+  }
+
+  const findings = Array.isArray(analysis?.findings) ? analysis.findings : [];
+  const stringFindings = findings.filter((f) => f.rule === 'string-codegen-candidate');
+  if (stringFindings.length > 0) {
+    const countByFile = new Map();
+    for (const f of stringFindings) countByFile.set(f.path, (countByFile.get(f.path) ?? 0) + 1);
+    const rankedFiles = [...countByFile.entries()]
+      .map(([path, count]) => ({ path, count }))
+      .sort((a, b) => b.count - a.count || compareStrings(a.path, b.path))
+      .slice(0, 6);
+    const topPaths = rankedFiles.map((r) => r.path);
+    const topSet = new Set(topPaths);
+    const topFindingIds = sortedUniqueStrings(
+      stringFindings.filter((f) => topSet.has(f.path)).map((f) => f.id)
+    ).slice(0, 20);
+    const layer = stringFindings.find((f) => topSet.has(f.path))?.layer ?? 'backend';
+    drafts.push({
+      sortKey: 'string-codegen-hotspots',
+      kind: 'codegen-hotspot-review',
+      title: `String codegen hotspot review across ${topPaths.length} top backend emitter files (${stringFindings.length} findings total)`,
+      fromLayer: canonicalOr(layer, 'backend'),
+      toLayer: canonicalOr(layer, 'backend'),
+      violationIds: [],
+      files: sortedUniqueStrings(topPaths),
+      evidenceSummary: `${stringFindings.length} string-codegen-candidate findings across backend emission modules; top files by count: ${rankedFiles.map((r) => `${r.path} (${r.count})`).join(', ')}. Representative finding IDs: ${topFindingIds.slice(0, 6).join(', ')}.`,
+      proposedAction: `Replace ad-hoc string concatenation/template code emission in ${topPaths.join(', ')} with structured AST node construction via emit/*-ast.ts builders (dart-ast.ts, rust-ast.ts, typescript-ast.ts) or shared printer IR nodes, keeping string templates at final text serialization boundaries so emitted syntax is checked structurally.`,
+      auditFindingIds: topFindingIds,
+    });
+  }
+
+  // 4. Bounded component-dispatch-review tasks for top component-name dispatch layers.
+  const cmpFindings = findings.filter((f) => f.rule === 'component-name-dispatch-candidate');
+  if (cmpFindings.length > 0) {
+    const byLayer = new Map();
+    for (const f of cmpFindings) {
+      if (!byLayer.has(f.layer)) byLayer.set(f.layer, []);
+      byLayer.get(f.layer).push(f);
+    }
+    const topLayers = [...byLayer.entries()]
+      .map(([layer, list]) => ({ layer, list }))
+      .sort((a, b) => b.list.length - a.list.length || compareStrings(a.layer, b.layer))
+      .slice(0, 2);
+    for (const { layer, list } of topLayers) {
+      const countByFile = new Map();
+      for (const f of list) countByFile.set(f.path, (countByFile.get(f.path) ?? 0) + 1);
+      const rankedFiles = [...countByFile.entries()]
+        .map(([path, count]) => ({ path, count }))
+        .sort((a, b) => b.count - a.count || compareStrings(a.path, b.path))
+        .slice(0, 6);
+      const topPaths = rankedFiles.map((r) => r.path);
+      const topSet = new Set(topPaths);
+      const auditFindingIds = sortedUniqueStrings(
+        list.filter((f) => topSet.has(f.path)).map((f) => f.id)
+      ).slice(0, 20);
+      drafts.push({
+        sortKey: `component-dispatch:${layer}`,
+        kind: 'component-dispatch-review',
+        title: `Component-name dispatch review in ${layer} (${list.length} findings; top files ${topPaths.length})`,
+        fromLayer: canonicalOr(layer, 'lowering'),
+        toLayer: canonicalOr(layer, 'lowering'),
+        violationIds: [],
+        files: sortedUniqueStrings(topPaths),
+        evidenceSummary: `${layer} has ${list.length} component-name-dispatch-candidate findings across ${countByFile.size} files; top files: ${rankedFiles.map((r) => `${r.path} (${r.count})`).join(', ')}. Representative finding IDs: ${auditFindingIds.slice(0, 6).join(', ')}.`,
+        proposedAction: `Replace component-name string switch/equality dispatch in ${topPaths.join(', ')} with typed capability-kind or IR node-kind keyed dispatch tables/visitors (canonical enums in ir/capabilities), confining component-name string literals to parse/boundary adapters rather than repeated branching in ${layer}.`,
+        auditFindingIds,
+      });
+    }
+  }
+
+  const sortedDrafts = [...drafts].sort(
+    (a, b) =>
+      REMEDIATION_KIND_ORDER.get(a.kind) - REMEDIATION_KIND_ORDER.get(b.kind) ||
+      layerRank(a.fromLayer) - layerRank(b.fromLayer) ||
+      layerRank(a.toLayer) - layerRank(b.toLayer) ||
+      compareStrings(a.sortKey, b.sortKey)
+  );
+
+  const tasks = sortedDrafts.map((d, i) => {
+    const taskId = `L99-1-TASK-${String(i + 1).padStart(2, '0')}`;
+    const base = {
+      taskId,
+      kind: d.kind,
+      title: d.title,
+      fromLayer: d.fromLayer,
+      toLayer: d.toLayer,
+      violationIds: [...d.violationIds],
+      violationCount: d.violationIds.length,
+      files: [...d.files],
+      evidenceSummary: d.evidenceSummary,
+      proposedAction: d.proposedAction,
+      trackedAs: REMEDIATION_TRACKED_AS,
+    };
+    if (d.kind === 'cross-layer-violation') {
+      return {
+        ...base,
+        targetSubLayer: d.targetSubLayer,
+        valueCount: d.valueCount,
+        typeOnlyCount: d.typeOnlyCount,
+        cycleTaskIds: [],
+      };
+    }
+    if (d.kind === 'layer-cycle') {
+      return {
+        ...base,
+        cycleScope: d.cycleScope,
+        cycleEdgeKind: d.cycleEdgeKind,
+        cycleIndex: d.cycleIndex,
+        cycleLayers: [...d.cycleLayers],
+        cycleEdges: d.cycleEdges.map((e) => ({ ...e })),
+        coveredViolationIds: [...d.coveredViolationIds],
+        violationCoveredCycleEdgeCount: d.violationCoveredCycleEdgeCount,
+        nonViolationCycleEdgeCount: d.nonViolationCycleEdgeCount,
+        allCycleEdgesCoveredByViolations: d.allCycleEdgesCoveredByViolations,
+        coveredByViolationTaskIds: [],
+      };
+    }
+    return { ...base, auditFindingIds: [...(d.auditFindingIds ?? [])] };
+  });
+
+  const violationIdToTaskId = new Map();
+  for (const t of tasks) {
+    for (const id of t.violationIds) violationIdToTaskId.set(id, t.taskId);
+  }
+  const tasksById = new Map(tasks.map((t) => [t.taskId, t]));
+  for (const t of tasks) {
+    if (t.kind !== 'layer-cycle') continue;
+    const linked = sortedUniqueStrings(
+      t.coveredViolationIds.map((id) => violationIdToTaskId.get(id)).filter(Boolean)
+    );
+    t.coveredByViolationTaskIds = linked;
+    for (const vTaskId of linked) {
+      const vTask = tasksById.get(vTaskId);
+      if (vTask && !vTask.cycleTaskIds.includes(t.taskId)) vTask.cycleTaskIds.push(t.taskId);
+    }
+  }
+  for (const t of tasks) {
+    if (t.kind === 'cross-layer-violation') t.cycleTaskIds.sort(compareStrings);
+  }
+
+  // Audit the emitted register against violations and cycles (not assumed by construction).
+  const assignedIds = new Set();
+  const coveredEdgeKeys = new Set();
+  for (const t of tasks) {
+    for (const id of t.violationIds) {
+      assignedIds.add(id);
+      const v = violationById.get(id);
+      if (v) coveredEdgeKeys.add(remediationEdgeKey(v));
+    }
+    for (const e of t.cycleEdges ?? []) coveredEdgeKeys.add(remediationEdgeKey(e));
+  }
+  const expectedCycleEdgeKeys = new Set();
+  for (const rec of cycleRecords) {
+    for (const e of collectCycleEdges(rec.cycle, rec.scope, rec.edgeKind, crossLayerEdges)) {
+      expectedCycleEdgeKeys.add(remediationEdgeKey(e));
+    }
+  }
+  let unregisteredCycleEdgeCount = 0;
+  for (const key of expectedCycleEdgeKeys) {
+    if (!coveredEdgeKeys.has(key)) unregisteredCycleEdgeCount += 1;
+  }
+  const assignedViolationCount = violations.filter((v) => assignedIds.has(v.id)).length;
+  const violationCount = violations.length;
+
+  const registerSummary = {
+    violationCount,
+    cycleCount: Array.isArray(cycles.all) ? cycles.all.length : 0,
+    taskCount: tasks.length,
+    assignedViolationCount,
+    unassignedViolationCount: violationCount - assignedViolationCount,
+    unregisteredCycleEdgeCount,
+  };
+
+  return { remediationTasks: tasks, registerSummary };
 }
 
 const MERMAID_ESCAPE_MAP = Object.freeze({
@@ -2081,6 +2714,51 @@ export function renderMarkdown(input) {
   lines.push(
     `Cross-layer file-cycle SCCs are computed on file nodes using only cross-layer import edges (so every reported cycle is a concrete closed file-to-file import loop spanning layers). Coarse layer-node projection SCC counts (reference): value-only ${data.cycles.layerProjection.value.length}, all-edge ${data.cycles.layerProjection.all.length}.`
   );
+  lines.push('');
+
+  const rebuiltRegister =
+    Array.isArray(data.remediationTasks) && data.registerSummary
+      ? null
+      : buildRemediationRegister(data);
+  const register = rebuiltRegister
+    ? { tasks: rebuiltRegister.remediationTasks, summary: rebuiltRegister.registerSummary }
+    : { tasks: data.remediationTasks, summary: data.registerSummary };
+  lines.push('## Remediation task register (99.1)', '');
+  lines.push(
+    'Deterministic machine-readable task register (`remediationTasks`, also exposed as `deletionTasks` in JSON), generated from the actual cross-layer violations, reported cycles and audit coupling evidence — zero unregistered cross-layer dependencies.'
+  );
+  lines.push('');
+  lines.push(
+    `- Register summary: \`violationCount=${register.summary.violationCount}\`, \`cycleCount=${register.summary.cycleCount}\`, \`taskCount=${register.summary.taskCount}\`, \`assignedViolationCount=${register.summary.assignedViolationCount}\`, \`unassignedViolationCount=${register.summary.unassignedViolationCount}\`, \`unregisteredCycleEdgeCount=${register.summary.unregisteredCycleEdgeCount}\`.`
+  );
+  lines.push(
+    "- `violationCount` equals `violations.all.length` and `cycleCount` equals the all-edge file-level cycle count `cycles.all.length` (`totals.allEdgeCycles`). Every cross-layer violation ID appears in **exactly one** `cross-layer-violation` task's `violationIds` (deterministic 1-partition); all other task kinds carry `violationIds: []`."
+  );
+  const cycleTasks = register.tasks.filter((t) => t.kind === 'layer-cycle');
+  const lpValue = Array.isArray(data.cycles.layerProjection?.value)
+    ? data.cycles.layerProjection.value.length
+    : 0;
+  const lpAll = Array.isArray(data.cycles.layerProjection?.all)
+    ? data.cycles.layerProjection.all.length
+    : 0;
+  lines.push(
+    `- Cycle registration: file-level cycles (value-only ${data.cycles.value.length}, all-edge ${data.cycles.all.length}) and coarse layer-projection cycles (value-only ${lpValue}, all-edge ${lpAll}) each have a \`layer-cycle\` task (${cycleTasks.length} cycle tasks total), enumerating every concrete cycle edge in \`cycleEdges\` (summary table below omits edge lists to stay compact).`
+  );
+  lines.push(
+    `- Cycle-edge coverage: ${cycleTasks.filter((t) => t.allCycleEdgesCoveredByViolations).length}/${cycleTasks.length} cycle tasks have every SCC edge covered directly by violation tasks; cycles with allowed-direction back/forward edges (\`allCycleEdgesCoveredByViolations === false\`) explicitly register those non-violating edges in \`cycleEdges\` while cross-linking violating edges via \`coveredViolationIds\` / \`coveredByViolationTaskIds\` / \`cycleTaskIds\`, giving \`unregisteredCycleEdgeCount = ${register.summary.unregisteredCycleEdgeCount}\`.`
+  );
+  lines.push('');
+  lines.push('| Task ID | Kind | Layers | Violations | Title / proposed action |');
+  lines.push('| --- | --- | --- | ---: | --- |');
+  for (const task of register.tasks) {
+    const layers =
+      task.fromLayer === task.toLayer
+        ? mdInlineCode(task.fromLayer)
+        : `${mdInlineCode(task.fromLayer)} -> ${mdInlineCode(task.toLayer)}`;
+    lines.push(
+      `| ${mdInlineCode(task.taskId, 30)} | ${mdInlineCode(task.kind, 40)} | ${layers} | ${task.violationCount} | **${mdCell(shortEvidence(task.title, 140))}** — ${mdCell(shortEvidence(task.proposedAction, 500))} |`
+    );
+  }
   lines.push('');
 
   lines.push('## Heuristic audit findings', '');
