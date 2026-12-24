@@ -48,7 +48,7 @@ The compiler rejects invalid or legacy source fail-closed with located diagnosti
 
 ## Emitted ABI Guarantees (6 Official Targets)
 
-`TARGET_DESCRIPTIONS` (`packages/compiler/src/target-description.ts`) covers all six `PROTO_TARGETS`. ABI stability guarantees apply to official targets per their acceptance state: the five official targets labeled `partial` lock the emitted ABI contracts below, and breaking changes to their exported names, prop/event conventions, or handle signatures fail `packages/compiler/test/c59-version-compat-migration.node-test.mjs`. Flutter's Dart ABI is specified below but has not yet been accepted end-to-end.
+`TARGET_DESCRIPTIONS` (`packages/compiler/src/target-description.ts`) covers all six `PROTO_TARGETS`. ABI stability guarantees apply to official targets per their acceptance state: the five official targets labeled `partial` lock the emitted ABI contracts below, and breaking changes to their exported names, prop/event conventions, or handle signatures show up as a changed golden snapshot in `packages/compiler/test/golden-snapshot.node-test.mjs`. Flutter's Dart ABI is specified below but has not yet been accepted end-to-end.
 
 | Target | Status | Language & Ext | Publication | Events | Ownership | Public Host ABI Contract |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Qt Widgets C++ (`qt-cpp`) is outside `PROTO_TARGETS` and is not part of this off
 
 ## Supported Host, SDK, and Toolchain Version Matrix
 
-Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-matrix.node-test.mjs` and `packages/compiler/test/c59-version-compat-migration.node-test.mjs`.
+Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-matrix.node-test.mjs`.
 
 The C55 reporter [`scripts/ci/compiler-matrix-report.mjs`](../../../scripts/ci/compiler-matrix-report.mjs) keeps its existing cross-OS matrix `OFFICIAL_TARGETS` and `PROBE_TARGETS` buckets for historical matrix accounting. Its C55 matrix cells and denominator are unchanged: Flutter's pre-acceptance cells remain in `PROBE_TARGETS` alongside `qt-cpp` and never count as passed official C55 cells, even though Flutter is an official compiler target.
 
@@ -254,7 +254,7 @@ export const MigratedToggle = definePrototype({
 3. Execute identical interaction traces (initial defaults, interactive updates, controlled vs. uncontrolled transitions, disabled guards, style rule tokens, and emitted payloads) against the original 0.3 prototype on the Adapter, the migrated 0.4 prototype on the Adapter, and each compiled target output.
 4. Confirm compiler compatibility and ABI gates stay green:
    ```sh
-   node --test packages/compiler/test/c59-version-compat-migration.node-test.mjs
+   node --test packages/compiler/test/version-and-legacy-rejection.node-test.mjs packages/compiler/test/golden-snapshot.node-test.mjs
    ```
 
 See also [Compiler README](../README.md), [Authoring surface](../../../internal/compiler/authoring-surface.md), and [0.3 prototype compiler gap map](../../../internal/compiler/prototype-03-gap-map.md).

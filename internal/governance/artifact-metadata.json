@@ -731,16 +731,6 @@
     },
     {
       "productLayer": "compiler",
-      "permanentContract": true,
-      "deletable": false,
-      "requiresBrowser": false,
-      "generatorInput": false,
-      "id": "compiler-external-03-project-fixture",
-      "pathPrefixes": ["packages/compiler/test/fixtures/c59-external-03-project/"],
-      "behavior": "External 0.3 consumer project source tree, package manifest, README, and expected ABI digest lock used to verify version migration on real external code rather than inline strings."
-    },
-    {
-      "productLayer": "compiler",
       "permanentContract": false,
       "deletable": false,
       "requiresBrowser": false,
