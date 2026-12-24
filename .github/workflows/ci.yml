@@ -141,8 +141,9 @@ jobs:
 
       - name: Check internal documentation hygiene and prose ratchet
         run: |
-          node --test scripts/docs/test/check-internal-docs.test.mjs
+          node --test scripts/docs/test/check-internal-docs.test.mjs scripts/docs/test/record-classification.test.mjs
           node scripts/docs/check-internal-docs.mjs --warnings
+          node scripts/docs/record-classification.mjs
 
       - name: Check public documentation, repository references, and repo hygiene
         run: corepack pnpm@10.32.1 check:public-docs
@@ -224,7 +225,7 @@ jobs:
           corepack pnpm@10.32.1 -s check:package-hygiene
           node --test scripts/analysis/test/check-change-budgets.test.mjs
           corepack pnpm@10.32.1 -s check:change-budgets --base "$PR_TARGET_REF" --report "$RUNNER_TEMP/change-budgets.json" --size-mode report
-          node -e 'const fs = require("node:fs"); const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/change-budgets.json", "utf8")); const c = r.categoryCounts; const lines = ["## Change budget summary", "", "| category | violations |", "| --- | --- |", "| source | " + c.source + " |", "| generated | " + c.generated + " |", "| pr-generated-growth | " + (c["pr-generated-growth"] || 0) + " |", "| test | " + c.test + " |", "| filename (blocking) | " + c.filename + " |", "", "Generated growth lines: " + r.generatedGrowthLines]; fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");'
+          node -e 'const fs = require("node:fs"); const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/change-budgets.json", "utf8")); const c = r.categoryCounts; const lines = ["## Change budget summary", "", "| category | violations |", "| --- | --- |", "| source | " + c.source + " |", "| generated | " + c.generated + " |", "| pr-generated-growth | " + (c["pr-generated-growth"] || 0) + " |", "| test | " + c.test + " |", "| filename (blocking) | " + c.filename + " |", "| records-policy (blocking) | " + (c["records-policy"] || 0) + " |", "", "Generated growth lines: " + r.generatedGrowthLines]; fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");'
 
       - name: Check test orchestrator, package impact, and analysis regression tests
         run: |

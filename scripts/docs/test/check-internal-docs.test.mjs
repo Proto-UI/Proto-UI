@@ -240,6 +240,45 @@ test('allows centralized disclaimers inside ## Scope & Limits and receipts insid
   assert.deepEqual(diagnostics, []);
 });
 
+test('accepts HISTORICAL frontmatter status for deprecated historical records', () => {
+  const doc = [
+    '---',
+    'kind: investigation',
+    'status: active',
+    'date: 2026-11-27',
+    'baseline: 2f2398fcb',
+    'receipts:',
+    '  - https://github.com/Proto-UI/Proto-UI/pull/1955',
+    '---',
+    '',
+    '# Popover wheel reset root cause',
+    '',
+    '## Conclusion',
+    '',
+    'An internal scroll event triggered `FloatingUI.position()`, which cleared the height cap before measuring natural size.',
+    '',
+    '## Fix',
+    '',
+    '- Scope captured-scroll listeners to strict ancestors of the reference or floating box.',
+    '- Restore the owned height cap synchronously before awaiting layout work.',
+    '',
+    '## Scope & Limits',
+    '',
+    'This fix covers Web positioning hosts only; it does not establish GPUI parity or native assistive-technology acceptance.',
+    '',
+    '## Receipts',
+    '',
+    '- Verified on commit `2f2398fcbf65be5099901caa5649e39103b3a163` (run 45425876105).',
+  ]
+    .join('\n')
+    .replace('status: active', 'status: HISTORICAL');
+  const { diagnostics } = lintMarkdownDocument({
+    relPath: 'internal/records/2026-11-27-retired-scaffold.md',
+    text: doc,
+  });
+  assert.deepEqual(diagnostics, []);
+});
+
 test('enforces YAML frontmatter on records dated on or after 2026-11-27', () => {
   const { diagnostics } = lintMarkdownDocument({
     relPath: 'internal/records/2026-11-27-missing-frontmatter.md',
