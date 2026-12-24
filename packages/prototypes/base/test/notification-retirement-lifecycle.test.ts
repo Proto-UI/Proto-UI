@@ -1382,10 +1382,12 @@ it.each(['normal', 'unmount', 'dispose', 'nested', 'remount'] as const)(
     const emitted: string[][] = [];
     const currentKinds: Array<'some' | 'none'> = [];
     const phases: Array<{ mount: string; epoch: number }> = [];
+    let requestToggle: ((value: string) => unknown) | undefined;
     const request = (value: string): unknown => {
+      requestToggle ??= root.exposes.requestToggle;
       let accepted: unknown;
       root.session.invokeInCallbackScope(() => {
-        accepted = root.exposes.requestToggle(value);
+        accepted = requestToggle!(value);
       });
       return accepted;
     };
@@ -1546,10 +1548,12 @@ it.each(['normal', 'nested', 'unmount', 'dispose', 'remount'] as const)(
     const emitted: string[][] = [];
     const observedValues: string[] = [];
     const transitions: Promise<void>[] = [];
+    let requestToggle: ((value: string) => unknown) | undefined;
     const request = (value: string): unknown => {
+      requestToggle ??= root.exposes.requestToggle;
       let accepted: unknown;
       root.session.invokeInCallbackScope(() => {
-        accepted = root.exposes.requestToggle(value);
+        accepted = requestToggle!(value);
       });
       return accepted;
     };
@@ -1636,10 +1640,12 @@ it('Toggle Group queues Context and valueChange reentry in FIFO order with atomi
   const seen = new Set<string>();
   const emitted: string[][] = [];
   const nested: unknown[] = [];
+  let requestToggle: ((value: string) => unknown) | undefined;
   const request = (value: string): unknown => {
+    requestToggle ??= root.exposes.requestToggle;
     let accepted: unknown;
     root.session.invokeInCallbackScope(() => {
-      accepted = root.exposes.requestToggle(value);
+      accepted = requestToggle!(value);
     });
     return accepted;
   };
@@ -1711,11 +1717,12 @@ it.each(['normal', 'dispose'] as const)(
       expect(root.session.mountPhase).toBe('detached');
       expect(root.session.instancePhase).toBe('alive');
       expect(root.exposes.count.get()).toBe(1);
+      const requestToggle = root.exposes.requestToggle;
       armed = true;
       let accepted: unknown;
       expect(() => {
         root.session.invokeInCallbackScope(() => {
-          accepted = root.exposes.requestToggle('a');
+          accepted = requestToggle('a');
         });
       }).not.toThrow();
       await Promise.all(transitions);
@@ -1725,7 +1732,7 @@ it.each(['normal', 'dispose'] as const)(
         expect(emitted).toEqual([['a']]);
         expect(root.exposes.getValue()).toEqual(['a']);
       } else {
-        expect(root.exposes.requestToggle('a')).toEqual({ status: 'disposed' });
+        expect(requestToggle('a')).toEqual({ status: 'disposed' });
       }
     } finally {
       armed = false;
@@ -1744,10 +1751,12 @@ it('Toggle Group reports effect-failed Outcome with original errors while queued
   let nested: unknown;
   const emitted: string[][] = [];
   const observed: string[] = [];
+  let requestToggle: ((value: string) => unknown) | undefined;
   const request = (value: string): unknown => {
+    requestToggle ??= root.exposes.requestToggle;
     let accepted: unknown;
     root.session.invokeInCallbackScope(() => {
-      accepted = root.exposes.requestToggle(value);
+      accepted = requestToggle!(value);
     });
     return accepted;
   };

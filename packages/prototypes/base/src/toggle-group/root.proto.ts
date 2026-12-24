@@ -22,13 +22,18 @@ function syncReconciledParts(
   run: ActionContext,
   count: StateHandle<number>,
   current: StateHandle<string>,
+  currentExplicit: StateHandle<boolean>,
   selected: readonly string[]
 ) {
   const parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
   const enabled = parts.where('disabled', false);
   run.set(count, parts.length);
   const activeId = run.get(current);
-  if (activeId !== '' && enabled.indexOfId(activeId) >= 0) return;
+  const activeEnabled = activeId !== '' && enabled.indexOfId(activeId) >= 0;
+  if (run.get(currentExplicit)) {
+    if (activeEnabled) return;
+    run.set(currentExplicit, false);
+  }
   let preferred = enabled.length > 0 ? enabled.at(0).id() : '';
   for (let index = 0; index < enabled.length; index++) {
     const candidate = enabled.at(index);
@@ -85,6 +90,9 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         initialize: (read) => read.get(props.a11yLabel),
       });
       const current = def.state.define<string>('current', { initialize: () => '' });
+      const currentExplicit = def.state.define<boolean>('currentExplicit', {
+        initialize: () => false,
+      });
       const count = def.state.define<number>('count', { initialize: () => 0 });
 
       const roving = def.view.focusRoving({
@@ -105,7 +113,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       });
 
       const reconcileSelection = def.action('reconcileSelection', (run) => {
-        syncReconciledParts(run, count, current, run.get(value));
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
       });
 
       const setCurrent = def.action<[string], void>('setCurrent', (run, requested) => {
@@ -114,9 +122,11 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
           .where('disabled', false);
         if (requested !== '' && enabled.indexOfId(requested) >= 0) {
           run.set(current, requested);
+          run.set(currentExplicit, true);
           return;
         }
-        run.set(current, enabled.length > 0 ? enabled.at(0).id() : '');
+        if (requested !== '') run.set(currentExplicit, false);
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
       });
 
       const valueChange = def.expose.event<{ value: readonly string[] }>('valueChange');
@@ -141,6 +151,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         }
         if (run.get(props.value).kind === 'omitted') run.set(value, next);
         run.set(current, matches.at(0).id());
+        run.set(currentExplicit, true);
         run.emit(valueChange, { value: next });
         return true;
       });
@@ -153,6 +164,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         } else {
           run.set(value, normalizeValues(run.get(value), multiple));
         }
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
       });
 
       const syncProps = def.action('syncProps', (run) => {

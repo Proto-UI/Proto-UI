@@ -1175,12 +1175,17 @@ function createAuthoringOwner(
       if (shouldEmit) {
         return deliver(
           effects.map((effect) => () => {
-            if (shouldEmit()) effect();
+            if (alive && shouldEmit()) effect();
           }),
           value
         );
       }
-      return deliver(effects, value);
+      return deliver(
+        effects.map((effect) => () => {
+          if (alive) effect();
+        }),
+        value
+      );
     }
     // Evaluate every outward computation against the same tentative view. If any
     // read fails, no public field, observer baseline or provider has advanced.
@@ -1235,11 +1240,15 @@ function createAuthoringOwner(
     if (shouldEmit) {
       for (const effect of effects) {
         notifications.push(() => {
-          if (shouldEmit()) effect();
+          if (alive && shouldEmit()) effect();
         });
       }
     } else {
-      notifications.push(...effects);
+      for (const effect of effects) {
+        notifications.push(() => {
+          if (alive) effect();
+        });
+      }
     }
     return deliver(notifications, value);
   }
