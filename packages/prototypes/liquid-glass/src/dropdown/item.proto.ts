@@ -37,7 +37,7 @@ export default definePrototype<DropdownItemProps, DropdownItemExposes>({
       when: (w) => w.all(w.state(state.disabled).eq(false), w.prop('variant').eq('destructive')),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
-    // Apple's normal red reaches only about 3.7:1 on the glass. It needs a host that
+    // Apple's normal red reaches only about 3.6:1 on the glass. It needs a host that
     // can say that nobody asked for more contrast; all others keep the strong red.
     def.rule({
       when: (w) =>
