@@ -73,6 +73,12 @@ frame() {
   launch "$@" || return 1
   sleep 2.5
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png"
+  # A page can appear and then crash. The picture then shows the home screen and does not count.
+  if ! xcrun simctl spawn "$device" launchctl list | grep "UIKitApplication:$id\[" > /dev/null; then
+    rm -f "$out/$name.png"
+    echo "The app was gone after the picture: $name" >&2
+    return 1
+  fi
 }
 
 # page NAME SCENE SIZES ARGUMENTS... shows every size over the same scene.
