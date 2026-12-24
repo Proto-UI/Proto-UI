@@ -727,8 +727,6 @@ const collapsible = (library, { trigger, content = {}, root = {}, open, steps = 
     Trigger: `${library}/collapsible/trigger`,
     ...(content && { Content: `${library}/collapsible/content` }),
   },
-  // The Web Components target rejects Content, which exposes `hidden`.
-  targets: content ? frameworks : all,
   tree: node(
     'Root',
     root,
@@ -799,7 +797,6 @@ const tabs = (library, indicator, content = {}) => ({
     ...(indicator && { Indicator: `${library}/tabs/indicator` }),
     Content: `${library}/tabs/content`,
   },
-  targets: frameworks,
   tree: node('Root', { defaultValue: 'a' }, [
     ...(indicator ? [node('Indicator', {})] : []),
     node('Content', { value: 'a', keepMounted: true, ...content }, ['Panel A']),
@@ -1175,6 +1172,35 @@ test('a bare-slot root adds no element', async () => {
       assert.equal(parent.innerHTML, '<p>Text</p>', `${id}, ${target}, updated`);
       await mounted.dispose();
     }
+});
+
+test('an exposed hidden state preserves native hidden attribute assignment', async () => {
+  const module = loadCompiled('web-components', component('brutalist/collapsible/live-shell'));
+  const mounted = await mount('web-components', {
+    name: 'Root',
+    use: module.Root,
+    children: [
+      { name: 'Trigger', use: module.Trigger, children: ['Toggle'] },
+      {
+        name: 'Content',
+        use: module.Content,
+        props: { keepMounted: true },
+        children: ['Body'],
+      },
+    ],
+  });
+  try {
+    const el = mounted.handle('Content');
+    assert.equal(el.hidden, true);
+    assert.equal(el.hasAttribute('hidden'), false);
+    el.hidden = true;
+    assert.equal(el.hasAttribute('hidden'), true);
+    el.hidden = false;
+    assert.equal(el.hasAttribute('hidden'), false);
+    assert.equal(el.hidden, true);
+  } finally {
+    await mounted.dispose();
+  }
 });
 
 test('Liquid Glass parts keep their material on every target', () => {

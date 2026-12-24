@@ -23,13 +23,15 @@ function checkWebComponentsName(
   binding: string,
   conflict = false,
   nativeControlInput = false,
-  accessibleRoot = false
+  accessibleRoot = false,
+  hiddenProjection = false
 ): void {
   if (
     conflict ||
     (htmlElementMembers().has(name) &&
       !(nativeControlInput && NATIVE_CONTROL_INPUTS.has(name)) &&
-      !(accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(name))) ||
+      !(accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(name)) &&
+      !(accessibleRoot && hiddenProjection && name === 'hidden')) ||
     name === 'setProps' ||
     reserved.includes(name)
   )
@@ -77,7 +79,16 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       accessibleRoot
     );
   for (const p of body.projections)
-    checkWebComponentsName(p.name, hostReserved, sourceOf(p.fn), p.fn);
+    checkWebComponentsName(
+      p.name,
+      hostReserved,
+      sourceOf(p.fn),
+      p.fn,
+      false,
+      false,
+      accessibleRoot,
+      p.name === 'hidden'
+    );
   for (const a of body.actions)
     checkWebComponentsName(
       a.name,
