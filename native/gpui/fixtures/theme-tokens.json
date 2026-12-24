@@ -329,7 +329,11 @@
         "--pui-disabled-fill-foreground": "#b7b7b8"
       },
       "dark": {
+<<<<<<< HEAD
         "--pui-muted-foreground": "#aeaeb2",
+=======
+        "--pui-muted-foreground": "#b8b8be",
+>>>>>>> origin/main
         "--pui-font-sans": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-heading": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, monospace",

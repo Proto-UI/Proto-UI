@@ -11,6 +11,9 @@
 // inks are ours, because Apple's strong blue and red reach only 4.1:1 on the
 // grouped background.
 // So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
+// Fonts: Apple devices use their own system font. It may not be distributed, so
+// other devices use Inter when the application provides it. `system-ui` must
+// not come before Inter: it exists on every device and would always win.
 export const THEME = {
   'light': {
     'muted-foreground': '#626267',

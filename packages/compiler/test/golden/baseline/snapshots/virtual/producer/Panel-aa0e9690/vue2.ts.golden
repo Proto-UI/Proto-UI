@@ -66,14 +66,12 @@ const Panel = Vue.extend({
         let $rendered: readonly unknown[] = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
-            const $inputs = $owner.read();
             $geometry.publishInputs(true);
             bindScroll($geometry, _root, $signal, "vertical", () => {
-                const $inputs = $owner.read();
                 return {
                     preserveAnchor: true
                 };
-            }, $facts => {
+            }, () => {
                 observeNativeAction(on());
             });
         });

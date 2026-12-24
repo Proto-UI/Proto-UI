@@ -54,7 +54,7 @@ A slot takes a closure through `with_content` or `set_content` and calls it in e
 
 A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A bare string in the slot becomes a `gpui::Text`, which reports itself.
 
-The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses.
+The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses. An element without a role has no name, like a plain `div` on the Web.
 
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
