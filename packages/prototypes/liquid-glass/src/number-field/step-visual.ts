@@ -33,7 +33,7 @@ export function setupNumberFieldStepVisual(
   def.feedback.style.use(
     tw(
       'relative inline-flex h-8 w-[47px] shrink-0 items-center justify-center bg-stepper font-sans text-foreground select-none outline-none',
-      side === 'start' ? 'rounded-s-full' : 'rounded-e-full',
+      side === 'start' ? 'ms-2 rounded-s-full' : 'rounded-e-full',
       TYPE_BODY
     )
   );

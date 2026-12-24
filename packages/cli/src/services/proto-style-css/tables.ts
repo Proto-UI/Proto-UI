@@ -431,6 +431,7 @@ export function createStaticUtilities({
     'ms-auto': ['margin-inline-start: auto;'],
     'me-auto': ['margin-inline-end: auto;'],
     'me-2': ['margin-inline-end: 0.5rem;'],
+    'ms-2': ['margin-inline-start: 0.5rem;'],
     'rounded-s-full': ['border-start-start-radius: 9999px;', 'border-end-start-radius: 9999px;'],
     'rounded-e-full': ['border-start-end-radius: 9999px;', 'border-end-end-radius: 9999px;'],
     'pointer-events-none': ['pointer-events: none;'],

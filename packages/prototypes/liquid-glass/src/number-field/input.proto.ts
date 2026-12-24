@@ -12,7 +12,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
     const inherited = asNumberFieldInput();
     const state = inherited.stateHandles!;
     def.feedback.style.use(
-      tw('me-2 block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
+      tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
     );
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

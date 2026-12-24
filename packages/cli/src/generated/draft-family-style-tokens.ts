@@ -1302,6 +1302,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'ml-3',
     'ml-auto',
     'mr-3',
+    'ms-2',
     'ms-auto',
     'mt-0.5',
     'mt-1',

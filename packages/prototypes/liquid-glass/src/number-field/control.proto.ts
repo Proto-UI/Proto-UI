@@ -19,7 +19,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>(
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
     def.feedback.style.use(
-      tw('me-2 block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
+      tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
     );
     if (binding) {
       def.rule({
