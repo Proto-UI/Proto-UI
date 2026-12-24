@@ -7,6 +7,7 @@ import { equalValues } from '@proto.ui/core/value-equality';
 import { writtenTargets } from '../frontend.ts';
 import type * as IR from '../ir.ts';
 import { installHook, lowerTrait } from './capabilities.ts';
+import { installLazySetupModules } from './setup-modules.ts';
 import {
   TRAIT_CAPS,
   TW,
@@ -281,6 +282,7 @@ function numberOf(host: ProducerHost, v: unknown): number {
 }
 
 export function makeAuthoringLib(host: ProducerHost): object {
+  installLazySetupModules(host);
   return host.run.obj({
     definePrototype: host.authFn('definePrototype', (site, decl) =>
       host.make({ kind: 'proto', site, decl })
