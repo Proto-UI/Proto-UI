@@ -22,7 +22,7 @@ let gapPx: number;
 beforeAll(async () => {
   const theme = readFileSync(require.resolve('tailwindcss/theme.css'), 'utf8');
   const compiler = await compile(`${theme}\n@tailwind utilities;`);
-  const css = compiler.build(demo.root.children[0].className.split(/\s+/));
+  const css = compiler.build(demo.root.children[0]!.className.split(/\s+/));
   const spacing = css.match(/--spacing:\s*([\d.]+)rem;/);
   const gap = css.match(/\bgap:\s*calc\(var\(--spacing\)\s*\*\s*([\d.]+)\);/);
   expect(spacing, 'compiled default spacing').not.toBeNull();
