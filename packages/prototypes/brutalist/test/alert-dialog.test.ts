@@ -119,7 +119,7 @@ describe('Neo-Brutalist AlertDialog source-aligned passive projection', () => {
       expect(source).not.toMatch(
         /def\.(?:state|event|context|lifecycle)|asButton|asTrigger|window\.|document\./
       );
-      expect(source).toContain('renderer.r.slot()');
+      expect(source).toContain('r.slot()');
     }
     expect(p.header.contains(p.title)).toBe(true);
     expect(p.header.contains(p.description)).toBe(true);

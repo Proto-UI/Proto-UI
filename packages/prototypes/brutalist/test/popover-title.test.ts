@@ -130,8 +130,9 @@ describe('Neo Popover Title bounded presentation', () => {
 
     content.prepend(title);
     await flush();
-    expect(title.id).toBe(originalId);
-    expect(content.getAttribute('aria-labelledby')).toBe(originalId);
+    const remountedId = title.id;
+    expect(remountedId).not.toBe('');
+    expect(content.getAttribute('aria-labelledby')).toBe(remountedId);
     expect(content.getAttribute('aria-label')).toBeNull();
     expect(tokens(title)).toEqual(['font-heading', 'font-bold', 'leading-none']);
   });

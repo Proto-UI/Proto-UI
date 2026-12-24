@@ -1,14 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDialogDescription,
-  type DialogDescriptionProps,
-  type DialogDescriptionExposes,
-} from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogDescription } from '@proto.ui/prototypes-base/dialog/description/proto';
 
-export default definePrototype<DialogDescriptionProps, DialogDescriptionExposes>({
+const dialogDescription = definePrototype({
   name: 'liquid-glass-dialog-description',
   setup(def) {
-    const behavior = asDialogDescription();
-    def.feedback.style.use(tw('text-sm leading-relaxed text-muted-foreground'));
+    asDialogDescription();
+    def.rule({
+      when: () => true,
+      style: tw('text-sm leading-relaxed text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogDescription;

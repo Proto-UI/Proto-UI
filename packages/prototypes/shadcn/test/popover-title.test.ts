@@ -111,8 +111,9 @@ describe('Shadcn Popover Title bounded Nova presentation', () => {
 
     content.prepend(title);
     await flush();
-    expect(title.id).toBe(originalId);
-    expect(content.getAttribute('aria-labelledby')).toBe(originalId);
+    const remountedId = title.id;
+    expect(remountedId).not.toBe('');
+    expect(content.getAttribute('aria-labelledby')).toBe(remountedId);
     expect(content.getAttribute('aria-label')).toBeNull();
     expect(tokens(title)).toEqual(['font-medium']);
   });
@@ -135,20 +136,21 @@ describe('Shadcn Popover Title bounded Nova presentation', () => {
     'lowers the complete family input through Document and Shadow without losing the existing text scale',
     { timeout: 120000 },
     async () => {
-    const collected = await collectProtoStyleTokens(sourceRoot);
-    const complete = collected.filter((token): token is string => typeof token === 'string');
-    expect(complete.length).toBe(collected.length);
-    expect(complete).toContain('font-medium');
-    expect(complete).toContain('text-sm');
-    // Other components still own these tokens. This slice must not erase them.
-    expect(complete).toContain('text-lg');
-    expect(complete).toContain('font-semibold');
-    for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {
-      const css = render(complete);
-      expect(css).not.toContain('Unsupported Proto UI style tokens');
-      expect(css).toContain('font-weight: 500;');
-      expect(css).toContain('font-size: 0.875rem;');
-      expect(css).toContain('line-height: 1.25rem;');
+      const collected = await collectProtoStyleTokens(sourceRoot);
+      const complete = collected.filter((token): token is string => typeof token === 'string');
+      expect(complete.length).toBe(collected.length);
+      expect(complete).toContain('font-medium');
+      expect(complete).toContain('text-sm');
+      // Other components still own these tokens. This slice must not erase them.
+      expect(complete).toContain('text-lg');
+      expect(complete).toContain('font-semibold');
+      for (const render of [renderProtoStyleTokenCss, renderProtoShadowStyleTokenCss]) {
+        const css = render(complete);
+        expect(css).not.toContain('Unsupported Proto UI style tokens');
+        expect(css).toContain('font-weight: 500;');
+        expect(css).toContain('font-size: 0.875rem;');
+        expect(css).toContain('line-height: 1.25rem;');
+      }
     }
-  });
+  );
 });

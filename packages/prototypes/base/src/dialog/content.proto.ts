@@ -45,15 +45,17 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
   const modal = def.state.bool('dialogModal', true);
   const contentId = def.state.string('dialogContentId', '');
   const accessibleLabel = def.state.string('dialogAccessibleLabel', '');
-  const labelledBy = def.state.string('dialogLabelledBy', '');
-  const describedBy = def.state.string('dialogDescribedBy', '');
   // P-BASE-DIALOG-CONTENT-A11Y-ROLE, P-BASE-DIALOG-CONTENT-A11Y-RELATIONS
   accessible.id(contentId);
   accessible.role(role);
   accessible.name(accessibleLabel);
   accessible.state('modal', modal);
-  accessible.relation('labelledBy', { target: labelledBy });
-  accessible.relation('describedBy', { target: describedBy });
+  accessible.relation('labelledBy', {
+    target: { kind: 'part', family: DIALOG_FAMILY, role: 'title', key: 'title' },
+  });
+  accessible.relation('describedBy', {
+    target: { kind: 'part', family: DIALOG_FAMILY, role: 'description', key: 'description' },
+  });
 
   // P-BASE-DIALOG-CONTENT-DISMISS, P-BASE-DIALOG-CONTENT-FOCUS
   const overlay = asOverlay<DialogContentProps>();
@@ -117,17 +119,9 @@ function setupDialogContent(def: DefHandle<DialogContentProps, DialogContentExpo
     // P-BASE-DIALOG-DESCRIPTION-ALERT
     const hasTitle = hasLivePart(run, 'title');
     const hasDescription = hasLivePart(run, 'description');
-    labelledBy.set(
-      hasTitle ? createDialogPartId(ctx.rootId, 'title') : '',
-      'reason: dialog live title relation sync'
-    );
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: dialog accessible label fallback sync'
-    );
-    describedBy.set(
-      hasDescription ? createDialogPartId(ctx.rootId, 'description') : '',
-      'reason: dialog live description relation sync'
     );
 
     if (mountedRun === null || ctx.alert === false || hasDescription === true) {

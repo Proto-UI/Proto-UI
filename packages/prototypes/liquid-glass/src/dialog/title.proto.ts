@@ -1,14 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDialogTitle,
-  type DialogTitleProps,
-  type DialogTitleExposes,
-} from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogTitle } from '@proto.ui/prototypes-base/dialog/title/proto';
 
-export default definePrototype<DialogTitleProps, DialogTitleExposes>({
+const dialogTitle = definePrototype({
   name: 'liquid-glass-dialog-title',
   setup(def) {
-    const behavior = asDialogTitle();
-    def.feedback.style.use(tw('text-lg font-semibold tracking-tight text-foreground'));
+    asDialogTitle();
+    def.rule({
+      when: () => true,
+      style: tw('text-lg font-semibold tracking-tight text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dialogTitle;
