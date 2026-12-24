@@ -15,9 +15,12 @@ const tokens = [...new Set(Object.values(DRAFT_FAMILY_STYLE_TOKENS).flat())];
     border-radius: 20px;
   }
   .liquid-functional-demo [role='status'] {
-    background: #ffffff;
-    color: #1d1d1f;
-    padding: 4px 8px;
-    border-radius: 4px;
+    color: var(--foreground);
+    font:
+      400 1.0625rem/1.375rem -apple-system,
+      BlinkMacSystemFont,
+      'Inter',
+      'Segoe UI',
+      sans-serif;
   }
 </style>

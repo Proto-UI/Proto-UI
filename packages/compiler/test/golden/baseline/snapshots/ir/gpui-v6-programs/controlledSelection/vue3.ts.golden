@@ -12,9 +12,6 @@ function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): st
 function decorate(capturedPrefix_2: string, selectionArg: string): string {
     return capturedPrefix_2 + selectionArg;
 }
-function label(controlled_2: boolean, accepted_2: string, chosen_2: string, capturedPrefix_2: string): string {
-    return decorate(capturedPrefix_2, actual(controlled_2, accepted_2, chosen_2));
-}
 export interface SelectionControlProjection {
     readonly selection: string;
     readonly attempts: number;
@@ -155,7 +152,7 @@ const SelectionControl = defineComponent({
                         return;
                     observeNativeAction(activate());
                 }
-            }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
+            }, [decorate(capturedPrefix, actual($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen))]);
         };
     }
 });

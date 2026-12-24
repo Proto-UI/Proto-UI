@@ -599,3 +599,56 @@ export function requestContext<T>(el: Element, ctx: Ctx<T>, recv: (r: () => T) =
   );
   return off;
 }
+/** Reusable element context subscription slot with epoch-guarded reentrancy protection. */
+export class ContextSlot<T> {
+  #off?: Fn;
+  read: () => T;
+  readonly #missing: () => T;
+  constructor(missing: () => T) {
+    this.#missing = missing;
+    this.read = missing;
+  }
+  subscribe(
+    el: Element,
+    ctx: Ctx<T>,
+    live: () => boolean,
+    onUpdate?: () => void,
+    onMissing?: () => void
+  ): boolean {
+    return this.subscribeWith(el, ctx, live, (read) => read, onUpdate, onMissing);
+  }
+  subscribeWith<V>(
+    el: Element,
+    ctx: Ctx<V>,
+    live: () => boolean,
+    wrap: (read: () => V) => () => T,
+    onUpdate?: () => void,
+    onMissing?: () => void
+  ): boolean {
+    const prev = this.#off;
+    this.#off = undefined;
+    prev?.();
+    if (!live()) return false;
+    const off = requestContext(el, ctx, (read) => {
+      if (!live()) return;
+      this.read = wrap(read);
+      onUpdate?.();
+    });
+    if (!live()) {
+      off?.();
+      return false;
+    }
+    this.#off = off;
+    if (off === undefined) {
+      this.read = this.#missing;
+      if (onMissing) onMissing();
+      else onUpdate?.();
+    }
+    return live();
+  }
+  unsubscribe(clear = false): void {
+    const off = this.#off;
+    if (clear) this.#off = undefined;
+    off?.();
+  }
+}

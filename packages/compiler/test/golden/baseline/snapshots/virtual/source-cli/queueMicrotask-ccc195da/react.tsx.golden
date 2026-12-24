@@ -24,9 +24,6 @@ function active(active_3: Data0, localActive_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : localActive_2;
 }
-function text(active_3: Data0, localActive_2: boolean): string {
-    return active(active_3, localActive_2) ? "On" : "Off";
-}
 export interface queueMicrotaskProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -91,6 +88,6 @@ const queueMicrotask = forwardRef<queueMicrotaskHandle, queueMicrotaskProps>((pr
                 return;
             observeNativeAction(activate());
         }
-    }, text($published.active, localActive)));
+    }, active($published.active, localActive) ? "On" : "Off"));
 });
 export { queueMicrotask };

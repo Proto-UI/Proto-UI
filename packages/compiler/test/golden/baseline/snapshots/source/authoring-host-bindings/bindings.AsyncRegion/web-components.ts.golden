@@ -1,8 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
-function text(loading_2: boolean): string {
-    return loading_2 ? "Loading" : "Ready";
-}
 class AsyncRegion extends HTMLElement {
     constructor() {
         super();
@@ -49,7 +46,7 @@ class AsyncRegion extends HTMLElement {
             return;
         const _root = this.ownerDocument.createElement("div");
         _root.setAttribute("role", "region");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -71,7 +68,7 @@ class AsyncRegion extends HTMLElement {
             else
                 _root.setAttribute("aria-label", String($aria));
             _root.setAttribute("aria-busy", loading ? "true" : "false");
-            text_2.data = text(loading);
+            text.data = loading ? "Loading" : "Ready";
         };
         this.#root = _root;
         this.append(_root);

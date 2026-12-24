@@ -22,12 +22,6 @@ function badgeStyle(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface TextProjection {
     readonly label: string;
     readonly tone: string;
@@ -52,7 +46,7 @@ const Text = forwardRef<TextHandle, TextProps>((props, ref) => {
             return $inputs.tone;
         }
     }), [$owner], createElement("span", {
-        className: style_3(tone).join(" "),
+        className: badgeStyle(tone).join(" "),
         style: readCallback(props.styleProjection, "Text.styleProjection")?.(Object.freeze({
             label: label,
             tone: tone

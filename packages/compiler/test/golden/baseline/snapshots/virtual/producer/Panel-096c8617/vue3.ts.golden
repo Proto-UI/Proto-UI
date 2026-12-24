@@ -9,9 +9,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 const Panel = defineComponent({
     name: "Panel",
     emits: {
@@ -19,7 +16,7 @@ const Panel = defineComponent({
     },
     setup(_props) {
         const a: number = 1;
-        return () => h("i", null, [text()]);
+        return () => h("i", null, [depthOf(3) > 2 ? "deep" : "shallow"]);
     }
 });
 export { Panel };

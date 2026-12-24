@@ -2,6 +2,9 @@
   "name": "@proto.ui/types",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "shared-public-types",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,5 +42,13 @@
   "files": [
     "dist/",
     "README.md"
-  ]
+  ],
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Dependency-light public TypeScript type contracts consumed by external TypeScript consumers and every adapter without runtime coupling."
+  }
 }

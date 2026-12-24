@@ -186,7 +186,7 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
             w.all(w.state(state.hovered).eq(false), w.state(state.pressed).eq(false))
           )
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/10 text-primary font-semibold')),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/10 text-primary-ink font-semibold')),
     });
     def.rule({
       when: (w) =>
@@ -218,7 +218,7 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
           w.state(state.disabled).eq(false),
           w.state(state.selected).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary')),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary-ink')),
     });
     def.rule({
       when: (w) =>
@@ -246,7 +246,7 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
     def.rule({
       when: (w) => w.state(state.rangeMiddle).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw('rounded-none bg-primary/15 text-primary font-medium')),
+        i.feedback.style.use(tw('rounded-none bg-primary/15 text-primary-ink font-medium')),
     });
     def.rule({
       when: (w) => w.state(state.rangePending).eq(true),
@@ -305,7 +305,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.hovered).eq(false),
           w.state(state.pressed).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary')),
+      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink')),
     });
     def.rule({
       when: (w) =>
@@ -314,7 +314,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
           w.state(state.pressed).eq(false),
           w.state(state.disabled).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary shadow-sm')),
+      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary-ink shadow-sm')),
     });
     def.rule({
       when: (w) =>
@@ -328,7 +328,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary shadow-none')),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary-ink shadow-none')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -365,7 +365,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.hovered).eq(false),
           w.state(state.pressed).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary')),
+      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink')),
     });
     def.rule({
       when: (w) =>
@@ -374,7 +374,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
           w.state(state.pressed).eq(false),
           w.state(state.disabled).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary shadow-sm')),
+      intent: (i) => i.feedback.style.use(tw('bg-muted text-primary-ink shadow-sm')),
     });
     def.rule({
       when: (w) =>
@@ -388,7 +388,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
     });
     def.rule({
       when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary shadow-none')),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/15 text-primary-ink shadow-none')),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),

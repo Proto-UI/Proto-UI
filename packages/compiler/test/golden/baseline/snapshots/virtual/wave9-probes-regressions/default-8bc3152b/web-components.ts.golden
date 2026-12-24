@@ -5,10 +5,10 @@ class Sample extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
             _root.setAttribute("tabindex", String(0));
-            text_2.data = "ok";
+            text.data = "ok";
         };
         this.#root = _root;
         this.append(_root);

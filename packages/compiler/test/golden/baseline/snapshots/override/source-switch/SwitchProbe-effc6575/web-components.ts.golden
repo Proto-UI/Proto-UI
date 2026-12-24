@@ -1,7 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { ownMember, readCallback, readEnum, readObject } from "@proto.ui/compiler/support/values";
-type Data0 = {};
 type Data1 = {
     readonly kind: "a";
 } | {
@@ -113,7 +112,7 @@ class SwitchProbe extends HTMLElement {
             return $run();
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -131,7 +130,7 @@ class SwitchProbe extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "SwitchProbe.styleProjection")?.(Object.freeze({
                 log: log
             })));
-            text_2.data = log;
+            text.data = log;
         };
         return this.#view = {
             root: _root,

@@ -18,6 +18,7 @@ import type { ReservedHostProp } from '../../target-description.ts';
 import type { ImportBag, NameAllocator } from '../names.ts';
 import { factory as f } from '../typescript-ast.ts';
 import type { DataContext } from '../typescript-data.ts';
+import type { SharedFunctions } from '../../shared-functions.ts';
 import type { bindTaskExterns } from '../typescript-extern.ts';
 import type { domInputGroups } from '../typescript-input.ts';
 
@@ -368,6 +369,7 @@ export interface LowerLocalBodyInput {
   click: ReturnType<typeof buttonCommit>;
   inputGroups: ReturnType<typeof domInputGroups> | undefined;
   isPublicModule: boolean;
+  hasOwnerLease: boolean;
   hasHandle: boolean;
   names: NameAllocator;
   imports: ImportBag;
@@ -378,6 +380,8 @@ export interface LowerLocalBodyInput {
   componentNames: ReadonlyMap<string, string>;
   childBodies: ReadonlyMap<string, ComponentBody>;
   trustedHostTypes: boolean;
+  /** Pure derived behaviors imported from a shared module instead of emitted locally. */
+  readonly sharedFunctions?: SharedFunctions;
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
@@ -467,6 +471,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   // Output statement accumulators
   readonly declarations: ts.Statement[];
   readonly body: ts.Statement[];
+  readonly renderPreamble: ts.Statement[];
   readonly viewGroups: ts.Statement[];
   readonly retire: ts.Statement[];
 
@@ -475,6 +480,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   /** The first input read, and where the body has it. */
   initialRead: { readonly at: number; readonly read: ts.Expression } | undefined;
   reader: ts.Identifier | undefined;
+  admitReader: ts.Identifier | undefined;
   cells: Map<string, PublicationCell>;
   inputKey: string;
   record: (

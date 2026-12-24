@@ -78,5 +78,16 @@
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/adapter-vue2",
     "prepack": "pnpm run build"
   },
-  "private": false
+  "private": false,
+  "status": "public",
+  "release": true,
+  "role": "runtime-adapter",
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Officially supported Vue 2.6 runtime adapter kept as an independent install target for Vue 2 consumers and compatibility verification."
+  }
 }

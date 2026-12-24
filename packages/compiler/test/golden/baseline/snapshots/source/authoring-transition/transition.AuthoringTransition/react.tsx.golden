@@ -27,9 +27,6 @@ function init_generation(appear_2: boolean): number {
 function present(phase_2: string): boolean {
     return !(phase_2 === "closed");
 }
-function style(phase_2: string): readonly string[] {
-    return present(phase_2) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
-}
 type timerView = {
     "st_phase:1": string;
     "st_generation:3": number;
@@ -225,7 +222,7 @@ const AuthoringTransition = forwardRef<AuthoringTransitionHandle, AuthoringTrans
         leave: leave,
         complete: complete
     }), [$owner], createElement("div", {
-        className: style(phase).join(" "),
+        className: (present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "),
         style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
             phase: phase,
             present: present(phase),

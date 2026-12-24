@@ -2,9 +2,6 @@ import Vue, { type CreateElement, type VNode } from "vue";
 function label(value: boolean): string {
     return "live";
 }
-function text(flag_2: boolean): string {
-    return label(flag_2);
-}
 const ReachableKey = Symbol();
 const readReachableOwner = (vm: object) => (vm as {
     [ReachableKey]: {
@@ -18,7 +15,7 @@ const Reachable = Vue.extend({
         const flag: boolean = true;
         Object.defineProperty($vm, ReachableKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [text(flag)])
+                render: (h: CreateElement): VNode => h("span", {}, [label(flag)])
             }
         });
         return {};

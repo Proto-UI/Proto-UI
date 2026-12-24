@@ -12,10 +12,6 @@ export interface SceneSurfaceProps {
     readonly onSample?: (value: Data4) => void;
 }
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {

@@ -28,6 +28,7 @@ export const ALLOWED_RECORD_STATUSES = Object.freeze([
   'promoted',
   'archived',
   'superseded',
+  'HISTORICAL',
 ]);
 
 export const FORBIDDEN_EXTENSIONS = Object.freeze([
@@ -204,3 +205,25 @@ export const RULE_GUIDANCE = Object.freeze({
     fix: 'Start with a short TL;DR / Root Cause / Decision section so a teammate gets the core conclusion in 30 seconds.',
   },
 });
+
+// Three semantic documentation classes (plan section 17): current rules, user docs, historical records.
+export const DOCUMENT_CLASSES = Object.freeze(['current-rule', 'user-doc', 'historical-record']);
+
+export function classifyDocumentPath(relPath) {
+  if (typeof relPath !== 'string' || !relPath.endsWith('.md')) return null;
+  if (relPath.startsWith('internal/records/') || relPath.startsWith('internal/releases/')) {
+    return 'historical-record';
+  }
+  if (relPath.startsWith('spec/') || relPath.startsWith('internal/governance/')) {
+    return 'current-rule';
+  }
+  if (
+    relPath === 'README.md' ||
+    relPath === 'README.zh-CN.md' ||
+    relPath.startsWith('apps/www/') ||
+    /^packages\/.+\/README(?:\.zh-CN)?\.md$/.test(relPath)
+  ) {
+    return 'user-doc';
+  }
+  return null;
+}

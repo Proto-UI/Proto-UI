@@ -83,10 +83,6 @@ class ControlledSwitchState extends State<ControlledSwitch> {
     });
   }
 
-  String _text() {
-    return _active() ? 'On' : 'Off';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -97,7 +93,7 @@ class ControlledSwitchState extends State<ControlledSwitch> {
         onTap: _inputs.disabled ? null : _activate,
         child: TokenStyle(
           tokens: const <String>['controlled-switch'],
-          child: Text(_text()),
+          child: Text(_active() ? 'On' : 'Off'),
         ),
       ),
     );

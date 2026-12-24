@@ -3,9 +3,6 @@ import { createElement } from "react";
 export interface DynamicProps {
     readonly name?: "curve" | "ring";
 }
-function geo_sel(name_2: string): string {
-    return name_2 === "curve" ? "ring" : "curve";
-}
 function Dynamic(props: DynamicProps) {
     const name = Object.hasOwn(props, "name") ? readEnum(props.name, ["curve", "ring"], "Dynamic.name") : "curve";
     return createElement("svg", {
@@ -33,6 +30,6 @@ function Dynamic(props: DynamicProps) {
                 }))];
             default: return [];
         }
-    })(geo_sel(name)));
+    })(name === "curve" ? "ring" : "curve"));
 }
 export { Dynamic };

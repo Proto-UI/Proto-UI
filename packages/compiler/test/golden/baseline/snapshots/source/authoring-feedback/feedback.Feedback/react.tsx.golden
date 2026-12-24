@@ -1,6 +1,5 @@
 import { type ActionDispatch, type ActionResult, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type ReactNode, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface FeedbackProps {
@@ -53,7 +52,7 @@ const Wrapper = forwardRef<WrapperHandle, WrapperProps>((props, ref) => {
     return useRetainedHandle($owner_2, ref, () => $handle.current ??= Object.freeze({
         toggle: toggle
     }), [$owner_2], createElement("section", {
-        className: mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+        className: active ? "active" : ""
     }, label, createElement("div", null, props.children), "after"));
 });
 export { Wrapper };

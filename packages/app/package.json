@@ -1,6 +1,9 @@
 {
   "name": "@proto.ui/app",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "app-layer-draft",
   "type": "module",
   "sideEffects": false,
   "description": "Proto UI application layer: one manifest, build and watch for every compiler target.",
@@ -10,6 +13,11 @@
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Draft application layer package deferred to the 0.4 train; consumed only inside workspace and intentionally unversioned"
     }
   },
   "bin": {

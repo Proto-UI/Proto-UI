@@ -12,16 +12,12 @@ class PState extends State<P> {
     return times > 1.0 ? s + '!' + s : s;
   }
 
-  String _text() {
-    return _shout('ok', 2.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_text()),
+        Text(_shout('ok', 2.0)),
         const CustomPaint(size: Size.square(4), painter: _PPainter()),
       ],
     );

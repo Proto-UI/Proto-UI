@@ -1059,12 +1059,21 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     expect(root.querySelector('span')).toBe(authored);
     expect(latest(root).style.tokens).toEqual(
-      expect.arrayContaining(['text-xl', 'font-bold', 'font-mono', 'italic', 'underline'])
+      expect.arrayContaining(['text-[1.375rem]', 'font-bold', 'font-mono', 'italic', 'underline'])
     );
+    // An explicit leading is the only line height: Title 2 does not add its own.
+    expect(latest(root).style.tokens.filter((token) => token.startsWith('leading-'))).toEqual([
+      'leading-tight',
+    ]);
+    setElementProps(root, { size: 'xl', leading: 'size' });
+    await flush();
+    expect(latest(root).style.tokens.filter((token) => token.startsWith('leading-'))).toEqual([
+      'leading-[1.75rem]',
+    ]);
     setElementProps(root, {});
     await flush();
     expect(root.querySelector('span')).toBe(authored);
-    expect(latest(root).style.tokens).not.toContain('text-xl');
+    expect(latest(root).style.tokens).not.toContain('text-[1.375rem]');
     expect(latest(root).style.tokens).not.toContain('font-bold');
     expect(latest(root).style.tokens.some((token) => token.startsWith('select-'))).toBe(false);
     expectNeutral(root);

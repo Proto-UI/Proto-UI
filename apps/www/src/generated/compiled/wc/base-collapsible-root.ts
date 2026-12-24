@@ -67,9 +67,6 @@ function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
 }
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
-}
 export interface BaseCollapsibleRootProjection {
     readonly open: boolean;
     readonly disabled: boolean;
@@ -365,7 +362,7 @@ class BaseCollapsibleRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;

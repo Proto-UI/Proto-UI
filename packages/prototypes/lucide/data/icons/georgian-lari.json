@@ -1,0 +1,1 @@
+{"generated":true,"name":"georgian-lari","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M11.5 21a7.5 7.5 0 1 1 7.35-9"}],["path",{"d":"M13 12V3"}],["path",{"d":"M4 21h16"}],["path",{"d":"M9 12V3"}]]}

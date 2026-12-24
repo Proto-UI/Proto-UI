@@ -2,6 +2,9 @@
   "name": "@proto.ui/module-scroll",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-module",
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
@@ -51,5 +54,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/module-scroll",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Scroll lock and scroll container coordination module used by modal overlays and scroll-area prototypes."
   }
 }
