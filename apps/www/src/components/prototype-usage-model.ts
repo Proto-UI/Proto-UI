@@ -971,7 +971,9 @@ export function buildPrototypeUsage(
     name: s.fileName,
     lang: 'typescript',
     code: s.code,
-    hint: zh ? `部件源码（\`${s.sourcePath}\`）。` : `Part prototype source (\`${s.sourcePath}\`).`,
+    hint: zh
+      ? `部件源码（\`${s.sourcePath}\`）。`
+      : `Part prototype source (\`${s.sourcePath}\`).`,
   }));
 
   for (const h of def.hosts) {

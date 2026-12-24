@@ -446,9 +446,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           expect(cmd.code).toContain(
             `node packages/compiler/src/cli-entry.mjs compile ${def.prototypeSourcePath} --target ${id} --name `
           );
-          expect(cmd.code).toMatch(
-            id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/
-          );
+          expect(cmd.code).toMatch(id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/);
           const targetMapping = built.mappings[id]!;
           expect(targetMapping.steps.length).toBe(3);
           expect(targetMapping.steps[0]!.fileName).toBe(def.prototypeFileName);
@@ -583,9 +581,7 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
         const files = built.files[h]!;
         const mapping = built.mappings[h]!;
         const command = built.commands[h];
-        const commandHeading =
-          command?.heading ??
-          (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
+        const commandHeading = command?.heading ?? (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
         return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
           ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(commandHeading ?? '')} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
           <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
@@ -845,9 +841,8 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(wsRoot.dataset.usageMode).toBe('workspace-source');
     for (const h of HOSTS) {
       expect(
-        wsRoot.querySelectorAll(
-          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
-        ).length
+        wsRoot.querySelectorAll(`[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`)
+          .length
       ).toBe(0);
     }
     expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
@@ -862,7 +857,9 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     )!;
     const wsVisible = visiblePanels(wsReactPanel, '[data-code-file-panel]');
     expect(wsVisible.length).toBe(1);
-    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain('工作区');
+    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain(
+      '工作区'
+    );
     expect(wsVisible[0]!.querySelector('pre')!.textContent).toBe(
       wsUsage.hosts.find((h) => h.host === 'react')!.facadeCode
     );
@@ -877,9 +874,8 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(pkgRoot.dataset.usageMode).toBe('package');
     for (const h of HOSTS) {
       expect(
-        pkgRoot.querySelectorAll(
-          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
-        ).length
+        pkgRoot.querySelectorAll(`[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`)
+          .length
       ).toBe(0);
     }
     expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);

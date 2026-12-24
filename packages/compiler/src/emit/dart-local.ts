@@ -54,7 +54,15 @@ const OPERATIONS = new Set([
   'anatomy.indexOfSelf',
 ]);
 /** Capability operations a commit may deliver here. */
-const EFFECTS = new Set(['anatomy.call', 'anatomy.focusSelf']);
+const EFFECTS = new Set([
+  'anatomy.call',
+  'anatomy.focusSelf',
+  'focusRoving.focusFirst',
+  'focusRoving.focusLast',
+  'focusRoving.focusNext',
+  'focusRoving.focusPrev',
+  'focusRoving.focusSelected',
+]);
 export const supportsDartOperation = (cap: string, op: string): boolean =>
   OPERATIONS.has(`${cap}.${op}`) || cap === 'preferences';
 export const supportsDartEffect = (cap: string | undefined, op: string | undefined): boolean =>
@@ -65,6 +73,8 @@ const ADMITTED_CAPABILITIES = new Set([
   'boundary',
   'control-label',
   'focus',
+  'focusEntry',
+  'focusRoving',
   'focusScope',
   'image-view',
   'overlay',
@@ -187,6 +197,8 @@ export interface DartHost {
   repaint(): Stmt;
   /** Expression thrown by a failed action. */
   failure(reason: string): Expr;
+  /** The roving group this body owns. */
+  roving?(): Expr;
   /** Result type and value of a completed action. */
   completedType(type: Type): Type;
   completed(type: Type, value: Expr): Expr;
@@ -1445,6 +1457,8 @@ export function lowerDartBody(
           throw new Error('task cancel effect requires a Flutter task group');
         return host.scheduleEffect(call(member(name(group), 'cancel')));
       }
+      if (effect.effect === 'cap' && effect.cap === 'focusRoving' && host.scheduleEffect)
+        return host.scheduleEffect(call(member(host.roving!(), effect.op!)));
       if (effect.effect === 'cap' && effect.cap === 'anatomy' && host.scheduleEffect) {
         const [part, detail, ...args] = effect.args;
         const on = expr(part!, env);

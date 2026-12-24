@@ -183,6 +183,10 @@ GPUI supports ordered style rules and bounded focus/accessibility capabilities. 
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
+| Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
+| `labelledBy` relation | Diagnoses | Diagnoses: Flutter `Semantics` has no such relation. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [The GPUI host](gpui-host.md#input) states what a prevented key does and where input differs from the Web.
 
