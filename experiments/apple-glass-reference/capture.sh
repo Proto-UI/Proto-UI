@@ -31,7 +31,7 @@ fi
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 
-{ sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices booted; } > "$out/environment.txt"
+{ echo "pool ${POOL:-local} $(uname -m) image ${ImageVersion:-none}"; sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices booted; } > "$out/environment.txt"
 
 # A set runs to its end, so that one failure does not lose the other frames. Then it fails, with the crash reports.
 finish() {

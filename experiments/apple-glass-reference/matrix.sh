@@ -93,6 +93,7 @@ while IFS=$'\t' read -r -a field <&3; do
   else
     filmed "$folder/$name.mp4" "$film" "${field[@]:6}" || echo "$name: FAILED" >> "$out/environment.txt"
   fi
+  printf '%s\t%s\n' "$name" "${POOL:-local}" >> "$folder/pool.tsv"
   for file in tree measures; do
     if [ -e "$data/tmp/$file.jsonl" ]; then cp "$data/tmp/$file.jsonl" "$folder/$name-$file.jsonl"; fi
   done

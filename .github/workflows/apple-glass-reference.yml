@@ -27,9 +27,9 @@ on:
         type: string
         default: '[0]'
       runner:
-        description: Image for the matrix; macos-15 only after a pixel comparison, see matrix.md
+        description: Image for the matrix; its frames count only after a pixel comparison, see matrix.md
         type: choice
-        options: [macos-26, macos-15]
+        options: [macos-26, macos-15, macos-26-intel, macos-15-intel]
         default: macos-26
 
 permissions:
@@ -63,9 +63,10 @@ jobs:
         part: ${{ fromJSON(inputs.parts) }}
     runs-on: ${{ inputs.runner }}
     env:
-      # The image macos-15 starts with an older Xcode.
-      DEVELOPER_DIR: ${{ inputs.runner == 'macos-15' && '/Applications/Xcode_26.3.app/Contents/Developer' || '/Applications/Xcode.app/Contents/Developer' }}
-    timeout-minutes: 25
+      # The images of macOS 15 start with an older Xcode.
+      POOL: ${{ inputs.runner }}
+      DEVELOPER_DIR: ${{ startsWith(inputs.runner, 'macos-15') && '/Applications/Xcode_26.3.app/Contents/Developer' || '/Applications/Xcode.app/Contents/Developer' }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,17 +83,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: apple-glass-matrix-${{ matrix.part }}
+          name: apple-glass-matrix-${{ matrix.part }}-${{ inputs.runner }}
           path: ${{ runner.temp }}/frames
       # The blind frames stay apart: nobody opens them before the fit of a term is finished.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: apple-glass-matrix-blind-${{ matrix.part }}
+          name: apple-glass-matrix-blind-${{ matrix.part }}-${{ inputs.runner }}
           path: ${{ runner.temp }}/blind
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always() && matrix.part <= 1
         with:
-          name: apple-glass-matrix-scenes-${{ matrix.part }}
+          name: apple-glass-matrix-scenes-${{ matrix.part }}-${{ inputs.runner }}
           path: ${{ runner.temp }}/scenes

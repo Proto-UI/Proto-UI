@@ -52,7 +52,9 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 
 Parts 1 to 5 are the first draw, part 6 the controls under a finger, parts 7 and 8 the later groups. Part 0 is one open frame of every group.
 
-The images `macos-26` and `macos-15` both hold the iOS 26.2 simulator and an iPhone 16e. `macos-15` builds with Xcode 26.3, `macos-26` with its default. The input `runner` chooses. Run part 0 on both and compare the pixels before any other part goes to `macos-15`. If one frame differs, all parts stay on `macos-26`.
+The input `runner` chooses the image, because the pools of macOS machines are often full. `macos-26`, `macos-15`, `macos-26-intel` and `macos-15-intel` all hold the iOS 26.2 simulator and an iPhone 16e. The images of macOS 15 build with Xcode 26.3, the others with their default. `pool.tsv` names the image of every frame.
+
+`macos-26` made all earlier frames and is the reference. Frames from another image count only when part 0 has given equal pixels on both. Until then they only show that the Swift code runs.
 
 ## Not in this matrix
 
