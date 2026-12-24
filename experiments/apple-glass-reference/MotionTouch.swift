@@ -31,6 +31,7 @@ final class MotionTouch: XCTestCase {
     let places = (
       buttons: [at(buttons.element(boundBy: 0)), at(buttons.element(boundBy: 1))],
       toggle: at(app.switches.element(boundBy: 0)), slider: at(slider), sliderEnd: at(slider, 0.8),
+      sliderStart: at(slider, 0.2), beyond: at(slider, 1.25),
       first: at(segments, 0.17), last: at(segments, 0.83), middle: at(segments, 0.5)
     )
     for button in places.buttons {
@@ -44,6 +45,16 @@ final class MotionTouch: XCTestCase {
     places.slider.press(
       forDuration: rest, thenDragTo: places.sliderEnd, withVelocity: .default, thenHoldForDuration: rest)
     pause()
+    // Back and forth at two known speeds in points per second, then past the end of the rail.
+    for (from, velocity, to) in [
+      (places.sliderEnd, 150, places.sliderStart), (places.sliderStart, 600, places.sliderEnd),
+      (places.sliderEnd, 300, places.beyond),
+    ] {
+      from.press(
+        forDuration: 1, thenDragTo: to, withVelocity: XCUIGestureVelocity(CGFloat(velocity)),
+        thenHoldForDuration: rest)
+      pause()
+    }
     places.middle.tap()
     pause()
     places.first.tap()
