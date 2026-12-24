@@ -10,10 +10,13 @@ import {
   ALLOWED_LAYER_DIRECTIONS,
   AUDIT_RULES,
   CANONICAL_LAYERS,
+  LAYER_MAPPING_DOC,
+  REMEDIATION_TASK_KINDS,
   SOURCE_EXTENSIONS,
   analyzeLayerGraph,
   assignLayer,
   buildLayerGraph,
+  buildRemediationRegister,
   collectCompilerSources,
   escapeMermaidLabel,
   findStronglyConnectedComponents,
@@ -659,4 +662,519 @@ test('integration on real packages/compiler/src: full assignment, deterministic 
   assert.ok(md.includes('## Layer dependency cycles'));
   assert.ok(md.includes('## Heuristic audit findings'));
   assert.ok(md.includes(r.commit));
+});
+
+test('explicit documented rules cover decomposed compiler directories and reclassify contracts with evidence', () => {
+  // Direct rule unit checks on decomposed paths and disputed modules.
+  assert.deepEqual(getLayerAssignment('frontend/program.ts'), {
+    layer: 'parser',
+    subLayer: 'frontend',
+    rule: 'parser-frontend-modules',
+  });
+  for (const sub of [
+    'analyze.ts',
+    'ast-utils.ts',
+    'captures.ts',
+    'closure.ts',
+    'program.ts',
+    'purity.ts',
+    'types.ts',
+  ]) {
+    const a = getLayerAssignment(`frontend/${sub}`);
+    assert.equal(
+      a.layer,
+      assignLayer('frontend.ts'),
+      `frontend/${sub} shares layer with frontend.ts`
+    );
+    assert.equal(a.layer, 'parser');
+    assert.equal(a.rule, 'parser-frontend-modules');
+  }
+  assert.deepEqual(getLayerAssignment('emit/typescript-local/views.ts'), {
+    layer: 'backend',
+    subLayer: 'emit',
+    rule: 'backend-emit',
+  });
+  assert.deepEqual(getLayerAssignment('hosts/vue/ast.ts'), {
+    layer: 'backend',
+    subLayer: 'hosts',
+    rule: 'backend-hosts',
+  });
+  assert.deepEqual(getLayerAssignment('hosts/flutter/ast.ts'), {
+    layer: 'backend',
+    subLayer: 'hosts',
+    rule: 'backend-hosts',
+  });
+  assert.deepEqual(getLayerAssignment('targets/validation/literal.ts'), {
+    layer: 'semantic',
+    subLayer: 'validation',
+    rule: 'semantic-validation',
+  });
+  assert.deepEqual(getLayerAssignment('targets/validate.ts'), {
+    layer: 'semantic',
+    subLayer: 'validation',
+    rule: 'semantic-validation',
+  });
+  assert.deepEqual(getLayerAssignment('target-description.ts'), {
+    layer: 'ir',
+    subLayer: 'target-description',
+    rule: 'ir-target-description',
+  });
+  assert.deepEqual(getLayerAssignment('support/value-domain.ts'), {
+    layer: 'semantic',
+    subLayer: 'value-domain',
+    rule: 'semantic-value-domain',
+  });
+  assert.deepEqual(getLayerAssignment('support/typescript-lib-members.ts'), {
+    layer: 'parser',
+    subLayer: 'parser',
+    rule: 'parser-typescript-lib-query',
+  });
+  assert.equal(getLayerAssignment('support/actions.ts').layer, 'runtime-bridge');
+  assert.ok(
+    !getLayerAssignment('support/typescript-lib-members.ts').rule.startsWith('runtime'),
+    'TS program lib-member lookup is not a runtime bridge'
+  );
+  // Fallback remains an explicit canonical rule (rule id `fallback`) for unknown future paths only.
+  const fb = getLayerAssignment('brand-new-unknown-dir/future-thing.ts');
+  assert.equal(fb.rule, 'fallback');
+  assert.ok(CANONICAL_LAYERS.includes(fb.layer));
+  assert.notEqual(fb.layer, 'other');
+  assert.notEqual(fb.layer, 'unknown');
+
+  // LAYER_MAPPING_DOC is unique, complete and consistent with executable rule assignments.
+  const docByRule = new Map();
+  for (const r of LAYER_MAPPING_DOC.rules) {
+    assert.ok(!docByRule.has(r.rule), `duplicate mapping rule doc ${r.rule}`);
+    assert.ok(CANONICAL_LAYERS.includes(r.layer));
+    assert.ok(typeof r.description === 'string' && r.description.length > 10);
+    docByRule.set(r.rule, r);
+  }
+  assert.ok(docByRule.has('fallback'));
+
+  // ALLOWED_LAYER_DIRECTIONS unchanged in strength and provably a DAG under canonical ranks.
+  assert.deepEqual(ALLOWED_LAYER_DIRECTIONS.ir, []);
+  assert.deepEqual(ALLOWED_LAYER_DIRECTIONS['runtime-bridge'], []);
+  assert.deepEqual(ALLOWED_LAYER_DIRECTIONS.parser, ['ir']);
+  assert.deepEqual(ALLOWED_LAYER_DIRECTIONS.lowering, ['parser', 'semantic', 'ir']);
+  const dagRank = {
+    ir: 0,
+    'runtime-bridge': 0,
+    parser: 1,
+    semantic: 2,
+    lowering: 3,
+    backend: 4,
+    entry: 5,
+  };
+  for (const [fromLayer, targets] of Object.entries(ALLOWED_LAYER_DIRECTIONS)) {
+    for (const toLayer of targets) {
+      assert.ok(
+        dagRank[fromLayer] > dagRank[toLayer],
+        `allowed edge ${fromLayer}->${toLayer} is acyclic`
+      );
+    }
+  }
+
+  // Real packages/compiler/src: explicit mapping everywhere, zero accidental fallback.
+  const r = analyzeLayerGraph(REAL_SRC);
+  assert.equal(r.layerAssignment.fallbackFiles, 0);
+  assert.deepEqual(r.layerAssignment.fallbackPaths, []);
+  for (const f of r.files) {
+    assert.notEqual(f.rule, 'fallback', `${f.path} must not use generic fallback`);
+    assert.ok(docByRule.has(f.rule), `${f.path} rule ${f.rule} documented in LAYER_MAPPING_DOC`);
+    assert.equal(
+      docByRule.get(f.rule).layer,
+      f.layer,
+      `${f.path} doc layer matches assigned layer`
+    );
+  }
+  const checkPrefix = (prefix, expected) => {
+    const matched = r.files.filter((f) => f.path.startsWith(prefix));
+    assert.ok(matched.length > 0, `real files exist under ${prefix}`);
+    for (const f of matched) {
+      assert.equal(f.layer, expected.layer, `${f.path} layer`);
+      assert.equal(f.subLayer, expected.subLayer, `${f.path} subLayer`);
+      assert.equal(f.rule, expected.rule, `${f.path} rule`);
+    }
+    return matched;
+  };
+  assert.equal(
+    checkPrefix('frontend/', {
+      layer: 'parser',
+      subLayer: 'frontend',
+      rule: 'parser-frontend-modules',
+    }).length,
+    7
+  );
+  checkPrefix('emit/typescript-local/', {
+    layer: 'backend',
+    subLayer: 'emit',
+    rule: 'backend-emit',
+  });
+  checkPrefix('hosts/vue/', { layer: 'backend', subLayer: 'hosts', rule: 'backend-hosts' });
+  checkPrefix('hosts/flutter/', { layer: 'backend', subLayer: 'hosts', rule: 'backend-hosts' });
+  checkPrefix('targets/validation/', {
+    layer: 'semantic',
+    subLayer: 'validation',
+    rule: 'semantic-validation',
+  });
+  checkPrefix('producer/', { layer: 'lowering', subLayer: 'producer', rule: 'lowering-producer' });
+  const tsLibMembers = r.files.find((f) => f.path === 'support/typescript-lib-members.ts');
+  assert.ok(tsLibMembers, 'support/typescript-lib-members.ts scanned on latest main');
+  assert.equal(tsLibMembers.layer, 'parser');
+  assert.equal(tsLibMembers.rule, 'parser-typescript-lib-query');
+
+  // Real layering inversions remain REPORTED (not hidden by moving modules or weakening rules):
+  // 1. Target descriptor contract -> backend GPUI role value table (value).
+  assert.ok(
+    r.violations.value.some(
+      (v) =>
+        v.from === 'target-description.ts' &&
+        v.line === 10 &&
+        v.to === 'targets/gpui-roles.ts' &&
+        v.fromLayer === 'ir' &&
+        v.toLayer === 'backend'
+    ),
+    'target-description.ts:10 -> targets/gpui-roles.ts value leak stays reported'
+  );
+  // 2. Target descriptor contract -> runtime bridge keyof typeof (type-only).
+  assert.ok(
+    r.violations.typeOnly.some(
+      (v) =>
+        v.from === 'target-description.ts' &&
+        v.line === 9 &&
+        v.to === 'support/native-controls.ts' &&
+        v.fromLayer === 'ir' &&
+        v.toLayer === 'runtime-bridge'
+    ),
+    'target-description.ts:9 -> support/native-controls.ts type-only leak stays reported'
+  );
+  // 3. Host runtime value reader -> value-domain predicate module (value, reverse of allowed direction).
+  assert.ok(
+    r.violations.value.some(
+      (v) =>
+        v.from === 'support/values.ts' &&
+        v.line === 1 &&
+        v.to === 'support/value-domain.ts' &&
+        v.fromLayer === 'runtime-bridge' &&
+        v.toLayer === 'semantic'
+    ),
+    'support/values.ts:1 -> support/value-domain.ts reverse edge stays reported'
+  );
+
+  // Accidental violations caused by mislabeling are gone:
+  // frontend.ts -> frontend/* no longer parser -> lowering; parser has no outgoing violations.
+  assert.ok(
+    !r.violations.all.some((v) => v.fromLayer === 'parser'),
+    'parser has no cross-layer violations'
+  );
+  assert.ok(
+    !r.violations.all.some((v) => v.to === 'target-description.ts'),
+    'middle.ts / capabilities.ts reading target descriptor contract is canonical, not a violation'
+  );
+  assert.ok(
+    !r.violations.all.some((v) => v.to === 'support/value-domain.ts' && v.fromLayer === 'semantic'),
+    'semantic validators importing value-domain semantics is intra-layer'
+  );
+  assert.equal(
+    r.cycles.value.length,
+    0,
+    'no value cross-layer file cycles after descriptor mapping fix'
+  );
+  assert.equal(
+    r.cycles.all.length,
+    0,
+    'no all-edge cross-layer file cycles after descriptor mapping fix'
+  );
+});
+
+test('remediation register partitions synthetic multi-cluster violations and cycles deterministically', (t) => {
+  const dir = makeFixture(t, {
+    'ir/bad-a1.ts': "import { p } from '../backend/p1.ts';\nexport const a1 = p;\n",
+    'backend/p1.ts':
+      "import { a1 } from '../ir/bad-a1.ts';\nexport const p = 1;\nexport const pEcho = a1;\n",
+    'ir/bad-a2.ts': "import { q } from '../backend/q.ts';\nexport const a2 = q;\n",
+    'backend/q.ts': 'export const q = 7;\n',
+    'ir/bad-type.ts':
+      "import type { RtShape } from '../support/rt.ts';\nexport type X = RtShape;\n",
+    'semantic/s1.ts': "import { rt } from '../support/rt.ts';\nexport const s1 = rt;\n",
+    'semantic/s2.ts': "import { rt } from '../support/rt.ts';\nexport const s2 = rt + 1;\n",
+    'lowering/l1.ts': "import { q } from '../backend/q.ts';\nexport const l1 = q;\n",
+    'support/rt.ts': 'export const rt = 42;\nexport interface RtShape { a: number }\n',
+    'ir/loop-ir.ts':
+      "import type { S3 } from '../semantic/s3.ts';\nexport interface II { s?: S3 }\nexport const iv = 5;\n",
+    'semantic/s3.ts':
+      "import { iv } from '../ir/loop-ir.ts';\nexport type S3 = number;\nexport const s3 = iv;\n",
+    'middle.ts': 'export const planTask = (x: number): number => x + 1;\n',
+    'emit/uses-middle.ts':
+      "import { planTask } from '../middle.ts';\nexport const u = planTask(1);\n",
+    'emit/gen.ts': [
+      'declare const name: string;',
+      'declare const componentName: string;',
+      'export function gen(): string {',
+      '  const code = `const ${name} = 1;`;',
+      '  switch (componentName) {',
+      "    case 'Button': return code;",
+      "    case 'TextField': return name;",
+      '  }',
+      "  return '';",
+      '}',
+    ].join('\n'),
+  });
+
+  const r1 = analyzeLayerGraph(dir);
+  const r2 = analyzeLayerGraph(dir);
+  assert.deepEqual(r1.remediationTasks, r2.remediationTasks);
+  assert.deepEqual(r1.registerSummary, r2.registerSummary);
+  assert.deepEqual(r1.deletionTasks, r1.remediationTasks);
+  assert.equal(renderJson(r1), renderJson(r2));
+
+  // Fixture ground truth: 7 disallowed edges across 5 distinct boundary directions.
+  assert.equal(r1.violations.all.length, 7);
+  assert.equal(r1.violations.value.length, 5);
+  assert.equal(r1.violations.typeOnly.length, 2);
+  assert.equal(r1.cycles.value.length, 1);
+  assert.ok(r1.cycles.all.length >= 2 && r1.cycles.all.length > r1.cycles.value.length);
+
+  // Register summary contract.
+  const s = r1.registerSummary;
+  assert.deepEqual(Object.keys(s), [
+    'violationCount',
+    'cycleCount',
+    'taskCount',
+    'assignedViolationCount',
+    'unassignedViolationCount',
+    'unregisteredCycleEdgeCount',
+  ]);
+  assert.equal(s.violationCount, r1.violations.all.length);
+  assert.equal(s.cycleCount, r1.cycles.all.length);
+  assert.equal(s.taskCount, r1.remediationTasks.length);
+  assert.equal(s.assignedViolationCount, s.violationCount);
+  assert.equal(s.unassignedViolationCount, 0);
+  assert.equal(s.unregisteredCycleEdgeCount, 0);
+
+  // Exact 1-partition: each violation record's id appears in EXACTLY ONE task's violationIds.
+  const tasks = r1.remediationTasks;
+  const violById = new Map(r1.violations.all.map((v) => [v.id, v]));
+  assert.equal(violById.size, r1.violations.all.length);
+  for (const v of r1.violations.all) {
+    assert.match(v.id, /^L99-VIO-\d{4}$/);
+    const holders = tasks.filter((task) => task.violationIds.includes(v.id));
+    assert.equal(holders.length, 1, `violation ${v.id} in exactly one task`);
+    assert.equal(holders[0].kind, 'cross-layer-violation');
+  }
+  const flatIds = tasks.flatMap((task) => task.violationIds);
+  assert.equal(flatIds.length, r1.violations.all.length);
+  assert.equal(new Set(flatIds).size, r1.violations.all.length);
+
+  // Task schema, deterministic sequential IDs, bounded cluster sizes and cross-links.
+  const byKind = new Set(tasks.map((task) => task.kind));
+  for (const k of REMEDIATION_TASK_KINDS)
+    assert.ok(byKind.has(k), `fixture exercises task kind ${k}`);
+  tasks.forEach((task, i) => {
+    assert.equal(task.taskId, `L99-1-TASK-${String(i + 1).padStart(2, '0')}`);
+    assert.ok(REMEDIATION_TASK_KINDS.includes(task.kind));
+    assert.ok(CANONICAL_LAYERS.includes(task.fromLayer) && CANONICAL_LAYERS.includes(task.toLayer));
+    assert.equal(typeof task.title, 'string');
+    assert.ok(task.title.length > 0);
+    assert.ok(Array.isArray(task.violationIds));
+    assert.equal(task.violationCount, task.violationIds.length);
+    assert.ok(Array.isArray(task.files) && task.files.length > 0);
+    assert.deepEqual(task.files, [...new Set(task.files)].sort());
+    assert.equal(typeof task.evidenceSummary, 'string');
+    assert.ok(task.evidenceSummary.length > 20);
+    assert.equal(typeof task.proposedAction, 'string');
+    assert.ok(task.proposedAction.length > 40);
+    assert.equal(task.trackedAs, 'registered-in-report-and-Life-baseline');
+    if (task.kind === 'cross-layer-violation') {
+      assert.ok(task.violationCount > 0 && task.violationCount <= 20);
+      for (const id of task.violationIds) {
+        const v = violById.get(id);
+        assert.equal(v.fromLayer, task.fromLayer);
+        assert.equal(v.toLayer, task.toLayer);
+      }
+    } else {
+      assert.deepEqual(task.violationIds, []);
+      assert.equal(task.violationCount, 0);
+    }
+  });
+
+  // Multi-violation clusters really group >1 violation into one task (not 1 task per edge).
+  assert.ok(
+    tasks.some((task) => task.kind === 'cross-layer-violation' && task.violationCount >= 2)
+  );
+
+  // Cycle coverage: every reported file SCC has a matching layer-cycle task with witness edges listed.
+  r1.cycles.all.forEach((cycle, idx) => {
+    const matches = tasks.filter(
+      (task) =>
+        task.kind === 'layer-cycle' &&
+        task.cycleScope === 'file-scc' &&
+        task.cycleEdgeKind === 'all' &&
+        task.cycleIndex === idx
+    );
+    assert.equal(matches.length, 1, `file cycle ${idx} has one all-edge cycle task`);
+    const ct = matches[0];
+    assert.deepEqual(ct.files, [...cycle.files].sort());
+    for (const we of cycle.witnessEdges) {
+      assert.ok(
+        ct.cycleEdges.some(
+          (ce) =>
+            ce.from === we.from &&
+            ce.to === we.to &&
+            ce.line === we.line &&
+            ce.typeOnly === we.typeOnly
+        ),
+        `witness edge ${we.from}:${we.line}->${we.to} registered in ${ct.taskId}`
+      );
+    }
+  });
+
+  // Cycles with allowed back-edges are NOT all violation-covered, yet zero cycle edges are unregistered
+  // because layer-cycle tasks explicitly register their non-violating cycleEdges.
+  const nonPureCycles = tasks.filter(
+    (task) => task.kind === 'layer-cycle' && !task.allCycleEdgesCoveredByViolations
+  );
+  assert.ok(nonPureCycles.length > 0, 'fixture has cycles with non-violating allowed back-edges');
+  assert.ok(nonPureCycles.every((task) => task.nonViolationCycleEdgeCount > 0));
+  assert.ok(
+    nonPureCycles.every(
+      (task) =>
+        task.nonViolationCycleEdgeCount + task.violationCoveredCycleEdgeCount ===
+        task.cycleEdges.length
+    )
+  );
+
+  // Bidirectional taskId linkage between cycle tasks and violation tasks.
+  const taskById = new Map(tasks.map((task) => [task.taskId, task]));
+  for (const ct of tasks.filter((task) => task.kind === 'layer-cycle')) {
+    for (const vtId of ct.coveredByViolationTaskIds) {
+      const vt = taskById.get(vtId);
+      assert.ok(vt && vt.kind === 'cross-layer-violation');
+      assert.ok(vt.cycleTaskIds.includes(ct.taskId));
+    }
+  }
+
+  // Markdown contains compact register table; renderMarkdown also works on legacy-shaped objects.
+  const md = renderMarkdown(r1);
+  assert.ok(md.includes('## Remediation task register'));
+  assert.ok(md.includes('unassignedViolationCount=0'));
+  assert.ok(md.includes('unregisteredCycleEdgeCount=0'));
+  for (const task of tasks) assert.ok(md.includes(task.taskId));
+  const { remediationTasks, deletionTasks, registerSummary, ...legacy } = r1;
+  assert.ok(remediationTasks && deletionTasks && registerSummary);
+  const legacyMd = renderMarkdown(legacy);
+  assert.ok(legacyMd.includes('## Remediation task register'));
+  assert.ok(legacyMd.includes('unassignedViolationCount=0'));
+  // Round-trip through serialized JSON (which carries remediationTasks) is byte-identical.
+  assert.equal(renderMarkdown(JSON.parse(renderJson(r1))), md);
+
+  // Direct buildRemediationRegister works on plain objects lacking preassigned violation ids.
+  const plainInput = {
+    violations: {
+      all: [
+        {
+          from: 'x1.ts',
+          to: 'y1.ts',
+          fromLayer: 'ir',
+          toLayer: 'backend',
+          toSubLayer: 'emit',
+          line: 1,
+          typeOnly: false,
+        },
+        {
+          from: 'x2.ts',
+          to: 'y2.ts',
+          fromLayer: 'ir',
+          toLayer: 'backend',
+          toSubLayer: 'emit',
+          line: 2,
+          typeOnly: false,
+        },
+        {
+          from: 'm1.ts',
+          to: 'n1.ts',
+          fromLayer: 'parser',
+          toLayer: 'lowering',
+          toSubLayer: 'middle',
+          line: 3,
+          typeOnly: true,
+        },
+      ],
+    },
+    cycles: { value: [], all: [] },
+  };
+  const b1 = buildRemediationRegister(plainInput);
+  const b2 = buildRemediationRegister(plainInput);
+  assert.deepEqual(b1, b2);
+  assert.equal(b1.registerSummary.violationCount, 3);
+  assert.equal(b1.registerSummary.assignedViolationCount, 3);
+  assert.equal(b1.registerSummary.unassignedViolationCount, 0);
+  assert.equal(b1.registerSummary.unregisteredCycleEdgeCount, 0);
+});
+
+test('real packages/compiler/src register has zero unassigned violations and unregistered cycle edges', () => {
+  const r = analyzeLayerGraph(REAL_SRC);
+  const { registerSummary, remediationTasks } = r;
+  assert.equal(registerSummary.unassignedViolationCount, 0);
+  assert.equal(registerSummary.unregisteredCycleEdgeCount, 0);
+  assert.equal(registerSummary.assignedViolationCount, registerSummary.violationCount);
+  assert.equal(registerSummary.violationCount, r.violations.all.length);
+  assert.equal(registerSummary.cycleCount, r.cycles.all.length);
+  assert.equal(registerSummary.taskCount, remediationTasks.length);
+  assert.ok(remediationTasks.length > 0);
+
+  for (const v of r.violations.all) {
+    const count = remediationTasks.filter((task) => task.violationIds.includes(v.id)).length;
+    assert.equal(
+      count,
+      1,
+      `real violation ${v.id} (${v.from}:${v.line}->${v.to}) in exactly one task`
+    );
+  }
+  assert.deepEqual(r.deletionTasks, remediationTasks);
+
+  // Every reported file and layer-projection cycle is registered by at least one layer-cycle task.
+  const cycleTasks = remediationTasks.filter((task) => task.kind === 'layer-cycle');
+  assert.equal(
+    cycleTasks.filter((t) => t.cycleScope === 'file-scc' && t.cycleEdgeKind === 'all').length,
+    r.cycles.all.length
+  );
+  assert.equal(
+    cycleTasks.filter((t) => t.cycleScope === 'file-scc' && t.cycleEdgeKind === 'value').length,
+    r.cycles.value.length
+  );
+  assert.equal(
+    cycleTasks.filter((t) => t.cycleScope === 'layer-projection' && t.cycleEdgeKind === 'all')
+      .length,
+    r.cycles.layerProjection.all.length
+  );
+  assert.equal(
+    cycleTasks.filter((t) => t.cycleScope === 'layer-projection' && t.cycleEdgeKind === 'value')
+      .length,
+    r.cycles.layerProjection.value.length
+  );
+
+  // Orca-corroborated emit -> lowering middle.ts value coupling is registered for review.
+  assert.ok(
+    remediationTasks.some(
+      (t) =>
+        t.kind === 'codegen-hotspot-review' &&
+        t.fromLayer === 'backend' &&
+        t.toLayer === 'lowering' &&
+        t.files.includes('emit/typescript-local.ts')
+    ),
+    'emit -> middle.ts value coupling has a registered codegen-hotspot-review task'
+  );
+
+  const md = renderMarkdown(r);
+  assert.ok(md.includes('## Remediation task register'));
+  assert.ok(md.includes('unassignedViolationCount=0'));
+  assert.ok(md.includes('unregisteredCycleEdgeCount=0'));
+  assert.ok(md.includes('| Task ID | Kind | Layers | Violations | Title / proposed action |'));
+  for (const t of remediationTasks) assert.ok(md.includes(t.taskId), `Markdown lists ${t.taskId}`);
+  const mdBytes = Buffer.byteLength(md, 'utf8');
+  assert.ok(
+    mdBytes >= 20_000 && mdBytes <= 40_000,
+    `Markdown stays compact (got ${mdBytes} bytes)`
+  );
 });
