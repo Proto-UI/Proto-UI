@@ -7,6 +7,7 @@ import {
   outsideShift,
   rim,
   shift,
+  tintFill,
   withRim,
 } from '../../../../../internal/models/liquid-glass/optics.mjs';
 
@@ -95,6 +96,9 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
   if (variant === 'regular' && !tint && held !== average)
     throw new Error('This backdrop would turn it');
 
+  const fill =
+    tint && variant === 'regular' ? tintFill({ scheme, side, average }, tint) : (tint ?? null);
+
   const columns = Math.round(width * scale);
   const rows = Math.round(height * scale);
   const colours = new Float32Array(3 * columns * rows);
@@ -115,7 +119,7 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
         outside: sample(local, x + left - inward.x * away, y + top - inward.y * away),
       };
       const glass =
-        tint ?? colour({ variant, scheme, side, average }, near, sample(wide, x + left, y + top));
+        fill ?? colour({ variant, scheme, side, average }, near, sample(wide, x + left, y + top));
       const kind = tint ? 'tinted' : variant;
       colours.set(
         withRim({ variant: kind, look }, glass, seen, strength),
