@@ -1,4 +1,4 @@
-import { tw, type WhenBuilder } from '@proto.ui/core';
+import { delay, tw, type RenderFn, type State, type WhenBuilder } from '@proto.ui/core';
 import {
   createStyledMenuExtensions,
   defineStyledMenuItemProps,
@@ -33,21 +33,82 @@ export type LiquidGlassMenuSubContentProps = MenuSubContentProps & {
 };
 export type LiquidGlassMenuExtensionHooks = MenuExtensionHooks;
 
+/** Apple marks a chosen row with a tick in front of its label. A mixed row gets a
+ * dash. The children stay the same when the state changes, so the slotted label
+ * stays too. */
+function renderMark(
+  def: StyledMenuItemDef,
+  checked: State<boolean>,
+  indeterminate?: State<boolean>
+): RenderFn {
+  let renderTask: { cancel(): void } | null = null;
+  const clearRenderTask = () => {
+    renderTask?.cancel();
+    renderTask = null;
+  };
+  for (const state of [checked, indeterminate])
+    state?.watch((run, event) => {
+      if (event.type !== 'next') return;
+      clearRenderTask();
+      renderTask = delay(0, () => {
+        renderTask = null;
+        run.update();
+      });
+    });
+  def.lifecycle.onBeforeDispose(clearRenderTask);
+  def.lifecycle.onUnmounted(clearRenderTask);
+  return (renderer) => {
+    const mark = indeterminate?.get() ? 'M5 12h14' : checked.get() ? 'm20 6-11 11-5-5' : null;
+    return [
+      renderer.el(
+        'span',
+        { style: tw('pointer-events-none flex size-4 shrink-0 items-center justify-center') },
+        mark
+          ? renderer.svg.root(
+              {
+                viewBox: '0 0 24 24',
+                'aria-hidden': 'true',
+                width: 16,
+                height: 16,
+                fill: 'none',
+                stroke: 'currentColor',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+                strokeLinejoin: 'round',
+              },
+              renderer.svg.path({ d: mark })
+            )
+          : null
+      ),
+      renderer.el(
+        'span',
+        { style: tw('min-w-0 flex-1 whitespace-normal wrap-anywhere') },
+        renderer.r.slot()
+      ),
+    ];
+  };
+}
+
 function setupLiquidGlassItemRules(
   def: StyledMenuItemDef,
   states: StyledMenuItemStates,
   defaultInset: boolean
-) {
+): RenderFn | void {
   defineStyledMenuItemProps(def, defaultInset);
   def.feedback.style.use(tw(MENU_ROW));
-  def.rule({
-    when: (w) => w.prop('inset').eq(false),
-    intent: (i) => i.feedback.style.use(tw(MENU_INSET)),
-  });
-  def.rule({
-    when: (w) => w.prop('inset').eq(true),
-    intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
-  });
+  if (states.checked) {
+    // The place of the mark is part of the row, so its label always lines up.
+    def.feedback.style.use(tw(MENU_INSET));
+  } else {
+    def.rule({
+      when: (w) => w.prop('inset').eq(false),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET)),
+    });
+    def.rule({
+      when: (w) => w.prop('inset').eq(true),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
+    });
+  }
   def.rule({
     when: (w) => w.all(w.state(states.disabled).eq(false), w.prop('variant').eq('destructive')),
     intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
@@ -63,16 +124,6 @@ function setupLiquidGlassItemRules(
       ),
     intent: (i) => i.feedback.style.use(tw('text-destructive-glass')),
   });
-  if (states.checked) {
-    const { checked, indeterminate } = states;
-    def.rule({
-      when: (w) =>
-        indeterminate
-          ? w.any(w.state(checked).eq(true), w.state(indeterminate).eq(true))
-          : w.state(checked).eq(true),
-      intent: (i) => i.feedback.style.use(tw('font-semibold')),
-    });
-  }
   const { highlighted } = states;
   // Opening moves focus to the first row. Like Apple, a row shows its fill only under
   // the pointer, once the keyboard is in use, or while its submenu is open.
@@ -102,6 +153,7 @@ function setupLiquidGlassItemRules(
     when: (w) => w.state(states.disabled).eq(true),
     intent: (i) => i.feedback.style.use(tw('text-disabled-foreground', COMMAND_DISABLED_FOCUSABLE)),
   });
+  return states.checked ? renderMark(def, states.checked, states.indeterminate) : undefined;
 }
 
 export function createLiquidGlassMenuExtensions(config: {

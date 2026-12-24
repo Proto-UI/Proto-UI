@@ -3,6 +3,7 @@ import {
   type AsHookCaller,
   type DefHandle,
   type Prototype,
+  type RenderFn,
   type State,
 } from '@proto.ui/core';
 import type {
@@ -124,7 +125,12 @@ export interface StyledMenuExtensionsConfig<
   setupGroup?: (def: DefHandle<MenuGroupProps, MenuGroupExposes>) => void;
   setupLabel: (def: DefHandle<StyledMenuLabelProps, MenuLabelExposes>) => void;
   setupSeparator: (def: DefHandle<MenuSeparatorProps, MenuSeparatorExposes>) => void;
-  setupItem: (def: StyledMenuItemDef, states: StyledMenuItemStates, defaultInset: boolean) => void;
+  /** May return a render that adds family marks around the slotted label. */
+  setupItem: (
+    def: StyledMenuItemDef,
+    states: StyledMenuItemStates,
+    defaultInset: boolean
+  ) => RenderFn | void;
   setupRadioGroup?: (def: DefHandle<MenuRadioGroupProps, MenuRadioGroupExposes>) => void;
   setupSub?: (def: DefHandle<MenuSubProps, MenuSubExposes>) => void;
   setupSubContent: (
@@ -208,7 +214,7 @@ export function createStyledMenuExtensions<
     modules: hooks.checkboxItem.modules,
     setup(def) {
       const behavior = hooks.checkboxItem();
-      setupItem(
+      const render = setupItem(
         def as unknown as StyledMenuItemDef,
         {
           disabled: behavior.getState!('disabled')!,
@@ -221,7 +227,7 @@ export function createStyledMenuExtensions<
         },
         true
       );
-      return behavior.render;
+      return render ?? behavior.render;
     },
   });
 
@@ -241,7 +247,7 @@ export function createStyledMenuExtensions<
       modules: hooks.radioItem.modules,
       setup(def) {
         const behavior = hooks.radioItem();
-        setupItem(
+        const render = setupItem(
           def as unknown as StyledMenuItemDef,
           {
             disabled: behavior.getState!('disabled')!,
@@ -253,7 +259,7 @@ export function createStyledMenuExtensions<
           },
           true
         );
-        return behavior.render;
+        return render ?? behavior.render;
       },
     }
   );
@@ -276,7 +282,7 @@ export function createStyledMenuExtensions<
     modules: hooks.subTrigger.modules,
     setup(def) {
       const behavior = hooks.subTrigger();
-      setupItem(
+      const render = setupItem(
         def as unknown as StyledMenuItemDef,
         {
           disabled: behavior.getState!('disabled')!,
@@ -288,7 +294,7 @@ export function createStyledMenuExtensions<
         },
         false
       );
-      return behavior.render;
+      return render ?? behavior.render;
     },
   });
 

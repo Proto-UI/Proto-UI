@@ -20,6 +20,7 @@ import {
   claimMenuItemPart,
   exposeMenuItemMeta,
   type MenuExtensionsEnv,
+  trackMenuItemPointer,
 } from './extensions-item-helpers';
 import type {
   MenuExtensionFocusReason,
