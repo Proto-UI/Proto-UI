@@ -529,7 +529,7 @@ async function assertSocialPaint(
   // Both SocialIcons entries and the static chrome default author secondary.
   const hoverToken =
     family === 'brutalist'
-      ? 'translate-x-1'
+      ? 'translate-x-0.5'
       : 'bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]';
   const pressToken = family === 'brutalist' ? 'translate-y-1' : 'translate-y-px';
   await expect.poll(async () => (await linkPaint(first)).tokens).not.toContain(hoverToken);
@@ -543,16 +543,16 @@ async function assertSocialPaint(
       .poll(async () => (await linkPaint(first)).background)
       .not.toBe(baseline.background);
   const hoverTransform =
-    family === 'brutalist' ? await assertSettledTransform(first, 'matrix(1, 0, 0, 1, 4, 4)') : null;
+    family === 'brutalist' ? await assertSettledTransform(first, 'matrix(1, 0, 0, 1, 2, 2)') : null;
   const hovered = await linkPaint(first);
   if (family === 'brutalist') {
-    // Accepted #800 Button-like role: settle +4/+4 into its 4px shadow.
+    // Accepted #800 Button-like role: hover settles half of its 4px shadow.
     expect(baseline.shadow).toContain('4px 4px 0px');
     // SVG-only content has no typography subject. Text is verified on the
     // actual public Text owner by assertHostCurrentProjection below.
-    expect(hoverTransform).toBe('matrix(1, 0, 0, 1, 4, 4)');
+    expect(hoverTransform).toBe('matrix(1, 0, 0, 1, 2, 2)');
     expect(hovered.transform, 'hover must keep the settled endpoint').toBe(hoverTransform);
-    expect(hovered.tokens).toContain('shadow-[0_0_0_0_#000]');
+    expect(hovered.tokens).toContain('shadow-[2px_2px_0_0_#000]');
     expect(hovered.shadow).not.toBe(baseline.shadow);
     expect(hovered.background).toBe(baseline.background);
   }
@@ -586,8 +586,8 @@ async function assertSocialPaint(
   const pressed = await linkPaint(first);
   if (family === 'brutalist') {
     expect(pressed.tokens).toContain('shadow-[0_0_0_0_#000]');
-    expect(pressed.transform).toBe(hovered.transform);
-    expect(pressed.shadow).toBe(hovered.shadow);
+    await assertSettledTransform(first, 'matrix(1, 0, 0, 1, 4, 4)');
+    expect((await linkPaint(first)).shadow).not.toBe(hovered.shadow);
   } else {
     // Explicit Rhea appearance adds only the specified one-pixel press feedback.
     // The anchor still owns activation; no Button semantics or shadow removal.

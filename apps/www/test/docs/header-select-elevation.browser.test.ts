@@ -547,12 +547,14 @@ export function registerHeaderSelectElevationSuite(options: {
                   await link.hover();
                   await expect
                     .poll(async () => (await headerLinkPaint(link)).transform)
-                    .toBe('matrix(1, 0, 0, 1, 4, 4)');
+                    .toBe('matrix(1, 0, 0, 1, 2, 2)');
                   const hovered = await headerLinkPaint(link);
                   await capture(`1440-link-${index}-hover`);
                   await page.mouse.down();
+                  await expect
+                    .poll(async () => (await headerLinkPaint(link)).transform)
+                    .toBe('matrix(1, 0, 0, 1, 4, 4)');
                   const pressed = await headerLinkPaint(link);
-                  expect(pressed.transform).toBe(hovered.transform);
                   await capture(`1440-link-${index}-press`);
                   await page.mouse.move(0, 900);
                   await page.mouse.up();
@@ -634,11 +636,11 @@ export function registerHeaderSelectElevationSuite(options: {
                   await select.hover();
                   const hovered = await sample(select);
                   expect(hovered.x - rest.x).toBeCloseTo(
-                    appearance === 'family' && family === 'brutalist' ? 4 : 0,
+                    appearance === 'family' && family === 'brutalist' ? 2 : 0,
                     1
                   );
                   expect(hovered.y - rest.y).toBeCloseTo(
-                    appearance === 'family' && family === 'brutalist' ? 4 : 0,
+                    appearance === 'family' && family === 'brutalist' ? 2 : 0,
                     1
                   );
                   expect(hovered.shadow.includes('4px 4px 0px 0px')).toBe(false);
@@ -652,7 +654,9 @@ export function registerHeaderSelectElevationSuite(options: {
                     control,
                     paint: firstPressed,
                   });
-                  const pressedY = hovered.y;
+                  // A raised control travels the second half of its shadow on press.
+                  const pressStep = appearance === 'family' && family === 'brutalist' ? 2 : 0;
+                  const pressedY = hovered.y + pressStep;
                   // React may publish the inherited state before its prop+state
                   // visual rule is committed. Keep the exact pose, waiting for
                   // the real held press rather than sampling that boundary once.
@@ -661,7 +665,7 @@ export function registerHeaderSelectElevationSuite(options: {
                   const pressed = await sample(select);
                   measurements.push({ stage: 'press-settled', width, control, paint: pressed });
                   expect(pressed.pressed).toBe(true);
-                  expect(pressed.x).toBeCloseTo(hovered.x, 1);
+                  expect(pressed.x).toBeCloseTo(hovered.x + pressStep, 1);
                   expect(pressed.y).toBeCloseTo(pressedY, 1);
                   await capture(`${width}-${control}-press`);
                   await page.mouse.up();

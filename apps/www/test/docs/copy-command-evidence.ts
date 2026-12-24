@@ -76,7 +76,7 @@ function sameShadow(left: ShadowLayer, right: ShadowLayer): boolean {
 }
 
 /** #800 source-aligned Button endpoint, independently observed in computed CSS. */
-function atBrutalistPressedEndpoint(paint: CopyPaint): boolean {
+function atBrutalistOffset(paint: CopyPaint, offset: number): boolean {
   const matrix = paint.transform
     .match(/^matrix\(([^)]+)\)$/)?.[1]
     .split(',')
@@ -86,7 +86,7 @@ function atBrutalistPressedEndpoint(paint: CopyPaint): boolean {
   if (paint.transform !== 'none' && (!matrix || matrix.length !== 6)) return false;
   const x = (matrix?.[4] ?? 0) + (translated[0] ?? 0);
   const y = (matrix?.[5] ?? 0) + (translated[1] ?? 0);
-  return Math.abs(x - 4) < 0.01 && Math.abs(y - 4) < 0.01;
+  return Math.abs(x - offset) < 0.01 && Math.abs(y - offset) < 0.01;
 }
 function hasVisibleElevation(shadow: string): boolean {
   return copyShadowLayers(shadow).some(
@@ -117,11 +117,11 @@ export function copyPaintIssues(
     // P-SHADCN-BUTTON-INTERACTION-STYLES: Copy uses outline, hence a fill delta.
     if (family === 'shadcn' && changed.background === baseline.background)
       issues.push('outline hover fill did not change');
-    // P-BRUTALIST-BUTTON-INTERACTION: +4/+4 settles into the resting shadow.
+    // P-BRUTALIST-BUTTON-INTERACTION: hover settles halfway into the resting shadow.
     if (family === 'brutalist') {
-      if (!atBrutalistPressedEndpoint(changed)) issues.push('Brutalist hover is not +4px/+4px');
-      if (hasVisibleElevation(changed.shadow) || changed.shadow === baseline.shadow)
-        issues.push('Brutalist hover elevation did not clear');
+      if (!atBrutalistOffset(changed, 2)) issues.push('Brutalist hover is not +2px/+2px');
+      if (!copyShadowLayers(changed.shadow).some((layer) => layer.x === 2 && layer.y === 2))
+        issues.push('Brutalist hover elevation is not 2px');
     }
   } else if (state === 'focus') {
     if (!changed.focused || !changed.focusVisible) issues.push('keyboard focus is not visible');
@@ -184,8 +184,8 @@ export function copyPaintIssues(
   } else {
     if (!changed.pressed) issues.push('pressed state absent');
     if (family === 'brutalist') {
-      // Pointer press after hover retains the same endpoint; never add a second offset.
-      if (!atBrutalistPressedEndpoint(changed)) issues.push('Brutalist press is not +4px/+4px');
+      // Press ends at the full shadow length, whether or not the pointer hovered first.
+      if (!atBrutalistOffset(changed, 4)) issues.push('Brutalist press is not +4px/+4px');
       if (
         !['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'].every((token) =>
           hasStateToken(token, 'pressed')

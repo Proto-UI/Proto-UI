@@ -137,14 +137,18 @@ for (const [subject, raised] of subjects) {
       expect(m.listeners.size).toBe(0);
     });
 
-    it('keeps timing through repeated hover/press/release without adding displacement', async () => {
+    it('keeps timing through repeated hover/press/release, with press going deeper than hover', async () => {
       const m = await mount(subject, raised);
       m.preference('no-preference');
       for (let repeat = 0; repeat < 2; repeat++) {
         if (subject === 'select') m.target.dispatchEvent(new CustomEvent('pointer.enter'));
         else m.update({ ...raised, hovered: true });
         expect(m.tokens()).toEqual(
-          expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'])
+          expect.arrayContaining([
+            'translate-x-0.5',
+            'translate-y-0.5',
+            'shadow-[2px_2px_0_0_#000]',
+          ])
         );
         expect(m.timing()).toEqual(['transition-all']);
         if (subject === 'select') m.target.dispatchEvent(new CustomEvent('pointer.down'));
@@ -175,7 +179,7 @@ for (const [subject, raised] of subjects) {
       else m.update({ ...raised, hovered: true });
       m.update(subject === 'select' ? {} : { hovered: true });
       expect(m.timing()).toEqual([]);
-      expect(m.tokens()).not.toContain('translate-x-1');
+      expect(m.tokens()).not.toContain('translate-x-0.5');
       expect(m.tokens()).not.toContain('shadow-[4px_4px_0_0_#000]');
       m.update(raised);
       expect(m.timing()).toEqual(['transition-all']);

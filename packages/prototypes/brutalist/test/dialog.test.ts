@@ -143,7 +143,7 @@ describe('prototypes/brutalist: dialog', () => {
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:translate-x-1')).toBe(true);
+    expect(styleContains(trigger, 'data-[hovered]:translate-x-0.5')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().pressed.get()).toBe(true);

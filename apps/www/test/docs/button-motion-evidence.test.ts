@@ -25,8 +25,8 @@ function trace(
       x: painted * distance,
       y: painted * distance,
       shadow: 'fixture',
-      shadowX: 4 * (1 - painted),
-      shadowY: 4 * (1 - painted),
+      shadowX: 4 - 2 * painted,
+      shadowY: 4 - 2 * painted,
       shadowAlpha: 1,
       shadowBlur: 0,
       shadowSpread: 0,
@@ -36,7 +36,7 @@ function trace(
         direction === 'enter' ? 'cubic-bezier(0, 0, 0.2, 1)' : 'cubic-bezier(0.34, 1.8, 0.64, 1)',
       transformTime: reduced || index === 0 || index === 4 ? null : index * step,
       shadowTime: reduced || index === 0 || index === 4 ? null : index * step,
-      pressed: direction === 'enter',
+      hovered: direction === 'enter',
     };
   });
 }
@@ -62,8 +62,8 @@ describe('real motion evidence contract (synthetic negative controls, not browse
     ).toContain('missing transform intermediate frames');
     const frames = trace(4, 'enter').map((frame, index) => ({
       ...frame,
-      shadowX: index ? 0 : 4,
-      shadowY: index ? 0 : 4,
+      shadowX: index ? 2 : 4,
+      shadowY: index ? 2 : 4,
     }));
     expect(buttonMotionIssues(frames, 'enter', 4, false)).toContain(
       'missing shadow intermediate frames'
@@ -74,8 +74,8 @@ describe('real motion evidence contract (synthetic negative controls, not browse
       ...frame,
       x: index,
       y: index,
-      shadowX: 4 - index,
-      shadowY: 4 - index,
+      shadowX: 4 - index / 2,
+      shadowY: 4 - index / 2,
     }));
     expect(buttonMotionIssues(frames, 'enter', 4, false)).toContain(
       'transform differs from declared easing'
@@ -107,7 +107,10 @@ describe('real motion evidence contract (synthetic negative controls, not browse
     );
   });
   it('rejects a shadow that fades instead of shortening', () => {
-    const faded = trace(4, 'enter').map((frame) => ({ ...frame, shadowAlpha: frame.shadowX / 4 }));
+    const faded = trace(4, 'enter').map((frame) => ({
+      ...frame,
+      shadowAlpha: (frame.shadowX - 2) / 2,
+    }));
     expect(buttonMotionIssues(faded, 'enter', 4, false)).toContain(
       'shadow fades instead of shortening'
     );

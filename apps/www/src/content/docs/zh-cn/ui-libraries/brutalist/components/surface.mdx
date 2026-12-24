@@ -38,7 +38,7 @@ Surface 是基于 [Base Surface](/zh-cn/ui-libraries/base/surface/) 的 Brutalis
 ### 状态输入与组合原则
 
 - `hovered`、`focusVisible`、`pressed` 和 `current` 均由外层交互控件传入，Surface 本身不监听事件，也不设置 ARIA 角色或焦点停靠点。
-- `elevation="raised"` 提供 4px 硬影并在悬停或按压时沿 `+4px, +4px` 落位；当系统偏好 `prefers-reduced-motion: reduce` 时自动切换为无过渡静态反馈。
+- `elevation="raised"` 提供 4px 硬影悬停时沿 `+2px, +2px` 下沉，按压时到 `+4px, +4px` 落位；当系统偏好 `prefers-reduced-motion: reduce` 时自动切换为无过渡静态反馈。
 - 开启 `fade` 后，Surface 会将来自 [Transition](/zh-cn/ui-libraries/base/transition/) 的 `transitionState` 映射为透明度（`closed` / `leaving` 为 `0`，`entering` / `entered` 为 `1`），Web 端读取 `--pui-surface-transition-duration`（默认 `0ms`）。
 
 ## 示例
