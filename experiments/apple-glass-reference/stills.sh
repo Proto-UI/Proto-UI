@@ -1,7 +1,7 @@
 #!/bin/bash
 # The set "stills", sourced by capture.sh: more controls of the system at rest, each with its view tree.
 build Stills ui.proto.apple-glass-stills
-for page in fields form disclosure progress date toolbar search tabs menu; do
+for page in fields form disclosure progress date calendar toolbar search tabs menu; do
   for scheme in light dark; do
     for backdrop in plain demo; do
       name="stills-$page-$scheme-$backdrop"

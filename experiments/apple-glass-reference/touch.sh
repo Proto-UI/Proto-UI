@@ -1,7 +1,7 @@
 #!/bin/bash
 # Records a UI test, sourced by capture.sh. A touch needs a test, and a test needs a project.
 
-# watch film|pictures NAME: a film shows every step, pictures keep every colour. It runs until SIGINT.
+# watch film|pictures NAME SCHEME: a film shows every step, pictures keep every colour. It runs until SIGINT.
 watch() {
   if [ "$1" = film ]; then
     exec xcrun simctl io "$device" recordVideo --codec=h264 --force "$out/$2.mp4" 2> /dev/null
@@ -11,6 +11,9 @@ watch() {
   local number
   for number in {1000..9999}; do
     xcrun simctl io "$device" screenshot --type=png "$out/$2/$number.png" 2> /dev/null || true
+    # A picture counts only when the app is still there after it; otherwise it shows the home screen.
+    xcrun simctl spawn "$device" launchctl list | grep -q "UIKitApplication:ui.proto.apple-glass-touch.$3\[" ||
+      rm -f "$out/$2/$number.png"
     sleep 0.5
   done
 }
@@ -27,7 +30,7 @@ touch_test() {
     -destination "id=$device" -derivedDataPath "$project/build" || return 1
   # Job control, because a background process of a script without it ignores SIGINT.
   set -m
-  watch "$kind" "$name" &
+  watch "$kind" "$name" "$scheme" &
   watcher=$!
   set +m
   xcodebuild test-without-building -project "$project/Touch.xcodeproj" -scheme "$scheme" \

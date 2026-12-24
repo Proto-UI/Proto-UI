@@ -21,6 +21,19 @@ xcrun simctl bootstatus "$device" -b
 
 { sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
 
+# A set runs to its end, so that one failure does not lose the other frames. Then it fails, with the crash reports.
+finish() {
+  local status=$?
+  if grep -q FAILED "$out/environment.txt"; then
+    grep FAILED "$out/environment.txt" >&2
+    mkdir -p "$out/crashes"
+    cp ~/Library/Logs/DiagnosticReports/*.ips "$out/crashes" 2> /dev/null || true
+    exit 1
+  fi
+  exit "$status"
+}
+trap finish EXIT
+
 # build NAME IDENTIFIER compiles NAME.swift, installs it and makes it the app of the next frames.
 build() {
   id=$2
@@ -57,7 +70,7 @@ launch() {
 
 frame() {
   local name=$1; shift
-  launch "$@"
+  launch "$@" || return 1
   sleep 2.5
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png"
 }

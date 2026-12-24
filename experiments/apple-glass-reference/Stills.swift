@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 // Shows more of the system's own controls at rest and writes down the view tree of every page.
-// Launch arguments: -page fields|form|disclosure|progress|date|toolbar|search|tabs|menu -scheme light|dark
+// Launch arguments: -page fields|form|disclosure|progress|date|calendar|toolbar|search|tabs|menu -scheme light|dark
 // -backdrop plain|demo|refraction
 
 private func rounded(_ value: CGFloat) -> Double { (Double(value) * 100).rounded() / 100 }
@@ -177,11 +177,9 @@ private struct Page: View {
       .padding(.horizontal, 24)
     case "progress": progress
     case "date":
-      VStack(spacing: 20) {
-        DatePicker("Date", selection: $date).datePickerStyle(.graphical)
-        DatePicker("Date", selection: $date).datePickerStyle(.compact)
-      }
-      .padding(.horizontal, 24)
+      DatePicker("Date", selection: $date).datePickerStyle(.compact).padding(.horizontal, 24)
+    case "calendar":
+      DatePicker("Date", selection: $date).datePickerStyle(.graphical).padding(.horizontal, 24)
     case "toolbar":
       NavigationStack {
         Color.clear.navigationTitle("Title").navigationBarTitleDisplayMode(.inline).toolbar {
