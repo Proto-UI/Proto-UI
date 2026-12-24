@@ -4,9 +4,11 @@ import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import { analyzeComponent } from '../middle.ts';
 import { NameAllocator } from '../emit/names.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
+import type { SharedPureModuleItem } from '../shared-functions.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitSharedModule } from '../emit/typescript-local/module-declarations.ts';
+import { emitSharedPureFunctionsModule } from '../emit/typescript-local/shared-pure.ts';
 import { reject, type EmitWarningOptions } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
@@ -27,6 +29,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     ? lowerLocalModule(unit, spec.bind, {
         ...(options.componentName === undefined ? {} : { publicName: options.componentName }),
         localName: spec.localName,
+        sharedFunctions: options.sharedFunctions,
       })
     : undefined;
   if (localButton) return localButton;
@@ -47,6 +50,7 @@ function lowerWebComponentsFile(authored: ComponentIR, options: WebComponentsEmi
     localName: names.take(publicName),
     bindings: options.bindings,
     shared: options.shared,
+    sharedFunctions: options.sharedFunctions,
     trustedHostTypes: options.trustedHostTypes,
     validate: (ir, analysis) => validateWebComponentsSurface(ir, analysis.reservedProps),
   });
@@ -58,6 +62,13 @@ export function emitWebComponents(
   options: WebComponentsEmitOptions = {}
 ): string {
   return printFile(lowerWebComponentsFile(authored, options));
+}
+
+/** Emit the shared module that exports hoisted pure functions for Web Components consumers. */
+export function emitWebComponentsSharedPureFunctions(
+  items: readonly SharedPureModuleItem[]
+): string {
+  return printFile(emitSharedPureFunctionsModule(items, WEB_COMPONENT_GLOBALS));
 }
 
 /** Emit the module that declares one Context key or anatomy family of `authored`. */

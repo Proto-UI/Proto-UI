@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { capabilityOf, hasSlot, type ValueType } from '../ir.ts';
 import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import type { SharedFunctions } from '../shared-functions.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import {
   hasElementActivate,
@@ -95,6 +96,7 @@ export function lowerLocalModule(
     trustedHostTypes?: boolean;
     reservedGlobals?: readonly string[];
     shared?: SharedModules;
+    sharedFunctions?: SharedFunctions;
   } = {}
 ): ts.SourceFile {
   const ir = unit.ir;
@@ -286,6 +288,7 @@ export function lowerLocalModule(
       componentNames,
       childBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
+      sharedFunctions: options.sharedFunctions,
     })
   );
   const partAliases = emitPartAliases(ir, data, anatomyFamilies);
@@ -346,7 +349,15 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
   const fnNames = new Map(
     [...functions]
       .filter(([key]) => !info.inlinedPureBehaviors.has(key))
-      .map(([key, fn]) => [key, names.take(fn.binding.name)])
+      .map(([key, fn]) => {
+        const shared = input.sharedFunctions?.get(key);
+        return [
+          key,
+          shared
+            ? imports.add(shared.specifier, shared.exportName, shared.exportName)
+            : names.take(fn.binding.name),
+        ];
+      })
   );
   const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
   const joined = inputCell(info);

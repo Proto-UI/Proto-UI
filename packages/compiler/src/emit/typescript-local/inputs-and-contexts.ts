@@ -10,6 +10,7 @@ import {
   property,
   textType,
 } from '../typescript-ast.ts';
+import { canonicalCapturedBindings } from '../../shared-functions.ts';
 import { lowerEquality } from '../typescript-data.ts';
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
 import { inputSelector, lowerInputRead } from '../typescript-input.ts';
@@ -227,7 +228,9 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
     ...contexts,
   ];
   const captured = (fn: string) =>
-    bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
+    ctx.sharedFunctions?.has(fn)
+      ? canonicalCapturedBindings(ir.types, bindings, info.behaviors.get(fn)!.reads)
+      : bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
   const live: Environment = new Map([
     ...inputPlaces,
     ...[...ctx.fields].map(([key, field]) => [key, field.storage.live] as const),

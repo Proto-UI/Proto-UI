@@ -18,6 +18,7 @@ import type { ReservedHostProp } from '../../target-description.ts';
 import type { ImportBag, NameAllocator } from '../names.ts';
 import { factory as f } from '../typescript-ast.ts';
 import type { DataContext } from '../typescript-data.ts';
+import type { SharedFunctions } from '../../shared-functions.ts';
 import type { bindTaskExterns } from '../typescript-extern.ts';
 import type { domInputGroups } from '../typescript-input.ts';
 
@@ -379,6 +380,8 @@ export interface LowerLocalBodyInput {
   componentNames: ReadonlyMap<string, string>;
   childBodies: ReadonlyMap<string, ComponentBody>;
   trustedHostTypes: boolean;
+  /** Pure derived behaviors imported from a shared module instead of emitted locally. */
+  readonly sharedFunctions?: SharedFunctions;
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
