@@ -210,9 +210,16 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
   });
   on(el, 'keydown', (e) => {
     if (e.key === 'Escape') return end(e);
-    if (id !== undefined || e.repeat || !key(e.key) || !ok()) return;
-    arm(e.key);
-    sub('keyup', (v) => id === v.key && end(v, hit(v)));
+    if (!ok()) return;
+    if (e.key === 'Enter') {
+      emit('start', e);
+      emit('end', e);
+      emit('commit', e);
+      return;
+    }
+    if (e.key !== ' ' || id !== undefined || e.repeat) return;
+    arm(' ');
+    sub('keyup', (v) => id === ' ' && v.key === ' ' && end(v, hit(v)));
     sub('focusout', (v) => !el.contains(v.relatedTarget) && end(v), false);
     emit('start', e);
   });
