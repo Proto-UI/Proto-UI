@@ -8,7 +8,7 @@
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|parts|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|parts|trial|behaviour]}
 set=${2:-rest}
 mkdir -p "$out"
 
@@ -71,7 +71,7 @@ source "$here/touch.sh"
 case $set in
   controls) source "$here/controls.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
-  motion | flick) source "$here/motion.sh"; exit ;;
+  motion | flick | magnet) source "$here/motion.sh"; exit ;;
   refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac

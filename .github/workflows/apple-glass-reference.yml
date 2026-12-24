@@ -6,7 +6,8 @@ on:
       set:
         description: The frames to capture
         type: choice
-        options: [rest, controls, stills, refraction, motion, flick, parts, trial, behaviour]
+        options:
+          [rest, controls, stills, refraction, motion, flick, magnet, parts, trial, behaviour]
         default: rest
 
 permissions:

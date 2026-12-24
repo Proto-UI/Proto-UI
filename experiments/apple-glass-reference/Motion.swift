@@ -3,10 +3,11 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents|glow,
+// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents|glow|magnet|magnet-alert|bars,
 // -scheme light|dark, -backdrop refraction (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
-// where the knob is in every frame: middle x, middle y, width, height, opacity).
+// where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
+// layer that moves, with its own transform).
 //
 // The 20 squares at the top state the time of each frame in milliseconds, highest bit first, black for
 // 0. They run in a window of their own, which keeps its speed. Documents/motion.txt has one line per
@@ -124,8 +125,38 @@ extension UIApplication {
     for child in view.subviews { parts(below: child, of: control) }
   }
 
+  private var numbers: [ObjectIdentifier: Int] = [:]
+  private var kept: [CALayer] = []
+
+  /// Every layer once, then each time that its box on the screen or its own transform changes.
+  private func layers(below layer: CALayer, in root: CALayer) {
+    guard !layer.isHidden else { return }
+    let shown = layer.presentation() ?? layer
+    let box = shown.convert(shown.bounds, to: root)
+    if box.width > 4, box.height > 4, box.width < 390 {
+      let number = numbers[ObjectIdentifier(layer)] ?? numbers.count
+      if numbers[ObjectIdentifier(layer)] == nil {
+        numbers[ObjectIdentifier(layer)] = number
+        kept.append(layer)
+        let owner = layer.delegate.map { "\(type(of: $0))" } ?? "-"
+        Log.add("layer \(number)", "\(type(of: layer)) of \(owner)")
+      }
+      let turn = shown.affineTransform()
+      let values = [box.midX, box.midY, box.width, box.height, turn.a, turn.b, turn.c, turn.d, turn.tx, turn.ty]
+      note("at \(number)", values.map { String(format: "%.3f", $0) }.joined(separator: " ") + String(format: " %.3f", shown.opacity))
+    }
+    for child in layer.sublayers ?? [] { layers(below: child, in: root) }
+  }
+
   @objc private func tick(_ link: CADisplayLink) {
     slowAll()
+    if UserDefaults.standard.string(forKey: "parts") == "LAYERS" {
+      for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+        for other in scene.windows where other !== window {
+          layers(below: other.layer, in: other.layer.presentation() ?? other.layer)
+        }
+      }
+    }
     if UserDefaults.standard.bool(forKey: "parts") {
       for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
         for other in scene.windows where other !== window { parts(below: other, of: nil) }
@@ -154,6 +185,7 @@ private struct Anchor: UIViewRepresentable {
 }
 
 private struct Controls: View {
+  var buttons = true
   @State private var on = true
   @State private var off = false
   @State private var value = 0.5
@@ -173,11 +205,13 @@ private struct Controls: View {
       Text("Three").tag(2)
     }
     .pickerStyle(.segmented).frame(width: 300).onChange(of: choice) { Log.add("segments", "\(choice)") }
-    HStack(spacing: 16) {
-      Button("Button") { Log.add("button", "glass") }.buttonStyle(.glass)
-      Button("Button") { Log.add("button", "prominent") }.buttonStyle(.glassProminent)
+    if buttons {
+      HStack(spacing: 16) {
+        Button("Button") { Log.add("button", "glass") }.buttonStyle(.glass)
+        Button("Button") { Log.add("button", "prominent") }.buttonStyle(.glassProminent)
+      }
+      .controlSize(.large)
     }
-    .controlSize(.large)
   }
 }
 
@@ -260,6 +294,23 @@ private struct Page: View {
           Button {} label: { Text("Wide").frame(width: 200) }.padding(.top, 60)
         }
         .buttonStyle(.glass).controlSize(.large)
+      case "magnet":
+        HStack(spacing: 16) {
+          Button("Blue") {}.buttonStyle(.glassProminent)
+          Button("Glass") {}.buttonStyle(.glass)
+          Button {} label: { Image(systemName: "heart.fill") }
+            .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Icon")
+        }
+        .controlSize(.large).padding(.top, 110)
+        Button {} label: { Text("Wide").frame(width: 200) }.buttonStyle(.glass).controlSize(.large)
+        Controls(buttons: false)
+      case "magnet-alert":
+        Button("Open") { open = true }.padding(.top, 60).alert("Title", isPresented: $open) {
+          Button("Cancel", role: .cancel) {}
+          Button("Continue") {}
+        } message: {
+          Text("Message")
+        }
       case "more": More(wheels: false)
       case "wheels": More(wheels: true)
       default:
@@ -281,6 +332,27 @@ private struct Page: View {
           open = next
         }
       }
+    }
+  }
+}
+
+/// A tab bar and a group of buttons in a toolbar.
+private struct Bars: View {
+  var body: some View {
+    TabView {
+      Tab("One", systemImage: "heart.fill") {
+        NavigationStack {
+          Color.clear.toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+              Button("First", systemImage: "square.and.arrow.up") {}
+              Button("Middle", systemImage: "pencil") {}
+              Button("Last", systemImage: "trash") {}
+            }
+          }
+        }
+      }
+      Tab("Two", systemImage: "star.fill") { Color.clear }
+      Tab("Three", systemImage: "person.fill") { Color.clear }
     }
   }
 }
@@ -310,7 +382,11 @@ private func refraction() -> Image {
           Color(.systemBackground)
         }
         Anchor().frame(width: 1, height: 1)
-        Page(name: UserDefaults.standard.string(forKey: "page") ?? "controls")
+        if UserDefaults.standard.string(forKey: "page") == "bars" {
+          Bars()
+        } else {
+          Page(name: UserDefaults.standard.string(forKey: "page") ?? "controls")
+        }
       }
       .ignoresSafeArea()
       .statusBarHidden()
