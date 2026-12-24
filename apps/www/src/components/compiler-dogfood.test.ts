@@ -79,7 +79,9 @@ import { LiquidGlassScrollAreaScrollbar } from '../generated/compiled/wc/liquid-
 import { LiquidGlassScrollAreaThumb } from '../generated/compiled/wc/liquid-glass-scroll-area-thumb';
 import { LiquidGlassSwitchThumb } from '../generated/compiled/wc/liquid-glass-switch-thumb';
 import { LiquidGlassTabsIndicator } from '../generated/compiled/wc/liquid-glass-tabs-indicator';
+import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
+import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
 import { LiquidGlassToggle } from '../generated/compiled/wc/liquid-glass-toggle';
 import { LucideArchiveIcon } from '../generated/compiled/wc/lucide-archive-icon';
 import { LucideArrowDownIcon } from '../generated/compiled/wc/lucide-arrow-down-icon';
@@ -117,6 +119,7 @@ import { ShadcnCollapsibleTrigger } from '../generated/compiled/wc/shadcn-collap
 import { ShadcnFieldsetDescription } from '../generated/compiled/wc/shadcn-fieldset-description';
 import { ShadcnFieldsetLegend } from '../generated/compiled/wc/shadcn-fieldset-legend';
 import { ShadcnScrollAreaRoot } from '../generated/compiled/wc/shadcn-scroll-area-root';
+import { ShadcnScrollAreaScrollbar } from '../generated/compiled/wc/shadcn-scroll-area-scrollbar';
 import { ShadcnScrollAreaThumb } from '../generated/compiled/wc/shadcn-scroll-area-thumb';
 import { ShadcnSeparatorRoot } from '../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
@@ -149,20 +152,23 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 2D compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(155);
+  it('tracks Slice 2E compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(158);
     expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(30);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
     ).toHaveLength(88);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(67);
+    ).toHaveLength(70);
     for (const id of [
       'duostrap-image-root',
       'base-live-region-root',
       'base-checkbox-root',
       'shadcn-separator-root',
+      'shadcn-scroll-area-scrollbar',
+      'liquid-glass-tabs-list',
+      'liquid-glass-tabs-trigger',
       'brutalist-checkbox-indicator',
       'duostrap-checkbox-indicator',
       'liquid-glass-checkbox-indicator',
@@ -1777,5 +1783,144 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       expect(() => document.body.append(indicator)).toThrow(/base-checkbox/i);
       indicator.remove();
     }
+  });
+
+  it('stages Wave 2I ShadcnScrollAreaScrollbar and Wave 2J LiquidGlassTabs List/Trigger WCs cleanly with live styling and fail-closed contracts', async () => {
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+    };
+
+    for (const id of [
+      'shadcn-scroll-area-scrollbar',
+      'liquid-glass-tabs-list',
+      'liquid-glass-tabs-trigger',
+    ]) {
+      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+    }
+
+    defineOnce('pui-dogfood-s2e-shadcn-scroll-area-scrollbar', ShadcnScrollAreaScrollbar);
+    defineOnce('pui-dogfood-s2e-lg-tabs-list', LiquidGlassTabsList);
+    defineOnce('pui-dogfood-s2e-lg-tabs-trigger', LiquidGlassTabsTrigger);
+
+    // 1. ShadcnScrollAreaScrollbar: mounts cleanly and swaps vertical/horizontal geometry tokens
+    const scrollbar = document.createElement(
+      'pui-dogfood-s2e-shadcn-scroll-area-scrollbar'
+    ) as InstanceType<typeof ShadcnScrollAreaScrollbar>;
+    document.body.append(scrollbar);
+    await settle();
+
+    expect(scrollbar).toBeInstanceOf(ShadcnScrollAreaScrollbar);
+    expect(scrollbar.orientation).toBe('vertical');
+    const scrollbarInner = scrollbar.firstElementChild as HTMLElement;
+    expect(scrollbarInner.className).toContain('touch-none');
+    expect(scrollbarInner.className).toContain('w-2.5');
+    expect(scrollbarInner.className).toContain('border-l');
+    expect(scrollbarInner.className).not.toContain('flex-col');
+
+    scrollbar.setProps({ orientation: 'horizontal' });
+    await settle();
+    expect(scrollbar.orientation).toBe('horizontal');
+    expect(scrollbarInner.className).toContain('h-2.5');
+    expect(scrollbarInner.className).toContain('flex-col');
+    expect(scrollbarInner.className).toContain('border-t');
+    expect(scrollbarInner.className).not.toContain('border-l');
+
+    // 2. LiquidGlassTabsList: mounts cleanly and updates pill, line, prominent, and vertical styles
+    const tabsList = document.createElement('pui-dogfood-s2e-lg-tabs-list') as InstanceType<
+      typeof LiquidGlassTabsList
+    >;
+    document.body.append(tabsList);
+    await settle();
+
+    expect(tabsList).toBeInstanceOf(LiquidGlassTabsList);
+    const listInner = tabsList.querySelector<HTMLElement>('[role="tablist"]')!;
+    expect(listInner.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(listInner.className).toContain('rounded-full');
+    expect(listInner.className).toContain('bg-secondary');
+
+    tabsList.setProps({ prominence: 'prominent' });
+    await settle();
+    expect(listInner.className).toContain('border-primary/40');
+
+    tabsList.setProps({ variant: 'line' });
+    await settle();
+    expect(listInner.className).toContain('bg-transparent');
+    expect(listInner.className).toContain('rounded-none');
+    expect(listInner.className).not.toContain('rounded-full');
+
+    tabsList.setProps({ orientation: 'vertical', variant: 'default' });
+    await settle();
+    expect(listInner.getAttribute('aria-orientation')).toBe('vertical');
+    expect(listInner.className).toContain('flex-col');
+    expect(listInner.className).toContain('rounded-2xl');
+
+    // 3. LiquidGlassTabsTrigger: fails closed without a base-tabs provider, and renders tab semantics when provided
+    const orphanTrigger = document.createElement('pui-dogfood-s2e-lg-tabs-trigger') as InstanceType<
+      typeof LiquidGlassTabsTrigger
+    >;
+    expect(orphanTrigger).toBeInstanceOf(LiquidGlassTabsTrigger);
+    expect(() => document.body.append(orphanTrigger)).toThrow(/base-tabs/i);
+    orphanTrigger.remove();
+
+    let tabsSnapshot = {
+      value: 'overview',
+      activeValue: 'overview',
+      orientation: 'horizontal',
+      activationMode: 'manual',
+      controlled: false,
+    };
+    let variantSnapshot = { variant: 'default' };
+    const tabsSubs = new Set<() => void>();
+    const variantSubs = new Set<() => void>();
+
+    const host = document.createElement('div');
+    host.addEventListener('context-request', (event) => {
+      const req = event as Event & {
+        context?: { debugName?: string };
+        callback?: (read: () => unknown, unsub?: () => void) => void;
+        subscribe?: boolean;
+      };
+      if (typeof req.callback !== 'function') return;
+      if (req.context?.debugName === 'base-tabs') {
+        event.stopPropagation();
+        const cb = req.callback;
+        const notify = () => cb(() => tabsSnapshot, release);
+        const release = () => void tabsSubs.delete(notify);
+        if (req.subscribe) tabsSubs.add(notify);
+        notify();
+      } else if (req.context?.debugName === 'liquid-glass-tabs-list-variant') {
+        event.stopPropagation();
+        const cb = req.callback;
+        const notify = () => cb(() => variantSnapshot, release);
+        const release = () => void variantSubs.delete(notify);
+        if (req.subscribe) variantSubs.add(notify);
+        notify();
+      }
+    });
+
+    const trigger = document.createElement('pui-dogfood-s2e-lg-tabs-trigger') as InstanceType<
+      typeof LiquidGlassTabsTrigger
+    >;
+    trigger.setProps({ value: 'overview' });
+    trigger.textContent = 'Overview';
+    host.append(trigger);
+    document.body.append(host);
+    await settle();
+
+    const tabInner = trigger.querySelector<HTMLElement>('[role="tab"]')!;
+    expect(tabInner.getAttribute('aria-selected')).toBe('true');
+    expect(tabInner.className).toContain('rounded-full');
+    expect(tabInner.className).toContain('bg-background');
+
+    variantSnapshot = { variant: 'line' };
+    for (const notify of variantSubs) notify();
+    await settle();
+    expect(tabInner.className).toContain('border-b-2');
+    expect(tabInner.className).toContain('border-primary');
+
+    tabsSnapshot = { ...tabsSnapshot, orientation: 'vertical' };
+    for (const notify of tabsSubs) notify();
+    await settle();
+    expect(tabInner.className).toContain('border-l-2');
   });
 });
