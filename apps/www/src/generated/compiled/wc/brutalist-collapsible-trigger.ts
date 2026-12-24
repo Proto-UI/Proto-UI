@@ -78,22 +78,25 @@ function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): 
 function when_2(preference_reducedMotion_2: string): boolean {
     return preference_reducedMotion_2 === "no-preference";
 }
-function when_3(preference_colorScheme_2: string): boolean {
+function when_3(preference_reducedMotion_2: string): boolean {
+    return !(preference_reducedMotion_2 === "no-preference");
+}
+function when_4(preference_colorScheme_2: string): boolean {
     return preference_colorScheme_2 === "dark";
 }
-function when_4(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
+function when_5(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
     return !(preference_colorScheme_2 === "dark") && !(variant_2 === "noShadow") && !pressed_2;
 }
-function when_5(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
+function when_6(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
     return preference_colorScheme_2 === "dark" && !(variant_2 === "noShadow") && !pressed_2;
 }
-function when_6(variant_2: string): boolean {
+function when_7(variant_2: string): boolean {
     return variant_2 === "neutral";
 }
-function when_7(variant_2: string): boolean {
+function when_8(variant_2: string): boolean {
     return variant_2 === "noShadow";
 }
-function when_8(variant_2: string, pressed_2: boolean): boolean {
+function when_9(variant_2: string, pressed_2: boolean): boolean {
     return pressed_2 && (variant_2 === "default" || variant_2 === "neutral");
 }
 export interface BrutalistCollapsibleTriggerProjection {
@@ -590,7 +593,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_3(preference_colorScheme) ? Object.freeze(["border-foreground"]) : []), ...(when_4($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_5($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_var(--pui-foreground)]"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_7($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground", "shadow-none"]) : []), ...(when_8($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_colorScheme) ? Object.freeze(["border-foreground"]) : []), ...(when_5($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_6($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_var(--pui-foreground)]"]) : []), ...(when_7($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_8($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
