@@ -35,7 +35,10 @@
     "turn-dark": [0.91, "luma of the average from which dark glass turns light"],
     "small-margin": [0.3, "of the shorter side: how far around the shape the average reaches"],
     "small-luma-light": [0.28, "gain of the local luma around the average"],
-    "small-luma-dark": [0.16, "gain of the local luma around the average"],
+    "small-luma-dark-black": [
+      0.6,
+      "gain of the local luma around the average, if that is black; falls evenly to 0 at white"
+    ],
     "small-chroma-light": [0.29, "chroma gain at average 0"],
     "small-chroma-slope-light": [0.421, "chroma gain per average luma"],
     "small-chroma-dark": [0.71, "chroma gain at average 0"],

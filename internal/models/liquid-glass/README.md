@@ -77,4 +77,4 @@ These shapes were not used to fit a number; only `lens-pull` was also tried on 2
 - **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
 - **Shorter side 80:** the colour is 5 to 6 levels off; the sizes between 56 and 120 are not measured well enough.
 - **Shadow of small glass:** 3 to 5 levels off.
-- **Not measured:** press, motion, how the fill of tinted glass follows the backdrop, merging shapes, label colour, and small dark glass over most averages.
+- **Not measured:** press, motion, how the fill of tinted glass follows the backdrop, merging shapes, label colour, and the contrast of small dark glass over averages below 0.42 or above 0.85.
