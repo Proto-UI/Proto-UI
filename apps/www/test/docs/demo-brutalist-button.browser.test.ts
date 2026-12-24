@@ -159,7 +159,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('Brutalist Button browser regressions', () => {
+describe.sequential('Brutalist Button browser behavior', () => {
   for (const runtime of BUTTON_RUNTIMES) {
     it(`preserves visual and interaction projections in ${runtime}`, async () => {
       const { context, page, previewer } = await openRoute(

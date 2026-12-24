@@ -1154,7 +1154,7 @@
       "requiresBrowser": false,
       "generatorInput": false,
       "id": "analysis-motion-paint-fixture",
-      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s2/"],
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-motion/"],
       "behavior": "Motion and paint analysis input module (motion.ts) consumed by static style analysis regression checks."
     },
     {
@@ -1164,7 +1164,7 @@
       "requiresBrowser": false,
       "generatorInput": false,
       "id": "analysis-admission-invariant-fixtures",
-      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s3/"],
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-tabs/"],
       "behavior": "Admission and invariant analysis input modules (admission.ts and i1.ts) consumed by static analysis checks."
     },
     {
@@ -1174,7 +1174,7 @@
       "requiresBrowser": false,
       "generatorInput": false,
       "id": "analysis-dialog-cleanup-fixture",
-      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s4/"],
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-dialog/"],
       "behavior": "Dialog paint and cleanup analysis input module (dialog.ts) consumed by runtime paint cleanup analysis tests."
     },
     {
@@ -1186,6 +1186,16 @@
       "id": "docs-version-markdown-fixtures",
       "pathPrefixes": ["scripts/docs/test/fixtures/"],
       "behavior": "Markdown document and route fixtures (current/archived release candidate notes, mismatched core version doc, placeholder, and en/start route) for docs consistency tests."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": true,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "test-classification-signal-fixtures",
+      "pathPrefixes": ["scripts/test/fixtures/test-classification-signals.mjs"],
+      "behavior": "Strong domain harness signal source snippets proving test classification detection and the more-than-three-domain split violation without tripping the gate on the classifier test itself."
     },
     {
       "productLayer": "governance-tooling",

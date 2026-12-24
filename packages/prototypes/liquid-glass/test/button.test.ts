@@ -88,14 +88,18 @@ describe('liquid-glass Button draft projection', () => {
     }
     await invokeUnmounted();
   });
-  it('leaves hover and press to the glass, and shows focus and disabled', async () => {
+  it('leaves hover to the glass, shows a press by its fill where motion is unknown, and shows focus and disabled', async () => {
     const { controller, root, global, invokeUnmounted } = mount();
     const rest = controller.getRuleStyleTokens();
     expect(rest.some((token) => /^(border|shadow|ring)/.test(token))).toBe(false);
     root.dispatchEvent(new CustomEvent('pointer.enter'));
-    root.dispatchEvent(new CustomEvent('pointer.down'));
     expect(controller.getRuleStyleTokens()).toEqual(rest);
+    root.dispatchEvent(new CustomEvent('pointer.down'));
+    expect(controller.getRuleStyleTokens().filter((token) => !rest.includes(token))).toEqual([
+      'bg-fill-pressed',
+    ]);
     root.dispatchEvent(new CustomEvent('pointer.up'));
+    expect(controller.getRuleStyleTokens()).toEqual(rest);
     root.dispatchEvent(new CustomEvent('pointer.leave'));
     global.dispatchEvent(new CustomEvent('key.down'));
     root.dispatchEvent(new CustomEvent('host:focus'));

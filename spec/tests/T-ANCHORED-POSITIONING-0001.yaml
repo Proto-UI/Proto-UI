@@ -59,6 +59,10 @@ cases:
     covers:
       [C-ANCHORED-POSITIONING-0001-H, HC-ANCHORED-POSITION-0001-A, HC-ANCHORED-POSITION-0001-B]
     expectation: zero-area-pointer-reference-or-keyboard-element-without-portable-geometry-and-no-writes-after-revocation
+  - id: T-ANCHORED-POSITIONING-0001-CASE-SIDE-CHANGE
+    title: An open surface moves to its new side in Chromium
+    covers: [C-ANCHORED-POSITIONING-0001-SIDE-CHANGE]
+    expectation: opens-in-place-follows-scroll-no-step-larger-than-the-spring-allows-returns-with-room-and-no-move-under-reduced-motion
   - id: T-ANCHORED-POSITIONING-0001-CASE-VISUAL-GAP
     title: Opt-in asymmetric paint boundaries preserve ordinary offset defaults
     covers: [C-ANCHORED-POSITIONING-0001-VISUAL-GAP, HC-ANCHORED-POSITION-0001-VISUAL]
@@ -77,6 +81,12 @@ implementations:
         T-ANCHORED-POSITIONING-0001-CASE-VISUAL-GAP,
         T-ANCHORED-POSITIONING-0001-CASE-VISUAL-UNAVAILABLE,
       ]
+  - id: positioning-side-glide
+    kind: module-test
+    status: passing
+    path: apps/www/test/docs/anchored-side-glide.browser.test.ts
+    required: true
+    consumesCases: [T-ANCHORED-POSITIONING-0001-CASE-SIDE-CHANGE]
   - id: positioning-callback-delivery
     kind: module-test
     status: passing

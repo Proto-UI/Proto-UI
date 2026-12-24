@@ -358,7 +358,7 @@ implementations:
   - id: vue-focus-detach-recovery
     kind: adapter-test
     status: passing
-    path: packages/adapters/vue/test/focus-detach-recovery.integration.test.ts
+    path: packages/adapters/vue/test/focus-reattach-keepalive.integration.test.ts
     required: true
     consumesCases: [T-FOCUS-0001-CASE-VUE-DETACH-RECOVERY]
   - id: react-focus-controlled-replay-budget
@@ -562,7 +562,7 @@ implementations:
   - id: adapter-react-entry-owner-and-retry
     kind: adapter-test
     status: passing
-    path: packages/adapters/react/test/focus-entry-regressions.test.ts
+    path: packages/adapters/react/test/focus-entry-owner-retry.test.ts
     required: true
     consumesCases:
       - T-FOCUS-0001-CASE-ENTRY-ACTUAL-OWNER-READY

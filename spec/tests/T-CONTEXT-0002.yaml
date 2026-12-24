@@ -84,7 +84,7 @@ implementations:
   - id: j1-native-controlled-tabs
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s3-controlled-audit.mjs
+    path: scripts/analysis/shadow-tabs-controlled-audit.mjs
     required: true
     consumesCases: [T-CONTEXT-0002-CASE-REENTRANCY]
     notes:

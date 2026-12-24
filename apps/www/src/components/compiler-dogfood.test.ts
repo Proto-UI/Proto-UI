@@ -172,15 +172,15 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 3B compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(198);
+  it('tracks Slice 3C compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(221);
     expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(36);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
-    ).toHaveLength(89);
+    ).toHaveLength(93);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(109);
+    ).toHaveLength(128);
     for (const id of [
       'shadcn-card-root',
       'duostrap-image-root',
@@ -1130,7 +1130,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
   });
 
-  it('executes newly compiled Slice 1d Wave 3A/4A/Slice2/ScrollArea/LiquidGlassToggle WCs natively', async () => {
+  it('executes newly compiled Slice 1d /Slice2/ScrollArea/LiquidGlassToggle WCs natively', async () => {
     const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
       if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
     };
@@ -1277,7 +1277,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(scrollRoot.isConnected).toBe(true);
   });
 
-  it('runs newly live Slice 2A compiled WCs in PrototypePreviewer WC (Wave 4C atoms, styled Surfaces/AsyncRegions/Cards/Toggles/Labels)', async () => {
+  it('runs newly live Slice 2A compiled WCs in PrototypePreviewer WC (atoms, styled Surfaces/AsyncRegions/Cards/Toggles/Labels)', async () => {
     const expectedLive = [
       ['base-separator-root', BaseSeparatorRoot],
       ['base-image-root', BaseImageRoot],
@@ -1823,7 +1823,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(scopedSep.className).toContain('w-px');
     expect(scopedSep.className).not.toContain('self-stretch');
 
-    // 3. All 4 newly compiled Wave 2H Styled Checkbox Indicator WCs stay staged and fail closed without a Checkbox Root
+    // 3. All 4 newly compiled Styled Checkbox Indicator WCs stay staged and fail closed without a Checkbox Root
     const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
       if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
     };
@@ -1845,7 +1845,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     }
   });
 
-  it('stages Wave 2I ShadcnScrollAreaScrollbar and Wave 2J LiquidGlassTabs List/Trigger WCs cleanly with live styling and fail-closed contracts', async () => {
+  it('stages ShadcnScrollAreaScrollbar and LiquidGlassTabs List/Trigger WCs cleanly with live styling and fail-closed contracts', async () => {
     const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
       if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
     };
@@ -2087,7 +2087,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     }
   });
 
-  it('Slice 3B: cuts over documentation-image Surface/Text, decouples site-button-activation, and stages Wave 2K/2M Progress & Meter WCs', async () => {
+  it('Slice 3B: cuts over documentation-image Surface/Text, decouples site-button-activation, and stages Progress & Meter WCs', async () => {
     // 1. Static source invariants for documentation-image-controls.ts and site-button-activation.ts
     const docControlsSource = readFileSync(
       path.resolve('apps/www/src/components/documentation-image-controls.ts'),
@@ -2143,7 +2143,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     }
     delete document.documentElement.dataset.siteLibraryFamily;
 
-    // 3. Wave 2K, 2M-A & 2M-B Progress & Meter WCs across all 5 libraries stay staged,
+    // 3. , 2M-A & 2M-B Progress & Meter WCs across all 5 libraries stay staged,
     // fail closed without context, and reflect live context updates when provided.
     for (const id of [
       'base-progress-label',

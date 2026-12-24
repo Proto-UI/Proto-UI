@@ -134,7 +134,7 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
     }
   });
   it.each(['regular', 'prominent'] as const)(
-    '%s opaque keeps its own fill; disabled uses the grey pair, and glass only on regular',
+    '%s opaque shows its pressed fill where motion is unknown; disabled uses the grey pair, and glass only on regular',
     async (variant) => {
       const f = await fixture({ variant, material: 'opaque' });
       const prominent = variant === 'prominent';
@@ -143,8 +143,8 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
           props: { variant, material: 'opaque' },
           candidates: [],
           pair: prominent
-            ? ['bg-primary', 'text-primary-foreground']
-            : ['bg-secondary', 'text-secondary-foreground'],
+            ? ['bg-primary-strong', 'text-primary-foreground']
+            : ['bg-fill-pressed', 'text-secondary-foreground'],
         },
         {
           props: { variant, disabled: true },
@@ -190,7 +190,7 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
       f.setProps({});
       expect(f.frames.at(-1)?.material.candidates).toEqual([neutral('pressed')]);
       expect(f.frames.at(-1)?.style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-fill-pressed', 'text-secondary-foreground'])
       );
       expect(f.frames.at(-1)?.style.tokens).not.toContain('bg-primary');
       f.setProps({ variant: 'prominent' });

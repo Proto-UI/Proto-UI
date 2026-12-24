@@ -14,7 +14,7 @@ import { collectProtoStyleTokensFromFiles } from '../../../cli/src/services/prot
 import { DRAWER_PRESENCE_SOURCE_FILES } from './fixtures/drawer-presence-sources';
 let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string, tokens: string[];
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ??
+  process.env.PUI_FEATURE_EVIDENCE_DIR ??
   (process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR
     ? path.join(process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR, 'shadcn-drawer-presence')
     : path.join(tmpdir(), 'pui-drawer-presence-evidence'));

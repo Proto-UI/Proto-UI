@@ -48,8 +48,8 @@ let artifact: ReturnType<typeof renderProtoShadowSplitStyleArtifact>;
 let sourceEvidence: Record<string, unknown>;
 
 beforeAll(async () => {
-  output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR
-    ? path.join(process.env.PUI_FINF_FEATURE_EVIDENCE_DIR, 'bootstrap-progress-width')
+  output = process.env.PUI_FEATURE_EVIDENCE_DIR
+    ? path.join(process.env.PUI_FEATURE_EVIDENCE_DIR, 'bootstrap-progress-width')
     : await mkdtemp(path.join(tmpdir(), 'pui-bootstrap-progress-width-'));
   await mkdir(output, { recursive: true });
   try {

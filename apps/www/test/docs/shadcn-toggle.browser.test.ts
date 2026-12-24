@@ -95,7 +95,7 @@ const source = {
   dirty: patch.length > 0,
   patchSha256: createHash('sha256').update(patch).digest('hex'),
 };
-const output = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR;
+const output = process.env.PUI_FEATURE_EVIDENCE_DIR;
 let browser: Browser;
 let baseUrl: string;
 beforeAll(async () => {

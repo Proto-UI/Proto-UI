@@ -20,9 +20,9 @@ try {
   const errors = new Set();
   page.on('pageerror', (error) => errors.add(error.message));
   await page.goto(url);
-  const section = page.locator('[data-shadow-s1]');
+  const section = page.locator('[data-shadow-profile]');
   await page.waitForFunction(
-    () => document.querySelector('[data-shadow-s1]')?.getAttribute('data-ready') === 'true'
+    () => document.querySelector('[data-shadow-profile]')?.getAttribute('data-ready') === 'true'
   );
   const frame = JSON.parse(await section.getAttribute('data-first-frame'));
   assert.deepEqual(

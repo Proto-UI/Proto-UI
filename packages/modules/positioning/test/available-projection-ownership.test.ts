@@ -41,7 +41,13 @@ vi.mock('@floating-ui/dom', () => ({
               elements: { floating },
             }),
           finish: (x) =>
-            resolve({ x, y: x, strategy: options.strategy, placement: options.placement }),
+            resolve({
+              x,
+              y: x,
+              strategy: options.strategy,
+              placement: options.placement,
+              middlewareData: { anchorPlace: { x: 0, y: 0 } },
+            }),
         });
       })
   ),

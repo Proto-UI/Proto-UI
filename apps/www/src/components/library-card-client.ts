@@ -28,9 +28,11 @@ type CompiledLibraryElement = HTMLElement & {
 type CompiledLibraryConstructor = new (...args: any[]) => CompiledLibraryElement;
 
 // 17 of 18 library card parts run directly on compiled native Web Components.
-// Only `liquid-glass-surface` remains on AdaptToWebComponent until
-// @proto.ui/compiler supports presentation material on slot-root components
-// (`ir-shape`: "Presentation capability requires element root.", proto-compiler/slim-90).
+// Only `liquid-glass-surface` remains on AdaptToWebComponent even after #3062:
+// #3062 unlocked bare-slot `hostRoot` rendering, but liquid-glass surface/root.proto.ts
+// pairs `def.view.material` with `renderer.slot()`, and target capability validation
+// (`validation/capabilities.ts`) still rejects presentation capabilities on
+// `body.view.kind === 'slot'` (`ir-shape`: "Presentation capability requires element root.").
 const compiledLibraryCardParts: Readonly<Record<string, CompiledLibraryConstructor>> = {
   'base-surface': BaseSurfaceRoot,
   'base-text': BaseTextRoot,

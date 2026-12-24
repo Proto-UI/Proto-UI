@@ -1,0 +1,29 @@
+import type { RootMotionSink } from '@proto.ui/module-feedback';
+import { RootMotion } from '@proto.ui/module-feedback/web';
+
+/** Follows the current physical root, so a replaced element starts without movement. */
+export function createWebRootMotionSink(surface: () => Element | null | undefined): RootMotionSink {
+  const motion = new RootMotion();
+  let root: Element | null = null;
+  let lifetime: AbortController | null = null;
+  const release = () => {
+    lifetime?.abort();
+    lifetime = null;
+    root = null;
+  };
+  return {
+    commit({ scale, response, damping, grow }) {
+      const next = surface() ?? null;
+      if (next !== root) {
+        release();
+        if (next) {
+          root = next;
+          lifetime = new AbortController();
+          motion.attach(next, lifetime.signal);
+        }
+      }
+      motion.sync(scale, response, damping, grow);
+    },
+    release,
+  };
+}

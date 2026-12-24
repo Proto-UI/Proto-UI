@@ -35,7 +35,7 @@ const interactionFixture =
 // The public Neo preview promises this heading/body role in both color schemes.
 const expectedNeoFamily = '"DM Sans", ui-sans-serif, system-ui, sans-serif';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-neo-popover-title');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-neo-popover-title');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const references = {

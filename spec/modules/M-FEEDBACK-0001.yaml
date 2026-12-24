@@ -50,6 +50,8 @@ satisfies:
     - C-FEEDBACK-STYLE-0004
     - C-FEEDBACK-STYLE-0005
     - C-FEEDBACK-RESIDENT-MOTION-0001
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
     - id: C-CONTENT-SELECTION-AFFORDANCE-0001
       since: 0.3.0-alpha.1
 requires:

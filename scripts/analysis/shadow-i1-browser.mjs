@@ -11,10 +11,10 @@ import {
   renderProtoShadowSplitStyleArtifact,
   renderProtoStyleTokenCss,
 } from '../../packages/cli/src/services/proto-style-css.ts';
-const tokens = await collectProtoStyleTokens('scripts/analysis/fixtures/shadow-s3');
+const tokens = await collectProtoStyleTokens('scripts/analysis/fixtures/shadow-tabs');
 const artifact = renderProtoShadowSplitStyleArtifact(tokens);
 const bundle = await build({
-  entryPoints: ['scripts/analysis/fixtures/shadow-s3/i1.ts'],
+  entryPoints: ['scripts/analysis/fixtures/shadow-tabs/i1.ts'],
   nodePaths: [fileURLToPath(new URL('../../apps/www/node_modules', import.meta.url))],
   bundle: true,
   write: false,
