@@ -137,15 +137,12 @@ jobs:
         with:
           activate-corepack: 'false'
           ignore-scripts: 'true'
-          filter: proto-ui
 
       - name: Check internal documentation hygiene and prose ratchet
         run: |
           node --test scripts/docs/test/check-internal-docs.test.mjs
           node scripts/docs/check-internal-docs.mjs --warnings
 
-      - name: Check public documentation, repository references, and repo hygiene
-        run: corepack pnpm@10.32.1 check:public-docs
       - name: Check public documentation, repository references, and repo hygiene
         run: corepack pnpm@10.32.1 check:public-docs
 
