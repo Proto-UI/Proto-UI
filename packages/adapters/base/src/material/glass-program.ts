@@ -192,9 +192,8 @@ function meanLuma({ source, bounds, width, height, radius }: GlassFrame): number
 function smallShadow(scheme: 'light' | 'dark', average: number): number {
   if (scheme === 'dark') return K.shadowSmallDark;
   const [from, to] = [K.shadowSmallLightFrom, K.shadowSmallLightTo];
-  return average < to
-    ? mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to))
-    : mix(K.shadowSmallLightHigh, K.shadowSmallLightWhite, between(average, to, 1));
+  if (average > to) return K.shadowSmallLightWhite;
+  return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
 type Picture = { texture: WebGLTexture; width: number; height: number };

@@ -150,11 +150,11 @@ pub const GLASS_SHADOW_SMALL_LIGHT: f32 = 0.125;
 /// luma of the average from which it gets weaker
 pub const GLASS_SHADOW_SMALL_LIGHT_FROM: f32 = 0.4078;
 /// the same at shadow-small-light-to
-pub const GLASS_SHADOW_SMALL_LIGHT_HIGH: f32 = 0.0877;
-/// luma of the average
-pub const GLASS_SHADOW_SMALL_LIGHT_TO: f32 = 0.9412;
-/// the same over plain white
-pub const GLASS_SHADOW_SMALL_LIGHT_WHITE: f32 = 0.0452;
+pub const GLASS_SHADOW_SMALL_LIGHT_HIGH: f32 = 0.083;
+/// luma of the average above which it drops at once
+pub const GLASS_SHADOW_SMALL_LIGHT_TO: f32 = 0.951;
+/// the same above shadow-small-light-to
+pub const GLASS_SHADOW_SMALL_LIGHT_WHITE: f32 = 0.0424;
 /// the same for small dark glass
 pub const GLASS_SHADOW_SMALL_DARK: f32 = 0.0236;
 /// share of the backdrop taken away under full shadow

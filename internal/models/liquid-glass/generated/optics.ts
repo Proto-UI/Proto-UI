@@ -150,11 +150,11 @@ export const LIQUID_GLASS_OPTICS = {
   /** luma of the average from which it gets weaker */
   shadowSmallLightFrom: 0.4078,
   /** the same at shadow-small-light-to */
-  shadowSmallLightHigh: 0.0877,
-  /** luma of the average */
-  shadowSmallLightTo: 0.9412,
-  /** the same over plain white */
-  shadowSmallLightWhite: 0.0452,
+  shadowSmallLightHigh: 0.083,
+  /** luma of the average above which it drops at once */
+  shadowSmallLightTo: 0.951,
+  /** the same above shadow-small-light-to */
+  shadowSmallLightWhite: 0.0424,
   /** the same for small dark glass */
   shadowSmallDark: 0.0236,
   /** share of the backdrop taken away under full shadow */

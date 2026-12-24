@@ -57,6 +57,6 @@ These shapes were not used to fit a number; only `lens-pull` was also tried on 2
 - **Rim:** up to about 20 levels off in its outermost pixel row over strong colours, more on dark glass.
 - **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
 - **Shorter side 80:** the colour is 5 to 6 levels off; the sizes between 56 and 120 are not measured well enough.
-- **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Between a mean luma of 0.94 and 1 only plain white was measured.
+- **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Around small light glass it drops at once where the backdrop gets brighter than a mean luma of about 0.951. Not measured: whether that change is animated or held back over a moving backdrop.
 - **Rim of tinted glass:** within 2 levels in light and 4 in dark in the middle of the top edge of buttons 28, 34 and 50 pt high. Only blue and red were available, so another tint may differ more.
 - **Not measured:** press, motion, pressed tint, merging shapes, label colour, and small dark glass over most averages.

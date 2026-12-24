@@ -157,9 +157,8 @@ export function withTintRim(look, tint, strength) {
 export function smallShadow(look, average) {
   if (look === 'dark') return k['shadow-small-dark'];
   const [from, to] = [k['shadow-small-light-from'], k['shadow-small-light-to']];
-  return average < to
-    ? mix(k['shadow-small-light'], k['shadow-small-light-high'], between(average, from, to))
-    : mix(k['shadow-small-light-high'], k['shadow-small-light-white'], between(average, to, 1));
+  if (average > to) return k['shadow-small-light-white'];
+  return mix(k['shadow-small-light'], k['shadow-small-light-high'], between(average, from, to));
 }
 
 /**
