@@ -348,7 +348,7 @@ function fallbackProbe() {
           const tone = read.get(props.tone);
           return tone.kind === 'omitted' ? 'none' : tone.value;
         });
-        def.expose.state('toneText', toneText);
+        def.expose.state('tone', toneText);
         def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
         def.expose.state('count', props.count);

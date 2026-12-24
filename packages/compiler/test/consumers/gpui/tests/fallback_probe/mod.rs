@@ -19,7 +19,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 10.0);
         assert_eq!(p.range().as_slice(), &[0.0, 1.0]);
         assert_eq!(p.changes(), 0.0);
-        assert_eq!(p.tone_text(), "none");
+        assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
     });
 
@@ -43,7 +43,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 42.0);
         assert_eq!(p.range().as_slice(), &[1.0, 2.0]);
         assert_eq!(p.changes(), 1.0);
-        assert_eq!(p.tone_text(), "loud");
+        assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
     });
 
@@ -67,7 +67,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 42.0);
         assert_eq!(p.range().as_slice(), &[1.0, 2.0]);
         assert_eq!(p.changes(), 1.0);
-        assert_eq!(p.tone_text(), "loud");
+        assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
     });
 
@@ -91,7 +91,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 42.0);
         assert_eq!(p.range().as_slice(), &[1.0, 2.0]);
         assert_eq!(p.changes(), 1.0);
-        assert_eq!(p.tone_text(), "loud");
+        assert_eq!(p.tone(), "loud");
         assert_eq!(p.marks(), &Some(vec![1.0, 2.0]));
     });
 
@@ -107,7 +107,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 10.0);
         assert_eq!(p.range().as_slice(), &[0.0, 1.0]);
         assert_eq!(p.changes(), 2.0);
-        assert_eq!(p.tone_text(), "none");
+        assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
     });
 
@@ -131,7 +131,7 @@ fn fallback_props_distinguish_missing_from_provided_empty_and_invalid(cx: &mut T
         assert_eq!(p.count(), 10.0);
         assert_eq!(p.range().as_slice(), &[0.0, 1.0]);
         assert_eq!(p.changes(), 2.0);
-        assert_eq!(p.tone_text(), "none");
+        assert_eq!(p.tone(), "none");
         assert_eq!(p.marks(), &None);
     });
 }
