@@ -73,25 +73,27 @@ struct Page {
     flat: bool,
     style: fn(Div) -> Div,
     kept: Kept,
-    outcomes: Rc<RefCell<Vec<Report>>>,
+    /// How many glasses the part asks for.
+    asks: usize,
 }
 impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let part = (self.style)(div().w(px(40.)).h(px(20.)).bg(rgb(PLATE)).rounded_full());
-        let request = Request {
+        let slot = Slot {
             source: Scope::InAppBackdrop,
             follows_glass: true,
+        };
+        let candidate = Candidate {
             variant: self.variant,
             tint: self.tint,
+            press: true,
         };
-        let outcomes = self.outcomes.clone();
-        let part = glass(
-            part,
-            request,
-            self.kept.clone(),
-            model,
-            move |outcome, _| outcomes.borrow_mut().push(outcome),
-        );
+        let candidates = [
+            (false, candidate),
+            (self.asks > 0, candidate),
+            (self.asks > 1, candidate),
+        ];
+        let part = glass(part, slot, candidates, self.kept.clone(), model);
         let part = if self.deferred {
             deferred(part).into_any_element()
         } else {
@@ -135,7 +137,7 @@ impl Stage {
             flat: false,
             style: |part| part,
             kept: Kept::default(),
-            outcomes: Rc::default(),
+            asks: 1,
         };
         change(&mut page);
         let window = cx
@@ -167,21 +169,21 @@ impl Stage {
             .borrow()
             .contains(&Some(rgb(PLATE).into()))
     }
-    fn outcomes(&mut self) -> Vec<Result<Shown, Refusal>> {
-        let reports = self
+    fn outcome(&mut self) -> Result<Shown, Refusal> {
+        let report = self
             .window
-            .update(&mut self.cx, |page, _, _| page.outcomes.borrow().clone())
+            .update(&mut self.cx, |page, _, _| page.kept.report())
+            .unwrap()
             .unwrap();
-        assert!(reports
-            .iter()
-            .all(|report| report.requested == Scope::InAppBackdrop));
-        reports.iter().map(|report| report.outcome).collect()
+        assert_eq!(report.requested, Scope::InAppBackdrop);
+        report.outcome
     }
 }
 fn shown(appearance_held: bool) -> Result<Shown, Refusal> {
     Ok(Shown {
         source: Scope::OwnedScene,
         appearance_held,
+        press_held: true,
         transparency_unknown: false,
         contrast_unknown: false,
     })
@@ -233,10 +235,10 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
     assert_eq!(DRAWN.take().len(), 0, "nothing changed");
     stage.show(|page| page.source = Some(Source::color([0.; 3])));
     assert_eq!(DRAWN.take()[0].behind(3., 3., 1.), [0.; 3]);
-    assert_eq!(stage.outcomes(), [shown(true)], "reported once");
+    assert_eq!(stage.outcome(), shown(true));
     stage.show(|page| page.variant = Variant::Clear);
     assert_eq!(DRAWN.take().len(), 1);
-    assert_eq!(stage.outcomes(), [shown(true), shown(false)]);
+    assert_eq!(stage.outcome(), shown(false));
 }
 
 #[test]
@@ -247,7 +249,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 12] = [
+    let cases: [(Option<Preferences>, Change, Refusal); 14] = [
         (None, |_| {}, Refusal::LegibilityUnproven),
         (
             state(|stated| stated.transparency = Preference::Restricted),
@@ -290,6 +292,8 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             Refusal::SourceUnavailable,
         ),
         (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
+        (allowed(), |page| page.asks = 0, Refusal::NoCandidate),
+        (allowed(), |page| page.asks = 2, Refusal::CandidateConflict),
         (
             allowed(),
             |page| page.style = |part| part.rounded_tl_none(),
@@ -303,7 +307,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     ];
     for (index, (preferences, change, refusal)) in cases.into_iter().enumerate() {
         let mut stage = Stage::new(preferences, change);
-        assert_eq!(stage.outcomes(), [Err(refusal)], "case {index}");
+        assert_eq!(stage.outcome(), Err(refusal), "case {index}");
         assert_eq!(DRAWN.take().len(), 0, "case {index}");
         assert!(stage.painted.images.borrow().is_empty(), "case {index}");
         assert!(
@@ -316,10 +320,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     stage.cx.update(|cx| Preferences::default().state(cx));
     stage.show(|_| {});
     assert!(stage.has_plate());
-    assert_eq!(
-        stage.outcomes(),
-        [shown(true), Err(Refusal::LegibilityUnproven)]
-    );
+    assert_eq!(stage.outcome(), Err(Refusal::LegibilityUnproven));
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
     assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
