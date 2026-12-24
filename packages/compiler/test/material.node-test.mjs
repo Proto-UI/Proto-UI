@@ -427,16 +427,40 @@ test('native targets diagnose unsupported material slices and preserve supported
   }
   const glassMatCap = glassCaps.find((cap) => cap.kind === 'material');
   assert.ok(glassMatCap);
-  for (const emit of [emitGpui, emitFlutter])
+  assert.throws(
+    () => emitFlutter(glassResult.component),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.deepEqual(error.source, glassMatCap.source);
+      return true;
+    }
+  );
+  // GPUI paints glass from a stated scene. It has no blur and no window to show through.
+  const glassOnly = structuredClone(glassResult.component);
+  delete glassOnly.capabilities.find((cap) => cap.kind === 'material').callback;
+  assert.match(emitGpui(glassOnly), /p::glass::glass\(/);
+  for (const [kind, change, pattern] of [
+    ['material-rule', (cap) => (cap.meta.candidate = { intent: 'adaptive-blur' }), /blur/],
+    [
+      'material',
+      (cap) => (cap.meta = { material: { source: { kind: 'behind-window' } } }),
+      /behind the window/,
+    ],
+  ]) {
+    const refused = structuredClone(glassOnly);
+    const cap = refused.capabilities.find((c) => c.kind === kind);
+    change(cap);
     assert.throws(
-      () => emit(glassResult.component),
+      () => emitGpui(refused),
       (error) => {
         assert.equal(error.code, 'host-lowering');
-        assert.equal(error.category, 'backend-missing');
-        assert.deepEqual(error.source, glassMatCap.source);
+        assert.match(error.message, pattern);
+        assert.deepEqual(error.source, cap.source);
         return true;
       }
     );
+  }
   // Both can still realize the preference-only slice; the full material/observer
   // component above must fail explicitly instead of dropping those declarations.
   const preferenceOnly = structuredClone(glassResult.component);
