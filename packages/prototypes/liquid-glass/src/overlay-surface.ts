@@ -19,6 +19,9 @@ export const EDGE = 'border border-muted-foreground';
 export const FILL_REGULAR = 'bg-secondary text-secondary-foreground';
 export const FILL_PROMINENT = 'bg-primary text-primary-foreground';
 export const FILL_DESTRUCTIVE = 'bg-destructive text-destructive-foreground';
+/** Apple's colours for increased contrast. A label on them reaches 4.5:1. */
+export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
+export const FILL_DESTRUCTIVE_STRONG = 'bg-destructive-strong text-strong-foreground';
 export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
 export const FILL_FLAT = 'bg-fill text-foreground';
 export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';

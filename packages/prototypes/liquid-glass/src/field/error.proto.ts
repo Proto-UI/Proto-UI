@@ -12,7 +12,7 @@ export default definePrototype<FieldErrorProps, FieldErrorExposes>({
   setup(def) {
     const inherited = asFieldError();
     def.feedback.style.use(
-      tw(`block px-1 ${TYPE_FOOTNOTE} font-medium text-destructive break-words`)
+      tw(`block px-1 ${TYPE_FOOTNOTE} font-medium text-destructive-ink break-words`)
     );
     return inherited.render;
   },

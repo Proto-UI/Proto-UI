@@ -9,6 +9,7 @@ import {
   EDGE,
   FILL_DISABLED,
   FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
   FILL_REGULAR,
   GLASS_COMMAND,
 } from '../overlay-surface';
@@ -83,6 +84,11 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS_INSET)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.prop('prominence').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
     });
     def.rule({
       when: (w) => w.state(state.disabled).eq(true),

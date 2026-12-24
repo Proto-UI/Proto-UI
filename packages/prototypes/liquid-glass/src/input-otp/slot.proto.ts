@@ -72,7 +72,7 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
         w.all(w.state(invalid).eq(true), w.state(inherited.stateHandles!.active).eq(false)),
       intent: (i) =>
         i.feedback.style.use(
-          tw('border-destructive text-destructive ring-1 ring-inset ring-destructive/20')
+          tw('border-destructive text-destructive-ink ring-1 ring-inset ring-destructive/20')
         ),
     });
     def.rule({
@@ -81,7 +81,7 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
       intent: (i) =>
         i.feedback.style.use(
           tw(
-            `z-10 border-destructive bg-background text-destructive outline-none forced-colors-focus-outline ring-2 ring-destructive ring-offset-2 ring-offset-background ${COMMAND_FOCUSED_ELEVATION}`
+            `z-10 border-destructive bg-background text-destructive-ink outline-none forced-colors-focus-outline ring-2 ring-destructive ring-offset-2 ring-offset-background ${COMMAND_FOCUSED_ELEVATION}`
           )
         ),
     });

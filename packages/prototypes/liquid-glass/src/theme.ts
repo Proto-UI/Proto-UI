@@ -4,7 +4,11 @@
 // Label inks, the disabled pairs, fill and dim were measured on Apple's own
 // controls in the iOS 26.2 simulator. White on primary or destructive is about
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
-// WCAG AA for text of that size. Text on a page uses destructive-ink instead.
+// WCAG AA for text of that size. The strong pairs are Apple's published colours
+// for increased contrast; their labels reach 4.5:1.
+// The inks are for coloured text on a page. The light ones are ours, because
+// Apple's strong blue and red reach only 4.1:1 on the grouped background.
+// So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
 export const THEME = {
   'light': {
     'muted-foreground': '#626267',
@@ -30,7 +34,11 @@ export const THEME = {
     'radius-lg': '8px',
     'radius-md': '6px',
     'radius-sm': '4px',
-    'destructive-ink': '#e9152d',
+    'destructive-ink': '#d70015',
+    'primary-ink': '#0061cc',
+    'primary-strong': '#1e6ef4',
+    'destructive-strong': '#e9152d',
+    'strong-foreground': '#ffffff',
     'fill': 'rgb(0 0 0 / 0.12)',
     'fill-pressed': 'rgb(0 0 0 / 0.2)',
     'dim': 'rgb(0 0 0 / 0.2)',
@@ -63,6 +71,10 @@ export const THEME = {
     'radius-md': '6px',
     'radius-sm': '4px',
     'destructive-ink': '#ff6165',
+    'primary-ink': '#5cb8ff',
+    'primary-strong': '#5cb8ff',
+    'destructive-strong': '#ff6165',
+    'strong-foreground': '#000000',
     'fill': 'rgb(255 255 255 / 0.11)',
     'fill-pressed': 'rgb(255 255 255 / 0.19)',
     'dim': 'rgb(0 0 0 / 0.48)',

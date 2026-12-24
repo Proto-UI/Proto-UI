@@ -12,6 +12,7 @@ import {
   FILL_FLAT_DESTRUCTIVE,
   FILL_FLAT_PRESSED,
   FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
   FLAT_COMMAND,
 } from '../overlay-surface';
 
@@ -74,6 +75,11 @@ export default definePrototype<LiquidGlassDialogCloseProps, DialogCloseExposes>(
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.prop('prominence').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
     });
     def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
