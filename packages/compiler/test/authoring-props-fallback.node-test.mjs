@@ -555,7 +555,8 @@ test('Strict 0.4 props keep InputRejection / HostValueError on invalid, null, an
 });
 
 test('An optional prop reads host undefined as omitted and still rejects null and invalid values', async () => {
-  const source = `
+  // Authoring types and the compiler refuse an optional enum, so only the Adapters get one.
+  const sourceFor = (sizeField, sizeRead) => `
     import { definePrototype } from '@proto.ui/core/authoring';
     export default definePrototype({
       name: 'optional-subject',
@@ -563,24 +564,35 @@ test('An optional prop reads host undefined as omitted and still rejects null an
         const props = def.props.define({
           open: { type: 'boolean', optional: true },
           pinned: { type: 'boolean', optional: true, controlMode: 'fixed-instance' },
+          tags: { type: 'string-list', optional: true },
+          ${sizeField}
         });
+        const tags = def.derive<string>('tags', (read) =>
+          (read.get(props.tags).kind === 'omitted' ? 'omitted' : 'present')${sizeRead}
+        );
         const summary = def.derive<string>('summary', (read) => {
           const open = read.get(props.open);
           if (open.kind === 'omitted') return 'omitted';
           return open.value ? 'true' : 'false';
         });
-        return (r) => r.el('span', {}, [r.get(summary)]);
+        return (r) => r.el('span', {}, [r.get(summary), ' ', r.get(tags)]);
       },
     });
   `;
-  const ir = produce(source, 'OptionalSubject');
+  const ir = produce(sourceFor('', ''), 'OptionalSubject');
   const module = { exports: {} };
   const { transformSync } = await import('esbuild');
   new Function(
     'require',
     'module',
     'exports',
-    transformSync(source, { loader: 'ts', format: 'cjs' }).code
+    transformSync(
+      sourceFor(
+        "size: { type: 'enum', options: ['sm', 'lg'], optional: true },",
+        " + ' ' + read.get(props.size).kind"
+      ),
+      { loader: 'ts', format: 'cjs' }
+    ).code
   )(() => coreAuthoring, module, module.exports);
   const React = require('react');
   const { createReactAdapter, AdaptToWebComponent, setElementProps } = await loadAdapters();
@@ -629,21 +641,34 @@ test('An optional prop reads host undefined as omitted and still rejects null an
       return [target, (props) => mountCompiled(target, code, 'OptionalSubject', props)];
     }),
   ];
+  const omitted = { open: undefined, pinned: undefined, tags: undefined };
   for (const [label, mount] of hosts) {
-    const mounted = await mount({ open: undefined, pinned: undefined });
+    const withSize = label.endsWith('Adapter');
+    const mounted = await mount({ ...omitted, ...(withSize ? { size: undefined } : {}) });
     try {
-      assert.equal(mounted.text(), 'omitted', `${label}: undefined at mount`);
+      const sizeText = (kind) => (withSize ? ` ${kind}` : '');
+      assert.equal(
+        mounted.text(),
+        `omitted omitted${sizeText('omitted')}`,
+        `${label}: undefined at mount`
+      );
       for (const [props, expected] of [
-        [{ open: true, pinned: undefined }, 'true'],
-        [{ open: undefined, pinned: undefined }, 'omitted'],
-        [{ open: false, pinned: undefined }, 'false'],
-        [{ pinned: undefined }, 'omitted'],
+        [{ ...omitted, open: true, tags: ['a'] }, 'true present'],
+        [omitted, 'omitted omitted'],
+        [{ ...omitted, open: false, tags: [] }, 'false present'],
+        [{ pinned: undefined }, 'omitted omitted'],
       ]) {
-        if (mounted.replaceProps) await mounted.replaceProps(props);
+        const kind = props.open === undefined ? 'omitted' : 'present';
+        const size = withSize ? { size: kind === 'present' ? 'lg' : undefined } : {};
+        if (mounted.replaceProps) await mounted.replaceProps({ ...props, ...size });
         else
-          for (const [name, value] of Object.entries({ open: undefined, ...props }))
+          for (const [name, value] of Object.entries({ ...omitted, ...props }))
             await mounted.setProp(name, value);
-        assert.equal(mounted.text(), expected, `${label}: ${JSON.stringify(props)}`);
+        assert.equal(
+          mounted.text(),
+          expected + sizeText(kind),
+          `${label}: ${JSON.stringify(props)}`
+        );
       }
     } finally {
       await mounted.dispose();
@@ -653,17 +678,25 @@ test('An optional prop reads host undefined as omitted and still rejects null an
   const { renderToStaticMarkup } = require('react-dom/server');
   const { OptionalSubject } = loadGenerated(emitReact(ir));
   const Adapted = createReactAdapter(React)(module.exports.default);
-  for (const open of [null, 'yes']) {
-    assert.throws(
-      () => renderToStaticMarkup(React.createElement(OptionalSubject, { open })),
-      (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
-    );
+  for (const [field, value] of [
+    ['open', null],
+    ['open', 'yes'],
+    ['tags', null],
+    ['tags', [1]],
+    ['size', null],
+    ['size', 'xl'],
+  ]) {
+    if (field !== 'size')
+      assert.throws(
+        () => renderToStaticMarkup(React.createElement(OptionalSubject, { [field]: value })),
+        (error) => error instanceof HostValueError && error.code === 'invalid-host-value'
+      );
     const root = createRoot(window.document.createElement('main'));
     await assert.rejects(
       async () => {
-        await React.act(async () => root.render(React.createElement(Adapted, { open })));
+        await React.act(async () => root.render(React.createElement(Adapted, { [field]: value })));
       },
-      (error) => error instanceof coreAuthoring.InputRejection && error.field === 'open'
+      (error) => error instanceof coreAuthoring.InputRejection && error.field === field
     );
   }
 });

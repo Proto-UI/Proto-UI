@@ -2772,7 +2772,13 @@ function createAuthoringOwner(
             'optional' in normalizedSpec && normalizedSpec.optional ? { omitUndefined: true } : {};
           if (normalizedSpec.type === 'enum') {
             def.props.define({
-              [name]: { type: 'enum', options: normalizedSpec.options, ...defaults, ...empty },
+              [name]: {
+                type: 'enum',
+                options: normalizedSpec.options,
+                ...defaults,
+                ...empty,
+                ...omission,
+              },
             });
           } else {
             const type =
