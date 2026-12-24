@@ -1,0 +1,83 @@
+/* The site's one motion scale. Site styles take their timing from these tokens
+   and never write their own, so nearby changes feel like one system.
+
+   - feedback: a hover or focus paint change
+   - enter / leave: a popup that appears or goes away; leaving is shorter,
+     because the reader has already moved on
+   - move: a surface that travels or changes size
+
+   The default is no motion. Durations apply only when the reader has stated no
+   preference against it, and then every consumer follows at once. */
+:root {
+  --site-motion-feedback: 0ms;
+  --site-motion-enter: 0ms;
+  --site-motion-leave: 0ms;
+  --site-motion-move: 0ms;
+  --site-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --site-motion-ease-leave: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Brutalist arrives firmly: shorter times and a harder stop. */
+[data-site-library-family='brutalist'] {
+  --site-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --site-motion-feedback: 150ms;
+    --site-motion-enter: 220ms;
+    --site-motion-leave: 140ms;
+    --site-motion-move: 280ms;
+  }
+
+  [data-site-library-family='brutalist'] {
+    --site-motion-feedback: 100ms;
+    --site-motion-enter: 160ms;
+    --site-motion-leave: 100ms;
+    --site-motion-move: 200ms;
+  }
+
+  /* Moving between pages crossfades. The header and sidebar look the same on
+     both pages, so only the content appears to change. */
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--site-motion-enter);
+  animation-timing-function: ease-in-out;
+}
+
+/* Sidebar sections open and close at the height of their content. Browsers
+   without interpolated keyword sizes switch at once. A closing section stays
+   visible while it shrinks, so it is inert from the start: focus must not land
+   on a link that is about to be hidden. */
+@supports (interpolate-size: allow-keywords) and (interactivity: inert) {
+  .sidebar-pane .top-level details {
+    interpolate-size: allow-keywords;
+  }
+  .sidebar-pane .top-level details::details-content {
+    height: 0;
+    overflow: clip;
+    /* Leaves room for the focus outline of the outermost rows. */
+    overflow-clip-margin: 0.375rem;
+    transition:
+      height var(--site-motion-move) var(--site-motion-ease),
+      content-visibility var(--site-motion-move) allow-discrete;
+  }
+  .sidebar-pane .top-level details:not([open])::details-content {
+    interactivity: inert;
+  }
+  .sidebar-pane .top-level details[open]::details-content {
+    height: auto;
+  }
+}
+.sidebar-pane .top-level summary .caret {
+  transition: transform var(--site-motion-move) var(--site-motion-ease);
+}

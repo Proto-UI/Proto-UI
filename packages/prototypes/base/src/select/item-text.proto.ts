@@ -1,17 +1,19 @@
-import { defineAsHook, definePrototype, type DefHandle, type RenderFn } from '@proto.ui/core';
-import { SELECT_FAMILY } from './shared';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { SELECT_FAMILY } from './authoring';
 
-function setupSelectItemText(def: DefHandle<{}>): RenderFn {
-  def.anatomy.claim(SELECT_FAMILY, { role: 'item-text' });
-  return (renderer) => [renderer.r.slot()];
-}
-
-export const asSelectItemText = defineAsHook({
+export const asSelectItemText: AsHook<void> = defineAsHook({
   name: 'as-select-item-text',
-  setup: setupSelectItemText,
+  setup(def) {
+    def.anatomy.claim(SELECT_FAMILY, { role: 'item-text' });
+  },
 });
 
-export default definePrototype({
+const selectItemText = definePrototype({
   name: 'base-select-item-text',
-  setup: setupSelectItemText,
+  setup() {
+    asSelectItemText();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
+
+export default selectItemText;

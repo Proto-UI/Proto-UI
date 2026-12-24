@@ -1,23 +1,27 @@
-import type { ShadcnSelectLabelProps } from './types';
-import { setupSelectStyle } from './style';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectLabel } from '@proto.ui/prototypes-base/select';
-import { SELECT_LABEL_STYLE, SELECT_TRANSLUCENT_STYLES } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectLabel } from '@proto.ui/prototypes-base/select/label/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SELECT_LABEL_RECIPES } from './visual-authoring';
 
-export default definePrototype<ShadcnSelectLabelProps>({
+const selectLabel = definePrototype({
   name: 'shadcn-select-label',
   setup(def) {
-    const inherited = asSelectLabel();
-    const style = setupSelectStyle(def);
-    for (const profile of SELECT_TRANSLUCENT_STYLES)
+    asSelectLabel();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    for (let i = 0; i < SELECT_LABEL_RECIPES.length; i++) {
+      const profile = SELECT_LABEL_RECIPES[i]![0];
+      const tokens = SELECT_LABEL_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(SELECT_LABEL_STYLE[profile])),
+        when: (read) => read.get(style) === profile,
+        style: tw(tokens),
       });
+    }
     def.rule({
-      when: (w) => w.state(style).eq('new-york-v4'),
-      intent: (i) => i.feedback.style.use(tw('px-2 py-1.5 text-xs text-muted-foreground')),
+      when: (read) => read.get(style) === 'new-york-v4',
+      style: tw('px-2 py-1.5 text-xs text-muted-foreground'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default selectLabel;

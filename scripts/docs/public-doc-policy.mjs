@@ -258,6 +258,36 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base MeterValue and asMeterValue used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
         },
+        './select/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectGroup and asSelectGroup used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/item-text/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectItemText and asSelectItemText used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectLabel and asSelectLabel used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectSeparator and asSelectSeparator used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/surface/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectSurface and asSelectSurface used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectViewport and asSelectViewport used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
       },
     },
     {

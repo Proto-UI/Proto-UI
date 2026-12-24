@@ -146,6 +146,24 @@
       "@proto.ui/prototypes-base/meter/value/proto": [
         "packages/prototypes/base/src/meter/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/group/proto": [
+        "packages/prototypes/base/src/select/group.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/item-text/proto": [
+        "packages/prototypes/base/src/select/item-text.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/label/proto": [
+        "packages/prototypes/base/src/select/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/separator/proto": [
+        "packages/prototypes/base/src/select/separator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/surface/proto": [
+        "packages/prototypes/base/src/select/surface.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/select/viewport/proto": [
+        "packages/prototypes/base/src/select/viewport.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

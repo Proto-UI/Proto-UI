@@ -1,3 +1,20 @@
+import type { Prototype } from '@proto.ui/core';
+import selectViewportProto from './viewport.proto';
+import selectItemTextProto from './item-text.proto';
+import selectGroupProto from './group.proto';
+import selectLabelProto from './label.proto';
+import selectSeparatorProto from './separator.proto';
+import type {
+  ShadcnSelectGroupExposes,
+  ShadcnSelectGroupProps,
+  ShadcnSelectItemTextProps,
+  ShadcnSelectLabelExposes,
+  ShadcnSelectLabelProps,
+  ShadcnSelectSeparatorExposes,
+  ShadcnSelectSeparatorProps,
+  ShadcnSelectViewportProps,
+} from './types';
+
 export { default as selectRoot } from './root.proto';
 export { default as selectTrigger } from './trigger.proto';
 export { default as selectValue } from './value.proto';
@@ -28,24 +45,43 @@ export type {
 } from './types';
 
 export { default as selectSurface, default as shadcnSelectSurface } from './surface.proto';
-export { default as selectViewport, default as shadcnSelectViewport } from './viewport.proto';
-export { default as selectItemText, default as shadcnSelectItemText } from './item-text.proto';
 
-export { default as selectGroup, default as shadcnSelectGroup } from './group.proto';
+const selectViewport: Prototype<ShadcnSelectViewportProps> =
+  selectViewportProto as Prototype<ShadcnSelectViewportProps>;
+const selectItemText: Prototype<ShadcnSelectItemTextProps> =
+  selectItemTextProto as Prototype<ShadcnSelectItemTextProps>;
+const selectGroup: Prototype<ShadcnSelectGroupProps, ShadcnSelectGroupExposes> =
+  selectGroupProto as Prototype<ShadcnSelectGroupProps, ShadcnSelectGroupExposes>;
+const selectLabel: Prototype<ShadcnSelectLabelProps, ShadcnSelectLabelExposes> =
+  selectLabelProto as Prototype<ShadcnSelectLabelProps, ShadcnSelectLabelExposes>;
+const selectSeparator: Prototype<ShadcnSelectSeparatorProps, ShadcnSelectSeparatorExposes> =
+  selectSeparatorProto as Prototype<ShadcnSelectSeparatorProps, ShadcnSelectSeparatorExposes>;
+
+export {
+  selectViewport,
+  selectViewport as shadcnSelectViewport,
+  selectItemText,
+  selectItemText as shadcnSelectItemText,
+  selectGroup,
+  selectGroup as shadcnSelectGroup,
+  selectLabel,
+  selectLabel as shadcnSelectLabel,
+  selectSeparator,
+  selectSeparator as shadcnSelectSeparator,
+};
+
 export type {
   ShadcnSelectGroupProps,
   ShadcnSelectGroupExposes,
   ShadcnSelectGroupAsHookContract,
 } from './types';
 
-export { default as selectLabel, default as shadcnSelectLabel } from './label.proto';
 export type {
   ShadcnSelectLabelProps,
   ShadcnSelectLabelExposes,
   ShadcnSelectLabelAsHookContract,
 } from './types';
 
-export { default as selectSeparator, default as shadcnSelectSeparator } from './separator.proto';
 export type {
   ShadcnSelectSeparatorProps,
   ShadcnSelectSeparatorExposes,
