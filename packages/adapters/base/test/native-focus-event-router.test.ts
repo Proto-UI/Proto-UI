@@ -45,3 +45,74 @@ describe('native focus ingress', () => {
     }
   );
 });
+
+describe('focus of a touch press', () => {
+  const touch = (type: string, target: Element) =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        pointerType: 'touch',
+        pointerId: 1,
+        isPrimary: true,
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      })
+    );
+  const emulated = (type: string, target: Element) =>
+    target.dispatchEvent(
+      new MouseEvent(type, { bubbles: true, composed: true, cancelable: true, detail: 1 })
+    );
+  const setup = (onCommit: (opened: HTMLButtonElement) => void) => {
+    const root = document.createElement('button');
+    const opened = document.createElement('button');
+    document.body.append(root, opened);
+    const router = createWebProtoEventRouter({ rootEl: root, isEnabled: () => true });
+    router.rootTarget.addEventListener('press.commit', () => onCommit(opened));
+    const dispose = () => {
+      router.dispose();
+      root.remove();
+      opened.remove();
+    };
+    return { root, opened, dispose };
+  };
+
+  it('focuses the pressed element first, and the late mouse events undo nothing', () => {
+    let owner: Element | null = null;
+    const { root, opened, dispose } = setup((next) => {
+      owner = document.activeElement;
+      next.focus();
+    });
+    const clicked = vi.fn();
+    opened.addEventListener('click', clicked);
+    touch('pointerdown', root);
+    touch('pointerup', root);
+    expect(owner).toBe(root);
+    // The browser now sends its mouse events to what opened under the finger.
+    expect(emulated('mousedown', opened)).toBe(false);
+    emulated('click', opened);
+    expect(clicked).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(opened);
+    // Only that one click was held back.
+    emulated('click', opened);
+    expect(clicked).toHaveBeenCalledTimes(1);
+    dispose();
+  });
+
+  it('leaves the native click of the pressed element alone, and a prevented press unfocused', () => {
+    const { root, dispose } = setup(() => {});
+    const clicked = vi.fn();
+    root.addEventListener('click', clicked);
+    touch('pointerdown', root);
+    touch('pointerup', root);
+    expect(emulated('mousedown', root)).toBe(true);
+    emulated('click', root);
+    expect(clicked).toHaveBeenCalledTimes(1);
+
+    root.blur();
+    root.addEventListener('pointerdown', (event) => event.preventDefault());
+    touch('pointerdown', root);
+    touch('pointerup', root);
+    expect(document.activeElement).not.toBe(root);
+    dispose();
+  });
+});

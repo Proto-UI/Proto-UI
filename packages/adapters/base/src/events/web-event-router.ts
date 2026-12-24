@@ -6,6 +6,7 @@ import {
   retainNativeKeyboardReset,
 } from './keyboard-press-owner';
 import { readPointerSampleField } from './pointer-sample';
+import { settleTouchPressFocus } from './touch-press-focus';
 import { createWebPointerContactWriter, type WebPointerContact } from './pointer-contact';
 import {
   observeDirectionalPointerDown,
@@ -105,7 +106,7 @@ export function createWebProtoEventRouter(opt: {
   const isEnabled = () => isRouterAlive() && opt.isEnabled();
   const contactWriter = createWebPointerContactWriter(rootEl);
   let suppressFollowupDirectClick = false;
-  let armedPointer: { pointerId: number } | null = null;
+  let armedPointer: { pointerId: number; down: PointerEvent } | null = null;
   let spaceArmed = false;
   let pointerActivation: {
     pointerId: number;
@@ -328,12 +329,13 @@ export function createWebProtoEventRouter(opt: {
 
   function tryStartPointerPress(native: PointerEvent) {
     if (native.button || !native.isPrimary || armedPointer || !hasPressLifecycleDemand()) return;
-    armedPointer = { pointerId: pointerIdOf(native) };
+    armedPointer = { pointerId: pointerIdOf(native), down: native };
     emit(protoRootBus, 'press.start', native);
   }
 
   function handlePointerRelease(native: PointerEvent) {
     if (!armedPointer || pointerIdOf(native) !== armedPointer.pointerId) return;
+    const { down } = armedPointer;
     armedPointer = null;
     // A directional gesture that accepted or yielded also suppresses pointerup activation.
     const kind = readPointerSampleField(native, 'pointerType');
@@ -346,7 +348,9 @@ export function createWebProtoEventRouter(opt: {
       clientY: native.clientY,
     } as unknown as MouseEvent;
     const directional = suppressDirectionalClick(rootEl, directionalProbe);
-    emitPressEndOutcome(native, !directional && isPressReleaseHit(native));
+    const commit = !directional && isPressReleaseHit(native);
+    if (commit && isEnabled() && !down.defaultPrevented) settleTouchPressFocus(native, rootEl);
+    emitPressEndOutcome(native, commit);
   }
 
   function handlePressKeyDown(e: KeyboardEvent) {

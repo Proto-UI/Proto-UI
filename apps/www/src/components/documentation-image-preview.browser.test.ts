@@ -947,11 +947,18 @@ describe('automatic documentation image preview in real Chromium', () => {
         expect(style.top).toBeGreaterThanOrEqual(0);
         expect(style.bottom).toBeLessThanOrEqual(901);
         expect(style.borderRadius).toBe('0px');
-        const mask = await page.locator('[data-docs-image-mask]').evaluate((el) => ({
-          opacity: getComputedStyle(el.querySelector('[data-docs-image-scrim]')!).backgroundColor,
-          backdropFilter: getComputedStyle(el).backdropFilter,
-        }));
-        expect(mask.opacity).toBe('rgba(0, 0, 0, 0.8)');
+        // Read the painted colour: a browser may write the same colour as rgba() or oklab().
+        const mask = await page.locator('[data-docs-image-mask]').evaluate((el) => {
+          const scrim = el.querySelector('[data-docs-image-scrim]')!;
+          const canvas = document.createElement('canvas').getContext('2d')!;
+          canvas.fillStyle = getComputedStyle(scrim).backgroundColor;
+          canvas.fillRect(0, 0, 1, 1);
+          return {
+            rgba: [...canvas.getImageData(0, 0, 1, 1).data],
+            backdropFilter: getComputedStyle(el).backdropFilter,
+          };
+        });
+        expect(mask.rgba).toEqual([0, 0, 0, 0.8 * 255]);
         expect(mask.backdropFilter).toBe('none');
         expect(await page.locator('[data-docs-image-zoom], .docs-image-toolbar').count()).toBe(0);
         expect(
