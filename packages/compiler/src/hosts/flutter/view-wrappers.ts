@@ -17,9 +17,8 @@ function wrapAccessibleCapability(
   cap: CapabilityUse<'accessible'>,
   state: FlutterWrapState
 ): void {
-  const { body, controls, controlsField, inputs, lowered, roleParts } = ctx;
+  const { body, controls, controlsField, lowered } = ctx;
   const { fw, flags, declarations } = ctx.lib;
-  const { type } = ctx.lowered;
   const args: Arg[] = [];
   const label = capInputExpr(lowered, cap, 'name');
   const toggled = capInputExpr(lowered, cap, 'pressed');
@@ -148,7 +147,7 @@ function applyFlutterCapabilityWrapper(
   cap: ComponentBody['capabilities'][number],
   state: FlutterWrapState
 ): void {
-  const { body, focusNode, roving, entryNode, host, lowered } = ctx;
+  const { body, roving, entryNode, host, lowered } = ctx;
   const { fw, shrink } = ctx.lib;
   switch (cap.kind) {
     case 'scroll':
@@ -466,7 +465,6 @@ function shareBuildExprs(
 export function buildFlutterBuildMethod(ctx: FlutterBodyContext, buildTree: Expr): Member {
   const { body, joined, host, lowered } = ctx;
   const { fw, contextKey, topReserved } = ctx.lib;
-  const { type } = ctx.lowered;
   // Each provider publishes a build snapshot and reads live while mounted.
   const buildStmts: Stmt[] = [];
   const buildNames = new NameAllocator([

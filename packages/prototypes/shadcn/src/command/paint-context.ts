@@ -9,3 +9,9 @@ export type CommandInputPaint04 = {
 export const COMMAND_INPUT_PAINT_04 = createContextKey<CommandInputPaint04>(
   'shadcn-command-input-paint-04'
 );
+
+/** Private owned composition fact; never inferred from wrapped editor DOM. */
+export const COMMAND_INPUT_PAINT = createContextKey<{
+  command: boolean;
+  presentation?: 'default' | 'menu';
+}>('shadcn-command-input-paint');

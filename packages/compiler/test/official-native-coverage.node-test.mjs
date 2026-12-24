@@ -90,6 +90,7 @@ const gpui = [
   'base/scroll-area/thumb',
   'base/native-file-input/root',
   'base/separator/root',
+  'base/switch/root',
   'base/switch/thumb',
   'base/tabs/indicator',
   'brutalist/scroll-area/root',
@@ -100,6 +101,7 @@ const gpui = [
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
+  'duostrap/switch/root',
   'duostrap/tabs/indicator',
   // These ask for glass.
   'liquid-glass/button/button',
@@ -107,6 +109,7 @@ const gpui = [
   'liquid-glass/progress/track',
   'liquid-glass/scroll-area/thumb',
   'liquid-glass/select/surface',
+  'liquid-glass/switch/root',
   'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
@@ -260,13 +263,16 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 335;
+const partCount = 336;
 /** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/toggle-group/item',
   'base/toggle-group/root',
+  'duostrap/toggle-group/item',
+  'duostrap/toggle-group/root',
   'liquid-glass/surface/root',
+  'shadcn/command/input-wrapper',
   'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',
 ];
@@ -351,4 +357,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       assert.deepEqual(rejected, rejects);
       typecheckNativeModule([...modules.values()], target);
     });
+});
+
+test('GPUI official Base Checkbox reads its press.commit facts from ClickEvent', () => {
+  const fileName = path.join(prototypes, 'base/src/checkbox/root.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(root, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Checkbox' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const rust = emitGpui(produced.component);
+  assert.match(rust, /ev: &g::ClickEvent/);
+  assert.match(rust, /p::press_commit_facts\(ev\)/);
+  assert.match(rust, /key: __pui_press_0\.key/);
+  assert.doesNotMatch(rust, /key: ""/);
 });

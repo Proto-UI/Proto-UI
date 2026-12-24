@@ -11,6 +11,8 @@ export type RawPropsSource<P extends PropsBaseType> = {
   debugName?: string;
   get(): Readonly<Record<string, unknown>>;
   subscribe(cb: () => void): () => void;
+  /** The host writes a bare boolean attribute as an empty string, as Vue does for `disabled`. */
+  emptyStringIsTrue?: boolean;
 };
 
 export type PropsCallbackCtx = unknown;

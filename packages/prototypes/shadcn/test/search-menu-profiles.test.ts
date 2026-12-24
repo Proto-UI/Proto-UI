@@ -583,7 +583,8 @@ describe('source-bound search and menu profiles', () => {
     expect(group.hasAttribute('aria-labelledby')).toBe(false);
     group.prepend(label);
     await flush();
-    expect(group.getAttribute('aria-labelledby')).toBe(labelId);
+    expect(label.id).not.toBe('');
+    expect(group.getAttribute('aria-labelledby')).toBe(label.id);
   });
 
   for (const [name, family] of [

@@ -66,7 +66,7 @@ export function lowerFlowLeaf(s: FlowLeafStmt, ctx: RustFlowContext, deps: FlowL
     if (constrained) {
       const tmp = `__pui_checked_${++ctx.seq.n}`;
       ctx.out.push(
-        { kind: 'let', pat: rIdent(tmp), init: val },
+        { kind: 'let', pat: rIdent(tmp), type: types.type(host.typeOf(s.target)), init: val },
         exprStmt({
           kind: 'if',
           cond: constrained.isList

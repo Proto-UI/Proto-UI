@@ -5,9 +5,11 @@ use generated_gpui_consumer::separate_modules::{
     LevelOwner::{self as owner, LevelOwner, LevelOwnerProps},
     LevelReader::{self as reader, LevelReader, LevelReaderProps},
     List::{self as list, List, ListProps},
+    SwitchRoot, SwitchThumb,
 };
 use gpui::{
-    div, prelude::*, px, AppContext, Entity, Render, TestAppContext, VisualTestContext, Window,
+    div, point, prelude::*, px, AppContext, Entity, Modifiers, MouseButton, Render,
+    StyleRefinement, TestAppContext, VisualTestContext, Window,
 };
 use std::{cell::Cell, rc::Rc};
 
@@ -91,6 +93,124 @@ fn a_reader_without_an_owner_names_the_missing_key(cx: &mut TestAppContext) {
         missing.key,
         owner::LEVEL.binding_id(),
         "every module names it alike"
+    );
+}
+
+struct SwitchPage(Entity<SwitchRoot::Part>);
+impl Render for SwitchPage {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_start()
+            .child(self.0.clone())
+    }
+}
+
+fn mounted_switch(
+    cx: &mut TestAppContext,
+    thumb_width: Option<Rc<Cell<f32>>>,
+) -> (
+    Entity<SwitchRoot::Part>,
+    Entity<SwitchThumb::Part>,
+    VisualTestContext,
+) {
+    let root = cx
+        .update(|app| {
+            SwitchRoot::Part::mount(
+                SwitchRoot::PartProps {
+                    draggable: true,
+                    ..Default::default()
+                },
+                &SwitchRoot::ContextScope::new(|_, _| ()),
+                app,
+            )
+        })
+        .ok()
+        .unwrap();
+    root.update(cx, |root, cx| {
+        root.set_style_projection(
+            |_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(100.).into());
+                style.size.height = Some(px(20.).into());
+            },
+            cx,
+        );
+    });
+    let shared = root.read_with(cx, |root, _| root.child_scope());
+    let scope = SwitchThumb::ContextScope::new(|_, _| ()).with_shared(shared.shared());
+    let thumb = cx
+        .update(|app| SwitchThumb::Part::mount(SwitchThumb::PartProps::new(), &scope, app))
+        .ok()
+        .unwrap();
+    let width = thumb_width.unwrap_or_else(|| Rc::new(Cell::new(20.)));
+    thumb.update(cx, move |thumb, cx| {
+        thumb.set_style_projection(
+            move |_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(width.get()).into());
+                style.size.height = Some(px(20.).into());
+            },
+            cx,
+        );
+    });
+    let shown = thumb.clone();
+    root.update(cx, move |root, cx| {
+        root.set_content(move |_, _| shown.clone().into_any_element(), cx);
+    });
+    let window = cx.add_window(|_, _| SwitchPage(root.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+    (root, thumb, ui)
+}
+
+#[gpui::test]
+fn switch_axis_excludes_the_travel_thumb_and_cancels_when_it_resizes(cx: &mut TestAppContext) {
+    let (root, _, mut ui) = mounted_switch(cx, None);
+    let none = Modifiers::default();
+    let left = MouseButton::Left;
+    ui.simulate_mouse_down(point(px(10.), px(10.)), left, none);
+    ui.run_until_parked();
+    ui.simulate_mouse_move(point(px(14.), px(10.)), Some(left), none);
+    ui.run_until_parked();
+    assert!(root.read_with(&ui, |view, _| view.projection().dragging()));
+    ui.simulate_mouse_move(point(px(50.), px(10.)), Some(left), none);
+    ui.run_until_parked();
+    let percentage = root.read_with(&ui, |view, _| view.projection().percentage());
+    assert!(
+        (percentage - 50.0).abs() < 1e-6,
+        "20px thumb leaves 80px of travel, so 40px is half: {percentage}"
+    );
+    ui.simulate_mouse_up(point(px(50.), px(10.)), left, none);
+    ui.run_until_parked();
+    assert!(root.read_with(&ui, |view, _| view.projection().checked()));
+    ui.simulate_mouse_down(point(px(50.), px(10.)), left, none);
+    ui.simulate_mouse_up(point(px(50.), px(10.)), left, none);
+    ui.run_until_parked();
+    assert!(
+        !root.read_with(&ui, |view, _| view.projection().checked()),
+        "a tap after the drag still toggles"
+    );
+
+    let width = Rc::new(Cell::new(20.));
+    let (root, thumb, mut ui) = mounted_switch(cx, Some(width.clone()));
+    ui.simulate_mouse_down(point(px(10.), px(10.)), left, none);
+    ui.run_until_parked();
+    ui.simulate_mouse_move(point(px(14.), px(10.)), Some(left), none);
+    ui.run_until_parked();
+    ui.simulate_mouse_move(point(px(30.), px(10.)), Some(left), none);
+    ui.run_until_parked();
+    assert!(root.read_with(&ui, |view, _| view.projection().dragging()));
+    width.set(40.);
+    thumb.update(&mut ui, |_, cx| cx.notify());
+    ui.run_until_parked();
+    ui.simulate_mouse_up(point(px(50.), px(10.)), left, none);
+    ui.run_until_parked();
+    assert!(!root.read_with(&ui, |view, _| view.projection().dragging()));
+    assert!(
+        !root.read_with(&ui, |view, _| view.projection().checked()),
+        "resizing the travel thumb cancels instead of committing the drag"
     );
 }
 

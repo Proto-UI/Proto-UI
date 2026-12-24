@@ -77,7 +77,7 @@ implementations:
       - P-DUOSTRAP-SURFACE
       - P-DUOSTRAP-TEXT
     notes:
-      - Executed on 2026-11-15 with all 16 cases passing across WC, React, Vue 3 and Vue 2; source-bound receipt and earlier failures are recorded in internal/records/2026-11-15-dialog-close-recipe-ownership.md.
+      - Four promises, each on a different runtime. The earlier four-by-four run is recorded in internal/records/2026-11-15-dialog-close-recipe-ownership.md.
       - Actual shared recipe, prototypes, adapters and installed WC/React/Vue/Vue2 runtimes run in HappyDOM; only network loaders use installed framework modules.
       - Synthetic DOM input, public-state facts and rendered feedback-token attributes do not establish native Tab, hit testing, CSS pixels or assistive-technology behavior.
 

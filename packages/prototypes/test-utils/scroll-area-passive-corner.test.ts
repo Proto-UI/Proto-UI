@@ -60,13 +60,11 @@ describe('styled Scrollbar private passive corner', () => {
       expect(track.contains(caller)).toBe(true);
       setElementProps(track, { orientation: 'vertical' });
       await settle();
-      expect(corner()).toBeUndefined();
-      expect(initial?.isConnected).toBe(false);
+      expect(corner()?.getAttribute('data-pui-style')?.split(' ')).toContain('hidden');
       expect(track.contains(caller)).toBe(true);
       setElementProps(track, { orientation: 'horizontal' });
       await settle();
-      expect(corner()).toBeDefined();
-      expect(corner()).not.toBe(initial);
+      expect(corner()?.getAttribute('data-pui-style')?.split(' ')).not.toContain('hidden');
       expect(caller.className).toBe('caller-owned');
       track.remove();
       await settle();

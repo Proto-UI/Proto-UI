@@ -14,6 +14,7 @@ mod number_format;
 mod optics;
 pub mod owned_tasks;
 mod preferences;
+mod press;
 mod source;
 pub mod svg;
 mod transition;
@@ -25,6 +26,7 @@ pub use focus::FocusEvents;
 pub use key::portable_key;
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
+pub use press::{press_commit_facts, PressCommitFacts};
 pub use svg::SvgBuilder;
 pub use transition::{transition, Timing};
 

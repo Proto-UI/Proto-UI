@@ -287,6 +287,7 @@ interface GpuiCapabilities {
         readonly readOnly?: string;
         readonly direction?: string;
         readonly epoch?: string;
+        readonly regions: { readonly family: string; readonly travelRole?: string } | undefined;
         readonly callback: string;
       }
     | undefined;
@@ -414,6 +415,12 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
             readOnly: capInput(axis, 'readOnly'),
             direction: capInput(axis, 'direction'),
             epoch: capInput(axis, 'epoch'),
+            regions: axis.meta?.regions
+              ? {
+                  family: axis.meta.regions.family,
+                  travelRole: axis.meta.regions.travelRole,
+                }
+              : undefined,
             callback: axis.callback,
           }
         : undefined,
@@ -697,28 +704,46 @@ export const gpuiClicks = (
   ...(root && caps.accessible?.callback && !presses.length ? [caps.accessible.callback] : []),
 ];
 
-/** Click activation has no key or modifier; pass the facts a pointer press carries. */
-export function pressCommitArgs(b: RustBody, fnId: string): Expr[] {
+/**
+ * A click listener reads the ClickEvent outside dispatch_action's `'static` closure and moves
+ * the owned facts into it. Keyboard clicks pass Enter or Space and mouse clicks pass release modifiers.
+ */
+export function pressCommitBinding(
+  b: RustBody,
+  fnId: string,
+  event: Expr,
+  local: string
+): { stmts: Stmt[]; args: Expr[] } {
   const connection = (b.body.connections ?? []).find(
     (c) => !c.scope && c.event === 'press.commit' && c.fn === fnId
   );
-  if (!connection?.payload || b.entry(fnId).params.length === 0) return [];
+  if (!connection?.payload || b.entry(fnId).params.length === 0) return { stmts: [], args: [] };
   const index = b.types.index(connection.payload);
   const members = b.types.members[index]!;
+  const facts = rPath(local);
   const values: Record<string, Expr> = {
-    key: rStr(''),
-    altKey: rBool(false),
-    ctrlKey: rBool(false),
-    metaKey: rBool(false),
-    shiftKey: rBool(false),
+    key: rField(facts, 'key'),
+    altKey: rField(facts, 'alt_key'),
+    ctrlKey: rField(facts, 'ctrl_key'),
+    metaKey: rField(facts, 'meta_key'),
+    shiftKey: rField(facts, 'shift_key'),
   };
-  return [
-    {
-      kind: 'struct',
-      path: path(b.types.names[index]!),
-      fields: members.map((name) => ({ name, value: values[name] ?? rBool(false) })),
-    },
-  ];
+  return {
+    stmts: [
+      {
+        kind: 'let',
+        pat: rIdent(local),
+        init: rCall('p::press_commit_facts', [event]),
+      },
+    ],
+    args: [
+      {
+        kind: 'struct',
+        path: path(b.types.names[index]!),
+        fields: members.map((name) => ({ name, value: values[name] ?? rBool(false) })),
+      },
+    ],
+  };
 }
 
 export function gpuiActivationSurface(
@@ -1271,11 +1296,17 @@ export function bindGpuiElementEvents(
   if (button && !el.tabIndex && !gpuiManagesFocus(root, caps))
     inputs.push(setNode(rMethod(node, 'tab_index', [{ kind: 'int', value: 0 }])));
   if (clicks.length) {
+    const bindings = clicks.map((fnId, i) =>
+      pressCommitBinding(b, fnId, rPath('ev'), `__pui_press_${i}`)
+    );
     const listener: Expr = {
       kind: 'closure',
       params: [
         { pat: rIdent('view') },
-        { pat: { kind: 'wild' }, type: { kind: 'ref', to: rType('g::ClickEvent') } },
+        {
+          pat: bindings.some((binding) => binding.args.length) ? rIdent('ev') : { kind: 'wild' },
+          type: { kind: 'ref', to: rType('g::ClickEvent') },
+        },
         { pat: { kind: 'wild' } },
         { pat: rIdent('cx') },
       ],
@@ -1284,9 +1315,10 @@ export function bindGpuiElementEvents(
         block: {
           stmts: [
             ...guard(),
-            ...clicks.map((fnId) =>
-              dispatchGpuiEntry(b, fnId, rPath('view'), pressCommitArgs(b, fnId))
-            ),
+            ...clicks.flatMap((fnId, i) => [
+              ...bindings[i]!.stmts,
+              dispatchGpuiEntry(b, fnId, rPath('view'), bindings[i]!.args),
+            ]),
           ],
         },
       },

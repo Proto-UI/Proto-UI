@@ -99,20 +99,6 @@ describe('adapter-base gesture and cross-realm host behavior', () => {
       track.style.boxSizing = 'border-box';
       document.body.append(track);
       vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 20));
-      let detachedView = false;
-      const realDoc = track.ownerDocument;
-      const proxyDoc = new Proxy(realDoc, {
-        get(target, prop) {
-          if (prop === 'defaultView') return detachedView ? null : target.defaultView;
-          const value = Reflect.get(target, prop, target);
-          return typeof value === 'function' ? value.bind(target) : value;
-        },
-      });
-      Object.defineProperty(track, 'ownerDocument', {
-        configurable: true,
-        get: () => proxyDoc,
-      });
-
       const samples: unknown[] = [];
       const lease = createWebAxisInputHost().attach({
         inputTarget: track,
@@ -131,11 +117,13 @@ describe('adapter-base gesture and cross-realm host behavior', () => {
       track.dispatchEvent(pointerEvent('pointerdown', { clientX: 50, clientY: 10 }));
       expect(samples).toHaveLength(1);
 
-      detachedView = true;
+      const view = Object.getOwnPropertyDescriptor(document, 'defaultView')!;
+      Object.defineProperty(document, 'defaultView', { configurable: true, get: () => null });
       expect(() =>
         track.dispatchEvent(pointerEvent('pointermove', { clientX: 80, clientY: 10 }))
       ).not.toThrow();
       expect(samples.at(-1)).toEqual({ phase: 'cancel', reason: 'invalid-geometry' });
+      Object.defineProperty(document, 'defaultView', view);
       lease.dispose();
     });
 

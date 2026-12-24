@@ -19,6 +19,7 @@ mod list_detail_edit;
 mod literal_values;
 mod observer_probe;
 mod official_button;
+mod official_checkbox;
 mod lifecycle_probe;
 mod native_button;
 mod native_inputs;

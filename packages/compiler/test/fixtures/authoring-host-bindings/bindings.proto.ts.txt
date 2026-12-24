@@ -4,6 +4,7 @@ import {
   asTrigger,
   definePrototype,
   type KeyFacts,
+  type PressCommitFacts,
 } from '@proto.ui/core/authoring';
 
 /** An asynchronous region: its role and name stay fixed while its content reloads. */
@@ -155,6 +156,34 @@ export const PlainPress = definePrototype({
       def.action('cancel', (run) => run.set(cancelled, run.get(cancelled) + 1))
     );
     return (view) => view.el('div', {}, []);
+  },
+});
+
+/** Reports the key and modifier facts of each press commit. */
+export const PressFacts = definePrototype({
+  name: 'press-facts',
+  setup(def) {
+    const lastKey = def.state.define('lastKey', { initialize: () => 'none' });
+    const alt = def.state.define('alt', { initialize: () => false });
+    const ctrl = def.state.define('ctrl', { initialize: () => false });
+    const meta = def.state.define('meta', { initialize: () => false });
+    const shift = def.state.define('shift', { initialize: () => false });
+    def.event.on(
+      'press.commit',
+      def.action('press', (run, facts: PressCommitFacts) => {
+        run.set(lastKey, facts.key);
+        run.set(alt, facts.altKey);
+        run.set(ctrl, facts.ctrlKey);
+        run.set(meta, facts.metaKey);
+        run.set(shift, facts.shiftKey);
+      })
+    );
+    def.expose.state('lastKey', lastKey);
+    def.expose.state('alt', alt);
+    def.expose.state('ctrl', ctrl);
+    def.expose.state('meta', meta);
+    def.expose.state('shift', shift);
+    return (view) => view.el('div', { tabIndex: 0 }, []);
   },
 });
 

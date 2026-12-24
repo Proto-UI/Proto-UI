@@ -422,10 +422,10 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       const params = closureParams(e.params);
       return Array.isArray(e.body)
         ? `${params} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
-        : `${params} =>${assigned(e.body, indent, col + params.length + 4, tail)}`;
+        : `${params} =>${arrowBody(e.body, indent, col + params.length + 4, tail)}`;
     }
     case 'arrow':
-      return `() =>${assigned(e.value, indent, col + 6, tail)}`;
+      return `() =>${arrowBody(e.value, indent, col + 6, tail)}`;
     case 'cond':
       return splitCond(e, indent, col, tail);
     case 'binary': {
@@ -588,6 +588,14 @@ function assigned(e: Expr, indent: number, col: number, tail: number): string {
   if (split && col + split.indexOf('\n') <= WIDTH) return ` ${split}`;
   const next = e.kind === 'call' ? indent + 4 : indent;
   return `\n${pad(indent + 4)}${layout(e, next, indent + 4, tail)}`;
+}
+
+/** The body after `=>`: unlike after `=`, a call that fits on the next line moves there whole. */
+function arrowBody(e: Expr, indent: number, col: number, tail: number): string {
+  const text = flat(e);
+  return e.kind === 'call' && !hasBlock(e) && !fits(col, text, tail) && fits(indent + 4, text, tail)
+    ? `\n${pad(indent + 4)}${text}`
+    : assigned(e, indent, col, tail);
 }
 
 // ---------------------------------------------------------------------------

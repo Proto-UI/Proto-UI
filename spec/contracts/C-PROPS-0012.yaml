@@ -65,6 +65,10 @@ criteria:
     text:
       zh-CN: raw watcher 使用应能产生或支持开发期 warning/diagnostic，以标记其 escape hatch 属性。
       en: Raw watcher usage should be able to produce or support development-time warnings or diagnostics that mark its escape-hatch nature.
+  - id: C-PROPS-0012-M
+    text:
+      zh-CN: 若宿主把不带值的 boolean attribute 写成空字符串（如 Vue 模板中的 `disabled`），该宿主的 adapter 必须让声明为 boolean 的 prop 在 raw snapshot 中得到 `true`；其他类型的空字符串保持原样。
+      en: Where a host writes a bare boolean attribute as an empty string, as Vue does for `disabled` in a template, its adapter must make a prop declared as boolean `true` in the raw snapshot; an empty string for any other type stays as it is.
 openQuestions:
   - id: C-PROPS-0012-Q-RAW-DELIVERY-EVENT
     question:
@@ -102,6 +106,9 @@ revisions:
   - version: 0.1.0
     change: revised
     summary: Promoted raw props escape-hatch semantics to active criteria and clarified that raw watchers observe diffs, not every delivery event.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: A bare boolean attribute of a Vue template reaches a boolean prop as `true`.
 tags:
   - props
   - raw

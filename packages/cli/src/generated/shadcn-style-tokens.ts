@@ -966,6 +966,7 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'transition-[color,box-shadow,background-color]',
   'transition-[color,box-shadow]',
   'transition-[width,top,bottom,opacity]',
+  'transition-[width]',
   'transition-all',
   'transition-colors',
   'transition-none',
