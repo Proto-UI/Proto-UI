@@ -306,6 +306,7 @@ class ToggleState extends State<Toggle> {
             onUnmounted: _endView,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
               onTap: widget.disabled ? null : _activate,
               onTapDown: (_) {
                 _press();

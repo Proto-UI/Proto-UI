@@ -99,6 +99,25 @@ void main() {
     }
     expect(log, isEmpty);
   });
+  testWidgets('a disabled one says so, and its tap action does nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(box(disabled: true));
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.text('Terms')),
+      isSemantics(
+        label: 'Terms',
+        hasCheckedState: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: true,
+      ),
+    );
+    tester.semantics.performAction(find.semantics.byLabel('Terms'), SemanticsAction.tap);
+    await tester.pump();
+    expect(log, isEmpty);
+    semantics.dispose();
+  });
   testWidgets('it announces its state', (tester) async {
     final semantics = tester.ensureSemantics();
     SemanticsNode node() => tester.getSemantics(find.text('Terms'));
@@ -167,6 +186,6 @@ void main() {
   );
   assert.deepEqual(
     run.failing({ 'basecheckbox.dart': root.replace('excludeFromSemantics: true,', '') }),
-    ['it announces its state']
+    ['a disabled one says so, and its tap action does nothing', 'it announces its state']
   );
 });
