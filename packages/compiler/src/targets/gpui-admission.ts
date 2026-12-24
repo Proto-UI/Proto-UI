@@ -355,6 +355,16 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         }
       }
     }
+    // The view owns its composed children, so they would keep their state while they are absent.
+    const presence = capabilityOf(body.capabilities, 'presence');
+    const composed = presence && [...viewNodes(body.view)].find((node) => node.kind === 'child');
+    if (composed)
+      reject(
+        'host-lowering',
+        composed.source,
+        'GPUI: a composed component cannot leave with the content of `def.view.presence`.',
+        [body.id]
+      );
     // An anatomy claim is about the component, not about an element it draws.
     const [attached] = [
       ...body.capabilities.filter((cap) => cap.kind !== 'anatomy'),

@@ -58,6 +58,12 @@ The compiler cannot see text that the caller nests in other elements. A plain st
 
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
+## Content that leaves
+
+While `present` is false, a root with immediate `def.view.presence` stays and its content is not built. The generated `render` puts the content behind a plain `if`. The caller's closure does not run then, so GPUI drops the state it kept under its ids, and the next opening starts anew. A view that the caller holds itself keeps its state.
+
+An exit transition reports `host-lowering`, because GPUI has no element that stays after its owner stopped drawing it. A composed component inside such a root reports it too: the generated view would hold that component's state while it is absent.
+
 ## Names from other parts
 
 A root takes the name of its `labelledBy` parts and the description of its `describedBy` parts from what is drawn inside it. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
