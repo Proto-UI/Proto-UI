@@ -1041,254 +1041,18 @@ function exprInner(e: Expr, c: Ctx): Out {
       const on = operand(e.expr, POSTFIX, c, true);
       return on === undefined ? undefined : `${on}?`;
     }
-    case 'await': {
-      if (chainLength(e) > 1 && !c.flat) {
-        const flat = operand(e.expr, POSTFIX, { ...c, flat: true }, true);
-        const flatMarks = takeMarks();
-        if (flat !== undefined) {
-          const text = `${flat}.await`;
-          if (text.length <= CALL && fits(text, c)) {
-            if (tracking) lastMarks = flatMarks;
-            return text;
-          }
-        }
-        const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' | 'await' }>[] = [];
-        let root: Expr = e;
-        while (
-          root.kind === 'method' ||
-          root.kind === 'field' ||
-          root.kind === 'try' ||
-          root.kind === 'await'
-        ) {
-          parts.unshift(root);
-          root = root.kind === 'try' || root.kind === 'await' ? root.expr : root.on;
-        }
-        let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
-        const merged: RelativeMark[] = [];
-        shiftMarks(takeMarks(), 0, merged);
-        const joined = !out.includes('\n') && out.length <= 4 && !c.used;
-        parts.forEach((part, i) => {
-          if (part.kind === 'try') {
-            out += '?';
-            return;
-          }
-          const name =
-            part.kind === 'await'
-              ? '.await'
-              : part.kind === 'field'
-                ? `.${part.name}`
-                : suffix(part);
-          const lead = i === 0 && joined ? out : '';
-          const used = (lead ? (c.used ?? 0) : 0) + lead.length + name.length;
-          const ind = lead ? c.ind : c.ind + 1;
-          const argsText =
-            part.kind === 'field' || part.kind === 'await'
-              ? ''
-              : list(part.args, { ind, used, trail: c.trail }, '(', ')')!;
-          const argsMarks = part.kind === 'field' || part.kind === 'await' ? [] : takeMarks();
-          const text = `${name}${argsText}`;
-          const partOffset = lead ? out.length : out.length + 1 + pad(c.ind + 1).length;
-          if (tracking && part !== e) {
-            const o = rustOrigins.get(part);
-            if (o) merged.push({ offset: partOffset, origin: o });
-          }
-          shiftMarks(argsMarks, partOffset + name.length, merged);
-          out = lead ? `${out}${text}` : `${out}\n${pad(c.ind + 1)}${text}`;
-        });
-        if (tracking) lastMarks = merged;
-        return out;
-      }
-      const on = operand(e.expr, POSTFIX, c, true);
-      if (on === undefined) return undefined;
-      const broken =
-        on.includes('\n') && ['call', 'method', 'macro', 'struct'].includes(e.expr.kind)
-          ? `\n${pad(c.ind)}`
-          : '';
-      return `${on}${broken}.await`;
-    }
-    case 'call': {
-      const callee = operand(
-        e.fn,
-        e.fn.kind === 'field' ? 16 : POSTFIX,
-        { ...c, trail: 0, brk: false },
-        true
-      );
-      const calleeMarks = takeMarks();
-      if (callee === undefined) return undefined;
-      // rustfmt formats the only argument of a callee no wider than one indent as if the
-      // callee were part of it.
-      const [only] = e.args;
-      if (e.args.length === 1 && callee.length <= 4 && !c.flat) {
-        const arg = expr(only!, after(c, `${callee}(`, (c.trail ?? 0) + 1));
-        const argMarks = takeMarks();
-        if (arg !== undefined) {
-          if (tracking) {
-            const merged: RelativeMark[] = [];
-            shiftMarks(calleeMarks, 0, merged);
-            shiftMarks(argMarks, callee.length + 1, merged);
-            lastMarks = merged;
-          }
-          return `${callee}(${arg})`;
-        }
-      }
-      const args = list(e.args, after(c, callee), '(', ')');
-      const argsMarks = takeMarks();
-      if (args === undefined) return undefined;
-      if (tracking) {
-        const merged: RelativeMark[] = [];
-        shiftMarks(calleeMarks, 0, merged);
-        shiftMarks(argsMarks, callee.length, merged);
-        lastMarks = merged;
-      }
-      return `${callee}${args}`;
-    }
+    case 'await':
+      return exprAwait(e, c);
+    case 'call':
+      return exprCall(e, c);
     case 'method':
       return method(e, c);
-    case 'unary': {
-      const inner = operand(e.expr, UNARY, c);
-      if (inner === undefined) return undefined;
-      const prefix = e.op === '&mut' ? '&mut ' : e.op;
-      if (tracking) {
-        const merged: RelativeMark[] = [];
-        shiftMarks(takeMarks(), prefix.length, merged);
-        lastMarks = merged;
-      }
-      return `${prefix}${inner}`;
-    }
-    case 'binary': {
-      const p = BIN[e.op];
-      const [lmin, rmin] = p === 1 ? [2, 1] : p === 5 ? [6, 6] : [p, p + 1];
-      const flat = { ...c, flat: true };
-      // `a as T < b` (or `x + a as T < b`) would open generic arguments on `T`.
-      const lm = endsWithCast(e.left) && (e.op === '<' || e.op === '<<') ? CAST + 1 : lmin;
-      const l = operand(e.left, lm, flat, true);
-      const lMarks = takeMarks();
-      const r = l === undefined ? undefined : operand(e.right, rmin, flat);
-      const rMarks = l === undefined ? [] : takeMarks();
-      if (r !== undefined) {
-        const text = `${l} ${e.op} ${r}`;
-        if (c.flat || fits(text, c)) {
-          if (tracking) {
-            const merged: RelativeMark[] = [];
-            shiftMarks(lMarks, 0, merged);
-            shiftMarks(rMarks, l!.length + e.op.length + 2, merged);
-            lastMarks = merged;
-          }
-          return text;
-        }
-      }
-      if (c.flat) return undefined;
-      if (p === 1) {
-        const lhs = operand(e.left, lmin, { ...c, trail: 0 }, true)!;
-        const lhsMarks = takeMarks();
-        const assigned = assign(`${lhs} ${e.op}`, e.right, c);
-        const assignMarks = takeMarks();
-        if (tracking) {
-          const merged: RelativeMark[] = [];
-          shiftMarks(lhsMarks, 0, merged);
-          shiftMarks(assignMarks, 0, merged);
-          lastMarks = merged;
-        }
-        return assigned;
-      }
-      // Break before every operator of a same-precedence chain, as rustfmt does.
-      const rest: [BinaryOp, Expr][] = [];
-      let first: Expr = e;
-      while (
-        first.kind === 'binary' &&
-        BIN[first.op] === p &&
-        (first === e || (p !== 1 && p !== 5))
-      ) {
-        rest.unshift([first.op, first.right]);
-        first = first.left;
-      }
-      const firstOp = rest[0]![0];
-      const firstMin =
-        endsWithCast(first) && (firstOp === '<' || firstOp === '<<') ? CAST + 1 : lmin;
-      let out = operand(first, firstMin, { ...c, trail: 0 }, true)!;
-      const merged: RelativeMark[] = [];
-      shiftMarks(takeMarks(), 0, merged);
-      rest.forEach(([op, r], i) => {
-        const trail = i === rest.length - 1 ? c.trail : 0;
-        // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
-        // previous line when that line, indentation included, ends before the nested indent
-        // (`}) + if …`), so the operand would otherwise be orphaned.
-        const broken = out.includes('\n');
-        const line = broken ? out.slice(out.lastIndexOf('\n') + 1) : out;
-        const last = line.trimStart();
-        const width = last.length + (broken ? 0 : (c.used ?? 0));
-        if ((broken ? line.length : start(c) + line.length) <= pad(c.ind + 1).length) {
-          const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
-          const snugMarks = takeMarks();
-          if (snug !== undefined) {
-            shiftMarks(snugMarks, out.length + op.length + 2, merged);
-            out += ` ${op} ${snug}`;
-            return;
-          }
-        }
-        const inner = { ind: c.ind + 1, used: op.length + 1, trail };
-        const rhs = operand(r, rmin, inner)!;
-        const sep = `\n${pad(c.ind + 1)}${op} `;
-        shiftMarks(takeMarks(), out.length + sep.length, merged);
-        out += `${sep}${rhs}`;
-      });
-      if (tracking) lastMarks = merged;
-      return out;
-    }
-    case 'struct': {
-      const head = pathText(e.path, true);
-      if (!e.fields.length) {
-        if (tracking) lastMarks = [];
-        return `${head} {}`;
-      }
-      const fieldFlatMarks: RelativeMark[][] = [];
-      const field = (f: { name: string; value?: Expr }, k: Ctx) => {
-        if (!f.value) {
-          fieldFlatMarks.push([]);
-          return f.name;
-        }
-        const v = expr(f.value, k);
-        const vMarks = takeMarks();
-        const shifted: RelativeMark[] = [];
-        shiftMarks(vMarks, f.name.length + 2, shifted);
-        fieldFlatMarks.push(shifted);
-        return v === undefined ? undefined : `${f.name}: ${v}`;
-      };
-      const flat = e.fields.map((f) => field(f, { ind: c.ind, flat: true }));
-      if (flat.every((f) => f !== undefined)) {
-        const body = join(flat as string[]);
-        const text = `${head} { ${body} }`;
-        if (body.length <= STRUCT_LIT && (c.flat || fits(text, c))) {
-          if (tracking) {
-            const merged: RelativeMark[] = [];
-            let cursor = head.length + 3;
-            for (let i = 0; i < flat.length; i++) {
-              if (i > 0) cursor += 2;
-              shiftMarks(fieldFlatMarks[i]!, cursor, merged);
-              cursor += flat[i]!.length;
-            }
-            lastMarks = merged;
-          }
-          return text;
-        }
-      }
-      if (c.flat) return undefined;
-      const merged: RelativeMark[] = [];
-      const indent = pad(c.ind + 1);
-      let out = `${head} {\n`;
-      for (let i = 0; i < e.fields.length; i++) {
-        if (i > 0) out += '\n';
-        const f = e.fields[i]!;
-        const k = { ind: c.ind + 1, trail: 1 };
-        const entry = f.value ? assign(`${f.name}:`, f.value, k, true) : f.name;
-        const entryMarks = f.value ? takeMarks() : [];
-        shiftMarks(entryMarks, out.length + indent.length, merged);
-        out += `${indent}${entry},`;
-      }
-      out += `\n${pad(c.ind)}}`;
-      if (tracking) lastMarks = merged;
-      return out;
-    }
+    case 'unary':
+      return exprUnary(e, c);
+    case 'binary':
+      return exprBinary(e, c);
+    case 'struct':
+      return exprStruct(e, c);
     case 'tuple':
       if (e.items.length === 1) {
         const one = expr(e.items[0]!, { ind: c.ind, flat: c.flat });
@@ -1307,117 +1071,20 @@ function exprInner(e: Expr, c: Ctx): Out {
       const inner = operand(e.expr, CAST, c, true);
       return inner === undefined ? undefined : `${inner} as ${type(e.to)}`;
     }
-    case 'for': {
-      if (c.flat) return undefined;
-      const patText = pat(e.pat);
-      const iter = operand(e.iter, 0, { ind: c.ind, noStruct: true })!;
-      const iterMarks = takeMarks();
-      const bodyText = block(e.body, c.ind);
-      const bodyMarks = takeMarks();
-      const prefix = `for ${patText} in `;
-      if (tracking) {
-        const merged: RelativeMark[] = [];
-        shiftMarks(iterMarks, prefix.length, merged);
-        shiftMarks(bodyMarks, prefix.length + iter.length + 1, merged);
-        lastMarks = merged;
-      }
-      return `${prefix}${iter} ${bodyText}`;
-    }
-    case 'while': {
-      if (c.flat) return undefined;
-      const condText = cond(e.cond, { ind: c.ind })!;
-      const condMarks = takeMarks();
-      const bodyText = block(e.body, c.ind);
-      const bodyMarks = takeMarks();
-      if (tracking) {
-        const merged: RelativeMark[] = [];
-        shiftMarks(condMarks, 6, merged);
-        shiftMarks(bodyMarks, 6 + condText.length + 1, merged);
-        lastMarks = merged;
-      }
-      return `while ${condText} ${bodyText}`;
-    }
+    case 'for':
+      return exprFor(e, c);
+    case 'while':
+      return exprWhile(e, c);
     case 'block':
       return c.flat && (e.block.stmts.length || e.block.tail)
         ? undefined
         : block(e.block, c.ind, e.label, e.async, e.move);
     case 'if':
       return ifExpr(e, c);
-    case 'match': {
-      if (c.flat) return undefined;
-      const on = operand(e.on, 0, { ind: c.ind, noStruct: true })!;
-      const onMarks = takeMarks();
-      if (!e.arms.length) {
-        if (tracking) {
-          const merged: RelativeMark[] = [];
-          shiftMarks(onMarks, 6, merged);
-          lastMarks = merged;
-        }
-        return `match ${on} {}`;
-      }
-      const merged: RelativeMark[] = [];
-      shiftMarks(onMarks, 6, merged);
-      const indent = pad(c.ind + 1);
-      let out = `match ${on} {\n`;
-      for (let i = 0; i < e.arms.length; i++) {
-        if (i > 0) out += '\n';
-        const armText = arm(e.arms[i]!, c.ind + 1);
-        shiftMarks(takeMarks(), out.length + indent.length, merged);
-        out += indent + armText;
-      }
-      out += `\n${pad(c.ind)}}`;
-      if (tracking) lastMarks = merged;
-      return out;
-    }
-    case 'closure': {
-      const params = e.params.map((p) => (p.type ? `${pat(p.pat)}: ${type(p.type)}` : pat(p.pat)));
-      let head = `${e.move ? 'move ' : ''}|${join(params)}|`;
-      let body: Out;
-      let bodyMarks: RelativeMark[] = [];
-      if (e.ret) {
-        head += ` -> ${type(e.ret)}`;
-        const b = e.body.kind === 'block' ? e.body.block : { stmts: [], tail: e.body };
-        const tail =
-          !b.stmts.length && b.tail ? expr(b.tail, { ind: c.ind, flat: true }) : undefined;
-        const tailMarks = !b.stmts.length && b.tail ? takeMarks() : [];
-        if (tail) {
-          body = `{ ${tail} }`;
-          shiftMarks(tailMarks, 2, bodyMarks);
-        } else if (c.flat && (b.stmts.length || b.tail)) {
-          body = undefined;
-        } else {
-          body = block(b, c.ind);
-          bodyMarks = takeMarks();
-        }
-      } else if (c.block) {
-        body = block({ stmts: [], tail: e.body }, c.ind);
-        bodyMarks = takeMarks();
-      } else {
-        body = operand(e.body, 0, { ...c, flat: true });
-        bodyMarks = takeMarks();
-        if (body === undefined || (!c.flat && !fits(`${head} ${body}`, c))) {
-          if (c.flat) return undefined;
-          const inline = multiLineBody(e.body)
-            ? operand(e.body, 0, after(c, `${head} `))
-            : undefined;
-          const inlineMarks = multiLineBody(e.body) ? takeMarks() : [];
-          if (inline) {
-            body = inline;
-            bodyMarks = inlineMarks;
-          } else {
-            body = block({ stmts: [], tail: e.body }, c.ind);
-            bodyMarks = takeMarks();
-          }
-        }
-      }
-      if (body === undefined) return undefined;
-      if (tracking) {
-        const merged: RelativeMark[] = [];
-        shiftMarks(bodyMarks, head.length + 1, merged);
-        lastMarks = merged;
-      }
-      return `${head} ${body}`;
-    }
+    case 'match':
+      return exprMatch(e, c);
+    case 'closure':
+      return exprClosure(e, c);
     case 'macro': {
       const head = `${pathText(e.path, true)}!`;
       const args = e.brackets ? list(e.args, c, '[', ']') : list(e.args, c, '(', ')');
@@ -1430,23 +1097,374 @@ function exprInner(e: Expr, c: Ctx): Out {
       return `${head}${args}`;
     }
     case 'return':
-    case 'break': {
-      let head: string = e.kind;
-      if (e.kind === 'break' && e.label) head += ` ${lifetime(e.label)}`;
-      if (!e.value) {
-        if (tracking) lastMarks = [];
-        return head;
+    case 'break':
+      return exprReturnOrBreak(e, c);
+  }
+}
+
+function exprAwait(e: Extract<Expr, { kind: 'await' }>, c: Ctx): Out {
+  if (chainLength(e) > 1 && !c.flat) {
+    const flat = operand(e.expr, POSTFIX, { ...c, flat: true }, true);
+    const flatMarks = takeMarks();
+    if (flat !== undefined) {
+      const text = `${flat}.await`;
+      if (text.length <= CALL && fits(text, c)) {
+        if (tracking) lastMarks = flatMarks;
+        return text;
       }
-      const value = operand(e.value, 0, after(c, `${head} `));
-      if (value === undefined) return undefined;
+    }
+    const parts: Extract<Expr, { kind: 'method' | 'field' | 'try' | 'await' }>[] = [];
+    let root: Expr = e;
+    while (
+      root.kind === 'method' ||
+      root.kind === 'field' ||
+      root.kind === 'try' ||
+      root.kind === 'await'
+    ) {
+      parts.unshift(root);
+      root = root.kind === 'try' || root.kind === 'await' ? root.expr : root.on;
+    }
+    let out = operand(root, POSTFIX, { ...c, trail: 0 }, true)!;
+    const merged: RelativeMark[] = [];
+    shiftMarks(takeMarks(), 0, merged);
+    const joined = !out.includes('\n') && out.length <= 4 && !c.used;
+    parts.forEach((part, i) => {
+      if (part.kind === 'try') {
+        out += '?';
+        return;
+      }
+      const name =
+        part.kind === 'await' ? '.await' : part.kind === 'field' ? `.${part.name}` : suffix(part);
+      const lead = i === 0 && joined ? out : '';
+      const used = (lead ? (c.used ?? 0) : 0) + lead.length + name.length;
+      const ind = lead ? c.ind : c.ind + 1;
+      const argsText =
+        part.kind === 'field' || part.kind === 'await'
+          ? ''
+          : list(part.args, { ind, used, trail: c.trail }, '(', ')')!;
+      const argsMarks = part.kind === 'field' || part.kind === 'await' ? [] : takeMarks();
+      const text = `${name}${argsText}`;
+      const partOffset = lead ? out.length : out.length + 1 + pad(c.ind + 1).length;
+      if (tracking && part !== e) {
+        const o = rustOrigins.get(part);
+        if (o) merged.push({ offset: partOffset, origin: o });
+      }
+      shiftMarks(argsMarks, partOffset + name.length, merged);
+      out = lead ? `${out}${text}` : `${out}\n${pad(c.ind + 1)}${text}`;
+    });
+    if (tracking) lastMarks = merged;
+    return out;
+  }
+  const on = operand(e.expr, POSTFIX, c, true);
+  if (on === undefined) return undefined;
+  const broken =
+    on.includes('\n') && ['call', 'method', 'macro', 'struct'].includes(e.expr.kind)
+      ? `\n${pad(c.ind)}`
+      : '';
+  return `${on}${broken}.await`;
+}
+
+function exprCall(e: Extract<Expr, { kind: 'call' }>, c: Ctx): Out {
+  const callee = operand(
+    e.fn,
+    e.fn.kind === 'field' ? 16 : POSTFIX,
+    { ...c, trail: 0, brk: false },
+    true
+  );
+  const calleeMarks = takeMarks();
+  if (callee === undefined) return undefined;
+  // rustfmt formats the only argument of a callee no wider than one indent as if the
+  // callee were part of it.
+  const [only] = e.args;
+  if (e.args.length === 1 && callee.length <= 4 && !c.flat) {
+    const arg = expr(only!, after(c, `${callee}(`, (c.trail ?? 0) + 1));
+    const argMarks = takeMarks();
+    if (arg !== undefined) {
       if (tracking) {
         const merged: RelativeMark[] = [];
-        shiftMarks(takeMarks(), head.length + 1, merged);
+        shiftMarks(calleeMarks, 0, merged);
+        shiftMarks(argMarks, callee.length + 1, merged);
         lastMarks = merged;
       }
-      return `${head} ${value}`;
+      return `${callee}(${arg})`;
     }
   }
+  const args = list(e.args, after(c, callee), '(', ')');
+  const argsMarks = takeMarks();
+  if (args === undefined) return undefined;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(calleeMarks, 0, merged);
+    shiftMarks(argsMarks, callee.length, merged);
+    lastMarks = merged;
+  }
+  return `${callee}${args}`;
+}
+
+function exprUnary(e: Extract<Expr, { kind: 'unary' }>, c: Ctx): Out {
+  const inner = operand(e.expr, UNARY, c);
+  if (inner === undefined) return undefined;
+  const prefix = e.op === '&mut' ? '&mut ' : e.op;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(takeMarks(), prefix.length, merged);
+    lastMarks = merged;
+  }
+  return `${prefix}${inner}`;
+}
+
+function exprBinary(e: Extract<Expr, { kind: 'binary' }>, c: Ctx): Out {
+  const p = BIN[e.op];
+  const [lmin, rmin] = p === 1 ? [2, 1] : p === 5 ? [6, 6] : [p, p + 1];
+  const flat = { ...c, flat: true };
+  // `a as T < b` (or `x + a as T < b`) would open generic arguments on `T`.
+  const lm = endsWithCast(e.left) && (e.op === '<' || e.op === '<<') ? CAST + 1 : lmin;
+  const l = operand(e.left, lm, flat, true);
+  const lMarks = takeMarks();
+  const r = l === undefined ? undefined : operand(e.right, rmin, flat);
+  const rMarks = l === undefined ? [] : takeMarks();
+  if (r !== undefined) {
+    const text = `${l} ${e.op} ${r}`;
+    if (c.flat || fits(text, c)) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        shiftMarks(lMarks, 0, merged);
+        shiftMarks(rMarks, l!.length + e.op.length + 2, merged);
+        lastMarks = merged;
+      }
+      return text;
+    }
+  }
+  if (c.flat) return undefined;
+  if (p === 1) {
+    const lhs = operand(e.left, lmin, { ...c, trail: 0 }, true)!;
+    const lhsMarks = takeMarks();
+    const assigned = assign(`${lhs} ${e.op}`, e.right, c);
+    const assignMarks = takeMarks();
+    if (tracking) {
+      const merged: RelativeMark[] = [];
+      shiftMarks(lhsMarks, 0, merged);
+      shiftMarks(assignMarks, 0, merged);
+      lastMarks = merged;
+    }
+    return assigned;
+  }
+  // Break before every operator of a same-precedence chain, as rustfmt does.
+  const rest: [BinaryOp, Expr][] = [];
+  let first: Expr = e;
+  while (first.kind === 'binary' && BIN[first.op] === p && (first === e || (p !== 1 && p !== 5))) {
+    rest.unshift([first.op, first.right]);
+    first = first.left;
+  }
+  const firstOp = rest[0]![0];
+  const firstMin = endsWithCast(first) && (firstOp === '<' || firstOp === '<<') ? CAST + 1 : lmin;
+  let out = operand(first, firstMin, { ...c, trail: 0 }, true)!;
+  const merged: RelativeMark[] = [];
+  shiftMarks(takeMarks(), 0, merged);
+  rest.forEach(([op, r], i) => {
+    const trail = i === rest.length - 1 ? c.trail : 0;
+    // rustfmt (`rewrite_pairs_multiline`) keeps an operand, possibly multi-line, on the
+    // previous line when that line, indentation included, ends before the nested indent
+    // (`}) + if …`), so the operand would otherwise be orphaned.
+    const broken = out.includes('\n');
+    const line = broken ? out.slice(out.lastIndexOf('\n') + 1) : out;
+    const last = line.trimStart();
+    const width = last.length + (broken ? 0 : (c.used ?? 0));
+    if ((broken ? line.length : start(c) + line.length) <= pad(c.ind + 1).length) {
+      const snug = operand(r, rmin, { ind: c.ind, used: width + op.length + 2, trail });
+      const snugMarks = takeMarks();
+      if (snug !== undefined) {
+        shiftMarks(snugMarks, out.length + op.length + 2, merged);
+        out += ` ${op} ${snug}`;
+        return;
+      }
+    }
+    const inner = { ind: c.ind + 1, used: op.length + 1, trail };
+    const rhs = operand(r, rmin, inner)!;
+    const sep = `\n${pad(c.ind + 1)}${op} `;
+    shiftMarks(takeMarks(), out.length + sep.length, merged);
+    out += `${sep}${rhs}`;
+  });
+  if (tracking) lastMarks = merged;
+  return out;
+}
+
+function exprStruct(e: Extract<Expr, { kind: 'struct' }>, c: Ctx): Out {
+  const head = pathText(e.path, true);
+  if (!e.fields.length) {
+    if (tracking) lastMarks = [];
+    return `${head} {}`;
+  }
+  const fieldFlatMarks: RelativeMark[][] = [];
+  const field = (f: { name: string; value?: Expr }, k: Ctx) => {
+    if (!f.value) {
+      fieldFlatMarks.push([]);
+      return f.name;
+    }
+    const v = expr(f.value, k);
+    const vMarks = takeMarks();
+    const shifted: RelativeMark[] = [];
+    shiftMarks(vMarks, f.name.length + 2, shifted);
+    fieldFlatMarks.push(shifted);
+    return v === undefined ? undefined : `${f.name}: ${v}`;
+  };
+  const flat = e.fields.map((f) => field(f, { ind: c.ind, flat: true }));
+  if (flat.every((f) => f !== undefined)) {
+    const body = join(flat as string[]);
+    const text = `${head} { ${body} }`;
+    if (body.length <= STRUCT_LIT && (c.flat || fits(text, c))) {
+      if (tracking) {
+        const merged: RelativeMark[] = [];
+        let cursor = head.length + 3;
+        for (let i = 0; i < flat.length; i++) {
+          if (i > 0) cursor += 2;
+          shiftMarks(fieldFlatMarks[i]!, cursor, merged);
+          cursor += flat[i]!.length;
+        }
+        lastMarks = merged;
+      }
+      return text;
+    }
+  }
+  if (c.flat) return undefined;
+  const merged: RelativeMark[] = [];
+  const indent = pad(c.ind + 1);
+  let out = `${head} {\n`;
+  for (let i = 0; i < e.fields.length; i++) {
+    if (i > 0) out += '\n';
+    const f = e.fields[i]!;
+    const k = { ind: c.ind + 1, trail: 1 };
+    const entry = f.value ? assign(`${f.name}:`, f.value, k, true) : f.name;
+    const entryMarks = f.value ? takeMarks() : [];
+    shiftMarks(entryMarks, out.length + indent.length, merged);
+    out += `${indent}${entry},`;
+  }
+  out += `\n${pad(c.ind)}}`;
+  if (tracking) lastMarks = merged;
+  return out;
+}
+
+function exprFor(e: Extract<Expr, { kind: 'for' }>, c: Ctx): Out {
+  if (c.flat) return undefined;
+  const patText = pat(e.pat);
+  const iter = operand(e.iter, 0, { ind: c.ind, noStruct: true })!;
+  const iterMarks = takeMarks();
+  const bodyText = block(e.body, c.ind);
+  const bodyMarks = takeMarks();
+  const prefix = `for ${patText} in `;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(iterMarks, prefix.length, merged);
+    shiftMarks(bodyMarks, prefix.length + iter.length + 1, merged);
+    lastMarks = merged;
+  }
+  return `${prefix}${iter} ${bodyText}`;
+}
+
+function exprWhile(e: Extract<Expr, { kind: 'while' }>, c: Ctx): Out {
+  if (c.flat) return undefined;
+  const condText = cond(e.cond, { ind: c.ind })!;
+  const condMarks = takeMarks();
+  const bodyText = block(e.body, c.ind);
+  const bodyMarks = takeMarks();
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(condMarks, 6, merged);
+    shiftMarks(bodyMarks, 6 + condText.length + 1, merged);
+    lastMarks = merged;
+  }
+  return `while ${condText} ${bodyText}`;
+}
+
+function exprMatch(e: Extract<Expr, { kind: 'match' }>, c: Ctx): Out {
+  if (c.flat) return undefined;
+  const on = operand(e.on, 0, { ind: c.ind, noStruct: true })!;
+  const onMarks = takeMarks();
+  if (!e.arms.length) {
+    if (tracking) {
+      const merged: RelativeMark[] = [];
+      shiftMarks(onMarks, 6, merged);
+      lastMarks = merged;
+    }
+    return `match ${on} {}`;
+  }
+  const merged: RelativeMark[] = [];
+  shiftMarks(onMarks, 6, merged);
+  const indent = pad(c.ind + 1);
+  let out = `match ${on} {\n`;
+  for (let i = 0; i < e.arms.length; i++) {
+    if (i > 0) out += '\n';
+    const armText = arm(e.arms[i]!, c.ind + 1);
+    shiftMarks(takeMarks(), out.length + indent.length, merged);
+    out += indent + armText;
+  }
+  out += `\n${pad(c.ind)}}`;
+  if (tracking) lastMarks = merged;
+  return out;
+}
+
+function exprClosure(e: Extract<Expr, { kind: 'closure' }>, c: Ctx): Out {
+  const params = e.params.map((p) => (p.type ? `${pat(p.pat)}: ${type(p.type)}` : pat(p.pat)));
+  let head = `${e.move ? 'move ' : ''}|${join(params)}|`;
+  let body: Out;
+  let bodyMarks: RelativeMark[] = [];
+  if (e.ret) {
+    head += ` -> ${type(e.ret)}`;
+    const b = e.body.kind === 'block' ? e.body.block : { stmts: [], tail: e.body };
+    const tail = !b.stmts.length && b.tail ? expr(b.tail, { ind: c.ind, flat: true }) : undefined;
+    const tailMarks = !b.stmts.length && b.tail ? takeMarks() : [];
+    if (tail) {
+      body = `{ ${tail} }`;
+      shiftMarks(tailMarks, 2, bodyMarks);
+    } else if (c.flat && (b.stmts.length || b.tail)) {
+      body = undefined;
+    } else {
+      body = block(b, c.ind);
+      bodyMarks = takeMarks();
+    }
+  } else if (c.block) {
+    body = block({ stmts: [], tail: e.body }, c.ind);
+    bodyMarks = takeMarks();
+  } else {
+    body = operand(e.body, 0, { ...c, flat: true });
+    bodyMarks = takeMarks();
+    if (body === undefined || (!c.flat && !fits(`${head} ${body}`, c))) {
+      if (c.flat) return undefined;
+      const inline = multiLineBody(e.body) ? operand(e.body, 0, after(c, `${head} `)) : undefined;
+      const inlineMarks = multiLineBody(e.body) ? takeMarks() : [];
+      if (inline) {
+        body = inline;
+        bodyMarks = inlineMarks;
+      } else {
+        body = block({ stmts: [], tail: e.body }, c.ind);
+        bodyMarks = takeMarks();
+      }
+    }
+  }
+  if (body === undefined) return undefined;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(bodyMarks, head.length + 1, merged);
+    lastMarks = merged;
+  }
+  return `${head} ${body}`;
+}
+
+function exprReturnOrBreak(e: Extract<Expr, { kind: 'return' | 'break' }>, c: Ctx): Out {
+  let head: string = e.kind;
+  if (e.kind === 'break' && e.label) head += ` ${lifetime(e.label)}`;
+  if (!e.value) {
+    if (tracking) lastMarks = [];
+    return head;
+  }
+  const value = operand(e.value, 0, after(c, `${head} `));
+  if (value === undefined) return undefined;
+  if (tracking) {
+    const merged: RelativeMark[] = [];
+    shiftMarks(takeMarks(), head.length + 1, merged);
+    lastMarks = merged;
+  }
+  return `${head} ${value}`;
 }
 
 // ---------------------------------------------------------------------------

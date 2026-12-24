@@ -30,6 +30,8 @@ export type MaterialProviderFacts = Readonly<{
   styleTintVariants?: readonly ('regular' | 'clear')[];
   tones: readonly ('system' | 'light' | 'dark')[];
   maxSurfacePixels: number;
+  /** Whether glass and content turn together, in the same frame. Absent means that they hold. */
+  contentFollowsGlass?: boolean;
 }>;
 
 export type MaterialPolicyInput = Readonly<{
@@ -274,6 +276,15 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
   ) {
     result.diagnostics.push('style-tint-unavailable');
     return finish();
+  }
+  if (
+    slot.content === 'follows-glass' &&
+    candidate.intent === 'liquid-glass' &&
+    (candidate.variant ?? 'regular') === 'regular' &&
+    (candidate.tint !== undefined || provider.contentFollowsGlass !== true)
+  ) {
+    // Still glass, in the appearance of the scheme. Whether tinted glass turns is not measured.
+    result.diagnostics.push('appearance-held');
   }
   result.decision = 'eligible';
   result.selectedBackend = provider.backend;
