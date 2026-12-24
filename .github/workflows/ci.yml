@@ -214,10 +214,16 @@ jobs:
           PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
 
-      - name: Type check workspace TypeScript
+      # Both take over a minute on one core each, so they run side by side.
+      - name: Type check workspace TypeScript, and check the style presets and coverage matrices
         run: |
           corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style
-          corepack pnpm@10.32.1 -s check:types:workspace
+          corepack pnpm@10.32.1 -s check:types:workspace & types=$!
+          status=0
+          corepack pnpm@10.32.1 -s coverage:matrices:check || status=1
+          corepack pnpm@10.32.1 -s check:styles:preset || status=1
+          wait "$types" || status=1
+          exit "$status"
 
       - name: Check the emit architecture boundary
         run: |
@@ -237,11 +243,6 @@ jobs:
           node --test scripts/ci/test/compiler-pr-tests.test.mjs
           corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests
           node scripts/ci/compiler-pr-tests.mjs
-
-      - name: Check generated coverage matrices and style-token presets
-        run: |
-          corepack pnpm@10.32.1 -s coverage:matrices:check
-          corepack pnpm@10.32.1 -s check:styles:preset
 
   type-check:
     if: ${{ github.event_name != 'pull_request' }}
