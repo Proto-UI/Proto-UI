@@ -12,14 +12,6 @@ type Data0 = {
 function readData0($v: unknown, $o: string): Data0 {
     return (o => Object.freeze({ value: readText(ownMember(o, "value", $o), $o + ".value") }))(readObject($v, $o));
 }
-type Data1 = {};
-type Data2 = {
-    readonly requested: string;
-};
-type Data3 = {
-    readonly selected: string;
-    readonly text: string;
-};
 type Data4 = "unavailable";
 type Data5 = {
     readonly kind: Data4;
@@ -28,14 +20,6 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-type Data6 = {
-    readonly failure: Data5;
-    readonly selected: string;
-};
-type Data7 = {
-    readonly current: string;
-    readonly requested: string;
-};
 type Data8 = {
     readonly kind: "cancelled";
 } | {
@@ -56,9 +40,6 @@ type Data8 = {
     readonly current: string;
     readonly requested: string;
 };
-type Data9 = {
-    readonly error: Data5;
-};
 type Data10 = {
     readonly kind: "err";
     readonly error: Data5;
@@ -75,9 +56,6 @@ function readData10($v: unknown, $o: string): Data10 {
     })(readObject($v, $o));
 }
 export type LoadTabResult = Data10;
-function provide_authoring_tab_selection(value_2: string): Data0 {
-    return Object.freeze({ value: value_2 });
-}
 export interface AuthoringTabsProjection {
     readonly value: string;
 }
@@ -136,7 +114,7 @@ const AuthoringTabs = Vue.extend({
                 },
                 provide() {
                     return {
-                        [TAB_SELECTION]: () => provide_authoring_tab_selection(value.value)
+                        [TAB_SELECTION]: () => Object.freeze({ value: value.value })
                     };
                 },
                 handle: Object.freeze({
@@ -197,9 +175,6 @@ function panelLabel(state: Data8): string {
 function label(panel_2: Data8): string {
     return panelLabel(panel_2);
 }
-function text_2(panel_2: Data8): string {
-    return label(panel_2);
-}
 type loadView = {
     "st_panel:2": Data8;
     "ctx_authoring-tab-selection:1": Data0;
@@ -254,7 +229,7 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
             const arg: string = operand;
             return $task.await($signal_3 => checkTaskResult(loadTab(arg, $signal_3), $value => readData10($value, "authoring.load-tab")), ($view, $task, result) => {
                 const current = $view["ctx_authoring-tab-selection:1"].value;
-                if (!(current === requested)) {
+                if (current !== requested) {
                     $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
                     panel.value = $view["st_panel:2"];
                     return $task.complete(undefined);
@@ -307,7 +282,7 @@ const AsyncTabPanel = (Vue as VueConstructor<Vue & {
                         panel: panel.value,
                         label: label(panel.value)
                     }))
-                }, [text_2(panel.value)]),
+                }, [label(panel.value)]),
                 handle: Object.freeze({
                     get panel(): Data8 {
                         $owner_2.read();

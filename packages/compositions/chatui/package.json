@@ -1,11 +1,19 @@
 {
   "name": "@proto.ui/compositions-chatui",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "composition-draft",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Unpublished draft chat composition package outside public release commitment; intentionally carries no version field"
     }
   },
   "dependencies": {

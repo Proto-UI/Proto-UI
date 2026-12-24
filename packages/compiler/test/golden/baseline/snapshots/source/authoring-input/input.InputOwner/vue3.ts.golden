@@ -27,7 +27,7 @@ function readData1($v: unknown, $o: string): Data1 {
     return (o => Object.freeze({ altKey: readBool(ownMember(o, "altKey", $o), $o + ".altKey"), code: readText(ownMember(o, "code", $o), $o + ".code"), ctrlKey: readBool(ownMember(o, "ctrlKey", $o), $o + ".ctrlKey"), key: readText(ownMember(o, "key", $o), $o + ".key"), metaKey: readBool(ownMember(o, "metaKey", $o), $o + ".metaKey"), repeat: readBool(ownMember(o, "repeat", $o), $o + ".repeat"), shiftKey: readBool(ownMember(o, "shiftKey", $o), $o + ".shiftKey") }))(readObject($v, $o));
 }
 function preventDefault(eligible_2: boolean, peer_2: boolean, facts: Data1): boolean {
-    return facts.key === " " ? eligible_2 : facts.key === "Pair" && !(eligible_2 === peer_2);
+    return facts.key === " " ? eligible_2 : facts.key === "Pair" && eligible_2 !== peer_2;
 }
 export interface InputOwnerProjection {
     readonly eligible: boolean;

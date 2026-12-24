@@ -1,9 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-type Data0 = {};
-type Data1 = {
-    readonly label: string;
-};
 type Data2 = {
     readonly kind: "busy";
     readonly label: string;
@@ -22,12 +18,6 @@ function describe(level: Data2, fallback_2: string): string {
 }
 function levelOf(label_2: string): Data2 {
     return label_2 === "" ? Object.freeze({ kind: "idle" as const }) : Object.freeze({ kind: "busy" as const, label: label_2 });
-}
-function text(label_2: string, fallback_2: string): string {
-    return describe(levelOf(label_2), fallback_2);
-}
-function text_2(label_2: string, fallback_2: string): string {
-    return text(label_2, fallback_2);
 }
 class Panel extends HTMLElement {
     constructor() {
@@ -74,7 +64,7 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -91,7 +81,7 @@ class Panel extends HTMLElement {
             const label = this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Panel.label");
             const fallback = this.#in_fallback as unknown === undefined ? "Idle" : readText(this.#in_fallback, "Panel.fallback");
             _root.className = "chip";
-            text_3.data = text_2(label, fallback);
+            text.data = describe(levelOf(label), fallback);
         };
         this.#root = _root;
         this.append(_root);

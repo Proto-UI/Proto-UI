@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -84,7 +84,7 @@ class BaseCheckboxIndicator extends HTMLElement {
     #open(): BaseCheckboxIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "indicator">("indicator", false);
         const context_base_checkbox = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             context_base_checkbox: context_base_checkbox
@@ -190,9 +190,9 @@ class BaseCheckboxIndicator extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_checkboxDomain, read => {
                     $part_fam_0.bind(read());
@@ -234,24 +234,13 @@ class BaseCheckboxIndicator extends HTMLElement {
     isIndeterminate(...args: Parameters<BaseCheckboxIndicatorHandle["isIndeterminate"]>) {
         return (this.#view ?? this.#open()).handle.isIndeterminate(...args);
     }
-    #context0: () => Data0 = missingProvider("base-checkbox", "BaseCheckboxIndicator.base-checkbox");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-checkbox", "BaseCheckboxIndicator.base-checkbox"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, CHECKBOX_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, CHECKBOX_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -259,16 +248,8 @@ class BaseCheckboxIndicator extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-checkbox", "BaseCheckboxIndicator.base-checkbox");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -295,7 +276,7 @@ class BaseCheckboxIndicator extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -304,8 +285,7 @@ class BaseCheckboxIndicator extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

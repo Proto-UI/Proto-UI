@@ -38,17 +38,13 @@ class NoteOwnerState extends State<NoteOwner> {
     });
   }
 
-  String _provide_span() {
-    return _from + '..' + _to;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final p0 = _provide_span();
+    final p0 = _from + '..' + _to;
     return SPAN.provideValue(
       sourceToken: this,
       value: p0,
-      read: () => mounted ? _provide_span() : p0,
+      read: () => mounted ? _from + '..' + _to : p0,
       child: NoteReader(key: ValueKey<String>('reader')),
     );
   }

@@ -142,7 +142,7 @@ class ReturnedValues extends HTMLElement {
             return $run();
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -160,7 +160,7 @@ class ReturnedValues extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ReturnedValues.styleProjection")?.(Object.freeze({
                 current: count
             })));
-            text_2.data = "ready";
+            text.data = "ready";
         };
         return this.#view = {
             root: _root,

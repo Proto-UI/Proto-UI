@@ -4,10 +4,6 @@ import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const TONE = Symbol("tone");
 export { TONE as TONE };
 type Data0 = "warm";
-type Data1 = {
-    readonly tone: Data0;
-};
-type Data2 = {};
 type Data3 = {
     readonly kind: "flat";
     readonly tone: Data0;

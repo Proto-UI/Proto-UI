@@ -157,8 +157,14 @@ test('native custom elements suppress retired-enabled and disabled action entry 
     /if \(button !== this\.#root \|\| !this\.isConnected\)\s*return;/,
     ''
   );
-  const dropDisabled = buttonNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
-  const dropDivDisabled = divNative.replace(/if \(disabled_2\(count\)\)\s*return;/, '');
+  const dropDisabled = buttonNative.replace(
+    /if \((?:disabled_2\(count\)|count >= 4)\)\s*return;/,
+    ''
+  );
+  const dropDivDisabled = divNative.replace(
+    /if \((?:disabled_2\(count\)|count >= 4)\)\s*return;/,
+    ''
+  );
   assert.notEqual(dropInactive, buttonNative);
   assert.notEqual(dropDisabled, buttonNative);
   assert.notEqual(dropDivDisabled, divNative);
@@ -277,7 +283,7 @@ test('generated native Web Components button reconnection rejects stale closures
   const connectHeader =
     '    #root?: HTMLButtonElement;\n    #epoch: number = 0;\n    connectedCallback() {\n        if (this.#root || !this.isConnected)\n            return;';
   const clickListener =
-    '        button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;\n            if (disabled_2(count))\n                return;\n            advance();\n        });';
+    '        button.addEventListener("click", () => {\n            if (button !== this.#root || !this.isConnected)\n                return;\n            if (count >= 4)\n                return;\n            advance();\n        });';
   assert.ok(native.includes(connectHeader), 'generated native output guards connectedCallback');
   assert.ok(native.includes(clickListener), 'generated native output binds click listener once');
   const duplicateListener = native
@@ -551,7 +557,7 @@ test('every admitted corpus program typechecks and preserves native Web Componen
     accumulated: [() => true, /\$r\w*\.deleteContents\(\);/g],
     unpublished: [() => true, /this\.#view\?\.publish\d+\(\);/g],
     // A reader that keeps its old subscriptions, and a provider that never notifies.
-    unsubscribed: [() => true, /this\.#off\d+\?\.\(\);/g],
+    unsubscribed: [() => true, /this\.#(?:off\d+\?\.\(\)|ctx\d+\.unsubscribe\([^)]*\));/g],
     silent: [() => true, /(this|\$host\w*)\.#provider\d+\.publish\(\);/g],
   };
   const controls = Object.entries(faults).flatMap(([fault, [applies, pattern]]) =>

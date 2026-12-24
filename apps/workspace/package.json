@@ -2,6 +2,9 @@
   "name": "apps-workspace",
   "version": "0.0.1",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "internal-workspace-app",
   "type": "module",
   "scripts": {
     "generate:spec": "tsx scripts/generate-spec-dataset.ts",
@@ -23,5 +26,12 @@
     "@types/react-dom": "^19.2.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "app-local",
+      "publish": false,
+      "reason": "Private application version 0.0.1 is app-local metadata only and is never published to npm"
+    }
   }
 }

@@ -1,11 +1,19 @@
 {
   "name": "@proto.ui/prototypes-liquid-glass",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "prototype-family-draft",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Draft liquid-glass prototype family marked private draft source in product boundaries; unpublished and intentionally unversioned"
     }
   },
   "description": "Draft Liquid Glass prototype projection source. Not published; see #792 for remaining material/host/compiler work.",

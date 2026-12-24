@@ -1,5 +1,4 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 const FeedbackKey = Symbol();
@@ -70,7 +69,7 @@ const Wrapper = Vue.extend({
                 render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("section", {
-                        class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                        class: active.value ? "active" : ""
                     }, [$renderInputs_2.label, h_2("div", {}, [...$vm_2.$slots.default ?? []]), "after"]);
                 },
                 handle: Object.freeze({

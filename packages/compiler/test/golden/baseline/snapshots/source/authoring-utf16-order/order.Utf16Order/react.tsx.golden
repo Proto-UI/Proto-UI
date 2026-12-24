@@ -15,12 +15,6 @@ function order(left_2: string, right_2: string): string {
 function fixed(): string {
     return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
 }
-function text(left_2: string, right_2: string): string {
-    return order(left_2, right_2);
-}
-function text_2(): string {
-    return fixed();
-}
 export interface Utf16OrderProjection {
     readonly order: string;
     readonly fixed: string;
@@ -49,6 +43,6 @@ const Utf16Order = forwardRef<Utf16OrderHandle, Utf16OrderProps>((props, ref) =>
             order: order(left, right),
             fixed: fixed()
         }))
-    }, text(left, right), text_2()));
+    }, order(left, right), fixed()));
 });
 export { Utf16Order };

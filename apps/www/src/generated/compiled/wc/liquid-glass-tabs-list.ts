@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
@@ -55,16 +55,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activationMode === b.activationMode && a.activeValue === b.activeValue && a.controlled === b.controlled && a.orientation === b.orientation && a.value === b.value;
 }
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -82,39 +72,6 @@ function sameData3(a: Data3, b: Data3): boolean {
 type Data4 = {
     readonly variant: string;
 };
-function provide_liquid_glass_tabs_list_variant(variant_2: string): Data4 {
-    return Object.freeze({ variant: variant_2 });
-}
-function when(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default";
-}
-function when_2(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_3 === "horizontal";
-}
-function when_3(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_3 === "vertical";
-}
-function when_4(appearance_2: string, variant_2: string, prominence_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && prominence_2 === "prominent";
-}
-function when_5(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_3 === "horizontal";
-}
-function when_6(appearance_2: string, variant_2: string, orientation_3: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_3 === "vertical";
-}
-function when_7(appearance_2: string, orientation_3: string): boolean {
-    return appearance_2 === "underline" && orientation_3 === "horizontal";
-}
-function when_8(appearance_2: string, orientation_3: string): boolean {
-    return appearance_2 === "underline" && orientation_3 === "vertical";
-}
-function when_9(appearance_2: string, variant_2: string, material_2: string, prominence_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && material_2 === "auto" && prominence_2 === "regular";
-}
-function when_10(appearance_2: string, variant_2: string, material_2: string, prominence_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && material_2 === "auto" && prominence_2 === "prominent";
-}
 export interface LiquidGlassTabsListProjection {
     readonly orientation: string;
     readonly a11yLabel: string;
@@ -332,7 +289,7 @@ class LiquidGlassTabsList extends HTMLElement {
     #open(): LiquidGlassTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
         const context_base_tabs = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
@@ -450,7 +407,7 @@ class LiquidGlassTabsList extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_liquid_glass_tabs_list_variant($inputs.variant);
+            return Object.freeze({ variant: $inputs.variant });
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -466,14 +423,14 @@ class LiquidGlassTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_9($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), when_10($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "regular", $inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_9($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence)) {
+                if ($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "regular") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if (when_10($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence)) {
+                if ($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
                 return $candidates;
@@ -494,10 +451,34 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            if ($renderInputs.appearance === "default") {
+                if ($renderInputs.variant === "default") {
+                    $t.push(..."inline-flex w-fit max-w-full overflow-x-auto items-center gap-1 border border-border bg-secondary p-1 text-secondary-foreground ring-1 ring-inset ring-foreground/10 shadow-sm".split(" "));
+                    if (orientation === "horizontal")
+                        $t.push("rounded-full");
+                    else if (orientation === "vertical")
+                        $t.push(..."shrink-0 flex-col items-stretch rounded-2xl".split(" "));
+                    if ($renderInputs.prominence === "prominent")
+                        $t.push(..."bg-muted text-foreground border-primary/40 ring-primary/20".split(" "));
+                }
+                else if ($renderInputs.variant === "line") {
+                    if (orientation === "horizontal")
+                        $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                    else if (orientation === "vertical")
+                        $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                }
+            }
+            else if ($renderInputs.appearance === "underline") {
+                if (orientation === "horizontal")
+                    $t.push(..."flex w-full min-w-0 h-auto flex-nowrap items-center justify-start gap-6 overflow-x-auto border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+                else if (orientation === "vertical")
+                    $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
+            }
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_9($renderInputs.appearance, $renderInputs.variant, $renderInputs.material, $renderInputs.prominence), when_10($renderInputs.appearance, $renderInputs.variant, $renderInputs.material, $renderInputs.prominence), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "regular", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["inline-flex", "w-fit", "max-w-full", "overflow-x-auto", "items-center", "gap-1", "border", "border-border", "bg-secondary", "p-1", "text-secondary-foreground", "ring-1", "ring-inset", "ring-foreground/10", "shadow-sm"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["rounded-full"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["shrink-0", "flex-col", "items-stretch", "rounded-2xl"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, $renderInputs.prominence) ? Object.freeze(["bg-muted", "text-foreground", "border-primary/40", "ring-primary/20"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_8($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
@@ -524,9 +505,9 @@ class LiquidGlassTabsList extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_tabsDomain, read => {
                     $part_fam_0.bind(read());
@@ -580,8 +561,7 @@ class LiquidGlassTabsList extends HTMLElement {
     focusSelected(...args: Parameters<LiquidGlassTabsListHandle["focusSelected"]>) {
         return (this.#view ?? this.#open()).handle.focusSelected(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #provide0: (() => Data4) | undefined;
     readonly #provider0 = new ElementProvider(this, LIQUID_GLASS_TABS_LIST_VARIANT, () => {
         if (!this.#view)
@@ -593,17 +573,7 @@ class LiquidGlassTabsList extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, TABS_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -611,24 +581,8 @@ class LiquidGlassTabsList extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -655,7 +609,7 @@ class LiquidGlassTabsList extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -669,8 +623,7 @@ class LiquidGlassTabsList extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

@@ -1,5 +1,4 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 const Feedback = defineComponent({
@@ -48,7 +47,7 @@ const Wrapper = defineComponent({
         return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("section", {
-                class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                class: active.value ? "active" : ""
             }, [$renderInputs_2.label, h("div", null, [...$slots_2.default?.() ?? []]), "after"]);
         };
     }

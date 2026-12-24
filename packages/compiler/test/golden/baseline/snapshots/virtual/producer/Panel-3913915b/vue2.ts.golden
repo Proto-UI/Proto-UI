@@ -1,10 +1,7 @@
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function decorate(text_2: string): string {
-    return "first " + text_2;
-}
-function text(value_2: string): string {
-    return decorate(value_2);
+function decorate(text: string): string {
+    return "first " + text;
 }
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
@@ -27,7 +24,7 @@ const Panel = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
-                    return h("span", {}, [text(value)]);
+                    return h("span", {}, [decorate(value)]);
                 }
             }
         });

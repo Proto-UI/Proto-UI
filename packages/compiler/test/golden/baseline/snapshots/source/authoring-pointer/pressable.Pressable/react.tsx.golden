@@ -21,12 +21,6 @@ function label(hovered_2: boolean, pressed_2: boolean): string {
     }
     return "resting";
 }
-function shown(hovered_2: boolean, pressed_2: boolean): string {
-    return label(hovered_2, pressed_2);
-}
-function text(hovered_2: boolean, pressed_2: boolean): string {
-    return shown(hovered_2, pressed_2);
-}
 export interface PressableProjection {
     readonly hovered: boolean;
     readonly pressed: boolean;
@@ -217,6 +211,6 @@ const Pressable = forwardRef<PressableHandle, PressableProps>((props, ref) => {
             leaves: leaves,
             commits: commits
         }))
-    }, text(hovered, pressed)));
+    }, label(hovered, pressed)));
 });
 export { Pressable };

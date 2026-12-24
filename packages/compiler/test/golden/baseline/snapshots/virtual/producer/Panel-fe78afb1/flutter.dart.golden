@@ -108,16 +108,8 @@ class PanelState extends State<Panel> {
     return 'none';
   }
 
-  String _label() {
-    return _describe(_selected, _empty);
-  }
-
-  String _text() {
-    return _label();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_describe(_selected, _empty));
   }
 }

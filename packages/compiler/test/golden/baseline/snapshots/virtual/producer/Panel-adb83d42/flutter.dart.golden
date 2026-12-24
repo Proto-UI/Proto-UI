@@ -89,14 +89,6 @@ class PanelState extends State<Panel> {
 
   void _highlightChanged(FocusHighlightMode _) => _syncFocus();
 
-  String _same() {
-    return _n == 0.0 ? 'own' : 'n';
-  }
-
-  String _text() {
-    return _same();
-  }
-
   void _publishFocus(bool value0, bool value1) {
     return;
   }
@@ -108,7 +100,7 @@ class PanelState extends State<Panel> {
       child: Semantics(
         child: ProtoControlTarget(
           controlLabel: widget.instanceAssociations?.controlLabel,
-          child: Text(_text()),
+          child: Text(_n == 0.0 ? 'own' : 'n'),
         ),
       ),
     );

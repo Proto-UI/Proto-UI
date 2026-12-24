@@ -130,7 +130,7 @@ class DomainPanel extends HTMLElement {
             }, $owner.read().preferenceSource);
         });
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -154,7 +154,7 @@ class DomainPanel extends HTMLElement {
                 initialFocus: initialFocus
             })));
             _root.setAttribute("tabindex", String(0));
-            text_2.data = preference_contrast;
+            text.data = preference_contrast;
         };
         return this.#view = {
             root: _root,

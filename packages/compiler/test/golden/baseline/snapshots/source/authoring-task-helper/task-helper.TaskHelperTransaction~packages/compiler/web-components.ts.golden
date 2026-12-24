@@ -101,9 +101,9 @@ class TaskHelperTransaction extends HTMLElement {
         }
         let $created = false;
         const _root = this.ownerDocument.createElement("span");
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -122,9 +122,9 @@ class TaskHelperTransaction extends HTMLElement {
                 message: message,
                 observed: observed
             })));
-            text_4.data = message;
-            text_5.data = " / ";
-            text_6.data = observed;
+            text.data = message;
+            text_2.data = " / ";
+            text_3.data = observed;
         };
         return this.#view = {
             root: _root,
