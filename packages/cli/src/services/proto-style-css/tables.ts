@@ -263,6 +263,7 @@ export function createStaticUtilities({
     'inset-2': ['inset: 0.5rem;'],
     'ring-offset-1': ['--pui-ring-offset-width: 1px;'],
     'my-auto': ['margin-block: auto;'],
+    'touch-pan-y': ['touch-action: pan-y;'],
     'touch-manipulation': ['touch-action: manipulation;'],
     'overscroll-contain': ['overscroll-behavior: contain;'],
     'scrollbar-gutter-stable': ['scrollbar-gutter: stable;'],

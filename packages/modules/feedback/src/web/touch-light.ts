@@ -106,7 +106,9 @@ export class TouchLight {
   }
 }
 
-const MARK = 'data-touch-light';
+/** On the root while its light is on. Its label is then paler than its style asks for. */
+export const TOUCH_LIGHT_MARK = 'data-touch-light';
+const MARK = TOUCH_LIGHT_MARK;
 const PAINT = '--proto-ui-touch-light';
 /** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
 const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;

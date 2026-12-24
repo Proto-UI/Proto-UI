@@ -104,7 +104,7 @@ const button = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer'
+        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer touch-pan-y'
       ),
     });
     // The glass draws its own edge. Without it the shape needs a line.

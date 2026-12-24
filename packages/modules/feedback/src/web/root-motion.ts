@@ -49,6 +49,8 @@ export class RootMotion {
   #watches = false;
   #signal: AbortSignal | null = null;
   #contact: Contact | null = null;
+  /** What the part asked for after the pointer had left it. */
+  #later: (() => void) | null = null;
   #pullX = STILL;
   #pullY = STILL;
   readonly #glow = new TouchLight();
@@ -89,6 +91,14 @@ export class RootMotion {
       this.#watches = true;
       if (this.#root) this.#watch();
     }
+    // A mouse that leaves the part ends its pressed state. The body stays with the finger until the
+    // pointer goes up, as it does under a touch.
+    const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
+    if (this.#contact && !answers && (this.#pull > 0 || this.#light > 0) && this.#left()) {
+      this.#later = () => this.sync(scale, response, damping, grow, pull, light);
+      return;
+    }
+    this.#later = null;
     const share = (value = 0) => (value > 0 ? Math.min(1, value) : 0);
     this.#pull = share(pull);
     this.#touch(share(light));
@@ -153,6 +163,9 @@ export class RootMotion {
           if (this.#contact?.id !== event.pointerId) return;
           this.#contact = null;
           this.#touch(this.#light);
+          const later = this.#later;
+          this.#later = null;
+          later?.();
           this.#run();
         };
         const on = { capture: true, passive: true, signal: end.signal };
@@ -175,6 +188,10 @@ export class RootMotion {
       },
       passive
     );
+  }
+
+  #left(): boolean {
+    return !(this.#root as Element).matches(':hover');
   }
 
   /** The light is on while the part asks for it and a pointer is down. */
@@ -412,6 +429,7 @@ export class RootMotion {
   #release(): void {
     this.#cancel();
     this.#contact = null;
+    this.#later = null;
     this.#lit = false;
     this.#glow.clear();
     this.#pullX = this.#pullY = STILL;

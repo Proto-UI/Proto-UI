@@ -1,6 +1,7 @@
 import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
+import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
@@ -267,10 +268,11 @@ function bindDocument(
     const text = resolvePaletteColor(css.color, {});
     // Forced colours replace the text colour; the policy below then keeps the opaque fallback.
     const forced = prefs.forcedColors === 'active' && css.forcedColorAdjust === 'auto';
-    // On its way to another colour the label has neither; its end is what the style asks for.
-    const recolouring = running().some(
-      (animation) => (animation as CSSTransition).transitionProperty === 'color'
-    );
+    // On its way to another colour the label has neither; its end is what the style asks for. The
+    // light under a finger makes it paler and gives it back.
+    const recolouring =
+      host.hasAttribute(TOUCH_LIGHT_MARK) ||
+      running().some((animation) => (animation as CSSTransition).transitionProperty === 'color');
     if (
       !forced &&
       !recolouring &&
