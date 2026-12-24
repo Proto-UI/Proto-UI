@@ -246,9 +246,7 @@ const targets = {
     ],
   },
 };
-const web = {
-  rejects: {},
-};
+const web = { rejects: {} };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
