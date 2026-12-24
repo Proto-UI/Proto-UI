@@ -74,7 +74,7 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         });
     }
     function locate(): ActionDispatch<void> {
-        return dispatchAction($owner, $inputs => {
+        return dispatchAction($owner, () => {
             let index_2: number = indexRef.current;
             index_2 = $part_fam_0.indexOfSelf();
             set_index(indexRef.current = index_2);
@@ -90,7 +90,7 @@ const Row = forwardRef<RowHandle, RowProps>((props, ref) => {
         });
     }
     function notice(): ActionDispatch<void> {
-        return dispatchAction($owner, $inputs => {
+        return dispatchAction($owner, () => {
             let noticed_2: number = noticedRef.current;
             noticed_2 = $part_fam_0.indexOfSelf();
             set_noticed(noticedRef.current = noticed_2);

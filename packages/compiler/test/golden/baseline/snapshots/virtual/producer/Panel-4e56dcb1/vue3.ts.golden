@@ -43,7 +43,7 @@ const Panel = defineComponent({
         more: (_v: string) => true,
         hook: (_v: string) => true
     },
-    setup(_props, { emit: $emit, expose: $expose }) {
+    setup(_props, { expose: $expose }) {
         const $part_fam_0 = new PartParticipant<FParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
         const a: number = 1;

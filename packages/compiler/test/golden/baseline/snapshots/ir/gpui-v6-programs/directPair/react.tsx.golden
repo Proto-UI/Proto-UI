@@ -30,10 +30,10 @@ const PairReader = forwardRef<PairReaderHandle, PairReaderProps>((_props, ref) =
     });
     const [stage, set_stage] = useState<string>(() => "idle");
     const stageRef = useRef(stage);
-    function readPair($view: readPairView, $task: TaskControl<readPairView, void>, firstId: string, secondId: string): TaskExit<readPairView, void> {
+    function readPair(_$view: readPairView, $task: TaskControl<readPairView, void>, firstId: string, secondId: string): TaskExit<readPairView, void> {
         const operand = firstId;
         const arg: string = operand;
-        return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, firstResult) => {
+        return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), (_$view, $task) => {
             const arg_2: string = "B";
             return $task.await($signal_3 => checkTaskResult(loadItemExtern(arg_2, $signal_3), $value_2 => readText($value_2, "fixture.load-keyed-item")), ($view, $task, secondResult) => {
                 const result = secondResult;

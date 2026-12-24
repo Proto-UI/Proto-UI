@@ -495,7 +495,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             });
         }
         function notifyValidation(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let pendingEffect: [
                     Data2
                 ] | undefined;

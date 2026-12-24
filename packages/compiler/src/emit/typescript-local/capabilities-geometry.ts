@@ -251,6 +251,7 @@ export function createFollowerHelpers(ctx: LowerBodyContext): FollowerHelpers {
 export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollowersResult {
   const {
     ir,
+    info,
     unit,
     host,
     imports,
