@@ -10,10 +10,10 @@ import * as brutalistDialog from '@proto.ui/prototypes-brutalist/dialog';
 import { BRUTALIST_THEME } from '@proto.ui/prototypes-brutalist/theme';
 import baseButton from '@proto.ui/prototypes-base/button';
 import { dialogContent, dialogMask } from '@proto.ui/prototypes-base/dialog';
-import shadcnSurface from '@proto.ui/prototypes-shadcn/surface';
-import brutalistSurface from '@proto.ui/prototypes-brutalist/surface';
-import shadcnText from '@proto.ui/prototypes-shadcn/text';
-import brutalistText from '@proto.ui/prototypes-brutalist/text';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import './documentation-image-zoom.css';
 export const IMAGE_ZOOM_DURATION = 420;
 
@@ -23,11 +23,32 @@ export type PreviewControl = HTMLElement & {
   getExposes?: () => Record<string, any>;
 };
 const propsByHost = new WeakMap<HTMLElement, Record<string, unknown>>();
-const parts = {
+const compiledParts: Readonly<
+  Record<
+    PreviewFamily,
+    Partial<
+      Record<
+        PreviewPart,
+        {
+          readonly ctor: CustomElementConstructor;
+          readonly prototypeName: string;
+        }
+      >
+    >
+  >
+> = {
+  shadcn: {
+    surface: { ctor: ShadcnSurfaceRoot, prototypeName: 'shadcn-surface-root' },
+    text: { ctor: ShadcnTextRoot, prototypeName: 'shadcn-text-root' },
+  },
+  brutalist: {
+    surface: { ctor: BrutalistSurfaceRoot, prototypeName: 'brutalist-surface-root' },
+    text: { ctor: BrutalistTextRoot, prototypeName: 'brutalist-text-root' },
+  },
+};
+const adapterParts = {
   shadcn: {
     button: shadcnButton,
-    surface: shadcnSurface,
-    text: shadcnText,
     imageTrigger: baseButton,
     ...shadcnDialog,
     dialogContent,
@@ -35,8 +56,6 @@ const parts = {
   },
   brutalist: {
     button: brutalistButton,
-    surface: brutalistSurface,
-    text: brutalistText,
     imageTrigger: baseButton,
     ...brutalistDialog,
     dialogContent,
@@ -57,18 +76,36 @@ const roles = [
 ] as const;
 export type PreviewPart = (typeof roles)[number];
 
+function isCompiledPreviewControl(host: HTMLElement): boolean {
+  return (
+    host instanceof ShadcnSurfaceRoot ||
+    host instanceof BrutalistSurfaceRoot ||
+    host instanceof ShadcnTextRoot ||
+    host instanceof BrutalistTextRoot
+  );
+}
+
 export function registerPreviewControls(): void {
   for (const family of ['shadcn', 'brutalist'] as const)
     for (const part of roles) {
       const tag = previewTag(family, part);
-      if (!customElements.get(tag))
+      if (customElements.get(tag)) continue;
+      const compiled = compiledParts[family][part];
+      if (compiled) {
+        const BaseCtor = compiled.ctor;
+        // Subclass each compiled WC constructor so docs-preview-* tags never
+        // collide with PrototypePreviewer or site-native-controls tags.
+        customElements.define(tag, class extends BaseCtor {});
+      } else {
+        const prototype = adapterParts[family][part as keyof (typeof adapterParts)[PreviewFamily]];
         customElements.define(
           tag,
-          AdaptToWebComponent(parts[family][part] as any, {
+          AdaptToWebComponent(prototype as any, {
             register: false,
             registerAs: tag,
           })
         );
+      }
     }
 }
 export function previewTag(family: PreviewFamily, part: PreviewPart): string {
@@ -84,7 +121,14 @@ export function previewFamily(doc: Document): PreviewFamily {
 export function setPreviewProps(host: PreviewControl, props: Record<string, unknown>): void {
   const merged = { ...propsByHost.get(host), ...props };
   propsByHost.set(host, merged);
-  setElementProps(host, merged);
+  if (isCompiledPreviewControl(host)) {
+    // Compiled WCs accept setProps synchronously before connect (seeding #in_*
+    // fields for first paint) and coalesce post-connect invalidations.
+    host.setProps?.(merged);
+    if (typeof host.setProps === 'function') return;
+  } else {
+    setElementProps(host, merged);
+  }
   queueMicrotask(() => {
     if (host.isConnected) host.setProps?.(propsByHost.get(host)!);
   });
@@ -96,7 +140,9 @@ export function makePreviewControl(
 ): PreviewControl {
   const host = document.createElement(previewTag(family, part)) as PreviewControl;
   host.dataset.docsPreviewFamily = family;
-  host.dataset.docsPreviewPrototype = parts[family][part].name;
+  host.dataset.docsPreviewPrototype =
+    compiledParts[family][part]?.prototypeName ??
+    adapterParts[family][part as keyof (typeof adapterParts)[PreviewFamily]].name;
   setPreviewProps(host, props);
   return host;
 }

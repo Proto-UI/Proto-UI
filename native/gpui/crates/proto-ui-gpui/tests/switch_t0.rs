@@ -78,12 +78,16 @@ fn a_click_on_the_thumb_flips_the_switch_and_the_thumb_follows(cx: &mut TestAppC
     let mut fixture = Fixture::start_all(cx, switch(json!({})));
 
     fixture.click(ON_THUMB);
-    fixture.session_state_becomes(ROOT, "checked", json!(true));
-    fixture.session_state_becomes(THUMB, "checked", json!(true));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(true)),
+        (THUMB, "checked", json!(true)),
+    ]);
 
     fixture.click(ON_THUMB);
-    fixture.session_state_becomes(ROOT, "checked", json!(false));
-    fixture.session_state_becomes(THUMB, "checked", json!(false));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(false)),
+        (THUMB, "checked", json!(false)),
+    ]);
 
     fixture.settle();
     assert_eq!(
@@ -98,8 +102,10 @@ fn the_thumb_follows_a_checked_state_its_owner_sets(cx: &mut TestAppContext) {
     let mut fixture = Fixture::start_all(cx, switch(json!({ "checked": false })));
 
     fixture.with_view(|view| view.set_props(ROOT, props(json!({ "checked": true }))));
-    fixture.session_state_becomes(ROOT, "checked", json!(true));
-    fixture.session_state_becomes(THUMB, "checked", json!(true));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(true)),
+        (THUMB, "checked", json!(true)),
+    ]);
     // Set from outside, not activated: nothing is announced.
     fixture.settle();
     assert!(fixture.heard.borrow().is_empty());
@@ -141,10 +147,12 @@ fn space_and_enter_flip_the_focused_switch(cx: &mut TestAppContext) {
 
     // Space commits before the key press reaches the Switch, which then asks
     // the host not to run Space's default action for that very press.
+    // InputResponse's `preventDefault` reports `key.down.prevent-default`
+    // (core/src/authoring.ts `listen`), as asserted for Button in button_t0.rs.
     fixture.cx.simulate_keystrokes("space");
     let seen = fixture.pump_until(|message| {
         matches!(message, PeerToHostMessage::DefaultActionPrevent(prevent)
-            if prevent.request.reason.as_deref() == Some("switch.space-activation"))
+            if prevent.request.reason.as_deref() == Some("key.down.prevent-default"))
     });
     let Some(PeerToHostMessage::DefaultActionPrevent(prevent)) = seen.last() else {
         unreachable!("pumped until a prevention")
@@ -163,8 +171,10 @@ fn space_and_enter_flip_the_focused_switch(cx: &mut TestAppContext) {
     // Enter is optional for a Switch; the router commits on it, and the
     // Switch then follows the same rules as any activation.
     fixture.cx.simulate_keystrokes("enter");
-    fixture.session_state_becomes(ROOT, "checked", json!(false));
-    fixture.session_state_becomes(THUMB, "checked", json!(false));
+    fixture.states_become(&[
+        (ROOT, "checked", json!(false)),
+        (THUMB, "checked", json!(false)),
+    ]);
     fixture.settle();
     assert_eq!(
         *fixture.heard.borrow(),

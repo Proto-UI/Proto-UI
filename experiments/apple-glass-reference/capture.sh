@@ -37,5 +37,60 @@ for variant in regular clear; do
 done
 for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
 frame regular-light-0-again -variant regular
+
+# page NAME SCENE SIZES ARGUMENTS... shows every size over the same scene.
+page() {
+  local name=$1 scene=$2 sizes=$3; shift 3
+  local items=""
+  for size in $sizes; do items+="$scene,$size "; done
+  frame "$name" -items "$items" "$@"
+}
+# The height, the width, the radius and the size of a circle change one at a time.
+pages=(
+  "240,260,12 240,180,12 240,120,12"
+  "240,24,12 240,40,12 240,56,12 240,80,12 240,56,28 120,56,28 340,56,28"
+  "240,120,0 240,120,8 240,120,24 240,120,40"
+  "240,120,60 56,56,28 40,40,20 80,80,40 120,120,60"
+  "200,200,100 340,260,24 240,120,24,circular"
+)
+for number in "${!pages[@]}"; do
+  for scene in ramp-x ramp-y edge-x edge-y waves; do
+    for variant in regular clear; do
+      page "$scene-$variant-light-$number" $scene "${pages[$number]}" -variant $variant
+    done
+  done
+  for scheme in light dark; do
+    page "ffffff-regular-$scheme-$number" ffffff "${pages[$number]}" -variant regular -scheme $scheme
+  done
+done
+page ramp-x-scene-2 ramp-x "${pages[2]}" -glass 0
+page waves-scene-2 waves "${pages[2]}" -glass 0
+page waves-regular-dark-2 waves "${pages[2]}" -variant regular -scheme dark
+page waves-regular-light-2-again waves "${pages[2]}" -variant regular
+
+# Uniform fields under a large and a small shape: greys, then hues.
+fields=(
+  "000000 101010 202020 303030" "404040 505050 606060 707070" "808080 909090 a0a0a0 b0b0b0"
+  "c0c0c0 d0d0d0 e0e0e0 f0f0f0" "ff0000 00ff00 0000ff ffff00" "00ffff ff00ff c08080 80c080"
+  "8080c0 804040 408040 404080"
+)
+for number in "${!fields[@]}"; do
+  large="" small=""
+  for color in ${fields[$number]}; do large+="$color,240,120,24 " small+="$color,56,56,28 "; done
+  for look in "regular light" "regular dark" "clear light"; do
+    read -r variant scheme <<< "$look"
+    frame "field-$variant-$scheme-$number" -items "$large" -variant $variant -scheme $scheme
+    frame "field-small-$variant-$scheme-$number" -items "$small" -variant $variant -scheme $scheme
+  done
+done
+# One shape alone: no neighbour can change its colour or its shadow.
+for color in 000000 808080 ffffff; do
+  for scheme in light dark; do
+    frame "alone-$color-$scheme" -items "$color,240,120,24" -variant regular -scheme $scheme
+    frame "alone-small-$color-$scheme" -items "$color,56,56,28" -variant regular -scheme $scheme
+  done
+done
+
 cmp "$out/scene.png" "$out/scene-again.png"
+cmp "$out/waves-regular-light-2.png" "$out/waves-regular-light-2-again.png"
 cmp "$out/regular-light-0.png" "$out/regular-light-0-again.png"

@@ -71,24 +71,36 @@ jobs:
         env:
           PROTO_GPUI_EVIDENCE_DIR: ${{ runner.temp }}/gpui-adapter-evidence/accesskit
         run: |
-          set -uo pipefail
+          set -euo pipefail
           EVIDENCE="$RUNNER_TEMP/gpui-adapter-evidence"
           mkdir -p "$EVIDENCE/accesskit"
           failed=0
           run_suite() {
             local name="$1"
             shift
+            local statuses=()
+            local cargo_rc=1
+            local tee_rc=1
+            local result=1
+            # Scope errexit off only around the cargo|tee pipeline so every suite runs to a terminal result
+            # while setup, evidence logging, pixel gates, checksums, and summary reporting fail closed.
+            set +e
             cargo test --locked "$@" 2>&1 | tee "$EVIDENCE/$name.log"
-            local statuses=("${PIPESTATUS[@]}")
-            local result=${statuses[0]}
-            if [ "${statuses[1]}" -ne 0 ]; then result=1; fi
+            statuses=("${PIPESTATUS[@]}")
+            set -e
+            cargo_rc=${statuses[0]:-1}
+            tee_rc=${statuses[1]:-1}
+            result=$cargo_rc
+            if [ "$tee_rc" -ne 0 ]; then result=1; fi
             if [ "$result" -eq 0 ] && ! grep -Eq 'test result: ok\. [1-9][0-9]* passed' "$EVIDENCE/$name.log"; then
               result=1
             fi
+            if [ "$cargo_rc" -ne 0 ] || [ "$tee_rc" -ne 0 ] || [ "$result" -ne 0 ]; then
+              failed=1
+            fi
             printf '%s\t%s\n' "$name" "$result" >> "$EVIDENCE/suite-exits.tsv" || failed=1
-            if [ "$result" -ne 0 ]; then failed=1; fi
           }
-          run_suite workspace --workspace
+          run_suite workspace --workspace --no-fail-fast
           run_suite t0_peer -p proto-ui-host-protocol --test t0_peer -- --ignored --test-threads=1
           for suite in button_t0 toggle_t0 switch_t0 view_intent_t0 tabs_t0 transition_t0 checkbox_t0 control_label_t0; do
             run_suite "$suite" -p proto-ui-gpui --test "$suite" -- --ignored --test-threads=1
@@ -96,7 +108,7 @@ jobs:
           run_suite accesskit_macos -p proto-ui-gpui --features macos-accessibility-test --test accesskit_macos
           for capture in control-label-action-enabled.png control-label-action-disabled.png; do
             if [ ! -s "$EVIDENCE/accesskit/$capture" ]; then
-              printf 'missing-capture:%s\t1\n' "$capture" >> "$EVIDENCE/suite-exits.tsv"
+              printf 'missing-capture:%s\t1\n' "$capture" >> "$EVIDENCE/suite-exits.tsv" || failed=1
               failed=1
             fi
             # File creation alone previously accepted all-black content.
@@ -109,15 +121,19 @@ jobs:
                   r.labels?.length !== 2 || r.labels[0].label !== "passive" || r.labels[1].label !== "actionable" ||
                   !r.labels.every(label => label.passed === true)) process.exit(1);
             ' "$EVIDENCE/accesskit/${capture%.png}.pixels.json"; then
-              printf 'pixel-content:%s\t0\n' "$capture" >> "$EVIDENCE/suite-exits.tsv"
+              printf 'pixel-content:%s\t0\n' "$capture" >> "$EVIDENCE/suite-exits.tsv" || failed=1
             else
-              printf 'pixel-content:%s\t1\n' "$capture" >> "$EVIDENCE/suite-exits.tsv"
+              printf 'pixel-content:%s\t1\n' "$capture" >> "$EVIDENCE/suite-exits.tsv" || failed=1
               failed=1
             fi
           done
           if [ "$failed" -eq 0 ]; then
-            shasum -a 256 "$EVIDENCE"/accesskit/control-label-*.png > "$EVIDENCE/capture-sha256.txt"
+            if ! shasum -a 256 "$EVIDENCE"/accesskit/control-label-*.png > "$EVIDENCE/capture-sha256.txt"; then
+              rm -f "$EVIDENCE/capture-sha256.txt" || true
+              failed=1
+            fi
           fi
+          cat "$EVIDENCE/suite-exits.tsv" || failed=1
           exit "$failed"
       - name: Retain source-bound results, captures and original failures
         if: always()

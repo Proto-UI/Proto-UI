@@ -9,7 +9,6 @@ import {
   capabilityOf,
   componentBodies,
   hasSlot,
-  lookupDataType,
   viewNodes,
   walkStmts,
   type CapabilityUse,
@@ -17,42 +16,22 @@ import {
   type EventConnection,
   type Expr,
   type SourceSpan,
-  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
+import {
+  GPUI_CAP_OPS,
+  GPUI_GLOBAL_POINTER_EVENTS,
+  GPUI_LOCAL_EVENTS,
+  isGpuiGeometrySampleRecord,
+} from './gpui-capabilities.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { refuseStyleVariables } from '../style-variables.ts';
 import { reject } from './validate.ts';
-
-/** Window-global pointer phases with a native GPUI route. */
-const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
-const LOCAL_EVENTS = new Set([
-  'press.commit',
-  'press.cancel',
-  'key.down',
-  'key.up',
-  ...GPUI_GLOBAL_EVENTS,
-  'pointer.enter',
-  'pointer.leave',
-  'pointer.cancel',
-]);
-/** Expression capability operations with a native binding. */
-const CAP_OPS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
-const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  requested: 'number',
-  status: 'text',
-  measurable: 'bool',
-  width: 'number',
-  height: 'number',
-};
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
 
 /** Whether a node is an activation surface: focusable, clickable and a button unless it names a role. */
 export const isActivationSurface = (
@@ -113,9 +92,9 @@ export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined)
 
 function connectionReason(body: ComponentBody, connection: EventConnection) {
   const { scope, event, payload, response } = connection;
-  if (scope && !GPUI_GLOBAL_EVENTS.has(event) && event !== 'key.down')
+  if (scope && !GPUI_GLOBAL_POINTER_EVENTS.has(event) && event !== 'key.down')
     return `Window-global ${event} routing is not implemented.`;
-  if (!LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
+  if (!GPUI_LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
   if (payload && event.startsWith('key.')) {
     const read = factsRead(body, connection);
     if (read.has('code'))
@@ -257,18 +236,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
             [body.id, geometry.callback]
           );
         if (cb.params.length === 1) {
-          const payload = lookupDataType(unit.ir.types, cb.params[0]!.type);
-          const valid =
-            payload?.kind === 'record' &&
-            payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-            new Set(payload.fields.map((field) => field.name)).size ===
-              GEOMETRY_SAMPLE_FIELD_COUNT &&
-            payload.fields.every(
-              (field) =>
-                Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-                field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-            );
-          if (!valid)
+          if (!isGpuiGeometrySampleRecord(unit.ir.types, cb.params[0]!.type))
             reject(
               'host-lowering',
               geometry.source,
@@ -336,7 +304,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     const facts = unit.bodies.get(body.id)!.behaviors;
     for (const fn of body.behaviors) {
       for (const site of facts.get(fn.binding.id)?.capOpSites ?? []) {
-        if (CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
+        if (GPUI_CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
         if (site.cap === 'anatomy' && ANATOMY_LOOKUPS.has(site.op)) {
           if (fn.phase === 'action' || fn.phase === 'task') continue;
           reject(

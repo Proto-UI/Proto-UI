@@ -117,182 +117,237 @@ function narrowProbeIR() {
 
   const behaviors = [
     // 0: 2-variant complement narrowing in cond else branch (Case0.value: f64, Case1.value: String)
-    pureBehavior('complementCond', 'text', [binding('x', 'data:3')], [
-      {
-        kind: 'return',
-        value: {
-          kind: 'cond',
-          test: eq(tagOf(ref('x')), litText('num'), 'text'),
-          then: litText('was-num'),
-          else: field(ref('x'), 'value'),
-        },
-        source,
-      },
-    ]),
-    // 1: reversed literal != tag and unary !(tag == "num")
-    pureBehavior('neqReversedAndNot', 'text', [binding('x', 'data:3')], [
-      {
-        kind: 'if',
-        test: neq(litText('num'), tagOf(ref('x')), 'text'),
-        then: [
-          {
-            kind: 'if',
-            test: {
-              kind: 'unary',
-              op: 'not',
-              value: eq(tagOf(ref('x')), litText('num'), 'text'),
-            },
-            then: [{ kind: 'return', value: field(ref('x'), 'value'), source }],
-            else: [],
-            source,
+    pureBehavior(
+      'complementCond',
+      'text',
+      [binding('x', 'data:3')],
+      [
+        {
+          kind: 'return',
+          value: {
+            kind: 'cond',
+            test: eq(tagOf(ref('x')), litText('num'), 'text'),
+            then: litText('was-num'),
+            else: field(ref('x'), 'value'),
           },
-        ],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: litText('was-num'), source },
-    ]),
+          source,
+        },
+      ]
+    ),
+    // 1: reversed literal != tag and unary !(tag == "num")
+    pureBehavior(
+      'neqReversedAndNot',
+      'text',
+      [binding('x', 'data:3')],
+      [
+        {
+          kind: 'if',
+          test: neq(litText('num'), tagOf(ref('x')), 'text'),
+          then: [
+            {
+              kind: 'if',
+              test: {
+                kind: 'unary',
+                op: 'not',
+                value: eq(tagOf(ref('x')), litText('num'), 'text'),
+              },
+              then: [{ kind: 'return', value: field(ref('x'), 'value'), source }],
+              else: [],
+              source,
+            },
+          ],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: litText('was-num'), source },
+      ]
+    ),
     // 2: short-circuit && narrowing for both variants with conflicting field types
-    pureBehavior('shortCircuitAndOr', 'bool', [binding('x', 'data:3')], [
-      {
-        kind: 'return',
-        value: {
-          kind: 'bin',
-          op: 'or',
-          left: {
+    pureBehavior(
+      'shortCircuitAndOr',
+      'bool',
+      [binding('x', 'data:3')],
+      [
+        {
+          kind: 'return',
+          value: {
             kind: 'bin',
-            op: 'and',
-            left: eq(tagOf(ref('x')), litText('txt'), 'text'),
+            op: 'or',
+            left: {
+              kind: 'bin',
+              op: 'and',
+              left: eq(tagOf(ref('x')), litText('txt'), 'text'),
+              right: eq(field(ref('x'), 'value'), litText('ok'), 'text'),
+            },
+            right: {
+              kind: 'bin',
+              op: 'and',
+              left: neq(tagOf(ref('x')), litText('txt'), 'text'),
+              right: eq(field(ref('x'), 'value'), litNum(7), 'number'),
+            },
+          },
+          source,
+        },
+      ]
+    ),
+    // 3: short-circuit || complement narrowing
+    pureBehavior(
+      'shortCircuitOr',
+      'bool',
+      [binding('x', 'data:3')],
+      [
+        {
+          kind: 'return',
+          value: {
+            kind: 'bin',
+            op: 'or',
+            left: neq(tagOf(ref('x')), litText('txt'), 'text'),
             right: eq(field(ref('x'), 'value'), litText('ok'), 'text'),
           },
-          right: {
-            kind: 'bin',
-            op: 'and',
-            left: neq(tagOf(ref('x')), litText('txt'), 'text'),
-            right: eq(field(ref('x'), 'value'), litNum(7), 'number'),
-          },
+          source,
         },
-        source,
-      },
-    ]),
-    // 3: short-circuit || complement narrowing
-    pureBehavior('shortCircuitOr', 'bool', [binding('x', 'data:3')], [
-      {
-        kind: 'return',
-        value: {
-          kind: 'bin',
-          op: 'or',
-          left: neq(tagOf(ref('x')), litText('txt'), 'text'),
-          right: eq(field(ref('x'), 'value'), litText('ok'), 'text'),
-        },
-        source,
-      },
-    ]),
+      ]
+    ),
     // 4: post-if guard narrowing across 3 variants down to 1 surviving tag
-    pureBehavior('postIfThreeWay', 'text', [binding('y', 'data:4')], [
-      {
-        kind: 'if',
-        test: eq(tagOf(ref('y')), litText('num'), 'text'),
-        then: [{ kind: 'return', value: litText('n'), source }],
-        else: [],
-        source,
-      },
-      {
-        kind: 'if',
-        test: eq(tagOf(ref('y')), litText('flag'), 'text'),
-        then: [{ kind: 'return', value: litText('f'), source }],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: field(ref('y'), 'value'), source },
-    ]),
-    // 5: discriminant alias chain let k = tag(x); let k2 = k; if (k2 == "txt")
-    pureBehavior('discriminantAlias', 'text', [binding('x', 'data:3')], [
-      { kind: 'let', binding: binding('k', 'text'), value: tagOf(ref('x')), source },
-      { kind: 'let', binding: binding('k2', 'text'), value: ref('k'), source },
-      {
-        kind: 'if',
-        test: eq(ref('k2'), litText('txt'), 'text'),
-        then: [{ kind: 'return', value: field(ref('x'), 'value'), source }],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: litText('not-txt'), source },
-    ]),
-    // 6: nested record field path narrowing + post-if complement
-    pureBehavior('nestedPathNarrow', 'text', [binding('b', 'data:5')], [
-      {
-        kind: 'if',
-        test: eq(tagOf(field(ref('b'), 'item')), litText('num'), 'text'),
-        then: [{ kind: 'return', value: litText('boxed-num'), source }],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: field(field(ref('b'), 'item'), 'value'), source },
-    ]),
-    // 7: partial match omitting second case narrows post-match continuation
-    pureBehavior('partialMatchPostNarrow', 'text', [binding('x', 'data:3')], [
-      {
-        kind: 'match',
-        mode: 'tagged',
-        value: ref('x'),
-        cases: [{ tag: 'num', body: [{ kind: 'return', value: litText('matched-num'), source }] }],
-        source,
-      },
-      { kind: 'return', value: field(ref('x'), 'value'), source },
-    ]),
-    // 8: un-narrowed shared field across all 2 variants
-    pureBehavior('sharedFieldUnnarrowed', 'text', [binding('x', 'data:3')], [
-      { kind: 'return', value: field(ref('x'), 'label'), source },
-    ]),
-    // 9: partially narrowed shared field across 2 surviving variants of a 3-variant union
-    pureBehavior('sharedFieldPartialThree', 'text', [binding('y', 'data:4')], [
-      {
-        kind: 'if',
-        test: eq(tagOf(ref('y')), litText('flag'), 'text'),
-        then: [{ kind: 'return', value: litText('was-flag'), source }],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: field(ref('y'), 'label'), source },
-    ]),
-    // 10: helper returning owned tagged temporary
-    pureBehavior('makeTagged', 'data:3', [binding('pick', 'bool')], [
-      {
-        kind: 'return',
-        value: {
-          kind: 'cond',
-          test: ref('pick'),
-          then: {
-            kind: 'tagged',
-            type: 'data:3',
-            tag: 'txt',
-            payload: {
-              kind: 'record',
-              type: 'data:1',
-              fields: [
-                { name: 'value', value: litText('owned') },
-                { name: 'label', value: litText('owned-txt') },
-              ],
-            },
-          },
-          else: {
-            kind: 'tagged',
-            type: 'data:3',
-            tag: 'num',
-            payload: {
-              kind: 'record',
-              type: 'data:0',
-              fields: [
-                { name: 'value', value: litNum(9) },
-                { name: 'label', value: litText('owned-num') },
-              ],
-            },
-          },
+    pureBehavior(
+      'postIfThreeWay',
+      'text',
+      [binding('y', 'data:4')],
+      [
+        {
+          kind: 'if',
+          test: eq(tagOf(ref('y')), litText('num'), 'text'),
+          then: [{ kind: 'return', value: litText('n'), source }],
+          else: [],
+          source,
         },
-        source,
-      },
-    ]),
+        {
+          kind: 'if',
+          test: eq(tagOf(ref('y')), litText('flag'), 'text'),
+          then: [{ kind: 'return', value: litText('f'), source }],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: field(ref('y'), 'value'), source },
+      ]
+    ),
+    // 5: discriminant alias chain let k = tag(x); let k2 = k; if (k2 == "txt")
+    pureBehavior(
+      'discriminantAlias',
+      'text',
+      [binding('x', 'data:3')],
+      [
+        { kind: 'let', binding: binding('k', 'text'), value: tagOf(ref('x')), source },
+        { kind: 'let', binding: binding('k2', 'text'), value: ref('k'), source },
+        {
+          kind: 'if',
+          test: eq(ref('k2'), litText('txt'), 'text'),
+          then: [{ kind: 'return', value: field(ref('x'), 'value'), source }],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: litText('not-txt'), source },
+      ]
+    ),
+    // 6: nested record field path narrowing + post-if complement
+    pureBehavior(
+      'nestedPathNarrow',
+      'text',
+      [binding('b', 'data:5')],
+      [
+        {
+          kind: 'if',
+          test: eq(tagOf(field(ref('b'), 'item')), litText('num'), 'text'),
+          then: [{ kind: 'return', value: litText('boxed-num'), source }],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: field(field(ref('b'), 'item'), 'value'), source },
+      ]
+    ),
+    // 7: partial match omitting second case narrows post-match continuation
+    pureBehavior(
+      'partialMatchPostNarrow',
+      'text',
+      [binding('x', 'data:3')],
+      [
+        {
+          kind: 'match',
+          mode: 'tagged',
+          value: ref('x'),
+          cases: [
+            { tag: 'num', body: [{ kind: 'return', value: litText('matched-num'), source }] },
+          ],
+          source,
+        },
+        { kind: 'return', value: field(ref('x'), 'value'), source },
+      ]
+    ),
+    // 8: un-narrowed shared field across all 2 variants
+    pureBehavior(
+      'sharedFieldUnnarrowed',
+      'text',
+      [binding('x', 'data:3')],
+      [{ kind: 'return', value: field(ref('x'), 'label'), source }]
+    ),
+    // 9: partially narrowed shared field across 2 surviving variants of a 3-variant union
+    pureBehavior(
+      'sharedFieldPartialThree',
+      'text',
+      [binding('y', 'data:4')],
+      [
+        {
+          kind: 'if',
+          test: eq(tagOf(ref('y')), litText('flag'), 'text'),
+          then: [{ kind: 'return', value: litText('was-flag'), source }],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: field(ref('y'), 'label'), source },
+      ]
+    ),
+    // 10: helper returning owned tagged temporary
+    pureBehavior(
+      'makeTagged',
+      'data:3',
+      [binding('pick', 'bool')],
+      [
+        {
+          kind: 'return',
+          value: {
+            kind: 'cond',
+            test: ref('pick'),
+            then: {
+              kind: 'tagged',
+              type: 'data:3',
+              tag: 'txt',
+              payload: {
+                kind: 'record',
+                type: 'data:1',
+                fields: [
+                  { name: 'value', value: litText('owned') },
+                  { name: 'label', value: litText('owned-txt') },
+                ],
+              },
+            },
+            else: {
+              kind: 'tagged',
+              type: 'data:3',
+              tag: 'num',
+              payload: {
+                kind: 'record',
+                type: 'data:0',
+                fields: [
+                  { name: 'value', value: litNum(9) },
+                  { name: 'label', value: litText('owned-num') },
+                ],
+              },
+            },
+          },
+          source,
+        },
+      ]
+    ),
     // 11: owned temporary tagged field moved in cond without cloning
     pureBehavior(
       'ownedTempMoveReturn',
@@ -312,27 +367,37 @@ function narrowProbeIR() {
       ]
     ),
     // 12: presence hasValue + unary not + post-if narrowing
-    pureBehavior('presenceGuard', 'text', [binding('o', 'data:6')], [
-      {
-        kind: 'if',
-        test: { kind: 'unary', op: 'not', value: { kind: 'hasValue', value: ref('o') } },
-        then: [{ kind: 'return', value: litText('empty'), source }],
-        else: [],
-        source,
-      },
-      { kind: 'return', value: field(ref('o'), 'value'), source },
-    ]),
+    pureBehavior(
+      'presenceGuard',
+      'text',
+      [binding('o', 'data:6')],
+      [
+        {
+          kind: 'if',
+          test: { kind: 'unary', op: 'not', value: { kind: 'hasValue', value: ref('o') } },
+          then: [{ kind: 'return', value: litText('empty'), source }],
+          else: [],
+          source,
+        },
+        { kind: 'return', value: field(ref('o'), 'value'), source },
+      ]
+    ),
     // 13: action helper whose early return expands to a lexical scope/exit
-    actionBehavior('noopGuard', 'unit', [binding('stop', 'bool')], [
-      {
-        kind: 'if',
-        test: ref('stop'),
-        then: [{ kind: 'return', source }],
-        else: [],
-        source,
-      },
-      { kind: 'let', binding: binding('pad', 'number'), value: litNum(1), source },
-    ]),
+    actionBehavior(
+      'noopGuard',
+      'unit',
+      [binding('stop', 'bool')],
+      [
+        {
+          kind: 'if',
+          test: ref('stop'),
+          then: [{ kind: 'return', source }],
+          else: [],
+          source,
+        },
+        { kind: 'let', binding: binding('pad', 'number'), value: litNum(1), source },
+      ]
+    ),
     // 14: action preserving post-if narrowing across an inlined scope/exit
     actionBehavior(
       'scopePreservesNarrow',
@@ -439,42 +504,47 @@ function tempMoveProbeIR() {
       source,
     },
   ];
-  const makeTagged = pureBehavior('makeTagged', 'data:2', [binding('pick', 'bool')], [
-    {
-      kind: 'return',
-      value: {
-        kind: 'cond',
-        test: ref('pick'),
-        then: {
-          kind: 'tagged',
-          type: 'data:2',
-          tag: 'txt',
-          payload: {
-            kind: 'record',
-            type: 'data:1',
-            fields: [
-              { name: 'value', value: litText('owned') },
-              { name: 'label', value: litText('owned-txt') },
-            ],
+  const makeTagged = pureBehavior(
+    'makeTagged',
+    'data:2',
+    [binding('pick', 'bool')],
+    [
+      {
+        kind: 'return',
+        value: {
+          kind: 'cond',
+          test: ref('pick'),
+          then: {
+            kind: 'tagged',
+            type: 'data:2',
+            tag: 'txt',
+            payload: {
+              kind: 'record',
+              type: 'data:1',
+              fields: [
+                { name: 'value', value: litText('owned') },
+                { name: 'label', value: litText('owned-txt') },
+              ],
+            },
+          },
+          else: {
+            kind: 'tagged',
+            type: 'data:2',
+            tag: 'num',
+            payload: {
+              kind: 'record',
+              type: 'data:0',
+              fields: [
+                { name: 'value', value: litNum(9) },
+                { name: 'label', value: litText('owned-num') },
+              ],
+            },
           },
         },
-        else: {
-          kind: 'tagged',
-          type: 'data:2',
-          tag: 'num',
-          payload: {
-            kind: 'record',
-            type: 'data:0',
-            fields: [
-              { name: 'value', value: litNum(9) },
-              { name: 'label', value: litText('owned-num') },
-            ],
-          },
-        },
+        source,
       },
-      source,
-    },
-  ]);
+    ]
+  );
   const condEq = pureBehavior(
     'condOwnedTaggedEq',
     'bool',
@@ -522,23 +592,36 @@ function tempMoveProbeIR() {
       },
     ]
   );
-  const pEq = pureBehavior('pEq', 'bool', [], [
-    {
-      kind: 'return',
-      value: { kind: 'call', fn: 'condOwnedTaggedEq', args: [prop('flag'), prop('pick')] },
-      source,
-    },
-  ]);
-  const pContains = pureBehavior('pContains', 'bool', [], [
-    {
-      kind: 'return',
-      value: { kind: 'call', fn: 'condOwnedTaggedContains', args: [prop('flag'), prop('pick')] },
-      source,
-    },
-  ]);
-  const viewText = pureBehavior('viewText', 'text', [], [
-    { kind: 'return', value: litText('ok'), source },
-  ]);
+  const pEq = pureBehavior(
+    'pEq',
+    'bool',
+    [],
+    [
+      {
+        kind: 'return',
+        value: { kind: 'call', fn: 'condOwnedTaggedEq', args: [prop('flag'), prop('pick')] },
+        source,
+      },
+    ]
+  );
+  const pContains = pureBehavior(
+    'pContains',
+    'bool',
+    [],
+    [
+      {
+        kind: 'return',
+        value: { kind: 'call', fn: 'condOwnedTaggedContains', args: [prop('flag'), prop('pick')] },
+        source,
+      },
+    ]
+  );
+  const viewText = pureBehavior(
+    'viewText',
+    'text',
+    [],
+    [{ kind: 'return', value: litText('ok'), source }]
+  );
   return {
     version: 6,
     id: 'temp-move-probe',
@@ -825,7 +908,6 @@ test('owned temporary tagged and presence field reads move without E0716 danglin
     locals: new Map([
       ['flag', { e: { kind: 'path', path: rustPath('flag') }, t: 'bool', owned: true }],
     ]),
-    narrowed: new Map(),
     read: () => {
       throw new Error('unused');
     },

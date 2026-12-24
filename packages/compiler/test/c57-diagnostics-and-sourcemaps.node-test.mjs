@@ -29,11 +29,13 @@ import {
   createProtoProgram,
 } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
+import { componentIRDiagnosticReport } from '../src/compile-cli.mjs';
 import {
   canonicalSpanFileName,
   decodeSourceMapV3,
   decodeVlq,
   encodeVlq,
+  findSpanSourceFile,
   resolveOriginPosition,
   resolveSourceMapPosition,
   sourceTextsFromProgram,
@@ -759,6 +761,287 @@ test('canonicalSpanFileName matches producer span filenames and omits ambiguous 
     .map((sf) => canonicalSpanFileName(sf.fileName, ws.cwd));
   for (const key of sources.keys()) {
     assert.equal(nonDeclarationFiles.filter((name) => name === key).length, 1, key);
+  }
+});
+
+test('findSpanSourceFile resolves canonical span file names uniquely and rejects ambiguity', (t) => {
+  const ws = tempWorkspace(t, {});
+  const outside = tempWorkspace(t, {
+    'a/dup-span-helper.ts': 'export const dupA = 10;\n',
+    'b/dup-span-helper.ts': 'export const dupB = 20;\n',
+    'unique/ext-only-span-helper.ts': 'export const extOnly = 30;\n',
+  });
+  const helperText =
+    "const pad = '🙂';\nexport function spanTargetHelperValue() {\n  return pad.length + 1;\n}\n";
+  const helperPath = ws.file('src/deep/span-target-helper.ts');
+  mkdirSync(path.dirname(helperPath), { recursive: true });
+  writeFileSync(helperPath, helperText);
+
+  const entryPath = ws.file('src/entry.ts');
+  mkdirSync(path.dirname(entryPath), { recursive: true });
+  const importSpec = (absTsFile) => {
+    const rel = path
+      .relative(path.dirname(entryPath), absTsFile.replace(/\.ts$/, ''))
+      .split(path.sep)
+      .join('/');
+    return rel.startsWith('.') ? rel : `./${rel}`;
+  };
+  writeFileSync(
+    entryPath,
+    [
+      `import { spanTargetHelperValue } from '${importSpec(helperPath)}';`,
+      `import { dupA } from '${importSpec(outside.file('a/dup-span-helper.ts'))}';`,
+      `import { dupB } from '${importSpec(outside.file('b/dup-span-helper.ts'))}';`,
+      `import { extOnly } from '${importSpec(outside.file('unique/ext-only-span-helper.ts'))}';`,
+      'export const total = spanTargetHelperValue() + dupA + dupB + extOnly;',
+      '',
+    ].join('\n')
+  );
+
+  const program = createProtoProgram({
+    rootNames: [path.join(ws.cwd, 'src/./entry.ts')],
+    currentDirectory: ws.cwd,
+  });
+
+  const helperKey = canonicalSpanFileName(helperPath, ws.cwd);
+  assert.equal(helperKey, 'src/deep/span-target-helper.ts');
+  const helperSf = findSpanSourceFile(program, ws.cwd, helperKey);
+  assert.ok(helperSf, 'expected unique in-root SourceFile');
+  assert.equal(path.resolve(helperSf.fileName), helperPath);
+  assert.equal(helperSf.text, helperText);
+
+  // Non-normalized currentDirectory and a subdirectory root both canonicalize through path.relative.
+  assert.equal(
+    findSpanSourceFile(program, `${ws.cwd}${path.sep}.${path.sep}`, helperKey),
+    helperSf
+  );
+  assert.equal(findSpanSourceFile(program, ws.file('src'), 'deep/span-target-helper.ts'), helperSf);
+
+  // External files outside currentDirectory match by basename only when unique.
+  const extOnlySf = findSpanSourceFile(program, ws.cwd, 'ext-only-span-helper.ts');
+  assert.ok(extOnlySf, 'expected unique external basename to resolve');
+  assert.equal(path.resolve(extOnlySf.fileName), outside.file('unique/ext-only-span-helper.ts'));
+  assert.ok(path.relative(ws.cwd, extOnlySf.fileName).startsWith('..'));
+
+  const ambiguousMatches = program
+    .getSourceFiles()
+    .filter((sf) => canonicalSpanFileName(sf.fileName, ws.cwd) === 'dup-span-helper.ts');
+  assert.equal(ambiguousMatches.length, 2, 'fixture must load both ambiguous external files');
+  assert.equal(findSpanSourceFile(program, ws.cwd, 'dup-span-helper.ts'), undefined);
+  assert.equal(
+    findSpanSourceFile(program, outside.cwd, 'src/deep/span-target-helper.ts'),
+    undefined
+  );
+
+  // Names are matched verbatim against canonicalSpanFileName(fileName, currentDirectory).
+  assert.equal(findSpanSourceFile(program, ws.cwd, './src/deep/span-target-helper.ts'), undefined);
+  assert.equal(findSpanSourceFile(program, ws.cwd, helperPath), undefined);
+  assert.equal(
+    program
+      .getSourceFiles()
+      .filter((sf) => canonicalSpanFileName(sf.fileName, ws.cwd) === 'span-target-helper.ts')
+      .length,
+    0
+  );
+  assert.equal(findSpanSourceFile(program, ws.cwd, 'span-target-helper.ts'), undefined);
+  assert.equal(findSpanSourceFile(program, ws.cwd, 'src/missing-span-file.ts'), undefined);
+  assert.equal(findSpanSourceFile(program, ws.cwd, ''), undefined);
+  assert.equal(findSpanSourceFile(program, ws.cwd, undefined), undefined);
+
+  const sources = sourceTextsFromProgram(program, ws.cwd);
+  assert.ok(sources.size >= 2);
+  assert.equal(sources.has('dup-span-helper.ts'), false);
+  for (const [key, text] of sources) {
+    const sf = findSpanSourceFile(program, ws.cwd, key);
+    assert.ok(sf, `expected SourceFile for sourceTextsFromProgram key ${key}`);
+    assert.equal(sf.text, text, key);
+  }
+});
+
+test('componentIRDiagnosticReport resolves spans via canonical names and keeps raw prefix otherwise', (t) => {
+  const ws = tempWorkspace(t, {});
+  const outside = tempWorkspace(t, {
+    'a/dup-diag-needle.ts': 'export const dupLeft = 1;\n',
+    'b/dup-diag-needle.ts': 'export const dupRight = 2;\n',
+    'unique/ext-diag-needle.ts': 'export const first = 0;\n\nexport const extTargetValue = 42;\n',
+  });
+  const helperText =
+    "export const pad = '🙂';\nexport function activateSpanProbe() {\n  return 'ok';\n}\n";
+  const helperPath = ws.file('src/span-diag-helper.ts');
+  mkdirSync(path.dirname(helperPath), { recursive: true });
+  writeFileSync(helperPath, helperText);
+
+  const entryPath = ws.file('src/entry.proto.ts');
+  const importSpec = (absTsFile) => {
+    const rel = path
+      .relative(path.dirname(entryPath), absTsFile.replace(/\.ts$/, ''))
+      .split(path.sep)
+      .join('/');
+    return rel.startsWith('.') ? rel : `./${rel}`;
+  };
+  writeFileSync(
+    entryPath,
+    [
+      `import { activateSpanProbe } from '${importSpec(helperPath)}';`,
+      `import { dupLeft } from '${importSpec(outside.file('a/dup-diag-needle.ts'))}';`,
+      `import { dupRight } from '${importSpec(outside.file('b/dup-diag-needle.ts'))}';`,
+      `import { extTargetValue } from '${importSpec(outside.file('unique/ext-diag-needle.ts'))}';`,
+      'export const total = activateSpanProbe().length + dupLeft + dupRight + extTargetValue;',
+      '',
+    ].join('\n')
+  );
+  const program = createProtoProgram({
+    rootNames: [entryPath],
+    currentDirectory: ws.cwd,
+  });
+  const cwd = ws.cwd;
+
+  const makeReport = (span, overrides = {}) =>
+    componentIRDiagnosticReport(
+      new ComponentIRDiagnostic(
+        'host-name',
+        span,
+        'probe detail',
+        ['constructor'],
+        'backend-missing'
+      ),
+      { target: 'web-components', program, cwd, ...overrides }
+    );
+
+  // 1. In-root relative canonical path: located, offset prefix stripped, UTF-16 line/column/length.
+  const helperStart = helperText.indexOf('activateSpanProbe');
+  const helperSpan = {
+    file: canonicalSpanFileName(helperPath, cwd),
+    start: helperStart,
+    end: helperStart + 'activateSpanProbe'.length,
+  };
+  const helperReport = makeReport(helperSpan);
+  const expectedHelperLoc = lineAndColOf(helperText, 'activateSpanProbe');
+  assert.deepEqual(helperReport.located, {
+    file: helperPath,
+    ...expectedHelperLoc,
+    length: helperSpan.end - helperSpan.start,
+  });
+  assert.deepEqual(helperReport.diagnostic.location, helperReport.located);
+  assert.equal(helperReport.message, 'probe detail');
+  assert.equal(helperReport.diagnostic.message, 'probe detail');
+  assert.deepEqual(helperReport.diagnostic.span, helperSpan);
+  assert.equal(helperReport.diagnostic.code, 'host-name');
+  assert.equal(helperReport.diagnostic.category, 'backend-missing');
+  assert.equal(helperReport.diagnostic.severity, 'info');
+  assert.equal(helperReport.exitCode, 2);
+  assert.deepEqual(helperReport.diagnostic.callChain, ['constructor']);
+  assert.equal(helperReport.diagnostic.capabilityKey, 'target/web-components/host-name');
+  assert.equal(helperReport.diagnostic.trackingRef, null);
+
+  // 2. Unique external basename: located in external file by absolute fileName.
+  const extPath = outside.file('unique/ext-diag-needle.ts');
+  const extText = readFileSync(extPath, 'utf8');
+  const extStart = extText.indexOf('extTargetValue');
+  const extSpan = {
+    file: canonicalSpanFileName(extPath, cwd),
+    start: extStart,
+    end: extStart + 14,
+  };
+  assert.equal(extSpan.file, 'ext-diag-needle.ts');
+  const extReport = makeReport(extSpan);
+  assert.deepEqual(extReport.diagnostic.location, {
+    file: extPath,
+    ...lineAndColOf(extText, 'extTargetValue'),
+    length: 14,
+  });
+  assert.equal(extReport.message, 'probe detail');
+
+  // 3. Ambiguous external basename: no location, raw span prefix preserved, span retained.
+  assert.equal(
+    program
+      .getSourceFiles()
+      .filter((sf) => canonicalSpanFileName(sf.fileName, cwd) === 'dup-diag-needle.ts').length,
+    2
+  );
+  const ambiguousSpan = { file: 'dup-diag-needle.ts', start: 11, end: 19 };
+  const ambiguousReport = makeReport(ambiguousSpan);
+  const ambiguousPrefix = `${ambiguousSpan.file}:${ambiguousSpan.start}-${ambiguousSpan.end}: `;
+  assert.equal(ambiguousReport.located, undefined);
+  assert.equal('location' in ambiguousReport.diagnostic, false);
+  assert.equal(ambiguousReport.message, `${ambiguousPrefix}probe detail`);
+  assert.equal(ambiguousReport.diagnostic.message, `${ambiguousPrefix}probe detail`);
+  assert.deepEqual(ambiguousReport.diagnostic.span, ambiguousSpan);
+  assert.equal(ambiguousReport.exitCode, 2);
+
+  // 4. Non-existent canonical file name: unresolved, raw prefix preserved.
+  const missingSpan = { file: 'src/not-loaded-span.ts', start: 0, end: 4 };
+  const missingReport = makeReport(missingSpan);
+  assert.equal('location' in missingReport.diagnostic, false);
+  assert.equal(missingReport.message, 'src/not-loaded-span.ts:0-4: probe detail');
+
+  // 5. currentDirectory selects the root used by canonicalSpanFileName (project.root contract).
+  const subRoot = ws.file('src');
+  const subRootSpan = {
+    file: canonicalSpanFileName(helperPath, subRoot),
+    start: helperStart,
+    end: helperSpan.end,
+  };
+  assert.equal(subRootSpan.file, 'span-diag-helper.ts');
+  const subRootReport = makeReport(subRootSpan, { cwd: subRoot });
+  assert.equal(subRootReport.message, 'probe detail');
+  assert.equal(subRootReport.diagnostic.location.file, helperPath);
+  const mismatchedRootReport = makeReport(helperSpan, { cwd: subRoot });
+  assert.equal('location' in mismatchedRootReport.diagnostic, false);
+  assert.equal(mismatchedRootReport.message, mismatchedRootReport.diagnostic.message);
+  assert.ok(mismatchedRootReport.message.startsWith('src/span-diag-helper.ts:'));
+
+  // 6. No program: span cannot be located, raw prefix preserved, policy exitCode unchanged.
+  const noProgramReport = makeReport(helperSpan, { program: undefined });
+  assert.equal('location' in noProgramReport.diagnostic, false);
+  assert.equal(
+    noProgramReport.message,
+    `${helperSpan.file}:${helperSpan.start}-${helperSpan.end}: probe detail`
+  );
+  assert.equal(noProgramReport.exitCode, 2);
+});
+
+test('compile CLI emits identical canonical spans and source maps for ./-prefixed and absolute entry paths', (t) => {
+  const ws = tempWorkspace(t, {
+    'src/entry.proto.ts': [
+      "import { definePrototype } from '@proto.ui/core/authoring';",
+      "export default definePrototype({ name: 'span-entry', setup() {",
+      "  return view => view.el('div', {}, ['canonical-span']);",
+      '}});',
+      '',
+    ].join('\n'),
+  });
+  const entryArgs = ['./src/./entry.proto.ts', 'src/entry.proto.ts', ws.file('src/entry.proto.ts')];
+  const bodies = entryArgs.map((entryArg) => {
+    const run = ws.runCli(['compile', entryArg, '--target', 'react', '--sourcemap', '--json']);
+    assert.equal(run.status, 0, `${entryArg}: ${run.stderr}`);
+    assert.equal(run.stderr, '');
+    return JSON.parse(run.stdout);
+  });
+
+  const [first] = bodies;
+  assert.equal(first.status, 'ok');
+  assert.equal(first.sourceMap.version, 3);
+  assert.ok(Array.isArray(first.origins) && first.origins.length > 0);
+  for (const body of bodies.slice(1)) {
+    assert.deepEqual(body, first);
+  }
+
+  assert.ok(first.sourceMap.sources.includes('src/entry.proto.ts'));
+  for (const source of first.sourceMap.sources) {
+    assert.equal(path.isAbsolute(source), false, source);
+    assert.equal(source.startsWith('..'), false, source);
+    assert.equal(canonicalSpanFileName(path.resolve(ws.cwd, source), ws.cwd), source);
+  }
+  const entrySourceIndex = first.sourceMap.sources.indexOf('src/entry.proto.ts');
+  assert.equal(
+    first.sourceMap.sourcesContent[entrySourceIndex],
+    readFileSync(ws.file('src/entry.proto.ts'), 'utf8')
+  );
+  for (const origin of first.origins) {
+    assert.ok(first.sourceMap.sources.includes(origin.file), origin.file);
+    assert.ok(origin.line >= 1 && origin.column >= 1);
+    assert.ok(origin.end >= origin.start);
   }
 });
 

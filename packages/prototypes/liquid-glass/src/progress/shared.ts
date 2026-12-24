@@ -1,9 +1,18 @@
-import { createContextKey } from '@proto.ui/core';
 import type { ProgressPartProps, ProgressRootProps } from '@proto.ui/prototypes-base/progress';
+import {
+  LIQUID_GLASS_PROGRESS_CONTEXT,
+  LIQUID_GLASS_PROGRESS_PROMINENCES,
+  type LiquidGlassProgressContext,
+  type LiquidGlassProgressProminence,
+} from './context';
 
-export const LIQUID_GLASS_PROGRESS_PROMINENCES = ['regular', 'prominent', 'destructive'] as const;
+export {
+  LIQUID_GLASS_PROGRESS_CONTEXT,
+  LIQUID_GLASS_PROGRESS_PROMINENCES,
+  type LiquidGlassProgressContext,
+  type LiquidGlassProgressProminence,
+};
 
-export type LiquidGlassProgressProminence = (typeof LIQUID_GLASS_PROGRESS_PROMINENCES)[number];
 export type LiquidGlassProgressProminenceChoice = LiquidGlassProgressProminence | 'inherit';
 export type LiquidGlassProgressDirection = 'ltr' | 'rtl';
 
@@ -16,13 +25,6 @@ export type LiquidGlassProgressPartProps = ProgressPartProps & {
   prominence?: LiquidGlassProgressProminenceChoice;
   material?: 'auto' | 'opaque';
 };
-
-export type LiquidGlassProgressContext = {
-  prominence: LiquidGlassProgressProminence;
-};
-
-export const LIQUID_GLASS_PROGRESS_CONTEXT =
-  createContextKey<LiquidGlassProgressContext>('liquid-glass-progress');
 
 export function normalizeLiquidGlassProgressProminence(
   value: unknown

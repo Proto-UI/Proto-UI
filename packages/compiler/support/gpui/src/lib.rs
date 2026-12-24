@@ -152,6 +152,38 @@ impl<A: 'static> PublicationQueue<A> {
 pub mod context {
     use super::*;
     use std::{cell::*, marker::PhantomData};
+
+    /// The providers and anatomy parts that a scope shares with other modules, by their type.
+    #[derive(Clone, PartialEq)]
+    pub struct Shared(Rc<[AnyEntity]>);
+
+    impl Default for Shared {
+        fn default() -> Self {
+            Self(Rc::new([]))
+        }
+    }
+
+    impl Shared {
+        pub fn get<T: 'static>(&self) -> Option<Entity<T>> {
+            self.0.iter().find_map(|item| item.clone().downcast().ok())
+        }
+
+        /// The same scope with `near` in place of what an outer view supplied.
+        pub fn with<T: 'static>(&self, near: &Entity<T>) -> Self {
+            let near = AnyEntity::from(near.clone());
+            let outer = self
+                .0
+                .iter()
+                .filter(|item| item.entity_type() != near.entity_type());
+            Self(outer.cloned().chain([near.clone()]).collect())
+        }
+
+        pub fn with_some<T: 'static>(self, near: &Option<Entity<T>>) -> Self {
+            near.as_ref()
+                .map_or_else(|| self.clone(), |near| self.with(near))
+        }
+    }
+
     pub trait NominalKey: Copy + 'static {
         type Value: 'static;
         fn changed(prev: &Self::Value, next: &Self::Value) -> bool;

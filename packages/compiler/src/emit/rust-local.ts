@@ -46,6 +46,7 @@ import {
 } from './rust-flow.ts';
 import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, memberName, rustName } from './rust-names.ts';
+import { rustShared, type RustShared } from './rust-shared.ts';
 import {
   ANATOMY_LOOKUPS,
   privatePartItems,
@@ -56,53 +57,24 @@ import {
   type RustPartRole,
 } from './rust-anatomy.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import {
+  GPUI_CAPABILITIES,
+  GPUI_CAP_OPS,
+  GPUI_GLOBAL_POINTER_EVENTS,
+  GPUI_KEY_EVENTS,
+  GPUI_POINTER_EVENTS,
+  GPUI_PRESS_EVENTS,
+  isGpuiGeometrySampleRecord,
+} from '../targets/gpui-capabilities.ts';
 
-/** Capability realizations a body may use here; every other kind stays with its old printer. */
-const CAPABILITIES = new Set([
-  'focus',
-  'positioning',
-  'accessible',
-  'style-rule',
-  'overlay',
-  'boundary',
-  'geometry',
-  'control-label',
-  'trigger',
-  'preferences',
-  'anatomy',
-]);
-const OPERATIONS = new Set([
-  'text.contains',
-  'text.fromNumber',
-  'clock.now',
-  ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
-]);
-const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  requested: 'number',
-  status: 'text',
-  measurable: 'bool',
-  width: 'number',
-  height: 'number',
-};
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
+/** Capability operations lowered in Rust: shared expression ops plus action/task anatomy lookups. */
+const OPERATIONS = new Set([...GPUI_CAP_OPS, ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`)]);
 
 function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
   if (!fn) return false;
   if (fn.params.length === 0) return true;
   if (fn.params.length !== 1) return false;
-  const payload = lookupDataType(ir.types, fn.params[0]!.type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-    )
-  );
+  return isGpuiGeometrySampleRecord(ir.types, fn.params[0]!.type);
 }
 
 function supportsRustCapability(
@@ -112,7 +84,7 @@ function supportsRustCapability(
   c: CapabilityUse,
   scoped: boolean
 ): boolean {
-  if (!CAPABILITIES.has(c.kind)) return false;
+  if (!GPUI_CAPABILITIES.has(c.kind)) return false;
   if (c.callback === undefined) return true;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
   if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
@@ -128,25 +100,6 @@ function supportsRustCapability(
   return false;
 }
 
-/** Local pointer events a native host binds through mouse listeners. */
-export const NATIVE_POINTER_EVENTS = new Set([
-  'pointer.down',
-  'pointer.move',
-  'pointer.up',
-  'pointer.enter',
-  'pointer.leave',
-  'pointer.cancel',
-]);
-
-/** Window-scoped pointer events a native host binds through global pointer boundaries. */
-export const NATIVE_GLOBAL_POINTER_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
-
-/** Press outcomes a native host reports without facts. */
-const NATIVE_PRESS_EVENTS = new Set(['press.commit', 'press.cancel']);
-
-/** Local key events a native host binds through key listeners. */
-export const NATIVE_KEY_EVENTS = new Set(['key.down', 'key.up']);
-
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */
 function supportsRustConnection(
   ir: ComponentIR,
@@ -156,14 +109,11 @@ function supportsRustConnection(
   const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
   if (connection.scope) {
-    if (!NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
+    if (!GPUI_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
       return false;
-  } else if (NATIVE_PRESS_EVENTS.has(connection.event)) {
+  } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  } else if (
-    !NATIVE_POINTER_EVENTS.has(connection.event) &&
-    !NATIVE_KEY_EVENTS.has(connection.event)
-  ) {
+  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
@@ -204,10 +154,10 @@ const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label', 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
  * `rooted` mounts one body into a context scope. `scoped` adds the style resolver, focus handle,
- * tasks, keyed children and registered anatomy parts to that scope.
+ * tasks, keyed children, registered anatomy parts and shared Context keys to that scope.
  */
-function rustShape({ ir }: LoweredUnit, registersParts: boolean): 'plain' | 'rooted' | 'scoped' {
-  if (ir.components.length || ir.tasks.length || registersParts) return 'scoped';
+function rustShape({ ir }: LoweredUnit, shares: boolean): 'plain' | 'rooted' | 'scoped' {
+  if (ir.components.length || ir.tasks.length || shares) return 'scoped';
   if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
     ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
@@ -219,7 +169,9 @@ function rustShape({ ir }: LoweredUnit, registersParts: boolean): 'plain' | 'roo
 export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
-  const scoped = rustShape(unit, rustPartRoles(unit, shared).length > 0) === 'scoped';
+  const shares =
+    rustPartRoles(unit, shared).length > 0 || ir.keys.some((key) => shared?.has(key.binding.id));
+  const scoped = rustShape(unit, shares) === 'scoped';
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -273,7 +225,7 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
 }
 
 /** One private entry method; public actions and input connections may share it. */
-export interface RustEntry {
+interface RustEntry {
   index: number;
   params: Param[];
   args: Expr[];
@@ -283,12 +235,12 @@ export interface RustEntry {
   body: Block;
 }
 
-export interface RustAction extends RustEntry {
+interface RustAction extends RustEntry {
   /** Public facade name. */
   name: string;
 }
 
-export interface RustTaskInfo {
+interface RustTaskInfo {
   readonly index: number;
   readonly fnIndex: number;
   readonly name: string;
@@ -300,7 +252,7 @@ export interface RustTaskInfo {
 }
 
 /** Where storage is read: the instance, a listener's view, or the new props at construction. */
-export type Receiver = 'self' | 'view' | 'new';
+type Receiver = 'self' | 'view' | 'new';
 
 /** One lowered component, read by its host. */
 export interface RustBody {
@@ -391,6 +343,7 @@ export interface RustModule {
   readonly externPaths: ReadonlyMap<string, string>;
   /** Anatomy roles whose parts register. */
   readonly partRoles: readonly RustPartRole[];
+  readonly shared: RustShared;
   readonly bodies: readonly RustBody[];
   body(id: string): RustBody;
 }
@@ -585,7 +538,6 @@ function lowerBody(
     staged: ReadonlySet<string> = new Set()
   ): RustEnv => ({
     locals: new Map(),
-    narrowed: new Map(),
     read: (id) => {
       const p = places.get(id)!;
       const t = p.type;
@@ -952,7 +904,6 @@ function lowerBody(
       locals: new Map(
         fn.params.map((p, j) => [p.id, { e: rPath(argument(j)), t: p.type, owned: copy(p.type) }])
       ),
-      narrowed: new Map(),
       read: (r) => {
         const p = places.get(r)!;
         return { e: rPath(`${p.kind}${p.index}`), t: p.type, owned: copy(p.type) };
@@ -1123,7 +1074,8 @@ export function lowerRustModule(
   const partRoles = rustPartRoles(unit, shared);
   const rawBodies = componentBodies(unit.ir);
   const hasTasks = rawBodies.some((b) => b.tasks.length > 0);
-  const shape = rustShape(unit, partRoles.length > 0);
+  const imports = rustShared(unit.ir, shared);
+  const shape = rustShape(unit, partRoles.length > 0 || imports.keys.size > 0);
   const scoped = shape === 'scoped';
   const rootName = rustName(unit.ir.name);
   const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
@@ -1139,7 +1091,8 @@ export function lowerRustModule(
     rootName,
     reachedExterns,
     (family, role) =>
-      partRoles.find((entry) => entry.family === family && entry.role === role)!.part
+      partRoles.find((entry) => entry.family === family && entry.role === role)!.part,
+    { imported: imports.types }
   );
   const sitesByBody = rawBodies.map((body) =>
     [...viewNodes(body.view)].filter((n): n is ChildView => n.kind === 'child')
@@ -1195,6 +1148,7 @@ export function lowerRustModule(
     reachedExterns,
     externPaths,
     partRoles,
+    shared: imports,
     bodies: loweredBodies,
     body: (id) => {
       const found = byId.get(id);

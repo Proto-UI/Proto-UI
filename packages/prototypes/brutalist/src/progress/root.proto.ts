@@ -1,25 +1,36 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { type ProgressRootExposes, asProgressRoot } from '@proto.ui/prototypes-base/progress';
-import type { BrutalistProgressRootProps } from './types';
-export default definePrototype<BrutalistProgressRootProps, ProgressRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asProgressRoot } from '@proto.ui/prototypes-base/progress/root/proto';
+
+const PROGRESS_DIRECTIONS = ['', 'ltr', 'rtl'] as const;
+
+const progressRoot = definePrototype({
   name: 'brutalist-progress-root',
-  modules: asProgressRoot.modules,
   setup(def) {
-    const inherited = asProgressRoot();
-    def.props.define({
-      dir: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
-    });
-    def.feedback.style.use(
-      tw('flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground')
-    );
-    def.rule({
-      when: (w) => w.prop('dir').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+    asProgressRoot();
+    const props = def.props.define({
+      dir: {
+        type: 'enum',
+        options: PROGRESS_DIRECTIONS,
+        default: '',
+        empty: 'fallback',
+      },
     });
     def.rule({
-      when: (w) => w.prop('dir').eq('ltr'),
-      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      when: () => true,
+      style: tw(
+        'flex w-full min-w-0 flex-wrap items-center gap-2 font-sans font-medium text-foreground'
+      ),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(props.dir) === 'rtl',
+      style: tw('direction-rtl'),
+    });
+    def.rule({
+      when: (read) => read.get(props.dir) === 'ltr',
+      style: tw('direction-ltr'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default progressRoot;

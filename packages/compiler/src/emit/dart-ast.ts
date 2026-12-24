@@ -14,7 +14,7 @@ export type Type = {
   record?: Type[];
 };
 // prettier-ignore
-export type BinaryOp =
+type BinaryOp =
   | '*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '&&' | '||' | '??' | '=';
 export type Arg = Expr | { kind: 'named'; name: string; value: Expr };
 export type Expr =
@@ -128,7 +128,7 @@ export type Class = {
   /** Members; `undefined` prints a blank line between groups. */
   members: (Member | undefined)[];
 };
-export type Const = { kind: 'const'; name: string; type?: Type; init: Expr };
+type Const = { kind: 'const'; name: string; type?: Type; init: Expr };
 export type Fn = { kind: 'fn'; ret: Type; name: string; params: Param[]; body: Expr };
 export type Decl = Class | Const | Fn;
 export type Library = {
@@ -142,7 +142,7 @@ export type Library = {
 // Literals and types
 // ---------------------------------------------------------------------------
 
-export function dartString(value: string): string {
+function dartString(value: string): string {
   const escaped = JSON.stringify(value)
     .slice(1, -1)
     .replace(/'/g, "\\'")
@@ -152,7 +152,7 @@ export function dartString(value: string): string {
 }
 
 /** The exact double as Dart source; non-finite values are `double` constants. */
-export function dartDouble(value: number): string {
+function dartDouble(value: number): string {
   if (Number.isNaN(value)) return 'double.nan';
   if (!Number.isFinite(value)) return value > 0 ? 'double.infinity' : 'double.negativeInfinity';
   if (Object.is(value, -0)) return '-0.0';
@@ -160,7 +160,7 @@ export function dartDouble(value: number): string {
   return /[.eE]/.test(text) ? text : `${text}.0`;
 }
 
-export function printType(t: Type): string {
+function printType(t: Type): string {
   if (t.record) return `${recordText(t.record.map(printType))}${t.nullable ? '?' : ''}`;
   if (t.fields) return `${recordText(t.fields.map(printType))}${t.nullable ? '?' : ''}`;
   const args = t.args ? `<${t.args.map(printType).join(', ')}>` : '';

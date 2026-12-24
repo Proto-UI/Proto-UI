@@ -104,9 +104,9 @@ With several failures the status is 64 before 1 before 2.
 - `.pui-outputs.json` limits replacement and deletion to managed files.
 - Output paths cannot overwrite a unit's source closure.
 
-On every target but GPUI, a Context key or anatomy family in use gets its own file, such as `TABS_FAMILY-1bd9de15.ts`, and those units import it. It leaves with its last user. The hash covers the declaring source path and target. Results mark it `shared: true`.
+Each Context key or anatomy family in use gets its own file, such as `TABS_FAMILY-1bd9de15.ts` or `TABS_FAMILY_1bd9de15.rs`. Its users import it, and it leaves with the last one. In Rust, declare it with `mod` beside its users. The hash covers the declaring source path and target. Results mark it `shared`.
 
-Commit `.pui-outputs.json` with generated source. An unrecorded file with identical bytes is adopted; different content is preserved and refused. Move it or give the unit another `name`.
+Commit `.pui-outputs.json` with generated source. An unrecorded file with equal bytes is adopted; any other is refused. Move it or rename the unit.
 
 ## API
 
@@ -120,7 +120,7 @@ const watcher = await watch(project, { onEvent: (event) => console.log(event.typ
 await watcher.close();
 ```
 
-`check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics; a `warning` stops nothing. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and emits rebuild, failure and removal events. [API types](../../packages/app/src/index.ts)
+`check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics; a `warning` stops nothing. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and reports builds, failures and removals. [API types](../../packages/app/src/index.ts)
 
 ## Next steps
 

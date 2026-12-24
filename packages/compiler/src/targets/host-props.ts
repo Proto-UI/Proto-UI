@@ -23,7 +23,7 @@ export function eventPropName(
   return `on${camel[0] ? camel[0].toUpperCase() + camel.slice(1) : ''}`;
 }
 
-export function checkSignalEventCollisions(
+function checkSignalEventCollisions(
   target: string,
   signals: readonly Binding[],
   propBySpelling: ReadonlyMap<string, InputBinding>,
@@ -97,7 +97,7 @@ const VUE3_RES = new Set(
     ' '
   )
 );
-export const VUE2_RES = new Set([
+const VUE2_RES = new Set([
   'key',
   'ref',
   'slot',

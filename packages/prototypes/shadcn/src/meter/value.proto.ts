@@ -1,13 +1,32 @@
-import { definePrototype } from '@proto.ui/core';
-import { type MeterPartExposes, asMeterValue } from '@proto.ui/prototypes-base/meter';
-import { setupMeterValuePaint } from './visual';
-import type { ShadcnMeterPartProps } from './types';
-export default definePrototype<ShadcnMeterPartProps, MeterPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterValue } from '@proto.ui/prototypes-base/meter/value/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+const meterValue = definePrototype({
   name: 'shadcn-meter-value',
-  modules: asMeterValue.modules,
   setup(def) {
-    const inherited = asMeterValue();
-    setupMeterValuePaint(def);
-    return inherited.render;
+    const { valueText } = asMeterValue();
+    const style = setupShadcnStyleSelection04(def, 'luma');
+    def.rule({
+      when: () => true,
+      style: tw('ms-auto tabular-nums text-muted-foreground'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'lyra' || read.get(style) === 'mira' || read.get(style) === 'sera',
+      style: tw('text-xs'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'mira',
+      style: tw('leading-relaxed'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(style) !== 'lyra' && read.get(style) !== 'mira' && read.get(style) !== 'sera',
+      style: tw('text-sm'),
+    });
+    return (r) => r.el('div', {}, [r.get(valueText)]);
   },
 });
+
+export default meterValue;

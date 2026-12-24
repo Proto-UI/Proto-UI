@@ -1,5 +1,5 @@
 import { codeScrollTarget, enhanceCodeScrollArea } from './code-scroll-area-client';
-import { isSiteButtonActivation } from '../site-shadcn-controls';
+import { isSiteButtonActivation } from '../site-button-activation';
 
 export interface RefreshCodePanelOptions {
   readonly reset?: boolean;

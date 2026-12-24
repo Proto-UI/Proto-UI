@@ -238,7 +238,8 @@ fn enter_and_space_select_the_focused_tab_and_space_is_prevented(cx: &mut TestAp
     assert_eq!(exposed(&mut fixture, BETA, "selected"), Some(json!(true)));
 
     // Space selects too, and the focused tab asks the host not to run
-    // Space's default action for that very key press.
+    // Space's default action for that very key press. InputResponse's
+    // `preventDefault` reports `key.down.prevent-default` (authoring.ts `listen`).
     fixture.with_view(|view| view.call_exposed(ALPHA, "focusSelf", Vec::new()));
     fixture.session_state_becomes(ALPHA, "focused", json!(true));
     fixture.cx.simulate_keystrokes("space");
@@ -248,7 +249,7 @@ fn enter_and_space_select_the_focused_tab_and_space_is_prevented(cx: &mut TestAp
     while prevention.is_none() || !detached || !attached {
         let seen = fixture.pump_until(|message| match message {
             PeerToHostMessage::DefaultActionPrevent(prevent) => {
-                prevent.request.reason.as_deref() == Some("tabs.space-activation")
+                prevent.request.reason.as_deref() == Some("key.down.prevent-default")
             }
             PeerToHostMessage::ProjectionDetach(detach) => detach.session_id == PANEL_BETA,
             PeerToHostMessage::ProjectionActivate(activate) => activate.session_id == PANEL_ALPHA,

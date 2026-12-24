@@ -1,15 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type MeterRootProps,
-  type MeterRootExposes,
-  asMeterRoot,
-} from '@proto.ui/prototypes-base/meter';
-export default definePrototype<MeterRootProps, MeterRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterRoot } from '@proto.ui/prototypes-base/meter/root/proto';
+
+const meterRoot = definePrototype({
   name: 'liquid-glass-meter-root',
-  modules: asMeterRoot.modules,
   setup(def) {
-    const inherited = asMeterRoot();
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col gap-2 font-sans text-foreground'));
-    return inherited.render;
+    asMeterRoot();
+    def.rule({
+      when: () => true,
+      style: tw('flex w-full min-w-0 flex-col gap-2 font-sans text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default meterRoot;

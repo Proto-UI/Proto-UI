@@ -1,0 +1,238 @@
+/**
+ * Capability operation expression typing and capability command call validation
+ * for Component IR behaviors.
+ */
+import type { DataType, Expr, SourceSpan, Stmt, ValueType } from '../../ir.ts';
+import {
+  checkArity,
+  dataTypeOf,
+  isComputesPhase,
+  literalText,
+  requireAssignable,
+  requireEffectful,
+  roleOf,
+  typeOfData,
+  type BehaviorCheckState,
+  type BehaviorScope,
+} from './behavior-context.ts';
+
+export type ExprTypeEvaluator = (e: Expr, scope: BehaviorScope, src: SourceSpan) => ValueType;
+
+const CAP_OP_ARITY: Readonly<Record<string, number>> = {
+  'clock.now': 0,
+  'text.fold': 1,
+  'text.contains': 2,
+  'text.fromNumber': 1,
+  'anatomy.partsOf': 2,
+  'anatomy.indexOfSelf': 1,
+  'anatomy.idOfSelf': 1,
+  'anatomy.tableCell': 7,
+  'anatomy.length': 1,
+  'anatomy.at': 2,
+  'anatomy.indexOfId': 2,
+  'anatomy.step': 4,
+  'anatomy.matchPrefix': 4,
+  'anatomy.where': 3,
+  'anatomy.indexOfState': 3,
+  'anatomy.partId': 1,
+  'anatomy.get': 2,
+};
+
+const TABLE_COORDINATES: readonly (readonly [name: string, type: ValueType])[] = [
+  ['columnCount', 'number'],
+  ['columnIndex', 'number'],
+  ['columnSpan', 'number'],
+  ['rowCount', 'number'],
+  ['rowIndex', 'number'],
+  ['rowSpan', 'number'],
+  ['valid', 'bool'],
+];
+
+export function checkCapOpExpr(
+  state: BehaviorCheckState,
+  e: Extract<Expr, { kind: 'capOp' }>,
+  scope: BehaviorScope,
+  src: SourceSpan,
+  evalExpr: ExprTypeEvaluator
+): ValueType {
+  const source = e.source ?? src;
+  if (typeof e.cap !== 'string' || typeof e.op !== 'string')
+    state.fail('ir-shape', source, 'Capability operation requires a capability and a name.');
+  const op = `${e.cap}.${e.op}`;
+  const bad = (detail: string): never => state.fail('ir-shape', source, `${op}: ${detail}`);
+  if (!Array.isArray(e.args))
+    state.fail('ir-shape', source, 'Capability operation requires an argument list.');
+  const args = Array.from(e.args, (arg) => evalExpr(arg, scope, source));
+  const arity = Object.hasOwn(CAP_OP_ARITY, op)
+    ? CAP_OP_ARITY[op]!
+    : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
+  const onFamily = ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(e.op);
+  // An operation on parts reports a wrong receiver before a wrong argument count.
+  if (e.cap !== 'anatomy' || onFamily) checkArity(state, args.length, arity, source, op);
+  const text = (index: number): string => literalText(state, e.args[index], source);
+  const takes = (first: number, ...types: ValueType[]): void =>
+    types.forEach((type, i) =>
+      requireAssignable(
+        state,
+        e.args[first + i]!,
+        args[first + i]!,
+        type,
+        source,
+        `${op} argument ${first + i}`
+      )
+    );
+  if (op === 'clock.now') {
+    if (isComputesPhase(state))
+      state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');
+    return 'number';
+  }
+  if (e.cap === 'text') {
+    if (e.op === 'fromNumber') {
+      takes(0, 'number');
+      return 'text';
+    }
+    takes(0, ...args.map(() => 'text' as const));
+    return e.op === 'fold' ? 'text' : 'bool';
+  }
+  if (onFamily) {
+    const family = text(0);
+    if (!state.context.claimedFamilies.has(family)) bad(`unclaimed anatomy family ${family}.`);
+    if (e.op === 'indexOfSelf') return 'number';
+    if (e.op === 'idOfSelf') return 'text';
+    const roleAt = (index: number) =>
+      roleOf(state, { family, role: text(index) }) ?? bad(`unknown anatomy role ${text(index)}.`);
+    const role = roleAt(1).name;
+    if (e.op === 'partsOf')
+      return typeOfData(
+        state,
+        'parts',
+        source,
+        (type) => type.family === family && type.role === role
+      );
+    const { states } = roleAt(2);
+    // The row id is required; an empty name leaves out a span.
+    for (const [index, type] of [
+      [3, 'text'],
+      [4, 'number'],
+      [5, 'number'],
+    ] as const) {
+      const name = text(index);
+      if ((name || index === 3) && states.find((item) => item.name === name)?.type !== type)
+        bad(`invalid ${type} state ${name}.`);
+    }
+    takes(6, 'number');
+    return typeOfData(
+      state,
+      'record',
+      source,
+      ({ fields }) =>
+        fields.length === TABLE_COORDINATES.length &&
+        TABLE_COORDINATES.every(
+          ([name, type], i) => fields[i]!.name === name && fields[i]!.type === type
+        )
+    );
+  }
+  const receiver = dataTypeOf(state, args[0]);
+  const single = e.op === 'partId' || e.op === 'get';
+  if (receiver?.kind !== (single ? 'part' : 'parts'))
+    return state.fail('type-mismatch', source, `${op} requires ${single ? 'part' : 'parts'}.`);
+  checkArity(state, args.length, arity, source, op);
+  const { family, role } = receiver as Extract<DataType, { kind: 'part' | 'parts' }>;
+  const stateType = (): ValueType =>
+    roleOf(state, { family, role })?.states.find((field) => field.name === text(1))?.type ??
+    bad(`invalid anatomy state ${text(1)}.`);
+  switch (e.op) {
+    case 'partId':
+      return 'text';
+    case 'get':
+      return stateType();
+    case 'at':
+      takes(1, 'number');
+      return typeOfData(
+        state,
+        'part',
+        source,
+        (type) => type.family === family && type.role === role
+      );
+    case 'indexOfId':
+      takes(1, 'text');
+      break;
+    case 'step':
+      takes(1, 'number', 'number', 'bool');
+      break;
+    case 'matchPrefix':
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      takes(2, 'text', 'number');
+      break;
+    case 'where':
+    case 'indexOfState':
+      takes(2, stateType());
+      if (e.op === 'where') return args[0]!;
+      break;
+    case 'length':
+      break;
+    default:
+      bad('no result type.');
+  }
+  return 'number';
+}
+
+export function checkCapCallStmt(
+  state: BehaviorCheckState,
+  stmt: Extract<Stmt, { kind: 'call' }>,
+  scope: BehaviorScope,
+  evalExpr: ExprTypeEvaluator
+): void {
+  requireEffectful(state, stmt);
+  const args = Array.from(stmt.args, (arg) => evalExpr(arg, scope, stmt.source));
+  if (stmt.cap === 'focus') {
+    if (
+      stmt.op !== 'focusSelf' ||
+      !state.body.capabilities.some((cap) => cap.kind === 'focus') ||
+      args.length > 1
+    ) {
+      state.fail('ir-shape', stmt.source, `Invalid focus call ${stmt.op}.`);
+    }
+    if (args.length === 1) {
+      requireAssignable(state, stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
+    }
+    return;
+  }
+  if (stmt.cap === 'focusRoving') {
+    if (
+      !['focusFirst', 'focusLast', 'focusNext', 'focusPrev', 'focusSelected', 'configure'].includes(
+        stmt.op!
+      ) ||
+      args.length !== (stmt.op === 'configure' ? 1 : 0)
+    )
+      state.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
+    return;
+  }
+  if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
+    state.fail('ir-shape', stmt.source, `Unknown capability call ${stmt.cap}.${stmt.op}.`);
+  const receiver = dataTypeOf(state, args[0]);
+  const role = receiver?.kind === 'part' ? roleOf(state, receiver) : undefined;
+  if (!role) state.fail('type-mismatch', stmt.source, 'Anatomy call requires a part receiver.');
+  if (stmt.op === 'focusSelf') {
+    if (!role.focusSelf || args.length < 1 || args.length > 2)
+      state.fail('ir-shape', stmt.source, 'Invalid anatomy focusSelf call.');
+    if (args.length === 2)
+      requireAssignable(state, stmt.args[1]!, args[1]!, 'text', stmt.source, 'Focus options');
+  } else {
+    const name = literalText(state, stmt.args[1], stmt.source);
+    const action =
+      role.actions.find((item) => item.name === name) ??
+      state.fail('unknown-binding', stmt.source, `Unknown anatomy action ${name}.`);
+    checkArity(state, args.length - 2, action.params.length, stmt.source, `anatomy.${name}`);
+    action.params.forEach((type, index) =>
+      requireAssignable(
+        state,
+        stmt.args[index + 2]!,
+        args[index + 2]!,
+        type,
+        stmt.source,
+        `Anatomy action ${name} argument ${index}`
+      )
+    );
+  }
+}

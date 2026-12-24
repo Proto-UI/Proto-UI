@@ -34,12 +34,12 @@ const prop = (name: string, type: ts.TypeNode, optional = true) =>
     type
   );
 
-export function reactCallback(props: string, name: string, origin: string, read?: ts.Expression) {
+function reactCallback(props: string, name: string, origin: string, read?: ts.Expression) {
   const value = member(id(props), name);
   return read ? call(read, [value, f.createStringLiteral(origin)]) : value;
 }
 
-export function reactInputState(
+function reactInputState(
   hook: ts.Expression,
   cell: string,
   rendered: string,

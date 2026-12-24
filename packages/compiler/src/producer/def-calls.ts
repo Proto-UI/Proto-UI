@@ -1,0 +1,888 @@
+/**
+ * Setup-time `def.*` authoring API handlers decomposed by capability family.
+ */
+import ts from 'typescript';
+import {
+  AUTHORING_HIT_PARTICIPATION_MODES,
+  AUTHORING_PROP_EMPTY_MODES,
+  type AuthoringPropEmptyMode,
+  numberConstraintViolation,
+  numberListConstraintViolation,
+  validateNumberConstraintsSpec,
+  validateNumberListConstraintsSpec,
+  type NumberConstraints,
+  type NumberListConstraints,
+} from '@proto.ui/core/internal';
+import { CAPABILITY_REGISTRY, materialError, PREFERENCE_KEYS } from '../capabilities.ts';
+import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { INPUT_EVENTS, inputFields, lookupDataType } from '../ir.ts';
+import type * as IR from '../ir.ts';
+import {
+  DEF_FNS,
+  DEF_NS,
+  NATIVE_CAPS,
+  ROVING_MOVES,
+  fail,
+  init,
+  literal,
+  pick,
+  reads,
+  rejectAnatomy,
+  rejectSource,
+  type CompBuilder,
+  type Made,
+  type ProducerHost,
+} from './context.ts';
+
+function defBehavior(
+  host: ProducerHost,
+  comp: CompBuilder,
+  path: 'derive' | 'action' | 'task',
+  a: unknown[],
+  site: ts.CallExpression
+): object {
+  const derived = path === 'derive',
+    task = path === 'task',
+    name = host.declName(a[0], site.arguments[0] ?? site, path);
+  if (task)
+    host.setupOptions(a[1], ['policy', 'lifetime'], site.arguments[1] ?? site, 'task', false);
+  const option = (key: 'policy' | 'lifetime') =>
+      task ? host.dataOf(pick(a[1], key), `The task ${key}`, host.at(a[1], key, site)) : undefined,
+    policy = option('policy'),
+    lifetime = option('lifetime');
+  if (task && (typeof policy !== 'string' || !['latest', 'serial', 'parallel'].includes(policy)))
+    fail(
+      'producer/task-policy',
+      host.at(a[1], 'policy', site),
+      'The task needs a declared latest, serial or parallel policy.'
+    );
+  if (task && lifetime !== undefined && lifetime !== 'view' && lifetime !== 'instance')
+    fail(
+      'producer/task-lifetime',
+      host.at(a[1], 'lifetime', site),
+      'The task lifetime is view or instance.'
+    );
+  const fnMsg = `${path} needs ${task ? 'a ' : ''}function.`;
+  const fn =
+    host.fnOf(a[task ? 2 : 1], site, `producer/${path}`, fnMsg) ??
+    fail(`producer/${path}`, site, fnMsg);
+  const t0 = path === 'action' && site.typeArguments?.[0];
+  const argTypes =
+    t0 && ts.isTupleTypeNode(t0)
+      ? t0.elements.map((el) =>
+          host.lowerType(
+            host.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
+            el
+          )
+        )
+      : undefined;
+  const rt = derived
+    ? host.lowerTypeArg(site, 0, () => host.returnType(fn.decl))
+    : task
+      ? 'unit'
+      : host.lowerTypeArg(site, 1, () => host.returnType(fn.decl));
+  const id = comp.nextId(`${derived ? 'drv' : task ? 'tsk' : 'act'}_${name}`);
+  comp.behaviors.push(
+    host.lowerBehavior(comp, id, name, derived ? 'pure' : task ? 'task' : 'action', fn.decl, rt, {
+      argTypes,
+      ...fn,
+      ctxSyms: host.callbackContext(fn.decl),
+    })
+  );
+  if (task)
+    comp.tasks.push({
+      fn: id,
+      policy: policy as IR.TaskIR['policy'],
+      ...(lifetime === 'view' ? { lifetime: 'view' as const } : {}),
+      source: host.spanOf(site),
+    });
+  if (derived)
+    return host.handle({ kind: 'derived', id, type: rt, ...host.literalsOf(site, fn.decl) });
+  return host.handle({ kind: task ? 'task' : 'action', id });
+}
+
+function defObserve(
+  host: ProducerHost,
+  comp: CompBuilder,
+  a: unknown[],
+  site: ts.CallExpression
+): void {
+  const act = host.asHandle(a[1]);
+  if (act.kind !== 'action') fail('producer/observe', site, 'observe needs action.');
+  const actFn = comp.behaviors.find((b) => b.binding.id === act.id),
+    items = Array.isArray(a[0]) ? a[0] : [a[0]];
+  if (actFn && actFn.params.length > 0)
+    fail('producer/observe', site, 'observe action takes no arguments.');
+  if (!items.length) fail('producer/observe', site, 'observe needs at least one target.');
+  const arg = site.arguments[0],
+    argAt = (i: number) =>
+      (arg && ts.isArrayLiteralExpression(arg) ? arg.elements[i] : arg) ?? site;
+  comp.observers.push({
+    watched: items.map((x, i) => host.readOf(comp, `obs_${i}`, host.asHandle(x), 'text', argAt(i))),
+    fn: act.id,
+    source: host.spanOf(site),
+  });
+}
+
+function defRule(
+  host: ProducerHost,
+  comp: CompBuilder,
+  a: unknown[],
+  site: ts.CallExpression
+): void {
+  const r = a[0],
+    rAt = host.run.objNode(r) ?? site,
+    style = pick(r, 'style'),
+    mv = pick(r, 'material'),
+    sAt = init(host.at(r, 'style', site)),
+    mAt = init(host.at(r, 'material', site));
+  host.setupOptions(r, ['when', 'style', 'material'], rAt, 'rule', false);
+  const whenFn =
+      host.optFn(r, 'when', site) ?? fail('producer/rule', rAt, 'A rule needs a when function.'),
+    wid = comp.nextId('rule_when');
+  if (style !== undefined && mv !== undefined)
+    rejectSource(
+      DIAGNOSTIC_CODES.ruleTarget,
+      'rule',
+      rAt,
+      'A rule must declare either style or material.'
+    );
+  let candidate: IR.MaterialCandidate | undefined;
+  if (mv !== undefined) {
+    if (!comp.capabilities.some((c) => c.kind === 'material'))
+      rejectSource(
+        DIAGNOSTIC_CODES.materialSlot,
+        'material-slot',
+        site,
+        'Material rules require def.view.material().'
+      );
+    candidate = host.dataOf(mv, 'Material candidate', mAt) as IR.MaterialCandidate;
+    const why = materialError('candidate', candidate);
+    if (why) rejectSource(DIAGNOSTIC_CODES.materialCandidate, 'material-candidate', mAt, `${why}.`);
+  } else if (style === undefined)
+    rejectSource(
+      DIAGNOSTIC_CODES.materialCandidate,
+      'material-candidate',
+      rAt,
+      'A rule needs a style or a material candidate.'
+    );
+  host.lowerFn(comp, wid, 'when', 'pure', whenFn, 'bool');
+  const when: IR.CapabilityProp = { name: 'when', fn: wid, source: host.spanOf(rAt) };
+  comp.capabilities.push(
+    style !== undefined
+      ? {
+          kind: 'style-rule',
+          source: host.spanOf(site),
+          inputs: [
+            when,
+            {
+              name: 'style',
+              fn: host.readOf(comp, 'rule_style', host.asHandle(style), 'tokens', sAt),
+              source: host.spanOf(sAt),
+            },
+          ],
+        }
+      : {
+          kind: 'material-rule',
+          source: host.spanOf(site),
+          inputs: [when],
+          meta: { candidate: candidate! },
+        }
+  );
+}
+
+function defStateDefine(
+  host: ProducerHost,
+  comp: CompBuilder,
+  a: unknown[],
+  site: ts.CallExpression
+): object {
+  host.setupOptions(
+    a[1],
+    ['initialize', 'constraints'],
+    site.arguments[1] ?? site,
+    'state.define',
+    false
+  );
+  const name = host.declName(a[0], site.arguments[0] ?? site, 'State'),
+    initFn =
+      host.optFn(a[1], 'initialize', site) ?? fail('producer/state', site, 'Missing initialize.');
+  const vt = host.lowerTypeArg(site, 0, () => host.returnType(initFn.decl)),
+    id = comp.nextId(`st_${name}`),
+    initId = comp.nextId(`init_${name}`);
+  const rawConstraints = pick(a[1], 'constraints');
+  let constraints: NumberConstraints | NumberListConstraints | undefined;
+  if (rawConstraints !== undefined) {
+    const cAt = host.at(a[1], 'constraints', site);
+    const isNum = vt === 'number';
+    const isNumList = lookupDataType(host.types, vt)?.kind === 'number-list';
+    if (!isNum && !isNumList) {
+      rejectSource(
+        DIAGNOSTIC_CODES.stateConstraint,
+        'state',
+        cAt,
+        `State ${name} constraints require a number or number-list state.`
+      );
+    }
+    const data = host.dataOf(rawConstraints, `State ${name}.constraints`, cAt);
+    try {
+      constraints = isNum
+        ? validateNumberConstraintsSpec(data, `State ${name}.constraints`)
+        : validateNumberListConstraintsSpec(data, `State ${name}.constraints`);
+    } catch (error) {
+      rejectSource(DIAGNOSTIC_CODES.stateConstraint, 'state', cAt, (error as Error).message);
+    }
+  }
+  host.lowerFn(comp, initId, `init_${name}`, 'init', initFn, vt);
+  comp.fields.push({
+    kind: 'state',
+    binding: { id, name, type: vt, source: host.spanOf(site) },
+    init: initId,
+    ...(constraints ? { constraints } : {}),
+  });
+  return host.handle({ kind: 'state', id, type: vt, ...host.literalsOf(site, initFn.decl) });
+}
+
+function defPropsDefine(
+  host: ProducerHost,
+  comp: CompBuilder,
+  a: unknown[],
+  site: ts.CallExpression
+): object {
+  const badProp: (at: ts.Node, message: string) => never = (at, message) =>
+    rejectSource(DIAGNOSTIC_CODES.propSchema, 'props', at, message);
+  const spec = a[0];
+  if (spec === null || typeof spec !== 'object' || Array.isArray(spec) || !host.isData(spec))
+    badProp(site.arguments[0] ?? site, 'props.define requires a plain property record.');
+  const out: Record<string, object> = {};
+  for (const [name, pv] of Object.entries(spec)) {
+    const at = host.at(spec, name, site),
+      source = host.spanOf(at);
+    host.setupOptions(
+      pv,
+      ['type', 'optional', 'controlMode', 'default', 'options', 'constraints', 'empty'],
+      at,
+      `Prop ${name}`,
+      false
+    );
+    const {
+      type: pt,
+      optional,
+      controlMode: cm,
+      default: d,
+      options: o,
+      constraints: rawConstraints,
+      empty: rawEmpty,
+    } = host.dataOf(pv, `Prop ${name}`, at) as {
+      type?: string;
+      optional?: boolean;
+      controlMode?: IR.InputBinding['controlMode'];
+      default?: unknown;
+      options?: string[];
+      constraints?: unknown;
+      empty?: unknown;
+    };
+    if (!['boolean', 'number', 'string', 'string-list', 'number-list', 'enum'].includes(pt!))
+      rejectSource(
+        DIAGNOSTIC_CODES.propType,
+        'props',
+        host.at(pv, 'type', at),
+        `Unknown prop type ${String(pt)} for ${name}.`
+      );
+    if (optional !== undefined && typeof optional !== 'boolean')
+      badProp(host.at(pv, 'optional', at), `Prop ${name}.optional must be boolean.`);
+    if (cm !== undefined && (optional !== true || !['fixed-instance', 'dynamic'].includes(cm)))
+      badProp(
+        host.at(pv, 'controlMode', at),
+        `Prop ${name}.controlMode requires an optional prop and a declared policy.`
+      );
+    if (
+      pt === 'enum'
+        ? !Array.isArray(o) || !o.length || o.some((x) => typeof x !== 'string')
+        : o !== undefined
+    )
+      badProp(
+        host.at(pv, 'options', at),
+        `Prop ${name} requires enum options only for the enum type.`
+      );
+    if (optional && (pt === 'enum' || d !== undefined))
+      badProp(
+        at,
+        `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
+      );
+    let constraints: NumberConstraints | NumberListConstraints | undefined;
+    if (rawConstraints !== undefined) {
+      const cAt = host.at(pv, 'constraints', at);
+      if (pt !== 'number' && pt !== 'number-list') {
+        badProp(cAt, `Prop ${name}.constraints requires a number or number-list prop.`);
+      }
+      try {
+        constraints =
+          pt === 'number'
+            ? validateNumberConstraintsSpec(rawConstraints, `Prop ${name}.constraints`)
+            : validateNumberListConstraintsSpec(rawConstraints, `Prop ${name}.constraints`);
+      } catch (error) {
+        badProp(cAt, (error as Error).message);
+      }
+    }
+    if (constraints !== undefined && d !== undefined) {
+      const err =
+        pt === 'number'
+          ? numberConstraintViolation(d, constraints)
+          : numberListConstraintViolation(d, constraints);
+      if (err) {
+        badProp(host.at(pv, 'default', at), `Prop ${name} default violates constraints: ${err}.`);
+      }
+    }
+    const isTextList =
+      Array.isArray(d) &&
+      d.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item));
+    let empty: AuthoringPropEmptyMode | undefined;
+    if (rawEmpty !== undefined) {
+      const eAt = host.at(pv, 'empty', at);
+      if (
+        typeof rawEmpty !== 'string' ||
+        !(AUTHORING_PROP_EMPTY_MODES as readonly string[]).includes(rawEmpty)
+      ) {
+        badProp(
+          eAt,
+          `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
+        );
+      }
+      if (optional === true) {
+        badProp(eAt, `Prop ${name}.empty cannot be combined with optional.`);
+      }
+      if (d === undefined) {
+        badProp(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
+      }
+      const defaultAt = host.at(pv, 'default', at);
+      if (pt === 'string-list' && !isTextList)
+        badProp(defaultAt, `Prop ${name} with empty: 'fallback' requires a string list default.`);
+      if (pt === 'number' && !Number.isFinite(d))
+        badProp(
+          defaultAt,
+          `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
+        );
+      if (pt === 'number-list' && !(Array.isArray(d) && d.every(Number.isFinite)))
+        badProp(
+          defaultAt,
+          `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
+        );
+      if (pt === 'enum' && !o!.includes(d as string))
+        badProp(defaultAt, `Prop ${name} default must be one of its declared enum options.`);
+      empty = rawEmpty as AuthoringPropEmptyMode;
+    }
+    let vt: IR.ValueType =
+      pt === 'boolean'
+        ? 'bool'
+        : pt === 'number'
+          ? 'number'
+          : pt === 'string-list'
+            ? host.internTextList(source)
+            : pt === 'number-list'
+              ? host.internNumberList(source)
+              : 'text';
+    const options = pt === 'enum' ? o : undefined;
+    if (optional) vt = host.internPresence(vt, source);
+    if (pt === 'string-list' && d !== undefined && !isTextList)
+      badProp(host.at(pv, 'default', at), `Prop ${name} default must be a string list.`);
+    const defVal =
+      d === undefined
+        ? undefined
+        : pt === 'string-list'
+          ? ({ kind: 'texts', values: [...(d as readonly string[])] } as IR.LiteralValue)
+          : (literal(d) ??
+            fail('producer/props', at, `The compiler cannot carry the default of prop ${name}.`));
+    const id = `prop:${name}`;
+    comp.props.push({
+      id,
+      name,
+      type: vt,
+      source,
+      ...(defVal ? { default: defVal } : {}),
+      ...(options ? { options } : {}),
+      ...(cm ? { controlMode: cm } : {}),
+      ...(constraints ? { constraints } : {}),
+      ...(empty ? { empty } : {}),
+    });
+    out[name] = host.handle({
+      kind: 'prop',
+      id,
+      type: vt,
+      ...(options ? { literals: options } : {}),
+    });
+  }
+  return host.run.obj(out);
+}
+
+function defExpose(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: string,
+  a: unknown[],
+  site: ts.CallExpression
+): unknown {
+  if (!['controlled', 'state', 'event', 'action', 'method'].includes(method))
+    rejectSource(
+      DIAGNOSTIC_CODES.exposeMethod,
+      'expose',
+      site,
+      `Unknown expose operation ${method}.`
+    );
+  if (method === 'controlled') {
+    const pr = host.asHandle(a[0]),
+      sg = host.asHandle(a[1]),
+      lc = a[2] === undefined ? undefined : host.asHandle(a[2]);
+    if (pr.kind !== 'prop' || sg.kind !== 'event' || (lc && lc.kind !== 'state'))
+      fail('producer/controlled', site, 'Invalid controlled binding.');
+    const prop = comp.props.find((x) => x.id === pr.id),
+      pd = lookupDataType(host.types, pr.type),
+      pt = pd?.kind === 'presence' ? pd.value : pr.type;
+    if (
+      lc?.kind === 'state' &&
+      comp.fields.find((f) => f.binding.id === lc.id)?.binding.type !== pt
+    )
+      fail('producer/controlled', site, 'Controlled local state type mismatch.');
+    if (prop) {
+      if (!prop.controlMode) prop.controlMode = lc ? 'dynamic' : 'fixed-instance';
+      else if ((prop.controlMode === 'fixed-instance') !== !lc)
+        fail(
+          'producer/controlled',
+          site,
+          'Controlled prop controlMode conflicts with local state.'
+        );
+    }
+    comp.controlled.push({
+      prop: pr.id,
+      signal: sg.id,
+      ...(lc?.kind === 'state' ? { local: lc.id } : {}),
+      source: host.spanOf(site),
+    });
+    return;
+  }
+  // An exposed key the runtime rejects (not a non-empty string, or exposed twice) is source-invalid.
+  const name = a[0] as string,
+    x = host.asHandle(a[1]);
+  if (typeof name !== 'string' || !name || comp.exposed.has(name))
+    rejectSource(
+      DIAGNOSTIC_CODES.exposeKey,
+      'expose',
+      site.arguments[0] ?? site,
+      comp.exposed.has(name)
+        ? `${name} is already exposed.`
+        : 'Exposed name must be a non-empty string.'
+    );
+  comp.exposed.add(name);
+  if (method === 'event') {
+    const vt = host.lowerTypeArg(site, 0, () => 'unit'),
+      id = comp.nextId(`ev_${name}`);
+    comp.signals.push({ id, name, type: vt, source: host.spanOf(site) });
+    return host.handle({ kind: 'event', id, type: vt });
+  }
+  if (method === 'state' && 'id' in x)
+    comp.projections.push({
+      name,
+      fn:
+        x.kind === 'derived'
+          ? x.id
+          : host.readOf(comp, `proj_${name}`, x, 'text', site.arguments[1] ?? site),
+    });
+  else if (method === 'action' && x.kind === 'action') comp.actions.push({ name, fn: x.id });
+  else if (
+    method === 'method' &&
+    (x.kind === 'focus-cmd' ||
+      x.kind === 'blur-cmd' ||
+      x.kind === 'picker-reset' ||
+      x.kind === 'text-reset')
+  ) {
+    const m = (x.cap.meta ??= {}) as {
+        command?: string;
+        blurCommand?: string;
+        reset?: string;
+      },
+      k = x.kind === 'focus-cmd' ? 'command' : x.kind === 'blur-cmd' ? 'blurCommand' : 'reset';
+    if (m[k] !== undefined) fail('producer/expose', site, 'One command exposed under two names.');
+    m[k] = name;
+  } else
+    rejectSource(
+      DIAGNOSTIC_CODES.exposeHandle,
+      'expose',
+      site,
+      `Invalid handle for expose.${method}.`
+    );
+  return;
+}
+
+function defEvent(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: 'on' | 'onGlobal',
+  a: unknown[],
+  site: ts.CallExpression
+): void {
+  const ev = a[0] as IR.InputEventType,
+    act = host.asHandle(a[1]);
+  if (!INPUT_EVENTS.includes(ev) || act.kind !== 'action')
+    fail('producer/event', site, `Unsupported event ${String(ev)}.`);
+  const source = host.spanOf(site),
+    exp = inputFields(ev),
+    actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!,
+    resp = a[2];
+  let payload: IR.DataRef | undefined;
+  if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
+    payload = host.internRecord(
+      Object.entries(exp)
+        .sort(([x], [y]) => (x < y ? -1 : 1))
+        .map(([n, t]) => ({ name: n, type: t, source })),
+      source
+    );
+  }
+  let response: IR.EventConnection['response'];
+  const pfn = host.optFn(resp, 'preventDefault', site);
+  if (pfn) {
+    const wid = comp.nextId('resp_pd');
+    host.lowerFn(comp, wid, 'preventDefault', 'pure', pfn, 'bool', {
+      argTypes: payload ? [payload] : [],
+    });
+    response = { kind: 'prevent-default', when: wid };
+  }
+  comp.connections.push({
+    event: ev,
+    ...(method === 'onGlobal' ? { scope: 'global' } : {}),
+    ...(payload ? { payload } : {}),
+    fn: act.id,
+    ...(response ? { response } : {}),
+    source,
+  });
+}
+
+function defLifecycle(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: string,
+  a: unknown[],
+  site: ts.CallExpression
+): void {
+  if (method !== 'onCreated' && method !== 'onUnmounted')
+    rejectSource(
+      DIAGNOSTIC_CODES.lifecycleMethod,
+      'lifecycle',
+      site,
+      `Unknown lifecycle operation ${method}.`
+    );
+  const action = host.asHandle(a[0]);
+  if (action.kind !== 'action')
+    rejectSource(
+      DIAGNOSTIC_CODES.lifecycleAction,
+      'lifecycle',
+      site,
+      `${method} requires an action handle.`
+    );
+  (method === 'onCreated' ? comp.created : comp.unmounted).push(action.id);
+}
+
+function defContext(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: string,
+  a: unknown[],
+  site: ts.CallExpression
+): unknown {
+  if (method !== 'consume' && method !== 'consumeOptional' && method !== 'provide')
+    rejectSource(
+      DIAGNOSTIC_CODES.contextMethod,
+      'context',
+      site,
+      `Unknown context operation ${method}.`
+    );
+  const key = host.ctxKeyOf(a[0], site.arguments[0] ?? site);
+  if (method === 'consume') {
+    const id = comp.nextId(`ctx_${key.debugName}`);
+    comp.consumes.push({
+      key: key.binding.id,
+      binding: { id, name: key.debugName, type: key.binding.type, source: host.spanOf(site) },
+    });
+    const { site: declared } = host.made.get(a[0] as object) as Extract<Made, { kind: 'key' }>;
+    return host.handle({
+      kind: 'context',
+      id,
+      type: key.binding.type,
+      ...host.literalsOf(declared),
+    });
+  }
+  if (method === 'consumeOptional') {
+    const id = comp.nextId(`ctx_${key.debugName}`);
+    const source = host.spanOf(site);
+    const nonePayload = host.internRecord([], source);
+    const somePayload = host.internRecord(
+      [{ name: 'value', type: key.binding.type, source }],
+      source
+    );
+    const optType = host.internType(`tag:kind:none=${nonePayload}|some=${somePayload}`, () => ({
+      kind: 'tagged',
+      discriminant: 'kind',
+      cases: [
+        { tag: 'none', payload: nonePayload, source },
+        { tag: 'some', payload: somePayload, source },
+      ],
+      source,
+    }));
+    comp.consumes.push({
+      key: key.binding.id,
+      binding: { id, name: key.debugName, type: optType, source },
+      optional: true,
+    });
+    return host.handle({ kind: 'context', id, type: optType });
+  }
+  const pf =
+    host.fnOf(a[1], site, 'producer/context', 'provide needs a function.') ??
+    fail('producer/context', site, 'provide needs a function.');
+  const id = comp.nextId(`prov_${key.debugName}`);
+  host.lowerFn(comp, id, `provide_${key.debugName}`, 'pure', pf, key.binding.type);
+  comp.provides.push({ key: key.binding.id, fn: id, source: host.spanOf(site) });
+  return;
+}
+
+function defMetaPreference(
+  host: ProducerHost,
+  comp: CompBuilder,
+  a: unknown[],
+  site: ts.CallExpression
+): object {
+  const pk = a[0];
+  if (typeof pk !== 'string' || !PREFERENCE_KEYS.includes(pk as (typeof PREFERENCE_KEYS)[number]))
+    rejectSource(
+      DIAGNOSTIC_CODES.preferenceKey,
+      'preference-key',
+      site,
+      `Unsupported preference key ${typeof pk === 'string' ? pk : ''}.`
+    );
+  let domain = comp.domains.find(
+    (decl): decl is Extract<IR.DomainDeclaration, { kind: 'preferences' }> =>
+      decl.kind === 'preferences'
+  );
+  if (!domain) {
+    domain = { kind: 'preferences', entries: [], source: host.spanOf(site) };
+    comp.domains.push(domain);
+    if (!comp.capabilities.some((cap) => cap.kind === 'preferences'))
+      host.lowerCap(comp, 'preferences', site);
+  }
+  let entry = domain.entries.find((value) => value.key === pk);
+  if (!entry) {
+    const name = pk.replace(/[^A-Za-z0-9_]/g, '_');
+    const binding: IR.Binding = {
+      id: comp.nextId(`st_${name}`),
+      name,
+      type: 'text',
+      source: host.spanOf(site),
+    };
+    entry = { key: pk, binding };
+    domain.entries = [...domain.entries, entry];
+  }
+  return host.handle({ kind: 'state', id: entry.binding.id, type: 'text' });
+}
+
+function defViewCapability(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: string,
+  a: unknown[],
+  site: ts.CallExpression
+): void {
+  const o = a[0],
+    val = (k: string) => host.dataOf(pick(o, k), `The ${k}`, host.at(o, k, site));
+  if (method === 'overlay' || method === 'axis') {
+    const regions =
+      method === 'overlay' ? ['trigger', 'anchor'] : ['inputRole', 'geometryRole', 'travelRole'];
+    const fv = pick(o, 'family');
+    let named: Record<string, string> | undefined;
+    if (fv !== undefined) {
+      named = { family: host.familyOf(fv, host.at(o, 'family', site)).id };
+      for (const key of regions) {
+        const role = val(key);
+        if (role !== undefined) named[key] = host.declName(role, host.at(o, key, site), key);
+      }
+    }
+    host.lowerCap(comp, method, site, o, named && { regions: named as { family: string } });
+  } else if (method === 'material') {
+    const material = Object.fromEntries(
+        ['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)
+      ) as IR.MaterialSlot,
+      why = materialError('slot', material);
+    if (why)
+      rejectSource(
+        DIAGNOSTIC_CODES.materialSlot,
+        'material-slot',
+        host.at(o, pick(o, 'source') !== undefined ? 'source' : 'paintReservation', site),
+        `${why}.`
+      );
+    host.lowerCap(comp, 'material', site, o, { material });
+  } else if (method === 'hitParticipation') {
+    const mode = pick(o, 'mode'),
+      handle = host.asHandle(mode),
+      authored = typeof mode === 'string',
+      allowed: readonly string[] = AUTHORING_HIT_PARTICIPATION_MODES;
+    if (authored ? !allowed.includes(mode) : reads(handle) && !host.valuesIn(handle, allowed))
+      rejectSource(
+        DIAGNOSTIC_CODES.hitParticipationMode,
+        'hit-participation',
+        host.at(o, 'mode', site),
+        authored
+          ? `hitParticipation.mode must be one of: ${allowed.join(', ')}.`
+          : `hitParticipation.mode requires values in ${allowed.join(' | ')}.`
+      );
+    host.lowerCap(comp, 'hitParticipation', site, o);
+  } else {
+    host.lowerCap(comp, method as IR.CapabilityKind, site, o);
+  }
+}
+
+function defNativeCapability(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: string,
+  a: unknown[],
+  site: ts.CallExpression
+): object | undefined {
+  const cap = host.lowerCap(comp, NATIVE_CAPS[method]!, site, a[0]);
+  if (
+    cap.kind === 'text-control' &&
+    cap.mode === 'single' &&
+    cap.inputs.some((inp) => inp.name === 'rows' || inp.name === 'cols' || inp.name === 'wrap')
+  ) {
+    rejectSource(
+      DIAGNOSTIC_CODES.textControlOptions,
+      'native',
+      site,
+      'native.textControl rows, cols, and wrap require lineMode "multiline".'
+    );
+  }
+  return cap.kind === 'file-picker'
+    ? host.run.obj({ reset: host.handle({ kind: 'picker-reset', cap }) })
+    : cap.kind === 'text-control'
+      ? host.run.obj({ resetValue: host.handle({ kind: 'text-reset', cap }) })
+      : undefined;
+}
+
+function defAnatomy(
+  host: ProducerHost,
+  comp: CompBuilder,
+  method: 'claim' | 'subscribeParts',
+  a: unknown[],
+  site: ts.CallExpression
+): unknown {
+  const fam = host.familyOf(a[0], site.arguments[0] ?? site);
+  const cap =
+    comp.capabilities.find(
+      (c): c is IR.CapabilityUse<'anatomy'> => c.kind === 'anatomy' && c.meta?.family === fam.id
+    ) ?? host.lowerCap(comp, 'anatomy', site, undefined, { family: fam.id });
+  const meta = cap.meta!;
+  if (method === 'claim') {
+    const role = pick(a[1], 'role');
+    if (meta.role !== undefined)
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyClaim,
+        site,
+        `Duplicate claim for family ${fam.debugName}.`
+      );
+    if (typeof role !== 'string' || !fam.roles.some((r) => r.name === role))
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyRole,
+        site,
+        `Unknown role ${typeof role === 'string' ? role : ''}.`
+      );
+    meta.role = role;
+    (comp.capNodes ??= new Map()).set(cap, site);
+    return;
+  }
+  const role = host.declName(a[1], site.arguments[1] ?? site, 'Anatomy role'),
+    fn =
+      host.run.fnInfo(a[2]) &&
+      host.fnOf(a[2], site, 'producer/anatomy', 'subscribeParts needs a function.');
+  let fnId: string | undefined;
+  if (fn) {
+    fnId = comp.nextId(`sub_${role}`);
+    host.lowerFn(comp, fnId, `sub_${role}`, 'action', fn, 'unit', {
+      argTypes: [host.internParts(fam.id, role, site)],
+    });
+  } else {
+    const ah = host.asHandle(a[2]);
+    if (ah.kind === 'action') fnId = ah.id;
+  }
+  if (!fnId)
+    rejectAnatomy(
+      DIAGNOSTIC_CODES.anatomySubscription,
+      site,
+      'subscribeParts requires a callback or action handle.'
+    );
+  const subs = (meta.subscriptions ??= []),
+    entry = { role, fn: fnId, source: host.spanOf(site) };
+  subs.push(entry);
+  return host.handle(
+    { kind: 'sub-cancel', subs, entry },
+    host.run.fn(() => {
+      const i = subs.indexOf(entry);
+      if (i >= 0) subs.splice(i, 1);
+    })
+  );
+}
+
+export function defOf(host: ProducerHost, comp: CompBuilder): object {
+  const fns = new Map<string, (...a: unknown[]) => unknown>();
+  const call = (path: string) =>
+    fns.get(path) ??
+    fns
+      .set(
+        path,
+        host.authFn(`def.${path}`, (site, ...a) => defCall(host, comp, path, a, site))
+      )
+      .get(path)!;
+  const ns = (n: string) =>
+    new Proxy(host.run.obj(), {
+      get: (_, m) => (typeof m === 'string' ? call(`${n}.${m}`) : undefined),
+    });
+  return host.run.obj(
+    Object.fromEntries([...DEF_NS.map((n) => [n, ns(n)]), ...DEF_FNS.map((n) => [n, call(n)])])
+  );
+}
+
+export function defCall(
+  host: ProducerHost,
+  comp: CompBuilder,
+  path: string,
+  a: unknown[],
+  site: ts.CallExpression
+): unknown {
+  const [ns, method] = path.includes('.') ? (path.split('.') as [string, string]) : ['', path];
+  if (path === 'derive' || path === 'action' || path === 'task')
+    return defBehavior(host, comp, path, a, site);
+  if (path === 'observe') return defObserve(host, comp, a, site);
+  if (path === 'rule') return defRule(host, comp, a, site);
+  if (path === 'state.define') return defStateDefine(host, comp, a, site);
+  if (path === 'props.define') return defPropsDefine(host, comp, a, site);
+  if (ns === 'expose') return defExpose(host, comp, method, a, site);
+  if (ns === 'event' && (method === 'on' || method === 'onGlobal'))
+    return defEvent(host, comp, method, a, site);
+  if (ns === 'lifecycle') return defLifecycle(host, comp, method, a, site);
+  if (ns === 'context') return defContext(host, comp, method, a, site);
+  if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
+  if (ns === 'view' && method === 'focusRoving') {
+    const cap = host.lowerCap(comp, 'focusRoving', site, a[0]);
+    const roving = host.run.obj(
+      Object.fromEntries(
+        [...ROVING_MOVES, 'configure'].map((name) => [
+          name,
+          host.authFn(`focusRoving.${name}`, () => undefined),
+        ])
+      )
+    );
+    return host.handle({ kind: 'focus-roving', cap }, roving);
+  }
+  if (ns === 'view' && Object.hasOwn(CAPABILITY_REGISTRY, method))
+    return defViewCapability(host, comp, method, a, site);
+  if (ns === 'native' && Object.hasOwn(NATIVE_CAPS, method))
+    return defNativeCapability(host, comp, method, a, site);
+  if (ns === 'anatomy' && (method === 'claim' || method === 'subscribeParts'))
+    return defAnatomy(host, comp, method, a, site);
+  return fail('producer/setup', site, `The compiler does not know def.${path}.`);
+}

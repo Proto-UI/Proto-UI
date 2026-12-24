@@ -1,4 +1,3 @@
-import { getElementProps } from '@proto.ui/adapter-web-component';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { retainHappyDomMutationCallbacks } from '../../../../scripts/test/happy-dom-mutation-keepalive.mjs';
 import { readFileSync } from 'node:fs';
@@ -55,15 +54,17 @@ describe('documentation native-navigation visual bridge', () => {
       expect(sidebar.getAttribute('aria-current')).toBe('page');
       expect(sidebar.getAttribute('target')).toBe('_blank');
       expect(sidebar.getAttribute('rel')).toBe('noreferrer');
-      expect(sidebar.querySelector('[data-pui-root]')?.getAttribute('data-pui-style')).toContain(
+      expect(sidebar.querySelector('[data-site-link-content]')?.className).toContain(
         family === 'brutalist' ? 'bg-canary' : 'bg-accent'
       );
       expect(pagination.querySelector('.link-title')).toBe(title);
       expect(pagination.querySelector('br')).toBe(lineBreak);
       expect(pagination.querySelector('a,button,[tabindex]')).toBeNull();
       expect(pagination.textContent).toBe(name);
-      expect(label.parentElement?.parentElement).toBe(pagination.firstElementChild);
-      expect(label.parentElement?.hasAttribute('data-site-link-text')).toBe(true);
+      expect(label.closest('[data-site-link-text]')?.parentElement).toBe(
+        pagination.firstElementChild
+      );
+      expect(label.closest('[data-site-link-text]')).not.toBeNull();
       expect(lineBreak.parentElement?.hasAttribute('data-site-pagination-caption')).toBe(true);
       expect(
         document.querySelector(
@@ -105,8 +106,8 @@ describe('documentation native-navigation visual bridge', () => {
         expect(surface.hasAttribute('data-site-link-content')).toBe(true);
         expect(surface.localName).toBe(`wc-site-${family}-surface`);
         expect(surface.firstElementChild).toBe(arrow);
-        expect(label.parentElement?.parentElement).toBe(surface);
-        expect(label.parentElement?.hasAttribute('data-site-link-text')).toBe(true);
+        expect(label.closest('[data-site-link-text]')?.parentElement).toBe(surface);
+        expect(label.closest('[data-site-link-text]')).not.toBeNull();
         expect(link.getAttribute('rel')).toBe(rel);
         expect(link.querySelectorAll('svg')).toHaveLength(1);
         expect(link.textContent).toBe('DirectionTitle');
@@ -125,28 +126,28 @@ describe('documentation native-navigation visual bridge', () => {
     releases.push(initSiteNativeControls());
     await settle();
     const surface = link.querySelector<HTMLElement>('wc-site-brutalist-surface')!;
-    const text = link.querySelector<HTMLElement>('wc-site-brutalist-text')!;
+    const text = link.querySelector<HTMLElement & { weight?: string }>('wc-site-brutalist-text')!;
     expect(surface).not.toBeNull();
     expect(text).not.toBeNull();
-    const initialWeight = getElementProps(text)?.weight;
+    const initialWeight = text.weight;
     expect(initialWeight).toBeDefined();
     link.setAttribute('in-view', '');
     await settle();
     expect(link.hasAttribute('in-view')).toBe(true);
     expect(link.hasAttribute('aria-current')).toBe(false);
-    expect(getElementProps(text)?.weight).toBe(initialWeight);
+    expect(text.weight).toBe(initialWeight);
     link.setAttribute('aria-current', 'true');
     link.removeAttribute('in-view');
     await settle();
     expect(link.getAttribute('aria-current')).toBe('true');
     expect(link.hasAttribute('in-view')).toBe(false);
-    const currentWeight = getElementProps(text)?.weight;
+    const currentWeight = text.weight;
     expect(currentWeight).toBeDefined();
     expect(currentWeight).not.toBe(initialWeight);
     link.removeAttribute('aria-current');
     await settle();
     expect(link.hasAttribute('aria-current')).toBe(false);
-    expect(getElementProps(text)?.weight).toBe(initialWeight);
+    expect(text.weight).toBe(initialWeight);
     link.dispatchEvent(new Event('pointerenter'));
     await settle();
     expect(link.hasAttribute('aria-current')).toBe(false);
@@ -197,21 +198,16 @@ it('keeps the native summary, caret and browser-owned disclosure through family 
     const wasOpen = details.open;
     summary.click();
     expect(details.open).toBe(!wasOpen);
+    const surfaceEl = summary.firstElementChild as HTMLElement & { pressed?: boolean };
     summary.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     await settle();
-    expect(getElementProps(summary.firstElementChild as HTMLElement)?.pressed).toBe(true);
-    expect(summary.firstElementChild!.getAttribute('data-pui-style')).not.toContain(
-      'translate-y-px'
-    );
+    expect(surfaceEl.pressed).toBe(true);
+    expect(surfaceEl.className).not.toContain('translate-y-px');
     summary.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     await settle();
-    expect(getElementProps(summary.firstElementChild as HTMLElement)?.pressed).toBe(false);
-    expect(summary.firstElementChild!.getAttribute('data-pui-style')).not.toContain(
-      'translate-y-px'
-    );
-    expect(summary.firstElementChild!.getAttribute('data-pui-style')!.includes('border-b-2')).toBe(
-      family === 'brutalist'
-    );
+    expect(surfaceEl.pressed).toBe(false);
+    expect(surfaceEl.className).not.toContain('translate-y-px');
+    expect(surfaceEl.className.includes('border-b-2')).toBe(family === 'brutalist');
   }
   release();
   expect([...summary.childNodes]).toEqual(original);
