@@ -1,10 +1,10 @@
-# Host probe: Flutter
+# Flutter host target
 
-Flutter is an experimental selectable probe. It emits Dart for its implemented subset and rejects unsupported reached semantics before returning source.
+Flutter is the sixth official compiler target and has not yet passed acceptance. It emits Dart for its implemented subset and rejects unsupported reached semantics before returning source.
 
 ## Scope & Limits
 
-The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. Flutter appears in `PROTO_TARGETS` so the CLI and application tooling can select the probe; `COMPILER_STATUS.targets.flutter` reports `probe`. This visibility is not Tier-1 acceptance. The former Qt Quick probe and `src/probes` layout are retired.
+The six official targets are React, GPUI, Vue 3, Vue 2, Web Components and Flutter. Flutter is in `PROTO_TARGETS` for CLI and application selection; `COMPILER_STATUS.targets.flutter` reports `probe`, its pre-acceptance stage label. Pre-acceptance never counts as passed acceptance. Qt Widgets C++ (`qt-cpp`) is the non-official extension probe outside `PROTO_TARGETS`. The former Qt Quick probe and `src/probes` layout are retired.
 
 ## Current implementation
 
@@ -18,7 +18,7 @@ The five delivery targets remain React, GPUI, Vue 3, Vue 2 and Web Components. F
 | Inline SVG | `src/svg-drawing.ts` and `hosts/flutter-svg.ts` |
 | Native verification | Optional real Flutter SDK tests selected by `PUI_FLUTTER` |
 
-The probe consumes shared commits and task suspension plans. Real SDK consumers cover atomic writes, operand timing, typed action outcomes, committed observers, per-segment task publication, current Context reads, cancellation and terminal cleanup. A proven local scalar component uses native state and callbacks without support imports.
+The Flutter target consumes shared commits and task suspension plans. Real SDK consumers cover atomic writes, operand timing, typed action outcomes, committed observers, per-segment task publication, current Context reads, cancellation and terminal cleanup. A proven local scalar component uses native state and callbacks without support imports.
 
 ### Native lifetime and input
 
@@ -43,7 +43,7 @@ List inputs and public action arguments are snapshotted before queue admission. 
 
 Source generation and native validation remain separate: the real test harness runs `dart format`, `dart analyze` and widget tests. The reported executed cases identify the delivered slice.
 
-## Run the probe
+## Run Flutter checks
 
 ```sh
 node --test packages/compiler/test/flutter-target.node-test.mjs packages/compiler/test/flutter-segments.node-test.mjs
