@@ -87,10 +87,10 @@ def.view.material({
 | `source: owned-scene` | Refused | Yes | Not planned yet | Yes: colour, gradient, image |
 | `tint` | Colour stage of the graph | Shader input | Shader input | Computed with the image |
 | `deformation` | New shift map per step | Shader input | Shader input | New image per step; cost not measured |
-| `content` | Second layer above the content | Ink set from the readable average | Second filter with its own copy of the backdrop | Ink set from the known average |
+| `content` | Second layer above the content | Ink set from the readable average | Open: held until a second filter is proven | Ink set from the known average |
 | `joins` | One layer on the container | One draw | One filter, never one per part | One image |
 
-Flutter on Skia and GPUI on a live backdrop refuse with a located diagnostic. Today both targets refuse every material.
+Today Flutter and GPUI refuse every material at compile time. Flutter on Skia is known only at run time, so the part then paints its fallback and reports the reason.
 
 ### How they combine
 
@@ -129,35 +129,7 @@ Proposals for the gaps:
 
 ## Portable data
 
-Every executor on every target takes the same record. Lengths are logical pixels and colours are sRGB from 0 to 1.
-
-```ts
-type GlassInput = {
-  shape: { width: number; height: number; radius: number; scale: number };
-  variant: 'regular' | 'clear';
-  scheme: 'light' | 'dark';
-  /** The final style fill when the part asks for tint. */
-  tint: Rgba | null;
-  /** The opaque plate below the glass. */
-  fallback: Rgba;
-  /** The foreground role in both appearances. */
-  ink: { light: Rgba; dark: Rgba };
-  content: 'follows-glass' | 'held';
-  press: { strength: number; contact: { x: number; y: number } | null } | null;
-};
-
-type GlassFacts = {
-  executor: 'live-backdrop' | 'stated-source';
-  /** Logical pixels painted outside the shape, for shadow and rim. */
-  outset: number;
-  /** Whether the host can read the average below the shape. */
-  readable: boolean;
-};
-
-type GlassRefusal = { reason: string; part: string; engine: string };
-```
-
-The constants are one data file of the optics lane. Generators turn it into the CPU reference, the filter graph, GLSL, the Flutter shader and Rust; no executor has numbers of its own.
+Every executor on every target takes [the same record and returns the same facts](2026-12-24-liquid-glass-data.md).
 
 ## Content that follows the glass
 
