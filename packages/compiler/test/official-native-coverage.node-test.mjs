@@ -262,10 +262,6 @@ const webTargets = {
         ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/collapsible/content`
         ),
-        ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/progress/root`
-        ),
       ],
     },
   },
