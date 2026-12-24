@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { asTransition } from '@proto.ui/prototypes-base/transition';
 import {
   asAccordionContent,
   type AccordionContentProps,
@@ -6,14 +7,34 @@ import {
 } from '@proto.ui/prototypes-base/accordion';
 export default definePrototype<AccordionContentProps, AccordionContentExposes>({
   name: 'brutalist-accordion-content',
-  modules: asAccordionContent.modules,
   setup(def) {
+    const transition = asTransition();
     const inherited = asAccordionContent();
+    inherited.bindPresence(transition);
+    transition.configure({
+      enterDuration: 200,
+      leaveDuration: 150,
+      interrupt: 'reverse',
+      completion: { kind: 'presentation', timeoutMs: 300 },
+    });
+    def.feedback.style.presence({
+      owner: transition.presentationOwner,
+      closed: { blockSize: 0 },
+      entered: { blockSize: 'intrinsic' },
+      easing: [0.2, 0, 0, 1],
+    });
     def.feedback.style.use(
-      tw(
-        'block min-w-0 bg-secondary-background text-foreground p-4 text-sm font-sans font-medium leading-relaxed break-words overflow-x-auto'
-      )
+      tw('block min-w-0 bg-secondary-background text-foreground font-sans font-medium')
     );
-    return inherited.render;
+    return (renderer) =>
+      renderer.el(
+        'div',
+        {
+          style: tw(
+            'border-t-2 border-border p-4 text-sm leading-relaxed break-words overflow-x-auto'
+          ),
+        },
+        renderer.slot()
+      );
   },
 });

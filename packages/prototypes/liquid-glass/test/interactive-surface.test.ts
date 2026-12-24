@@ -107,6 +107,9 @@ const formActions = [
   },
 ] as const;
 type Command = (typeof commands)[number] | (typeof formActions)[number];
+// Glass commands leave hover and press to their glass. A disabled one keeps still
+// glass and gets a grey label.
+const GLASS_COMMANDS: readonly string[] = ['Button', 'Select', 'Dropdown'];
 const HOVER = ['shadow-md', 'ring-1', 'ring-inset', 'ring-border'];
 
 async function fixture(
@@ -308,7 +311,9 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
           c.input('pointer.up');
         }
         f.disable();
-        expect(c.frame().material.candidates).toEqual([]);
+        expect(c.frame().material.candidates).toEqual(
+          GLASS_COMMANDS.includes(command.name) ? [{ intent: 'liquid-glass' }] : []
+        );
       } finally {
         await f.dispose();
       }
@@ -384,8 +389,7 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
         c.input('pointer.enter');
         expect(c.state().hovered.get()).toBe(true);
         expect(c.state().pressed.get()).toBe(false);
-        // Button leaves hover and press to its glass; the others paint a recipe.
-        const paints = command.name !== 'Button';
+        const paints = !GLASS_COMMANDS.includes(command.name);
         const rest = c.tokens();
         const expectHover = () =>
           paints
@@ -436,16 +440,17 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
       const f = await fixture(command, command.name === 'Toggle' ? { active: true } : {});
       const c = f.control;
       try {
-        // A disabled regular Button keeps still glass and gets a grey label.
-        const still =
-          command.name === 'Button' ? [{ intent: 'liquid-glass', variant: 'regular' }] : [];
+        const glass = GLASS_COMMANDS.includes(command.name);
+        const still = !glass
+          ? []
+          : command.name === 'Button'
+            ? [{ intent: 'liquid-glass', variant: 'regular' }]
+            : [{ intent: 'liquid-glass' }];
         const fill = c
           .tokens()
           .filter((token) => /^(bg-|text-)/.test(token))
           .map((token) =>
-            command.name === 'Button' && token === 'text-secondary-foreground'
-              ? 'text-disabled-foreground'
-              : token
+            glass && token === 'text-secondary-foreground' ? 'text-disabled-foreground' : token
           );
         const geometry = () =>
           c
@@ -505,26 +510,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
       expect(f.root!.events).toEqual([]);
       f.root!.set({ openItems: ['a'], allowEmpty: true });
       expect(c.frame().material.candidates).toHaveLength(1);
-    } finally {
-      await f.dispose();
-    }
-  });
-
-  it('Dropdown keeps a separate eligible focused-but-not-focus-visible elevation', async () => {
-    const f = await fixture(commands[5]);
-    const c = f.control;
-    try {
-      f.global.dispatchEvent(new CustomEvent('pointer.down'));
-      c.focus(false);
-      expect(c.state().focused.get()).toBe(true);
-      expect(c.state().focusVisible.get()).toBe(false);
-      expect(c.tokens()).toContain('shadow-md');
-      expect(c.tokens()).not.toContain('ring-1');
-      c.input('pointer.down');
-      expect(c.tokens()).not.toContain('shadow-md');
-      expect(c.tokens()).toContain('shadow-xs');
-      c.set({ disabled: true });
-      expect(c.tokens()).not.toContain('shadow-md');
     } finally {
       await f.dispose();
     }

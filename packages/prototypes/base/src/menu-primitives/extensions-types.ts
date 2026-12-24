@@ -58,6 +58,8 @@ export type MenuCheckboxItemExposes = {
   disabled: ExposeState<boolean>;
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
+  hovered: ExposeState<boolean>;
+  pressed: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   checkedChange: ExposeEvent<{
     checked: boolean;
@@ -73,6 +75,8 @@ export type MenuCheckboxItemAsHookContract = {
     disabled: State<boolean>;
     focused: ObservedStateHandle<boolean, MenuCheckboxItemProps>;
     focusVisible: ObservedStateHandle<boolean, MenuCheckboxItemProps>;
+    hovered: State<boolean>;
+    pressed: State<boolean>;
   };
 };
 
@@ -107,6 +111,8 @@ export type MenuRadioItemExposes = {
   disabled: ExposeState<boolean>;
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
+  hovered: ExposeState<boolean>;
+  pressed: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   select: ExposeEvent<{ value: string; reason: MenuExtensionFocusReason }>;
 };
@@ -116,6 +122,8 @@ export type MenuRadioItemAsHookContract = {
     disabled: State<boolean>;
     focused: ObservedStateHandle<boolean, MenuRadioItemProps>;
     focusVisible: ObservedStateHandle<boolean, MenuRadioItemProps>;
+    hovered: State<boolean>;
+    pressed: State<boolean>;
   };
 };
 
@@ -157,6 +165,8 @@ export type MenuSubTriggerExposes = {
   disabled: ExposeState<boolean>;
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
+  hovered: ExposeState<boolean>;
+  pressed: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
 };
 export type MenuSubTriggerAsHookContract = {
@@ -165,6 +175,8 @@ export type MenuSubTriggerAsHookContract = {
     disabled: State<boolean>;
     focused: ObservedStateHandle<boolean, MenuSubTriggerProps>;
     focusVisible: ObservedStateHandle<boolean, MenuSubTriggerProps>;
+    hovered: State<boolean>;
+    pressed: State<boolean>;
   };
 };
 

@@ -40,8 +40,9 @@
 
 /* Runtime Button adapters mount slot content inside an unstyled <div>. Let that
  * content participate directly in the Button's flex row so icons and text stay
- * centered in every preview host (WC, React, Vue, Vue 2). */
-.pui-runtime-preview-surface [data-pui-style~='inline-flex'][role='button'] > div {
+ * centered in every preview host (WC, React, Vue, Vue 2), without ever breaking
+ * visually hidden .sr-only accessible-name boxes. */
+.pui-runtime-preview-surface [data-pui-style~='inline-flex'][role='button'] > div:not(.sr-only) {
   display: contents;
 }
 

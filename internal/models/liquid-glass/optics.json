@@ -31,7 +31,10 @@
     "clear-gain": [1.0405, "per channel"],
 
     "turn-side": [80, "pt, a shorter side below this makes small glass; 57 to 119 is not measured"],
-    "turn-light": [0.22, "luma of the average below which light glass turns dark"],
+    "turn-light": [
+      0.2,
+      "luma of the average below which light glass turns dark; measured between 0.188 and 0.212"
+    ],
     "turn-dark": [0.91, "luma of the average from which dark glass turns light"],
     "small-margin": [0.3, "of the shorter side: how far around the shape the average reaches"],
     "small-luma-light": [0.28, "gain of the local luma around the average"],
@@ -65,25 +68,31 @@
     "large-wide-chroma-dark": [0.17, "gain of the wide chroma"],
 
     "rim-width": [1, "pt"],
-    "rim-slope": [0.72, "loss of strength per pt of depth"],
-    "rim-small": [0.97, "strength up to rim-side-small"],
-    "rim-large": [1.28, "strength from rim-side-large"],
-    "rim-side-small": [160, "pt, shorter side"],
-    "rim-side-large": [210, "pt, shorter side"],
-    "rim-across": [0.157, "share where the edge faces away from the light axis"],
-    "rim-along": [
-      0.74,
-      "added share where it faces the axis, which runs from top left to bottom right"
+    "rim-angle": [
+      45,
+      "degrees of the light axis, clockwise from the horizontal: top left and bottom right"
     ],
-    "rim-light-peak": [
-      0.24,
-      "weight of the brightest channel in what light glass has already reached"
+    "rim-across": [0.09, "strength where the edge faces away from the light axis"],
+    "rim-along": [0.905, "added strength where it faces the axis"],
+    "rim-slope": [0.74, "loss of strength per pt of depth"],
+    "rim-clear-lift": [0.8824, "level of the light on clear glass and on light tinted fills"],
+    "rim-clear-gain": [1.53, "gain of the backdrop that clear glass reads there, or of the fill"],
+    "rim-clear-luma": [-1.38, "gain of its luma"],
+    "rim-light-lift": [1, "level of the light on light glass"],
+    "rim-light-chroma": [0.92, "gain of the chroma of the glass"],
+    "rim-light-outside": [0.33, "gain of the chroma outside"],
+    "rim-dark-lift": [0.1608, "level of the light on dark glass"],
+    "rim-dark-chroma": [1.86, "gain of the chroma of the glass"],
+    "rim-dark-luma": [1.354, "gain of the luma of the glass"],
+    "rim-dark-outside": [0.527, "gain of the chroma outside"],
+    "rim-tint-dark-lift": [0.1498, "level of the light on dark tinted fills"],
+    "rim-tint-dark-gain": [3, "gain of the fill"],
+    "rim-tint-dark-luma": [-1.65, "gain of its luma"],
+    "rim-outside-small": [
+      0.14,
+      "of the shorter side: how far outside small regular glass reflects the backdrop"
     ],
-    "rim-light-luma": [1.15, "weight of the luma in it; the channel itself takes the rest of 1"],
-    "rim-dark-lift": [0.1843, "level added at full strength on dark glass"],
-    "rim-dark-gain": [1.32, "share of each channel added at full strength on dark glass"],
-    "rim-dark-peak": [-0.1, "share of the brightest channel added at full strength on dark glass"],
-    "rim-dark-luma": [-0.86, "share of the luma added at full strength on dark glass"],
+    "rim-outside-large": [18, "pt, the same for large regular glass"],
 
     "shadow-blur": [18, "pt, sigma; regular glass only"],
     "shadow-down": [8, "pt"],

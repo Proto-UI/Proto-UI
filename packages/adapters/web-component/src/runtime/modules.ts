@@ -102,6 +102,7 @@ import {
   FOCUS_TARGET_READY_CAP,
   FOCUS_SAMPLE_SCOPE_TARGETS_CAP,
 } from '@proto.ui/module-focus';
+import { nativeFocusOptions } from '@proto.ui/module-focus/web';
 import {
   createWebHitParticipationHostBridge,
   HIT_PARTICIPATION_HOST_BRIDGE_CAP,
@@ -752,11 +753,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
             (kind === 'entry' && !args.isEntryAcquisitionReady(target))
           )
             return false;
-          target.focus(
-            typeof options?.preventScroll === 'boolean'
-              ? { preventScroll: options.preventScroll }
-              : undefined
-          );
+          target.focus(nativeFocusOptions(options));
           // Native focus scrolling does not reach every custom-element scroll
           // container (observed: a flex custom-element list with overflow-x
           // auto never moves for a focused custom-element member). An explicit

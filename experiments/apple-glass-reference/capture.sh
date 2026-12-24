@@ -1,42 +1,85 @@
 #!/bin/bash
 # Builds Reference.swift for the iOS simulator and saves one picture per frame.
+# The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
+# colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs;
+# "controls" and "stills" show the system's own controls,
+# and "parts" the same controls while they are held and bare glass in their sizes;
+# "refraction" shows controls and glass over the background that every target shares,
+# and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY}
-id=ui.proto.apple-glass-reference
-app=$(mktemp -d)/Reference.app
-mkdir -p "$out" "$app"
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour]}
+set=${2:-rest}
+mkdir -p "$out"
 
-xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
-  "$here/Reference.swift" -o "$app/Reference"
-plutil -create xml1 "$app/Info.plist"
-for entry in "CFBundleIdentifier $id" "CFBundleExecutable Reference" "CFBundleName Reference" \
-  "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
-  plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
-done
-plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
-
+family=iPhone
+if [ "$set" = pointer ]; then family=iPad; fi
 device=$(xcrun simctl list devices available --json |
-  jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith($family))][-1].udid')
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$app"
 
 { sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
 
+# A set runs to its end, so that one failure does not lose the other frames. Then it fails, with the crash reports.
+finish() {
+  local status=$?
+  if grep -q FAILED "$out/environment.txt"; then
+    grep FAILED "$out/environment.txt" >&2
+    mkdir -p "$out/crashes"
+    cp ~/Library/Logs/DiagnosticReports/*.ips "$out/crashes" 2> /dev/null || true
+    exit 1
+  fi
+  exit "$status"
+}
+trap finish EXIT
+
+# build NAME IDENTIFIER compiles NAME.swift, installs it and makes it the app of the next frames.
+build() {
+  id=$2
+  local app
+  app=$(mktemp -d)/$1.app
+  mkdir -p "$app"
+  xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
+    "$here/$1.swift" -o "$app/$1"
+  plutil -create xml1 "$app/Info.plist"
+  local entry
+  for entry in "CFBundleIdentifier $id" "CFBundleExecutable $1" "CFBundleName $1" \
+    "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
+    plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
+  done
+  plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
+  cp "$here/refraction.png" "$app"
+  xcrun simctl install "$device" "$app"
+  data=$(xcrun simctl get_app_container "$device" "$id" data)
+  # The app writes this file when its page appears. Without it, a slow start gives a white frame.
+  ready="$data/tmp/ready"
+}
+
+launch() {
+  rm -f "$ready"
+  xcrun simctl launch --terminate-running-process "$device" "$id" "$@" > /dev/null
+  local try
+  for try in {1..60}; do
+    if [ -e "$ready" ]; then return; fi
+    sleep 0.5
+  done
+  echo "The page did not appear: $*" >&2
+  return 1
+}
+
 frame() {
   local name=$1; shift
-  xcrun simctl launch --terminate-running-process "$device" "$id" "$@" > /dev/null
-  sleep 3
+  launch "$@" || return 1
+  sleep 2.5
   xcrun simctl io "$device" screenshot --type=png "$out/$name.png"
+  # A page can appear and then crash. The picture then shows the home screen and does not count.
+  if ! xcrun simctl spawn "$device" launchctl list | grep "UIKitApplication:$id\[" > /dev/null; then
+    rm -f "$out/$name.png"
+    echo "The app was gone after the picture: $name" >&2
+    return 1
+  fi
 }
-frame scene -glass 0
-frame scene-again -glass 0
-for variant in regular clear; do
-  for scheme in light dark; do frame "$variant-$scheme-0" -variant $variant -scheme $scheme; done
-done
-for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
-frame regular-light-0-again -variant regular
 
 # page NAME SCENE SIZES ARGUMENTS... shows every size over the same scene.
 page() {
@@ -45,6 +88,24 @@ page() {
   for size in $sizes; do items+="$scene,$size "; done
   frame "$name" -items "$items" "$@"
 }
+source "$here/touch.sh"
+case $set in
+  controls) source "$here/controls.sh"; exit ;;
+  stills) source "$here/stills.sh"; exit ;;
+  motion | flick | magnet | pointer) source "$here/motion.sh"; exit ;;
+  refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
+  parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
+esac
+build Reference ui.proto.apple-glass-reference
+
+frame scene -glass 0
+frame scene-again -glass 0
+for variant in regular clear; do
+  for scheme in light dark; do frame "$variant-$scheme-0" -variant $variant -scheme $scheme; done
+done
+for offset in 5 10 15; do frame "regular-light-$offset" -variant regular -offset $offset; done
+frame regular-light-0-again -variant regular
+
 # The height, the width, the radius and the size of a circle change one at a time.
 pages=(
   "240,260,12 240,180,12 240,120,12"

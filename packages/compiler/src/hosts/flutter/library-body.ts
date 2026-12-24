@@ -130,7 +130,8 @@ function collectBodyFeatures(
   const pointerGlobals = globalConnections.filter((conn) => conn.event.startsWith('pointer.'));
   const keyGlobals = globalConnections.filter((conn) => conn.event.startsWith('key.'));
   if (textCap) flags.usesMaterial = true;
-  if (keyDown.length || keyUp.length || keyGlobals.length) flags.usesServices = true;
+  const pressFacts = localConnections.some((c) => c.event === 'press.commit' && c.payload);
+  if (keyDown.length || keyUp.length || keyGlobals.length || pressFacts) flags.usesServices = true;
   if (pointerGlobals.length) flags.usesGestures = true;
 
   const inputObservers = affectedObservers(info.observers, info.inputPublication.bindings);

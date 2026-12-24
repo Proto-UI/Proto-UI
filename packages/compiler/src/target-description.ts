@@ -124,7 +124,7 @@ const gpui = {
   },
   axis: {
     ...native,
-    inputs: ['reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
     modes: ['horizontal', 'vertical', 'both'],
     policies: {
       activation: ['immediate', 'directional'],
@@ -218,6 +218,7 @@ const flutter = {
       'disabled',
       'checked',
       'readOnly',
+      'required',
       'expanded',
       'selected',
       'valueText',
@@ -241,7 +242,7 @@ const flutter = {
       },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
-    metadataValues: { role: ['button', 'group', 'tab', 'tablist', 'tabpanel'] },
+    metadataValues: { role: ['button', 'checkbox', 'group', 'tab', 'tablist', 'tabpanel'] },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {

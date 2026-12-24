@@ -120,7 +120,7 @@ describe('prototypes/brutalist: select', () => {
     expect(styleContains(trigger, 'h-8')).toBe(false);
   });
 
-  it('opts into elevated Trigger feedback and restores flat on prop removal without elevating Content', async () => {
+  it('opts into elevated Trigger feedback and restores flat on prop removal while keeping Neo-Brutalist Content depth', async () => {
     // T-BRUTALIST-SELECT-0001-CASE-8
     vi.useFakeTimers();
     const { root, trigger, content } = createSelect();
@@ -167,7 +167,7 @@ describe('prototypes/brutalist: select', () => {
     trigger.click();
     await settle();
     expect(root.getExposes().open.get()).toBe(true);
-    expect(styleContains(content, depth)).toBe(false);
+    expect(styleContains(content, depth)).toBe(true);
     expect(content.getAttribute('data-pui-style')).not.toContain('translate-x-1');
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
@@ -327,11 +327,13 @@ describe('prototypes/brutalist: select', () => {
       for (const token of [
         'w-[var(--proto-ui-anchor-width)]',
         'min-w-[var(--proto-ui-anchor-width)]',
+        'p-1.5',
         'duration-150',
         'rounded-base',
         'border-2',
         'border-black',
-        'bg-background',
+        'bg-secondary-background',
+        'shadow-[4px_4px_0_0_#000]',
         'text-foreground',
         'animate-in',
         'fade-in-0',
@@ -416,7 +418,7 @@ describe('prototypes/brutalist: select', () => {
     expect(indicator).toBeTruthy();
     for (const token of ['absolute', 'right-2', 'size-3.5'])
       expect(styleContains(indicator!, token)).toBe(true);
-    for (const token of ['rounded-base', 'w-full', 'font-sans', 'text-sm', 'pl-2', 'pr-8']) {
+    for (const token of ['rounded-sm', 'w-full', 'font-sans', 'text-sm', 'pl-2', 'pr-8']) {
       expect(styleContains(alpha, token)).toBe(true);
     }
 

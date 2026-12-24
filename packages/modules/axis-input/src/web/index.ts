@@ -58,8 +58,10 @@ export function bindAxis(
   geometry: AxisGeometryHost,
   root: HTMLElement,
   signal: AbortSignal,
-  mode: string,
+  fixedMode: string,
   options: () => {
+    /** The axis of the next gesture, where it follows an input. A new value ends the current one. */
+    mode?: string;
     reverse?: boolean;
     disabled?: boolean;
     readOnly?: boolean;
@@ -71,7 +73,6 @@ export function bindAxis(
   { activation, contactBasis, travel }: AxisPolicy = {}
 ) {
   const directional = activation === 'directional';
-  const horizontal = mode !== 'vertical';
   type FrameIdentity = {
     generation: number;
     revision: number;
@@ -105,28 +106,33 @@ export function bindAxis(
     policy: Policy;
     last: AxisSample;
   };
-  type Policy = { readonly flip: number; readonly epoch: number | undefined };
+  type Policy = {
+    readonly mode: string;
+    readonly flip: number;
+    readonly epoch: number | undefined;
+  };
   const config = () => {
-    const { reverse = false, disabled, readOnly, direction, epoch } = options();
+    const { mode = fixedMode, reverse = false, disabled, readOnly, direction, epoch } = options();
     const flipX = reverse !== (mode !== 'vertical' && direction === 'rtl');
-    const policy: Policy = { flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0), epoch };
+    const policy: Policy = { mode, flip: (flipX ? FLIP_X : 0) | (reverse ? FLIP_Y : 0), epoch };
     return { disabled: disabled || readOnly, policy };
   };
-  const samePolicy = (a: Policy, b: Policy) => a.flip === b.flip && Object.is(a.epoch, b.epoch);
+  const samePolicy = (a: Policy, b: Policy) =>
+    a.mode === b.mode && a.flip === b.flip && Object.is(a.epoch, b.epoch);
   /** The travel and basis of a contact, or undefined where the handle or its box is unusable. */
-  const measure = (): Measured | undefined => {
+  const measure = (mode: string): Measured | undefined => {
     const handles = travel?.();
     if (handles && handles.length !== 1) return;
     const facts = axisGeometry(
       root,
-      { axis: horizontal ? 'horizontal' : 'vertical', contactBasis },
+      { axis: mode === 'vertical' ? 'vertical' : 'horizontal', contactBasis },
       handles?.[0]
     );
     return facts ? { ...facts, travel: handles?.[0] } : undefined;
   };
   const measures = travel !== undefined || contactBasis === 'cancel-on-extent-change';
-  const basisFailure = (measured: Measured) => {
-    const now = measure();
+  const basisFailure = (measured: Measured, mode: string) => {
+    const now = measure(mode);
     if (!now) return 'invalid-geometry';
     if (now.travel !== measured.travel) return 'target-replaced';
     if (now.basisSpan !== undefined && !sameExtent(now.basisSpan, measured.basisSpan!))
@@ -282,7 +288,9 @@ export function bindAxis(
       // A view can move without a new frame. External hosts without a physical
       // geometry root retain their supplied bounds instead.
       const box = identity.root ? identity.root.getBoundingClientRect() : frame.bounds;
-      const measured = measures ? measure() : undefined;
+      const { mode } = policy;
+      const horizontal = mode !== 'vertical';
+      const measured = measures ? measure(mode) : undefined;
       if (measures && !measured) return;
       const b = { left: box.left, top: box.top, width: box.width, height: box.height };
       if (measured && horizontal) [b.left, b.width] = [measured.origin, measured.span];
@@ -325,7 +333,7 @@ export function bindAxis(
           return;
         }
         if (!validAttempt(attempt, identity, policy, inputDocument, geometryDocument)) return;
-        if (measured && basisFailure(measured)) return;
+        if (measured && basisFailure(measured, mode)) return;
         if (!directional && !consumePointerEvent(lease, event)) return;
         contact = {
           id: attempt.id,
@@ -352,7 +360,7 @@ export function bindAxis(
       }
       if (!consumePointerEvent(lease, event)) return;
       attempt.waiting = true;
-      recognize(attempt, event, open);
+      recognize(attempt, event, open, horizontal);
     } finally {
       if (pending === attempt && !attempt.waiting) {
         try {
@@ -365,7 +373,7 @@ export function bindAxis(
   }
 
   /** Follow an undecided contact across the document. Its release stays marked once it moved. */
-  function recognize(attempt: Pending, down: PointerEvent, open: () => void) {
+  function recognize(attempt: Pending, down: PointerEvent, open: () => void, horizontal: boolean) {
     const life = new AbortController();
     const stop = () => life.abort();
     const drop = () => {
@@ -473,7 +481,8 @@ export function bindAxis(
       }
       if (contact !== held) return;
     }
-    const failure = held.measured && basisFailure(held.measured);
+    const { mode } = held.policy;
+    const failure = held.measured && basisFailure(held.measured, mode);
     if (contact !== held) return;
     if (failure) {
       cancel(failure, held);
@@ -503,17 +512,25 @@ export function bindAxis(
   }
   /** While a gesture can start, the browser must not pan or select along its axis. */
   let restoreTouch: (() => void) | undefined;
+  let heldTouch: string | undefined;
   const syncTouch = () => {
-    const enabled = !signal.aborted && !config().disabled;
-    if (enabled === !!restoreTouch) return;
-    if (restoreTouch) {
-      restoreTouch();
-      restoreTouch = undefined;
-      return;
-    }
+    const live = signal.aborted ? undefined : config();
+    const touch =
+      !live || live.disabled
+        ? undefined
+        : !directional
+          ? 'none'
+          : live.policy.mode === 'vertical'
+            ? 'pan-x'
+            : 'pan-y';
+    if (touch === heldTouch) return;
+    heldTouch = touch;
+    restoreTouch?.();
+    restoreTouch = undefined;
+    if (touch === undefined) return;
     const { style } = root;
     const { touchAction, userSelect } = style;
-    style.touchAction = !directional ? 'none' : horizontal ? 'pan-y' : 'pan-x';
+    style.touchAction = touch;
     style.userSelect = 'none';
     restoreTouch = () => Object.assign(style, { touchAction, userSelect });
   };

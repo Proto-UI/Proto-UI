@@ -542,6 +542,24 @@ const projectionOwner = `${id}-projection-${Math.random().toString(36).slice(2)}
     text-align: center;
     min-width: 0;
   }
+  .home-demo-previewer :global([data-projection-family='brutalist'] .home-gallery__chart-label) {
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--pui-foreground, #000000);
+  }
+  .home-demo-previewer :global(.home-gallery__brutalist-bar) {
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .home-demo-previewer :global(.home-gallery__brutalist-bar) {
+      transition: transform 140ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .home-demo-previewer :global(.home-gallery__brutalist-bar:hover) {
+      transform: translate(-1.5px, -2px);
+    }
+  }
   .home-demo-previewer :global(.home-gallery__stats) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
