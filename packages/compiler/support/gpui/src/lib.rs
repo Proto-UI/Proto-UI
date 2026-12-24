@@ -6,7 +6,11 @@ mod focus;
 pub mod glass;
 pub mod input_boundary;
 mod key;
+pub mod lens;
 mod number_format;
+/// Every constant of the model, also those that this executor does not need.
+#[allow(dead_code)]
+mod optics;
 pub mod owned_tasks;
 mod preferences;
 pub mod svg;

@@ -28,6 +28,8 @@ pub enum Refusal {
     SchemeMissing,
     /// This preference asks for no glass, or nobody has stated it.
     Preference(&'static str),
+    /// The model has no measured tint.
+    TintUnavailable,
     /// GPUI had no room for the picture.
     EngineUnsupported,
 }
@@ -39,6 +41,7 @@ impl fmt::Display for Refusal {
             Self::CornersUnequal => f.write_str("corners-unequal"),
             Self::FallbackMissing => f.write_str("fallback-missing"),
             Self::SchemeMissing => f.write_str("scheme-missing"),
+            Self::TintUnavailable => f.write_str("style-tint-unavailable"),
             Self::EngineUnsupported => f.write_str("engine-unsupported"),
             Self::Preference(name) => write!(f, "preference: {name}"),
         }
@@ -51,7 +54,8 @@ pub struct Source(Pixmap);
 enum Pixmap {
     Color(Rgb),
     Image {
-        rgba: RgbaImage,
+        /// The image, then copies of half the size each.
+        levels: Vec<RgbaImage>,
         painted: Arc<RenderImage>,
     },
 }
@@ -71,29 +75,47 @@ impl Source {
             return Err(Refusal::SourceUnavailable);
         }
         let painted = painted(rgba.clone());
-        Ok(Rc::new(Self(Pixmap::Image { rgba, painted })))
+        let mut levels = vec![rgba];
+        while let Some(last) = levels.last().filter(|last| last.dimensions() != (1, 1)) {
+            let [width, height] = [last.width(), last.height()].map(|length| (length / 2).max(1));
+            let half = RgbaImage::from_fn(width, height, |x, y| {
+                let place = |v: u32, length: u32| (v as f32 + 0.5) / length as f32;
+                let [r, g, b] = read(last, place(x, width), place(y, height))
+                    .map(|channel| (channel * 255.).round() as u8);
+                image::Rgba([r, g, b, 255])
+            });
+            levels.push(half);
+        }
+        Ok(Rc::new(Self(Pixmap::Image { levels, painted })))
     }
-    /// The colour at a place in the scene, where both coordinates go from 0 to 1. A place outside
-    /// has the colour of the nearest edge.
-    pub fn at(&self, x: f32, y: f32) -> Rgb {
-        let rgba = match &self.0 {
-            Pixmap::Color(color) => return *color,
-            Pixmap::Image { rgba, .. } => rgba,
-        };
-        let axis = |v: f32, length: u32| {
-            let v = (v * length as f32 - 0.5).clamp(0., length as f32 - 1.);
-            (v as u32, (v as u32 + 1).min(length - 1), v.fract())
-        };
-        let (left, right, fx) = axis(x, rgba.width());
-        let (top, bottom, fy) = axis(y, rgba.height());
-        std::array::from_fn(|c| {
-            let row = |y| {
-                let [a, b] = [left, right].map(|x| f32::from(rgba.get_pixel(x, y)[c]));
-                a + (b - a) * fx
-            };
-            (row(top) + (row(bottom) - row(top)) * fy) / 255.
-        })
+    /// The mean colour of about `span` around a place in the scene. Coordinates and spans go from 0
+    /// to 1. A place outside has the colour of the nearest edge.
+    fn at(&self, x: f32, y: f32, span: [f32; 2]) -> Rgb {
+        match &self.0 {
+            Pixmap::Color(color) => *color,
+            Pixmap::Image { levels, .. } => {
+                let [width, height] = [levels[0].width(), levels[0].height()];
+                let pixels = (span[0] * width as f32).max(span[1] * height as f32);
+                let level = pixels.max(1.).log2() as usize;
+                read(&levels[level.min(levels.len() - 1)], x, y)
+            }
+        }
     }
+}
+fn read(rgba: &RgbaImage, x: f32, y: f32) -> Rgb {
+    let axis = |v: f32, length: u32| {
+        let v = (v * length as f32 - 0.5).clamp(0., length as f32 - 1.);
+        (v as u32, (v as u32 + 1).min(length - 1), v.fract())
+    };
+    let (left, right, fx) = axis(x, rgba.width());
+    let (top, bottom, fy) = axis(y, rgba.height());
+    std::array::from_fn(|c| {
+        let row = |y| {
+            let [a, b] = [left, right].map(|x| f32::from(rgba.get_pixel(x, y)[c]));
+            a + (b - a) * fx
+        };
+        (row(top) + (row(bottom) - row(top)) * fy) / 255.
+    })
 }
 
 /// GPUI takes blue first and multiplies by alpha itself.
@@ -175,27 +197,25 @@ pub struct Input {
     pub scale: f32,
     pub variant: Variant,
     pub scheme: Scheme,
-    pub tint: Option<Rgb>,
-    pub fallback: Rgb,
-    pub pressed: bool,
     pub source: Rc<Source>,
     /// The top left of the part in the scene.
     pub origin: Point<f32>,
     pub scene: Size<f32>,
 }
 impl Input {
-    /// What the scene shows at a place of the part.
-    pub fn behind(&self, x: f32, y: f32) -> Rgb {
+    /// The mean colour that the scene shows in a square of `span` around a place of the part.
+    pub fn behind(&self, x: f32, y: f32, span: f32) -> Rgb {
         self.source.at(
             (self.origin.x + x) / self.scene.width,
             (self.origin.y + y) / self.scene.height,
+            [span / self.scene.width, span / self.scene.height],
         )
     }
     fn same(&self, other: &Self) -> bool {
         let rest = |i: &Self| {
             (
                 (i.size, i.radius, i.scale, i.origin, i.scene),
-                (i.variant, i.scheme, i.tint, i.fallback, i.pressed),
+                (i.variant, i.scheme),
             )
         };
         Rc::ptr_eq(&self.source, &other.source) && rest(self) == rest(other)
@@ -207,7 +227,7 @@ pub struct Picture {
     /// Device pixels around the box of the part, on every side.
     pub outset: u32,
 }
-/// The optical model.
+/// The optical model, such as [`lens`](crate::lens::lens).
 pub type Draw = fn(&Input) -> Picture;
 
 /// Where a part asks its glass to come from.
@@ -222,9 +242,8 @@ pub struct Request {
     /// Whether the content asks to turn between dark and light with the glass.
     pub follows_glass: bool,
     pub variant: Variant,
-    /// Whether the glass takes the background colour of the part.
+    /// Whether the glass asks for the background colour of the part.
     pub tint: bool,
-    pub pressed: bool,
 }
 
 /// Glass that a part has painted.
@@ -286,13 +305,12 @@ impl<E: Element + Styled> Glass<E> {
             .and_then(|scenes| scenes.0.last().cloned())
             .ok_or(Refusal::SourceUnavailable)?;
         let style = self.element.style();
-        let fallback = style
+        style
             .background
             .as_ref()
             .and_then(|fill| fill.color()?.as_solid())
             .filter(|color| color.a == 1.)
             .ok_or(Refusal::FallbackMissing)?;
-        let Rgba { r, g, b, .. } = fallback.into();
         let corners = &style.corner_radii;
         let [radius, others @ ..] = [
             corners.top_left,
@@ -304,6 +322,9 @@ impl<E: Element + Styled> Glass<E> {
         if others.iter().any(|other| *other != radius) {
             return Err(Refusal::CornersUnequal);
         }
+        if self.request.tint {
+            return Err(Refusal::TintUnavailable);
+        }
         let size = bounds.size.map(Pixels::as_f32);
         Ok(Input {
             size,
@@ -311,9 +332,6 @@ impl<E: Element + Styled> Glass<E> {
             scale: window.scale_factor(),
             variant: self.request.variant,
             scheme,
-            tint: self.request.tint.then_some([r, g, b]),
-            fallback: [r, g, b],
-            pressed: self.request.pressed,
             source,
             origin: (bounds.origin - scene.origin).map(Pixels::as_f32),
             scene: scene.size.map(Pixels::as_f32),

@@ -67,7 +67,7 @@ impl PlatformHeadlessRenderer for Painted {
 struct Page {
     source: Option<Rc<Source>>,
     variant: Variant,
-    pressed: bool,
+    tint: bool,
     deferred: bool,
     style: fn(Div) -> Div,
     kept: Kept,
@@ -80,8 +80,7 @@ impl Render for Page {
             source: Scope::InAppBackdrop,
             follows_glass: true,
             variant: self.variant,
-            tint: false,
-            pressed: self.pressed,
+            tint: self.tint,
         };
         let outcomes = self.outcomes.clone();
         let part = glass(
@@ -125,7 +124,7 @@ impl Stage {
         let mut page = Page {
             source: Some(Source::color([0.5; 3])),
             variant: Variant::Regular,
-            pressed: false,
+            tint: false,
             deferred: false,
             style: |part| part,
             kept: Kept::default(),
@@ -207,14 +206,11 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
         (input.origin, input.scene),
         (point(50., 30.), size(100., 100.))
     );
-    assert_eq!(
-        (input.scheme, input.tint, input.pressed),
-        (Scheme::Dark, None, false)
-    );
+    assert_eq!(input.scheme, Scheme::Dark);
     let level = |rgb: Rgb| rgb.map(|v| (v * 255. * 100.).round() / 100.);
-    assert_eq!(level(input.behind(0.5, 0.5)), [50., 30., 0.]);
-    assert_eq!(level(input.behind(8., 4.)), [57.5, 33.5, 0.]);
-    assert_eq!(level(input.behind(500., -500.)), [99., 0., 0.]);
+    assert_eq!(level(input.behind(0.5, 0.5, 1.)), [50., 30., 0.]);
+    assert_eq!(level(input.behind(8., 4., 1.)), [57.5, 33.5, 0.]);
+    assert_eq!(level(input.behind(500., -500., 1.)), [99., 0., 0.]);
 
     // The picture lies around the box of the part, in place of its background.
     let edge = |v: f32| px(v).scale(scale);
@@ -226,12 +222,11 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
 
     stage.show(|_| {});
     assert_eq!(DRAWN.take().len(), 0, "nothing changed");
-    stage.show(|page| page.pressed = true);
-    assert_eq!(DRAWN.take().len(), 1);
     stage.show(|page| page.source = Some(Source::color([0.; 3])));
-    assert_eq!(DRAWN.take()[0].behind(3., 3.), [0.; 3]);
+    assert_eq!(DRAWN.take()[0].behind(3., 3., 1.), [0.; 3]);
     assert_eq!(stage.outcomes(), [shown(true)], "reported once");
     stage.show(|page| page.variant = Variant::Clear);
+    assert_eq!(DRAWN.take().len(), 1);
     assert_eq!(stage.outcomes(), [shown(true), shown(false)]);
 }
 
@@ -243,7 +238,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 8] = [
+    let cases: [(Option<Preferences>, Change, Refusal); 9] = [
         (None, |_| {}, Refusal::Preference("reduced-transparency")),
         (
             state(|stated| stated.transparency = Preference::Restricted),
@@ -270,6 +265,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             |page| page.deferred = true,
             Refusal::SourceUnavailable,
         ),
+        (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
         (
             allowed(),
             |page| page.style = |part| part.rounded_tl_none(),
