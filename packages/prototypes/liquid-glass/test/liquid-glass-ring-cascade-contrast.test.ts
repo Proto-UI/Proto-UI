@@ -297,7 +297,7 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
 
   it('prevents active+disabled contrast collapse on toggle-group-item', async () => {
     const root = document.createElement(toggleGroupRoot.name);
-    setElementProps(root, { defaultValue: 'bold' });
+    setElementProps(root, { defaultValue: ['bold'] });
     const item = document.createElement(toggleGroupItem.name);
     setElementProps(item, { value: 'bold', disabled: true });
     item.textContent = 'B';

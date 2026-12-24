@@ -165,6 +165,8 @@ const gpui = {
       'pressed',
       'disabled',
       'checked',
+      'readOnly',
+      'required',
       'selected',
       'busy',
       'role',
@@ -219,7 +221,7 @@ const flutter = {
   },
   'image-view': translated('Report the request of the shown image through its stream.'),
   'file-picker': missing('There is no native file selection binding.'),
-  focus: { ...native, metadata: ['publish', 'command'] },
+  focus: { ...native, metadata: ['publish', 'command', 'blurCommand'] },
   focusRoving: {
     ...translated('Compute the tab stop of a group from the focus tree.'),
     inputs: ['loop', 'orientation'],

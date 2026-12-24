@@ -131,6 +131,12 @@
       "@proto.ui/prototypes-base/progress/value/proto": [
         "packages/prototypes/base/src/progress/value.proto.ts"
       ],
+      "@proto.ui/prototypes-base/toggle-group/root/proto": [
+        "packages/prototypes/base/src/toggle-group/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toggle-group/item/proto": [
+        "packages/prototypes/base/src/toggle-group/item.proto.ts"
+      ],
       "@proto.ui/prototypes-base/meter/root/proto": [
         "packages/prototypes/base/src/meter/root.proto.ts"
       ],
@@ -234,9 +240,7 @@
       "@proto.ui/prototypes-lucide/snippets": [
         "packages/prototypes/lucide/src/generated/snippets.ts"
       ],
-      "@proto.ui/prototypes-lucide/loaders": [
-        "packages/prototypes/lucide/src/generated/loader.ts"
-      ],
+      "@proto.ui/prototypes-lucide/loaders": ["packages/prototypes/lucide/src/generated/loader.ts"],
       "@proto.ui/prototypes-lucide/all": [
         "packages/prototypes/lucide/src/generated/icon-exports.ts"
       ],

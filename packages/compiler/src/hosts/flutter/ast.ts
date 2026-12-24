@@ -117,6 +117,7 @@ export interface FlutterBodyContext {
   readonly focusCap: CapabilityUse<'focus'> | undefined;
   readonly overlayCap: CapabilityUse<'overlay'> | undefined;
   readonly focusCommand: string | undefined;
+  readonly blurCommand: string | undefined;
   readonly focusPublish: string | undefined;
   readonly prefPublish: PreferencePublish | undefined;
   readonly hasHandle: boolean;

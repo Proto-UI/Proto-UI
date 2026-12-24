@@ -5,24 +5,24 @@ status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
   en: Bounded RuntimeSession coverage with synthetic hosts; exact-source native, Compiler composition and independent admission remain separate.
-summary: Preserve accepted request returns while retiring old view notifications and keeping finite reentrant proposal delivery ordered.
+summary: Verify pure 0.4 atomic requestToggle returns, Context publication before valueChange, FIFO queued reentry and disposal behavior.
 cases:
   - id: T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-LIFETIME
-    title: Synchronous Context retirement
+    title: Synchronous Context lifecycle transition
     covers: [P-BASE-TOGGLE-GROUP-REQUEST-RETIREMENT]
-    expectation: Normal requests emit once. Unmount, disposal or unmount followed by remount during Context publication prevents the old request notification without changing its accepted true return. A current request after remount remains usable. A created Root that has never mounted also retires its owner before terminal disposal, while live item membership is observed through the existing collection query.
+    expectation: "Normal requests return true and emit one valueChange after Context publication. Unmount, disposal or unmount followed by remount during Context publication still return the committed outer true; after disposal further expose.action calls return { status: 'disposed' }, after unmount the instance stays alive, and after remount fresh requests work and emit. A created Root that never mounted keeps count exposed and handles Context disposal cleanly."
   - id: T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-QUEUED
-    title: Queued Context observers retain the retirement boundary
+    title: Context reentry queues behind the outer commit
     covers: [P-BASE-TOGGLE-GROUP-REQUEST-RETIREMENT, P-BASE-TOGGLE-GROUP-NOTIFICATION-ORDER]
-    expectation: Requests entered from the same Root Context delivery wait for its synchronous publication chain. Normal A delivers A; nested A to B to C delivers queued B then C before the outer A tail. Queued unmount, disposal or remount suppresses all retired tails; a fresh remount request remains usable.
+    expectation: "Requests entered from Root Context delivery receive { status: 'queued', completion } and drain FIFO after the outer commit. Normal A returns true and emits A once; nested A to B to C emits A then B then C with each queued completion resolving committed before the outer action returns. Queued lifecycle transitions still preserve accepted outer returns and lifecycle phases, and a fresh remount request remains usable."
   - id: T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-REENTRY
-    title: Reentry during notification drain joins the existing queue
+    title: Reentry from Context and valueChange shares one FIFO queue
     covers: [P-BASE-TOGGLE-GROUP-NOTIFICATION-ORDER]
-    expectation: With B and C already queued, B's valueChange callback may accept D. Delivery is B then C then D before the outer A tail; D must not overtake C. Accepted returns remain true and current logical selection is D.
+    expectation: With B queued from Context delivery and C queued during B's Context publication plus D queued from B's valueChange callback, delivery is A then B then C then D without overtaking. All nested expose.action results have status queued and current logical selection is D.
   - id: T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-CALLBACK-ERROR
-    title: Accepted nested notification survives a later Context error
+    title: Queued nested request drains when a Context callback fails
     covers: [P-BASE-TOGGLE-GROUP-NOTIFICATION-ORDER]
-    expectation: An early Context subscriber may accept nested B before a later subscriber throws an Error during A. After Context drains A and B, B's current notification is delivered before the original Error escapes. The throwing outer A call does not gain a notification, and the original Error identity is preserved.
+    expectation: An early Context subscriber queues nested B before a later subscriber throws an Error during A. The 0.4 deliver step catches per-effect errors without aborting publication and the outer expose.action returns an effect-failed Outcome whose errors include the original Error identity; queued B still drains and commits so current value is B and valueChange deliveries are A then B.
 verifies:
   prototypes:
     - id: P-BASE-TOGGLE-GROUP
@@ -40,7 +40,7 @@ implementations:
       - T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-REENTRY
       - T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001-CASE-CALLBACK-ERROR
     notes:
-      - Fourteen Toggle Group cases cover five direct Context paths, five queued Context paths, one notification-drain reentry, two never-mounted owner controls and one accepted-notification callback-error path. The file also covers other prototypes; only its Toggle Group cases implement this entity. Synthetic RuntimeSession checks do not establish native focus, geometry, assistive-technology or complete Adapter conformance.
+      - Fourteen Toggle Group cases cover five direct Context paths, five queued Context paths, one FIFO notification-reentry path, two never-mounted owner controls and one effect-failed Context callback path. The file also covers other prototypes; only its Toggle Group cases implement this entity. Synthetic RuntimeSession checks do not establish native focus, geometry, assistive-technology or complete Adapter conformance.
 sources:
   - path: packages/prototypes/base/src/toggle-group/root.proto.ts
 exercises:

@@ -361,6 +361,26 @@ pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
 pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
     flag(el, disabled, ak::Node::set_disabled)
 }
+/// Marks the element's accessibility node read-only, or clears that fact.
+pub fn accessible_read_only<E: Element>(el: E, read_only: bool) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| {
+        if read_only {
+            n.set_read_only()
+        } else {
+            n.clear_read_only()
+        }
+    })
+}
+/// Marks the element's accessibility node required, or clears that fact.
+pub fn accessible_required<E: Element>(el: E, required: bool) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| {
+        if required {
+            n.set_required()
+        } else {
+            n.clear_required()
+        }
+    })
+}
 /// Marks the element's accessibility node busy.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
     flag(el, busy, ak::Node::set_busy)

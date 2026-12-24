@@ -111,7 +111,7 @@ function supportsRustConnection(
     if (!GPUI_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
       return false;
   } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
-    return !connection.payload && !connection.response && fn.params.length === 0;
+    if (connection.event !== 'press.commit' && connection.payload) return false;
   } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
     return false;
   }

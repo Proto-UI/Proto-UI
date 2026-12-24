@@ -1,159 +1,218 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asCollection, asFocusRoving } from '@proto.ui/hooks';
 import {
-  getItems,
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import {
+  containsString,
   normalizeValues,
   TOGGLE_GROUP_CONTEXT,
   TOGGLE_GROUP_FAMILY,
   type ToggleGroupContext,
+  type ToggleGroupOrientation,
 } from './shared';
-import type {
-  ToggleGroupRootProps,
-  ToggleGroupRootExposes,
-  ToggleGroupRootAsHookContract,
-} from './types';
-function setup(def: DefHandle<ToggleGroupRootProps, ToggleGroupRootExposes>) {
-  def.anatomy.claim(TOGGLE_GROUP_FAMILY, { role: 'root' });
-  asCollection().configure({ family: TOGGLE_GROUP_FAMILY, itemRole: 'item' });
-  const roving = asFocusRoving<ToggleGroupRootProps>();
-  roving.configure({ orientation: 'horizontal', navigation: 'arrow', loop: true, entry: 'first' });
-  def.props.define({
-    value: { type: 'object', empty: 'fallback' },
-    defaultValue: { type: 'object', empty: 'fallback' },
-    multiple: { type: 'boolean', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-    readOnly: { type: 'boolean', empty: 'fallback' },
-    orientation: { type: 'enum', empty: 'fallback', options: ['horizontal', 'vertical'] },
-    loop: { type: 'boolean', empty: 'fallback' },
-    a11yLabel: { type: 'string', empty: 'fallback' },
-  });
-  def.props.setDefaults({
-    defaultValue: [],
-    multiple: false,
-    disabled: false,
-    readOnly: false,
-    orientation: 'horizontal',
-    loop: true,
-    a11yLabel: '',
-  });
-  const disabled = def.state.bool('disabled', false);
-  const label = def.state.string('label', '');
-  const orientation = def.state.string('orientation', 'horizontal');
-  def.expose.state('disabled', disabled);
-  def.expose.event('valueChange', { payload: 'json' });
-  def.expose.method('focusFirst', () => roving.focusFirst());
-  def.expose.method('focusLast', () => roving.focusLast());
-  const a11y = asAccessible();
-  a11y.role('group');
-  a11y.name(label);
-  a11y.state('disabled', disabled);
-  a11y.state('orientation', orientation);
-  let value: string[] = [];
-  let current = '';
-  let explicitCurrent = false;
-  let runNow: RunHandle<ToggleGroupRootProps> | null = null;
-  let viewEpoch = 0;
-  let publicationDepth = 0;
-  let afterPublication: Array<() => void> = [];
-  let snapshot: ToggleGroupContext = { value: [], current, disabled: false, readOnly: false };
-  def.context.provide(TOGGLE_GROUP_CONTEXT, snapshot);
-  const flushAfterPublication = () => {
-    if (!afterPublication.length) return;
-    publicationDepth++;
-    try {
-      while (afterPublication.length) afterPublication.shift()!();
-    } finally {
-      publicationDepth--;
-      if (publicationDepth === 0) afterPublication = [];
+import type { ToggleGroupRootHookResult } from './types';
+
+const ROOT_ORIENTATIONS = ['horizontal', 'vertical'] as const;
+
+function syncReconciledParts(
+  run: ActionContext,
+  count: StateHandle<number>,
+  current: StateHandle<string>,
+  currentExplicit: StateHandle<boolean>,
+  selected: readonly string[]
+) {
+  const parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+  const enabled = parts.where('disabled', false);
+  run.set(count, parts.length);
+  const activeId = run.get(current);
+  const activeEnabled = activeId !== '' && enabled.indexOfId(activeId) >= 0;
+  if (run.get(currentExplicit)) {
+    if (activeEnabled) return;
+    run.set(currentExplicit, false);
+  }
+  let preferred = enabled.length > 0 ? enabled.at(0).id() : '';
+  for (let index = 0; index < enabled.length; index++) {
+    const candidate = enabled.at(index);
+    if (containsString(selected, candidate.get('value'))) {
+      preferred = candidate.id();
+      break;
     }
-  };
-  const publish = (run: RunHandle<ToggleGroupRootProps>) => {
-    const items = getItems(run).filter((i) => !i.disabled);
-    if (!items.some((i) => i.id === current)) explicitCurrent = false;
-    if (!explicitCurrent)
-      current = items.find((i) => value.includes(i.value))?.id ?? items[0]?.id ?? '';
-    const next = {
-      value: [...value],
-      current,
-      disabled: disabled.get(),
-      readOnly: !!run.props.get().readOnly,
-    };
-    if (JSON.stringify(next) === JSON.stringify(snapshot)) return;
-    snapshot = next;
-    publicationDepth++;
-    try {
-      run.context.update(TOGGLE_GROUP_CONTEXT, next);
-    } finally {
-      publicationDepth--;
-      if (publicationDepth === 0) flushAfterPublication();
-    }
-  };
-  def.expose.method('getValue', () => [...value]);
-  def.expose.method('setCurrent', (id) => {
-    if (runNow) {
-      if (id) {
-        current = id;
-        explicitCurrent = true;
-      }
-      publish(runNow);
-    }
-  });
-  def.expose.method('requestToggle', (itemValue) => {
-    const run = runNow;
-    if (!run || disabled.get() || run.props.get().readOnly) return false;
-    const epoch = viewEpoch;
-    const matches = getItems(run).filter((i) => i.value === itemValue);
-    if (!itemValue || matches.length !== 1 || matches[0].disabled) return false;
-    const next = value.includes(itemValue)
-      ? value.filter((v) => v !== itemValue)
-      : run.props.get().multiple
-        ? [...value, itemValue]
-        : [itemValue];
-    if (!run.props.isProvided('value')) value = next;
-    current = matches[0].id;
-    explicitCurrent = true;
-    publish(run);
-    afterPublication.push(() => {
-      if (runNow !== run || viewEpoch !== epoch) return;
-      run.expose.emit('valueChange', { value: [...next] });
-    });
-    if (publicationDepth === 0) flushAfterPublication();
-    return true;
-  });
-  const sync = (run: RunHandle<ToggleGroupRootProps>, initial = false) => {
-    runNow = run;
-    const p = run.props.get();
-    if (run.props.isProvided('value') || initial)
-      value = normalizeValues(
-        run.props.isProvided('value') ? p.value : p.defaultValue,
-        !!p.multiple
-      );
-    else value = normalizeValues(value, !!p.multiple);
-    disabled.set(!!p.disabled, 'reason: toggle group disabled');
-    label.set(p.a11yLabel ?? '', 'reason: toggle group name');
-    orientation.set(p.orientation ?? 'horizontal', 'reason: toggle group orientation');
-    roving.setOrientation(p.orientation ?? 'horizontal');
-    roving.setLoop(p.loop ?? true);
-    publish(run);
-  };
-  def.lifecycle.onCreated((run) => sync(run, true));
-  def.lifecycle.onMounted((run) => sync(run));
-  def.lifecycle.onUnmounted(() => {
-    viewEpoch++;
-    runNow = null;
-    afterPublication = [];
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    viewEpoch++;
-    runNow = null;
-    afterPublication = [];
-  });
-  def.props.watchAll((run) => sync(run));
-  def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run) => publish(run));
+  }
+  run.set(current, preferred);
 }
-export const asToggleGroupRoot = defineAsHook<
-  ToggleGroupRootProps,
-  ToggleGroupRootExposes,
-  ToggleGroupRootAsHookContract
->({ name: 'as-toggle-group-root', setup });
-export default definePrototype({ name: 'base-toggle-group-root', setup });
+
+export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
+  defineAsHook<ToggleGroupRootHookResult>({
+    name: 'as-toggle-group-root',
+    setup(def) {
+      def.anatomy.claim(TOGGLE_GROUP_FAMILY, { role: 'root' });
+      const props = def.props.define({
+        value: { type: 'string-list', optional: true },
+        defaultValue: { type: 'string-list', default: [], empty: 'fallback' },
+        multiple: { type: 'boolean', default: false, empty: 'fallback' },
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+        readOnly: { type: 'boolean', default: false, empty: 'fallback' },
+        orientation: {
+          type: 'enum',
+          options: ROOT_ORIENTATIONS,
+          optional: true,
+          controlMode: 'dynamic',
+          empty: 'fallback',
+        },
+        loop: { type: 'boolean', default: true, empty: 'fallback' },
+        a11yLabel: { type: 'string', default: '', empty: 'fallback' },
+      });
+
+      const value = def.state.define<string[]>('value', {
+        initialize: (read) => {
+          const controlled = read.get(props.value);
+          const multiple = read.get(props.multiple);
+          return normalizeValues(
+            controlled.kind === 'present' ? controlled.value : read.get(props.defaultValue),
+            multiple
+          );
+        },
+      });
+      const disabled = def.state.define<boolean>('disabled', {
+        initialize: (read) => read.get(props.disabled),
+      });
+      const orientation = def.state.define<ToggleGroupOrientation>('orientation', {
+        initialize: (read) => {
+          const provided = read.get(props.orientation);
+          return provided.kind === 'present' ? provided.value : 'horizontal';
+        },
+      });
+      const label = def.state.define<string>('label', {
+        initialize: (read) => read.get(props.a11yLabel),
+      });
+      const current = def.state.define<string>('current', { initialize: () => '' });
+      const currentExplicit = def.state.define<boolean>('currentExplicit', {
+        initialize: () => false,
+      });
+      const count = def.state.define<number>('count', { initialize: () => 0 });
+
+      const roving = def.view.focusRoving({
+        navigation: 'arrow',
+        orientation,
+        loop: props.loop,
+        entry: 'first',
+      });
+
+      def.context.provide(TOGGLE_GROUP_CONTEXT, (read): ToggleGroupContext => {
+        const currentId = read.get(current);
+        return {
+          value: [...read.get(value)],
+          disabled: read.get(disabled),
+          readOnly: read.get(props.readOnly),
+          current: currentId === '' ? { kind: 'none' } : { kind: 'some', value: currentId },
+        };
+      });
+
+      const reconcileSelection = def.action('reconcileSelection', (run) => {
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
+      });
+
+      const setCurrent = def.action<[string], void>('setCurrent', (run, requested) => {
+        const enabled = run.anatomy.order
+          .partsOf(TOGGLE_GROUP_FAMILY, 'item')
+          .where('disabled', false);
+        if (requested !== '' && enabled.indexOfId(requested) >= 0) {
+          run.set(current, requested);
+          run.set(currentExplicit, true);
+          return;
+        }
+        if (requested !== '') run.set(currentExplicit, false);
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
+      });
+
+      const valueChange = def.expose.event<{ value: readonly string[] }>('valueChange');
+      const requestToggle = def.action<[string], boolean>('requestToggle', (run, itemValue) => {
+        if (run.get(props.disabled) || run.get(props.readOnly)) return false;
+        if (itemValue === '') return false;
+        const matches = run.anatomy.order
+          .partsOf(TOGGLE_GROUP_FAMILY, 'item')
+          .where('value', itemValue);
+        if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
+        const previous = [...run.get(value)];
+        let next: string[] = [];
+        if (containsString(previous, itemValue)) {
+          for (let index = 0; index < previous.length; index++) {
+            const entry = previous[index];
+            if (entry !== itemValue) next = [...next, entry];
+          }
+        } else if (run.get(props.multiple)) {
+          next = [...previous, itemValue];
+        } else {
+          next = [itemValue];
+        }
+        if (run.get(props.value).kind === 'omitted') run.set(value, next);
+        run.set(current, matches.at(0).id());
+        run.set(currentExplicit, true);
+        run.emit(valueChange, { value: next });
+        return true;
+      });
+
+      const syncValue = def.action('syncValue', (run) => {
+        const controlled = run.get(props.value);
+        const multiple = run.get(props.multiple);
+        if (controlled.kind === 'present') {
+          run.set(value, normalizeValues(controlled.value, multiple));
+        } else {
+          run.set(value, normalizeValues(run.get(value), multiple));
+        }
+        syncReconciledParts(run, count, current, currentExplicit, run.get(value));
+      });
+
+      const syncProps = def.action('syncProps', (run) => {
+        const nextOrientation = run.get(props.orientation);
+        run.set(disabled, run.get(props.disabled));
+        run.set(
+          orientation,
+          nextOrientation.kind === 'present' ? nextOrientation.value : 'horizontal'
+        );
+        run.set(label, run.get(props.a11yLabel));
+      });
+
+      const getValue = def.action('getValue', (run) => [...run.get(value)]);
+      const focusFirst = def.action('focusFirst', () => roving.focusFirst());
+      const focusLast = def.action('focusLast', () => roving.focusLast());
+
+      def.observe([props.value, props.multiple], syncValue);
+      def.observe([props.disabled, props.orientation, props.a11yLabel], syncProps);
+      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', reconcileSelection);
+      def.lifecycle.onCreated(reconcileSelection);
+      def.lifecycle.onCreated(syncValue);
+
+      const accessible = asAccessible();
+      accessible.role('group');
+      accessible.name(label);
+      accessible.state('disabled', disabled);
+      accessible.state('orientation', orientation);
+
+      def.expose.state('value', value);
+      def.expose.state('disabled', disabled);
+      def.expose.state('count', count);
+      def.expose.action('getValue', getValue);
+      def.expose.action('requestToggle', requestToggle);
+      def.expose.action('setCurrent', setCurrent);
+      def.expose.action('reconcileSelection', reconcileSelection);
+      def.expose.action('focusFirst', focusFirst);
+      def.expose.action('focusLast', focusLast);
+
+      return { value, disabled, orientation, count, setCurrent, requestToggle };
+    },
+  });
+
+const toggleGroupRoot = definePrototype({
+  name: 'base-toggle-group-root',
+  setup() {
+    asToggleGroupRoot();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default toggleGroupRoot;

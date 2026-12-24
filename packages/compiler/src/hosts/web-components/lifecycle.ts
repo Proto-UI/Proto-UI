@@ -398,7 +398,7 @@ export function buildElementLifecycle(
           ),
         ])
       ),
-      ...(handle?.properties ?? []).flatMap((item) => {
+      ...(handle?.properties ?? []).flatMap<ts.ClassElement>((item) => {
         const name = memberName(item);
         if (ts.isGetAccessorDeclaration(item)) {
           if (name === 'hidden')

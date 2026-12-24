@@ -336,7 +336,13 @@ export function admitFlutter(
     const focusCap = capabilityOf(body.capabilities, 'focus');
     const focusCommand =
       typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
-    if (body.projections.length + body.actions.length > 0 || Boolean(focusCommand)) {
+    const blurCommand =
+      typeof focusCap?.meta?.blurCommand === 'string' ? focusCap.meta.blurCommand : undefined;
+    if (
+      body.projections.length + body.actions.length > 0 ||
+      Boolean(focusCommand) ||
+      Boolean(blurCommand)
+    ) {
       const behaviorsById = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
       const seenHandle = new Set<string>();
       const checkHandle = (exposed: string, fnId: string) => {
@@ -350,6 +356,7 @@ export function admitFlutter(
       for (const proj of body.projections) checkHandle(proj.name, proj.fn);
       for (const act of body.actions) checkHandle(act.name, act.fn);
       if (focusCommand) checkHandle(focusCommand, body.id);
+      if (blurCommand) checkHandle(blurCommand, body.id);
     }
   }
 
