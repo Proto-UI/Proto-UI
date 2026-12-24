@@ -147,17 +147,23 @@ impl Colour {
                 lift: sized(GLASS_LARGE_LIFT_LIGHT_A, GLASS_LARGE_LIFT_LIGHT_B),
                 luma: sized(GLASS_LARGE_LUMA_LIGHT_A, GLASS_LARGE_LUMA_LIGHT_B),
                 bend: sized(GLASS_LARGE_BEND_LIGHT_A, GLASS_LARGE_BEND_LIGHT_B),
-                chroma: GLASS_LARGE_CHROMA_LIGHT,
+                chroma: sized(GLASS_LARGE_CHROMA_LIGHT_A, GLASS_LARGE_CHROMA_LIGHT_B),
                 wide_luma: sized(GLASS_LARGE_WIDE_LUMA_LIGHT_A, GLASS_LARGE_WIDE_LUMA_LIGHT_B),
-                wide_chroma: GLASS_LARGE_WIDE_CHROMA_LIGHT,
+                wide_chroma: sized(
+                    GLASS_LARGE_WIDE_CHROMA_LIGHT_A,
+                    GLASS_LARGE_WIDE_CHROMA_LIGHT_B,
+                ),
             },
             Scheme::Dark => Self::Large {
                 lift: sized(GLASS_LARGE_LIFT_DARK_A, GLASS_LARGE_LIFT_DARK_B),
                 luma: sized(GLASS_LARGE_LUMA_DARK_A, GLASS_LARGE_LUMA_DARK_B),
                 bend: sized(GLASS_LARGE_BEND_DARK_A, GLASS_LARGE_BEND_DARK_B),
-                chroma: GLASS_LARGE_CHROMA_DARK,
+                chroma: sized(GLASS_LARGE_CHROMA_DARK_A, GLASS_LARGE_CHROMA_DARK_B),
                 wide_luma: sized(GLASS_LARGE_WIDE_LUMA_DARK_A, GLASS_LARGE_WIDE_LUMA_DARK_B),
-                wide_chroma: GLASS_LARGE_WIDE_CHROMA_DARK,
+                wide_chroma: sized(
+                    GLASS_LARGE_WIDE_CHROMA_DARK_A,
+                    GLASS_LARGE_WIDE_CHROMA_DARK_B,
+                ),
             },
         }
     }

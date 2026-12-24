@@ -50,7 +50,7 @@ def shape(img,look,w,h,r,x0,y0,c=C,scale=3,cache=None,parts=None):
             dark=scheme=='dark'; R=c['regular'][scheme]; key=('wide',side)
             if key not in cache: cache[key]=gauss(shrink(img.astype(float),6),c['wideSpread']*side,scale/6)
             wide=sample(cache[key],X,Y,scale/6); wl=wide@LUMA; q=l/255; T=np.clip((side-c['regular']['sizes'][0])/(c['regular']['sizes'][1]-c['regular']['sizes'][0]),0,1)
-            g=(mix(*R['lift'],T)+mix(*R['gain'],T)*q+mix(*R['bend'],T)*q*q+mix(*R['wideLuma'],T)*wl/255)[...,None]+R['chroma']*(p-l[...,None])+R['wideChroma']*(wide-wl[...,None])
+            g=(mix(*R['lift'],T)+mix(*R['gain'],T)*q+mix(*R['bend'],T)*q*q+mix(*R['wideLuma'],T)*wl/255)[...,None]+mix(*R['chroma'],T)*(p-l[...,None])+mix(*R['wideChroma'],T)*(wide-wl[...,None])
     g=np.clip(g,0,255); R=c['rim']
     w_=np.clip((R['across']+R['along']*np.abs(nx*R['axis'][0]+ny*R['axis'][1]))*(1-R['slope']*np.maximum(d,0)),0,1)*np.clip((R['width']-d)*scale+.5,0,1)
     n1=np.abs(nx)+np.abs(ny); cache['cover',w,h,r,x0,y0]=np.clip(.5+d*scale/n1+.3*(n1-1),0,1)

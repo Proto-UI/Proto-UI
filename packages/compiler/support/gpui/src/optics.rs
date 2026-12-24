@@ -28,7 +28,7 @@ pub const GLASS_BLUR_SIDE_SMALL: f32 = 56.0;
 /// pt, shorter side
 pub const GLASS_BLUR_SIDE_LARGE: f32 = 150.0;
 /// sigma of the wide average, of the shorter side
-pub const GLASS_WIDE_BLUR: f32 = 0.5;
+pub const GLASS_WIDE_BLUR: f32 = 0.7;
 /// level
 pub const GLASS_CLEAR_LIFT: f32 = 0.0741;
 /// per channel
@@ -54,49 +54,57 @@ pub const GLASS_SMALL_CHROMA_DARK: f32 = 0.71;
 /// chroma gain per average luma
 pub const GLASS_SMALL_CHROMA_SLOPE_DARK: f32 = -0.306;
 /// pt, shorter side of the values that end in -a
-pub const GLASS_LARGE_SIDE_A: f32 = 120.0;
+pub const GLASS_LARGE_SIDE_A: f32 = 66.0;
 /// pt, shorter side of the values that end in -b
 pub const GLASS_LARGE_SIDE_B: f32 = 180.0;
 /// level
-pub const GLASS_LARGE_LIFT_LIGHT_A: f32 = 0.6914;
+pub const GLASS_LARGE_LIFT_LIGHT_A: f32 = 0.6851;
 /// level
-pub const GLASS_LARGE_LIFT_LIGHT_B: f32 = 0.6835;
+pub const GLASS_LARGE_LIFT_LIGHT_B: f32 = 0.7;
 /// gain of the local luma
-pub const GLASS_LARGE_LUMA_LIGHT_A: f32 = 0.3122;
+pub const GLASS_LARGE_LUMA_LIGHT_A: f32 = 0.3131;
 /// gain of the local luma
-pub const GLASS_LARGE_LUMA_LIGHT_B: f32 = 0.3525;
+pub const GLASS_LARGE_LUMA_LIGHT_B: f32 = 0.3028;
 /// gain of the squared local luma
-pub const GLASS_LARGE_BEND_LIGHT_A: f32 = -0.049;
+pub const GLASS_LARGE_BEND_LIGHT_A: f32 = -0.023;
 /// gain of the squared local luma
-pub const GLASS_LARGE_BEND_LIGHT_B: f32 = -0.1082;
+pub const GLASS_LARGE_BEND_LIGHT_B: f32 = -0.0714;
+/// gain of the wide luma
+pub const GLASS_LARGE_WIDE_LUMA_LIGHT_A: f32 = 0.0071;
+/// gain of the wide luma
+pub const GLASS_LARGE_WIDE_LUMA_LIGHT_B: f32 = 0.0469;
 /// gain of the local chroma
-pub const GLASS_LARGE_CHROMA_LIGHT: f32 = 0.45;
-/// gain of the wide luma
-pub const GLASS_LARGE_WIDE_LUMA_LIGHT_A: f32 = 0.0267;
-/// gain of the wide luma
-pub const GLASS_LARGE_WIDE_LUMA_LIGHT_B: f32 = 0.0502;
-/// gain of the wide chroma
-pub const GLASS_LARGE_WIDE_CHROMA_LIGHT: f32 = 0.23;
-/// level
-pub const GLASS_LARGE_LIFT_DARK_A: f32 = 0.0882;
-/// level
-pub const GLASS_LARGE_LIFT_DARK_B: f32 = 0.0882;
-/// gain of the local luma
-pub const GLASS_LARGE_LUMA_DARK_A: f32 = 0.2208;
-/// gain of the local luma
-pub const GLASS_LARGE_LUMA_DARK_B: f32 = 0.2208;
-/// gain of the squared local luma
-pub const GLASS_LARGE_BEND_DARK_A: f32 = -0.0427;
-/// gain of the squared local luma
-pub const GLASS_LARGE_BEND_DARK_B: f32 = -0.0427;
+pub const GLASS_LARGE_CHROMA_LIGHT_A: f32 = 0.558;
 /// gain of the local chroma
-pub const GLASS_LARGE_CHROMA_DARK: f32 = 0.46;
-/// gain of the wide luma
-pub const GLASS_LARGE_WIDE_LUMA_DARK_A: f32 = 0.0922;
-/// gain of the wide luma
-pub const GLASS_LARGE_WIDE_LUMA_DARK_B: f32 = 0.1039;
+pub const GLASS_LARGE_CHROMA_LIGHT_B: f32 = 0.414;
 /// gain of the wide chroma
-pub const GLASS_LARGE_WIDE_CHROMA_DARK: f32 = 0.17;
+pub const GLASS_LARGE_WIDE_CHROMA_LIGHT_A: f32 = 0.095;
+/// gain of the wide chroma
+pub const GLASS_LARGE_WIDE_CHROMA_LIGHT_B: f32 = 0.312;
+/// level
+pub const GLASS_LARGE_LIFT_DARK_A: f32 = 0.1148;
+/// level
+pub const GLASS_LARGE_LIFT_DARK_B: f32 = 0.0668;
+/// gain of the local luma
+pub const GLASS_LARGE_LUMA_DARK_A: f32 = 0.2385;
+/// gain of the local luma
+pub const GLASS_LARGE_LUMA_DARK_B: f32 = 0.1966;
+/// gain of the squared local luma
+pub const GLASS_LARGE_BEND_DARK_A: f32 = -0.01;
+/// gain of the squared local luma
+pub const GLASS_LARGE_BEND_DARK_B: f32 = -0.0437;
+/// gain of the wide luma
+pub const GLASS_LARGE_WIDE_LUMA_DARK_A: f32 = 0.0055;
+/// gain of the wide luma
+pub const GLASS_LARGE_WIDE_LUMA_DARK_B: f32 = 0.1581;
+/// gain of the local chroma
+pub const GLASS_LARGE_CHROMA_DARK_A: f32 = 0.572;
+/// gain of the local chroma
+pub const GLASS_LARGE_CHROMA_DARK_B: f32 = 0.364;
+/// gain of the wide chroma
+pub const GLASS_LARGE_WIDE_CHROMA_DARK_A: f32 = 0.038;
+/// gain of the wide chroma
+pub const GLASS_LARGE_WIDE_CHROMA_DARK_B: f32 = 0.36;
 /// pt
 pub const GLASS_RIM_WIDTH: f32 = 1.0;
 /// degrees of the light axis, clockwise from the horizontal: top left and bottom right

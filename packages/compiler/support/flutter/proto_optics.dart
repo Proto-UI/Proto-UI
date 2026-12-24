@@ -41,7 +41,7 @@ const glassBlurSideSmall = 56.0;
 const glassBlurSideLarge = 150.0;
 
 /// sigma of the wide average, of the shorter side
-const glassWideBlur = 0.5;
+const glassWideBlur = 0.7;
 
 /// level
 const glassClearLift = 0.0741;
@@ -80,70 +80,82 @@ const glassSmallChromaDark = 0.71;
 const glassSmallChromaSlopeDark = -0.306;
 
 /// pt, shorter side of the values that end in -a
-const glassLargeSideA = 120.0;
+const glassLargeSideA = 66.0;
 
 /// pt, shorter side of the values that end in -b
 const glassLargeSideB = 180.0;
 
 /// level
-const glassLargeLiftLightA = 0.6914;
+const glassLargeLiftLightA = 0.6851;
 
 /// level
-const glassLargeLiftLightB = 0.6835;
+const glassLargeLiftLightB = 0.7;
 
 /// gain of the local luma
-const glassLargeLumaLightA = 0.3122;
+const glassLargeLumaLightA = 0.3131;
 
 /// gain of the local luma
-const glassLargeLumaLightB = 0.3525;
+const glassLargeLumaLightB = 0.3028;
 
 /// gain of the squared local luma
-const glassLargeBendLightA = -0.049;
+const glassLargeBendLightA = -0.023;
 
 /// gain of the squared local luma
-const glassLargeBendLightB = -0.1082;
+const glassLargeBendLightB = -0.0714;
+
+/// gain of the wide luma
+const glassLargeWideLumaLightA = 0.0071;
+
+/// gain of the wide luma
+const glassLargeWideLumaLightB = 0.0469;
 
 /// gain of the local chroma
-const glassLargeChromaLight = 0.45;
-
-/// gain of the wide luma
-const glassLargeWideLumaLightA = 0.0267;
-
-/// gain of the wide luma
-const glassLargeWideLumaLightB = 0.0502;
-
-/// gain of the wide chroma
-const glassLargeWideChromaLight = 0.23;
-
-/// level
-const glassLargeLiftDarkA = 0.0882;
-
-/// level
-const glassLargeLiftDarkB = 0.0882;
-
-/// gain of the local luma
-const glassLargeLumaDarkA = 0.2208;
-
-/// gain of the local luma
-const glassLargeLumaDarkB = 0.2208;
-
-/// gain of the squared local luma
-const glassLargeBendDarkA = -0.0427;
-
-/// gain of the squared local luma
-const glassLargeBendDarkB = -0.0427;
+const glassLargeChromaLightA = 0.558;
 
 /// gain of the local chroma
-const glassLargeChromaDark = 0.46;
-
-/// gain of the wide luma
-const glassLargeWideLumaDarkA = 0.0922;
-
-/// gain of the wide luma
-const glassLargeWideLumaDarkB = 0.1039;
+const glassLargeChromaLightB = 0.414;
 
 /// gain of the wide chroma
-const glassLargeWideChromaDark = 0.17;
+const glassLargeWideChromaLightA = 0.095;
+
+/// gain of the wide chroma
+const glassLargeWideChromaLightB = 0.312;
+
+/// level
+const glassLargeLiftDarkA = 0.1148;
+
+/// level
+const glassLargeLiftDarkB = 0.0668;
+
+/// gain of the local luma
+const glassLargeLumaDarkA = 0.2385;
+
+/// gain of the local luma
+const glassLargeLumaDarkB = 0.1966;
+
+/// gain of the squared local luma
+const glassLargeBendDarkA = -0.01;
+
+/// gain of the squared local luma
+const glassLargeBendDarkB = -0.0437;
+
+/// gain of the wide luma
+const glassLargeWideLumaDarkA = 0.0055;
+
+/// gain of the wide luma
+const glassLargeWideLumaDarkB = 0.1581;
+
+/// gain of the local chroma
+const glassLargeChromaDarkA = 0.572;
+
+/// gain of the local chroma
+const glassLargeChromaDarkB = 0.364;
+
+/// gain of the wide chroma
+const glassLargeWideChromaDarkA = 0.038;
+
+/// gain of the wide chroma
+const glassLargeWideChromaDarkB = 0.36;
 
 /// pt
 const glassRimWidth = 1.0;

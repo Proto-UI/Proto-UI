@@ -94,12 +94,9 @@ export function colour({ variant, scheme, side, average }, local, wide) {
   const far = luma(wide);
   const tone =
     sized('lift') + sized('luma') * near + sized('bend') * near * near + sized('wide-luma') * far;
+  const [chroma, around] = [sized('chroma'), sized('wide-chroma')];
   return local.map((channel, index) =>
-    clamp(
-      tone +
-        k[`large-chroma-${scheme}`] * (channel - near) +
-        k[`large-wide-chroma-${scheme}`] * (wide[index] - far)
-    )
+    clamp(tone + chroma * (channel - near) + around * (wide[index] - far))
   );
 }
 

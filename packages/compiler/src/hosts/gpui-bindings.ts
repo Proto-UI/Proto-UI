@@ -235,6 +235,8 @@ interface GpuiCapabilities {
   readonly accessibleChecked: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleDisabled: string | undefined;
+  readonly accessibleReadOnly: string | undefined;
+  readonly accessibleRequired: string | undefined;
   readonly accessibleBusy: string | undefined;
   readonly accessibleRole: string | undefined;
   readonly accessibleOrientation: string | undefined;
@@ -352,6 +354,8 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleChecked: capInput(accessible, 'checked'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleDisabled: capInput(accessible, 'disabled'),
+    accessibleReadOnly: capInput(accessible, 'readOnly'),
+    accessibleRequired: capInput(accessible, 'required'),
     accessibleBusy: capInput(accessible, 'busy'),
     accessibleRole: capInput(accessible, 'role'),
     accessibleOrientation: capInput(accessible, 'orientation'),
@@ -688,6 +692,30 @@ export const gpuiClicks = (
   ...(root && caps.accessible?.callback && !presses.length ? [caps.accessible.callback] : []),
 ];
 
+/** Click activation has no key or modifier; pass the facts a pointer press carries. */
+export function pressCommitArgs(b: RustBody, fnId: string): Expr[] {
+  const connection = (b.body.connections ?? []).find(
+    (c) => !c.scope && c.event === 'press.commit' && c.fn === fnId
+  );
+  if (!connection?.payload || b.entry(fnId).params.length === 0) return [];
+  const index = b.types.index(connection.payload);
+  const members = b.types.members[index]!;
+  const values: Record<string, Expr> = {
+    key: rStr(''),
+    altKey: rBool(false),
+    ctrlKey: rBool(false),
+    metaKey: rBool(false),
+    shiftKey: rBool(false),
+  };
+  return [
+    {
+      kind: 'struct',
+      path: path(b.types.names[index]!),
+      fields: members.map((name) => ({ name, value: values[name] ?? rBool(false) })),
+    },
+  ];
+}
+
 export function gpuiActivationSurface(
   el: HtmlView,
   root: boolean,
@@ -929,6 +957,16 @@ function applyGpuiAccessible(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
+  if (root && caps.accessibleReadOnly) {
+    lines.push(
+      setNode(rCall('p::accessible_read_only', [node, b.value(caps.accessibleReadOnly, 'self').e]))
+    );
+  }
+  if (root && caps.accessibleRequired) {
+    lines.push(
+      setNode(rCall('p::accessible_required', [node, b.value(caps.accessibleRequired, 'self').e]))
+    );
+  }
   if (root && caps.accessibleOrientation) {
     const oriented = (orientation: string): Expr => ({
       kind: 'block',
@@ -1163,7 +1201,7 @@ export function dispatchGpuiEntry(
               path: path('p::ValueCompletion::Failed'),
               items: [rIdent('f')],
             },
-            expr: rMethod(v, `__pui_value_${e.index}`, [c]),
+            expr: rMethod(v, `__pui_value_${e.index}`, [c, ...args]),
           },
           then: { stmts: [], tail: rCall('ActionOutcome::Failed', [rPath('f')]) },
           else: { stmts: [], tail: rPath('ActionOutcome::Committed') },
@@ -1230,7 +1268,12 @@ export function bindGpuiElementEvents(
       body: {
         kind: 'block',
         block: {
-          stmts: [...guard(), ...clicks.map((fnId) => dispatchGpuiEntry(b, fnId))],
+          stmts: [
+            ...guard(),
+            ...clicks.map((fnId) =>
+              dispatchGpuiEntry(b, fnId, rPath('view'), pressCommitArgs(b, fnId))
+            ),
+          ],
         },
       },
     };
