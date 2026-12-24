@@ -25,10 +25,19 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - `focusSelf({ preventScroll: true })` reaches the part. A focus `reason` changes nothing on Flutter or the Web.
 - A member exposed as `__name` prints as `name`, because Dart keeps a leading underscore inside its library.
 
+## Roving focus and tabs
+
+- The group finds its items in the focus tree. One traversal computes the tab stop once.
+- Arrow keys, Home and End scroll the item into view. Arrow keys across the axis keep Flutter's own directional traversal.
+- `ExcludeFocusTraversal` around the items removes the tab stop.
+- An observer that moves the focus runs at the end of the frame, like an action that reads parts.
+- A `tablist` may hold only tabs. Put a scroll view around the list, not inside it.
+
 ## What diagnoses
 
 - `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell`.
-- Roving focus, focus entry and the axis region. Tabs list, trigger and content and the Switch root wait for those.
+- The accessible orientation, the `labelledBy` relation and the axis region. Tabs list and content and the Switch root wait for those.
+- A `tab` without a selected state or without an activation, because Flutter asserts both.
 - A call to another part from `onUnmounted`.
 - A second `accessible.part`, because `Semantics` has one identifier.
 - A relation to a family in which the component claims no role.

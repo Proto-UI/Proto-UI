@@ -140,10 +140,18 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" build
+      - name: Install Qt 6 for the generated C++ consumer
+        id: qt
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y qt6-base-dev g++ pkg-config
+          pkg-config --modversion Qt6Widgets
       - name: Execute every original compiler Node file including native consumers
         id: compiler
         if: ${{ !cancelled() && steps.environment.outcome == 'success' }}
         continue-on-error: true
+        env:
+          PUI_QT_CXX: '1'
         run: node driver/scripts/ci/compiler-04-hosted.mjs run candidate "$COMPILER_EVIDENCE" compiler
       - name: Build the complete production website with the original command
         id: docs
