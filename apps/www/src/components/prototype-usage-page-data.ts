@@ -48897,7 +48897,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': true,
                 'itemIdx': 1,
                 'props': {},
-                'className': 'h-36 w-72 border-dashed bg-secondary/70',
+                'className': 'h-36 w-72',
                 'children': [
                   {
                     'kind': 'text',
@@ -48911,7 +48911,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': true,
                 'itemIdx': 2,
                 'props': {},
-                'className': 'w-52',
                 'children': [
                   {
                     'kind': 'element',
@@ -48933,7 +48932,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48964,7 +48963,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48994,7 +48993,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -51697,41 +51696,41 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                     ],
                   },
+                ],
+              },
+            ],
+          },
+          {
+            'kind': 'element',
+            'tag': 'div',
+            'isProto': false,
+            'itemIdx': -1,
+            'props': {},
+            'className': 'flex flex-wrap items-center gap-2 pt-1',
+            'children': [
+              {
+                'kind': 'element',
+                'tag': 'span',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'children': [
                   {
-                    'kind': 'element',
-                    'tag': 'div',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {},
-                    'className': 'flex flex-wrap items-center gap-2 pt-1',
-                    'children': [
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Save changes',
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Reset validation',
-                          },
-                        ],
-                      },
-                    ],
+                    'kind': 'text',
+                    'text': 'Save changes',
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': 'span',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Reset validation',
                   },
                 ],
               },
@@ -53561,7 +53560,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -53593,7 +53592,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -53642,7 +53641,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -56548,8 +56547,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className':
-          'min-w-0 w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6',
+        'className': 'min-w-0 w-full p-6',
         'children': [
           {
             'kind': 'element',
