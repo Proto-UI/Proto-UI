@@ -1,31 +1,25 @@
-import { runAllSteps } from '../host/synchronous-steps';
-import { readInternalInitialPaintLease, recordInternalInitialPaint } from './initial-paint-bridge';
-import { withOwnedCarrierMarker } from './paint-mutations';
-import { observeWebPointerContact } from '../events/pointer-contact';
-import { createContactMotion } from './contact-motion';
-import { createContactCarrier, inspectContactCarrier } from './contact-carrier';
-import { contactProfile, contactPaintOutset } from './contact-profile';
-import {
-  updateWebMaterialPaintReservation,
-  releaseWebMaterialPaintFootprint,
-} from './paint-reservation';
-import { styleTintProfile, styleTintContactProfile } from './style-tint-profile';
-import { createOpticalImageCache } from './image-prepare';
-import { observeMaterialGeometry } from './geometry-watch';
 import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
-import { inspectCanvasBackdrop, type CanvasBackdropLease } from './source';
+import { runAllSteps } from '../host/synchronous-steps';
+import { observeMaterialGeometry } from './geometry-watch';
+import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
+import {
+  releaseWebMaterialPaintFootprint,
+  updateWebMaterialPaintReservation,
+} from './paint-reservation';
 import { resolveWebMaterialPreferences, type WebMaterialPreferences } from './preferences';
-import type { OpticalGeometry, OpticalFrame } from './program';
-import { validateOpticalFrameInputs } from './program-inputs';
-import { createSourceRefreshTask } from './source-refresh-task';
-import { acquireWebOpticalProgram } from './program-pool';
+import {
+  inspectCanvasBackdrop,
+  type CanvasBackdropFrame,
+  type CanvasBackdropLease,
+} from './source';
 import {
   resolveMaterialStyle,
   resolvePaletteColor,
   rgbaCss,
   type MaterialPaletteSource,
+  type OpaqueRgba,
 } from './style';
 
 export type WebMaterialOptions = {
@@ -33,72 +27,73 @@ export type WebMaterialOptions = {
   palette: MaterialPaletteSource;
   preferences?: WebMaterialPreferences;
 };
-/** One physical view owns one V2 consumer. Style continues through the real
- * Adapter EffectsPort. Static optics use host background paint; contact optics
- * use a leased paint-only pseudo-element. Neither creates a content node, slot
- * input, event owner, transformed hitbox or native control. */
+
+const PROFILE = 'liquid-glass-scene';
+/** The rings of an authored style stay, such as the one that marks focus; only its shadow is replaced. */
+const RINGS = [
+  '--tw-inset-shadow',
+  '--tw-inset-ring-shadow',
+  '--tw-ring-offset-shadow',
+  '--tw-ring-shadow',
+].map((name) => `var(${name}, 0 0 #0000)`);
+
+/**
+ * Paints the glass of one part over the visible canvas of its scene. The picture is the background
+ * of the part itself, so no node, event or layout is added. Everything else stays with the ordinary
+ * style, which is also the complete opaque fallback.
+ */
 export function createWebMaterialSink(
   host: HTMLElement,
   effects: EffectsPort,
   options: WebMaterialOptions
 ): VisualFeedbackSink {
-  let retired = false;
   let last: VisualFeedbackFrame | null = null;
   let document = host.ownerDocument;
-  let generation = 0;
-  let rebinding = false;
   let binding: VisualFeedbackSink | null = null;
-  // Author ownership belongs to the host/view, not its document-bound GPU.
-  const externalPaintOwners = new Set<string>();
-  const motion = createContactMotion();
-  // Providers and view survive adoption; physical rebinding grants no rewind.
+  let operations = 0;
+  let rebinding = false;
+  let retired = false;
+  // Who owns the paint belongs to the part, not to the document that it is in.
+  const foreignPaint = new Set<string>();
   const revisions = { source: -1, palette: -1 };
-  function bindDocument() {
-    // A provider cleanup/subscription may synchronously commit newer intent.
-    // Queue that frame until old cleanup finishes, before acquiring new paint.
+
+  function bind() {
+    // Releasing the old binding may commit a newer frame; the end of this call replays it.
     if (rebinding) return;
     rebinding = true;
-    const operation = ++generation;
+    const operation = ++operations;
     try {
       const previous = binding;
       binding = null;
       previous?.release(last?.view ?? 0);
-      if (retired || generation !== operation) return;
+      if (retired || operations !== operation) return;
       document = host.ownerDocument;
-      const next = createDocumentMaterialSink(
-        host,
-        effects,
-        options,
-        externalPaintOwners,
-        motion,
-        revisions,
-        () => {
-          if (!retired && host.ownerDocument !== document) bindDocument();
-        }
-      );
-      if (retired || generation !== operation) {
-        next.release(last?.view ?? 0);
-        return;
-      }
+      const next = bindDocument(host, effects, options, foreignPaint, revisions, () => {
+        if (!retired && host.ownerDocument !== document) bind();
+      });
+      if (retired || operations !== operation) return void next.release(last?.view ?? 0);
       binding = next;
     } finally {
       rebinding = false;
     }
     if (last) binding?.commit(last);
   }
-  bindDocument();
+  bind();
   return {
     commit(frame) {
       if (retired) return;
-      assertFrameIdentity(frame, last);
+      if (![frame.view, frame.revision].every((value) => Number.isSafeInteger(value) && value >= 0))
+        throw new Error('Invalid material frame identity');
+      if (last && (frame.view !== last.view || frame.revision <= last.revision))
+        throw new Error('Stale or cross-view material frame');
       last = frame;
-      if (!binding || host.ownerDocument !== document) bindDocument();
+      if (!binding || host.ownerDocument !== document) bind();
       else binding.commit(frame);
     },
     release(view) {
       if (retired || (last && last.view !== view)) return;
       retired = true;
-      generation++;
+      operations++;
       const previous = binding;
       binding = null;
       previous?.release(view);
@@ -106,1013 +101,402 @@ export function createWebMaterialSink(
   };
 }
 
-function assertFrameIdentity(frame: VisualFeedbackFrame, last: VisualFeedbackFrame | null) {
-  if (
-    !Number.isSafeInteger(frame.view) ||
-    frame.view < 0 ||
-    !Number.isSafeInteger(frame.revision) ||
-    frame.revision < 0
-  )
-    throw new Error('Invalid material frame identity');
-  if (last && (frame.view !== last.view || frame.revision <= last.revision))
-    throw new Error('Stale or cross-view material frame');
-}
+/** What one look at the part allows. `ordinary` leaves the authored style alone. */
+type Admission =
+  | Readonly<{ kind: 'ordinary'; reason?: string }>
+  | Readonly<{ kind: 'fallback'; fill: OpaqueRgba; reason: string }>
+  | Readonly<{
+      kind: 'glass';
+      fill: OpaqueRgba;
+      frame: GlassFrame;
+      /** The part and its look. A picture of another revision of the source may stay until the next one. */
+      look: string;
+      /** Everything that decides the pixels. */
+      key: string;
+      hairline: boolean;
+      notes: readonly string[];
+    }>;
 
-/** A document change retires this complete physical binding before the current
- * intent is replayed with destination preferences, GPU, image and observers.
- * Old asynchronous work can request rebinding but cannot paint the new owner. */
-function createDocumentMaterialSink(
+function bindDocument(
   host: HTMLElement,
   effects: EffectsPort,
   options: WebMaterialOptions,
-  externalPaintOwners: Set<string>,
-  motion: ReturnType<typeof createContactMotion>,
+  foreignPaint: Set<string>,
   revisions: { source: number; palette: number },
   adopted: () => void
 ): VisualFeedbackSink {
   const document = host.ownerDocument;
-  const initialPaint = readInternalInitialPaintLease(host);
-  const win = document.defaultView;
-  if (!win) throw new Error('Material owner document unavailable');
-  const preferences = resolveWebMaterialPreferences(options.preferences, win);
-  const program = acquireWebOpticalProgram(document, () => {
-    invalidate('optical-context-invalidated');
-  });
-  const images = createOpticalImageCache(document);
-  let retired = false,
-    painting = false,
-    again = false;
-  let againFromSource = true;
-  const sourceRefresh = createSourceRefreshTask(document, () => repaint());
-  function currentDocument() {
+  const window = document.defaultView;
+  if (!window) throw new Error('Material owner document unavailable');
+  const preferences = resolveWebMaterialPreferences(options.preferences, window);
+  const program = acquireGlassProgram(document, () => refresh());
+  let retired = false;
+  let last: VisualFeedbackFrame | null = null;
+  let desiredTokens: readonly string[] = [];
+  let ownStyle: string | null = null;
+  let ownTokens: string | null = null;
+  let painting = false;
+  let again = false;
+  let painted: { look: string; key: string; image: HTMLImageElement } | null = null;
+  let pending: { look: string; key: string; image: HTMLImageElement } | null = null;
+  /** A picture that did not decode is not asked for again with the same inputs. */
+  let failed: string | null = null;
+  let paints = 0;
+
+  const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
+  const reported = new Map<string, { before?: string; applied?: string }>();
+  const inline = (name: string): [string, string] => [
+    host.style.getPropertyValue(name),
+    host.style.getPropertyPriority(name),
+  ];
+  const same = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((value, index) => value === b[index]);
+
+  function own(name: string, value: string) {
+    const current = inline(name);
+    const prior = owned.get(name);
+    const before = prior && same(current, prior.applied) ? prior.before : current;
+    if (current[0] !== value || current[1]) host.style.setProperty(name, value);
+    owned.set(name, { before, applied: inline(name) });
+  }
+  function restore() {
+    painted = null;
+    for (const [name, value] of owned)
+      if (!same(inline(name), value.applied)) foreignPaint.add(name);
+      else if (value.before[0]) host.style.setProperty(name, ...value.before);
+      else host.style.removeProperty(name);
+    owned.clear();
+  }
+  /** Whether someone else writes the background of this part. It then stays theirs until they clear it. */
+  function painterChanged() {
+    for (const name of foreignPaint) if (!inline(name)[0]) foreignPaint.delete(name);
+    for (const [name, prior] of owned)
+      if (!same(inline(name), prior.applied)) foreignPaint.add(name);
+    return (
+      foreignPaint.size > 0 ||
+      ['background-color', 'background-image', 'backdrop-filter'].some(
+        (name) => inline(name)[0] !== '' && !owned.has(name)
+      )
+    );
+  }
+  function report(key: string, value: string | undefined) {
+    const current = host.dataset[key];
+    const old = reported.get(key);
+    const before = old && current === old.applied ? old.before : current;
+    if (value === undefined) delete host.dataset[key];
+    else if (current !== value) host.dataset[key] = value;
+    reported.set(key, { before, applied: value });
+  }
+  function clearReports() {
+    for (const [key, value] of reported)
+      if (host.dataset[key] === value.applied) {
+        if (value.before === undefined) delete host.dataset[key];
+        else host.dataset[key] = value.before;
+      }
+    reported.clear();
+  }
+  function style(tokens: readonly string[]) {
+    if (same(tokens, desiredTokens)) return;
+    desiredTokens = [...tokens];
+    effects.queueStyle({ kind: 'tw', tokens: [...tokens] });
+    effects.requestFlush();
+  }
+  function current() {
     if (retired) return false;
     if (host.ownerDocument === document) return true;
     adopted();
     return false;
   }
-  let scheduled: number | null = null;
-  let pressQueued = false;
-  let queued = false;
-  let paintLease = '';
-  let geometryLease = '';
-  let externalStyleRevision = 0;
-  let renderFailure: { key: string; reason: string } | null = null;
-  let carrier: ReturnType<typeof createContactCarrier> | null = null;
-  let paintedImage = '';
-  let cancellationSession: number | null = null;
-  let cancelledPointerPhase = false;
-  let contactEpoch = 0;
-  let neutralPaint: {
-    lease: string;
-    image: string;
-    sourceRevision: number;
-    retain(): () => void;
-    release(): void;
-  } | null = null;
-  let last: VisualFeedbackFrame | null = null;
-  const contact = observeWebPointerContact(host, (sample) => {
-    if (!currentDocument()) return;
-    sourceRefresh.cancel();
-    if (motion.update(sample, win.performance.now())) {
-      contactEpoch++;
-      if (sample.active) {
-        cancellationSession = null;
-        cancelledPointerPhase = false;
-        if (sample.reason === 'down') schedulePress();
-      }
-      cancelPending();
-      // A fresh down retires the old session's completion, not an already
-      // admitted image. Keep that paint until the new session decodes, subject
-      // to the same source/style/geometry admission on its next repaint.
-      // Cancellation still withdraws the rejected contact immediately.
-      if (!sample.active) {
-        clearImage(true);
-        restore();
-        // Re-admit a decoded neutral image through the ordinary source, style,
-        // geometry and preference guards in this same event turn.
-        cancellationSession = sample.session;
-        cancelledPointerPhase = true;
-        repaint();
-        lastOwnedStyle = host.getAttribute('style');
-        lastOwnedTokens = host.getAttribute('data-pui-style');
-      }
-    }
-    schedule();
-  });
-  function schedulePress() {
-    if (pressQueued) return;
-    pressQueued = true;
-    queueMicrotask(() => {
-      try {
-        // Leave the contact router callback before the first paint attempt; use
-        // latest same-turn sample through every ordinary admission/decode guard.
-        if (currentDocument() && contact.current()?.active) repaint();
-      } finally {
-        // Keep this latch through repaint: reentrant input converges at the
-        // already scheduled RAF instead of extending the microtask checkpoint.
-        pressQueued = false;
-      }
-    });
-  }
-  function schedule() {
-    if (!currentDocument() || scheduled !== null) return;
-    scheduled = win!.requestAnimationFrame(() => {
-      scheduled = null;
-      repaint();
-    });
-  }
-  function invalidate(reason: string) {
-    if (!currentDocument()) return;
-    renderFailure = null;
-    motion.stop();
-    ordinary(reason);
-    repaint();
-  }
-  let lastOwnedStyle: string | null = null;
-  let lastOwnedTokens: string | null = null;
-  let sourceEpoch = 0;
-  let sourceOwner: { canvas: HTMLCanvasElement; scope: HTMLElement } | null = null;
-  let renders = 0;
-  let desiredTokens: readonly string[] = [],
-    paintSignature = '';
-  let pending: { signature: string; lease: string; cancel(): void } | null = null;
-  let releaseImage = () => {};
-  const cancelPending = () => {
-    const previous = pending;
-    pending = null;
-    previous?.cancel();
-  };
-  const clearImage = (keepNeutral = false) => {
-    if (!keepNeutral) {
-      neutralPaint?.release();
-      neutralPaint = null;
-    }
-    const previous = releaseImage;
-    releaseImage = () => {};
-    previous();
-    if (!keepNeutral) images.clear();
-  };
-  let safeFallback: Parameters<typeof rgbaCss>[0] | null = null;
-  const owned = new Map<string, { before: [string, string]; applied: [string, string] }>();
-  const diagnostics = new Map<
-    string,
-    { before: string | undefined; applied: string | undefined }
-  >();
-  const inline = (name: string): [string, string] => [
-    host.style.getPropertyValue(name),
-    host.style.getPropertyPriority(name),
-  ];
-  function authoredInlineStyle() {
-    const entries: Array<[string, string, string]> = [];
-    const names = new Set([
-      ...Array.from({ length: host.style.length }, (_, index) => host.style[index]),
-      ...owned.keys(),
-    ]);
-    for (const name of names) {
-      const current = inline(name),
-        prior = owned.get(name);
-      const value =
-        prior && current[0] === prior.applied[0] && current[1] === prior.applied[1]
-          ? prior.before
-          : current;
-      if (value[0]) entries.push([name, ...value]);
-    }
-    return entries.sort(([a], [b]) => a.localeCompare(b));
-  }
-  function externalPaintConflict() {
-    // An optical receipt owns the complete inline paint tuple, including CSS
-    // priority. A surviving image alone cannot certify its size/tiling/clip.
-    // restore() retires our lease, not a replacement author's ownership. Keep
-    // every takeover across source/semantic repaints until explicitly removed.
-    for (const name of externalPaintOwners) if (!inline(name)[0]) externalPaintOwners.delete(name);
-    for (const [name, prior] of owned) {
-      const current = inline(name);
-      if (current[0] !== prior.applied[0] || current[1] !== prior.applied[1])
-        externalPaintOwners.add(name);
-    }
-    if (externalPaintOwners.size) return true;
-    return ['background-color', 'background-image', 'backdrop-filter'].some((name) => {
-      const value = inline(name),
-        previous = owned.get(name);
-      return (
-        value[0] !== '' &&
-        !(previous && value[0] === previous.applied[0] && value[1] === previous.applied[1]) &&
-        !initialPaint?.permitsInline(name, value)
-      );
-    });
-  }
-  function restore() {
-    sourceRefresh.cancel();
-    withOwnedCarrierMarker(host, () => carrier?.release());
-    carrier = null;
-    paintedImage = '';
-    for (const [name, value] of owned) {
-      const current = inline(name);
-      if (current[0] === value.applied[0] && current[1] === value.applied[1]) {
-        if (value.before[0]) host.style.setProperty(name, ...value.before);
-        else host.style.removeProperty(name);
-      } else externalPaintOwners.add(name);
-    }
-    owned.clear();
-    paintSignature = '';
-    paintLease = '';
-  }
-  function own(name: string, value: string) {
-    const current = inline(name),
-      prior = owned.get(name);
-    const before =
-      prior && current[0] === prior.applied[0] && current[1] === prior.applied[1]
-        ? prior.before
-        : current;
-    if (current[0] !== value || current[1]) host.style.setProperty(name, value);
-    owned.set(name, { before, applied: inline(name) });
-  }
-  function report(key: string, value: string | undefined) {
-    if (!currentDocument()) return;
-    const current = host.dataset[key],
-      old = diagnostics.get(key);
-    const before = old && current === old.applied ? old.before : current;
-    if (value === undefined) delete host.dataset[key];
-    else if (current !== value) host.dataset[key] = value;
-    diagnostics.set(key, { before, applied: value });
-  }
-  function clearDiagnostics() {
-    for (const [key, value] of diagnostics)
-      if (host.dataset[key] === value.applied) {
-        if (value.before === undefined) delete host.dataset[key];
-        else host.dataset[key] = value.before;
-      }
-    diagnostics.clear();
-  }
-  function style(tokens: readonly string[]) {
+
+  /** Reads everything that decides whether and how this part is glass. Paints nothing. */
+  function admit(frame: VisualFeedbackFrame): Admission {
+    if (!frame.material.slot) return { kind: 'ordinary' };
+    const palette = options.palette.current();
     if (
-      tokens.length === desiredTokens.length &&
-      tokens.every((token, i) => token === desiredTokens[i])
+      !Number.isSafeInteger(palette.revision) ||
+      palette.revision < Math.max(0, revisions.palette)
     )
-      return;
-    desiredTokens = [...tokens];
-    effects.queueStyle({ kind: 'tw', tokens: [...tokens] });
-    effects.requestFlush();
+      return { kind: 'ordinary', reason: 'palette-revision-stale' };
+    revisions.palette = palette.revision;
+    if (painterChanged()) return { kind: 'ordinary', reason: 'external-paint-conflict' };
+    const { tokens } = frame.style;
+    const resolved = resolveMaterialStyle(tokens, palette.colors);
+    const { fill, foreground } = resolved;
+    if (
+      resolved.provenance !== 'post-patch-complete' ||
+      !fill ||
+      !foreground ||
+      resolved.competingPaint.length
+    )
+      return { kind: 'ordinary', reason: 'unresolved-owned-opaque-fallback' };
+    // A framework may apply the style later. Geometry read before that belongs to the old style.
+    const applied = (host.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
+    if (applied.length !== tokens.length || !tokens.every((token) => applied.includes(token)))
+      return { kind: 'ordinary', reason: 'final-style-host-commit-pending' };
+    for (let node: Element | null = host; node; node = node.parentElement) {
+      const css = window!.getComputedStyle(node);
+      if (
+        (css.opacity && Number(css.opacity) !== 1) ||
+        (css.filter && css.filter !== 'none') ||
+        (css.mixBlendMode && css.mixBlendMode !== 'normal')
+      )
+        return { kind: 'ordinary', reason: 'external-compositing-unavailable' };
+    }
+    const css = window!.getComputedStyle(host);
+    const prefs = preferences.current();
+    const text = resolvePaletteColor(css.color, {});
+    // Forced colours replace the text colour; the policy below then keeps the opaque fallback.
+    const forced = prefs.forcedColors === 'active' && css.forcedColorAdjust === 'auto';
+    if (!forced && !text?.every((value, i) => Math.abs(value - foreground[i]!) <= 1 / 255))
+      return { kind: 'ordinary', reason: 'external-foreground-mismatch' };
+
+    const corners = [
+      css.borderTopLeftRadius,
+      css.borderTopRightRadius,
+      css.borderBottomRightRadius,
+      css.borderBottomLeftRadius,
+    ];
+    const round = corners.every(
+      (corner) => corner === corners[0] && /^\d+(\.\d+)?px$/.test(corner)
+    );
+    const rect = host.getBoundingClientRect();
+    const dpr = window!.devicePixelRatio;
+    const candidate = frame.material.candidates.length === 1 ? frame.material.candidates[0]! : null;
+    const reservation =
+      frame.material.slot.paintReservation === 'required'
+        ? updateWebMaterialPaintReservation(
+            host,
+            candidate && {
+              view: frame.view,
+              revision: frame.revision,
+              profile: PROFILE,
+              edges: { top: 0, right: 0, bottom: 0, left: 0 },
+            }
+          )
+        : null;
+    const source: CanvasBackdropFrame | null = options.source.current();
+    const place = inspectCanvasBackdrop(host, source);
+    const fresh =
+      !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
+    if (fresh) revisions.source = source.revision;
+    const radius = round ? Math.min(parseFloat(corners[0]!), rect.width / 2, rect.height / 2) : NaN;
+    const refusal = !program.ready
+      ? 'webgl2-unavailable'
+      : palette.scheme
+        ? undefined
+        : 'scheme-missing';
+    const policy = resolveMaterialPolicy({
+      paintReservation: reservation?.status,
+      slot: frame.material.slot,
+      candidates: frame.material.candidates,
+      finalStyle: resolved,
+      geometry: { width: rect.width, height: rect.height, radius, dpr, axisAligned: round },
+      preferences: prefs,
+      source: source && {
+        kind: 'in-app-backdrop',
+        current: fresh && place.valid,
+        sameScope: place.valid,
+        excludesOwnOutput: place.valid,
+      },
+      provider: {
+        backend: 'self-optical',
+        profile: PROFILE,
+        ready: !refusal,
+        ...(refusal ? { refusal } : {}),
+        sourceKind: 'in-app-backdrop',
+        staticSupported: true,
+        // Neither pressed nor tinted glass has been measured yet.
+        pressDeformationSupported: false,
+        variants: ['regular', 'clear'],
+        tones: [],
+        maxSurfacePixels: 1048576,
+      },
+    });
+    report('materialIntent', policy.requestedIntent ?? undefined);
+    report('materialMotion', policy.effectiveMotion ?? undefined);
+    const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
+    if (policy.decision !== 'eligible' || !source || !place.valid || !glass || !palette.scheme)
+      return {
+        kind: 'fallback',
+        fill,
+        reason: !place.valid
+          ? place.reason
+          : policy.diagnostics[0] === 'paint-reservation-unavailable' &&
+              reservation?.status === 'unavailable'
+            ? reservation.reason
+            : (policy.diagnostics[0] ?? 'material-unavailable'),
+      };
+    const optical: GlassFrame = {
+      source,
+      bounds: place.bounds,
+      width: rect.width,
+      height: rect.height,
+      radius,
+      dpr,
+      variant: glass.variant ?? 'regular',
+      scheme: palette.scheme,
+    };
+    // Lets a picture outlive a move, a resize or a new source, but not a change of its appearance.
+    const look = JSON.stringify([frame.view, palette.revision, optical.variant, fill, foreground]);
+    return {
+      kind: 'glass',
+      fill,
+      frame: optical,
+      look,
+      key: JSON.stringify([look, source.revision, { ...optical, source: null }]),
+      // The rim takes the place of the neutral hairline that separates the opaque fallback.
+      hairline: tokens.includes('border-border'),
+      notes: policy.diagnostics,
+    };
   }
+
   function ordinary(reason?: string) {
-    sourceRefresh.cancel();
-    initialPaint?.retire();
-    motion.stop();
-    cancelPending();
-    clearImage();
-    program.clear();
+    pending = null;
     restore();
     if (last) style(last.style.tokens);
-    clearDiagnostics();
+    clearReports();
     if (reason) {
       report('materialQuality', 'unavailable');
       report('materialReason', reason);
     }
   }
-  function fallback(fill: Parameters<typeof rgbaCss>[0], reason: string, releaseGPU = true) {
-    sourceRefresh.cancel();
-    initialPaint?.retire();
-    if (releaseGPU) {
-      motion.stop();
-      cancelPending();
-      program.clear();
-    }
-    clearImage();
+  function fallback(fill: OpaqueRgba, reason: string) {
     restore();
     own('background-color', rgbaCss(fill));
     own('background-image', 'none');
     report('materialQuality', 'opaque-fallback');
     report('materialReason', reason);
-    report('materialBackend', undefined);
-    report('materialProfile', undefined);
-    report('materialSource', undefined);
+    for (const key of ['materialBackend', 'materialProfile', 'materialSource', 'materialNotes'])
+      report(key, undefined);
   }
-  function repaint(fromSource = false) {
-    if (!fromSource) sourceRefresh.cancel();
-    if (!currentDocument() || !last) return;
+  function install(admission: Extract<Admission, { kind: 'glass' }>, paint: GlassPaint) {
+    own('background-image', `url("${paint.image}")`);
+    own('background-color', 'transparent');
+    own('background-origin', 'border-box');
+    own('background-clip', 'border-box');
+    own('background-size', '100% 100%');
+    own('background-repeat', 'no-repeat');
+    own('box-shadow', [...RINGS, ...(paint.shadow ? [paint.shadow] : [])].join(', '));
+    if (admission.hairline) own('border-color', 'transparent');
+    report('materialQuality', 'self-optical');
+    report('materialReason', 'rendered');
+    report('materialNotes', admission.notes.join(' ') || undefined);
+    report('materialBackend', 'self-optical');
+    report('materialProfile', PROFILE);
+    report('materialSource', 'visible-app-canvas');
+    report('materialSourceRevision', String(admission.frame.source.revision));
+    report('materialFrame', String(++paints));
+  }
+
+  function show(frame: VisualFeedbackFrame) {
+    style(frame.style.tokens);
+    if (!current() || last !== frame) return;
+    const admission = admit(frame);
+    if (!current() || last !== frame) return;
+    if (admission.kind === 'ordinary') return ordinary(admission.reason);
+    if (admission.kind === 'fallback') {
+      pending = null;
+      return fallback(admission.fill, admission.reason);
+    }
+    if (painted?.key === admission.key || pending?.key === admission.key) return;
+    if (failed === admission.key) return fallback(admission.fill, 'optical-image-decode-failed');
+    let paint: GlassPaint;
+    try {
+      paint = program.render(admission.frame);
+    } catch (error) {
+      pending = null;
+      return fallback(
+        admission.fill,
+        error instanceof Error ? error.message : 'optical-render-failed'
+      );
+    }
+    if (painted?.look !== admission.look) fallback(admission.fill, 'preparing');
+    const image = new window!.Image();
+    image.src = paint.image;
+    const ticket = { look: admission.look, key: admission.key, image };
+    pending = ticket;
+    // The browser paints a background only once it is decoded; until then the last picture stays.
+    image.decode().then(
+      () => {
+        if (pending !== ticket || !current() || !last) return;
+        pending = null;
+        const now = admit(last);
+        if (now.kind === 'glass' && now.key === ticket.key) {
+          painted = ticket;
+          install(now, paint);
+          remember();
+        } else refresh();
+      },
+      () => {
+        if (pending !== ticket) return;
+        pending = null;
+        failed = ticket.key;
+        refresh();
+      }
+    );
+  }
+  function remember() {
+    ownStyle = host.getAttribute('style');
+    ownTokens = host.getAttribute('data-pui-style');
+  }
+  function refresh() {
+    if (!current() || !last) return;
     if (painting) {
       again = true;
-      againFromSource &&= fromSource;
       return;
     }
     painting = true;
-    const frame = last;
-    const frameContactEpoch = contactEpoch;
-    const cancellingContact = cancellationSession !== null;
-    safeFallback = null;
     try {
-      if (!frame.material.slot) {
-        ordinary();
-        return;
-      }
-      const palette = options.palette.current();
-      if (!currentDocument()) return;
-      if (
-        !Number.isSafeInteger(palette.revision) ||
-        palette.revision < 0 ||
-        palette.revision < revisions.palette
-      ) {
-        ordinary('palette-revision-stale');
-        return;
-      }
-      revisions.palette = palette.revision;
-      if (externalPaintConflict()) {
-        ordinary('external-paint-conflict');
-        return;
-      }
-      const resolved = resolveMaterialStyle(frame.style.tokens, palette.colors);
-      safeFallback =
-        resolved.provenance === 'post-patch-complete' && !resolved.competingPaint.length
-          ? resolved.fill
-          : null;
-      if (
-        resolved.provenance !== 'post-patch-complete' ||
-        !resolved.fill ||
-        !resolved.foreground ||
-        resolved.competingPaint.length
-      ) {
-        ordinary('unresolved-owned-opaque-fallback');
-        return;
-      }
-      // Keep the complete fallback IR on the actual host. The admitted painter
-      // suppresses only its proven background-color property using one owned
-      // inline value; the fallback token does not produce a second paint layer.
-      // Restoration therefore never waits for an asynchronous framework flush.
-      const tokens = frame.style.tokens;
-      style(tokens);
-      if (!currentDocument()) return;
-      const applied = (host.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
-      const finalStyleRealized =
-        applied.length === tokens.length && tokens.every((token) => applied.includes(token));
-      // React/Vue may deliver style after their EffectsPort call. Do not sample
-      // stale geometry or announce an optical frame while that delivery waits.
-      if (!finalStyleRealized || last !== frame) {
-        initialPaint?.retire();
-        cancelPending();
-        clearImage();
-        program.clear();
-        restore();
-        report('materialQuality', 'unavailable');
-        report('materialReason', 'final-style-host-commit-pending');
-        return;
-      }
-      for (let ancestor: Element | null = host; ancestor; ancestor = ancestor.parentElement) {
-        const paint = win!.getComputedStyle(ancestor);
-        if (
-          (paint.opacity && Number(paint.opacity) !== 1) ||
-          (paint.filter && paint.filter !== 'none') ||
-          (paint.mixBlendMode && paint.mixBlendMode !== 'normal')
-        ) {
-          ordinary('external-compositing-unavailable');
-          return;
-        }
-      }
-      const css = win!.getComputedStyle(host),
-        rect = host.getBoundingClientRect();
-      const foregroundPreferences = preferences.current();
-      if (!currentDocument()) return;
-      const foregroundCss = css.color;
-      const foreground = resolvePaletteColor(foregroundCss, {});
-      // Forced-color auto lets the UA replace author RGB with its system palette.
-      // That palette is not an external author conflict. The shared policy below
-      // still forbids optical paint and selects the complete opaque fallback;
-      // never opt out of the user's palette or adopt computed CSS as style IR.
-      const uaForcedPalette =
-        foregroundPreferences.forcedColors === 'active' && css.forcedColorAdjust === 'auto';
-      const foregroundMatches =
-        foreground &&
-        foreground.every((value, i) => Math.abs(value - resolved.foreground![i]) <= 1 / 255);
-      if (!uaForcedPalette && !foregroundMatches) {
-        ordinary('external-foreground-mismatch');
-        return;
-      }
-      const radii = [
-        css.borderTopLeftRadius,
-        css.borderTopRightRadius,
-        css.borderBottomRightRadius,
-        css.borderBottomLeftRadius,
-      ];
-      const geometryValid =
-        radii.every((value) => /^\d+(\.\d+)?px$/.test(value)) &&
-        radii.every((value) => value === radii[0]);
-      const source = options.source.current();
-      if (!currentDocument()) return;
-      const requestedCandidate =
-        frame.material.candidates.length === 1 ? frame.material.candidates[0] : null;
-      const wantsContact =
-        requestedCandidate?.intent === 'liquid-glass' &&
-        requestedCandidate.deformation?.contact === 'pointer';
-      const wantsTint =
-        requestedCandidate?.intent === 'liquid-glass' && requestedCandidate.tint === 'style-fill';
-      const selectedProfile = wantsTint
-        ? wantsContact
-          ? styleTintContactProfile
-          : styleTintProfile
-        : wantsContact
-          ? contactProfile
-          : 'liquidgl-v2-app-canvas-1';
-      // One conservative profile footprint preserves the admitted image lease
-      // across rest, held contact and its finite release tail.
-      const paintOutset = wantsContact ? contactPaintOutset(rect.width, rect.height) : 0;
-      const reservation =
-        frame.material.slot?.paintReservation === 'required'
-          ? updateWebMaterialPaintReservation(
-              host,
-              requestedCandidate
-                ? {
-                    view: frame.view,
-                    revision: frame.revision,
-                    profile: selectedProfile,
-                    edges: {
-                      top: paintOutset,
-                      right: paintOutset,
-                      bottom: paintOutset,
-                      left: paintOutset,
-                    },
-                  }
-                : null
-            )
-          : null;
-      const admission = inspectCanvasBackdrop(host, source, paintOutset);
-      const carrierConflict =
-        carrier && !carrier.valid(paintedImage)
-          ? 'contact-carrier-style-conflict'
-          : wantsContact
-            ? inspectContactCarrier(host)
-            : null;
-      if (carrierConflict) {
-        fallback(resolved.fill, carrierConflict);
-        return;
-      }
-      const currentSource =
-        !!source &&
-        Number.isSafeInteger(source.revision) &&
-        source.revision >= 0 &&
-        source.revision >= revisions.source;
-      if (currentSource) {
-        if (
-          !sourceOwner ||
-          sourceOwner.canvas !== source!.canvas ||
-          sourceOwner.scope !== source!.scope
-        ) {
-          if (sourceOwner) motion.stop();
-          sourceEpoch++;
-          sourceOwner = { canvas: source!.canvas, scope: source!.scope };
-        }
-        revisions.source = source!.revision;
-      } else sourceOwner = null;
-      // Source/host reads may synchronously change preferences. Preserve the
-      // existing fresh policy read and never turn a former UA-color exemption
-      // into optical admission after forced colors has been withdrawn.
-      const prefs = preferences.current();
-      if (!currentDocument()) return;
-      if (!foregroundMatches && prefs.forcedColors !== 'active') {
-        ordinary('external-foreground-mismatch');
-        return;
-      }
-      const geometry = {
-        width: rect.width,
-        height: rect.height,
-        radius: geometryValid
-          ? Math.min(parseFloat(radii[0]), rect.width / 2, rect.height / 2)
-          : NaN,
-        dpr: win!.devicePixelRatio,
-        axisAligned: geometryValid,
-      };
-      const policy = resolveMaterialPolicy({
-        paintReservation: reservation?.status,
-        slot: frame.material.slot,
-        candidates: frame.material.candidates,
-        finalStyle: resolved,
-        geometry,
-        preferences: prefs,
-        source: source
-          ? {
-              kind: 'in-app-backdrop',
-              current: currentSource && admission.valid,
-              sameScope: admission.valid,
-              excludesOwnOutput: admission.valid,
-            }
-          : null,
-        provider: {
-          backend: 'self-optical',
-          profile: selectedProfile,
-          ready: !program.lost,
-          sourceKind: 'in-app-backdrop',
-          staticSupported: true,
-          pressDeformationSupported: true,
-          variants: ['regular', 'clear'],
-          styleTintVariants: ['regular'],
-          tones: [],
-          maxSurfacePixels: 1048576,
-        },
-      });
-      report('materialIntent', policy.requestedIntent ?? undefined);
-      report(
-        'materialMotion',
-        policy.effectiveMotion ?? (prefs.reducedMotion === 'no-preference' ? undefined : 'static')
-      );
-      if (policy.decision !== 'eligible' || !source || !admission.valid) {
-        fallback(
-          resolved.fill,
-          !admission.valid
-            ? admission.reason
-            : policy.diagnostics[0] === 'paint-reservation-unavailable' &&
-                reservation?.status === 'unavailable'
-              ? reservation.reason
-              : (policy.diagnostics[0] ?? 'material-unavailable')
-        );
-        return;
-      }
-      const candidate = frame.material.candidates[0];
-      if (candidate.intent !== 'liquid-glass') {
-        fallback(resolved.fill, 'intent-backend-mismatch');
-        return;
-      }
-      const nextGeometryLease = JSON.stringify([
-        rect.x,
-        rect.y,
-        rect.width,
-        rect.height,
-        geometry.radius,
-        geometry.dpr,
-      ]);
-      if (geometryLease && nextGeometryLease !== geometryLease) motion.stop();
-      geometryLease = nextGeometryLease;
-      const tracksContact = candidate.deformation?.contact === 'pointer';
-      // A stale pressed contribution is not a new keyboard gesture. Require
-      // its neutral phase (or a fresh pointer session) before centered press
-      // may re-arm; source ticks alone cannot revive cancelled contact.
-      if (candidate.deformation?.phase !== 'pressed') cancelledPointerPhase = false;
-      const suppressCancelledPress = cancellingContact || cancelledPointerPhase;
-      if (policy.effectiveMotion !== 'press' || !tracksContact) motion.stop();
-      const motionFrame = motion.frame(
-        win!.performance.now(),
-        policy.effectiveMotion === 'press' && tracksContact
-      );
-      // Keyboard press retains the established centred finite response; it
-      // does not manufacture a pointer contact or revive a rejected session.
-      if (
-        tracksContact &&
-        policy.effectiveMotion === 'press' &&
-        candidate.deformation?.phase === 'pressed' &&
-        !suppressCancelledPress &&
-        !contact.current()?.active &&
-        motionFrame.contact?.strength === 0
-      )
-        motionFrame.contact = { x: 0.5, y: 0.5, deltaX: 0, deltaY: 0, strength: 1 };
-      const opticalGeometry: OpticalGeometry = {
-        ...geometry,
-        paintOutset,
-        bounds: admission.bounds,
-      };
-      const currentMaterialCompatible = () => {
-        if (last === frame) return true;
-        if (
-          !tracksContact ||
-          !last ||
-          last.view !== frame.view ||
-          last.material.candidates.length !== 1
-        )
-          return false;
-        const current = last.material.candidates[0];
-        return (
-          current.intent === 'liquid-glass' &&
-          current.deformation?.contact === 'pointer' &&
-          current.variant === candidate.variant &&
-          current.tint === candidate.tint &&
-          JSON.stringify(last.material.slot) === JSON.stringify(frame.material.slot)
-        );
-      };
-      const nextPaintLease = JSON.stringify([
-        frame.view,
-        sourceEpoch,
-        palette.revision,
-        opticalGeometry,
-        policy.effectiveMotion,
-        resolved.fill,
-        resolved.foreground,
-        tracksContact,
-        candidate.variant,
-        candidate.tint,
-        selectedProfile,
-      ]);
-      const installPaint = (image: string, currentCss: CSSStyleDeclaration) => {
-        if (tracksContact) {
-          carrier ??= withOwnedCarrierMarker(host, () => createContactCarrier(host));
-          if (!currentCss.position || currentCss.position === 'static') own('position', 'relative');
-          own('isolation', 'isolate');
-          // The absolute carrier origin is the current padding box, not the
-          // border box sampled by the renderer. Rebuild this translation for
-          // both decoded publication and neutral restoration; never replay a
-          // former border-relative offset just because the outer rect matches.
-          const borderLeft = parseFloat(currentCss.borderLeftWidth || '0');
-          const borderTop = parseFloat(currentCss.borderTopWidth || '0');
-          if (![borderLeft, borderTop].every((value) => Number.isFinite(value) && value >= 0))
-            throw new Error('contact-carrier-border-unavailable');
-          own('--pui-material-left', `${-paintOutset - borderLeft}px`);
-          own('--pui-material-top', `${-paintOutset - borderTop}px`);
-          own('--pui-material-width', `${rect.width + 2 * paintOutset}px`);
-          own('--pui-material-height', `${rect.height + 2 * paintOutset}px`);
-          own('--pui-material-image', `url("${image}")`);
-          own('background-image', 'none');
-          if (!carrier.valid(image)) throw new Error('contact-carrier-style-unavailable');
-        } else own('background-image', `url("${image}")`);
-        own('background-color', 'transparent');
-        own('background-origin', 'border-box');
-        own('background-clip', 'border-box');
-        own('background-size', '100% 100%');
-        own('background-repeat', 'no-repeat');
-      };
-      // A cancelled held image is never a bridge. Only an already decoded rest
-      // image from the exact admitted generation can cover its neutral successor.
-      if (cancellingContact && neutralPaint?.lease === nextPaintLease) {
-        const neutral = neutralPaint;
-        installPaint(neutral.image, css);
-        paintedImage = neutral.image;
-        paintLease = nextPaintLease;
-        releaseImage = neutral.retain();
-        report('materialQuality', 'self-optical');
-        report('materialReason', 'rendered');
-        report('materialBackend', 'self-optical');
-        report('materialProfile', selectedProfile);
-        report('materialSource', 'visible-app-canvas');
-        report('materialFrame', String(++renders));
-        report('materialSourceRevision', String(neutral.sourceRevision));
-        report('materialContact', 'rest');
-        report('materialContactSession', String(motionFrame.session));
-        report('materialPhase', 'rest');
-      }
-      // Session identity gates pending work/retries, while compatible admitted
-      // pixels can bridge a new down without exposing the opaque fallback.
-      const lease = JSON.stringify([nextPaintLease, motionFrame.session]);
-      // Carrier/transport refusal is independent of changing source pixels or
-      // pointer-move samples. Only a new style/geometry/profile/session can
-      // make that failed admission useful to retry; GPU failures remain uncached.
-      const retryKey = JSON.stringify([
-        lease,
-        externalStyleRevision,
-        tokens,
-        candidate.deformation?.phase,
-        host.getAttribute('class'),
-        authoredInlineStyle(),
-      ]);
-      if (renderFailure?.key === retryKey) {
-        fallback(resolved.fill, renderFailure.reason);
-        return;
-      }
-      const signature = JSON.stringify([
-        frame.view,
-        frame.revision,
-        source.revision,
-        palette.revision,
-        opticalGeometry,
-        policy.effectiveMotion,
-        candidate,
-        motionFrame.session,
-        tracksContact ? motionFrame.contact : null,
-        resolved.fill,
-        resolved.foreground,
-      ]);
-      const renderFrame: OpticalFrame = {
-        source,
-        geometry: opticalGeometry,
-        pressed:
-          !suppressCancelledPress &&
-          policy.effectiveMotion === 'press' &&
-          candidate.deformation?.phase === 'pressed',
-        contact: tracksContact ? motionFrame.contact : undefined,
-        variant: candidate.variant ?? 'regular',
-        ...(candidate.tint ? { tint: candidate.tint } : {}),
-        fill: resolved.fill,
-        foreground: resolved.foreground,
-      };
-      // Source notification admission includes the real program's pure guards,
-      // even if the paint signature already matches. Never queue invalid pixels.
-      if (fromSource) validateOpticalFrameInputs(renderFrame);
-      if (
-        paintSignature === signature &&
-        owned.get('background-image')?.applied[0] === host.style.backgroundImage &&
-        (!carrier || carrier.valid(paintedImage))
-      ) {
-        // Equal pixels at the first release tick still need a later sample.
-        if (motionFrame.animating) schedule();
-        return;
-      }
-      if (pending?.signature === signature) {
-        // Let the existing decode finish before continuing the release tail.
-        if (motionFrame.animating) queued = true;
-        return;
-      }
-      if (pending?.lease === lease) {
-        queued = true;
-        return;
-      }
-      cancelPending();
-      // Only an explicitly registered internal server-plane lease can defer the
-      // preparing fallback. All ordinary source/policy/style guards ran above.
-      const initialCandidate = initialPaint?.matches(frame, renderFrame) ?? false;
-      // A same-generation admitted image stays visible until its decoded
-      // successor is ready. Revoked source/geometry/preferences never qualify.
-      if (paintLease !== nextPaintLease && !initialCandidate)
-        fallback(resolved.fill, 'preparing', false);
-      if (!currentDocument() || program.lost) return;
-      // Only already decoded neutral pixels of this same owned lease may bridge
-      // a source task. SSR claims, keyboard press and the release envelope do not
-      // establish that permission. The callback retains no frame/source snapshot.
-      if (
-        fromSource &&
-        !initialCandidate &&
-        !cancellingContact &&
-        !cancelledPointerPhase &&
-        !contact.current()?.active &&
-        !motionFrame.animating &&
-        !motionFrame.contact?.strength &&
-        candidate.deformation?.phase !== 'pressed' &&
-        !renderFrame.pressed &&
-        paintLease === nextPaintLease &&
-        neutralPaint?.lease === nextPaintLease &&
-        paintedImage === neutralPaint.image &&
-        sourceRefresh.schedule()
-      )
-        return;
-      sourceRefresh.cancel();
-      cancellationSession = null;
-      const image = program.render(renderFrame);
-      // Host callbacks may cancel/replace input reentrantly while rendering.
-      // Never install a ticket for that already rejected lifetime.
-      if (!currentDocument() || frameContactEpoch !== contactEpoch) return;
-      if (initialCandidate) {
-        // Replaying this very renderer is required in addition to manifest/hash
-        // checks. An arbitrary or differently rendered background never adopts.
-        const seedTuple =
-          last === frame &&
-          initialPaint!.matches(frame, renderFrame) &&
-          initialPaint!.matchesOutput(image)
-            ? initialPaint!.claim()
-            : null;
-        if (seedTuple) {
-          for (const [name, value] of seedTuple)
-            owned.set(name, { before: ['', ''], applied: [value, ''] });
-          paintedImage = image;
-          paintLease = nextPaintLease;
-          // Drop the SSR-only CSS selector after adopting the identical tuple.
-          // Decode below still owns live-resource and diagnostic publication.
-          initialPaint!.finishClaim();
-        } else fallback(resolved.fill, 'initial-paint-replay-mismatch', false);
-      }
-      const ticket = { signature, lease, cancel() {} };
-      pending = ticket;
-      ticket.cancel = images.prepare(
-        image,
-        () => {
-          if (!currentDocument() || pending !== ticket || frameContactEpoch !== contactEpoch)
-            return;
-          try {
-            const currentSource = options.source.current(),
-              currentPalette = options.palette.current(),
-              currentPreferences = preferences.current();
-            const currentAdmission = inspectCanvasBackdrop(host, currentSource, paintOutset),
-              currentRect = host.getBoundingClientRect(),
-              currentCss = win!.getComputedStyle(host);
-            const currentTokens = (host.getAttribute('data-pui-style') ?? '')
-              .split(/\s+/)
-              .filter(Boolean);
-            const currentRadii = [
-              currentCss.borderTopLeftRadius,
-              currentCss.borderTopRightRadius,
-              currentCss.borderBottomRightRadius,
-              currentCss.borderBottomLeftRadius,
-            ];
-            if (!currentDocument() || pending !== ticket || frameContactEpoch !== contactEpoch)
-              return;
-            if (externalPaintConflict()) {
-              ordinary('external-paint-conflict');
-              lastOwnedStyle = host.getAttribute('style');
-              lastOwnedTokens = host.getAttribute('data-pui-style');
-              return;
-            }
-            if (
-              program.lost ||
-              !currentMaterialCompatible() ||
-              (reservation?.status === 'ready' && !reservation.current()) ||
-              currentSource !== source ||
-              currentPalette.revision !== palette.revision ||
-              JSON.stringify(currentPreferences) !== JSON.stringify(prefs) ||
-              !currentAdmission.valid ||
-              currentAdmission.bounds.some((value, index) => value !== admission.bounds[index]) ||
-              [
-                currentRect.x,
-                currentRect.y,
-                currentRect.width,
-                currentRect.height,
-                win!.devicePixelRatio,
-              ].some(
-                (value, index) =>
-                  value !== [rect.x, rect.y, rect.width, rect.height, geometry.dpr][index]
-              ) ||
-              currentRadii.some((value, index) => value !== radii[index]) ||
-              currentTokens.length !== tokens.length ||
-              !tokens.every((token) => currentTokens.includes(token)) ||
-              currentCss.color !== foregroundCss
-            ) {
-              ordinary('lease-replaced-during-image-prepare');
-              lastOwnedStyle = host.getAttribute('style');
-              lastOwnedTokens = host.getAttribute('data-pui-style');
-              repaint();
-              return;
-            }
-            const previousImage = releaseImage;
-            installPaint(image, currentCss);
-            renderFailure = null;
-            paintSignature = signature;
-            paintLease = nextPaintLease;
-            paintedImage = image;
-            pending = null;
-            let imageUsers = 0;
-            const retain = () => {
-              imageUsers++;
-              let live = true;
-              return () => {
-                if (!live) return;
-                live = false;
-                if (--imageUsers === 0) ticket.cancel();
-              };
-            };
-            releaseImage = retain();
-            if (tracksContact && !renderFrame.pressed && !motionFrame.contact?.strength) {
-              const previousNeutral = neutralPaint;
-              neutralPaint = {
-                lease: nextPaintLease,
-                image,
-                sourceRevision: source.revision,
-                retain,
-                release: retain(),
-              };
-              previousNeutral?.release();
-            }
-            previousImage();
-            recordInternalInitialPaint(host, frame, renderFrame, image);
-            report('materialQuality', 'self-optical');
-            report('materialReason', 'rendered');
-            report('materialBackend', 'self-optical');
-            report('materialProfile', selectedProfile);
-            report('materialSource', 'visible-app-canvas');
-            report('materialFrame', String(++renders));
-            report('materialSourceRevision', String(source.revision));
-            report(
-              'materialContact',
-              tracksContact
-                ? motionFrame.animating
-                  ? 'release'
-                  : motionFrame.contact?.strength
-                    ? 'held'
-                    : 'rest'
-                : undefined
-            );
-            report(
-              'materialContactSession',
-              tracksContact ? String(motionFrame.session) : undefined
-            );
-            report('materialPhase', renderFrame.pressed ? 'pressed' : 'rest');
-            lastOwnedStyle = host.getAttribute('style');
-            lastOwnedTokens = host.getAttribute('data-pui-style');
-            if (queued || motionFrame.animating) {
-              queued = false;
-              schedule();
-            }
-          } catch (error) {
-            if (currentDocument() && pending === ticket) {
-              const reason =
-                error instanceof Error ? error.message : 'material-prepare-input-failed';
-              renderFailure = { key: retryKey, reason };
-              ordinary(reason);
-              lastOwnedStyle = host.getAttribute('style');
-              lastOwnedTokens = host.getAttribute('data-pui-style');
-            }
-          }
-        },
-        () => {
-          if (!currentDocument() || pending !== ticket || frameContactEpoch !== contactEpoch)
-            return;
-          try {
-            const currentSource = options.source.current();
-            const currentPalette = options.palette.current();
-            const currentPreferences = preferences.current();
-            if (!currentDocument() || pending !== ticket || frameContactEpoch !== contactEpoch)
-              return;
-            if (externalPaintConflict()) ordinary('external-paint-conflict');
-            else if (
-              !currentMaterialCompatible() ||
-              currentSource !== source ||
-              currentPalette.revision !== palette.revision ||
-              JSON.stringify(currentPreferences) !== JSON.stringify(prefs)
-            )
-              ordinary('lease-replaced-during-image-prepare');
-            else {
-              renderFailure = { key: retryKey, reason: 'optical-image-decode-failed' };
-              fallback(resolved.fill!, 'optical-image-decode-failed');
-            }
-          } catch {
-            if (currentDocument() && pending === ticket) ordinary('material-prepare-input-failed');
-          }
-          lastOwnedStyle = host.getAttribute('style');
-          lastOwnedTokens = host.getAttribute('data-pui-style');
-        },
-        // Preserve held output through release without caching source admission.
-        tracksContact && !!motionFrame.contact?.strength && !motionFrame.animating
-      );
+      do {
+        again = false;
+        show(last);
+      } while (again && current() && last);
     } catch (error) {
-      if (currentDocument() && last) {
-        if (safeFallback && last === frame)
-          fallback(safeFallback, error instanceof Error ? error.message : 'material-frame-failed');
-        else ordinary('unresolved-owned-opaque-fallback');
-      }
+      ordinary(error instanceof Error ? error.message : 'material-frame-failed');
     } finally {
       painting = false;
-      if (again) {
-        again = false;
-        const fromSource = againFromSource;
-        againFromSource = true;
-        repaint(fromSource);
-      }
-      lastOwnedStyle = host.getAttribute('style');
-      lastOwnedTokens = host.getAttribute('data-pui-style');
+      remember();
     }
   }
+
   const disposers: Array<() => void> = [];
   try {
-    disposers.push(contact.dispose);
     disposers.push(
       observeMaterialGeometry(
         host,
-        (revision) => {
-          externalStyleRevision = revision;
-          repaint();
-        },
-        () => lastOwnedStyle,
-        () => lastOwnedTokens
+        () => refresh(),
+        () => ownStyle,
+        () => ownTokens
       )
     );
-    disposers.push(
-      options.source.subscribe(() => {
-        if (!currentDocument()) return;
-        // A new frame from the same admitted canvas lease supersedes an in-flight
-        // decode, not its input session. Repaint withdraws null/rebound/invalid
-        // sources synchronously, while a valid successor can replace atomically.
-        cancelPending();
-        repaint(true);
-      })
-    );
-    disposers.push(options.palette.subscribe(() => invalidate('material-palette-invalidated')));
-    disposers.push(preferences.subscribe(() => invalidate('material-preferences-invalidated')));
+    disposers.push(options.source.subscribe(() => refresh()));
+    disposers.push(options.palette.subscribe(() => refresh()));
+    disposers.push(preferences.subscribe(() => refresh()));
   } catch (error) {
     retired = true;
-    sourceRefresh.dispose();
-    images.dispose();
     for (const dispose of disposers) {
       try {
         dispose();
-      } catch {}
+      } catch {
+        // The first failure is the one to report.
+      }
     }
     program.release();
     throw error;
   }
   return {
     commit(frame) {
-      if (!currentDocument()) return;
-      // Retire a decode made against the previous style snapshot before it can
-      // mistake an ordinary Rule transition (for example pointerleave shadow)
-      // for source/session loss. Re-admit geometry below without cancelling the
-      // router-owned contact. Zero candidates still stop it through fallback.
-      if (
-        last &&
-        (last.style.tokens.length !== frame.style.tokens.length ||
-          last.style.tokens.some((token, index) => token !== frame.style.tokens[index]))
-      )
-        cancelPending();
+      if (!current()) return;
       last = frame;
-      repaint();
+      refresh();
     },
     release(view) {
       if (retired || (last && view !== last.view)) return;
       releaseWebMaterialPaintFootprint(host, view);
       retired = true;
-      sourceRefresh.dispose();
-      if (scheduled !== null) win!.cancelAnimationFrame(scheduled);
-      scheduled = null;
-      motion.stop();
       last = null;
-      runAllSteps([
-        cancelPending,
-        clearImage,
-        images.dispose,
-        ...disposers,
-        program.release,
-        () => initialPaint?.retire(),
-        restore,
-        clearDiagnostics,
-      ]);
+      pending = null;
+      runAllSteps([...disposers, program.release, restore, clearReports]);
     },
   };
 }

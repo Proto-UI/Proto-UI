@@ -1,0 +1,460 @@
+import { LIQUID_GLASS_OPTICS as K } from './liquid-glass-optics.generated';
+import { LIQUID_GLASS_SHADER } from './liquid-glass-shader.generated';
+import type { CanvasBackdropFrame } from './source';
+
+/** One shape over one revision of the source. Lengths are CSS pixels. */
+export type GlassFrame = Readonly<{
+  source: CanvasBackdropFrame;
+  /** Left, top, width and height of the shape, as shares of the source. */
+  bounds: readonly [number, number, number, number];
+  width: number;
+  height: number;
+  radius: number;
+  dpr: number;
+  variant: 'regular' | 'clear';
+  /** The appearance that is painted. Small glass keeps it and does not turn. */
+  scheme: 'light' | 'dark';
+}>;
+export type GlassPaint = Readonly<{ image: string; shadow: string | null }>;
+
+const VERTEX = `#version 300 es
+void main() {
+  vec2 point = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(point * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+/** One direction of a Gaussian blur. Row 0 of every texture is the top row of the source. */
+const BLUR = `#version 300 es
+precision highp float;
+uniform sampler2D image;
+uniform vec2 size;
+uniform vec2 stride;
+uniform float level;
+uniform float sigma;
+out vec4 color;
+void main() {
+  vec2 place = gl_FragCoord.xy / size;
+  vec3 total = textureLod(image, place, level).rgb;
+  float weight = 1.0;
+  int reach = int(ceil(3.0 * sigma));
+  for (int i = 1; i <= reach; i++) {
+    float share = exp(-float(i * i) / (2.0 * sigma * sigma));
+    vec2 step = float(i) * stride;
+    total += share * (textureLod(image, place + step, level).rgb + textureLod(image, place - step, level).rgb);
+    weight += 2.0 * share;
+  }
+  color = vec4(total / weight, 1.0);
+}`;
+
+/** The formulas of internal/models/liquid-glass/optics.mjs, with circular corners. */
+const GLASS = `#version 300 es
+precision highp float;
+${LIQUID_GLASS_SHADER}
+uniform sampler2D blurred;
+uniform sampler2D wideAverage;
+uniform vec2 pixels;
+uniform vec2 size;
+uniform vec2 origin;
+uniform vec2 scene;
+uniform float radius;
+uniform float dpr;
+uniform float average;
+uniform bool dark;
+uniform bool clear;
+out vec4 color;
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+float between(float value, float low, float high) {
+  return clamp((value - low) / (high - low), 0.0, 1.0);
+}
+
+void main() {
+  vec2 point = vec2(gl_FragCoord.x, pixels.y - gl_FragCoord.y) / pixels * size;
+  vec2 place = point - size * 0.5;
+  float side = min(size.x, size.y);
+
+  vec2 corner = abs(place) - (size * 0.5 - radius);
+  vec2 toward = vec2(place.x < 0.0 ? 1.0 : -1.0, place.y < 0.0 ? 1.0 : -1.0);
+  float depth;
+  vec2 inward;
+  if (corner.x > 0.0 && corner.y > 0.0) {
+    depth = radius - length(corner);
+    inward = toward * normalize(corner);
+  } else {
+    depth = radius - max(corner.x, corner.y);
+    inward = corner.x > corner.y ? vec2(toward.x, 0.0) : vec2(0.0, toward.y);
+  }
+
+  float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * side);
+  float reach = min(GLASS_LENS_REACH_MAX, (clear ? GLASS_LENS_REACH_CLEAR : GLASS_LENS_REACH_REGULAR) * side);
+  float near = clamp(1.0 - max(depth, 0.0) / zone, 0.0, 1.0);
+  vec2 direction = inward;
+  if (!clear && side >= GLASS_TURN_SIDE) {
+    direction -= GLASS_LENS_PULL * place / (size * 0.5);
+    direction /= max(length(direction), 1e-6);
+  }
+  vec2 from = origin + point + direction * reach * (1.0 - sqrt(1.0 - near * near));
+  vec3 local = texture(blurred, from / scene).rgb;
+  float luma = dot(local, LUMA);
+
+  vec3 glass;
+  if (clear) {
+    glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * local;
+  } else if (side < GLASS_TURN_SIDE) {
+    float tone = dark
+      ? glassSmallToneDark(average) + GLASS_SMALL_LUMA_DARK * (luma - average)
+      : glassSmallToneLight(average) + GLASS_SMALL_LUMA_LIGHT * (luma - average);
+    float chroma = dark
+      ? GLASS_SMALL_CHROMA_DARK + GLASS_SMALL_CHROMA_SLOPE_DARK * average
+      : GLASS_SMALL_CHROMA_LIGHT + GLASS_SMALL_CHROMA_SLOPE_LIGHT * average;
+    glass = tone + chroma * (local - luma);
+  } else {
+    float share = between(side, GLASS_LARGE_SIDE_A, GLASS_LARGE_SIDE_B);
+    vec3 wide = texture(wideAverage, (origin + point) / scene).rgb;
+    float far = dot(wide, LUMA);
+    vec4 gains = dark
+      ? mix(vec4(GLASS_LARGE_LIFT_DARK_A, GLASS_LARGE_LUMA_DARK_A, GLASS_LARGE_BEND_DARK_A, GLASS_LARGE_WIDE_LUMA_DARK_A),
+            vec4(GLASS_LARGE_LIFT_DARK_B, GLASS_LARGE_LUMA_DARK_B, GLASS_LARGE_BEND_DARK_B, GLASS_LARGE_WIDE_LUMA_DARK_B), share)
+      : mix(vec4(GLASS_LARGE_LIFT_LIGHT_A, GLASS_LARGE_LUMA_LIGHT_A, GLASS_LARGE_BEND_LIGHT_A, GLASS_LARGE_WIDE_LUMA_LIGHT_A),
+            vec4(GLASS_LARGE_LIFT_LIGHT_B, GLASS_LARGE_LUMA_LIGHT_B, GLASS_LARGE_BEND_LIGHT_B, GLASS_LARGE_WIDE_LUMA_LIGHT_B), share);
+    glass = dot(gains, vec4(1.0, luma, luma * luma, far))
+      + (dark ? GLASS_LARGE_CHROMA_DARK : GLASS_LARGE_CHROMA_LIGHT) * (local - luma)
+      + (dark ? GLASS_LARGE_WIDE_CHROMA_DARK : GLASS_LARGE_WIDE_CHROMA_LIGHT) * (wide - far);
+  }
+  glass = clamp(glass, 0.0, 1.0);
+
+  float below = max(depth, 0.0);
+  if (below < GLASS_RIM_WIDTH) {
+    float strength = mix(GLASS_RIM_SMALL, GLASS_RIM_LARGE, between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE))
+      * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * abs(inward.x + inward.y) * 0.70710678)
+      * (1.0 - GLASS_RIM_SLOPE * below);
+    float peak = max(glass.r, max(glass.g, glass.b));
+    float tone = dot(glass, LUMA);
+    vec3 added = dark && !clear
+      ? GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_GAIN * glass + GLASS_RIM_DARK_PEAK * peak + GLASS_RIM_DARK_LUMA * tone
+      : 1.0 - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone
+          - (1.0 - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA) * glass;
+    glass = clamp(glass + strength * added, 0.0, 1.0);
+  }
+  float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
+  color = vec4(glass * covered, covered);
+}`;
+
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
+const between = (value: number, low: number, high: number) =>
+  Math.min(1, Math.max(0, (value - low) / (high - low)));
+
+/** Mean luma of the source under the shape, widened on all sides by `small-margin`. */
+function meanLuma({ source, bounds, width, height, radius }: GlassFrame): number {
+  const margin = K.smallMargin * Math.min(width, height);
+  const scaleX = (bounds[2] * source.width) / width;
+  const scaleY = (bounds[3] * source.height) / height;
+  const left = bounds[0] * source.width;
+  const top = bounds[1] * source.height;
+  const stepX = Math.max(1, Math.floor(((width + 2 * margin) * scaleX) / 96));
+  const stepY = Math.max(1, Math.floor(((height + 2 * margin) * scaleY) / 96));
+  let total = 0;
+  let count = 0;
+  const lastRow = Math.min(source.height, top + (height + margin) * scaleY);
+  const lastColumn = Math.min(source.width, left + (width + margin) * scaleX);
+  for (let row = Math.max(0, Math.floor(top - margin * scaleY)); row < lastRow; row += stepY)
+    for (
+      let column = Math.max(0, Math.floor(left - margin * scaleX));
+      column < lastColumn;
+      column += stepX
+    ) {
+      const x = Math.abs((column + 0.5 - left) / scaleX - width / 2) - (width / 2 - radius);
+      const y = Math.abs((row + 0.5 - top) / scaleY - height / 2) - (height / 2 - radius);
+      const outside = x > 0 && y > 0 ? Math.hypot(x, y) : Math.max(x, y);
+      if (outside - radius > margin) continue;
+      const at = 4 * (row * source.width + column);
+      total +=
+        0.2126 * source.pixels[at]! +
+        0.7152 * source.pixels[at + 1]! +
+        0.0722 * source.pixels[at + 2]!;
+      count++;
+    }
+  return count ? total / count / 255 : 0;
+}
+
+type Picture = { texture: WebGLTexture; width: number; height: number };
+
+function createProgram(gl: WebGL2RenderingContext, fragment: string) {
+  const program = gl.createProgram()!;
+  const shaders = [
+    [gl.VERTEX_SHADER, VERTEX],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const;
+  for (const [type, text] of shaders) {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error('glass-shader-failed');
+  const places = new Map<string, WebGLUniformLocation | null>();
+  return {
+    program,
+    at(name: string) {
+      if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
+      return places.get(name)!;
+    },
+  };
+}
+
+function createRenderer(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
+  if (!gl) return null;
+  const blurring = createProgram(gl, BLUR);
+  const glassing = createProgram(gl, GLASS);
+  const target = gl.createFramebuffer();
+  // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
+  const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
+  /** Blurs of one revision of one source, by sigma. Every part over that source shares them. */
+  let revision: CanvasBackdropFrame | null = null;
+  let source: Picture | null = null;
+  const blurs = new Map<string, Picture>();
+  const counts = { blurs: 0, paints: 0 };
+
+  function picture(width: number, height: number, pixels?: Uint8Array): Picture {
+    const texture = gl!.createTexture()!;
+    gl!.bindTexture(gl!.TEXTURE_2D, texture);
+    if (pixels || !fine)
+      gl!.texImage2D(
+        gl!.TEXTURE_2D,
+        0,
+        gl!.RGBA8,
+        width,
+        height,
+        0,
+        gl!.RGBA,
+        gl!.UNSIGNED_BYTE,
+        pixels ?? null
+      );
+    else
+      gl!.texImage2D(
+        gl!.TEXTURE_2D,
+        0,
+        gl!.RGBA16F,
+        width,
+        height,
+        0,
+        gl!.RGBA,
+        gl!.HALF_FLOAT,
+        null
+      );
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE);
+    gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
+    if (pixels) gl!.generateMipmap(gl!.TEXTURE_2D);
+    gl!.texParameteri(
+      gl!.TEXTURE_2D,
+      gl!.TEXTURE_MIN_FILTER,
+      pixels ? gl!.LINEAR_MIPMAP_NEAREST : gl!.LINEAR
+    );
+    return { texture, width, height };
+  }
+
+  function pass(from: Picture, to: Picture, across: boolean, level: number, sigma: number) {
+    gl!.useProgram(blurring.program);
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, target);
+    gl!.framebufferTexture2D(gl!.FRAMEBUFFER, gl!.COLOR_ATTACHMENT0, gl!.TEXTURE_2D, to.texture, 0);
+    gl!.viewport(0, 0, to.width, to.height);
+    gl!.activeTexture(gl!.TEXTURE0);
+    gl!.bindTexture(gl!.TEXTURE_2D, from.texture);
+    gl!.uniform1i(blurring.at('image'), 0);
+    gl!.uniform2f(blurring.at('size'), to.width, to.height);
+    gl!.uniform2f(blurring.at('stride'), across ? 1 / to.width : 0, across ? 0 : 1 / to.height);
+    gl!.uniform1f(blurring.at('level'), level);
+    gl!.uniform1f(blurring.at('sigma'), sigma);
+    gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+  }
+
+  function clear() {
+    for (const { texture } of blurs.values()) gl!.deleteTexture(texture);
+    blurs.clear();
+    if (source) gl!.deleteTexture(source.texture);
+    source = null;
+    revision = null;
+  }
+
+  /** `sigma` in pixels of the source. A wide blur reads a smaller level of the source. */
+  function blur(sigma: number): Picture {
+    const key = sigma.toFixed(2);
+    const known = blurs.get(key);
+    if (known) return known;
+    const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
+    const step = 2 ** level;
+    // The smaller level and its interpolation already blur by this much.
+    const already = level ? (step * step - 1) / 12 + (step * step) / 6 : 0;
+    const width = Math.max(1, source!.width >> level);
+    const height = Math.max(1, source!.height >> level);
+    const rest = Math.sqrt(sigma * sigma - already) / step;
+    const half = picture(width, height);
+    const whole = picture(width, height);
+    pass(source!, half, true, level, rest);
+    pass(half, whole, false, 0, rest);
+    gl!.deleteTexture(half.texture);
+    blurs.set(key, whole);
+    counts.blurs++;
+    return whole;
+  }
+
+  return {
+    gl,
+    counts,
+    clear,
+    render(frame: GlassFrame): GlassPaint {
+      const { width, height, dpr, variant, scheme, bounds } = frame;
+      if (gl.isContextLost()) throw new Error('webgl2-context-lost');
+      if (revision !== frame.source) {
+        clear();
+        revision = frame.source;
+        source = picture(frame.source.width, frame.source.height, frame.source.pixels);
+      }
+      const side = Math.min(width, height);
+      const clearGlass = variant === 'clear';
+      const local = blur(
+        dpr *
+          (clearGlass
+            ? K.blurClear
+            : mix(
+                K.blurRegularSmall,
+                K.blurRegularLarge,
+                between(side, K.blurSideSmall, K.blurSideLarge)
+              ))
+      );
+      const wide = clearGlass ? local : blur(dpr * K.wideBlur * side);
+      const sceneWidth = width / bounds[2];
+      const sceneHeight = height / bounds[3];
+
+      let shadow: string | null = null;
+      if (!clearGlass) {
+        const [cover, share] =
+          side < K.turnSide
+            ? [K.shadowCoverSmall, K.shadowWideSmall]
+            : scheme === 'light'
+              ? [K.shadowCoverLight, K.shadowWideLight]
+              : [K.shadowCoverDark, K.shadowWideDark];
+        // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop, and the blur
+        // of a box shadow is twice a sigma. The colour is the wide average at the centre.
+        const tint = readCentre(wide, bounds).map((channel) =>
+          ((channel * share) / cover).toFixed(1)
+        );
+        shadow = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px rgba(${tint.join(', ')}, ${cover})`;
+      }
+
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.useProgram(glassing.program);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, local.texture);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, wide.texture);
+      gl.uniform1i(glassing.at('blurred'), 0);
+      gl.uniform1i(glassing.at('wideAverage'), 1);
+      gl.uniform2f(glassing.at('pixels'), canvas.width, canvas.height);
+      gl.uniform2f(glassing.at('size'), width, height);
+      gl.uniform2f(glassing.at('origin'), bounds[0] * sceneWidth, bounds[1] * sceneHeight);
+      gl.uniform2f(glassing.at('scene'), sceneWidth, sceneHeight);
+      gl.uniform1f(glassing.at('radius'), Math.min(frame.radius, side / 2));
+      gl.uniform1f(glassing.at('dpr'), dpr);
+      gl.uniform1f(glassing.at('average'), !clearGlass && side < K.turnSide ? meanLuma(frame) : 0);
+      gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
+      gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      counts.paints++;
+      // In the same task as the draw, while the drawing buffer still holds it.
+      return { image: canvas.toDataURL('image/png'), shadow };
+    },
+  };
+
+  /** The colour at the centre of the shape, from 0 to 255. */
+  function readCentre(from: Picture, bounds: GlassFrame['bounds']): number[] {
+    gl!.bindFramebuffer(gl!.FRAMEBUFFER, target);
+    gl!.framebufferTexture2D(
+      gl!.FRAMEBUFFER,
+      gl!.COLOR_ATTACHMENT0,
+      gl!.TEXTURE_2D,
+      from.texture,
+      0
+    );
+    const x = Math.min(from.width - 1, Math.floor((bounds[0] + bounds[2] / 2) * from.width));
+    const y = Math.min(from.height - 1, Math.floor((bounds[1] + bounds[3] / 2) * from.height));
+    const read = fine ? new Float32Array(4) : new Uint8Array(4);
+    gl!.readPixels(x, y, 1, 1, gl!.RGBA, fine ? gl!.FLOAT : gl!.UNSIGNED_BYTE, read);
+    return [...read.slice(0, 3)].map((channel) => (fine ? 255 * channel : channel));
+  }
+}
+
+type Pool = {
+  canvas: HTMLCanvasElement;
+  renderer: ReturnType<typeof createRenderer>;
+  listeners: Set<() => void>;
+  stop(): void;
+};
+/** One WebGL context for a document: a browser allows only a few, and all parts share the blurs. */
+const pools = new WeakMap<Document, Pool>();
+
+export function acquireGlassProgram(document: Document, invalidated: () => void) {
+  let pool = pools.get(document);
+  if (!pool) {
+    const canvas = document.createElement('canvas');
+    const listeners = new Set<() => void>();
+    const notify = () => [...listeners].forEach((listener) => listener());
+    const made: Pool = {
+      canvas,
+      renderer: createRenderer(canvas),
+      listeners,
+      stop() {
+        canvas.removeEventListener('webglcontextlost', lost);
+        canvas.removeEventListener('webglcontextrestored', restored);
+      },
+    };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      made.renderer = null;
+      notify();
+    };
+    const restored = () => {
+      made.renderer = createRenderer(canvas);
+      notify();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
+    pools.set(document, made);
+    pool = made;
+  }
+  const { listeners } = pool;
+  const listener = () => invalidated();
+  listeners.add(listener);
+  return {
+    get ready() {
+      return pool.renderer !== null;
+    },
+    render(frame: GlassFrame): GlassPaint {
+      if (!pool.renderer) throw new Error('webgl2-unavailable');
+      return pool.renderer.render(frame);
+    },
+    release() {
+      if (!listeners.delete(listener) || listeners.size) return;
+      pool.stop();
+      pools.delete(document);
+      pool.renderer?.clear();
+      pool.renderer?.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+  };
+}
+
+/** For tests and measurements: how much was computed so far. */
+export function inspectGlassProgram(document: Document) {
+  const pool = pools.get(document);
+  return {
+    parts: pool?.listeners.size ?? 0,
+    ...(pool?.renderer?.counts ?? { blurs: 0, paints: 0 }),
+  };
+}

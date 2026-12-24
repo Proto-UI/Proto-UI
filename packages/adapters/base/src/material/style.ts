@@ -4,7 +4,12 @@ export type OpaqueRgba = readonly [number, number, number, 1];
 export type MaterialPalette = Readonly<
   Record<string, string | OpaqueRgba | Readonly<{ role: string }>>
 >;
-export type MaterialPaletteSnapshot = Readonly<{ revision: number; colors: MaterialPalette }>;
+export type MaterialPaletteSnapshot = Readonly<{
+  revision: number;
+  colors: MaterialPalette;
+  /** Stated by the theme or the app. Without it the part stays opaque; no colour is read for it. */
+  scheme?: 'light' | 'dark';
+}>;
 export type MaterialPaletteSource = {
   current(): MaterialPaletteSnapshot;
   subscribe(invalidate: () => void): () => void;

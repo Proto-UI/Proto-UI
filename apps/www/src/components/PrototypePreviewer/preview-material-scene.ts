@@ -4,7 +4,6 @@ import {
   createCanvasBackdropLease,
   createWebMaterialSink,
   createWebMaterialPreferences,
-  contactPaintOutset,
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
 import { THEME } from '../../../../../packages/prototypes/liquid-glass/src/theme';
@@ -247,10 +246,7 @@ function createScene(
           rect.height <= 0
         )
           continue;
-        bottom = Math.max(
-          bottom,
-          (rect.bottom - scene.top + contactPaintOutset(rect.width, rect.height)) / scale + padding
-        );
+        bottom = Math.max(bottom, (rect.bottom - scene.top) / scale + padding);
       }
       const height = Math.max(0, Math.ceil(bottom));
       if (Number.isFinite(height) && scope.style.minHeight !== `${height}px`)
@@ -279,6 +275,7 @@ function createScene(
         palette = Object.freeze({
           revision: palette.revision + 1,
           colors: dark ? THEME.dark : THEME.light,
+          scheme: dark ? 'dark' : 'light',
         });
         for (const listener of [...paletteListeners]) listener();
       }
