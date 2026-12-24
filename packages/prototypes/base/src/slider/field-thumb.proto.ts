@@ -1,9 +1,9 @@
 import type { SliderFieldThumbExposes } from './types';
 import type { ObservedStateHandle, State } from '@proto.ui/core';
 import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { setupSliderPart } from './part-setup';
+import { setupSliderFieldThumb } from './field-thumb-setup';
 import type { SliderPartProps } from './types';
-const setup = (def: DefHandle<SliderPartProps>) => setupSliderPart(def, 'thumb', true);
+const setup = (def: DefHandle<SliderPartProps>) => setupSliderFieldThumb(def);
 export const asSliderFieldThumb = defineAsHook<
   SliderPartProps,
   SliderFieldThumbExposes,

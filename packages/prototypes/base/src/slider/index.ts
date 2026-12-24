@@ -1,5 +1,5 @@
 export * from './types';
-export * from './shared';
+export { SLIDER_CONTEXT, SLIDER_FAMILY, type SliderContext } from './authoring';
 export { default as sliderRoot, asSliderRoot } from './root.proto';
 export { default as sliderLabel, asSliderLabel } from './label.proto';
 export { default as sliderTrack, asSliderTrack } from './track.proto';
