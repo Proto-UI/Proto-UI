@@ -403,7 +403,7 @@ class GlassButton extends HTMLElement {
             $geometry.attach(_root_7, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
             $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            $material.attach($geometry, _root_7, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            $material.attach($geometry, _root_7, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
                 if (when_6($inputs_2.material, $inputs_2.variant, pressed)) {

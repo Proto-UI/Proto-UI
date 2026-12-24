@@ -48,15 +48,17 @@ function setupAlertDialogContent(
   const modal = def.state.bool('alertDialogModal', true);
   const contentId = def.state.string('alertDialogContentId', '');
   const accessibleLabel = def.state.string('alertDialogAccessibleLabel', '');
-  const labelledBy = def.state.string('alertDialogLabelledBy', '');
-  const describedBy = def.state.string('alertDialogDescribedBy', '');
 
   accessible.id(contentId);
   accessible.role(role);
   accessible.name(accessibleLabel);
   accessible.state('modal', modal);
-  accessible.relation('labelledBy', { target: labelledBy });
-  accessible.relation('describedBy', { target: describedBy });
+  accessible.relation('labelledBy', {
+    target: { kind: 'part', family: ALERT_DIALOG_FAMILY, role: 'title', key: 'title' },
+  });
+  accessible.relation('describedBy', {
+    target: { kind: 'part', family: ALERT_DIALOG_FAMILY, role: 'description', key: 'description' },
+  });
 
   const overlay = asOverlay<AlertDialogContentProps>();
   overlay.configure({
@@ -99,17 +101,9 @@ function setupAlertDialogContent(
   const syncA11yRelations = (run: any, ctx: AlertDialogContextValue) => {
     const hasTitle = hasLivePart(run, 'title');
     const hasDescription = hasLivePart(run, 'description');
-    labelledBy.set(
-      hasTitle ? createAlertDialogPartId(ctx.rootId, 'title') : '',
-      'reason: alertDialog live title relation sync'
-    );
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: alertDialog accessible label fallback sync'
-    );
-    describedBy.set(
-      hasDescription ? createAlertDialogPartId(ctx.rootId, 'description') : '',
-      'reason: alertDialog live description relation sync'
     );
 
     if (!mountedRun || !ctx.alert || hasDescription) {

@@ -1,8 +1,25 @@
+import type { Prototype } from '@proto.ui/core';
+import type {
+  AlertDialogDescriptionExposes,
+  AlertDialogDescriptionProps,
+  AlertDialogTitleExposes,
+  AlertDialogTitleProps,
+} from '@proto.ui/prototypes-base/alert-dialog';
+import alertDialogTitleProto from './title.proto';
+import alertDialogDescriptionProto from './description.proto';
+
 export { default as alertDialogRoot } from './root.proto';
 export { default as alertDialogTrigger } from './trigger.proto';
 export { default as alertDialogContent } from './content.proto';
-export { default as alertDialogTitle } from './title.proto';
-export { default as alertDialogDescription } from './description.proto';
+export const alertDialogTitle: Prototype<AlertDialogTitleProps, AlertDialogTitleExposes> =
+  alertDialogTitleProto as Prototype<AlertDialogTitleProps, AlertDialogTitleExposes>;
+export const alertDialogDescription: Prototype<
+  AlertDialogDescriptionProps,
+  AlertDialogDescriptionExposes
+> = alertDialogDescriptionProto as Prototype<
+  AlertDialogDescriptionProps,
+  AlertDialogDescriptionExposes
+>;
 export { default as alertDialogCancel } from './cancel.proto';
 export { default as alertDialogAction } from './action.proto';
 export { default as alertDialogMask } from './mask.proto';

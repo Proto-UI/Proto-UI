@@ -63,4 +63,19 @@ describe('draft portable material reservation grammar', () => {
     ).toThrow();
     expect(read).toBe(false);
   });
+
+  it('admits only follows-glass as the content of a slot', () => {
+    const slot = {
+      version: 2,
+      shape: { kind: 'rounded-rect', geometry: 'style' },
+      source: { kind: 'in-app-backdrop' },
+      fallback: { fill: 'style', foreground: 'style' },
+    };
+    expect(snapshotMaterialSlot({ ...slot, content: 'follows-glass' })).toEqual({
+      ...slot,
+      content: 'follows-glass',
+    });
+    for (const content of [undefined, null, true, 'held', '#fff', {}])
+      expect(() => snapshotMaterialSlot({ ...slot, content })).toThrow('Invalid material slot');
+  });
 });

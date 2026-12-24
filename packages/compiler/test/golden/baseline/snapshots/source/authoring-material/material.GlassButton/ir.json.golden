@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
     "start": 677,
-    "end": 4257
+    "end": 4289
   },
   "props": [
     {
@@ -208,7 +208,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
         "start": 2060,
-        "end": 2276
+        "end": 2308
       },
       "inputs": [],
       "callback": "act_recordSample:20",
@@ -216,7 +216,8 @@
         "material": {
           "source": {
             "kind": "in-app-backdrop"
-          }
+          },
+          "content": "follows-glass"
         }
       }
     },
@@ -224,8 +225,8 @@
       "kind": "style-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 2283,
-        "end": 2430
+        "start": 2315,
+        "end": 2462
       },
       "inputs": [
         {
@@ -233,8 +234,8 @@
           "fn": "rule_when:21",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2292,
-            "end": 2429
+            "start": 2324,
+            "end": 2461
           }
         },
         {
@@ -242,8 +243,8 @@
           "fn": "rule_style:22",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2401,
-            "end": 2422
+            "start": 2433,
+            "end": 2454
           }
         }
       ]
@@ -252,8 +253,8 @@
       "kind": "style-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 2436,
-        "end": 2531
+        "start": 2468,
+        "end": 2563
       },
       "inputs": [
         {
@@ -261,8 +262,8 @@
           "fn": "rule_when:23",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2445,
-            "end": 2530
+            "start": 2477,
+            "end": 2562
           }
         },
         {
@@ -270,8 +271,8 @@
           "fn": "rule_style:24",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2505,
-            "end": 2528
+            "start": 2537,
+            "end": 2560
           }
         }
       ]
@@ -280,8 +281,8 @@
       "kind": "style-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 2537,
-        "end": 2624
+        "start": 2569,
+        "end": 2656
       },
       "inputs": [
         {
@@ -289,8 +290,8 @@
           "fn": "rule_when:25",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2546,
-            "end": 2623
+            "start": 2578,
+            "end": 2655
           }
         },
         {
@@ -298,8 +299,8 @@
           "fn": "rule_style:26",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2602,
-            "end": 2621
+            "start": 2634,
+            "end": 2653
           }
         }
       ]
@@ -308,8 +309,8 @@
       "kind": "style-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 2630,
-        "end": 2754
+        "start": 2662,
+        "end": 2786
       },
       "inputs": [
         {
@@ -317,8 +318,8 @@
           "fn": "rule_when:27",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2639,
-            "end": 2753
+            "start": 2671,
+            "end": 2785
           }
         },
         {
@@ -326,8 +327,8 @@
           "fn": "rule_style:28",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2730,
-            "end": 2746
+            "start": 2762,
+            "end": 2778
           }
         }
       ]
@@ -336,8 +337,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 2761,
-        "end": 3058
+        "start": 2793,
+        "end": 3090
       },
       "inputs": [
         {
@@ -345,8 +346,8 @@
           "fn": "rule_when:29",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2770,
-            "end": 3057
+            "start": 2802,
+            "end": 3089
           }
         }
       ],
@@ -366,8 +367,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 3064,
-        "end": 3363
+        "start": 3096,
+        "end": 3395
       },
       "inputs": [
         {
@@ -375,8 +376,8 @@
           "fn": "rule_when:30",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3073,
-            "end": 3362
+            "start": 3105,
+            "end": 3394
           }
         }
       ],
@@ -396,8 +397,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 3369,
-        "end": 3563
+        "start": 3401,
+        "end": 3595
       },
       "inputs": [
         {
@@ -405,8 +406,8 @@
           "fn": "rule_when:31",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3378,
-            "end": 3562
+            "start": 3410,
+            "end": 3594
           }
         }
       ],
@@ -422,8 +423,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 3569,
-        "end": 3737
+        "start": 3601,
+        "end": 3769
       },
       "inputs": [
         {
@@ -431,8 +432,8 @@
           "fn": "rule_when:32",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3578,
-            "end": 3736
+            "start": 3610,
+            "end": 3768
           }
         }
       ],
@@ -447,8 +448,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 3743,
-        "end": 3916
+        "start": 3775,
+        "end": 3948
       },
       "inputs": [
         {
@@ -456,8 +457,8 @@
           "fn": "rule_when:33",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3752,
-            "end": 3915
+            "start": 3784,
+            "end": 3947
           }
         }
       ],
@@ -472,8 +473,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 3922,
-        "end": 4093
+        "start": 3954,
+        "end": 4125
       },
       "inputs": [
         {
@@ -481,8 +482,8 @@
           "fn": "rule_when:34",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3931,
-            "end": 4092
+            "start": 3963,
+            "end": 4124
           }
         }
       ],
@@ -865,8 +866,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2166,
-          "end": 2267
+          "start": 2198,
+          "end": 2299
         }
       },
       "phase": "action",
@@ -877,8 +878,8 @@
           "type": "data:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2172,
-            "end": 2177
+            "start": 2204,
+            "end": 2209
           }
         }
       ],
@@ -896,8 +897,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2192,
-            "end": 2226
+            "start": 2224,
+            "end": 2258
           }
         },
         {
@@ -909,8 +910,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2235,
-            "end": 2259
+            "start": 2267,
+            "end": 2291
           }
         }
       ],
@@ -923,8 +924,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2306,
-          "end": 2386
+          "start": 2338,
+          "end": 2418
         }
       },
       "phase": "pure",
@@ -970,8 +971,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2313,
-            "end": 2386
+            "start": 2345,
+            "end": 2418
           }
         }
       ],
@@ -986,8 +987,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2401,
-          "end": 2422
+          "start": 2433,
+          "end": 2454
         }
       },
       "phase": "pure",
@@ -1006,8 +1007,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2401,
-            "end": 2422
+            "start": 2433,
+            "end": 2454
           }
         }
       ],
@@ -1020,8 +1021,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2453,
-          "end": 2496
+          "start": 2485,
+          "end": 2528
         }
       },
       "phase": "pure",
@@ -1047,8 +1048,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2460,
-            "end": 2496
+            "start": 2492,
+            "end": 2528
           }
         }
       ],
@@ -1063,8 +1064,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2505,
-          "end": 2528
+          "start": 2537,
+          "end": 2560
         }
       },
       "phase": "pure",
@@ -1083,8 +1084,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2505,
-            "end": 2528
+            "start": 2537,
+            "end": 2560
           }
         }
       ],
@@ -1097,8 +1098,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2554,
-          "end": 2593
+          "start": 2586,
+          "end": 2625
         }
       },
       "phase": "pure",
@@ -1124,8 +1125,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2561,
-            "end": 2593
+            "start": 2593,
+            "end": 2625
           }
         }
       ],
@@ -1140,8 +1141,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2602,
-          "end": 2621
+          "start": 2634,
+          "end": 2653
         }
       },
       "phase": "pure",
@@ -1160,8 +1161,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2602,
-            "end": 2621
+            "start": 2634,
+            "end": 2653
           }
         }
       ],
@@ -1174,8 +1175,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2653,
-          "end": 2715
+          "start": 2685,
+          "end": 2747
         }
       },
       "phase": "pure",
@@ -1209,8 +1210,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2660,
-            "end": 2715
+            "start": 2692,
+            "end": 2747
           }
         }
       ],
@@ -1226,8 +1227,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2730,
-          "end": 2746
+          "start": 2762,
+          "end": 2778
         }
       },
       "phase": "pure",
@@ -1246,8 +1247,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2730,
-            "end": 2746
+            "start": 2762,
+            "end": 2778
           }
         }
       ],
@@ -1260,8 +1261,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 2784,
-          "end": 2888
+          "start": 2816,
+          "end": 2920
         }
       },
       "phase": "pure",
@@ -1319,8 +1320,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 2799,
-            "end": 2888
+            "start": 2831,
+            "end": 2920
           }
         }
       ],
@@ -1337,8 +1338,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 3087,
-          "end": 3190
+          "start": 3119,
+          "end": 3222
         }
       },
       "phase": "pure",
@@ -1392,8 +1393,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3102,
-            "end": 3190
+            "start": 3134,
+            "end": 3222
           }
         }
       ],
@@ -1410,8 +1411,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 3392,
-          "end": 3471
+          "start": 3424,
+          "end": 3503
         }
       },
       "phase": "pure",
@@ -1457,8 +1458,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3399,
-            "end": 3471
+            "start": 3431,
+            "end": 3503
           }
         }
       ],
@@ -1474,8 +1475,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 3592,
-          "end": 3667
+          "start": 3624,
+          "end": 3699
         }
       },
       "phase": "pure",
@@ -1521,8 +1522,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3599,
-            "end": 3667
+            "start": 3631,
+            "end": 3699
           }
         }
       ],
@@ -1538,8 +1539,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 3766,
-          "end": 3844
+          "start": 3798,
+          "end": 3876
         }
       },
       "phase": "pure",
@@ -1585,8 +1586,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3773,
-            "end": 3844
+            "start": 3805,
+            "end": 3876
           }
         }
       ],
@@ -1602,8 +1603,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 3945,
-          "end": 4023
+          "start": 3977,
+          "end": 4055
         }
       },
       "phase": "pure",
@@ -1649,8 +1650,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 3952,
-            "end": 4023
+            "start": 3984,
+            "end": 4055
           }
         }
       ],
@@ -1666,8 +1667,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 4180,
-          "end": 4238
+          "start": 4212,
+          "end": 4270
         }
       },
       "phase": "pure",
@@ -1710,8 +1711,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 4180,
-            "end": 4238
+            "start": 4212,
+            "end": 4270
           }
         }
       ],
@@ -1726,8 +1727,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 4150,
-          "end": 4166
+          "start": 4182,
+          "end": 4198
         }
       },
       "phase": "pure",
@@ -1746,8 +1747,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 4150,
-            "end": 4166
+            "start": 4182,
+            "end": 4198
           }
         }
       ],
@@ -1822,15 +1823,15 @@
         "value": "text:35",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 4180,
-          "end": 4238
+          "start": 4212,
+          "end": 4270
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-      "start": 4123,
-      "end": 4248
+      "start": 4155,
+      "end": 4280
     },
     "style": "style:36"
   },

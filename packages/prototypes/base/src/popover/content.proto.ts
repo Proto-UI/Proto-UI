@@ -48,15 +48,17 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
   const modal = def.state.bool('popoverModal', false);
   const contentId = def.state.string('popoverContentId', '');
   const accessibleLabel = def.state.string('popoverAccessibleLabel', '');
-  const labelledBy = def.state.string('popoverLabelledBy', '');
-  const describedBy = def.state.string('popoverDescribedBy', '');
 
   accessible.id(contentId);
   accessible.role(role);
   accessible.name(accessibleLabel);
   accessible.state('modal', modal);
-  accessible.relation('labelledBy', { target: labelledBy });
-  accessible.relation('describedBy', { target: describedBy });
+  accessible.relation('labelledBy', {
+    target: { kind: 'part', family: POPOVER_FAMILY, role: 'title', key: 'title' },
+  });
+  accessible.relation('describedBy', {
+    target: { kind: 'part', family: POPOVER_FAMILY, role: 'description', key: 'description' },
+  });
 
   const overlay = asOverlay<PopoverContentProps>();
   overlay.configure({
@@ -139,17 +141,9 @@ function setupPopoverContent(def: DefHandle<PopoverContentProps, PopoverContentE
   const syncA11yRelations = (run: RunHandle<PopoverContentProps>, ctx: PopoverContextValue) => {
     const hasTitle = hasLivePart(run, 'title');
     const hasDescription = hasLivePart(run, 'description');
-    labelledBy.set(
-      hasTitle ? createPopoverPartId(ctx.rootId, 'title') : '',
-      'reason: popover live title relation sync'
-    );
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: popover accessible label fallback sync'
-    );
-    describedBy.set(
-      hasDescription ? createPopoverPartId(ctx.rootId, 'description') : '',
-      'reason: popover live description relation sync'
     );
 
     if (!mountedRun || !ctx.alert || hasDescription) {

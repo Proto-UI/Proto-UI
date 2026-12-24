@@ -1,4 +1,5 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core';
+import { DIALOG_FAMILY } from './authoring';
 
 export type DialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -64,29 +65,7 @@ export function requestDialogOpen(
 }
 
 // P-BASE-DIALOG-ANATOMY
-export const DIALOG_FAMILY = createAnatomyFamily('base-dialog', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 100 } },
-    mask: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    title: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
-    header: { cardinality: { min: 0, max: 1 } },
-    footer: { cardinality: { min: 0, max: 1 } },
-    close: { cardinality: { min: 0, max: 100 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'mask' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'title' },
-    { kind: 'contains', parent: 'content', child: 'description' },
-    { kind: 'contains', parent: 'content', child: 'header' },
-    { kind: 'contains', parent: 'content', child: 'footer' },
-    { kind: 'contains', parent: 'content', child: 'close' },
-  ],
-});
+export { DIALOG_FAMILY };
 
 // P-BASE-DIALOG-CONTEXT
 export const DIALOG_CONTEXT = createContextKey<DialogContextValue>('base-dialog');

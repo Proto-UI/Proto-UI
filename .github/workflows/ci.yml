@@ -228,6 +228,10 @@ jobs:
       - name: Prepare compiler dependencies and run the compiler review gates
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 
+      # Otherwise the first rustc call installs it, while another test already uses it.
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
       - name: Run focused PR compiler tests and audit compiler test classification
         run: |
           node --test scripts/ci/test/compiler-pr-tests.test.mjs

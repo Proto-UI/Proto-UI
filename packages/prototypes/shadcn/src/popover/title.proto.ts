@@ -1,15 +1,34 @@
-import { definePrototype } from '@proto.ui/core';
-import { asPopoverTitle, type PopoverTitleExposes } from '@proto.ui/prototypes-base/popover';
-import type { PopoverTitleProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
-import { POPOVER_TITLE } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverTitle } from '@proto.ui/prototypes-base/popover/title/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export default definePrototype<PopoverTitleProps, PopoverTitleExposes>({
+const popoverTitle = definePrototype({
   name: 'shadcn-popover-title',
-  modules: asPopoverTitle.modules,
   setup(def) {
-    const behavior = asPopoverTitle();
-    setupOverlayPaint(def, POPOVER_TITLE, 'nova');
-    return behavior.render;
+    asPopoverTitle();
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'new-york-v4',
+      style: tw('font-medium'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'maia' || read.get(style) === 'luma' || read.get(style) === 'rhea',
+      style: tw('text-base font-medium'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'lyra' || read.get(style) === 'mira',
+      style: tw('text-sm font-medium'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'sera',
+      style: tw('text-xs font-semibold uppercase'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverTitle;
