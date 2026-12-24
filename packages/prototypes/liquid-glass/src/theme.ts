@@ -1,19 +1,25 @@
 /** Family-owned semantic palette. The consumer owns font resources and theme activation. */
 // primary, destructive, muted and the light background are colours that Apple
 // publishes: https://developer.apple.com/design/human-interface-guidelines/color
-// Label inks, the disabled pairs, fill and dim were measured on Apple's own
+// Label inks, the disabled pairs, fill, dim and the slider, switch and
+// segmented colours were measured on Apple's own
 // controls in the iOS 26.2 simulator. White on primary or destructive is about
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
 // WCAG AA for text of that size. The strong pairs are Apple's published colours
 // for increased contrast; their labels reach 4.5:1.
-// The inks are for coloured text on a page. The light ones are ours, because
-// Apple's strong blue and red reach only 4.1:1 on the grouped background.
+// primary and destructive are fills under a white label. The inks are for
+// coloured text on a page, where those fills reach only about 3:1. The light
+// inks are ours, because Apple's strong blue and red reach only 4.1:1 on the
+// grouped background.
 // So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
+// Fonts: Apple devices use their own system font. It may not be distributed, so
+// other devices use Inter when the application provides it. `system-ui` must
+// not come before Inter: it exists on every device and would always win.
 export const THEME = {
   'light': {
     'muted-foreground': '#626267',
-    'font-sans': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#f2f2f7',
     'foreground': '#000000',
@@ -41,16 +47,21 @@ export const THEME = {
     'strong-foreground': '#ffffff',
     'fill': 'rgb(0 0 0 / 0.12)',
     'fill-pressed': 'rgb(0 0 0 / 0.2)',
-    'slider-track': 'rgb(21 21 21 / 0.11)',
     'dim': 'rgb(0 0 0 / 0.2)',
     'disabled-foreground': '#c4c4c4',
     'disabled-fill': '#ececed',
     'disabled-fill-foreground': '#b7b7b8',
+    'slider-track': 'rgb(21 21 21 / 0.11)',
+    'switch-on': '#34c759',
+    'switch-off': 'rgb(87 87 93 / 0.35)',
+    'switch-on-disabled': '#99e3ac',
+    'segmented': 'rgb(128 128 136 / 0.13)',
+    'segmented-selected': '#ffffff',
   },
   'dark': {
     'muted-foreground': '#aeaeb2',
-    'font-sans': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#000000',
     'foreground': '#f3f3f3',
@@ -78,11 +89,16 @@ export const THEME = {
     'strong-foreground': '#000000',
     'fill': 'rgb(255 255 255 / 0.11)',
     'fill-pressed': 'rgb(255 255 255 / 0.19)',
-    'slider-track': 'rgb(255 255 255 / 0.1)',
     'dim': 'rgb(0 0 0 / 0.48)',
     'disabled-foreground': '#444444',
     'disabled-fill': '#2a2a2c',
     'disabled-fill-foreground': '#575758',
+    'slider-track': 'rgb(255 255 255 / 0.1)',
+    'switch-on': '#30d158',
+    'switch-off': 'rgb(229 229 239 / 0.31)',
+    'switch-on-disabled': '#18692c',
+    'segmented': 'rgb(118 118 131 / 0.24)',
+    'segmented-selected': 'rgb(193 193 204 / 0.47)',
   },
 } as const;
 

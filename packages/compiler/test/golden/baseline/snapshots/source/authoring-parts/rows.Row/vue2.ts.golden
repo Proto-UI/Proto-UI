@@ -85,7 +85,7 @@ const Row = (Vue as VueConstructor<Vue & {
             });
         }
         function locate(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let index_2: number = index.value.value;
                 index_2 = $part_fam_0.indexOfSelf();
                 index.value = Object.freeze({
@@ -103,7 +103,7 @@ const Row = (Vue as VueConstructor<Vue & {
             });
         }
         function notice(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let noticed_2: number = noticed.value.value;
                 noticed_2 = $part_fam_0.indexOfSelf();
                 noticed.value = Object.freeze({

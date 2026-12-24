@@ -51,7 +51,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         if (!$owner.active())
             return disposed;
         readText(label, "List.survey.label");
-        return dispatchAction($owner, $inputs => {
+        return dispatchAction($owner, () => {
             let count_2: number = countRef.current;
             let place_2: number = placeRef.current;
             let first_2: string = firstRef.current;
@@ -69,7 +69,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         if (!$owner.active())
             return disposed;
         readNumber(index, "List.pick.index");
-        return dispatchAction($owner, $inputs => {
+        return dispatchAction($owner, () => {
             let count_2: number = countRef.current;
             let first_2: string = firstRef.current;
             count_2 = -1;

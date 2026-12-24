@@ -20,6 +20,14 @@ type SelectorView = {
     readonly retire: () => void;
 };
 class Selector extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, SameDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -68,11 +76,6 @@ class Selector extends HTMLElement {
     }
     #anatomyOff0: (() => void) | undefined;
     #anatomyProvide0: (() => PartDomain<SameParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, SameDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

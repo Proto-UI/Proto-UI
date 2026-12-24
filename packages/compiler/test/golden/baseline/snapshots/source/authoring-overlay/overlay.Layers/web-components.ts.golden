@@ -144,7 +144,7 @@ class Trigger extends HTMLElement {
         $owner_2.read();
         const $triggerRoute = new TriggerRoute();
         function activate(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 return sendSignals($owner_2, () => {
                     operand().open();
@@ -258,6 +258,11 @@ type GroupView = {
 class Group extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Floating_partsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["label"]);
     }
     #invalidate: (() => void) | undefined;
@@ -406,11 +411,6 @@ class Group extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Floating_partsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Floating_partsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -604,7 +604,7 @@ class Panel extends HTMLElement {
             if (!$owner_5.active())
                 return disposed;
             readText(reason_2, "Panel.dismiss.reason");
-            return dispatchAction($owner_5, $inputs_5 => {
+            return dispatchAction($owner_5, () => {
                 const operand = $part_fam_0_3.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_5, () => {
@@ -926,7 +926,7 @@ class Dialog extends HTMLElement {
             if (!$owner_6.active())
                 return disposed;
             readText(reason_2, "Dialog.dismiss.reason");
-            return dispatchAction($owner_6, $inputs_6 => {
+            return dispatchAction($owner_6, () => {
                 const operand = $part_fam_0_4.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_6, () => {

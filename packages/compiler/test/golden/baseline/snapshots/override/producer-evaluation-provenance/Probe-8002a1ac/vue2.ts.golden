@@ -47,7 +47,7 @@ const Probe = Vue.extend({
         });
         const $focusTarget = createFocusTarget();
         function exercise(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = focusValue($part_fam_0.partsOf("root")[0]!, Object.freeze({}));
                 const operand_2 = performance.now();
                 return actionValue(sendSignals($owner, () => {

@@ -185,7 +185,7 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["font-semibold", "text-foreground"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["text-base"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["text-sm"]) : []), ...(disabled ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["text-foreground"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["text-[1.0625rem]", "leading-[1.375rem]", "font-semibold"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["text-[0.9375rem]", "leading-[1.25rem]", "font-semibold"]) : []), ...(disabled ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

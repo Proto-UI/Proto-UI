@@ -18,6 +18,7 @@ import {
 } from '../../emit/rust-data.ts';
 import type { Val } from '../../emit/rust-expr.ts';
 import {
+  gpuiAxisOptionsExpr,
   gpuiClosure as closure,
   gpuiReportFailure as report,
   gpuiRootPresses,
@@ -282,6 +283,68 @@ export function buildCapabilityCallbackMethods(ctx: GpuiComponentContext): Item[
         )
       );
     }
+  }
+  if (caps.axis) {
+    methods.push(
+      fn('__pui_publish_axis', [selfRef()], undefined, {
+        stmts: [
+          stmt(
+            rMethod(rField(selfPath, 'view_axis'), 'publish', [
+              gpuiAxisOptionsExpr(b, caps, 'self'),
+            ])
+          ),
+        ],
+      })
+    );
+    const cbFn = body.behaviors.find((f) => f.binding.id === caps.axis!.callback)!;
+    const sampleStmts: Stmt[] = [...(scoped ? [retiredGuard()] : [])];
+    let args: Expr[] = [];
+    if (cbFn.params.length === 1) {
+      const paramType = cbFn.params[0]!.type;
+      const index = b.types.index(paramType);
+      const record = b.types.record(paramType);
+      const members = b.types.members[index]!;
+      const rustField: Readonly<Record<string, string>> = {
+        generation: 'generation',
+        revision: 'revision',
+        phase: 'phase',
+        reason: 'reason',
+        ratioX: 'ratio_x',
+        ratioY: 'ratio_y',
+        deltaX: 'delta_x',
+        deltaY: 'delta_y',
+        totalX: 'total_x',
+        totalY: 'total_y',
+      };
+      sampleStmts.push({
+        kind: 'let',
+        pat: rIdent('sample'),
+        init: {
+          kind: 'struct',
+          path: path(b.types.names[index]!),
+          fields: record.fields.map((field, j) => {
+            const raw = rField(rPath('sample'), rustField[field.name]!);
+            return {
+              name: members[j]!,
+              value:
+                field.name === 'phase' || field.name === 'reason'
+                  ? rCall('String::from', [raw])
+                  : raw,
+            };
+          }),
+        },
+      });
+      args = [rPath('sample')];
+    }
+    sampleStmts.push(dispatchEntry(ctx, caps.axis.callback, args, selfPath));
+    methods.push(
+      fn(
+        '__pui_axis_sample',
+        [selfRef(true), param('cx', cxType), param('sample', rType('p::view_axis::AxisSample'))],
+        undefined,
+        { stmts: sampleStmts }
+      )
+    );
   }
   methods.push(...anatomy.methods);
   if (caps.focusPublish)

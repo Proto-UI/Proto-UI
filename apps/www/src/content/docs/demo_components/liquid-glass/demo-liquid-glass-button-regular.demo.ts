@@ -4,11 +4,26 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex flex-wrap items-center justify-center gap-4',
+    className: 'flex flex-wrap items-center justify-center gap-4 liquid-functional-demo',
     children: [
-      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Back'] },
-      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Details'] },
-      { kind: 'proto', prototypeId: 'liquid-glass-button', props: { size: 'lg' }, children: ['Share'] },
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-button',
+        props: { size: 'lg' },
+        children: ['Back'],
+      },
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-button',
+        props: { size: 'lg' },
+        children: ['Details'],
+      },
+      {
+        kind: 'proto',
+        prototypeId: 'liquid-glass-button',
+        props: { size: 'lg' },
+        children: ['Share'],
+      },
     ],
   },
 } satisfies DemoSpec;

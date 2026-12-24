@@ -38,7 +38,7 @@ const {
 } = await import('../src/targets/gpui-capabilities.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
-const { authoredSource } = await import('./fixtures/authoring-source.mjs');
+const { authoredSource, officialPart } = await import('./fixtures/authoring-source.mjs');
 const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
 
 const baseline = readBaseline(baselineDir);
@@ -169,6 +169,41 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(missingFieldRejected.entered, false);
   assert.equal(missingFieldRejected.error.code, 'host-lowering');
   assert.match(missingFieldRejected.error.message, /GeometrySample record/);
+
+  const axis = JSON.parse(
+    baseline.get('source/authoring-presentation/presentation.Axis/ir.json.golden')
+  );
+  const axisAdmitted = rejected(axis);
+  assert.equal(axisAdmitted.entered, true);
+  assert.match(axisAdmitted.error.message, /GPUI printer entered/);
+
+  const directionalBoth = structuredClone(axis);
+  directionalBoth.capabilities[0].policies = { activation: 'directional' };
+  const directionalBothRejected = rejected(directionalBoth);
+  assert.equal(directionalBothRejected.entered, false);
+  assert.equal(directionalBothRejected.error.code, 'host-lowering');
+  assert.match(
+    directionalBothRejected.error.message,
+    /directional axis activation requires a single-axis/
+  );
+
+  const badAxisRecord = structuredClone(axis);
+  badAxisRecord.types[0].fields.pop();
+  const badAxisRecordRejected = rejected(badAxisRecord);
+  assert.equal(badAxisRecordRejected.entered, false);
+  assert.equal(badAxisRecordRejected.error.code, 'host-lowering');
+  assert.match(badAxisRecordRejected.error.message, /AxisSample record/);
+});
+
+test('a slot names no element with a role that AccessKit does not name by its content', () => {
+  const { component } = officialPart('base/dialog/title');
+  assert.throws(() => emitGpui(component), /GPUI printer entered/, 'a title has no role');
+  const heading = structuredClone(component);
+  heading.capabilities.find(({ kind }) => kind === 'accessible').meta.role = 'heading';
+  const { entered, error } = rejected(heading);
+  assert.equal(entered, false);
+  assert.equal(error.code, 'host-lowering');
+  assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
 });
 
 test('shared GPUI capability and event tables match target description and stay subset-consistent', () => {

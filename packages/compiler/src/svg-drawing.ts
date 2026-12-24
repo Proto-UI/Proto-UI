@@ -60,6 +60,8 @@ export interface SvgDrawing {
   readonly viewBox: readonly [x: number, y: number, width: number, height: number];
   readonly width?: SvgSize;
   readonly height?: SvgSize;
+  /** Both dimensions are 100% of the space the parent offers. */
+  readonly fills?: true;
   /** Hidden from assistive technology, together with any name the component gives its root. */
   readonly hidden: boolean;
   readonly children: readonly SvgDrawNode[];
@@ -587,13 +589,13 @@ export function planSvg(
     const list = numberList(text);
     return list?.length === 4 && list[2]! > 0 && list[3]! > 0 ? list : undefined;
   })!;
+  const fills = ['width', 'height'].every((name) => a.read(name) === '100%');
   const opacity = Math.min(1, a.length('opacity') ?? 1);
   const drawn: SvgDrawNode = { kind: 'group', children: nodes(root.children, paint(a, INITIAL)) };
   const whole = opacity <= 0 ? undefined : dim(drawn, opacity);
   return {
     viewBox: [viewBox[0]!, viewBox[1]!, viewBox[2]!, viewBox[3]!],
-    width: a.size('width'),
-    height: a.size('height'),
+    ...(fills ? { fills } : { width: a.size('width'), height: a.size('height') }),
     hidden: String(a.fixed('aria-hidden')) === 'true',
     children: !whole
       ? []

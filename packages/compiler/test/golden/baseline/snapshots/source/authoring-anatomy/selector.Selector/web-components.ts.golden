@@ -91,6 +91,11 @@ type GroupView = {
 class Group extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, SelectorDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["wrap", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -140,7 +145,7 @@ class Group extends HTMLElement {
         let active: string = "";
         let orderChanges: number = 0;
         function reconcile(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = active;
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
@@ -168,7 +173,7 @@ class Group extends HTMLElement {
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let orderChanges_2: number = orderChanges;
                 let active_2: string = active;
                 let pendingEffect: [
@@ -231,7 +236,7 @@ class Group extends HTMLElement {
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = active;
                 const target = $part_fam_0.partsOf("choice")[2]!;
                 active_2 = target().label();
@@ -344,11 +349,6 @@ class Group extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<SelectorParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, SelectorDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -510,7 +510,7 @@ class Choice extends HTMLElement {
             $lastInputs = undefined;
         };
         function reindex(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 if (!Object.is(index, index = index_2))
@@ -528,7 +528,7 @@ class Choice extends HTMLElement {
             });
         }
         function update(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
                 return sendSignals($owner_3, () => {
                     operand().reconcile();
@@ -539,7 +539,7 @@ class Choice extends HTMLElement {
             if (!$owner_3.active())
                 return disposed;
             event = readData5(event, "Choice.keydown.event");
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let pendingEffect: [
                     Data3,
                     string

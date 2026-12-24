@@ -3,11 +3,11 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex flex-col items-start gap-4 liquid-functional-demo',
+    className: 'flex flex-col items-center gap-4 liquid-functional-demo',
     children: [
       {
         kind: 'box',
-        className: 'flex flex-wrap items-center gap-4',
+        className: 'flex flex-wrap items-center justify-center gap-4',
         children: [
           {
             kind: 'proto',

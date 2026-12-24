@@ -1,5 +1,5 @@
 /** Recursive Flutter ViewNode lowering: text, slot, child, SVG painter, native-control, and element nodes. */
-import type { ViewNode } from '../../ir.ts';
+import type { CapabilityUse, ViewNode } from '../../ir.ts';
 import type { Arg, Class, Expr } from '../../emit/dart-ast.ts';
 import { guardedActivation, presentControlLabel } from '../flutter-control-label.ts';
 import { lowerFlutterSvg } from '../flutter-svg.ts';
@@ -19,7 +19,7 @@ function renderNativeControlNode(
   node: Extract<ViewNode, { kind: 'element' }>
 ): Expr {
   const { textCap, textCtrl, host, lowered } = ctx;
-  const { admitted, fw } = ctx.lib;
+  const { fw } = ctx.lib;
   if (textCap && textCtrl) {
     const disabled = capInputExpr(lowered, textCap, 'disabled');
     const readOnly = capInputExpr(lowered, textCap, 'readOnly');
@@ -43,20 +43,12 @@ function renderNativeControlNode(
   }
   const imageCap = ctx.capOf('image-view');
   if (imageCap) {
-    const fit = capInputExpr(lowered, imageCap, 'fit');
-    const alt = capInputExpr(lowered, imageCap, 'alt');
-    const decorative = capInputExpr(lowered, imageCap, 'decorative');
-    const args: Arg[] = [capInputExpr(lowered, imageCap, 'src') ?? { kind: 'string', value: '' }];
-    if (fit) args.push(named('fit', call(name(host.support('protoBoxFit')), [fit])));
-    if (alt)
-      args.push(
-        named(
-          'semanticLabel',
-          decorative ? { kind: 'cond', test: decorative, then: { kind: 'null' }, else: alt } : alt
-        )
-      );
-    if (decorative) args.push(named('excludeFromSemantics', decorative));
-    return call(member(name(fw('Image')), 'network'), args);
+    const args = (['src', 'alt', 'decorative', 'fit'] as const).flatMap((input): Arg[] => {
+      const value = capInputExpr(lowered, imageCap, input);
+      return value ? [named(input, value)] : [];
+    });
+    if (imageCap.callback) args.push(named('onStatus', lowered.entry(imageCap.callback)));
+    return call(name(host.support('ProtoImage')), args);
   }
   throw new Error('Flutter native-control has no admitted capability');
 }
@@ -69,7 +61,39 @@ export function createFlutterViewRenderer(
   const { controlLabel } = lowered.info;
   const { body, widget, focusNode, syncFocus, host } = ctx;
   const { admitted, bodiesById, topNames, fw, shrink } = ctx.lib;
-  const { type } = ctx.lowered;
+  /** The widget under the tokens of its node and of the rules that hold. */
+  const styledWidget = (
+    style: string | undefined,
+    rules: readonly CapabilityUse[],
+    child: Expr
+  ): Expr => {
+    if (!style && !rules.length) return child;
+    const tokens: Expr = !rules.length
+      ? lowered.value(style!)
+      : {
+          kind: 'list',
+          type: { name: 'String' },
+          items: [
+            ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
+            ...rules.map(
+              (rule): Expr => ({
+                kind: 'ifItem',
+                cond: capInputExpr(lowered, rule, 'when') ?? { kind: 'bool', value: false },
+                item: {
+                  kind: 'spread',
+                  expr: capInputExpr(lowered, rule, 'style') ?? {
+                    kind: 'list',
+                    const: true,
+                    type: { name: 'String' },
+                    items: [],
+                  },
+                },
+              })
+            ),
+          ],
+        };
+    return call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)]);
+  };
   const render = (node: ViewNode, root = false, styled = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind === 'slot')
@@ -98,9 +122,10 @@ export function createFlutterViewRenderer(
       return drawn;
     }
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    if (node.tag === 'native-control') return renderNativeControlNode(ctx, node);
-    const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-    const restyled = styled || Boolean(node.style) || styleRules.length > 0;
+    const rules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+    if (node.tag === 'native-control')
+      return styledWidget(node.style, rules, renderNativeControlNode(ctx, node));
+    const restyled = styled || Boolean(node.style) || rules.length > 0;
     const kids = node.children.map((child) => render(child, false, restyled));
     let w: Expr =
       kids.length === 0
@@ -115,37 +140,7 @@ export function createFlutterViewRenderer(
                 named('children', { kind: 'list', items: kids }),
               ],
             };
-    if (node.style || styleRules.length) {
-      const tokens: Expr = !styleRules.length
-        ? lowered.value(node.style!)
-        : {
-            kind: 'list',
-            type: { name: 'String' },
-            items: [
-              ...(node.style ? [{ kind: 'spread' as const, expr: lowered.value(node.style) }] : []),
-              ...styleRules.map(
-                (rule): Expr => ({
-                  kind: 'ifItem',
-                  cond: capInputExpr(lowered, rule, 'when') ?? { kind: 'bool', value: false },
-                  item: {
-                    kind: 'spread',
-                    expr: capInputExpr(lowered, rule, 'style') ?? {
-                      kind: 'list',
-                      const: true,
-                      type: { name: 'String' },
-                      items: [],
-                    },
-                  },
-                })
-              ),
-            ],
-          };
-      w = {
-        kind: 'call',
-        fn: name(host.support('TokenStyle')),
-        args: [named('tokens', tokens), named('child', w)],
-      };
-    }
+    w = styledWidget(node.style, rules, w);
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)

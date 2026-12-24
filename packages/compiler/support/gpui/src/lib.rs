@@ -7,11 +7,17 @@ mod focus;
 pub mod glass;
 pub mod input_boundary;
 mod key;
+pub mod lens;
 mod number_format;
+/// Every constant of the model, also those that this executor does not need.
+#[allow(dead_code)]
+mod optics;
 pub mod owned_tasks;
 mod preferences;
+mod source;
 pub mod svg;
 mod transition;
+pub mod view_axis;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
