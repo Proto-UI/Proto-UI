@@ -3,6 +3,7 @@ export type EventTypePayloadExpectation =
   | 'core-event-payload'
   | 'optional-event-payload'
   | 'pointer-sample-facts'
+  | 'cross-leg-press-timeline'
   | 'host-bound-event'
   | 'expose-emit-is-expose';
 
@@ -92,6 +93,23 @@ export const EVENT_TYPE_PAYLOAD_CASES = [
       'pointer.leave',
     ],
     expectation: 'pointer-sample-facts',
+  },
+  {
+    id: 'event-press-timeline',
+    title: 'press events keep one order and timing on adapters and compiled hosts',
+    specCase: 'T-EVENT-0002-CASE-PRESS-TIMELINE',
+    covers: [
+      'C-EVENT-TYPE-0002-B',
+      'C-EVENT-TYPE-0002-C',
+      'C-EVENT-TYPE-0002-D',
+      'C-EVENT-TYPE-0002-E',
+      'C-EVENT-TYPE-0002-H',
+      'C-EVENT-TYPE-0002-I',
+      'C-EVENT-TYPE-0002-J',
+      'C-EVENT-TYPE-0002-K',
+    ],
+    acceptedTypes: ['press.start', 'press.end', 'press.cancel', 'press.commit'],
+    expectation: 'cross-leg-press-timeline',
   },
 ] as const satisfies readonly EventTypePayloadCase[];
 

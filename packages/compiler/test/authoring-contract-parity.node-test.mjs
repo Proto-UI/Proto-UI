@@ -331,7 +331,11 @@ export const ParitySurface = definePrototype({
     def.view.scroll({ mode: 'vertical', onSample: onScroll });
     def.view.window({ keys: props.keys, itemExtent: 24, onSample: onWin });
     def.view.presence({ present: selected, mode: 'immediate', onSample: onPres });
-    def.view.material({ source: { kind: 'in-app-backdrop' }, onSample: onMat });
+    def.view.material({
+      source: { kind: 'in-app-backdrop' },
+      content: 'follows-glass',
+      onSample: onMat,
+    });
     const hitMode = def.state.define<HitParticipationMode>('hitMode', {
       initialize: () => 'passthrough',
     });
