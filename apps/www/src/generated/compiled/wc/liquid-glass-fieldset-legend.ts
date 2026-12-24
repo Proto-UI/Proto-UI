@@ -14,6 +14,7 @@ interface Base_fieldsetParts {
 }
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
 const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+type LiquidGlassFieldsetLegendVariant = ("legend" | "label");
 type Data0 = {
     readonly disabled: boolean;
 };
@@ -48,12 +49,12 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_variant: ("legend" | "label") | undefined;
+    #in_variant: LiquidGlassFieldsetLegendVariant | undefined;
     #has_variant = false;
-    get variant(): ("legend" | "label") | undefined {
+    get variant(): LiquidGlassFieldsetLegendVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("legend" | "label") | undefined) {
+    set variant(value: LiquidGlassFieldsetLegendVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
@@ -68,11 +69,11 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("legend" | "label") | undefined;
+        variant: LiquidGlassFieldsetLegendVariant | undefined;
         styleProjection: ((projection: LiquidGlassFieldsetLegendProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("legend" | "label") | undefined;
+            this.variant = $nextProps["variant"] as LiquidGlassFieldsetLegendVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;

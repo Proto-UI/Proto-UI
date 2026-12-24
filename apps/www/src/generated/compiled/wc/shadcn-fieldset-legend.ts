@@ -14,6 +14,8 @@ interface Base_fieldsetParts {
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+type ShadcnFieldsetLegendStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
+type ShadcnFieldsetLegendVariant = ("legend" | "label");
 type Data0 = {
     readonly disabled: boolean;
 };
@@ -68,21 +70,21 @@ class ShadcnFieldsetLegend extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnFieldsetLegendStyleProfile | undefined;
+    get styleProfile(): ShadcnFieldsetLegendStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnFieldsetLegendStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("legend" | "label") | undefined;
+    #in_variant: ShadcnFieldsetLegendVariant | undefined;
     #has_variant = false;
-    get variant(): ("legend" | "label") | undefined {
+    get variant(): ShadcnFieldsetLegendVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("legend" | "label") | undefined) {
+    set variant(value: ShadcnFieldsetLegendVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
@@ -97,19 +99,19 @@ class ShadcnFieldsetLegend extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-        variant: ("legend" | "label") | undefined;
+        styleProfile: ShadcnFieldsetLegendStyleProfile | undefined;
+        variant: ShadcnFieldsetLegendVariant | undefined;
         styleProjection: ((projection: ShadcnFieldsetLegendProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnFieldsetLegendStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("legend" | "label") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnFieldsetLegendVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;

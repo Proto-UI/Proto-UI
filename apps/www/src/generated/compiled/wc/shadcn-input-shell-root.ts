@@ -10,6 +10,8 @@ import { fallbackInputs, prevProp, readBool, readFallbackEnum, readText } from "
 const INPUT_SHELL_PAINT_04 = createElementContext<Data0>("shadcn-input-shell-paint-04");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const COMMAND_INPUT_PAINT_04 = createElementContext<Data4>("shadcn-command-input-paint-04");
+type ShadcnInputShellRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
+type ShadcnInputShellRootFocusIndicator = ("ring" | "none");
 type Data0 = {
     readonly grouped: boolean;
 };
@@ -83,12 +85,12 @@ class ShadcnInputShellRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnInputShellRootStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnInputShellRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnInputShellRootStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
@@ -118,12 +120,12 @@ class ShadcnInputShellRoot extends HTMLElement {
         this.#in_invalid = value;
         this.#invalidate?.();
     }
-    #in_focusIndicator: ("ring" | "none") | undefined;
+    #in_focusIndicator: ShadcnInputShellRootFocusIndicator | undefined;
     #has_focusIndicator = false;
-    get focusIndicator(): ("ring" | "none") | undefined {
+    get focusIndicator(): ShadcnInputShellRootFocusIndicator | undefined {
         return this.#in_focusIndicator;
     }
-    set focusIndicator(value: ("ring" | "none") | undefined) {
+    set focusIndicator(value: ShadcnInputShellRootFocusIndicator | undefined) {
         this.#has_focusIndicator = true;
         this.#in_focusIndicator = value;
         this.#invalidate?.();
@@ -137,15 +139,15 @@ class ShadcnInputShellRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnInputShellRootStyleProfile | undefined;
         focusVisible: boolean | undefined;
         disabled: boolean | undefined;
         invalid: boolean | undefined;
-        focusIndicator: ("ring" | "none") | undefined;
+        focusIndicator: ShadcnInputShellRootFocusIndicator | undefined;
         preferenceSource: WebPreferenceSource | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnInputShellRootStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;
@@ -171,7 +173,7 @@ class ShadcnInputShellRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "focusIndicator"))
-            this.focusIndicator = $nextProps["focusIndicator"] as ("ring" | "none") | undefined;
+            this.focusIndicator = $nextProps["focusIndicator"] as ShadcnInputShellRootFocusIndicator | undefined;
         else if (this.#has_focusIndicator) {
             this.#has_focusIndicator = false;
             this.#in_focusIndicator = undefined;

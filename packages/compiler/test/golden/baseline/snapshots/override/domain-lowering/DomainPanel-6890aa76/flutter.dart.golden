@@ -39,64 +39,20 @@ class DomainPanelState extends State<DomainPanel> {
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      FocusManager.instance.removeListener(_syncFocus);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _focusNode.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () => FocusManager.instance.removeHighlightModeListener(
+        _highlightChanged,
+      ),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
   }
 
   void _syncFocus() {

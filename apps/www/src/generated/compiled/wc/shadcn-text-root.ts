@@ -3,6 +3,15 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type ShadcnTextRootSize = ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl");
+type ShadcnTextRootTone = ("default" | "muted" | "inherit");
+type ShadcnTextRootWeight = ("normal" | "medium" | "semibold" | "bold");
+type ShadcnTextRootFont = ("body" | "heading" | "mono");
+type ShadcnTextRootLeading = ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed");
+type ShadcnTextRootTracking = ("normal" | "tight" | "tighter");
+type ShadcnTextRootEmphasis = ("normal" | "italic");
+type ShadcnTextRootDecoration = ("none" | "underline" | "line-through");
+type ShadcnTextRootActionProfile = ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york");
 function when(actionProfile_2: string): boolean {
     const profile = actionProfile_2;
     return profile === "vega" || profile === "nova" || profile === "maia" || profile === "luma" || profile === "rhea" || profile === "new-york-v4" || profile === "new-york";
@@ -20,165 +29,165 @@ class ShadcnTextRoot extends HTMLElement {
         upgradeProperties(this, ["size", "tone", "weight", "font", "leading", "tracking", "emphasis", "decoration", "actionProfile"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_size: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
+    #in_size: ShadcnTextRootSize | undefined;
     #has_size = false;
-    get size(): ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined {
+    get size(): ShadcnTextRootSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined) {
+    set size(value: ShadcnTextRootSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
     }
-    #in_tone: ("default" | "muted" | "inherit") | undefined;
+    #in_tone: ShadcnTextRootTone | undefined;
     #has_tone = false;
-    get tone(): ("default" | "muted" | "inherit") | undefined {
+    get tone(): ShadcnTextRootTone | undefined {
         return this.#in_tone;
     }
-    set tone(value: ("default" | "muted" | "inherit") | undefined) {
+    set tone(value: ShadcnTextRootTone | undefined) {
         this.#has_tone = true;
         this.#in_tone = value;
         this.#invalidate?.();
     }
-    #in_weight: ("normal" | "medium" | "semibold" | "bold") | undefined;
+    #in_weight: ShadcnTextRootWeight | undefined;
     #has_weight = false;
-    get weight(): ("normal" | "medium" | "semibold" | "bold") | undefined {
+    get weight(): ShadcnTextRootWeight | undefined {
         return this.#in_weight;
     }
-    set weight(value: ("normal" | "medium" | "semibold" | "bold") | undefined) {
+    set weight(value: ShadcnTextRootWeight | undefined) {
         this.#has_weight = true;
         this.#in_weight = value;
         this.#invalidate?.();
     }
-    #in_font: ("body" | "heading" | "mono") | undefined;
+    #in_font: ShadcnTextRootFont | undefined;
     #has_font = false;
-    get font(): ("body" | "heading" | "mono") | undefined {
+    get font(): ShadcnTextRootFont | undefined {
         return this.#in_font;
     }
-    set font(value: ("body" | "heading" | "mono") | undefined) {
+    set font(value: ShadcnTextRootFont | undefined) {
         this.#has_font = true;
         this.#in_font = value;
         this.#invalidate?.();
     }
-    #in_leading: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
+    #in_leading: ShadcnTextRootLeading | undefined;
     #has_leading = false;
-    get leading(): ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined {
+    get leading(): ShadcnTextRootLeading | undefined {
         return this.#in_leading;
     }
-    set leading(value: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined) {
+    set leading(value: ShadcnTextRootLeading | undefined) {
         this.#has_leading = true;
         this.#in_leading = value;
         this.#invalidate?.();
     }
-    #in_tracking: ("normal" | "tight" | "tighter") | undefined;
+    #in_tracking: ShadcnTextRootTracking | undefined;
     #has_tracking = false;
-    get tracking(): ("normal" | "tight" | "tighter") | undefined {
+    get tracking(): ShadcnTextRootTracking | undefined {
         return this.#in_tracking;
     }
-    set tracking(value: ("normal" | "tight" | "tighter") | undefined) {
+    set tracking(value: ShadcnTextRootTracking | undefined) {
         this.#has_tracking = true;
         this.#in_tracking = value;
         this.#invalidate?.();
     }
-    #in_emphasis: ("normal" | "italic") | undefined;
+    #in_emphasis: ShadcnTextRootEmphasis | undefined;
     #has_emphasis = false;
-    get emphasis(): ("normal" | "italic") | undefined {
+    get emphasis(): ShadcnTextRootEmphasis | undefined {
         return this.#in_emphasis;
     }
-    set emphasis(value: ("normal" | "italic") | undefined) {
+    set emphasis(value: ShadcnTextRootEmphasis | undefined) {
         this.#has_emphasis = true;
         this.#in_emphasis = value;
         this.#invalidate?.();
     }
-    #in_decoration: ("none" | "underline" | "line-through") | undefined;
+    #in_decoration: ShadcnTextRootDecoration | undefined;
     #has_decoration = false;
-    get decoration(): ("none" | "underline" | "line-through") | undefined {
+    get decoration(): ShadcnTextRootDecoration | undefined {
         return this.#in_decoration;
     }
-    set decoration(value: ("none" | "underline" | "line-through") | undefined) {
+    set decoration(value: ShadcnTextRootDecoration | undefined) {
         this.#has_decoration = true;
         this.#in_decoration = value;
         this.#invalidate?.();
     }
-    #in_actionProfile: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
+    #in_actionProfile: ShadcnTextRootActionProfile | undefined;
     #has_actionProfile = false;
-    get actionProfile(): ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined {
+    get actionProfile(): ShadcnTextRootActionProfile | undefined {
         return this.#in_actionProfile;
     }
-    set actionProfile(value: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined) {
+    set actionProfile(value: ShadcnTextRootActionProfile | undefined) {
         this.#has_actionProfile = true;
         this.#in_actionProfile = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        size: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
-        tone: ("default" | "muted" | "inherit") | undefined;
-        weight: ("normal" | "medium" | "semibold" | "bold") | undefined;
-        font: ("body" | "heading" | "mono") | undefined;
-        leading: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
-        tracking: ("normal" | "tight" | "tighter") | undefined;
-        emphasis: ("normal" | "italic") | undefined;
-        decoration: ("none" | "underline" | "line-through") | undefined;
-        actionProfile: ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
+        size: ShadcnTextRootSize | undefined;
+        tone: ShadcnTextRootTone | undefined;
+        weight: ShadcnTextRootWeight | undefined;
+        font: ShadcnTextRootFont | undefined;
+        leading: ShadcnTextRootLeading | undefined;
+        tracking: ShadcnTextRootTracking | undefined;
+        emphasis: ShadcnTextRootEmphasis | undefined;
+        decoration: ShadcnTextRootDecoration | undefined;
+        actionProfile: ShadcnTextRootActionProfile | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
+            this.size = $nextProps["size"] as ShadcnTextRootSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "tone"))
-            this.tone = $nextProps["tone"] as ("default" | "muted" | "inherit") | undefined;
+            this.tone = $nextProps["tone"] as ShadcnTextRootTone | undefined;
         else if (this.#has_tone) {
             this.#has_tone = false;
             this.#in_tone = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "weight"))
-            this.weight = $nextProps["weight"] as ("normal" | "medium" | "semibold" | "bold") | undefined;
+            this.weight = $nextProps["weight"] as ShadcnTextRootWeight | undefined;
         else if (this.#has_weight) {
             this.#has_weight = false;
             this.#in_weight = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "font"))
-            this.font = $nextProps["font"] as ("body" | "heading" | "mono") | undefined;
+            this.font = $nextProps["font"] as ShadcnTextRootFont | undefined;
         else if (this.#has_font) {
             this.#has_font = false;
             this.#in_font = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "leading"))
-            this.leading = $nextProps["leading"] as ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
+            this.leading = $nextProps["leading"] as ShadcnTextRootLeading | undefined;
         else if (this.#has_leading) {
             this.#has_leading = false;
             this.#in_leading = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "tracking"))
-            this.tracking = $nextProps["tracking"] as ("normal" | "tight" | "tighter") | undefined;
+            this.tracking = $nextProps["tracking"] as ShadcnTextRootTracking | undefined;
         else if (this.#has_tracking) {
             this.#has_tracking = false;
             this.#in_tracking = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "emphasis"))
-            this.emphasis = $nextProps["emphasis"] as ("normal" | "italic") | undefined;
+            this.emphasis = $nextProps["emphasis"] as ShadcnTextRootEmphasis | undefined;
         else if (this.#has_emphasis) {
             this.#has_emphasis = false;
             this.#in_emphasis = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "decoration"))
-            this.decoration = $nextProps["decoration"] as ("none" | "underline" | "line-through") | undefined;
+            this.decoration = $nextProps["decoration"] as ShadcnTextRootDecoration | undefined;
         else if (this.#has_decoration) {
             this.#has_decoration = false;
             this.#in_decoration = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "actionProfile"))
-            this.actionProfile = $nextProps["actionProfile"] as ("none" | "vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york") | undefined;
+            this.actionProfile = $nextProps["actionProfile"] as ShadcnTextRootActionProfile | undefined;
         else if (this.#has_actionProfile) {
             this.#has_actionProfile = false;
             this.#in_actionProfile = undefined;

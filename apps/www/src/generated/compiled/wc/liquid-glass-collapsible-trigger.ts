@@ -29,6 +29,8 @@ interface Base_collapsibleParts {
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data0>("base-collapsible");
 const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+type LiquidGlassCollapsibleTriggerVariant = ("regular" | "prominent");
+type LiquidGlassCollapsibleTriggerMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly controlled: boolean;
     readonly disabled: boolean;
@@ -104,23 +106,23 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("regular" | "prominent") | undefined;
+    #in_variant: LiquidGlassCollapsibleTriggerVariant | undefined;
     #has_variant = false;
-    get variant(): ("regular" | "prominent") | undefined {
+    get variant(): LiquidGlassCollapsibleTriggerVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("regular" | "prominent") | undefined) {
+    set variant(value: LiquidGlassCollapsibleTriggerVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassCollapsibleTriggerMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassCollapsibleTriggerMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassCollapsibleTriggerMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
@@ -160,8 +162,8 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("regular" | "prominent") | undefined;
-        material: ("auto" | "opaque") | undefined;
+        variant: LiquidGlassCollapsibleTriggerVariant | undefined;
+        material: LiquidGlassCollapsibleTriggerMaterial | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
@@ -175,7 +177,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("regular" | "prominent") | undefined;
+            this.variant = $nextProps["variant"] as LiquidGlassCollapsibleTriggerVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -183,7 +185,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassCollapsibleTriggerMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;

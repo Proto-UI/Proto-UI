@@ -14,6 +14,7 @@ interface Base_fieldsetParts {
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+type ShadcnFieldsetDescriptionStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly disabled: boolean;
 };
@@ -68,11 +69,11 @@ class ShadcnFieldsetDescription extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnFieldsetDescriptionStyleProfile | undefined;
+    get styleProfile(): ShadcnFieldsetDescriptionStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnFieldsetDescriptionStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -86,11 +87,11 @@ class ShadcnFieldsetDescription extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnFieldsetDescriptionStyleProfile | undefined;
         styleProjection: ((projection: ShadcnFieldsetDescriptionProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnFieldsetDescriptionStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

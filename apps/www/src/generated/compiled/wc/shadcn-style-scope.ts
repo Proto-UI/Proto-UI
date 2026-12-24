@@ -6,6 +6,7 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnStyleScopeStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -35,22 +36,22 @@ class ShadcnStyleScope extends HTMLElement {
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnStyleScopeStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnStyleScopeStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnStyleScopeStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#provider0.publish();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnStyleScopeStyleProfile | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnStyleScopeStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;

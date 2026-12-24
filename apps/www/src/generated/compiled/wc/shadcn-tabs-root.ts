@@ -41,6 +41,9 @@ const TABS_AUTHORING_CONTEXT = createElementContext<Data2>("base-tabs");
 const TABS_LIST_VARIANT = createElementContext<Data5>("shadcn-tabs-list-variant");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type ShadcnTabsRootOrientation = ("horizontal" | "vertical");
+type ShadcnTabsRootActivationMode = ("automatic" | "manual");
+type ShadcnTabsRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnTabsRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data1>;
 }
@@ -170,26 +173,26 @@ class ShadcnTabsRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: ShadcnTabsRootOrientation | undefined;
+    set orientation(value: ShadcnTabsRootOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_activationMode: ("automatic" | "manual") | undefined;
-    set activationMode(value: ("automatic" | "manual") | undefined) {
+    #in_activationMode: ShadcnTabsRootActivationMode | undefined;
+    set activationMode(value: ShadcnTabsRootActivationMode | undefined) {
         this.#in_activationMode = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnTabsRootStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnTabsRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnTabsRootStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
@@ -207,9 +210,9 @@ class ShadcnTabsRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
-        activationMode: ("automatic" | "manual") | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        orientation: ShadcnTabsRootOrientation | undefined;
+        activationMode: ShadcnTabsRootActivationMode | undefined;
+        styleProfile: ShadcnTabsRootStyleProfile | undefined;
         styleProjection: ((projection: ShadcnTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
@@ -228,7 +231,7 @@ class ShadcnTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as ShadcnTabsRootOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();
@@ -236,7 +239,7 @@ class ShadcnTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "activationMode"))
-            this.activationMode = $nextProps["activationMode"] as ("automatic" | "manual") | undefined;
+            this.activationMode = $nextProps["activationMode"] as ShadcnTabsRootActivationMode | undefined;
         else if (this.#in_activationMode !== undefined) {
             this.#in_activationMode = undefined;
             this.#invalidate?.();
@@ -244,7 +247,7 @@ class ShadcnTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnTabsRootStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;

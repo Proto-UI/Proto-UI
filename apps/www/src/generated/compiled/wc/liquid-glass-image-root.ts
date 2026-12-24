@@ -5,6 +5,9 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+type LiquidGlassImageRootRadius = ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full");
+type LiquidGlassImageRootA11yMode = ("informative" | "decorative");
+type LiquidGlassImageRootFit = ("contain" | "cover" | "fill");
 interface LiquidGlassImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
 }
@@ -63,12 +66,12 @@ class LiquidGlassImageRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_radius: ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full") | undefined;
+    #in_radius: LiquidGlassImageRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full") | undefined {
+    get radius(): LiquidGlassImageRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full") | undefined) {
+    set radius(value: LiquidGlassImageRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
@@ -80,12 +83,12 @@ class LiquidGlassImageRoot extends HTMLElement {
         this.#in_source = value;
         this.#invalidate?.();
     }
-    #in_a11yMode: ("informative" | "decorative") | undefined;
+    #in_a11yMode: LiquidGlassImageRootA11yMode | undefined;
     #has_a11yMode = false;
-    get a11yMode(): ("informative" | "decorative") | undefined {
+    get a11yMode(): LiquidGlassImageRootA11yMode | undefined {
         return this.#in_a11yMode;
     }
-    set a11yMode(value: ("informative" | "decorative") | undefined) {
+    set a11yMode(value: LiquidGlassImageRootA11yMode | undefined) {
         this.#has_a11yMode = true;
         this.#in_a11yMode = value;
         this.#invalidate?.();
@@ -100,9 +103,9 @@ class LiquidGlassImageRoot extends HTMLElement {
         this.#in_alternativeText = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
+    #in_fit: LiquidGlassImageRootFit | undefined;
     #has_fit = false;
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: LiquidGlassImageRootFit | undefined) {
         this.#has_fit = true;
         this.#in_fit = value;
         this.#invalidate?.();
@@ -116,15 +119,15 @@ class LiquidGlassImageRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        radius: ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full") | undefined;
+        radius: LiquidGlassImageRootRadius | undefined;
         source: string | undefined;
-        a11yMode: ("informative" | "decorative") | undefined;
+        a11yMode: LiquidGlassImageRootA11yMode | undefined;
         alternativeText: string | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
+        fit: LiquidGlassImageRootFit | undefined;
         styleProjection: ((projection: LiquidGlassImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as LiquidGlassImageRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
@@ -138,7 +141,7 @@ class LiquidGlassImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "a11yMode"))
-            this.a11yMode = $nextProps["a11yMode"] as ("informative" | "decorative") | undefined;
+            this.a11yMode = $nextProps["a11yMode"] as LiquidGlassImageRootA11yMode | undefined;
         else if (this.#has_a11yMode) {
             this.#has_a11yMode = false;
             this.#in_a11yMode = undefined;
@@ -152,7 +155,7 @@ class LiquidGlassImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "fit"))
-            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps["fit"] as LiquidGlassImageRootFit | undefined;
         else if (this.#has_fit) {
             this.#has_fit = false;
             this.#in_fit = undefined;

@@ -63,86 +63,22 @@ class ToggleState extends State<Toggle> {
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      FocusManager.instance.removeListener(_syncFocus);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      FocusManager.instance.removeHighlightModeListener(_highlightChanged);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _focusNode.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _endView(errors);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _actions.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () => FocusManager.instance.removeHighlightModeListener(
+        _highlightChanged,
+      ),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => _endView(errors), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
   }
 
   void _beginView() {
@@ -161,21 +97,9 @@ class ToggleState extends State<Toggle> {
     }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
-    try {
-      _clear();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
+    protoCleanup(() => _clear(), errors);
     if (parentErrors == null) {
-      for (final error in errors) {
-        FlutterError.reportError(error);
-      }
+      protoReportErrors(errors);
     }
   }
 
@@ -286,15 +210,16 @@ class ToggleState extends State<Toggle> {
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.disabled;
     return ProtoPress(
-      onPress: widget.disabled ? null : _activate,
+      onPress: p ? null : _activate,
       child: Focus(
         canRequestFocus: !widget.focusDisabled,
         focusNode: _focusNode,
         child: Semantics(
           button: true,
           toggled: _active,
-          enabled: !widget.disabled,
+          enabled: !p,
           onTap: () => _activate(),
           child: ProtoViewEpoch(
             key: _viewKey,
@@ -303,7 +228,7 @@ class ToggleState extends State<Toggle> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               excludeFromSemantics: true,
-              onTap: widget.disabled ? null : _activate,
+              onTap: p ? null : _activate,
               onTapDown: (_) {
                 _press();
               },

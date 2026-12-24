@@ -2896,14 +2896,15 @@ mod __pui_generated {
             }));
             pending_2.write(String::from(local_3.title.as_str()));
             pending_3.write(local_3.priority);
-            pending_4.write(String::from(local_3.status.as_str()));
+            let __pui_cse_0 = local_3.status.as_str();
+            pending_4.write(String::from(__pui_cse_0));
             pending_0.write(String::from("detail"));
             pending_5.write(RecordsWorkspaceData19::Case4(RecordsWorkspaceData18 {
                 summary: Self::__pui_fn_11(
                     local_3.id.as_str(),
                     local_3.title.as_str(),
                     local_3.priority,
-                    local_3.status.as_str(),
+                    __pui_cse_0,
                 ),
             }));
             let mut changed = false;

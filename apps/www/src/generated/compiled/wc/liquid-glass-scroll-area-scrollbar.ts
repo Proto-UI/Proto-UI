@@ -16,6 +16,7 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+type LiquidGlassScrollAreaScrollbarOrientation = ("horizontal" | "vertical");
 export interface LiquidGlassScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -38,9 +39,9 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: LiquidGlassScrollAreaScrollbarOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: LiquidGlassScrollAreaScrollbarOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -63,12 +64,12 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: LiquidGlassScrollAreaScrollbarOrientation | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as LiquidGlassScrollAreaScrollbarOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;

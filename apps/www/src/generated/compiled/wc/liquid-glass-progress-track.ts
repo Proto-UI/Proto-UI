@@ -19,6 +19,8 @@ interface Base_progressParts {
 const PROGRESS_CONTEXT = createElementContext<Data0>("base-progress");
 const LIQUID_GLASS_PROGRESS_CONTEXT = createElementContext<Data1>("liquid-glass-progress");
 const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+type LiquidGlassProgressTrackProminence = ("regular" | "prominent" | "destructive" | "inherit");
+type LiquidGlassProgressTrackMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -74,23 +76,23 @@ class LiquidGlassProgressTrack extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_prominence: ("regular" | "prominent" | "destructive" | "inherit") | undefined;
+    #in_prominence: LiquidGlassProgressTrackProminence | undefined;
     #has_prominence = false;
-    get prominence(): ("regular" | "prominent" | "destructive" | "inherit") | undefined {
+    get prominence(): LiquidGlassProgressTrackProminence | undefined {
         return this.#in_prominence;
     }
-    set prominence(value: ("regular" | "prominent" | "destructive" | "inherit") | undefined) {
+    set prominence(value: LiquidGlassProgressTrackProminence | undefined) {
         this.#has_prominence = true;
         this.#in_prominence = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassProgressTrackMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassProgressTrackMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassProgressTrackMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
@@ -121,14 +123,14 @@ class LiquidGlassProgressTrack extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        prominence: ("regular" | "prominent" | "destructive" | "inherit") | undefined;
-        material: ("auto" | "opaque") | undefined;
+        prominence: LiquidGlassProgressTrackProminence | undefined;
+        material: LiquidGlassProgressTrackMaterial | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassProgressTrackProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "prominence"))
-            this.prominence = $nextProps["prominence"] as ("regular" | "prominent" | "destructive" | "inherit") | undefined;
+            this.prominence = $nextProps["prominence"] as LiquidGlassProgressTrackProminence | undefined;
         else if (this.#has_prominence) {
             this.#has_prominence = false;
             this.#in_prominence = undefined;
@@ -136,7 +138,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassProgressTrackMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;

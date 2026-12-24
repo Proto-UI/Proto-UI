@@ -5,6 +5,9 @@ import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+type GlassButtonMaterial = ("auto" | "opaque");
+type GlassButtonVariant = ("regular" | "prominent" | "conflict" | "clear");
+type BlurPanelMode = ("auto" | "opaque");
 interface GlassButtonEvents {
     readonly motion: globalThis.CustomEvent<string>;
     readonly sample: globalThis.CustomEvent<Data4>;
@@ -152,19 +155,19 @@ class GlassButton extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_material: ("auto" | "opaque") | undefined;
-    get material(): ("auto" | "opaque") | undefined {
+    #in_material: GlassButtonMaterial | undefined;
+    get material(): GlassButtonMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: GlassButtonMaterial | undefined) {
         this.#in_material = value;
         this.#invalidate?.();
     }
-    #in_variant: ("regular" | "prominent" | "conflict" | "clear") | undefined;
-    get variant(): ("regular" | "prominent" | "conflict" | "clear") | undefined {
+    #in_variant: GlassButtonVariant | undefined;
+    get variant(): GlassButtonVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("regular" | "prominent" | "conflict" | "clear") | undefined) {
+    set variant(value: GlassButtonVariant | undefined) {
         this.#in_variant = value;
         this.#invalidate?.();
     }
@@ -193,20 +196,20 @@ class GlassButton extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        material: ("auto" | "opaque") | undefined;
-        variant: ("regular" | "prominent" | "conflict" | "clear") | undefined;
+        material: GlassButtonMaterial | undefined;
+        variant: GlassButtonVariant | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: GlassButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as GlassButtonMaterial | undefined;
         else if (this.#in_material !== undefined) {
             this.#in_material = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("regular" | "prominent" | "conflict" | "clear") | undefined;
+            this.variant = $nextProps["variant"] as GlassButtonVariant | undefined;
         else if (this.#in_variant !== undefined) {
             this.#in_variant = undefined;
             this.#invalidate?.();
@@ -708,11 +711,11 @@ class BlurPanel extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_mode: ("auto" | "opaque") | undefined;
-    get mode(): ("auto" | "opaque") | undefined {
+    #in_mode: BlurPanelMode | undefined;
+    get mode(): BlurPanelMode | undefined {
         return this.#in_mode;
     }
-    set mode(value: ("auto" | "opaque") | undefined) {
+    set mode(value: BlurPanelMode | undefined) {
         this.#in_mode = value;
         this.#invalidate?.();
     }
@@ -733,12 +736,12 @@ class BlurPanel extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps_3: Partial<{
-        mode: ("auto" | "opaque") | undefined;
+        mode: BlurPanelMode | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_3, "mode"))
-            this.mode = $nextProps_3["mode"] as ("auto" | "opaque") | undefined;
+            this.mode = $nextProps_3["mode"] as BlurPanelMode | undefined;
         else if (this.#in_mode !== undefined) {
             this.#in_mode = undefined;
             this.#invalidate?.();

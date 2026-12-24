@@ -29,7 +29,7 @@ const CARD_PARTS = [
 const MEASURED_TARGETS = ['react', 'web-components', 'vue3', 'gpui'];
 const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 
-// Tight ceilings (~3% headroom over post-Slice-1/Slice-3 standalone measurements) so
+// Tight ceilings (~3% headroom over post-Slice-1/Slice-4 standalone measurements) so
 // regressions fail loudly. Issue #3131 baseline before Slice 1:
 //   react:          31,875 B raw / 6,259 B gz (bundled with support: 9,123 B gz)
 //   web-components: 53,504 B raw / 9,815 B gz (bundled with support: 10,651 B gz)
@@ -38,6 +38,9 @@ const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 //   gpui:          116,999 B raw / 16,242 B gz (before Slice 3)
 // After Slice 3:
 //   gpui:           79,424 B raw / 13,965 B gz (-32.1% raw / -14.0% gzip)
+// After Slice 4:
+//   web-components: 33,012 B raw / 8,299 B gz (-3.9% raw / +0.1% gzip)
+//   gpui:           76,816 B raw / 13,992 B gz (-3.3% raw / +0.2% gzip)
 const PART_BUDGETS = {
   react: {
     root: { raw: 8_020, gz: 2_190 },
@@ -47,11 +50,11 @@ const PART_BUDGETS = {
     total: { raw: 18_450, gz: 5_470 },
   },
   'web-components': {
-    root: { raw: 15_050, gz: 3_350 },
-    header: { raw: 7_280, gz: 1_860 },
-    content: { raw: 5_790, gz: 1_500 },
-    footer: { raw: 7_190, gz: 1_820 },
-    total: { raw: 35_300, gz: 8_520 },
+    root: { raw: 14_710, gz: 3_350 },
+    header: { raw: 6_950, gz: 1_860 },
+    content: { raw: 5_470, gz: 1_500 },
+    footer: { raw: 6_870, gz: 1_820 },
+    total: { raw: 34_000, gz: 8_520 },
   },
   vue3: {
     root: { raw: 8_560, gz: 2_350 },
@@ -68,11 +71,11 @@ const PART_BUDGETS = {
     total: { raw: 22_590, gz: 6_455 },
   },
   gpui: {
-    root: { raw: 27_960, gz: 4_810 },
-    header: { raw: 19_480, gz: 3_350 },
-    content: { raw: 15_420, gz: 2_945 },
-    footer: { raw: 18_965, gz: 3_300 },
-    total: { raw: 81_820, gz: 14_400 },
+    root: { raw: 27_410, gz: 4_810 },
+    header: { raw: 18_470, gz: 3_345 },
+    content: { raw: 15_145, gz: 2_945 },
+    footer: { raw: 18_110, gz: 3_290 },
+    total: { raw: 79_125, gz: 14_400 },
   },
 };
 
@@ -105,9 +108,9 @@ const MULTIPART_BUDGETS = {
       content: { raw: 5_100, gz: 1_350 },
       footer: { raw: 6_500, gz: 1_665 },
     },
-    partSum: { raw: 33_200, gz: 8_060 },
-    allSum: { raw: 34_350, gz: 8_700 },
-    bundled: { noSupport: { min: 12_950, gz: 3_335 }, withSupport: { min: 23_700, gz: 7_330 } },
+    partSum: { raw: 31_900, gz: 8_060 },
+    allSum: { raw: 33_000, gz: 8_700 },
+    bundled: { noSupport: { min: 12_950, gz: 3_330 }, withSupport: { min: 23_670, gz: 7_330 } },
   },
   vue3: {
     parts: {

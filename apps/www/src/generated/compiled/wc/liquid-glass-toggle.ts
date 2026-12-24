@@ -9,6 +9,8 @@ import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+type LiquidGlassToggleMaterial = ("auto" | "opaque");
+type LiquidGlassToggleSize = ("sm" | "default" | "lg");
 interface LiquidGlassToggleEvents {
     readonly activeChange: globalThis.CustomEvent<Data1>;
 }
@@ -107,23 +109,23 @@ class LiquidGlassToggle extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassToggleMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassToggleMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassToggleMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("sm" | "default" | "lg") | undefined;
+    #in_size: LiquidGlassToggleSize | undefined;
     #has_size = false;
-    get size(): ("sm" | "default" | "lg") | undefined {
+    get size(): LiquidGlassToggleSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("sm" | "default" | "lg") | undefined) {
+    set size(value: LiquidGlassToggleSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -173,8 +175,8 @@ class LiquidGlassToggle extends HTMLElement {
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        material: ("auto" | "opaque") | undefined;
-        size: ("sm" | "default" | "lg") | undefined;
+        material: LiquidGlassToggleMaterial | undefined;
+        size: LiquidGlassToggleSize | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
@@ -203,7 +205,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassToggleMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;
@@ -211,7 +213,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("sm" | "default" | "lg") | undefined;
+            this.size = $nextProps["size"] as LiquidGlassToggleSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

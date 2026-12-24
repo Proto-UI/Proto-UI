@@ -381,10 +381,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   // Admission negative controls stay outside native lowering.
   assert.equal(
     supportsDartModule(
-      analyzeComponent(
-        program('override/producer-context-read-order/default-9f654c05'),
-        'flutter'
-      )
+      analyzeComponent(program('override/producer-context-read-order/default-9f654c05'), 'flutter')
     ),
     true,
     'Context consumer with staged-write actions takes the native path'
@@ -938,8 +935,8 @@ test('native Flutter lowers transactional effects, pending helpers, observers, d
   assert.match(prefixedDart, /import 'package:flutter\/widgets\.dart' as widgets;/);
   assert.match(prefixedDart, /widgets\.WidgetsBinding\.instance\.addPostFrameCallback/);
   assert.match(prefixedDart, /final widgets\.GlobalKey _viewKey = widgets\.GlobalKey\(\);/);
-  assert.match(prefixedDart, /widgets\.FlutterErrorDetails\(/);
-  assert.match(prefixedDart, /widgets\.FlutterError\.reportError\(error\);/);
+  assert.match(prefixedDart, /protoCleanup\(\(\) => /);
+  assert.match(prefixedDart, /protoReportErrors\(errors\);/);
 
   const span = { file: 'observer-multi.proto.ts', start: 0, end: 1 };
   const bind = (id, type, name = id) => ({ id, name, type, source: span });

@@ -5,6 +5,8 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type LiquidGlassLabelRootSelection = ("policy" | "auto" | "text" | "none");
+type LiquidGlassLabelRootTone = ("primary" | "secondary");
 type LiquidGlassLabelRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -39,22 +41,22 @@ class LiquidGlassLabelRoot extends HTMLElement {
         this.#in_activation = value;
         this.#invalidate?.();
     }
-    #in_selection: ("policy" | "auto" | "text" | "none") | undefined;
+    #in_selection: LiquidGlassLabelRootSelection | undefined;
     #has_selection = false;
-    get selection(): ("policy" | "auto" | "text" | "none") | undefined {
+    get selection(): LiquidGlassLabelRootSelection | undefined {
         return this.#in_selection;
     }
-    set selection(value: ("policy" | "auto" | "text" | "none") | undefined) {
+    set selection(value: LiquidGlassLabelRootSelection | undefined) {
         this.#has_selection = true;
         this.#in_selection = value;
         this.#invalidate?.();
     }
-    #in_tone: ("primary" | "secondary") | undefined;
+    #in_tone: LiquidGlassLabelRootTone | undefined;
     #has_tone = false;
-    get tone(): ("primary" | "secondary") | undefined {
+    get tone(): LiquidGlassLabelRootTone | undefined {
         return this.#in_tone;
     }
-    set tone(value: ("primary" | "secondary") | undefined) {
+    set tone(value: LiquidGlassLabelRootTone | undefined) {
         this.#has_tone = true;
         this.#in_tone = value;
         this.#invalidate?.();
@@ -70,8 +72,8 @@ class LiquidGlassLabelRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         naming: boolean | undefined;
         activation: boolean | undefined;
-        selection: ("policy" | "auto" | "text" | "none") | undefined;
-        tone: ("primary" | "secondary") | undefined;
+        selection: LiquidGlassLabelRootSelection | undefined;
+        tone: LiquidGlassLabelRootTone | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "naming"))
@@ -89,14 +91,14 @@ class LiquidGlassLabelRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "selection"))
-            this.selection = $nextProps["selection"] as ("policy" | "auto" | "text" | "none") | undefined;
+            this.selection = $nextProps["selection"] as LiquidGlassLabelRootSelection | undefined;
         else if (this.#has_selection) {
             this.#has_selection = false;
             this.#in_selection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "tone"))
-            this.tone = $nextProps["tone"] as ("primary" | "secondary") | undefined;
+            this.tone = $nextProps["tone"] as LiquidGlassLabelRootTone | undefined;
         else if (this.#has_tone) {
             this.#has_tone = false;
             this.#in_tone = undefined;
