@@ -12,6 +12,8 @@
 
 mod t0;
 
+use std::cell::Cell;
+
 use gpui::{Modifiers, MouseButton, TestAppContext, Toggled};
 use proto_ui_gpui::hub::ExposedSignal;
 use proto_ui_host_protocol::messages::{HostToPeerMessage, PeerToHostMessage, WireRecord};
@@ -65,6 +67,46 @@ fn pressed_becomes(fixture: &mut Fixture, pressed: bool) {
     });
 }
 
+/// Pumps until both an Expose state `active` and an accessibility projection
+/// carrying `pressed` report `value`, in whichever order they arrive. The
+/// accessibility update may precede the Expose state and already reach the view.
+fn active_and_pressed_become(fixture: &mut Fixture, value: bool) {
+    let active_seen = Cell::new(false);
+    let pressed_seen = Cell::new(false);
+    let says =
+        |states: &serde_json::Map<String, Value>| states.get("pressed") == Some(&json!(value));
+    fixture.pump_until(|message| {
+        match message {
+            PeerToHostMessage::ExposeState(state)
+                if state.name == "active" && state.value == json!(value) =>
+            {
+                active_seen.set(true);
+            }
+            PeerToHostMessage::A11ySnapshot(update) => {
+                if update
+                    .snapshot
+                    .as_ref()
+                    .is_some_and(|snapshot| says(&snapshot.states))
+                {
+                    pressed_seen.set(true);
+                }
+            }
+            PeerToHostMessage::ProjectionInstall(install) => {
+                if install
+                    .transaction
+                    .a11y
+                    .as_ref()
+                    .is_some_and(|snapshot| says(&snapshot.states))
+                {
+                    pressed_seen.set(true);
+                }
+            }
+            _ => {}
+        }
+        active_seen.get() && pressed_seen.get()
+    });
+}
+
 #[gpui::test]
 #[ignore = "starts the Node peer; needs `pnpm install`, run with --ignored"]
 fn each_click_flips_the_toggle_and_announces_its_new_value(cx: &mut TestAppContext) {
@@ -72,13 +114,11 @@ fn each_click_flips_the_toggle_and_announces_its_new_value(cx: &mut TestAppConte
     assert_eq!(toggled(&mut fixture), Some(Toggled::False));
 
     fixture.click(ON_ROOT);
-    fixture.state_becomes("active", json!(true));
-    pressed_becomes(&mut fixture, true);
+    active_and_pressed_become(&mut fixture, true);
     assert_eq!(toggled(&mut fixture), Some(Toggled::True));
 
     fixture.click(ON_ROOT);
-    fixture.state_becomes("active", json!(false));
-    pressed_becomes(&mut fixture, false);
+    active_and_pressed_become(&mut fixture, false);
     assert_eq!(toggled(&mut fixture), Some(Toggled::False));
 
     fixture.settle();
@@ -138,10 +178,12 @@ fn space_and_enter_flip_the_focused_toggle(cx: &mut TestAppContext) {
 
     // The commit is handled before the key press, so by the time the Toggle
     // asks the host not to run Space's default action it has already flipped.
+    // InputResponse's `preventDefault` reports `key.down.prevent-default`
+    // (core/src/authoring.ts `listen`), as asserted for Button in button_t0.rs.
     fixture.cx.simulate_keystrokes("space");
     let seen = fixture.pump_until(|message| {
         matches!(message, PeerToHostMessage::DefaultActionPrevent(prevent)
-            if prevent.request.reason.as_deref() == Some("toggle.space-activation"))
+            if prevent.request.reason.as_deref() == Some("key.down.prevent-default"))
     });
     assert_eq!(exposed(&mut fixture, "active"), Some(json!(true)));
     let Some(PeerToHostMessage::DefaultActionPrevent(prevent)) = seen.last() else {
