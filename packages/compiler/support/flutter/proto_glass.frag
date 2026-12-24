@@ -54,7 +54,7 @@ float average(float side) {
 
 vec3 smallColor(vec3 near, float mean) {
   float tone = mix(glassSmallToneLight(mean), glassSmallToneDark(mean), u_dark) +
-      mix(GLASS_SMALL_LUMA_LIGHT, GLASS_SMALL_LUMA_DARK, u_dark) * (luma(near) - mean);
+      mix(GLASS_SMALL_LUMA_LIGHT, GLASS_SMALL_LUMA_DARK_BLACK * (1.0 - mean), u_dark) * (luma(near) - mean);
   float chroma = mix(GLASS_SMALL_CHROMA_LIGHT, GLASS_SMALL_CHROMA_DARK, u_dark) +
       mix(GLASS_SMALL_CHROMA_SLOPE_LIGHT, GLASS_SMALL_CHROMA_SLOPE_DARK, u_dark) * mean;
   return tone + chroma * (near - luma(near));

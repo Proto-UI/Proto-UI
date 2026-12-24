@@ -64,8 +64,8 @@ const glassSmallMargin = 0.3;
 /// gain of the local luma around the average
 const glassSmallLumaLight = 0.28;
 
-/// gain of the local luma around the average
-const glassSmallLumaDark = 0.16;
+/// gain of the local luma around the average, if that is black; falls evenly to 0 at white
+const glassSmallLumaDarkBlack = 0.6;
 
 /// chroma gain at average 0
 const glassSmallChromaLight = 0.29;
