@@ -50,7 +50,7 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 
 ## Runners
 
-Parts 1 to 5 are the first draw, part 6 the controls under a finger, parts 7 and 8 the later groups. Part 0 is one open frame of every group.
+Parts 1 to 10 hold the frames at 3 pixels per point, about 12 minutes each. Part 11 holds the other screen, part 12 the controls under a finger. Part 0 is one open frame of every group.
 
 The input `runner` chooses the image, because the pools of macOS machines are often full. `macos-26`, `macos-15`, `macos-26-intel` and `macos-15-intel` all hold the iOS 26.2 simulator and an iPhone 16e. The images of macOS 15 build with Xcode 26.3, the others with their default. `pool.tsv` names the image of every frame.
 

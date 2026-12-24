@@ -328,7 +328,8 @@ private struct Page: View {
         if options.string(forKey: "backdrop") == "demo" {
           Scenery(dark: dark)
         } else if let picture = stored(options.string(forKey: "backdrop") ?? "plain") {
-          picture.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea()
+          // An overlay, because a picture higher than the screen would stretch the page and move its bars away.
+          Color.clear.overlay(alignment: .topLeading) { picture }.ignoresSafeArea()
         } else {
           Color(.systemBackground).ignoresSafeArea()
         }

@@ -21,7 +21,8 @@ if [ "$set" = matrix ]; then
   fi
 fi
 
-family=iPhone
+# Every image has this one, but not as the last of its list.
+family="iPhone 16e"
 if [ "$set" = pointer ]; then family=iPad; fi
 device=$(xcrun simctl list devices available --json |
   jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | endswith("iOS-26-2")) | .value[] | select(.name | startswith($family))][-1].udid')

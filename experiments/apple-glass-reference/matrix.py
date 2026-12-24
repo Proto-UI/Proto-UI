@@ -7,8 +7,7 @@ Only the standard library, because the runner calls it before it installs anythi
 import random
 import sys
 
-SEED, PARTS = 20261224, 5
-EXTRA = 7  # The scenes of section 9 begin here, so that they do not hold up the parts before.
+SEED, PARTS = 20261224, 11
 PHOTOS = ["landscape", "skin", "night", "foliage", "street", "flowers"]
 # Taken with a camera; scenes.py says where they come from.
 CAMERA = ["raccoon", "coffee", "cat", "rocket", "gravel"]
@@ -193,18 +192,15 @@ for group in dict.fromkeys(f["group"] for f in fresh):
     for item in fresh:
         item["blind"] = item["blind"] or item["group"] == group and case(item) in taken
 
-# Parts of about the same time. Part 5 holds the other screen, and matrix.sh adds part 6; part 0 is one frame of every group.
-cost = lambda f: f["film"] + 7
-def split(some, start, count):
-    turn = sorted(some, key=lambda f: (f["setting"] != "none", f["setting"], f["app"]))
-    share, spent = sum(map(cost, turn)) / count, 0
-    for item in turn:
-        item["part"] = start + min(int(spent / share), count - 1)
-        spent += cost(item)
-
-
-split((f for f in frames[:first] if f["screen"] == "3x"), 1, PARTS - 1)
-split(fresh, EXTRA, 2)
+# Parts of about 12 minutes. The last one holds the other screen, and matrix.sh adds part 12; part 0 is one frame of every group.
+# A frame takes about 10 seconds on the runner. The device is turned on its side last, because it stays there.
+cost = lambda f: f["film"] + 10
+order = lambda f: (f["setting"] == "wide", f["setting"] != "none", f["setting"], f["app"])
+turn = sorted((f for f in frames if f["screen"] == "3x"), key=order)
+share, spent = sum(map(cost, turn)) / (PARTS - 1), 0
+for item in turn:
+    item["part"] = 1 + min(int(spent / share), PARTS - 2)
+    spent += cost(item)
 for item in frames:
     item.setdefault("part", PARTS)
 trial = {}
@@ -214,12 +210,12 @@ for item in frames:
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["held"]:
-        # Backgrounds for the controls that a finger holds, part 6: the open ones, then the blind one.
+        # Backgrounds for the controls that a finger holds, part 12: the open ones, then the blind one.
         print(",".join(["street", "skin", "app", next(p for p in CAMERA if p not in BLIND_PHOTOS)]))
         print(next(p for p in CAMERA if p in BLIND_PHOTOS))
     elif len(sys.argv) > 1:
         part = int(sys.argv[1])
-        for item in trial.values() if part == 0 else (f for f in frames if f["part"] == part):
+        for item in sorted(trial.values(), key=order) if part == 0 else (f for f in frames if f["part"] == part):
             print("blind" if item["blind"] else "open", item["film"], item["name"], item["app"], item["screen"],
                   item["setting"], *item["arguments"], sep="\t")
     else:

@@ -330,7 +330,8 @@ private struct Pane: View {
         Image(systemName: "heart.fill")
       }
       if let text = item.own["text"]?.split(separator: "/").map(String.init) {
-        Text(text[0] == "zh" ? "液态玻璃 设置" : "Liquid Glass")
+        // One line, also on a button.
+        Text(item.size.width < 120 ? (text[0] == "zh" ? "玻璃" : "Glass") : text[0] == "zh" ? "液态玻璃 设置" : "Liquid Glass")
           .font(.system(size: Double(text[1])!, weight: Self.weights[text[2]]!))
       }
     }

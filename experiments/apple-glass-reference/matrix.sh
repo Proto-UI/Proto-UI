@@ -2,8 +2,8 @@
 # The set "matrix", sourced by capture.sh: the frames that matrix.py lists for one part.
 blind="$(dirname "$out")/blind"
 mkdir -p "$blind"
-# Part 6: a finger holds the controls, and fields have the cursor. A picture is taken about every second.
-if [ "$part" = 6 ]; then
+# Part 12: a finger holds the controls, and fields have the cursor. A picture is taken about every second.
+if [ "$part" = 12 ]; then
   { read -r shown; read -r hidden; } < <(python3 "$here/matrix.py" held)
   export TEST_RUNNER_BACKDROPS=$shown
   record_touch Controls matrix-held ControlsTouch/testHeld pictures
@@ -39,6 +39,8 @@ apply() {
 # The page says which settings reached it.
 arrived() {
   local word
+  # A device that still lies on its side from the frame before.
+  if [ "$setting" != wide ] && grep -q wide "$ready"; then return 1; fi
   for word in ${setting//+/ }; do
     if [ "$word" = text ]; then word=AccessibilityL; fi
     [ "$word" = none ] || grep -q "$word" "$ready" || return 1
