@@ -13,7 +13,7 @@ export default {
           {
             kind: 'box',
             tag: 'span',
-            className: 'text-xs font-medium text-foreground',
+            className: 'text-[0.9375rem] leading-5 text-foreground',
             children: ['material="auto" (default)'],
           },
           {
@@ -57,7 +57,7 @@ export default {
           {
             kind: 'box',
             tag: 'span',
-            className: 'text-xs font-medium text-foreground',
+            className: 'text-[0.9375rem] leading-5 text-foreground',
             children: ['material="opaque"'],
           },
           {

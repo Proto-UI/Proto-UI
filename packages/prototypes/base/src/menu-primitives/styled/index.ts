@@ -3,6 +3,7 @@ import {
   type AsHookCaller,
   type DefHandle,
   type Prototype,
+  type RenderFn,
   type State,
 } from '@proto.ui/core';
 import type {
@@ -106,6 +107,8 @@ export type StyledMenuItemStates = {
   disabled: State<boolean>;
   focused: State<boolean>;
   focusVisible: State<boolean>;
+  hovered: State<boolean>;
+  pressed: State<boolean>;
   highlighted?: State<boolean>;
   checked?: State<boolean>;
   indeterminate?: State<boolean>;
@@ -122,7 +125,12 @@ export interface StyledMenuExtensionsConfig<
   setupGroup?: (def: DefHandle<MenuGroupProps, MenuGroupExposes>) => void;
   setupLabel: (def: DefHandle<StyledMenuLabelProps, MenuLabelExposes>) => void;
   setupSeparator: (def: DefHandle<MenuSeparatorProps, MenuSeparatorExposes>) => void;
-  setupItem: (def: StyledMenuItemDef, states: StyledMenuItemStates, defaultInset: boolean) => void;
+  /** May return a render that adds family marks around the slotted label. */
+  setupItem: (
+    def: StyledMenuItemDef,
+    states: StyledMenuItemStates,
+    defaultInset: boolean
+  ) => RenderFn | void;
   setupRadioGroup?: (def: DefHandle<MenuRadioGroupProps, MenuRadioGroupExposes>) => void;
   setupSub?: (def: DefHandle<MenuSubProps, MenuSubExposes>) => void;
   setupSubContent: (
@@ -206,18 +214,20 @@ export function createStyledMenuExtensions<
     modules: hooks.checkboxItem.modules,
     setup(def) {
       const behavior = hooks.checkboxItem();
-      setupItem(
+      const render = setupItem(
         def as unknown as StyledMenuItemDef,
         {
           disabled: behavior.getState!('disabled')!,
           focused: behavior.getState!('focused')!,
           focusVisible: behavior.getState!('focusVisible')!,
+          hovered: behavior.getState!('hovered')!,
+          pressed: behavior.getState!('pressed')!,
           checked: behavior.getState!('checked')!,
           indeterminate: behavior.getState!('indeterminate')!,
         },
         true
       );
-      return behavior.render;
+      return render ?? behavior.render;
     },
   });
 
@@ -237,17 +247,19 @@ export function createStyledMenuExtensions<
       modules: hooks.radioItem.modules,
       setup(def) {
         const behavior = hooks.radioItem();
-        setupItem(
+        const render = setupItem(
           def as unknown as StyledMenuItemDef,
           {
             disabled: behavior.getState!('disabled')!,
             focused: behavior.getState!('focused')!,
             focusVisible: behavior.getState!('focusVisible')!,
+            hovered: behavior.getState!('hovered')!,
+            pressed: behavior.getState!('pressed')!,
             checked: behavior.getState!('checked')!,
           },
           true
         );
-        return behavior.render;
+        return render ?? behavior.render;
       },
     }
   );
@@ -270,17 +282,19 @@ export function createStyledMenuExtensions<
     modules: hooks.subTrigger.modules,
     setup(def) {
       const behavior = hooks.subTrigger();
-      setupItem(
+      const render = setupItem(
         def as unknown as StyledMenuItemDef,
         {
           disabled: behavior.getState!('disabled')!,
           focused: behavior.getState!('focused')!,
           focusVisible: behavior.getState!('focusVisible')!,
+          hovered: behavior.getState!('hovered')!,
+          pressed: behavior.getState!('pressed')!,
           highlighted: behavior.getState!('expanded')!,
         },
         false
       );
-      return behavior.render;
+      return render ?? behavior.render;
     },
   });
 

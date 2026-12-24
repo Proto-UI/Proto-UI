@@ -190,12 +190,8 @@ export function renderRoundedUtility(utility: string): string[] | null {
   if (utility === 'rounded-lg') return ['border-radius: var(--pui-radius-lg);'];
   if (utility === 'rounded-md') return ['border-radius: var(--pui-radius-md);'];
   if (utility === 'rounded-sm') return ['border-radius: var(--pui-radius-sm);'];
-  if (utility === 'rounded-[2px]') return ['border-radius: 2px;'];
-  if (utility === 'rounded-[3px]') return ['border-radius: 3px;'];
-  if (utility === 'rounded-[4px]') return ['border-radius: 4px;'];
-  if (utility === 'rounded-[5px]') return ['border-radius: 5px;'];
-  if (utility === 'rounded-[6px]') return ['border-radius: 6px;'];
-  if (utility === 'rounded-[500px]') return ['border-radius: 500px;'];
+  const pixels = utility.match(/^rounded-\[(\d+px)\]$/);
+  if (pixels) return [`border-radius: ${pixels[1]};`];
   if (
     utility === 'rounded-[min(var(--radius-md),10px)]' ||
     utility === 'rounded-[min(var(--pui-radius-md),10px)]'
