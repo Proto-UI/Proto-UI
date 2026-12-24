@@ -24,6 +24,13 @@ const both = [
     `base/${name}/track`,
     `base/${name}/value`,
   ]),
+  // These hide themselves from assistive technology with `tree({ hidden })`.
+  ...['meter', 'progress'].flatMap((name) => [
+    ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/${name}/track`),
+    ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+      (library) => `${library}/${name}/value`
+    ),
+  ]),
   'base/surface/root',
   'base/text/root',
   'brutalist/badge/root',
