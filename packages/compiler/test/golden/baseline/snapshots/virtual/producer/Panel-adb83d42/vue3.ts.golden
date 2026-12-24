@@ -26,7 +26,7 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => ({
             a: props.a as unknown === undefined ? "x" : readText(props.a, "Panel.a")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const n: number = 0;
@@ -67,13 +67,13 @@ const Panel = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 ref: $bindView,
                 tabindex: String(0)
             }, [text(n)]);
-        })();
+        };
     }
 });
 export { Panel };

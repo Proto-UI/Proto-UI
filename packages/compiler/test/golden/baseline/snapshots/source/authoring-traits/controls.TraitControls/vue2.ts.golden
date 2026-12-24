@@ -237,7 +237,7 @@ const Toggle = Vue.extend({
         }, () => observeCallback(clear(dispatchViewCleanup)));
         Object.defineProperty($vm_2, ToggleKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("button", {
                         class: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(stateCell.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(stateCell.value["st_focusVisible:2"] ? Object.freeze(["bg-green-500", "visible"]) : []), ...(stateCell_2.value["st_active:11"] ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
@@ -258,7 +258,7 @@ const Toggle = Vue.extend({
                             "data-pui-a11y-actions": "activate"
                         }
                     }, [text(stateCell_2.value["st_active:11"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner_2.read();
@@ -393,7 +393,7 @@ const Button = Vue.extend({
             focusDisabled: $vm_3.focusDisabled as unknown === undefined ? false : readBool($vm_3.focusDisabled, "Button.focusDisabled"),
             puiTriggerParent: $vm_3.puiTriggerParent
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2: boolean = false;
         const focusVisible_2: boolean = false;
         const count = Vue.observable({
@@ -465,7 +465,7 @@ const Button = Vue.extend({
         });
         Object.defineProperty($vm_3, ButtonKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {
                         class: mergeTwTokensV0([...Object.freeze(["anchor"]), ...(stateCell_3.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" "),
@@ -478,7 +478,7 @@ const Button = Vue.extend({
                                 disabled: $renderInputs_3.disabled,
                                 puiTriggerParent: $triggerRoute_2
                             } })]);
-                })(),
+                },
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner_3.read();

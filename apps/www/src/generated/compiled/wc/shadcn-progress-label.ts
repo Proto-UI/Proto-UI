@@ -150,7 +150,7 @@ class ShadcnProgressLabel extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnProgressLabel.percentage");
         let indeterminate: boolean = false;

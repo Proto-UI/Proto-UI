@@ -278,7 +278,7 @@ class GlassButton extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs_2 = $owner_2.read();
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         let preference_reducedMotion: string = "unknown";
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";
@@ -809,7 +809,7 @@ class BlurPanel extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs_4 = $owner_4.read();
-        const $initialInputs_2 = $owner_4.read();
+        $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         const $syncDeps_4 = () => [this.#in_preferenceSource, this.#in_materialProvider];

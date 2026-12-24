@@ -35,7 +35,7 @@ const Input = Vue.extend({
         const $owner = new LiveInputs(() => ({
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Input.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const count = Vue.observable({
             value: Object.freeze({
                 value: 0 as number
@@ -59,7 +59,7 @@ const Input = Vue.extend({
         });
         Object.defineProperty($vm, InputKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         style: readCallback($vm.styleProjection, "Input.styleProjection")?.(Object.freeze({
@@ -71,7 +71,7 @@ const Input = Vue.extend({
                             "aria-disabled": $renderInputs.disabled ? "true" : "false"
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

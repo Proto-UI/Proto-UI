@@ -141,7 +141,7 @@ class Trigger extends HTMLElement {
             label: this.#in_label as unknown === undefined ? "Open" : readText(this.#in_label, "Trigger.label"),
             puiTriggerParent: this.#in_puiTriggerParent
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const $triggerRoute = new TriggerRoute();
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner_2, $inputs_2 => {
@@ -290,7 +290,7 @@ class Group extends HTMLElement {
         const $owner_3 = new LiveInputs(() => ({
             label: this.#in_label as unknown === undefined ? "outer" : readText(this.#in_label, "Group.label")
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         let open_2: boolean = false;
         let reason: string = "";
         function open(): ActionDispatch<void> {

@@ -4,6 +4,10 @@ import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
 import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
 import { runtimePreviewFamily } from './site-library-family';
+import {
+  UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+  underlineTabsListSurfaceStyle,
+} from './underline-tabs-style';
 
 const familyDefinitions = {
   shadcn,
@@ -78,16 +82,11 @@ export function enhanceCodeExampleTabs(options: {
   });
   root.dataset.codeExampleTabsProjection = family;
   const projectedList = element('list', {
-    variant: 'default',
+    variant: isHostStrip ? 'line' : 'default',
     a11yLabel: list.getAttribute('aria-label') ?? 'Code example',
     loop: false,
     surfaceStyle: isHostStrip
-      ? {
-          maxWidth: '100%',
-          overflowX: 'auto',
-          justifyContent: 'flex-start',
-          flexWrap: 'nowrap',
-        }
+      ? underlineTabsListSurfaceStyle(family)
       : {
           maxWidth: '100%',
           height: 'auto',
@@ -113,7 +112,7 @@ export function enhanceCodeExampleTabs(options: {
     const trigger = element('trigger', {
       value: String(index),
       surfaceStyle: isHostStrip
-        ? { flex: 'none', whiteSpace: 'nowrap' }
+        ? UNDERLINE_TAB_TRIGGER_SURFACE_STYLE
         : {
             flex: '0 1 auto',
             minWidth: '0',

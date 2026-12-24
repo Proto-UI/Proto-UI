@@ -37,13 +37,13 @@ Replace `wc` with `react` or `vue` to generate the facade for your target framew
 
 ## Usage
 
-Import `src/styles/proto-ui-style.css` once at your app entry (`./styles/proto-ui-style.css` relative to `src/`) before rendering the button. Web targets use `@proto.ui/cli@0.3.0` to generate local entries; GPUI and Flutter compile `button.proto.ts` directly with `@proto.ui/compiler`.
+Import the generated stylesheet once at your app entry, then pick a target below for framework usage or native GPUI / Flutter compilation.
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/button')}
   layout="browser"
   initialHost="wc"
-  label="Button prototype-to-target code mapping"
+  label="Button usage example"
 />
 
 - **Keyboard & accessibility**: Inherited from [Base Button](../../base/button/), supporting `Enter` and `Space` activation, focus-visible rings, and disabled suppression. For icon-only buttons, include a visually hidden label (`sr-only`) so assistive technology announces a clear name.

@@ -25,13 +25,13 @@ Slider 允许用户通过拖动滑块或键盘步进在连续区间内选择单�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/slider')}
   layout="browser"
   initialHost="wc"
-  label="Slider 原型与目标代码映射"
+  label="Slider 用法示例"
 />
 
 - **部件组成**：单值滑块包含 `Root`、`Label`、`Track`、`Indicator`、`Thumb`、`FieldThumb` 和 `Value`；多值滑块提供对应的六个 `sliderValues*` 入口。

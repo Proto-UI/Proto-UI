@@ -27,7 +27,7 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => ({
             flag: $vm.flag as unknown === undefined ? false : readBool($vm.flag, "Panel.flag")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const out = Vue.observable({
             value: Object.freeze({
                 value: 0 as number
@@ -50,10 +50,10 @@ const Panel = Vue.extend({
         }
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {}, []);
-                })(),
+                },
                 handle: Object.freeze({
                     act: act
                 }),

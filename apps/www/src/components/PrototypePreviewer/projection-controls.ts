@@ -1,4 +1,8 @@
 import { siteTextRecipe } from '../site-text-recipes';
+import {
+  UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+  underlineTabsListSurfaceStyle,
+} from '../underline-tabs-style';
 import type { DemoBoxAttrs, DemoNode } from './demo-types';
 import type {
   ProjectionComponentId,
@@ -327,11 +331,11 @@ export function createRuntimeTabsControl(params: {
     children: [
       createProjectedProto(tabsParts.list, coordinateAttrs, themeSurfaceStyle, {
         props: {
-          variant: projectionFamilyId === 'shadcn' ? 'line' : 'default',
+          variant: 'line',
           a11yLabel: config.label,
           loop: true,
         },
-        surfaceStyle: { maxWidth: '100%', overflowX: 'auto' },
+        surfaceStyle: underlineTabsListSurfaceStyle(projectionFamilyId),
         children: config.options.map((option) =>
           createProjectedProto(tabsParts.trigger, coordinateAttrs, undefined, {
             ref: runtimeTriggerRef(option.value),
@@ -339,6 +343,7 @@ export function createRuntimeTabsControl(params: {
               value: option.value,
               disabled: option.disabled === true,
             },
+            surfaceStyle: UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
             children: [option.label],
           })
         ),

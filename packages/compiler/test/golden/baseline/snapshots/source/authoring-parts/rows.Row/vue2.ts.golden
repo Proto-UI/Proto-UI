@@ -62,7 +62,7 @@ const Row = (Vue as VueConstructor<Vue & {
             label: $vm.label as unknown === undefined ? "" : readText($vm.label, "Row.label")
         });
         const $owner = new LiveInputs($readInputs);
-        const $initialInputs = $readInputs();
+        $readInputs();
         const disabled = Vue.observable({
             value: false as boolean
         });
@@ -120,7 +120,7 @@ const Row = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm, RowKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "Row.styleProjection")?.(Object.freeze({
@@ -130,7 +130,7 @@ const Row = (Vue as VueConstructor<Vue & {
                             index: index.value.value
                         }))
                     }, [$renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get noticed(): number {
                         $owner.read();

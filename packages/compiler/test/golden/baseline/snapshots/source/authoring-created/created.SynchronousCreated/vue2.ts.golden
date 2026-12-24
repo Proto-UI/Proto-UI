@@ -66,14 +66,14 @@ const SynchronousCreated = Vue.extend({
         }
         Object.defineProperty($vm, SynchronousCreatedKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         style: readCallback($vm.styleProjection, "SynchronousCreated.styleProjection")?.(Object.freeze({
                             phase: phase.value
                         }))
                     }, [phase.value]);
-                })(),
+                },
                 handle: Object.freeze({
                     get phase(): string {
                         $owner.read();

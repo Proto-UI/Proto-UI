@@ -9,12 +9,12 @@ const BusyPanel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const loading = props.loading as unknown === undefined ? false : readBool(props.loading, "BusyPanel.loading");
             return h("div", {
                 "aria-busy": loading ? "true" : "false"
             }, ["Panel"]);
-        })();
+        };
     }
 });
 export { BusyPanel };

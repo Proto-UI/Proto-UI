@@ -18,10 +18,10 @@ const Sample = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, SampleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "hi" : readText($vm.label, "Sample.label");
                     return h("div", {}, [label]);
-                })()
+                }
             }
         });
         return {};

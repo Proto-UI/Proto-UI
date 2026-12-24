@@ -45,7 +45,7 @@ const PropTaskPolicies = Vue.extend({
         const $owner = new LiveInputs(() => ({
             stamp: $vm.stamp as unknown === undefined ? "one" : readText($vm.stamp, "PropTaskPolicies.stamp")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const serialLog = Vue.observable({
             value: "" as string
         });
@@ -121,15 +121,15 @@ const PropTaskPolicies = Vue.extend({
         }
         Object.defineProperty($vm, PropTaskPoliciesKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         style: readCallback($vm.styleProjection, "PropTaskPolicies.styleProjection")?.(Object.freeze({
                             serialLog: serialLog.value,
                             parallelLog: parallelLog.value
                         }))
                     }, [serialLog.value, " | ", parallelLog.value]);
-                })(),
+                },
                 handle: Object.freeze({
                     get serialLog(): string {
                         $owner.read();

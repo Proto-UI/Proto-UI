@@ -1,17 +1,29 @@
 ---
-import CodePanel, { type CodeLang } from './PrototypePreviewer/CodePanel.astro';
+import CodePanel, {
+  type CodeLang,
+  type HighlightLinesInput,
+} from './PrototypePreviewer/CodePanel.astro';
 import { codeFileNodes } from './code-file-tree-model';
+
 interface Props {
   id: string;
-  files: readonly { name: string; code: string; lang: CodeLang; hint?: string }[];
+  files: readonly {
+    name: string;
+    code: string;
+    lang: CodeLang;
+    highlightLines?: HighlightLinesInput;
+    sourceHref?: string;
+  }[];
   directories?: readonly string[];
   initialFile?: string;
   label: string;
   filesLabel?: string;
   copyLabel?: string;
+  sourceLinkLabel?: string;
   emptyLabel?: string;
   standalone?: boolean;
 }
+
 const {
   id,
   files,
@@ -20,84 +32,92 @@ const {
   label,
   filesLabel = 'Files',
   copyLabel = 'Copy',
+  sourceLinkLabel = 'GitHub',
   emptyLabel = 'empty',
   standalone = false,
 } = Astro.props;
+
 if (!files.length) throw new Error('[CodeFileBrowser] At least one real file is required.');
-const nodes = codeFileNodes(
-  files.map((file) => file.name),
-  directories
-);
+const singleFile = files.length === 1 && directories.length === 0;
+const nodes = singleFile
+  ? []
+  : codeFileNodes(
+      files.map((file) => file.name),
+      directories
+    );
 const active = initialFile === undefined ? 0 : files.findIndex((file) => file.name === initialFile);
 if (active < 0) throw new Error('[CodeFileBrowser] Initial file must exist.');
 const maxLineCount = Math.max(...files.map((file) => file.code.split('\n').length));
-const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
+const compact = !singleFile && !standalone && files.length <= 3 && maxLineCount <= 12;
 ---
 
 <section
   class="code-file-browser"
   data-code-file-browser
+  data-single-file={singleFile ? '' : undefined}
   data-standalone-file-browser={standalone ? '' : undefined}
   data-compact-file-browser={compact ? '' : undefined}
   data-site-code-surface="frame"
   aria-label={label}
 >
-  <aside class="code-file-browser__files" data-code-files>
-    <div class="code-file-browser__label">{filesLabel}</div>
-    <div
-      class="code-file-browser__tree-scroll"
-      data-code-tree-scroll
-      data-code-scroll-root
-      data-code-scroll-label={filesLabel}
-      tabindex="0"
-      role="region"
-      aria-label={filesLabel}
-    >
-      <div data-code-content>
-        <nav
-          class="code-file-browser__fallback"
+  {
+    !singleFile && (
+      <aside class="code-file-browser__files" data-code-files>
+        <div class="code-file-browser__label">{filesLabel}</div>
+        <div
+          class="code-file-browser__tree-scroll"
+          data-code-tree-scroll
+          data-code-scroll-root
+          data-code-scroll-label={filesLabel}
+          tabindex="0"
+          role="region"
           aria-label={filesLabel}
-          data-code-file-tabs
-          data-empty-directory-label={emptyLabel}
         >
-          {
-            nodes.map((node) =>
-              node.fileIndex === undefined ? (
-                <span
-                  data-code-directory-path={node.key}
-                  style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
-                >
-                  {node.name}/{' '}
-                  {!nodes.some((child) => child.parentKey === node.key) && (
-                    <small>({emptyLabel})</small>
-                  )}
-                </span>
-              ) : (
-                <a
-                  id={`${id}-file-tab-${node.fileIndex}`}
-                  href={`#${id}-file-panel-${node.fileIndex}`}
-                  data-code-file-tab
-                  data-code-file-index={node.fileIndex}
-                  data-code-file-path={node.key}
-                  aria-controls={`${id}-file-panel-${node.fileIndex}`}
-                  data-code-file-selected={node.fileIndex === active ? 'true' : undefined}
-                  style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
-                >
-                  {node.name}
-                </a>
-              )
-            )
-          }
-        </nav>
-      </div>
-    </div>
-  </aside>
+          <div data-code-content>
+            <nav
+              class="code-file-browser__fallback"
+              aria-label={filesLabel}
+              data-code-file-tabs
+              data-empty-directory-label={emptyLabel}
+            >
+              {nodes.map((node) =>
+                node.fileIndex === undefined ? (
+                  <span
+                    data-code-directory-path={node.key}
+                    style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
+                  >
+                    {node.name}/{' '}
+                    {!nodes.some((child) => child.parentKey === node.key) && (
+                      <small>({emptyLabel})</small>
+                    )}
+                  </span>
+                ) : (
+                  <a
+                    id={`${id}-file-tab-${node.fileIndex}`}
+                    href={`#${id}-file-panel-${node.fileIndex}`}
+                    data-code-file-tab
+                    data-code-file-index={node.fileIndex}
+                    data-code-file-path={node.key}
+                    aria-controls={`${id}-file-panel-${node.fileIndex}`}
+                    data-code-file-selected={node.fileIndex === active ? 'true' : undefined}
+                    style={`padding-inline-start:${0.5 + node.depth * 0.75}rem`}
+                  >
+                    {node.name}
+                  </a>
+                )
+              )}
+            </nav>
+          </div>
+        </div>
+      </aside>
+    )
+  }
   <div class="code-file-browser__source" data-code-file-source>
     {
       files.map((file, index) => (
         <CodePanel
           id={`${id}-file-panel-${index}`}
-          labelledBy={`${id}-file-tab-${index}`}
+          labelledBy={singleFile ? undefined : `${id}-file-tab-${index}`}
           hidden={index !== active}
           fileIndex={index}
           panelRole="region"
@@ -105,11 +125,15 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
           collapsible={false}
           title={file.name}
           scrollableTitle
+          sourceHref={file.sourceHref}
+          sourceLabel={sourceLinkLabel}
+          presentation="docs"
           scrollLimit="file"
+          lineNumbers={file.lang !== 'bash' && file.lang !== 'text'}
           copyLabel={`${copyLabel} ${file.name}`}
           code={file.code}
           lang={file.lang}
-          hint={file.hint}
+          highlightLines={file.highlightLines}
         />
       ))
     }
@@ -127,13 +151,21 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
   .code-file-browser {
     --code-file-browser-height: 24rem;
     --code-file-tree-height: 10rem;
-    --code-file-browser-divider: color-mix(in oklab, var(--color-border) 60%, transparent);
+    --code-file-browser-divider: color-mix(in oklab, var(--color-border) 55%, transparent);
     display: grid;
-    grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+    grid-template-columns: minmax(11rem, 13.5rem) minmax(0, 1fr);
     height: var(--code-file-browser-height);
     min-height: 0;
     min-width: 0;
     max-width: 100%;
+  }
+  .code-file-browser[data-single-file] {
+    display: block;
+    height: auto;
+  }
+  .code-file-browser[data-single-file] .code-file-browser__source {
+    --code-file-panel-height: auto;
+    --code-file-panel-max-height: min(32rem, 65svh);
   }
   .code-file-browser[data-compact-file-browser] {
     --code-file-browser-height: 13.5rem;
@@ -154,14 +186,15 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
     border-inline-end: 1px solid var(--code-file-browser-divider);
   }
   .code-file-browser__label {
-    color: color-mix(in oklab, var(--color-foreground) 70%, transparent);
+    color: var(--color-muted-foreground);
     display: flex;
     align-items: center;
-    min-height: 3rem;
-    padding: 0.5rem 1rem;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.875rem;
     border-bottom: 1px solid var(--code-file-browser-divider);
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
     flex: none;
   }
   .code-file-browser__tree-scroll {
@@ -169,6 +202,7 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
     min-height: 0;
     min-width: 0;
     max-width: 100%;
+    padding: 0.375rem 0.25rem;
     overflow: auto;
   }
   .code-file-browser__tree-scroll[data-code-scroll-ready] {
@@ -185,6 +219,8 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
   }
   .code-file-browser :global([data-code-file-header]) {
     flex: none;
+    padding-inline: 0.875rem 0.625rem;
+    gap: 0.5rem;
   }
   .code-file-browser :global([data-code-inner]) {
     flex: 1;
@@ -221,21 +257,33 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
     outline: 2px solid var(--color-accent);
     outline-offset: -2px;
   }
-  .code-file-browser :global([data-code-file-header]) {
-    padding-inline: 16px;
-    gap: 8px;
-  }
   .code-file-browser__fallback {
     display: flex;
     flex-direction: column;
+    gap: 0.125rem;
     width: 100%;
   }
   .code-file-browser__fallback :is(a, span) {
-    display: block;
-    min-height: 2.75rem;
-    padding: 0.5rem;
+    display: flex;
+    align-items: center;
+    min-height: 1.875rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
     overflow-wrap: anywhere;
     font-size: 0.8125rem;
+    line-height: 1.25rem;
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+  }
+  .code-file-browser__fallback a:hover {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+  }
+  .code-file-browser__fallback a[aria-selected='true'],
+  .code-file-browser__fallback a[data-code-file-selected='true'] {
+    color: var(--color-foreground);
+    font-weight: 500;
+    background: color-mix(in oklab, var(--color-foreground) 8%, transparent);
   }
   .code-file-browser__fallback a:focus-visible {
     outline: 2px solid var(--color-accent);
@@ -245,19 +293,19 @@ const compact = !standalone && files.length <= 3 && maxLineCount <= 12;
     display: none;
   }
   [data-standalone-file-browser] {
-    grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+    grid-template-columns: minmax(11rem, 14.5rem) minmax(0, 1fr);
   }
   @media (max-width: 48rem) {
-    .code-file-browser {
+    .code-file-browser:not([data-single-file]) {
       grid-template-columns: minmax(0, 1fr);
       height: auto;
     }
-    .code-file-browser__files {
+    .code-file-browser:not([data-single-file]) .code-file-browser__files {
       height: var(--code-file-tree-height);
       border-inline-end: 0;
-      border-bottom: 1px solid var(--color-border);
+      border-bottom: 1px solid var(--code-file-browser-divider);
     }
-    .code-file-browser__source {
+    .code-file-browser:not([data-single-file]) .code-file-browser__source {
       height: var(--code-file-browser-height);
     }
   }

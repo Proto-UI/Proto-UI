@@ -25,13 +25,13 @@ Liquid Glass Dropdown Menu 将下拉命令列表投影到浮动光学表面之�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/dropdown-menu')}
   layout="browser"
   initialHost="wc"
-  label="Dropdown Menu 原型与目标代码映射"
+  label="Dropdown Menu 用法示例"
 />
 
 - **同心几何与材质层次**：菜单容器使用外层 `rounded-2xl` 配合 `p-2` 内边距与 `rounded-lg` 菜单项保持同心圆角关系；菜单项本身不重复叠加玻璃层，避免玻璃叠玻璃。

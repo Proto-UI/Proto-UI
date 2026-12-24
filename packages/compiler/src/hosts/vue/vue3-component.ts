@@ -73,6 +73,7 @@ export function assembleVue3Module(
     portalOwnerRef,
     usesWindowSlot,
     refreshTickRef,
+    renderSteps,
     vueInst,
     propTick,
     anatomyProvides,
@@ -363,16 +364,12 @@ export function assembleVue3Module(
       f.createParameterDeclaration(undefined, undefined, f.createObjectBindingPattern(bindings))
     );
 
-  const renderPreamble: ts.Statement[] = [];
-  if (refreshTickRef) {
-    renderPreamble.push(stmt(f.createVoidExpression(member(refreshTickRef, 'value'))));
-  }
-  if (needsNativeCommit) {
-    renderPreamble.push(stmt(f.createAssignment(needsNativeCommit, f.createTrue())));
-  }
-  setupBody.push(
-    ret(arrow([], renderPreamble.length ? block([...renderPreamble, ret(view)]) : view))
-  );
+  const steps = [
+    ...(refreshTickRef ? [stmt(f.createVoidExpression(member(refreshTickRef, 'value')))] : []),
+    ...(needsNativeCommit ? [stmt(f.createAssignment(needsNativeCommit, f.createTrue()))] : []),
+    ...renderSteps,
+  ];
+  setupBody.push(ret(arrow([], steps.length ? block([...steps, ret(view)]) : view)));
   entries.push(method('setup', params, setupBody));
   return [variable(localName, call(vue('defineComponent'), [object(entries)]))];
 }

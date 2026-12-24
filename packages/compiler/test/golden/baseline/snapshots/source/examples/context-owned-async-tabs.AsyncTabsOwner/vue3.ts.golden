@@ -122,15 +122,15 @@ const AsyncTabsOwner = defineComponent({
             },
             select: select
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 class: "authoring-tabs",
                 style: readCallback(props.styleProjection, "AsyncTabsOwner.styleProjection")?.(Object.freeze({
                     value: value.value
                 }))
             }, [value.value, h(AsyncTabPanel, { key: "panel" })]);
-        })();
+        };
     }
 });
 export { AsyncTabsOwner };

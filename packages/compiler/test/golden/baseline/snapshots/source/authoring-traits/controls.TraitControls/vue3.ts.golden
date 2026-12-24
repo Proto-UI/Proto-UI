@@ -251,7 +251,7 @@ const Toggle = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("button", {
                 ref: $bindView,
@@ -271,7 +271,7 @@ const Toggle = defineComponent({
                 "aria-disabled": $renderInputs_2.disabled ? "true" : "false",
                 "data-pui-a11y-actions": "activate"
             }, [text(stateCell_2.value["st_active:11"])]);
-        })();
+        };
     }
 });
 export { Toggle };
@@ -313,7 +313,7 @@ const Button = defineComponent({
             focusDisabled: props_2.focusDisabled as unknown === undefined ? false : readBool(props_2.focusDisabled, "Button.focusDisabled"),
             puiTriggerParent: props_2.puiTriggerParent
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2: boolean = false;
         const focusVisible_2: boolean = false;
         const count = shallowRef<number>(0);
@@ -409,7 +409,7 @@ const Button = defineComponent({
                 $focusTarget_2.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
                 ref: $bindView_2,
@@ -420,7 +420,7 @@ const Button = defineComponent({
                     activationCount: count.value
                 }))
             }, [h(Toggle, { key: "surface", disabled: $renderInputs_3.disabled, puiTriggerParent: $triggerRoute_2 })]);
-        })();
+        };
     }
 });
 export { Button };

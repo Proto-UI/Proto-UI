@@ -42,13 +42,13 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "" : readText(props.label, "Panel.label");
             const fallback = props.fallback as unknown === undefined ? "Idle" : readText(props.fallback, "Panel.fallback");
             return h("span", {
                 class: "chip"
             }, [text_2(label, fallback)]);
-        })();
+        };
     }
 });
 export { Panel };

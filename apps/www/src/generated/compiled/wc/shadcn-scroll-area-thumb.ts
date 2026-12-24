@@ -118,7 +118,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_forcedColors: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.forcedColors"]);
         const $syncDeps = () => [this.#in_preferenceSource];

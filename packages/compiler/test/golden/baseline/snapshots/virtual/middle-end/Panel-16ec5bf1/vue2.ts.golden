@@ -58,10 +58,10 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => stateCell.value.$inputs);
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {}, [stateCell.value["st_local:1"]]);
-                })(),
+                },
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
                         stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });

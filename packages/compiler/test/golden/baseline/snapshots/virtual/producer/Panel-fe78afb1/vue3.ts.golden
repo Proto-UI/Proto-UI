@@ -68,10 +68,10 @@ const Panel = defineComponent({
         const pick = props.pick as unknown === undefined ? "" : readText(props.pick, "Panel.pick");
         const selected: Data2 = init_selected(pick);
         const empty: Data2 = init_empty();
-        return () => (() => {
+        return () => {
             const pick = props.pick as unknown === undefined ? "" : readText(props.pick, "Panel.pick");
             return h("span", null, [text(selected, empty)]);
-        })();
+        };
     }
 });
 export { Panel };

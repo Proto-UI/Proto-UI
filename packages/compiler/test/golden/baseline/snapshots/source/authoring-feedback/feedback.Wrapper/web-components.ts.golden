@@ -47,7 +47,7 @@ class Wrapper extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             label: this.#in_label as unknown === undefined ? "before" : readText(this.#in_label, "Wrapper.label")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let active: boolean = false;
         function toggle(): ActionDispatch<void> {
             if (!$owner.active())

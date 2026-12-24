@@ -79,10 +79,10 @@ const Changed = forwardRef<ChangedHandle, ChangedProps>((props, ref) => {
     const context_level = useRequiredContext(LEVEL, "Changed.level");
     const context_levelValue = useContextSnapshot(context_level);
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "Changed.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Changed.active")),
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "Changed.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Changed.disabled") : false,
-        fixed: Object.hasOwn(props, "fixed") ? presentInput(readBool(props.fixed, "Changed.fixed")) : omittedInput,
+        fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "Changed.fixed")),
         $signal_request: readCallback(props.onRequest, "Changed.onRequest"),
         $signal_entry: readCallback(props.onEntry, "Changed.onEntry"),
         $signal_sample: readCallback(props.onSample, "Changed.onSample"),

@@ -139,9 +139,9 @@ describe('prototypes/brutalist: select', () => {
     await flush();
     expect(trigger.getExposes().hovered.get()).toBe(true);
     for (const token of [
-      'translate-x-1',
-      'translate-y-1',
-      'shadow-[0_0_0_0_#000]',
+      'translate-x-0.5',
+      'translate-y-0.5',
+      'shadow-[2px_2px_0_0_#000]',
       'hit-envelope-translate-1',
     ]) {
       expect(styleContains(trigger, token)).toBe(true);
@@ -150,7 +150,7 @@ describe('prototypes/brutalist: select', () => {
     trigger.dispatchEvent(new PointerEvent('pointerleave', { bubbles: true }));
     await flush();
     expect(styleContains(trigger, depth)).toBe(true);
-    expect(styleContains(trigger, 'translate-x-1')).toBe(false);
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(false);
     expect(styleContains(trigger, 'hit-envelope-translate-1')).toBe(false);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();

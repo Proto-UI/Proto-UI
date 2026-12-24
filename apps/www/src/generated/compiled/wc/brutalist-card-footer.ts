@@ -85,7 +85,7 @@ class BrutalistCardFooter extends HTMLElement {
             divider: readFallbackBool(this.#has_divider, this.#in_divider, prevProp($prev, "divider"), false),
             context_brutalist_card_density: context_brutalist_card_density
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

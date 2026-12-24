@@ -9,10 +9,10 @@ const Input = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "input" : readText(props.label, "Input.label");
             return h("span", null, [label]);
-        })();
+        };
     }
 });
 export { Input };

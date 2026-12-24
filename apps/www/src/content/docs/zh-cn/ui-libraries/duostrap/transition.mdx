@@ -34,13 +34,13 @@ import { transition } from '@proto.ui/prototypes-duostrap/transition';
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/transition')}
   layout="browser"
   initialHost="wc"
-  label="Duostrap Transition 原型与目标代码映射"
+  label="Duostrap Transition 用法示例"
 />
 
 - **保持透明插槽**：`duostrap-transition` 不注入默认样式 token，也不覆盖 Base 默认时长，避免与业务自定义的 `.fade` 或 `.collapse` 轨迹冲突。

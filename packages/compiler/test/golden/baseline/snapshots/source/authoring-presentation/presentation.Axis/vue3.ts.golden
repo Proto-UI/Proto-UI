@@ -87,14 +87,14 @@ const Axis = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             $rendered = [$renderInputs.reverse, $renderInputs.disabled];
             $geometry.land();
             return h("section", {
                 ref: $bindView
             }, []);
-        })();
+        };
     }
 });
 export { Axis };

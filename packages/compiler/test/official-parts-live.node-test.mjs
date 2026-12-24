@@ -293,12 +293,16 @@ const parts = {
         ],
       },
       { ...preferring(noPreference), has: ['transition-all'] },
-      { ...hover, has: ['translate-x-1', 'shadow-[0_0_0_0_#000]', 'hit-envelope-translate-1'] },
+      {
+        ...hover,
+        has: ['translate-x-0.5', 'shadow-[2px_2px_0_0_#000]', 'hit-envelope-translate-1'],
+      },
       { ...press, events: 1 },
       {
         props: { variant: 'noShadow', color: 'mint', size: 'lg', wrap: true },
-        has: ['bg-mint', 'min-h-11', 'whitespace-normal'],
-        lacks: ['translate-x-1'],
+        // The pointer from the hover step is still over the button.
+        has: ['bg-mint/80', 'min-h-11', 'whitespace-normal'],
+        lacks: ['translate-x-0.5', 'translate-x-1'],
       },
       {
         props: { variant: 'surface', size: 'icon', disabled: true },

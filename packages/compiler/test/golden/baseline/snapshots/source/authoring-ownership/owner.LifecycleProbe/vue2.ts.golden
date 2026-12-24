@@ -292,7 +292,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & {
         }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
         Object.defineProperty($vm, LifecycleProbeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         style: $renderInputs.styleProjection?.(Object.freeze({
@@ -305,7 +305,7 @@ const LifecycleProbe = (Vue as VueConstructor<Vue & {
                             type: "button"
                         }
                     }, [text(stateCell.value["st_active:1"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         $owner.read();

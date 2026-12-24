@@ -39,16 +39,16 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your fram
 
 ## Usage
 
-Brutalist components require the `brutalist` style preset (`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`) and a single import of the generated stylesheet at your app entry.
+Initialize with the `brutalist` preset and import the generated stylesheet once at your app entry.
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/button')}
   layout="browser"
   initialHost="wc"
-  label="Brutalist Button prototype-to-target code mapping"
+  label="Brutalist Button usage example"
 />
 
-Brutalist Button supports `solid`, `surface`, `destructive`, and `noShadow` variants alongside the `main`, `mint`, `lavender`, `coral`, and `sky` accent color pairs. Hover and press settle raised controls into their 4px shadow (snapping instantaneously under reduced motion), while keyboard focus displays a high-contrast offset focus ring.
+Brutalist Button supports `solid`, `surface`, `destructive`, and `noShadow` variants alongside the `main`, `mint`, `lavender`, `coral`, and `sky` accent color pairs. Raised controls sink halfway into their 4px shadow on hover and fully on press (snapping instantaneously under reduced motion); `noShadow` lightens its fill on hover and gains an inset edge on press, while keyboard focus displays a high-contrast offset focus ring.
 
 ## Examples
 

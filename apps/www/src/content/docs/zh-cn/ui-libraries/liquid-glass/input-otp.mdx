@@ -25,13 +25,13 @@ Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/input-otp')}
   layout="browser"
   initialHost="wc"
-  label="Input OTP 原型与目标代码映射"
+  label="Input OTP 用法示例"
 />
 
 - **内容层层次与同心圆角**：槽位与单行输入框作为表单内容表面保持光学中性，不在浮层玻璃卡片上二次叠加玻璃材质；内层槽位采用 `rounded-xl` 与外层 `rounded-2xl` 容器形成同心圆角关系，并在聚焦时抬升阴影与焦点环。

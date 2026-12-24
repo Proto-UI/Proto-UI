@@ -25,13 +25,13 @@ const P = defineComponent({
         const label = props.label as unknown === undefined ? "hi" : readText(props.label, "P.label");
         const size = props.size as unknown === undefined ? 1 : readNumber(props.size, "P.size");
         const n: number = init_n(size);
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "hi" : readText(props.label, "P.label");
             const size = props.size as unknown === undefined ? 1 : readNumber(props.size, "P.size");
             return h("div", {
                 tabindex: String(0)
             }, [text(label, n), h("span", null, [label])]);
-        })();
+        };
     }
 });
 export { P };

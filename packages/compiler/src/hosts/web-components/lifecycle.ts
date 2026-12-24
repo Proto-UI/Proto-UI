@@ -90,7 +90,7 @@ export function buildElementLifecycle(
     liveViewPublishes,
     retireExtras,
     windowResets,
-    hoistedRenderInputs,
+    syncedInputs,
     syncs,
     invalidates,
     capturesHost,
@@ -168,9 +168,9 @@ export function buildElementLifecycle(
     ? [
         assign(
           synchronizer,
-          hoistedRenderInputs.length || syncs.length !== 1
+          syncedInputs || syncs.length !== 1
             ? arrow([
-                ...hoistedRenderInputs.map(({ name, init }) => assign(id(name), init)),
+                ...(syncedInputs ? [assign(id(syncedInputs.name), syncedInputs.read)] : []),
                 ...syncs.map((fn) => stmt(call(fn))),
               ])
             : syncs[0]!

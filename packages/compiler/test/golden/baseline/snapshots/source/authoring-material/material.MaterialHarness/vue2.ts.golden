@@ -149,7 +149,7 @@ const GlassButton = Vue.extend({
             preferenceSource: $vm_2.preferenceSource,
             materialProvider: $vm_2.materialProvider
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const preference_reducedMotion = Vue.observable({
             value: "unknown" as string
         });
@@ -281,7 +281,7 @@ const GlassButton = Vue.extend({
         });
         Object.defineProperty($vm_2, GlassButtonKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     void when_6($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
                     void when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
@@ -300,7 +300,7 @@ const GlassButton = Vue.extend({
                             type: "button"
                         }
                     }, [text(preference_reducedMotion.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get reducedMotion(): string {
                         $owner_2.read();
@@ -463,7 +463,7 @@ const PressMaterialButton = Vue.extend({
         });
         Object.defineProperty($vm_3, PressMaterialButtonKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     void when_12(pressed_2.value);
                     void $vm_3.preferenceSource;
                     void $vm_3.materialProvider;
@@ -475,7 +475,7 @@ const PressMaterialButton = Vue.extend({
                             type: "button"
                         }
                     }, ["Press"]);
-                })(),
+                },
                 created() {
                     $vm_3.$watch(() => [$vm_3.preferenceSource, $vm_3.materialProvider], () => {
                         $material_2.update($vm_3.preferenceSource, $vm_3.materialProvider);
@@ -567,7 +567,7 @@ const BlurPanel = Vue.extend({
             preferenceSource: $vm_4.preferenceSource,
             materialProvider: $vm_4.materialProvider
         }));
-        const $initialInputs_2 = $owner_4.read();
+        $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         const $commitView_3 = () => {
@@ -601,7 +601,7 @@ const BlurPanel = Vue.extend({
         });
         Object.defineProperty($vm_4, BlurPanelKey, {
             value: {
-                render: (h_4: CreateElement): VNode => (() => {
+                render: (h_4: CreateElement): VNode => {
                     const $renderInputs_4 = $owner_4.read();
                     void $vm_4.preferenceSource;
                     void $vm_4.materialProvider;
@@ -610,7 +610,7 @@ const BlurPanel = Vue.extend({
                     return h_4("div", {
                         class: "blur-panel"
                     }, ["Blur"]);
-                })(),
+                },
                 created() {
                     $vm_4.$watch(() => [$vm_4.preferenceSource, $vm_4.materialProvider], () => {
                         $material_3.update($vm_4.preferenceSource, $vm_4.materialProvider);
@@ -726,7 +726,7 @@ const SceneSurface = Vue.extend({
         });
         Object.defineProperty($vm_5, SceneSurfaceKey, {
             value: {
-                render: (h_5: CreateElement): VNode => (() => {
+                render: (h_5: CreateElement): VNode => {
                     void $vm_5.preferenceSource;
                     void $vm_5.materialProvider;
                     $rendered_4 = [true, "surface-regular", $vm_5.preferenceSource, $vm_5.materialProvider];
@@ -734,7 +734,7 @@ const SceneSurface = Vue.extend({
                     return h_5("section", {
                         class: "surface-regular"
                     }, ["Scene"]);
-                })(),
+                },
                 created() {
                     $vm_5.$watch(() => [$vm_5.preferenceSource, $vm_5.materialProvider], () => {
                         $material_4.update($vm_5.preferenceSource, $vm_5.materialProvider);

@@ -31,13 +31,13 @@ import { transition } from '@proto.ui/prototypes-shadcn/transition';
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/transition')}
   layout="browser"
   initialHost="wc"
-  label="Transition prototype-to-target code mapping"
+  label="Transition usage example"
 />
 
 - **Bounded endpoint opacity**: `shadcn-transition` applies `opacity-100` during `entering` and `entered`, and `opacity-0` during `closed`, `preparing`, and `leaving`, keeping the caller slot transparent. Pair it with CSS `transition-opacity` or `[data-transition-state]` selectors for smooth interpolation.
