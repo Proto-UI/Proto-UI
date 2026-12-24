@@ -163,7 +163,7 @@ const Panel = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
                     $geometry.land();
@@ -175,7 +175,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                             ref: "overlaySurface",
                             class: "layer"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: ":caption" }), ...$vm.$slots.default ?? []] : [])])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$refs.overlaySurface as HTMLElement);
                     $commitView();

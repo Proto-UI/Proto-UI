@@ -103,7 +103,7 @@ const Toggle = Vue.extend({
         }
         Object.defineProperty($vm, ToggleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: "authoring-toggle",
@@ -124,7 +124,7 @@ const Toggle = Vue.extend({
                             type: "button"
                         }
                     }, [text($renderInputs.active, localActive.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         const $inputs = $owner.read();

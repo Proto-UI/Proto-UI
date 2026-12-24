@@ -115,7 +115,7 @@ const Single = defineComponent({
             maxLength: props.maxLength as unknown === undefined ? 64 : readNumber(props.maxLength, "Single.maxLength"),
             fieldName: props.fieldName as unknown === undefined ? "" : readText(props.fieldName, "Single.fieldName")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const suffix = shallowRef<string>("");
@@ -198,13 +198,13 @@ const Single = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("input", {
                 ref: $bindView,
                 tabindex: String($renderInputs.disabled ? -1 : 0)
             }, []);
-        })();
+        };
     }
 });
 export { Single };

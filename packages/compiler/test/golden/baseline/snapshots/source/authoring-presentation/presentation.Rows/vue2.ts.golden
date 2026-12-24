@@ -62,7 +62,7 @@ const Rows = Vue.extend({
             extent: $vm.extent as unknown === undefined ? 20 : readNumber($vm.extent, "Rows.extent"),
             position: $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $geometry = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refresh = () => $vm.$forceUpdate();
@@ -118,8 +118,8 @@ const Rows = Vue.extend({
         });
         Object.defineProperty($vm, RowsKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     const $req = $windowRequest = $window.request;
                     return h("section", {}, [h("div", {
                             style: $window.trackStyle
@@ -132,7 +132,7 @@ const Rows = Vue.extend({
                             }, [...$vm.$scopedSlots.item?.({
                                     key: $k
                                 }) ?? []])) : []])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$el);
                     $rendered = [true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position")];

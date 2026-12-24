@@ -125,15 +125,15 @@ const TabsOwner = Vue.extend({
         }
         Object.defineProperty($vm, TabsOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         class: "authoring-tabs",
                         style: readCallback($vm.styleProjection, "TabsOwner.styleProjection")?.(Object.freeze({
                             value: value.value
                         }))
                     }, [value.value, h(AsyncTabPanel, { key: ":panel" })]);
-                })(),
+                },
                 provide() {
                     return {
                         [TAB_SELECTION]: () => provide_authoring_tab_selection(value.value)

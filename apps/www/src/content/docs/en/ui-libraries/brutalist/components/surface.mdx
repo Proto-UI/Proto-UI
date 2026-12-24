@@ -38,7 +38,7 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
 ### Passive state inputs and composition
 
 - `hovered`, `focusVisible`, `pressed`, and `current` are caller-supplied visual inputs; Surface installs no event listeners, tab stops, or ARIA roles.
-- `elevation="raised"` adds a 4px hard shadow that collapses with a `+4px, +4px` offset on hover or press, switching to static `transition-none` when reduced motion is preferred.
+- `elevation="raised"` adds a 4px hard shadow that moves in by `+2px, +2px` on hover and collapses at `+4px, +4px` on press, switching to static `transition-none` when reduced motion is preferred.
 - Enable `fade` to map `transitionState` from [Transition](/en/ui-libraries/base/transition/) to opacity (`closed` and `leaving` -> `0`; `entering` and `entered` -> `1`), reading `--pui-surface-transition-duration` (default `0ms`) on Web.
 
 ## Examples

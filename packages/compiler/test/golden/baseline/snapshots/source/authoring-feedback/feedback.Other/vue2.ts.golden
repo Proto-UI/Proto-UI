@@ -30,7 +30,7 @@ const Other = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, OtherKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Other.size");
                     const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Other.strokeWidth");
                     const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Other.stroke");
@@ -61,7 +61,7 @@ const Other = Vue.extend({
                                     d: "M8 8L7 7"
                                 }
                             }, [])])]);
-                })()
+                }
             }
         });
         return {};

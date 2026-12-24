@@ -29,7 +29,7 @@ const Choice = defineComponent({
             label: props.label as unknown === undefined ? "Remember me" : readText(props.label, "Choice.label"),
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Choice.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const checked = shallowRef<boolean>(false);
         const mounts = shallowRef<number>(0);
         function mounted(): ActionDispatch<void> {
@@ -77,7 +77,7 @@ const Choice = defineComponent({
                 return mounts.value;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("div", {
                 ref: $bindView,
@@ -90,7 +90,7 @@ const Choice = defineComponent({
                 "aria-checked": checked.value ? "true" : "false",
                 "data-pui-a11y-actions": "activate"
             }, [$renderInputs.label]);
-        })();
+        };
     }
 });
 export { Choice };

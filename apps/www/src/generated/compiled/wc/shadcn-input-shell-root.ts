@@ -365,7 +365,7 @@ class ShadcnInputShellRoot extends HTMLElement {
             context_shadcn_command_input_paint_04: context_shadcn_command_input_paint_04
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_colorScheme: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.colorScheme"]);
         const $syncDeps = () => [this.#in_preferenceSource];

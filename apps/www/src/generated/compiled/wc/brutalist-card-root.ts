@@ -59,7 +59,7 @@ class BrutalistCardRoot extends HTMLElement {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         this.#provide0 = () => {
             const $inputs = $owner.read();
             return $inputs.size;

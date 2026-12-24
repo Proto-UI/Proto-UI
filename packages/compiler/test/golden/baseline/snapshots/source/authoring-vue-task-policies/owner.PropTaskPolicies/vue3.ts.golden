@@ -36,7 +36,7 @@ const PropTaskPolicies = defineComponent({
         const $owner = new LiveInputs(() => ({
             stamp: props.stamp as unknown === undefined ? "one" : readText(props.stamp, "PropTaskPolicies.stamp")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const serialLog = shallowRef<string>("");
         const parallelLog = shallowRef<string>("");
         function serial($view: serialView, $task: TaskControl<serialView, void>, id: string): TaskExit<serialView, void> {
@@ -123,15 +123,15 @@ const PropTaskPolicies = defineComponent({
             queue: queue,
             submit: submit
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 style: readCallback(props.styleProjection, "PropTaskPolicies.styleProjection")?.(Object.freeze({
                     serialLog: serialLog.value,
                     parallelLog: parallelLog.value
                 }))
             }, [serialLog.value, " | ", parallelLog.value]);
-        })();
+        };
     }
 });
 export { PropTaskPolicies };

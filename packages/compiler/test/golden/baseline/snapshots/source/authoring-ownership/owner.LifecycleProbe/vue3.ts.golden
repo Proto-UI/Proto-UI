@@ -324,7 +324,7 @@ const LifecycleProbe = defineComponent({
             publish: publish,
             discard: discard
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 ref: $bindView,
@@ -336,7 +336,7 @@ const LifecycleProbe = defineComponent({
                     right: stateCell_2.value["st_right:7"]
                 }))
             }, [text(stateCell.value["st_active:1"])]);
-        })();
+        };
     }
 });
 export { LifecycleProbe };

@@ -77,6 +77,16 @@ const NO_SHADOW_COLOR_TOKENS: Record<BrutalistButtonColor, string> = {
   sky: 'bg-sky text-sky-foreground shadow-none',
 };
 
+/** noShadow has no depth to travel, so hover changes its fill and press adds the inset ink edge. */
+const NO_SHADOW_HOVER_TOKENS: Record<BrutalistButtonColor, string> = {
+  main: 'bg-main/80 text-main-foreground',
+  mint: 'bg-mint/80 text-mint-foreground',
+  lavender: 'bg-lavender/80 text-lavender-foreground',
+  coral: 'bg-coral/80 text-coral-foreground',
+  sky: 'bg-sky/80 text-sky-foreground',
+};
+const NO_SHADOW_PRESS_TOKENS = 'shadow-[inset_2px_2px_0_0_#000]';
+
 // P-BRUTALIST-BUTTON-SIZE-PROP
 const SIZE_TOKENS: Record<BrutalistButtonSize, string> = {
   default: 'h-10 px-4 text-sm whitespace-nowrap',
@@ -198,6 +208,20 @@ const button = definePrototype({
     def.rule({
       when: (read) => read.get(hovered) && read.get(props.variant) !== 'noShadow',
       style: tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
+    });
+    for (let i = 0; i < BUTTON_COLORS.length; i++) {
+      const color = BUTTON_COLORS[i]!;
+      def.rule({
+        when: (read) =>
+          (read.get(hovered) || read.get(pressed)) &&
+          read.get(props.variant) === 'noShadow' &&
+          read.get(props.color) === color,
+        style: tw(NO_SHADOW_HOVER_TOKENS[color]),
+      });
+    }
+    def.rule({
+      when: (read) => read.get(pressed) && read.get(props.variant) === 'noShadow',
+      style: tw(NO_SHADOW_PRESS_TOKENS),
     });
     // P-BRUTALIST-BUTTON-INTERACTION — press snap (omitted for noShadow)
     def.rule({

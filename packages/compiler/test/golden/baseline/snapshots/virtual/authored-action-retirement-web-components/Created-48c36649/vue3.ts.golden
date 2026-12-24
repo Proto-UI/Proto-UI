@@ -85,14 +85,14 @@ const Created = defineComponent({
             },
             rename: rename
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 style: readCallback(props.styleProjection, "Created.styleProjection")?.(Object.freeze({
                     phase: phase.value
                 }))
             }, [phase.value]);
-        })();
+        };
     }
 });
 export { Created };

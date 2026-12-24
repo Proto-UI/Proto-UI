@@ -36,7 +36,7 @@ Brutalist 按组件类别定义静止阴影与交互反馈，而不是套用单�
 
 | 类别（包含组件） | 静止阴影 | 悬停 / 按压反馈 |
 | --- | --- | --- |
-| 抬起型操作控件 — Button、raised Surface、Dialog / Dropdown / Select / Collapsible Trigger、Accordion Item | 4px 4px 零模糊黑影 | 按压时沿阴影方向位移 `+4px, +4px` 并收起外影，无额外悬停抬升 |
+| 抬起型操作控件 — Button、raised Surface、Dialog / Dropdown / Select / Collapsible Trigger、Accordion Item | 4px 4px 零模糊黑影 | 悬停时沿阴影方向位移 `+2px, +2px` 并保留 2px 阴影，按压时到达 `+4px, +4px` 并收起外影 |
 | 抬起型面板 — Card、Dialog / Alert Dialog / Command Dialog / Drawer Content、Calendar | 4px 4px 零模糊黑影 | 保持静止，不添加按压位移 |
 | 浮层内容面板 — Dropdown / Context / Menubar / Navigation Menu Content、Autocomplete / Combobox / Select Content、Popover | 3px 3px 零模糊前景影 | 无悬停或按压位移，由浮层定位决定位置 |
 | 浮层内容例外 — Hover Card Content | 无硬阴影 | 保留组件的 200ms 进入/退出过渡与浮层定位 |

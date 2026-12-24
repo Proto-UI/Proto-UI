@@ -90,7 +90,7 @@ class Utf16Order extends HTMLElement {
             left: this.#in_left as unknown === undefined ? "a" : readText(this.#in_left, "Utf16Order.left"),
             right: this.#in_right as unknown === undefined ? "a" : readText(this.#in_right, "Utf16Order.right")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const _root = this.ownerDocument.createElement("span");
         const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));

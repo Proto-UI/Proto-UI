@@ -19,11 +19,11 @@ const Owner = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const first = props.first as unknown === undefined ? "A" : readText(props.first, "Owner.first");
             const second = props.second as unknown === undefined ? "B" : readText(props.second, "Owner.second");
             return h("div", null, [h(SyncBranch, { key: first, id: first }), h(SyncBranch, { key: second, id: second })]);
-        })();
+        };
     }
 });
 export { Owner };
@@ -54,7 +54,7 @@ const SyncLeaf = defineComponent({
             context_tone: context_tone,
             context_branch_choice: context_branch_choice
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         onBeforeUnmount(() => {
             $owner_2.release();
         });
@@ -72,7 +72,7 @@ const SyncLeaf = defineComponent({
                 return $inputs_2.context_branch_choice();
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("span", {
                 class: "sync-leaf",
@@ -82,7 +82,7 @@ const SyncLeaf = defineComponent({
                     choice: context_branch_choice()
                 }))
             }, [$renderInputs_2.id, ":", context_tone(), "/", context_branch_choice()]);
-        })();
+        };
     }
 });
 export { SyncLeaf };
@@ -142,7 +142,7 @@ const SyncBranch = defineComponent({
             },
             select: select
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
                 style: readCallback(props_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
@@ -151,7 +151,7 @@ const SyncBranch = defineComponent({
                     choice: choice.value
                 }))
             }, [h(SyncLeaf, { key: "detail", id: $renderInputs_3.id })]);
-        })();
+        };
     }
 });
 export { SyncBranch };

@@ -56,14 +56,14 @@ const LevelOwner = Vue.extend({
         }
         Object.defineProperty($vm, LevelOwnerKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         style: readCallback($vm.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                             value: value.value
                         }))
                     }, [h(LevelReader, { key: ":stable" })]);
-                })(),
+                },
                 provide() {
                     return {
                         [LEVEL]: () => provide_level_2(value.value),

@@ -110,7 +110,7 @@ class Panel extends HTMLElement {
             label: this.#in_label as unknown === undefined ? "a" : readText(this.#in_label, "Panel.label"),
             size: this.#in_size as unknown === undefined ? 2 : readNumber(this.#in_size, "Panel.size")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const n: number = 0;
         const a: number = 0;
         const $geometry = new ViewGeometry();
@@ -158,7 +158,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             $rendered = [true];
             $geometry.land();
             if ($styleKeys.length)

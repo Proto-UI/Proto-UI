@@ -52,7 +52,7 @@ const Picker = Vue.extend({
             multiple: $vm.multiple as unknown === undefined ? false : readBool($vm.multiple, "Picker.multiple"),
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Picker.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createFilePicker(true);
         function observe(facts: Data1): ActionDispatch<void> {
             if (!$owner.active())
@@ -72,14 +72,14 @@ const Picker = Vue.extend({
         });
         Object.defineProperty($vm, PickerKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("input", {
                         attrs: {
                             type: "file"
                         }
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     resetSelection: () => {
                         if (!$owner.active())

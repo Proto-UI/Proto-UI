@@ -56,17 +56,17 @@ const DeliveryBadge = Vue.extend({
             connected: publishedProps.value.connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(publishedProps.value.connected, "DeliveryBadge.connected"),
             caption: publishedProps.value.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(publishedProps.value.caption, "DeliveryBadge.caption")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, DeliveryBadgeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: readCallback(publishedProps.value.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
                             available: $renderInputs.connected
                         }))
                     }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get available(): boolean {
                         const $inputs = $owner.read();

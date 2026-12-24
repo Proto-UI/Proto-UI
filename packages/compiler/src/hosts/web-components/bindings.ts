@@ -1,6 +1,6 @@
 /** Web Components LocalHost hook implementations for signals, rendering, storage, sync, and nodes. */
 import ts from 'typescript';
-import type { LocalHost, NativeSignal } from '../../emit/typescript-local.ts';
+import type { LocalHost, NativeSignal, RenderInputs } from '../../emit/typescript-local.ts';
 import { call, factory as f, identifier as id, member } from '../../emit/typescript-ast.ts';
 import {
   tsBlock as block,
@@ -59,28 +59,18 @@ export function bindSignal(
 export function bindRender(
   state: WcHostState,
   setup: readonly ts.Statement[],
-  view: ts.Expression
+  view: ts.Expression,
+  inputs?: RenderInputs
 ): ts.Expression {
-  for (const statement of setup)
-    if (ts.isVariableStatement(statement) && state.syncs.length) {
-      const declarations = statement.declarationList.declarations;
-      const declaration = declarations[0];
-      if (
-        declarations.length === 1 &&
-        declaration &&
-        ts.isIdentifier(declaration.name) &&
-        declaration.name.text.startsWith('$renderInputs') &&
-        declaration.initializer
-      ) {
-        state.hoistedRenderInputs.push({
-          name: declaration.name.text,
-          init: declaration.initializer,
-        });
-        state.renderSetup.push(assign(declaration.name, declaration.initializer));
-        continue;
-      }
-      state.renderSetup.push(statement);
-    } else state.renderSetup.push(statement);
+  if (inputs) {
+    const { name, read } = inputs;
+    state.syncAfterInputs = state.syncs.length > 0;
+    if (name && state.syncAfterInputs) state.syncedInputs = { name, read };
+    state.renderSetup.push(
+      !name ? stmt(read) : state.syncedInputs ? assign(id(name), read) : variable(name, read)
+    );
+  }
+  state.renderSetup.push(...setup);
   return view;
 }
 

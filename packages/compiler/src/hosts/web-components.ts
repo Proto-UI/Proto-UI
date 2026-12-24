@@ -56,7 +56,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     hasFallbackInput: (name) => priv(state.fallbackSetFields.get(name)!),
     input: (spec) => registerInput(state, spec),
     signal: (spec, _component) => bindSignal(state, spec),
-    render: (setup, view) => bindRender(state, setup, view),
+    render: (setup, view, inputs) => bindRender(state, setup, view, inputs),
     declarations: () => [
       ...(state.signals.length
         ? eventDeclarations(

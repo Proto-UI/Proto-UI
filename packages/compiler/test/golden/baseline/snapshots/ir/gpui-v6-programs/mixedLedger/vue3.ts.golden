@@ -223,7 +223,7 @@ const Ledger = defineComponent({
             ordered: ordered,
             mixed: mixed
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 type: "button",
@@ -244,7 +244,7 @@ const Ledger = defineComponent({
                     observeNativeAction(guarded());
                 }
             }, [stateCell.value.value]);
-        })();
+        };
     }
 });
 export { Ledger };

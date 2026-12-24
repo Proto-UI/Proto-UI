@@ -43,7 +43,7 @@ const Panel = defineComponent({
             label: props.label as unknown === undefined ? "a" : readText(props.label, "Panel.label"),
             size: props.size as unknown === undefined ? 2 : readNumber(props.size, "Panel.size")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const n: number = 0;
         const a: number = 0;
         const $geometry = new ViewGeometry();
@@ -100,8 +100,8 @@ const Panel = defineComponent({
             },
             on: on
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 ref: $bindView,
                 style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
@@ -115,7 +115,7 @@ const Panel = defineComponent({
                     }, [])]), h("span", {
                     tabindex: String(1)
                 }, [text_2()])]);
-        })();
+        };
     }
 });
 export { Panel };

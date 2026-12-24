@@ -103,7 +103,7 @@ describe('prototypes/brutalist: button', () => {
     expectTiming('no-preference', 'transition-all');
     fixture.rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
     expectTiming('no-preference', 'transition-all');
-    expect(controller.getRuleStyleTokens()).toContain('shadow-[0_0_0_0_#000]');
+    expect(controller.getRuleStyleTokens()).toContain('shadow-[2px_2px_0_0_#000]');
     fixture.rootTarget.dispatchEvent(new CustomEvent('pointer.leave'));
     expectTiming('no-preference', 'transition-all');
     expect(controller.getRuleStyleTokens()).toContain('shadow-[4px_4px_0_0_#000]');
@@ -202,6 +202,20 @@ describe('prototypes/brutalist: button', () => {
     expect(tokens).not.toContain('shadow-lg');
   });
 
+  // P-BRUTALIST-BUTTON-INTERACTION
+  it('answers hover and press on a noShadow button without moving it', () => {
+    const { host, rootTarget } = createButtonHost({
+      current: { variant: 'noShadow', color: 'mint' },
+    });
+    const { controller } = executeWithHost(button as any, host as any);
+    rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
+    expect(controller.getRuleStyleTokens()).toContain('bg-mint/80');
+    rootTarget.dispatchEvent(new CustomEvent('pointer.down'));
+    const tokens = controller.getRuleStyleTokens();
+    expect(tokens).toContain('shadow-[inset_2px_2px_0_0_#000]');
+    expect(tokens.filter((token) => token.startsWith('translate-'))).toEqual([]);
+  });
+
   // T-BRUTALIST-BUTTON-0001-CASE-6 / P-BRUTALIST-BUTTON-INTERACTION
   it('derives hover press focus-visible and disabled styling from Base Button state', () => {
     const rawPropsRef = {
@@ -212,9 +226,9 @@ describe('prototypes/brutalist: button', () => {
 
     rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
     let tokens = controller.getRuleStyleTokens();
-    expect(tokens).toContain('shadow-[0_0_0_0_#000]');
-    expect(tokens).toContain('translate-x-1');
-    expect(tokens).toContain('translate-y-1');
+    expect(tokens).toContain('shadow-[2px_2px_0_0_#000]');
+    expect(tokens).toContain('translate-x-0.5');
+    expect(tokens).toContain('translate-y-0.5');
     expect(tokens).toContain('hit-envelope-translate-1');
 
     rootTarget.dispatchEvent(new CustomEvent('pointer.down'));

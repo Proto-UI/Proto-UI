@@ -117,7 +117,7 @@ const GlassButton = defineComponent({
             preferenceSource: props.preferenceSource,
             materialProvider: props.materialProvider
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const preference_reducedMotion = shallowRef<string>("unknown");
         const preference_reducedTransparency = shallowRef<string>("unknown");
         const preference_contrast = shallowRef<string>("unknown");
@@ -276,7 +276,7 @@ const GlassButton = defineComponent({
                 return decision.value;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             void when_6($renderInputs.material, $renderInputs.variant, pressed.value);
             void when_7($renderInputs.material, $renderInputs.variant, pressed.value);
@@ -294,7 +294,7 @@ const GlassButton = defineComponent({
                     decision: decision.value
                 }))
             }, [text(preference_reducedMotion.value)]);
-        })();
+        };
     }
 });
 export { GlassButton };

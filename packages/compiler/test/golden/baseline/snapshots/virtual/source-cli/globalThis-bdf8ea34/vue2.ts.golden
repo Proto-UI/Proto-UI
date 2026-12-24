@@ -102,7 +102,7 @@ const globalThis_2 = Vue.extend({
         }
         Object.defineProperty($vm, globalThis_2Key, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: "authoring-toggle",
@@ -123,7 +123,7 @@ const globalThis_2 = Vue.extend({
                             type: "button"
                         }
                     }, [text($renderInputs.active, localActive.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         const $inputs = $owner.read();

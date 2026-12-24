@@ -370,7 +370,7 @@ class CompositeProbe extends HTMLElement {
             if ($before.gate.kind !== $after.gate.kind)
                 throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let current: Data5 = init_current();
         let lastOutcome: Data8 = init_lastOutcome();
         function apply(next: Data13): ActionDispatch<void> {

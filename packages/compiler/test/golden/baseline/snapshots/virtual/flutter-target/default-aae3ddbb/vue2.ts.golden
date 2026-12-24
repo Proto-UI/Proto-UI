@@ -18,10 +18,10 @@ const Badge = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, BadgeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const caption = $vm.caption as unknown === undefined ? "ready" : readText($vm.caption, "Badge.caption");
                     return h("span", {}, [caption]);
-                })()
+                }
             }
         });
         return {};

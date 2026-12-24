@@ -125,7 +125,7 @@ class BaseScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
