@@ -22,7 +22,7 @@ pub type Rgb = [f32; 3];
 /// Why a part shows its opaque background instead of glass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// No scene around the part, or a source with transparent pixels.
+    /// No scene around the part, or one without a size, or a source with transparent pixels.
     SourceUnavailable,
     SourceTooLarge,
     CornersUnequal,
@@ -232,6 +232,7 @@ impl<E: Element + Styled> Glass<E> {
         let (source, scene) = cx
             .try_global::<Scenes>()
             .and_then(|scenes| scenes.0.last().cloned())
+            .filter(|(_, scene)| scene.size.width > px(0.) && scene.size.height > px(0.))
             .ok_or(Refusal::SourceUnavailable)?;
         let style = self.element.style();
         style

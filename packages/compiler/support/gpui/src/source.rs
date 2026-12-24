@@ -73,8 +73,14 @@ impl Source {
         }
     }
     /// The part of the blurred source that covers `area`: left, top, right and bottom in a scene of
-    /// `scene`, in logical pixels like `sigma`.
-    pub(crate) fn blurred(&self, sigma: f32, scene: [f32; 2], area: [f32; 4]) -> Window {
+    /// `scene`, in logical pixels like `sigma`. No logical pixel gets more than `finest` cells.
+    pub(crate) fn blurred(
+        &self,
+        sigma: f32,
+        scene: [f32; 2],
+        area: [f32; 4],
+        finest: f32,
+    ) -> Window {
         let levels = match &self.pixmap {
             Pixmap::Color([r, g, b]) => {
                 return Window {
@@ -87,7 +93,7 @@ impl Source {
             Pixmap::Image { levels, .. } => levels,
         };
         let length = [levels[0].width(), levels[0].height()];
-        let axes = [0, 1].map(|n| Axis::new(sigma, length[n] as f32 / scene[n]));
+        let axes = [0, 1].map(|n| Axis::new(sigma, length[n] as f32 / scene[n], finest));
         let level = axes[0].level.min(axes[1].level).max(0) as usize;
         let image = &levels[level.min(levels.len() - 1)];
         let kernels = axes.map(Axis::kernel);
@@ -163,9 +169,10 @@ struct Axis {
 }
 impl Axis {
     /// The blur is at least 4 cells wide, so that straight lines between them are at most half a
-    /// level of 255 off.
-    fn new(sigma: f32, density: f32) -> Self {
-        let level = (sigma * density / 4.).log2().floor() as i32;
+    /// level of 255 off, unless `finest` forbids it.
+    fn new(sigma: f32, density: f32, finest: f32) -> Self {
+        let wanted = (sigma * density / 4.).log2().floor();
+        let level = wanted.max((density / finest).log2().ceil()) as i32;
         let density = density * 2_f32.powi(-level);
         Self {
             level,
@@ -179,7 +186,7 @@ impl Axis {
     /// Without the blur that taking the mean of the pixels in a cell has already done.
     fn kernel(self) -> Vec<f32> {
         let done = (1. - 4_f32.powi(-self.level.max(0))) / 12.;
-        let sigma = (self.sigma * self.sigma - done).sqrt();
+        let sigma = (self.sigma * self.sigma - done).max(1e-4).sqrt();
         let reach = (3.5 * sigma).ceil();
         let mut kernel: Vec<f32> = (0..=2 * reach as usize)
             .map(|index| (-0.5 * ((index as f32 - reach) / sigma).powi(2)).exp())

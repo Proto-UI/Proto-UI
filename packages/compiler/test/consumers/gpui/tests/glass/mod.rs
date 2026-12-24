@@ -69,6 +69,8 @@ struct Page {
     variant: Variant,
     tint: bool,
     deferred: bool,
+    /// Gives the scene no height.
+    flat: bool,
     style: fn(Div) -> Div,
     kept: Kept,
     outcomes: Rc<RefCell<Vec<Report>>>,
@@ -95,7 +97,11 @@ impl Render for Page {
         } else {
             part.into_any_element()
         };
-        let room = div().size(px(100.)).pt(px(30.)).pl(px(50.)).child(part);
+        let room = if self.flat {
+            div().w(px(100.)).h(px(0.)).child(part)
+        } else {
+            div().size(px(100.)).pt(px(30.)).pl(px(50.)).child(part)
+        };
         div().p(px(10.)).child(match &self.source {
             Some(source) => scene(source.clone(), room).into_any_element(),
             None => room.into_any_element(),
@@ -126,6 +132,7 @@ impl Stage {
             variant: Variant::Regular,
             tint: false,
             deferred: false,
+            flat: false,
             style: |part| part,
             kept: Kept::default(),
             outcomes: Rc::default(),
@@ -238,7 +245,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 9] = [
+    let cases: [(Option<Preferences>, Change, Refusal); 10] = [
         (None, |_| {}, Refusal::Preference("reduced-transparency")),
         (
             state(|stated| stated.transparency = Preference::Restricted),
@@ -263,6 +270,11 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         (
             allowed(),
             |page| page.deferred = true,
+            Refusal::SourceUnavailable,
+        ),
+        (
+            allowed(),
+            |page| page.flat = true,
             Refusal::SourceUnavailable,
         ),
         (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
@@ -356,6 +368,20 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
     // One level for each pixel, so that a colour names the place that it comes from.
     let ramp = RgbaImage::from_fn(240, 1, |x, _| Pixel([x as u8, x as u8, x as u8, 255]));
     let ramp = Source::image(ramp).unwrap();
+    // A part that opens from nothing.
+    for variant in [Clear, Regular] {
+        let picture = lens(&Input {
+            size: size(0.2, 40.),
+            radius: 0.1,
+            scale: 2.,
+            variant,
+            scheme: Light,
+            source: ramp.clone(),
+            origin: point(100., 0.),
+            scene: size(240., 56.),
+        });
+        assert_eq!(picture.rgba.width(), 1 + 2 * picture.outset);
+    }
     for (side, x, shift) in [(56., 8, 11.3), (120., 4, 24.)] {
         let picture = draw(Clear, Light, side, ramp.clone());
         let level = f32::from(picture.rgba.get_pixel(x, side as u32 / 2)[0]);
