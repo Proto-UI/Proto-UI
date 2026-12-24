@@ -23,7 +23,7 @@ import DemoMatrix from '@/components/PrototypePreviewer/DemoMatrix.astro';
 独立 S1 浏览器回归会检查实际颜色、glyph、通知数以及组合更新/重连路径，不只比较两列是否一致。从仓库根运行（需要 Chrome/Chromium；可用 `CHROME_PATH` 指定）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s1.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts --pool=forks
 ```
 
 默认会启动测试服务。复用现有服务时，设置 `PROTO_UI_BROWSER_BASE_URL=http://127.0.0.1:4321`。
@@ -51,7 +51,7 @@ document.body.append(checkbox);
 
 ## Shadow split S2 设置区
 
-[S2 检测区](#shadow-split-s2) 使用完整 Shadcn Button 与 Switch Root + Thumb，并组合 Checkbox、Badge。三列分别为 Light、split、混合：混合列包含 split Switch + Light Thumb，以及 Light Checkbox + split Indicator。此处的主题开关切换整页 document，所有列共享主题；不同于 S1 的 split 独立 scheme 开关。
+[S2 检测区](#shadow-split-motion) 使用完整 Shadcn Button 与 Switch Root + Thumb，并组合 Checkbox、Badge。三列分别为 Light、split、混合：混合列包含 split Switch + Light Thumb，以及 Light Checkbox + split Indicator。此处的主题开关切换整页 document，所有列共享主题；不同于 S1 的 split 独立 scheme 开关。
 
 循环 Button 的六种 variant、四种 size，检查图标/文字、hover、按压位移和键盘 focus ring。切换 checked、disabled、主题和 slot；快速反向切换检查 Thumb 的连续运动。同步移动不应增加 generation；真正移除后重连应增加 generation，保留消费者受控状态且不重复发出通知。Slot 仍归 Maker，不承诺隔离外部显式样式。
 
@@ -60,14 +60,14 @@ H1 将整个 Root 的已准入 transform 放在 boundary 上应用一次；`poin
 独立路径覆盖（Chrome/Chromium、服务复用方式同 S1）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s2.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts --pool=forks
 ```
 
 这里显式使用独立进程：本机默认线程池曾在 Chrome 关闭阶段超时；相同断言在 `--pool=forks` 下完整通过。联合运行两套浏览器测试时可再加 `--no-file-parallelism`。
 
 ## Shadow split S3 Tabs 设置区
 
-[S3 检测区](#shadow-split-s3) 将 S2 设置放入完整 Shadcn Tabs Root/List/Trigger/Content，比较 Light、split 和混合树。默认使用 L1 view 卸载；`keepMounted` 可切换为保留隐藏 view。
+[S3 检测区](#shadow-split-tabs) 将 S2 设置放入完整 Shadcn Tabs Root/List/Trigger/Content，比较 Light、split 和混合树。默认使用 L1 view 卸载；`keepMounted` 可切换为保留隐藏 view。
 
 先用方向键与 Home/End 切换，确认跳过禁用标签。`manual` 模式只移动焦点，Enter/Space 才激活；`automatic` 会在焦点移动时激活。检查 loop 与横/纵向导航，再用 Tab 进入 Settings 的首个控件、Details 的按钮或 Empty 面板自身。返回 Settings 后仍应直接进入首个控件，而非多出面板停靠点。
 
@@ -78,12 +78,12 @@ I1 将根隐藏参与和 `relative` 定位投射到 boundary；有界 nowrap fle
 页面原生交互路径测试（服务复用与 Chrome 配置同上）：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-tabs-visibility-focus.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 ## Shadow split S4 Dialog 设置区
 
-[S4 检测区](#shadow-split-s4) 用完整官方 Shadcn Dialog 的十个 part 承载 S3 Tabs 设置，比较 Light、split、mixed；一次打开一个普通弹窗。先用键盘打开、Tab/Shift+Tab 循环、Tabs 方向键导航，再修改设置，用 Escape、Close、右上角图标或遮罩关闭；焦点应回到 Trigger。重新打开后检查消费者模型中的设置值。
+[S4 检测区](#shadow-split-dialog) 用完整官方 Shadcn Dialog 的十个 part 承载 S3 Tabs 设置，比较 Light、split、mixed；一次打开一个普通弹窗。先用键盘打开、Tab/Shift+Tab 循环、Tabs 方向键导航，再修改设置，用 Escape、Close、右上角图标或遮罩关闭；焦点应回到 Trigger。重新打开后检查消费者模型中的设置值。
 
 “拒绝关闭请求”用于检查受控边界：请求计数增加，但弹窗继续打开。取消勾选后恢复接受。组合主题、Badge tone、slot 和 disabled；打开时同步移动 Root 不重建实例，移除 Root 则同时清理 portal、遮罩和滚动锁。原卡片的重连按钮以关闭状态重新接入 Root，再打开检查设置值和通知没有重复。
 
@@ -92,21 +92,21 @@ K1 只准入已记录的负半尺寸居中位移与整体 fade/zoom recipe；需
 以下路径检查实际 AX role/name/description 与关闭后的排除、原生焦点和受控关闭、状态恢复、几何与资源清理，不只检查属性字符串。服务复用和 Chrome 配置同上：
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
-独立公开包消费：先运行 `corepack pnpm@10.32.1 build:packages` 和 `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`，再运行 `node scripts/analysis/shadow-s4-public-browser.mjs`。独立脚本可用 `PUI_CHROME_EXECUTABLE` 指定 Chrome；`shadow-s4-admission-browser.mjs` 另外采样真实动画中间帧，`shadow-s4-portal-browser.mjs` 覆盖来源树移除和旧 companion 拒绝后的清理。
+独立公开包消费：先运行 `corepack pnpm@10.32.1 build:packages` 和 `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`，再运行 `node scripts/analysis/shadow-dialog-public-browser.mjs`。独立脚本可用 `PUI_CHROME_EXECUTABLE` 指定 Chrome；`shadow-dialog-admission-browser.mjs` 另外采样真实动画中间帧，`shadow-dialog-portal-browser.mjs` 覆盖来源树移除和旧 companion 拒绝后的清理。
 
 ## Shadow split S5 原生输入
 
-[S5 检测区](#shadow-split-s5) 比较 Base Input、Base Textarea、Shadcn Textarea 及 Tabs 中的 editor。请重点验收真实 IME 候选/提交/取消、selection、鼠标与键盘 focus ring、受控提案拒绝、非受控编辑、disabled/readOnly、rows、主题和反复 Tabs 切换。
+[S5 检测区](#shadow-split-text-input) 比较 Base Input、Base Textarea、Shadcn Textarea 及 Tabs 中的 editor。请重点验收真实 IME 候选/提交/取消、selection、鼠标与键盘 focus ring、受控提案拒绝、非受控编辑、disabled/readOnly、rows、主题和反复 Tabs 切换。
 
 原生 editor 是唯一 surface，`part="control surface"`；生成式尺寸先限于原生 intrinsic/rows、`w-full` 和 `min-h-16`，旧 companion 必须重新生成。无关 props 更新不得破坏编辑；终止实例后重连不保留非受控值，受控值由 demo 的 Maker 模型保留。Base 刻意保留 UA 外观，页面只撤销 reset，不补算尺寸。
 
 自动测试使用实际 named AX textbox，但不承诺外部跨 Shadow `labelledBy`/`describedBy` IDREF。真实系统 IME 与 Safari 仍需人工验证。Form、auto-resize、Image View 和独立 Dialog #645 不在本次范围。
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-text-input-composition.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
-公共包与 CLI 生成命令同 S4；独立消费验证运行 `node scripts/analysis/shadow-s5-public-browser.mjs`。
+公共包与 CLI 生成命令同 S4；独立消费验证运行 `node scripts/analysis/shadow-text-input-public-browser.mjs`。

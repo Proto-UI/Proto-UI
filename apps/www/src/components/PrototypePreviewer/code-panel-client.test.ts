@@ -5,7 +5,7 @@ import { initCodePanels, refreshCodePanel } from './code-panel-client';
 
 function panelMarkup(id: string, raw = 'const exact = "<&";', projected = false): string {
   const escaped = raw.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-  const buttonTag = projected ? 'wc-shadcn-button' : 'button';
+  const buttonTag = projected ? 'wc-site-shadcn-button' : 'button';
   return `<figure data-code-shell id="${id}">
     <div data-code-inner>
       <${buttonTag} type="button" data-copy aria-label="Copy code"><span data-copy-text>copy</span></${buttonTag}>

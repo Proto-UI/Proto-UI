@@ -45,7 +45,7 @@
       "logSha256": "81be4749ad675d9ac8212d0a54325a3cf42fb386ca21745efc4e5467226b6f0f"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s2.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts",
       "durationMs": 202384,
       "summary": "4 tests",
       "fileOutcome": "passed",
@@ -525,7 +525,7 @@
       "logSha256": "819c59b3ca1beab0f29d4324a1104e60b1601f5787b3ab4681758576ab5dda55"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s1.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts",
       "durationMs": 190709,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -625,7 +625,7 @@
       "logSha256": "cd6e47097fa6702fc801bb71046224ba818757104b0e8b48c8202f7c1d2729e8"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s5.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-text-input-composition.browser.test.ts",
       "durationMs": 136515,
       "summary": "2 tests",
       "fileOutcome": "passed",

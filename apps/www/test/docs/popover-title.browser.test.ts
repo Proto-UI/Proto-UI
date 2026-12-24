@@ -29,7 +29,7 @@ import {
 const route = '/en/ui-libraries/shadcn/popover/';
 const demoId = 'demo-shadcn-popover';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-title');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-title');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const references = {

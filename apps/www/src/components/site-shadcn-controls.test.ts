@@ -8,6 +8,9 @@ import {
   supportsSiteSelectValue,
   type SiteSelectRoot,
 } from './site-shadcn-controls';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
 
 async function settle() {
   await Promise.resolve();
@@ -197,9 +200,9 @@ describe('site Shadcn control bridge', () => {
     expect(trigger.getAttribute('aria-disabled')).toBe('false');
   });
 
-  it('registers the Shadcn Button projection for site actions', async () => {
-    const button = document.createElement('wc-shadcn-button');
-    button.dataset.siteShadcnButton = '1';
+  it('registers the compiled Shadcn Button host for site actions', async () => {
+    const button = document.createElement('wc-site-shadcn-button');
+    button.dataset.siteButton = '1';
     button.dataset.variant = 'ghost';
     button.dataset.size = 'icon';
     button.textContent = 'Theme';
@@ -208,9 +211,11 @@ describe('site Shadcn control bridge', () => {
     initSiteShadcnControls(document);
     await settle();
 
-    expect(customElements.get('wc-shadcn-button')).toBeDefined();
+    expect(customElements.get('wc-site-shadcn-button')).toBeDefined();
+    expect(button).toBeInstanceOf(ShadcnButton);
     expect(button.getAttribute('role')).toBe('button');
-    expect(button.getAttribute('data-pui-style')).toContain('bg-transparent');
+    expect((button as unknown as { variant?: string }).variant).toBe('ghost');
+    expect(button.className).toContain('bg-transparent');
   });
 
   it.each([
@@ -250,8 +255,8 @@ describe('site Shadcn control bridge', () => {
   it.each([false, true])(
     'retains icon-button naming with an explicit host name: %s',
     async (explicitName) => {
-      const button = document.createElement('wc-shadcn-button');
-      button.dataset.siteShadcnButton = '1';
+      const button = document.createElement('wc-site-shadcn-button');
+      button.dataset.siteButton = '1';
       if (explicitName) button.setAttribute('aria-label', 'Copy snippet');
       button.innerHTML = '<svg aria-hidden="true"></svg><span class="sr-only">Copy code</span>';
       document.body.append(button);
@@ -273,7 +278,7 @@ describe('site family projections', () => {
   });
 
   it('uses real Brutalist Button grammar rather than recoloring Shadcn', async () => {
-    const button = document.createElement('wc-brutalist-button');
+    const button = document.createElement('wc-site-brutalist-button');
     button.dataset.siteButton = '1';
     button.dataset.variant = 'ghost';
     button.dataset.size = 'icon';
@@ -281,13 +286,14 @@ describe('site family projections', () => {
     document.body.append(button);
     initSiteShadcnControls(document);
     await settle();
+    expect(button).toBeInstanceOf(BrutalistButton);
     expect(button.getAttribute('role')).toBe('button');
     expect(button.dataset.siteControlFamily).toBe('brutalist');
-    expect(button.getAttribute('data-pui-style')).toContain('border-2');
-    expect(button.getAttribute('data-pui-style')).toContain('rounded-base');
-    expect(button.getAttribute('data-pui-style')).toContain('bg-secondary-background');
-    expect(button.getAttribute('data-pui-style')).toContain('border-black');
-    expect(button.getAttribute('data-pui-style')).not.toContain('rounded-md');
+    expect(button.className).toContain('border-2');
+    expect(button.className).toContain('rounded-base');
+    expect(button.className).toContain('bg-secondary-background');
+    expect(button.className).toContain('border-black');
+    expect(button.className).not.toContain('rounded-md');
   });
 
   it('keeps Brutalist Select semantics, selected label and portal theme together', async () => {
@@ -331,7 +337,7 @@ describe('site family projections', () => {
     async (family) => {
       const header = document.createElement('header');
       header.dataset.siteHeader = '';
-      const button = document.createElement(`wc-${family}-button`);
+      const button = document.createElement(`wc-site-${family}-button`);
       button.dataset.siteButton = '';
       button.dataset.size = 'icon';
       button.dataset.variant = family === 'shadcn' ? 'ghost' : 'surface';
@@ -349,7 +355,7 @@ describe('site family projections', () => {
       item.textContent = 'Web Components';
       content.append(item);
       root.append(trigger, content);
-      const outside = document.createElement(`wc-${family}-button`);
+      const outside = document.createElement(`wc-site-${family}-button`);
       outside.dataset.siteButton = '';
       header.append(button, root);
       document.body.append(header, outside);
@@ -369,7 +375,7 @@ describe('site family projections', () => {
         'var(--site-header-icon-size, 2.75rem)',
         ''
       );
-      expect(button.style.padding).toBe('0px');
+      expect(['0', '0px']).toContain(button.style.padding);
       expect(root.style.width).toBe('100%');
       expect(root.style.minWidth).toBe('0');
       expect(root.style.maxWidth).toBe('100%');
@@ -489,12 +495,12 @@ it('bounds the existing local adapter field without clipping enlarged value text
 
 it('maps a legacy ghost alias to the existing public Brutalist surface variant', async () => {
   document.body.innerHTML =
-    '<header data-site-header><wc-brutalist-button data-site-button data-variant="ghost" data-size="icon">Menu</wc-brutalist-button></header>';
-  const button = document.querySelector<HTMLElement>('wc-brutalist-button')!;
+    '<header data-site-header><wc-site-brutalist-button data-site-button data-variant="ghost" data-size="icon">Menu</wc-site-brutalist-button></header>';
+  const button = document.querySelector<HTMLElement>('wc-site-brutalist-button')!;
   const projectStyle = vi.spyOn(button.style, 'setProperty');
   initSiteShadcnControls(document);
   await settle();
-  const tokens = button.getAttribute('data-pui-style')!;
+  const tokens = button.className.split(/\s+/);
   expect(button.getAttribute('role')).toBe('button');
   expect(tokens).toContain('border-black');
   expect(tokens).toContain('bg-secondary-background');
@@ -504,11 +510,12 @@ it('maps a legacy ghost alias to the existing public Brutalist surface variant',
 
 it('retains the Bootstrap theme command intent when its public size has normalized to default', async () => {
   document.body.innerHTML =
-    '<header data-site-header><wc-duostrap-button data-site-button data-theme-toggle data-header-button-size="icon" data-variant="default" data-size="default">Theme</wc-duostrap-button></header>';
+    '<header data-site-header><wc-site-duostrap-button data-site-button data-theme-toggle data-header-button-size="icon" data-variant="default" data-size="default">Theme</wc-site-duostrap-button></header>';
   initSiteShadcnControls(document);
   await settle();
-  const button = document.querySelector<HTMLElement>('wc-duostrap-button')!;
-  const tokens = button.getAttribute('data-pui-style')!.split(' ');
+  const button = document.querySelector<HTMLElement>('wc-site-duostrap-button')!;
+  expect(button).toBeInstanceOf(DuostrapButton);
+  const tokens = button.className.split(' ');
   expect(button.getAttribute('role')).toBe('button');
   expect(tokens).toContain('bg-transparent');
   expect(tokens).toContain('text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]');
@@ -517,8 +524,8 @@ it('retains the Bootstrap theme command intent when its public size has normaliz
   const identity = button;
   initSiteShadcnControls(document);
   await settle();
-  expect(document.querySelector('wc-duostrap-button')).toBe(identity);
-  expect(button.getAttribute('data-pui-style')!.split(' ')).toEqual(tokens);
+  expect(document.querySelector('wc-site-duostrap-button')).toBe(identity);
+  expect(button.className.split(' ')).toEqual(tokens);
 });
 
 it.each(['react', 'vue', 'vue2'])(

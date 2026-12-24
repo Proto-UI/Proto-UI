@@ -438,7 +438,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('Base control documentation browser regressions', () => {
+describe.sequential('Base control documentation browser behavior', () => {
   it('keeps Textarea demo output surfaces readable in both themes and all runtimes', async () => {
     const { context, page, previewer } = await openRoute(TEXTAREA_ROUTE, {
       width: 1440,

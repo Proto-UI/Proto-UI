@@ -535,7 +535,7 @@ describe.sequential('Homepage end-to-end dogfood boundary', () => {
           expect(await control.getAttribute('data-pui-root')).not.toBeNull();
         }
         expect(await theme.evaluate((element) => element.localName)).toBe(
-          `wc-${route.family}-button`
+          `wc-site-${route.family}-button`
         );
         const chooseAdapter = async (value: 'vue' | 'react') => {
           await revealHeaderPreferences(page);

@@ -23,7 +23,7 @@ Two differences are intentional: the light / dark controls switch only the split
 The dedicated S1 browser regression checks actual colors, glyphs, notification counts, and combined update/reconnect paths, not only equality between columns. Run from the repository root (Chrome/Chromium required; optionally set `CHROME_PATH`):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s1.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts --pool=forks
 ```
 
 It starts a test server by default. To reuse an existing server, set `PROTO_UI_BROWSER_BASE_URL=http://127.0.0.1:4321`.
@@ -51,7 +51,7 @@ The site's Tailwind `base` reset clears host padding/border from the document si
 
 ## Shadow split S2 settings
 
-The [S2 section](#shadow-split-s2) uses the complete Shadcn Button and Switch Root + Thumb alongside Checkbox and Badge. Its columns are Light, split, and mixed: mixed includes split Switch + Light Thumb and Light Checkbox + split Indicator. This section changes the document theme for every column, unlike S1's independent split scheme control.
+The [S2 section](#shadow-split-motion) uses the complete Shadcn Button and Switch Root + Thumb alongside Checkbox and Badge. Its columns are Light, split, and mixed: mixed includes split Switch + Light Thumb and Light Checkbox + split Indicator. This section changes the document theme for every column, unlike S1's independent split scheme control.
 
 Cycle all six Button variants and four sizes; inspect icons/text, hover, press translation and keyboard focus rings. Change checked, disabled, theme and slots; reverse rapidly to inspect Thumb continuity. Synchronous moves should retain generation; removal followed by reconnection should increase it, preserve consumer-controlled state and avoid duplicate notifications. Slots remain Maker-owned, without protection against explicit external styling.
 
@@ -60,14 +60,14 @@ H1 applies admitted whole-Root transforms once on the boundary; `pointer-events-
 Run the dedicated path coverage (Chrome/Chromium and server reuse as for S1):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s2.browser.test.ts --pool=forks
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts --pool=forks
 ```
 
 These commands explicitly use process isolation: the default thread pool timed out during Chrome shutdown on the development machine; the same assertions completed successfully with `--pool=forks`. Add `--no-file-parallelism` when running both browser suites together.
 
 ## Shadow split S3 Tabs settings
 
-The [S3 section](#shadow-split-s3) places S2 settings inside complete Shadcn Tabs Root/List/Trigger/Content, comparing Light, split and mixed trees. The default detaches inactive L1 views; `keepMounted` retains hidden views instead.
+The [S3 section](#shadow-split-tabs) places S2 settings inside complete Shadcn Tabs Root/List/Trigger/Content, comparing Light, split and mixed trees. The default detaches inactive L1 views; `keepMounted` retains hidden views instead.
 
 Start with arrows and Home/End, skipping Disabled. In `manual` mode, navigation only moves focus; Enter/Space activates. In `automatic` mode, moving focus activates. Check loop and orientation, then Tab into the first Settings control, the Details button or the Empty panel itself. Returning to Settings should still enter its first control without an extra panel stop.
 
@@ -78,12 +78,12 @@ I1 projects root hiding participation and `relative` positioning onto the bounda
 Run the native page journey (server reuse and Chrome configuration as above):
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s3.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-tabs-visibility-focus.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
 ## Shadow split S4 Dialog settings
 
-The [S4 section](#shadow-split-s4) places S3 Tabs settings inside all ten official Shadcn Dialog parts, comparing Light, split and mixed, one ordinary modal at a time. Open with the keyboard, loop with Tab/Shift+Tab, navigate Tabs with arrows and change settings. Escape, Close, the corner icon and a mask press request closing and restore Trigger focus. Reopen to inspect the consumer-owned settings model.
+The [S4 section](#shadow-split-dialog) places S3 Tabs settings inside all ten official Shadcn Dialog parts, comparing Light, split and mixed, one ordinary modal at a time. Open with the keyboard, loop with Tab/Shift+Tab, navigate Tabs with arrows and change settings. Escape, Close, the corner icon and a mask press request closing and restore Trigger focus. Reopen to inspect the consumer-owned settings model.
 
 Enable “Decline close requests” to test controlled ownership: requests increase while the Dialog stays open. Disable it to accept again. Combine theme, Badge tone, slots and disabled. Moving an open Root synchronously preserves its instances; removing it clears portals, mask and scroll lock. Reconnect from its original card in the closed state, then reopen to check retained settings and unduplicated notifications.
 
@@ -92,21 +92,21 @@ K1 admits only the recorded negative half-size centering and whole-Root fade/zoo
 The journey checks actual AX role/name/description and closed exclusion, native focus, controlled dismissal, retained state, geometry and cleanup—not only attribute strings. Server reuse and Chrome configuration are as above:
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s4.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
-For isolated public-package consumption, run `corepack pnpm@10.32.1 build:packages` and `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`, then `node scripts/analysis/shadow-s4-public-browser.mjs`. Standalone scripts accept `PUI_CHROME_EXECUTABLE`. `shadow-s4-admission-browser.mjs` additionally samples native animation frames; `shadow-s4-portal-browser.mjs` covers origin removal and cleanup after old-companion rejection.
+For isolated public-package consumption, run `corepack pnpm@10.32.1 build:packages` and `corepack pnpm@10.32.1 --filter apps-www generate:proto-ui-style`, then `node scripts/analysis/shadow-dialog-public-browser.mjs`. Standalone scripts accept `PUI_CHROME_EXECUTABLE`. `shadow-dialog-admission-browser.mjs` additionally samples native animation frames; `shadow-dialog-portal-browser.mjs` covers origin removal and cleanup after old-companion rejection.
 
 ## Shadow split S5 native editing
 
-The [S5 section](#shadow-split-s5) compares Base Input, Base Textarea, Shadcn Textarea and an editor inside Tabs. Check real IME candidates/commit/cancel, selection, pointer/keyboard focus rings, controlled proposal rejection, uncontrolled edits, disabled/readOnly, rows, theme and repeated Tabs switching.
+The [S5 section](#shadow-split-text-input) compares Base Input, Base Textarea, Shadcn Textarea and an editor inside Tabs. Check real IME candidates/commit/cancel, selection, pointer/keyboard focus rings, controlled proposal rejection, uncontrolled edits, disabled/readOnly, rows, theme and repeated Tabs switching.
 
 The editor is the sole surface, with `part="control surface"`. Generated dimensions are bounded to native intrinsic/rows, `w-full` and `min-h-16`; regenerate older companions. Unrelated props updates must preserve editing. Terminal reconnection resets uncontrolled values, while the demo's Maker model retains controlled values. Base intentionally keeps UA appearance; the page withdraws resets without sizing repairs.
 
 Automation checks actual named AX textboxes, not arbitrary external cross-Shadow `labelledBy`/`describedBy` IDREFs. Real OS IME and Safari remain manual checks. Form, auto-resize, Image View and the separate Dialog #645 are excluded.
 
 ```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/demo-shadow-split-s5.browser.test.ts --pool=forks --no-file-parallelism
+corepack pnpm@10.32.1 exec vitest run apps/www/test/docs/shadow-text-input-composition.browser.test.ts --pool=forks --no-file-parallelism
 ```
 
-Build packages and generate CLI artifacts as for S4; run `node scripts/analysis/shadow-s5-public-browser.mjs` for isolated consumption evidence.
+Build packages and generate CLI artifacts as for S4; run `node scripts/analysis/shadow-text-input-public-browser.mjs` for isolated consumption evidence.

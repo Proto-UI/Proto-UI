@@ -12,7 +12,7 @@ Upstream project names, license attributions, and frozen files under `internal/r
 
 | Current name (当前名称) | Human-readable name (人类可理解名称) | Public (是否公开) | Retain (是否保留) | Replacement scope (替换范围) | Migration deadline (迁移截止时间) |
 | --- | --- | --- | --- | --- | --- |
-| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; already removed from CLI registry source, README files, non-record filenames, and active budget flags. | Retire codename in current docs, code, flags, and test names; keep in dated records and explicit guard-test fixtures. | CLI registry constants/filenames, policy doc, budget flag cutover, and non-record `finf-*` filenames are already landed (see mapping below). Remaining: `PUI_FINF_*` browser-test env vars and legacy matrix/fixture text. | 2026-12-30 (Phase 2) |
+| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; already removed from CLI registry source, README files, non-record filenames, and active budget flags. | Retire codename in current docs, code, flags, and test names; keep in dated records and explicit guard-test fixtures. | CLI registry, policy doc, budget flag and non-record `finf-*` names migrated (see mapping below). Dates and guard fixtures keep original text. | 2026-12-30 (Phase 2) |
 | `Poppy` | External community edge service (proper noun); intranet preview service for `scripts/preview/` | Only the external edge/community service is an external proper name. The preview service here is intranet infrastructure. | Keep external proper noun when naming that external service; retire as a synonym for `scripts/preview`. | [preview README](../../scripts/preview/README.md), [ci-cd.md](ci-cd.md), `ci-cd.zh-CN.md`, [collaboration-model.md](collaboration-model.md). No path renames. | Inventory 2026-12-23; wording check by 2026-12-30 |
 | `Rhea` (`rhea`) | Shadcn upstream `rhea` visual style preset (one of eight upstream presets) | Yes. Exposed as a style preset value, demo prop, and recipe documentation. | Yes. Upstream preset identifier; add `rhea` to naming-check allowlist. | No rename. Keep `style-rhea.css`, `preset-rhea` demos, `shadcn-rhea-demo-policy.test.ts`, and recipe values unchanged. | Permanent allowlist entry |
 | `asHook` (`as-hook`) | Subjectless composable prototype form attached to a caller prototype | Yes. Spec family C-AS-HOOK-0001 to 0009 (draft, since 0.1.0), `defineAsHook` in `@proto.ui/core`, and public wiki pages. | Yes. Protocol contract and API name, not a battle label. | Keep spelling and hyphenated `as-hook` paths. Link [as-hook.v0.md](../contracts/as-hook/as-hook.v0.md) as background; authority stays in spec. | Permanent contract name; review if spec status changes |
@@ -21,7 +21,7 @@ Upstream project names, license attributions, and frozen files under `internal/r
 | `native-no-legacy-guard` | Orthogonal emitter module and golden corpus guard | No. Internal selected compiler test and cross-OS job label. | Rename filename and labels; keep every assertion and its selected gate membership. | Rename `native-no-legacy-guard.node-test.mjs` to `orthogonal-emit-corpus-guard.node-test.mjs`; update `compiler-pr-tests.json`, `compiler-pr-tests.test.mjs`, and `compiler-04-cross-os-matrix.yml`. | 2026-12-30 (Phase 2) |
 | `GPUI v6` (`gpui-v6`) | GPUI target-local HIR program fixtures (v6 is the HIR schema label, not a GPUI release version) | No. Internal fixture module and golden snapshot folder. | Keep HIR schema meaning explicit; retire ambiguous "GPUI v6" phrasing. | Rename `gpui-v6-programs.ts` to `gpui-hir-programs.ts` and golden folder `gpui-v6-programs` to `gpui-hir-programs` via golden capture/check tooling; update `gpui-native.node-test.mjs`. | 2027-01-06 (Phase 3) |
 | `liquidGL` | Web material lens shader kernel (generated asset) vs `Liquid Glass` prototype style | Upstream shader name in attribution; kernel file internal; `Liquid Glass` / `liquid-glass` is a draft public-named style. | Retain `liquidGL` in upstream attribution and license text; retire it from our own kernel filename. | Rename `liquidgl-kernel.generated.ts` to `web-material-kernel.generated.ts` in the generator, `.prettierignore`, and 12 consumer/test files. Keep `@proto.ui/prototypes-liquid-glass` slug unchanged. | 2027-01-06 (Phase 3) |
-| `Ashook` (`ashook`) | Runtime session and `asHook` orchestrator regression tests | No. Sprint shorthand present in one test filename and its describe label. | Retire `ashook` and `wave2` in this test name; keep `as-hook` API spelling. | Rename [session orchestrator test](../../packages/runtime/test/wave2-session-orchestrator-ashook-regressions.test.ts) to `session-lifecycle-as-hook-regressions.test.ts` and update its `describe` title. | 2027-01-06 (Phase 3; may land earlier with wave2) |
+| `Ashook` (`ashook`) | Runtime session and `asHook` orchestrator regression tests | No. Sprint shorthand present in one test filename and its describe label. | Retire `ashook` and `wave2` in this test name; keep `as-hook` API spelling. | Renamed the session orchestrator test to `session-orchestrator-lifecycle.test.ts` and updated its `describe` title (landed; see mapping below). | 2027-01-06 (Phase 3; may land earlier with wave2) |
 
 ## Finf replacement mapping
 
@@ -47,7 +47,7 @@ Code identifiers follow the same clean-cutover rule: `scripts/docs/repo-hygiene.
 
 Remaining scheduled scope and intentional exceptions:
 
-- Env handoff: `PUI_FINF_*` and `PROTO_UI_PRODUCTION_FINF_*` names move with browser tests and workflows in one Phase 2 change.
+- Env handoff (landed): browser evidence environment variables formerly prefixed `PUI_FINF_` or `PROTO_UI_PRODUCTION_FINF_` now use `PUI_FEATURE_*` / `PUI_*` and `PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR`.
 - Guard fixtures: negative leak-detector, retired-flag rejection, and filename-blacklist test inputs keep the codename literal to prove detection, not as labels or aliases.
 - Provenance: dated files under `internal/records/`, cost snapshots in `scripts/test/fixtures/`, and `internal/baselines/` keep original wording.
 
@@ -66,6 +66,30 @@ For the orthogonal emitter guard:
 - The `native-no-legacy-guard` test checks that `src/emit` holds only orthogonal language modules and that four targets match golden corpus and rejection counts.
 - Keep it in `compiler-pr-tests.json` `selected`. Update the 4 `reason` strings citing its old name plus the pinned path in `compiler-pr-tests.test.mjs` and `compiler-04-cross-os-matrix.yml`.
 
+## Test naming and classification migration
+
+Test filenames follow `<behavior>-<object>` with the execution environment carried by the runner suffix (`.test.ts` for Vitest DOM/node behavior, `.node-test.mjs` for native Node tests, `.integration.test.ts` for multi-owner integration, `.browser.test.ts` for Playwright Chromium, and `.type-test.ts` for compile-time contracts).
+
+Landed in this cutover:
+
+- Retired `wave2` through `wave15` prefixes (including `wave2a` and `wave2b`) and `shadow-s2`, `shadow-s4` test prefixes.
+- Retired `demo-shadow-split-s1` to `s5` stage suffixes on the five shadow browser tests.
+- Retired hyphenless `ashook` from the session orchestrator test name.
+- Retired `legacy` bucket filenames (including `native-no-legacy-guard` to `orthogonal-emit-corpus-guard.node-test.mjs`), and generic `regression` or `recovery` bucket filenames.
+- `finf` test filenames were already zero and remain zero.
+- Retained two explicit test filename exceptions in the machine ledger: hyphenated `as-hook` public contract tests (protocol API, per the ledger above) and `lazy-chunk-recovery.test.ts` (unit test of the sibling source module `lazy-chunk-recovery.ts`).
+- Cleaned campaign stage labels and `regressions` bucket wording from `describe`/`suite` titles and leading `Wave N` labels from `test` titles. Domain words describing actual behavior inside individual test cases stay unchanged.
+- Renamed golden snapshot groups `override/wave5-middle-producer-regressions` to `override/producer-context-read-order` and `virtual/wave9-probes-regressions` to `virtual/flutter-capability-probes` through the golden capture tooling.
+- Moved shadow preview hosts, modules, fixtures, `data-shadow-*` selectors, and `runShadow*` helper names in lockstep while keeping the `shadow-split` route slug.
+- Every test file resolves to exactly one of nine type categories: behavior, contract, integration, browser, consumer, generated-output, release, static-analysis or benchmark. Tests with more than three strong domain harness signals must be split; the checker reports `multi-domain-test-split-required`.
+
+Canonical artifacts (checked on every pull request by `corepack pnpm@10.32.1 -s check:test-classification` and `scripts/test/test-classification.test.mjs`):
+
+- Machine-readable mapping, overrides, support moves, and retained exceptions: [`scripts/test/test-classification.json`](../../scripts/test/test-classification.json).
+- Human-readable one-time migration and retained-exception table: [test-naming-migration.md](test-naming-migration.md).
+
+Remaining scheduled scope outside test filenames: the `GPUI v6` fixture/HIR folder label and `liquidGL` kernel filename keep their Phase 3 rows above. Guard-test fixtures, `internal/records/`, `internal/releases/` snapshots, and historical browser cost JSON snapshots keep original provenance strings.
+
 ## Naming-check allowlist
 
 Project naming checks reject new filenames containing `wave[0-9]`, `shadow-s[0-9]`, `finf`, or `ashook` unless a token is listed here.
@@ -73,7 +97,7 @@ Project naming checks reject new filenames containing `wave[0-9]`, `shadow-s[0-9
 | Allowed token | Where allowed | Why |
 | --- | --- | --- |
 | `rhea` | Preset identifiers, fixture name `style-rhea.css`, preset demos and policy tests | Upstream shadcn style preset name; renaming it would break public preset values. |
-| `as-hook` (hyphenated) | Paths, slugs, and spec filenames | Hyphenated `as-hook` does not match the hyphenless `ashook` filename pattern; matching hyphenless basenames keeps the public slug safe. |
+| `as-hook` (hyphenated) | Existing public protocol paths, slugs, and spec filenames | Public protocol contract spelling. New test filenames with an `as-hook` segment are blocked by `check-change-budgets` and by the test classification ledger unless explicitly listed in `retained`. |
 | `liquidGL` | License and provenance header lines in the generated material kernel and third-party notices | Required attribution to the upstream MIT shader project by NaughtyDuk; filename patterns are unaffected because the token stays inside comment text. |
 
 Retained public product naming is `Liquid Glass` and the slug `liquid-glass` (`@proto.ui/prototypes-liquid-glass`, a private draft package). Writers use `Liquid Glass` or `web material lens kernel` in prose and reserve `liquidGL` for upstream attribution.

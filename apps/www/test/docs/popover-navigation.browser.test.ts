@@ -38,7 +38,7 @@ const VIEWPORTS = [
 const routeFor = (family: string) =>
   `/en/ui-libraries/${family}/${family === 'brutalist' ? 'components/' : ''}popover/`;
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-navigation');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-navigation');
 const hash = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const writeJson = (name: string, value: unknown) =>
   writeFile(path.join(output, name), JSON.stringify(value, null, 2) + '\n');
@@ -577,7 +577,7 @@ for (const family of FAMILIES)
                   result,
                   failure,
                   browser: browser?.version(),
-                  presetCheck: process.env.PUI_FINF_PRESET_CHECK,
+                  presetCheck: process.env.PUI_PRESET_CHECK,
                   observations,
                   errors,
                   deniedRequests,

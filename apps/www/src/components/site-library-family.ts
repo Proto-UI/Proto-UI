@@ -37,8 +37,10 @@ export function resolvePreviewControlFamily(
   return resolveSiteLibraryFamily(pathname);
 }
 
-export function previewButtonTag(family: PreviewControlFamily) {
-  return `wc-${family}-button` as const;
+/** Site-shell Buttons use dedicated compiled-WC tags so they never collide with
+ * previewer/copy-command `wc-<family>-button` adapter elements. */
+export function siteButtonTag(family: PreviewControlFamily) {
+  return `wc-site-${family}-button` as const;
 }
 
 export function runtimePreviewFamily(root: HTMLElement): PreviewControlFamily {
@@ -61,7 +63,7 @@ export function runtimePreviewFamily(root: HTMLElement): PreviewControlFamily {
 
 export function siteControlTags(family: SiteLibraryFamily) {
   return {
-    Button: `wc-${family}-button`,
+    Button: siteButtonTag(family),
     SelectRoot: `wc-${family}-select-root`,
     SelectTrigger: `wc-${family}-select-trigger`,
     SelectValue: `wc-${family}-select-value`,
