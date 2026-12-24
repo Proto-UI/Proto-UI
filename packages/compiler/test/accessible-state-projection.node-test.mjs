@@ -330,10 +330,12 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
         const props = def.props.define({
           readOnly: { type: 'boolean', default: false },
           required: { type: 'boolean', default: true },
+          expanded: { type: 'boolean', default: false },
         });
         const a11y = asAccessible();
         a11y.state('readOnly', props.readOnly);
         a11y.state('required', props.required);
+        a11y.state('expanded', props.expanded);
         return (r) => r.el('div', {}, ['Check']);
       },
     });
@@ -343,6 +345,7 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   const gpuiCheckboxFlagsRust = emitGpui(gpuiCheckboxFlagsIr);
   assert.match(gpuiCheckboxFlagsRust, /p::accessible_read_only\(/);
   assert.match(gpuiCheckboxFlagsRust, /p::accessible_required\(/);
+  assert.match(gpuiCheckboxFlagsRust, /\.aria_expanded\(/);
 
   // GPUI fails closed when both pressed and checked compete for aria_toggled.
   const gpuiConflictIr = produce(
