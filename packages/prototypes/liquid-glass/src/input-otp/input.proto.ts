@@ -29,7 +29,9 @@ export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
     def.context.trySubscribe(FIELD_CONTEXT, syncInvalid);
     def.lifecycle.onCreated(syncInvalid);
     def.lifecycle.onMounted(syncInvalid);
-    def.feedback.style.use(tw('block min-h-[34px] min-w-0 flex-1 font-sans tabular-nums', FIELD));
+    def.feedback.style.use(
+      tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
+    );
     def.rule({
       when: (w) => w.all(w.state(state.focusVisible).eq(true), w.state(invalid).eq(false)),
       intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS)),

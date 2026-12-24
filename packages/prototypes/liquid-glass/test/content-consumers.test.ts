@@ -946,9 +946,10 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     const editor = control.querySelector('input')!;
     expect(editor.disabled).toBe(true);
+    expect(control.hasAttribute('data-disabled')).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-background', 'text-foreground'])
+      expect.arrayContaining(['data-[disabled]:bg-background', 'text-foreground'])
     );
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     setElementProps(root, {});
@@ -958,7 +959,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(control).style.tokens).toEqual(
       expect.arrayContaining(['bg-secondary', 'text-foreground'])
     );
-    expect(latest(control).style.tokens).not.toContain('bg-background');
+    expect(control.hasAttribute('data-disabled')).toBe(false);
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     expectNeutral(root, label, control);
   });

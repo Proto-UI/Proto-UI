@@ -51218,7 +51218,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-md',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -51227,7 +51227,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -51799,7 +51799,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-sm',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-sm',
         'children': [
           {
             'kind': 'element',
@@ -52006,7 +52006,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-md',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52015,7 +52015,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -52564,7 +52564,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-md',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52573,7 +52573,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -52777,7 +52777,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-md',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52786,7 +52786,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -55124,7 +55124,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-sm',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-sm',
         'children': [
           {
             'kind': 'element',
@@ -55133,7 +55133,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -58524,7 +58524,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-background p-4 text-foreground max-w-md',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -58533,7 +58533,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'itemIdx': -1,
             'props': {},
             'className':
-              'min-w-0 rounded-[26px] bg-secondary text-secondary-foreground grid gap-4 p-4',
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',

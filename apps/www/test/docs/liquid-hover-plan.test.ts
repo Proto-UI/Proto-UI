@@ -79,11 +79,11 @@ describe('complete native hover matrix partitions without changing its scope', (
     const captures = cases.flatMap((entry) =>
       entry.parts.flatMap((part) => part.captures.map((capture) => capture.name))
     );
-    expect(captures).toHaveLength(1848);
+    expect(captures).toHaveLength(1896);
     expect(new Set(captures).size).toBe(captures.length);
     for (const entry of cases)
       expect(entry.parts.reduce((sum, part) => sum + part.captures.length, 0)).toBe(
-        entry.journey === 'interaction' ? 145 : 86
+        entry.journey === 'interaction' ? 145 : 92
       );
     expect(captures).toEqual(
       plan.cases.flatMap((entry) =>
