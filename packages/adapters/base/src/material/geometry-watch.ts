@@ -1,5 +1,4 @@
 import { runAllSteps } from '../host/synchronous-steps';
-import { isOwnedCarrierMutation } from './paint-mutations';
 type HostWatcher = {
   notify: () => void;
   ownStyle: () => string | null;
@@ -82,7 +81,6 @@ export function observeMaterialGeometry(
       if (
         records.some(
           (record) =>
-            !isOwnedCarrierMutation(record) &&
             !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
             !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
         )

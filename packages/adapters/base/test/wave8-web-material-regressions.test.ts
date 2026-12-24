@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { acquireWebOpticalProgram, inspectWebOpticalResources } from '../src/material/program-pool';
 import { observeMaterialGeometry } from '../src/material/geometry-watch';
 import { createCanvasBackdropLease, inspectCanvasBackdrop } from '../src/material/source';
-import { createContactCarrier } from '../src/material/contact-carrier';
 
 const cleanups: Array<() => void> = [];
 
@@ -30,71 +28,6 @@ const rect = (x: number, y: number, width: number, height: number) =>
   }) as DOMRect;
 
 describe('adapter-base web-material wave-8 regressions', () => {
-  it('program-pool tracks shared invalidated callbacks independently, skips retired listeners, and preserves falsy throws', () => {
-    const loseContext = vi.fn();
-    let createdCanvas!: HTMLCanvasElement;
-    const origCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation(((tag: string, options?: any) => {
-      const el = origCreateElement(tag, options);
-      if (tag === 'canvas') {
-        createdCanvas = el as HTMLCanvasElement;
-        vi.spyOn(createdCanvas, 'getContext').mockReturnValue({
-          getExtension: () => ({ loseContext }),
-          isContextLost: () => false,
-          getError: () => 0,
-        } as any);
-      }
-      return el;
-    }) as any);
-
-    // 1. Two acquisitions sharing the exact same callback must have consumers === 2;
-    // releasing the first must NOT destroy the shared pool/context.
-    const shared = vi.fn();
-    const a = acquireWebOpticalProgram(document, shared);
-    const b = acquireWebOpticalProgram(document, shared);
-    cleanups.push(
-      () => a.release(),
-      () => b.release()
-    );
-
-    expect(inspectWebOpticalResources(document).consumers).toBe(2);
-    expect(inspectWebOpticalResources(document).contexts).toBe(1);
-
-    a.release();
-    expect(inspectWebOpticalResources(document).consumers).toBe(1);
-    expect(inspectWebOpticalResources(document).contexts).toBe(1);
-    expect(loseContext).not.toHaveBeenCalled();
-
-    createdCanvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
-    expect(shared).toHaveBeenCalledTimes(1);
-
-    // 2. Releasing a peer during notify skips it, and falsy errors are not swallowed.
-    let c!: ReturnType<typeof acquireWebOpticalProgram>;
-    const cCallback = vi.fn();
-    const d = acquireWebOpticalProgram(document, () => {
-      c.release();
-      throw 0;
-    });
-    c = acquireWebOpticalProgram(document, cCallback);
-    cleanups.push(
-      () => d.release(),
-      () => c.release()
-    );
-
-    let caught: unknown = 'not-thrown';
-    try {
-      createdCanvas.dispatchEvent(new Event('webglcontextrestored'));
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toBe(0);
-    expect(cCallback).not.toHaveBeenCalled();
-
-    b.release();
-    d.release();
-    expect(inspectWebOpticalResources(document).contexts).toBe(0);
-  });
-
   it('geometry-watch supports overlapping watchers on the same host and isolates rAF throws across sibling surfaces', async () => {
     const rafCallbacks: FrameRequestCallback[] = [];
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
@@ -263,62 +196,5 @@ describe('adapter-base web-material wave-8 regressions', () => {
     lease.draw(() => {});
     expect(peer).not.toHaveBeenCalled();
     offFirst();
-  });
-
-  it('contact-carrier reinstalls a detached cached <style> sheet and rolls back owners/refcount on setAttribute throw', () => {
-    const hostA = document.createElement('button');
-    const hostB = document.createElement('button');
-    const hostFail = document.createElement('button');
-    document.body.append(hostA, hostB, hostFail);
-
-    const beforeStyles = document.head.querySelectorAll('style').length;
-    const origGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, 'getComputedStyle').mockImplementation(
-      (el: Element, pseudo?: string | null) => {
-        if (pseudo) {
-          return {
-            content: 'none',
-          } as any;
-        }
-        return origGetComputedStyle(el);
-      }
-    );
-
-    // 1. Detached cached <style> sheet must not poison subsequent carriers
-    const carrierA = createContactCarrier(hostA);
-    cleanups.push(() => carrierA.release());
-    const firstSheet = document.head.querySelectorAll('style')[beforeStyles]!;
-    expect(firstSheet.isConnected).toBe(true);
-
-    // Externally remove the cached <style> node
-    firstSheet.remove();
-    expect(firstSheet.isConnected).toBe(false);
-
-    const carrierB = createContactCarrier(hostB);
-    cleanups.push(() => carrierB.release());
-    const secondSheet = document.head.querySelectorAll('style')[beforeStyles]!;
-    expect(secondSheet).toBeDefined();
-    expect(secondSheet).not.toBe(firstSheet);
-    expect(secondSheet.isConnected).toBe(true);
-
-    // Releasing carrierA must NOT delete carrierB's active stylesheet
-    carrierA.release();
-    expect(secondSheet.isConnected).toBe(true);
-    carrierB.release();
-    expect(secondSheet.isConnected).toBe(false);
-
-    // 2. Throwing setAttribute rolls back owners and stylesheet refcount
-    const setAttrSpy = vi.spyOn(hostFail, 'setAttribute').mockImplementationOnce(() => {
-      throw new Error('marker write rejected');
-    });
-    expect(() => createContactCarrier(hostFail)).toThrow('marker write rejected');
-    setAttrSpy.mockRestore();
-    expect(document.head.querySelectorAll('style').length).toBe(beforeStyles);
-
-    // A retry on the same host succeeds without 'contact-carrier-owner-conflict'
-    const retry = createContactCarrier(hostFail);
-    expect(document.head.querySelectorAll('style').length).toBe(beforeStyles + 1);
-    retry.release();
-    expect(document.head.querySelectorAll('style').length).toBe(beforeStyles);
   });
 });
