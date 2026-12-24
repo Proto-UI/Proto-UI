@@ -23,7 +23,7 @@ targets:
     sources: [Stills.swift, { path: refraction.png, buildPhase: resources }]
   Motion:
     <<: *app
-    sources: [Motion.swift, Haptics.swift]
+    sources: [Motion.swift, Haptics.swift, { path: refraction.png, buildPhase: resources }]
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS

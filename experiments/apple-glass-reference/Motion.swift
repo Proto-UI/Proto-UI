@@ -1,8 +1,10 @@
+import ImageIO
 import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents, -speed 0.1 (every window ten times slower),
+// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents|glow,
+// -scheme light|dark, -backdrop refraction (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity).
 //
@@ -240,6 +242,18 @@ private struct Page: View {
         Button("Open") { open = true }.sheet(isPresented: $open) {
           Text("Sheet").presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
+      case "glow":
+        // One button is pressed; the others are 8 and 24 points away, beside and below it.
+        VStack(alignment: .leading, spacing: 0) {
+          HStack(spacing: 0) {
+            Button("Pressed") {}
+            Button("8") {}.padding(.leading, 8)
+            Button("24") {}.padding(.leading, 24)
+          }
+          Button("Below") {}.padding(.top, 8)
+          Button("Lower") {}.padding(.top, 24)
+        }
+        .buttonStyle(.glass).controlSize(.large)
       case "more": More(wheels: false)
       case "wheels": More(wheels: true)
       default:
@@ -265,6 +279,13 @@ private struct Page: View {
   }
 }
 
+/// refraction.png, the background that every target shares, pixel for pixel.
+private func refraction() -> Image {
+  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
+  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
+  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
+}
+
 @main struct MotionApp: App {
   init() {
     if let old = class_getInstanceMethod(UIApplication.self, #selector(UIApplication.sendEvent(_:))),
@@ -277,14 +298,18 @@ private struct Page: View {
   var body: some Scene {
     WindowGroup {
       ZStack(alignment: .top) {
-        Color(.systemBackground)
+        if UserDefaults.standard.string(forKey: "backdrop") == "refraction" {
+          refraction()
+        } else {
+          Color(.systemBackground)
+        }
         Anchor().frame(width: 1, height: 1)
         Page(name: UserDefaults.standard.string(forKey: "page") ?? "controls")
       }
       .ignoresSafeArea()
       .statusBarHidden()
       .persistentSystemOverlays(.hidden)
-      .preferredColorScheme(.light)
+      .preferredColorScheme(UserDefaults.standard.string(forKey: "scheme") == "dark" ? .dark : .light)
     }
   }
 }

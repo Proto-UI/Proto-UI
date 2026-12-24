@@ -15,6 +15,10 @@ if [ "$set" != flick ]; then
 fi
 record_motion flick testFlick film
 record_motion flick-slow testFlickSlow film
+# The light that spreads in a pressed button and to its neighbours; the pictures keep every colour.
+record_motion glow testGlow film
+record_motion glow-slow testGlowSlow film
+record_motion glow-pictures testGlowSlow pictures
 
 # What the controls ask the haptic hardware for: the calls in motion-haptics.log, and what the system logged.
 for name in com.apple.UIKit com.apple.CoreHaptics; do

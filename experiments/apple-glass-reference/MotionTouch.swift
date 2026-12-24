@@ -8,12 +8,12 @@ final class MotionTouch: XCTestCase {
   @MainActor func testFlick() { flick(speed: 1, rest: 2) }
   @MainActor func testFlickSlow() { flick(speed: 0.1, rest: 14) }
 
-  @MainActor private func launch(_ page: String, _ speed: Double, _ rest: Double, haptics: Bool = false) -> XCUIApplication {
+  @MainActor private func launch(_ page: String, _ speed: Double, _ rest: Double, haptics: Bool = false, look: [String] = []) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchArguments = [
       "-parts", "YES", "-page", page, "-speed", "\(speed)", "-hold", "\(rest)",
       "-haptics", haptics ? "YES" : "NO",
-    ]
+    ] + look
     app.launch()
     Thread.sleep(forTimeInterval: 2)
     return app
@@ -203,5 +203,25 @@ final class MotionTouch: XCTestCase {
     pause()
     drag(app, CGVector(dx: 0.5, dy: 0.49), CGVector(dx: 0.5, dy: 0.1), 400)
     drag(app, CGVector(dx: 0.5, dy: 0.09), CGVector(dx: 0.5, dy: 0.5), 400)
+  }
+
+  @MainActor func testGlow() { glow(speed: 1, rest: 1.5) }
+  @MainActor func testGlowSlow() { glow(speed: 0.1, rest: 8) }
+
+  /// Presses one glass button at its left end, its middle and its right end.
+  @MainActor private func glow(speed: Double, rest: Double) {
+    for scheme in ["light", "dark"] {
+      for backdrop in ["plain", "refraction"] {
+        let app = launch("glow", speed, rest, look: ["-scheme", scheme, "-backdrop", backdrop])
+        let button = app.buttons["Pressed"]
+        for name in ["Pressed", "8", "24", "Below", "Lower"] {
+          print("MEASURED glow \(scheme) \(backdrop) \(name) \(app.buttons[name].frame)")
+        }
+        for x in [0.1, 0.5, 0.9] {
+          button.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).press(forDuration: rest)
+          Thread.sleep(forTimeInterval: rest)
+        }
+      }
+    }
   }
 }
