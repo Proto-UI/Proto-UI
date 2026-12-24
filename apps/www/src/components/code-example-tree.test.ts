@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PREFERRED_ADAPTER_KEY } from './adapter-preference';
 import { initCodeExamples } from './code-example-client';
@@ -520,4 +521,95 @@ it('reserves readable text and describes empty directories without sacrificing t
   expect(description.textContent).toContain('empty');
   expect(description.style.flexShrink).toBe('1');
   expect(empty.title).toContain('src/components');
+});
+
+it.each(['shadcn', 'duostrap', 'brutalist', 'liquid-glass'] as const)(
+  'keeps chevron slots and labels in one centered row for %s',
+  (family) => {
+    const { list, tabs, panels } = fixture();
+    list.dataset.siteLibraryFamily = family;
+    tabs[0].dataset.codeFilePath = 'src/lib/button.proto.ts';
+    tabs[1].dataset.codeFilePath = 'index.html';
+    projections.push(
+      enhanceCodeExampleTree({
+        list,
+        tabs,
+        panels,
+        onSelect() {},
+        directories: ['src/empty'],
+      })
+    );
+    const tree = document.querySelector<HTMLElement>('[data-code-example-tree]')!;
+    const slotWidth = family === 'shadcn' ? '1rem' : '0.875rem';
+
+    const directChildren = (row: HTMLElement, attr: string) =>
+      [...row.children].filter((el): el is HTMLElement => el.hasAttribute(attr));
+
+    for (const path of ['src', 'src/lib', 'index.html', 'src/lib/button.proto.ts', 'src/empty']) {
+      const row = tree.querySelector<HTMLElement>(`[data-code-tree-path="${path}"]`)!;
+      const labels = directChildren(row, 'data-code-tree-label');
+      expect(labels).toHaveLength(1);
+      const label = labels[0]!;
+      expect(label.parentElement).toBe(row);
+      expect(label.style.alignSelf).toBe('center');
+      expect([...row.children].indexOf(label)).toBeGreaterThan(0);
+    }
+
+    for (const path of ['src', 'src/lib']) {
+      const row = tree.querySelector<HTMLElement>(`[data-code-tree-path="${path}"]`)!;
+      const label = row.querySelector<HTMLElement>('[data-code-tree-label]')!;
+      const chevrons = directChildren(row, 'data-code-tree-chevron');
+      expect(chevrons).toHaveLength(2);
+      for (const glyph of chevrons) {
+        // display stays in the stylesheet so [hidden] toggling is never overridden.
+        expect(glyph.style.display).toBe('');
+        expect(glyph.style.alignItems).toBe('center');
+        expect(glyph.style.justifyContent).toBe('center');
+        expect(glyph.style.lineHeight).toBe('0');
+        expect(glyph.style.transformOrigin).toBe('center');
+        expect(glyph.style.pointerEvents).toBe('none');
+        expect(glyph.style.flex).toBe('0 0 auto');
+        expect([...row.children].indexOf(glyph)).toBeLessThan([...row.children].indexOf(label));
+      }
+      // Initially expanded: down visible on the row, right hidden in place (not a second line).
+      expect(row.querySelector<HTMLElement>('[data-code-tree-chevron="down"]')!.hidden).toBe(false);
+      expect(row.querySelector<HTMLElement>('[data-code-tree-chevron="right"]')!.hidden).toBe(true);
+      expect(row.querySelector('[data-code-tree-chevron-spacer]')).toBeNull();
+    }
+
+    for (const path of ['index.html', 'src/lib/button.proto.ts', 'src/empty']) {
+      const row = tree.querySelector<HTMLElement>(`[data-code-tree-path="${path}"]`)!;
+      expect(directChildren(row, 'data-code-tree-chevron')).toHaveLength(0);
+      const spacers = directChildren(row, 'data-code-tree-chevron-spacer');
+      expect(spacers).toHaveLength(1);
+      const spacer = spacers[0];
+      expect(spacer.getAttribute('aria-hidden')).toBe('true');
+      expect(spacer.style.width).toBe(slotWidth);
+      expect(spacer.style.pointerEvents).toBe('none');
+      expect(row.children[0]).toBe(spacer);
+    }
+  }
+);
+
+it('defines centered non-wrapping tree row and inline-flex chevron rules without breaking [hidden]', () => {
+  const css = readFileSync('apps/www/src/styles/code-surfaces.css', 'utf8');
+  const rowBlock = css.match(
+    /\[data-code-example-tree\] \[data-code-tree-path\]:not\(\.hidden\):not\(\[hidden\]\)\s*\{([^}]*)\}/
+  )?.[1];
+  expect(rowBlock).toBeTruthy();
+  expect(rowBlock).toContain('display: flex');
+  expect(rowBlock).toContain('flex-wrap: nowrap');
+  expect(rowBlock).toContain('align-items: center');
+
+  const chevronBlock = css.match(
+    /\[data-code-tree-chevron\],\s*\[data-code-tree-chevron-spacer\],\s*\[data-code-tree-icon\]\s*\{([^}]*)\}/
+  )?.[1];
+  expect(chevronBlock).toBeTruthy();
+  expect(chevronBlock).toContain('display: inline-flex');
+  expect(chevronBlock).toContain('align-items: center');
+
+  expect(css).toMatch(/\[data-code-tree-chevron\]\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+  expect(css).toMatch(
+    /\[data-code-tree-chevron\]\s*>\s*svg\s*,\s*\[data-code-tree-icon\]\s*>\s*svg\s*\{[^}]*display:\s*block;[^}]*transform-origin:\s*center;[^}]*\}/
+  );
 });
