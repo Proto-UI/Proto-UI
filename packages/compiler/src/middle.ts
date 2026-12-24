@@ -220,6 +220,25 @@ function standsForHost({ view, capabilities, connections }: ComponentBody): bool
   );
 }
 
+/** An accessible relation to the part that has `partKey` in one role of a family. */
+export interface PartRelation {
+  readonly key: string;
+  readonly family: string;
+  readonly role: string;
+  readonly partKey: string | { readonly fn: string };
+}
+
+function partRelations(body: ComponentBody): PartRelation[] {
+  const all = capabilityOf(body.capabilities, 'accessible')?.meta?.relations ?? [];
+  return all.flatMap((relation) => {
+    const { key, target } = relation;
+    const replacing = all.findLast((other) => other.key === key && other.mode === 'replace');
+    return typeof target === 'object' && 'kind' in target && (replacing ?? relation) === relation
+      ? [{ key, family: target.family, role: target.role, partKey: target.key }]
+      : [];
+  });
+}
+
 export interface BodyAnalysis {
   /** One implementation per reached kind. The IR retains every individual rule and claim. */
   realizations: ReadonlyMap<CapabilityKind, CapabilityImplementation>;
@@ -260,6 +279,9 @@ export interface BodyAnalysis {
   publicationCells: readonly (readonly string[])[];
   observers: ObserverPlan;
   controlLabel?: ControlLabelFact;
+  /** The accessible relations to parts that hold. As on the Web, one that replaces drops every
+   * other one with its key, and the last of those wins. */
+  partRelations: readonly PartRelation[];
   /** The target's own component element is this root, so the view draws no element for it. */
   hostRoot: boolean;
 }
@@ -816,6 +838,7 @@ function selectBody(
     observers,
     partActions: planPartActions(behaviors, observers),
     controlLabel: controlLabelFact(body),
+    partRelations: partRelations(body),
     hostRoot: description.hostRoot === true && standsForHost(body),
   };
 }

@@ -471,13 +471,124 @@ class TokenTransition {
   }
 }
 
-BoxFit protoBoxFit(String fit) => switch (fit) {
-  'cover' => BoxFit.cover,
-  'fill' => BoxFit.fill,
-  'none' => BoxFit.none,
-  'scale-down' => BoxFit.scaleDown,
-  _ => BoxFit.contain,
-};
+/// A network image that reports its request: `idle` without a usable source, then `loading`, then
+/// `loaded` or `error`. A decorative image has no alternative text and any other needs one.
+final class ProtoImage extends StatefulWidget {
+  const ProtoImage({
+    super.key,
+    required this.src,
+    this.alt = '',
+    this.decorative = false,
+    this.fit = 'contain',
+    this.onStatus,
+  });
+
+  final String src;
+  final String alt;
+  final bool decorative;
+  final String fit;
+  final ValueChanged<String>? onStatus;
+
+  @override
+  State<ProtoImage> createState() => _ProtoImageState();
+}
+
+final class _ProtoImageState extends State<ProtoImage> {
+  String? _source;
+  NetworkImage? _image;
+  VoidCallback? _retire;
+
+  String get _usable =>
+      widget.alt.trim().isEmpty == widget.decorative ? widget.src : '';
+
+  @override
+  void initState() {
+    super.initState();
+    _request();
+  }
+
+  @override
+  void didUpdateWidget(ProtoImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.src != oldWidget.src ||
+        widget.alt != oldWidget.alt ||
+        widget.decorative != oldWidget.decorative)
+      _request();
+  }
+
+  @override
+  void dispose() {
+    _retire?.call();
+    super.dispose();
+  }
+
+  void _request() {
+    final source = _usable;
+    if (source.isEmpty && widget.src.isNotEmpty)
+      debugPrint(
+        widget.decorative
+            ? 'A decorative image requires empty alt text.'
+            : 'An informative image requires nonempty alt text.',
+      );
+    if (source == _source) return;
+    _source = source;
+    _retire?.call();
+    _retire = null;
+    if (source.isEmpty) {
+      _image = null;
+      return _afterFrame(() => widget.onStatus?.call('idle'));
+    }
+    final image = _image = NetworkImage(source);
+    _afterFrame(() => widget.onStatus?.call('loading'));
+    final stream = image.resolve(ImageConfiguration.empty);
+    // A cached image answers while the listener is added, so before this frame is over.
+    var building = true;
+    late final ImageStreamListener listener;
+    void settle(String status) {
+      void finish() {
+        stream.removeListener(listener);
+        _retire = null;
+        widget.onStatus?.call(status);
+      }
+
+      building ? _afterFrame(finish) : finish();
+    }
+
+    listener = ImageStreamListener((info, _) {
+      info.dispose();
+      settle('loaded');
+    }, onError: (_, __) => settle('error'));
+    stream.addListener(listener);
+    building = false;
+    _retire = () => stream.removeListener(listener);
+  }
+
+  void _afterFrame(VoidCallback run) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) run();
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final image = _image;
+    final picture = image == null
+        ? const SizedBox.shrink()
+        : Image(
+            image: image,
+            fit: BoxFit.values.byName(widget.fit),
+            excludeFromSemantics: true,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          );
+    return widget.decorative
+        ? picture
+        : Semantics(
+            container: true,
+            image: true,
+            label: widget.alt,
+            child: picture,
+          );
+  }
+}
 
 String protoPreference(BuildContext context, String key) {
   final media = MediaQuery.maybeOf(context);

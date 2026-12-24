@@ -1,0 +1,56 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Picture extends StatefulWidget {
+  const Picture({
+    super.key,
+    this.uri = '',
+    this.description = '',
+    this.decorative = false,
+    this.fit = 'contain',
+    this.onStatus,
+  });
+
+  final String uri;
+  final String description;
+  final bool decorative;
+  final String fit;
+  final ValueChanged<String>? onStatus;
+
+  @override
+  State<Picture> createState() => PictureState();
+}
+
+class PictureState extends State<Picture> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<void> _observe(String status) {
+    return _actions.run<void>(() {
+      final operand = status;
+      _actions.effect(() {
+        widget.onStatus?.call(operand);
+      });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoImage(
+      src: widget.uri,
+      alt: widget.description,
+      decorative: widget.decorative,
+      fit: widget.fit,
+      onStatus: _observe,
+    );
+  }
+}

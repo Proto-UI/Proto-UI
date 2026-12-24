@@ -7,6 +7,7 @@ import { path, type Expr, type Item, type Stmt } from '../../emit/rust-ast.ts';
 import { rBool, rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-data.ts';
 import {
   captureInits,
+  gpuiAxisInitStmts,
   gpuiClosure as closure,
   gpuiGeometryInitStmts,
   gpuiHostFields,
@@ -51,6 +52,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     sites,
     captures,
     caps,
@@ -71,7 +73,8 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     keyValue,
   } = ctx;
 
-  const obsRel = sites.length > 0 || mod.unitStyled || b.tasks.length > 0 || cleanup || hasGeometry;
+  const obsRel =
+    sites.length > 0 || mod.unitStyled || b.tasks.length > 0 || cleanup || hasGeometry || hasAxis;
 
   const preflight = (span: SourceSpan | undefined): Stmt[] => [
     ...b.requirements.map((req) =>
@@ -135,6 +138,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
     }),
     ...(queued ? [stmt(rMethod(rField(selfPath, 'publication'), 'retire', [app]))] : []),
     ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
+    ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
     ...b.tasks.map((t) =>
       stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [app]))
     ),
@@ -204,6 +208,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
           ...b.fieldInits(),
           ...b.observerInits(),
           ...gpuiGeometryInitStmts(b, caps),
+          ...gpuiAxisInitStmts(b, caps),
           ...b.provides.map(
             (pr): Stmt => ({
               kind: 'let',
@@ -255,6 +260,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
                 ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
                 ...(caps.controlLabel ? [controlLabelInit] : []),
                 ...(hasGeometry ? [{ name: 'view_geometry' }] : []),
+                ...(hasAxis ? [{ name: 'view_axis' }] : []),
                 { name: 'scope', value: rMethod(rPath('scope'), 'clone') },
                 { name: 'retired', value: rBool(false) },
                 ...b.contexts.map((k) => ({ name: `context_${k}` })),
@@ -461,6 +467,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
               retiredGuard(),
               assign(rField(selfPath, 'ending'), rBool(true)),
               ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
+              ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
               ...b.tasks.map((t) =>
                 stmt(rMethod(rField(selfPath, `owned_task_${t.index}`), 'retire', [cx]))
               ),

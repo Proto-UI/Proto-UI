@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:1370-1563: gpui does not implement capability axis. Native mouse listeners do not implement captured axis gestures."
+  "message": "packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt:1990-2192: gpui does not implement capability scroll. There is no scroll sampling or anchor binding."
 }

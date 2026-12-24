@@ -65,4 +65,7 @@ pub mod svg;
 pub mod tabs_loader;
 pub mod tabs_owner;
 pub mod utf16_order;
+pub mod view_axis_both;
+pub mod view_axis_surface;
+pub mod view_axis_vertical;
 pub mod separate_modules;

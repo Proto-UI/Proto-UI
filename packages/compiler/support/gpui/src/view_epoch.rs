@@ -106,6 +106,13 @@ impl<T: 'static, E: Element> Element for Mounted<T, E> {
     fn write_a11y_info(&self, node: &mut ak::Node) {
         self.element.write_a11y_info(node);
     }
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.element.a11y_synthetic_children(prepaint, builder);
+    }
 
     fn request_layout(
         &mut self,

@@ -5,7 +5,7 @@ import { rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-da
 import { cx, cxType, fn, param, queueField, selfPath, selfRef, stmt } from './rust-ast-helpers.ts';
 
 export function buildReleaseItems(ctx: GpuiComponentContext): Item[] {
-  const { queued, hasGeometry, releaseCaptures } = ctx;
+  const { queued, hasGeometry, hasAxis, releaseCaptures } = ctx;
   return [
     fn(
       '__pui_observe_release',
@@ -42,6 +42,7 @@ export function buildReleaseItems(ctx: GpuiComponentContext): Item[] {
             ? [stmt(rMethod(rField(selfPath, 'publication'), 'retire', [rPath('app')]))]
             : []),
           ...(hasGeometry ? [stmt(rMethod(rField(selfPath, 'view_geometry'), 'dispose'))] : []),
+          ...(hasAxis ? [stmt(rMethod(rField(selfPath, 'view_axis'), 'dispose'))] : []),
           ...releaseCaptures(rPath('app')),
         ],
       }
