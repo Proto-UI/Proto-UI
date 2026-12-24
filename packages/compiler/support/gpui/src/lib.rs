@@ -1,14 +1,20 @@
 //! GPUI runtime glue for Proto UI compiled components.
 mod action_values;
 pub mod control_label;
+mod focus;
 pub mod input_boundary;
+mod key;
 mod number_format;
 pub mod owned_tasks;
+mod preferences;
 pub mod svg;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use focus::FocusEvents;
+pub use key::portable_key;
 pub use number_format::format_number;
+pub use preferences::{reduced_motion, ColorScheme};
 pub use svg::SvgBuilder;
 
 use gpui::{accesskit as ak, *};
@@ -188,12 +194,29 @@ pub mod context {
     }
 }
 
+/// Marks a control unavailable. It also forgets the press that it holds.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
+    accessible_disabled(input_boundary::disabled_press(el, disabled), disabled)
+}
+/// Marks the element's accessibility node disabled; GPUI has no builder for this AccessKit flag.
+pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
     Wrap(el, disabled, ak::Node::set_disabled)
 }
 /// Marks the element's accessibility node busy; GPUI has no builder for this AccessKit flag.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
     Wrap(el, busy, ak::Node::set_busy)
+}
+/// Shows a caller's bare text as a text element. Only those are accessible, and they name the
+/// button or link around the slot.
+pub fn slot_text(mut content: AnyElement) -> AnyElement {
+    let text = match content.downcast_mut::<&'static str>() {
+        Some(text) => Some(SharedString::new_static(text)),
+        None => content.downcast_mut::<SharedString>().cloned(),
+    };
+    match text {
+        Some(text) => Text::new("slot-text".into(), text).into_any_element(),
+        None => content,
+    }
 }
 struct Wrap<E>(E, bool, fn(&mut ak::Node));
 #[cfg(not(feature = "gpui-blanket-into-element"))]

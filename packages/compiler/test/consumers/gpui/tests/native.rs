@@ -16,6 +16,7 @@ mod keyed_task_source;
 mod list_detail_edit;
 mod literal_values;
 mod observer_probe;
+mod official_button;
 mod lifecycle_probe;
 mod native_button;
 mod native_inputs;

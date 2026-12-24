@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt:220-231: gpui does not implement capability trigger. There is no shared activation surface binding."
+  "message": "packages/compiler/test/fixtures/authoring-traits/controls.proto.ts.txt:2122-2240: GPUI: The native press.start lifecycle is not implemented."
 }
