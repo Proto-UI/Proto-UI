@@ -7,7 +7,7 @@ import type {
 import progressRootProto from './root.proto';
 import progressLabelProto from './label.proto';
 import progressTrackProto from './track.proto';
-import progressIndicator from './indicator.proto';
+import progressIndicatorProto from './indicator.proto';
 import progressValueProto from './value.proto';
 import type { LiquidGlassProgressPartProps, LiquidGlassProgressRootProps } from './shared';
 
@@ -17,6 +17,8 @@ const progressLabel: Prototype<ProgressPartProps, ProgressPartExposes> =
   progressLabelProto as Prototype<ProgressPartProps, ProgressPartExposes>;
 const progressTrack: Prototype<LiquidGlassProgressPartProps, ProgressPartExposes> =
   progressTrackProto as Prototype<LiquidGlassProgressPartProps, ProgressPartExposes>;
+const progressIndicator: Prototype<LiquidGlassProgressPartProps, ProgressPartExposes> =
+  progressIndicatorProto as Prototype<LiquidGlassProgressPartProps, ProgressPartExposes>;
 const progressValue: Prototype<ProgressPartProps, ProgressPartExposes> =
   progressValueProto as Prototype<ProgressPartProps, ProgressPartExposes>;
 
