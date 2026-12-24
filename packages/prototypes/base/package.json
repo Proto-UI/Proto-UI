@@ -129,6 +129,42 @@
       "import": "./dist/select/index.js",
       "default": "./dist/select/index.js"
     },
+    "./select/group/proto": {
+      "proto": "./src/select/group.proto.ts",
+      "types": "./dist/select/group.proto.d.ts",
+      "import": "./dist/select/group.proto.js",
+      "default": "./dist/select/group.proto.js"
+    },
+    "./select/item-text/proto": {
+      "proto": "./src/select/item-text.proto.ts",
+      "types": "./dist/select/item-text.proto.d.ts",
+      "import": "./dist/select/item-text.proto.js",
+      "default": "./dist/select/item-text.proto.js"
+    },
+    "./select/label/proto": {
+      "proto": "./src/select/label.proto.ts",
+      "types": "./dist/select/label.proto.d.ts",
+      "import": "./dist/select/label.proto.js",
+      "default": "./dist/select/label.proto.js"
+    },
+    "./select/separator/proto": {
+      "proto": "./src/select/separator.proto.ts",
+      "types": "./dist/select/separator.proto.d.ts",
+      "import": "./dist/select/separator.proto.js",
+      "default": "./dist/select/separator.proto.js"
+    },
+    "./select/surface/proto": {
+      "proto": "./src/select/surface.proto.ts",
+      "types": "./dist/select/surface.proto.d.ts",
+      "import": "./dist/select/surface.proto.js",
+      "default": "./dist/select/surface.proto.js"
+    },
+    "./select/viewport/proto": {
+      "proto": "./src/select/viewport.proto.ts",
+      "types": "./dist/select/viewport.proto.d.ts",
+      "import": "./dist/select/viewport.proto.js",
+      "default": "./dist/select/viewport.proto.js"
+    },
     "./selectable-row": {
       "proto": "./src/selectable-row/index.ts",
       "types": "./dist/selectable-row/index.d.ts",
@@ -927,6 +963,7 @@
     "src/search-primitives/types.ts",
     "src/select/alignment-controller.ts",
     "src/select/alignment-intent.ts",
+    "src/select/authoring.ts",
     "src/select/command.ts",
     "src/select/content.proto.ts",
     "src/select/group.proto.ts",

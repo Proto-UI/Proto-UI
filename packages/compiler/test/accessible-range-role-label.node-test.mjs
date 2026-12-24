@@ -794,7 +794,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
   }
 });
 
-test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail closed on unsupported range, orientation, and dynamic role inputs', () => {
+test('non-web targets: Flutter maps valueText natively and both fail closed on what they cannot express', () => {
   const flutterValueTextIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -832,12 +832,10 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
     );
   }
 
-  // GPUI fails closed cleanly on all new range/orientation/valueText/dynamic-role inputs.
+  // GPUI has no range and no value text.
   for (const [label, ir] of [
     ['valueText', flutterValueTextIr],
     ['valueMin/valueMax/valueNow', irs.MeterRange],
-    ['orientation', irs.SliderRange],
-    ['dynamic role', irs.LiveRegionDynamicRole],
   ]) {
     const stripped = structuredClone(ir);
     if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;
@@ -851,6 +849,30 @@ test('non-web targets: Flutter maps valueText natively and GPUI/Flutter fail clo
       `GPUI must fail closed on ${label}`
     );
   }
+
+  // A role that changes must stay within the roles that GPUI can report without a content name.
+  const statusOr = (other) =>
+    produce(
+      `
+      import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'gpui-role',
+        setup(def) {
+          const props = def.props.define({
+            role: { type: 'enum', options: ['status', '${other}'], default: 'status' },
+          });
+          asAccessible().role(props.role);
+          return (r) => r.el('div', {}, ['Part']);
+        },
+      });
+    `,
+      'GpuiRole'
+    );
+  assert.match(emitGpui(statusOr('alert')), /g::Role::Alert/);
+  assert.throws(
+    () => emitGpui(statusOr('button')),
+    (error) => error.code === 'host-lowering' && /a role that changes/.test(error.message)
+  );
 });
 
 test('negative controls: producer and IR validation reject invalid roles, invalid orientation/range types, duplicates, and invalid control-label bindings', () => {

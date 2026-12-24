@@ -1,12 +1,13 @@
-import { definePrototype } from '@proto.ui/core';
-import { asSelectGroup } from '@proto.ui/prototypes-base/select';
-import type { LiquidGlassSelectGroupProps, LiquidGlassSelectGroupExposes } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asSelectGroup } from '@proto.ui/prototypes-base/select/group/proto';
 
 // Semantic-only grouping: Base retains naming scope and collection ownership.
-export default definePrototype<LiquidGlassSelectGroupProps, LiquidGlassSelectGroupExposes>({
+const selectGroup = definePrototype({
   name: 'liquid-glass-select-group',
   setup() {
-    const inherited = asSelectGroup();
-    return inherited.render;
+    asSelectGroup();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default selectGroup;

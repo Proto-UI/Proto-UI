@@ -1,68 +1,60 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToolbarRoot,
-  type ToolbarRootProps,
-  type ToolbarRootExposes,
-} from '@proto.ui/prototypes-base/toolbar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToolbarRoot, type ToolbarRootProps } from '@proto.ui/prototypes-base/toolbar';
 
 export interface LiquidGlassToolbarRootProps extends ToolbarRootProps {
   material?: 'auto' | 'opaque';
 }
 
-export default definePrototype<LiquidGlassToolbarRootProps, ToolbarRootExposes>({
+const MATERIAL_OPTIONS = ['auto', 'opaque'] as const;
+
+const toolbarRoot = definePrototype({
   name: 'liquid-glass-toolbar-root',
-  modules: asToolbarRoot.modules,
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const props = def.props.define({
+      material: { type: 'enum', options: MATERIAL_OPTIONS, default: 'auto', empty: 'fallback' },
     });
-    def.props.setDefaults({ material: 'auto' });
 
-    const behavior = asToolbarRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[liquid-glass-toolbar] Root state unavailable.');
+    const { orientation } = asToolbarRoot();
+    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const forcedColors = def.meta.preference('preference.forcedColors');
 
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'border border-border bg-secondary text-secondary-foreground shadow-md p-1.5 flex w-fit min-w-0 gap-1'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(state.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center rounded-full')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col items-stretch rounded-2xl')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row items-center rounded-full'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col items-stretch rounded-2xl'),
     });
     def.rule({
-      when: (w) =>
-        w.any(
-          w.prop('material').eq('opaque'),
-          w.not(w.meta('preference.reducedTransparency').eq('no-preference')),
-          w.not(w.meta('preference.forcedColors').eq('none'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('shadow-sm')),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none',
+      style: tw('ring-1 ring-inset ring-foreground/10'),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
+    def.rule({
+      when: (read) =>
+        read.get(props.material) === 'opaque' ||
+        read.get(reducedTransparency) !== 'no-preference' ||
+        read.get(forcedColors) !== 'none',
+      style: tw('shadow-sm'),
+    });
+    def.view.material({
       source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
     });
     def.rule({
-      when: (w) => w.prop('material').eq('auto'),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      when: (read) => read.get(props.material) === 'auto',
+      material: { intent: 'liquid-glass' },
     });
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toolbarRoot;

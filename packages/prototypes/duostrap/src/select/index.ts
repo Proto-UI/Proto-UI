@@ -1,20 +1,55 @@
+import type { Prototype } from '@proto.ui/core';
+import selectSurfaceProto from './surface.proto';
+import selectViewportProto from './viewport.proto';
+import selectItemTextProto from './item-text.proto';
+import selectGroupProto from './group.proto';
+import selectLabelProto from './label.proto';
+import selectSeparatorProto from './separator.proto';
+import type {
+  DuostrapSelectGroupExposes,
+  DuostrapSelectGroupProps,
+  DuostrapSelectItemTextProps,
+  DuostrapSelectLabelExposes,
+  DuostrapSelectLabelProps,
+  DuostrapSelectSeparatorExposes,
+  DuostrapSelectSeparatorProps,
+  DuostrapSelectSurfaceProps,
+  DuostrapSelectViewportProps,
+} from './types';
+
 export { default as selectRoot, default as duostrapSelectRoot } from './root.proto';
 export { default as selectTrigger, default as duostrapSelectTrigger } from './trigger.proto';
 export { default as selectValue, default as duostrapSelectValue } from './value.proto';
 export { default as selectContent, default as duostrapSelectContent } from './content.proto';
 export { default as selectItem, default as duostrapSelectItem } from './item.proto';
-export { default as selectSurface, default as duostrapSelectSurface } from './surface.proto';
-export { default as selectViewport, default as duostrapSelectViewport } from './viewport.proto';
+
+const selectSurface: Prototype<DuostrapSelectSurfaceProps> =
+  selectSurfaceProto as Prototype<DuostrapSelectSurfaceProps>;
+const selectViewport: Prototype<DuostrapSelectViewportProps> =
+  selectViewportProto as Prototype<DuostrapSelectViewportProps>;
+const selectItemText: Prototype<DuostrapSelectItemTextProps> =
+  selectItemTextProto as Prototype<DuostrapSelectItemTextProps>;
+const selectGroup: Prototype<DuostrapSelectGroupProps, DuostrapSelectGroupExposes> =
+  selectGroupProto as Prototype<DuostrapSelectGroupProps, DuostrapSelectGroupExposes>;
+const selectLabel: Prototype<DuostrapSelectLabelProps, DuostrapSelectLabelExposes> =
+  selectLabelProto as Prototype<DuostrapSelectLabelProps, DuostrapSelectLabelExposes>;
+const selectSeparator: Prototype<DuostrapSelectSeparatorProps, DuostrapSelectSeparatorExposes> =
+  selectSeparatorProto as Prototype<DuostrapSelectSeparatorProps, DuostrapSelectSeparatorExposes>;
+
 export {
-  default as selectItemText,
-  default as duostrapSelectItemText,
-} from './item-text.proto';
-export { default as selectGroup, default as duostrapSelectGroup } from './group.proto';
-export { default as selectLabel, default as duostrapSelectLabel } from './label.proto';
-export {
-  default as selectSeparator,
-  default as duostrapSelectSeparator,
-} from './separator.proto';
+  selectSurface,
+  selectSurface as duostrapSelectSurface,
+  selectViewport,
+  selectViewport as duostrapSelectViewport,
+  selectItemText,
+  selectItemText as duostrapSelectItemText,
+  selectGroup,
+  selectGroup as duostrapSelectGroup,
+  selectLabel,
+  selectLabel as duostrapSelectLabel,
+  selectSeparator,
+  selectSeparator as duostrapSelectSeparator,
+};
 
 export type {
   DuostrapSelectRootProps,

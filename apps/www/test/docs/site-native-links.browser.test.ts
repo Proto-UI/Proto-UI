@@ -552,7 +552,7 @@ async function assertSocialPaint(
     // actual public Text owner by assertHostCurrentProjection below.
     expect(hoverTransform).toBe('matrix(1, 0, 0, 1, 4, 4)');
     expect(hovered.transform, 'hover must keep the settled endpoint').toBe(hoverTransform);
-    expect(hovered.tokens).toContain('shadow-none');
+    expect(hovered.tokens).toContain('shadow-[0_0_0_0_#000]');
     expect(hovered.shadow).not.toBe(baseline.shadow);
     expect(hovered.background).toBe(baseline.background);
   }
@@ -585,7 +585,7 @@ async function assertSocialPaint(
   }
   const pressed = await linkPaint(first);
   if (family === 'brutalist') {
-    expect(pressed.tokens).toContain('shadow-none');
+    expect(pressed.tokens).toContain('shadow-[0_0_0_0_#000]');
     expect(pressed.transform).toBe(hovered.transform);
     expect(pressed.shadow).toBe(hovered.shadow);
   } else {

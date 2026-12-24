@@ -227,17 +227,37 @@ pub mod context {
     }
 }
 
+// GPUI has no builder for these AccessKit properties, so each wraps the element and adds its own.
 /// Marks a control unavailable. It also forgets the press that it holds.
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
     accessible_disabled(input_boundary::disabled_press(el, disabled), disabled)
 }
-/// Marks the element's accessibility node disabled; GPUI has no builder for this AccessKit flag.
+/// Marks the element's accessibility node disabled.
 pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
-    Wrap(el, disabled, ak::Node::set_disabled)
+    flag(el, disabled, ak::Node::set_disabled)
 }
-/// Marks the element's accessibility node busy; GPUI has no builder for this AccessKit flag.
+/// Marks the element's accessibility node busy.
 pub fn accessible_busy<E: Element>(el: E, busy: bool) -> impl Element {
-    Wrap(el, busy, ak::Node::set_busy)
+    flag(el, busy, ak::Node::set_busy)
+}
+/// Hides the element and everything below it from assistive technology alone.
+pub fn accessible_hidden<E: Element>(el: E, hidden: bool) -> impl Element {
+    flag(el, hidden, ak::Node::set_hidden)
+}
+/// Announces a change anywhere in the element as one whole.
+pub fn accessible_atomic<E: Element>(el: E, atomic: bool) -> impl Element {
+    flag(el, atomic, ak::Node::set_live_atomic)
+}
+/// Announces changes below the element with the given politeness.
+pub fn accessible_live<E: Element>(el: E, live: ak::Live) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| n.set_live(live))
+}
+fn flag<E: Element>(el: E, on: bool, set: fn(&mut ak::Node)) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| {
+        if on {
+            set(n);
+        }
+    })
 }
 /// Shows a caller's bare text as a text element. Only those are accessible, and they name the
 /// button or link around the slot.
@@ -251,12 +271,81 @@ pub fn slot_text(mut content: AnyElement) -> AnyElement {
         None => content,
     }
 }
-struct Wrap<E>(E, bool, fn(&mut ak::Node));
+/// Hides the element as HTML `hidden` does: it takes no space, no input and no focus.
+pub fn hidden<E: Element>(el: E, hidden: bool) -> impl Element {
+    Shown(el.id(), (!hidden).then_some(el))
+}
+/// The id stays, because a wrapper around the element may need it.
+struct Shown<E>(Option<ElementId>, Option<E>);
+impl<E: Element> Element for Shown<E> {
+    type RequestLayoutState = Option<E::RequestLayoutState>;
+    type PrepaintState = Option<E::PrepaintState>;
+    fn id(&self) -> Option<ElementId> {
+        self.0.clone()
+    }
+    fn source_location(&self) -> Option<&'static Location<'static>> {
+        self.1.as_ref()?.source_location()
+    }
+    fn a11y_role(&self) -> Option<ak::Role> {
+        self.1.as_ref()?.a11y_role()
+    }
+    fn write_a11y_info(&self, n: &mut ak::Node) {
+        if let Some(el) = &self.1 {
+            el.write_a11y_info(n);
+        }
+    }
+    fn request_layout(
+        &mut self,
+        g: G,
+        i: I,
+        w: &mut Window,
+        c: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        if let Some(el) = &mut self.1 {
+            let (id, state) = el.request_layout(g, i, w, c);
+            return (id, Some(state));
+        }
+        let style = Style {
+            display: Display::None,
+            ..Default::default()
+        };
+        (w.request_layout(style, None, c), None)
+    }
+    fn prepaint(
+        &mut self,
+        g: G,
+        i: I,
+        b: B,
+        l: &mut Self::RequestLayoutState,
+        w: &mut Window,
+        c: &mut App,
+    ) -> Self::PrepaintState {
+        let (el, l) = self.1.as_mut().zip(l.as_mut())?;
+        Some(el.prepaint(g, i, b, l, w, c))
+    }
+    fn paint(
+        &mut self,
+        g: G,
+        i: I,
+        b: B,
+        l: &mut Self::RequestLayoutState,
+        p: &mut Self::PrepaintState,
+        w: &mut Window,
+        c: &mut App,
+    ) {
+        if let (Some(el), Some(l), Some(p)) = (&mut self.1, l, p) {
+            el.paint(g, i, b, l, p, w, c);
+        }
+    }
+}
+struct Wrap<E, F>(E, F);
 type G<'a> = Option<&'a GlobalElementId>;
 type I<'a> = Option<&'a InspectorElementId>;
 type B = Bounds<Pixels>;
-impl<L: 'static, P: 'static, E: Element<RequestLayoutState = L, PrepaintState = P>> Element
-    for Wrap<E>
+impl<L: 'static, P: 'static, E, F> Element for Wrap<E, F>
+where
+    E: Element<RequestLayoutState = L, PrepaintState = P>,
+    F: Fn(&mut ak::Node) + 'static,
 {
     type RequestLayoutState = L;
     type PrepaintState = P;
@@ -271,9 +360,7 @@ impl<L: 'static, P: 'static, E: Element<RequestLayoutState = L, PrepaintState = 
     }
     fn write_a11y_info(&self, n: &mut ak::Node) {
         self.0.write_a11y_info(n);
-        if self.1 {
-            self.2(n);
-        }
+        (self.1)(n);
     }
     fn request_layout(&mut self, g: G, i: I, w: &mut Window, c: &mut App) -> (LayoutId, L) {
         self.0.request_layout(g, i, w, c)

@@ -12,6 +12,7 @@ import {
   type ComponentProduction,
   type DeclarationSite,
 } from '@proto.ui/compiler/producer';
+import { findSpanSourceFile } from '@proto.ui/compiler/sourcemap';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
 import {
@@ -183,23 +184,10 @@ function fromTarget(
   error: ComponentIRDiagnostic
 ): UnitDiagnostic {
   const span = error.source;
-  const spanFile = span?.file;
-  const files =
-    spanFile && program
-      ? program.getSourceFiles().filter((file) => {
-          const relative = path.relative(project.root, file.fileName);
-          const recorded =
-            relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-              ? relative.split(path.sep).join('/')
-              : path.basename(file.fileName);
-          return recorded === spanFile;
-        })
-      : [];
-  const [sourceFile, ...other] = files;
+  const sourceFile =
+    span?.file && program ? findSpanSourceFile(program, project.root, span.file) : undefined;
   const located =
-    span && sourceFile && other.length === 0
-      ? locationOf(sourceFile, span.start, span.end - span.start)
-      : undefined;
+    span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
   // The class prefixes its message with the span in offsets. Replace it only when the
   // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
   const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';

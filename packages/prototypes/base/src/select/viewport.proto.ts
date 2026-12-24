@@ -1,17 +1,19 @@
-import { defineAsHook, definePrototype, type DefHandle, type RenderFn } from '@proto.ui/core';
-import { SELECT_FAMILY } from './shared';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { SELECT_FAMILY } from './authoring';
 
-function setupSelectViewport(def: DefHandle<{}>): RenderFn {
-  def.anatomy.claim(SELECT_FAMILY, { role: 'viewport' });
-  return (renderer) => [renderer.r.slot()];
-}
-
-export const asSelectViewport = defineAsHook({
+export const asSelectViewport: AsHook<void> = defineAsHook({
   name: 'as-select-viewport',
-  setup: setupSelectViewport,
+  setup(def) {
+    def.anatomy.claim(SELECT_FAMILY, { role: 'viewport' });
+  },
 });
 
-export default definePrototype({
+const selectViewport = definePrototype({
   name: 'base-select-viewport',
-  setup: setupSelectViewport,
+  setup() {
+    asSelectViewport();
+    return (r) => r.slot();
+  },
 });
+
+export default selectViewport;

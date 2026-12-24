@@ -10,6 +10,7 @@ import {
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PRESS_TOKENS,
+  BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
 
 export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExposes>({
@@ -67,7 +68,7 @@ export default definePrototype<AutocompleteTriggerProps, AutocompleteTriggerExpo
     );
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
-      intent: (i) => i.feedback.style.use(tw('transition-all')),
+      intent: (i) => i.feedback.style.use(tw(BRUTALIST_ACTION_MOTION_TOKENS)),
     });
     def.rule({
       when: (w) => w.not(w.meta('preference.reducedMotion').eq('no-preference')),

@@ -187,7 +187,7 @@ export function copyPaintIssues(
       // Pointer press after hover retains the same endpoint; never add a second offset.
       if (!atBrutalistPressedEndpoint(changed)) issues.push('Brutalist press is not +4px/+4px');
       if (
-        !['translate-x-1', 'translate-y-1', 'shadow-none'].every((token) =>
+        !['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'].every((token) =>
           hasStateToken(token, 'pressed')
         )
       )

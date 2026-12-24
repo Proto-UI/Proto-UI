@@ -1,6 +1,10 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCheckboxRoot } from '@proto.ui/prototypes-base/checkbox/root/proto';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_FLAT_MOTION_TOKENS,
+} from '../style';
 
 const checkboxRoot = definePrototype({
   name: 'brutalist-checkbox-root',
@@ -11,6 +15,11 @@ const checkboxRoot = definePrototype({
       style: tw(
         'flex h-5 w-5 shrink-0 items-center justify-center rounded-none border-2 border-border outline-none bg-transparent text-foreground select-none transition-none'
       ),
+    });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
     def.rule({
       when: (r) => r.get(checked) || r.get(indeterminate),

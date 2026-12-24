@@ -43,8 +43,8 @@ criteria:
 
   - id: P-BRUTALIST-CHECKBOX-INDICATOR-CURRENT-VISUAL-SURFACE
     text:
-      en: Indicator projects flex size-4 items-center justify-center text-main-foreground transition-none, with opacity-100 for checked or indeterminate and opacity-0 only when both are false. The glyph remains aria-hidden.
-      zh-CN: Indicator 投射 flex size-4 items-center justify-center text-main-foreground transition-none；checked 或 indeterminate 为 opacity-100，仅两者均false时为 opacity-0；glyph 继续 aria-hidden。
+      en: Indicator projects flex size-4 items-center justify-center text-main-foreground transition-none, with opacity-100 for checked or indeterminate and opacity-0 only when both are false. When preference.reducedMotion is no-preference the glyph fades with the family flat-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION. The glyph remains aria-hidden.
+      zh-CN: Indicator 投射 flex size-4 items-center justify-center text-main-foreground transition-none；checked 或 indeterminate 为 opacity-100，仅两者均false时为 opacity-0；preference.reducedMotion 为 no-preference 时 glyph 按 D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION 的 flat control 时序淡入淡出；glyph 继续 aria-hidden。
 
 sources:
   - path: packages/prototypes/brutalist/src/checkbox/indicator.proto.ts
@@ -64,6 +64,9 @@ inherits:
 verifies:
   tests: [T-BRUTALIST-CHECKBOX-0001]
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Box and glyph paint follow the family flat-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION.
   - version: 0.3.0-alpha.0
     change: introduced
     summary: Introduced the draft context-derived Brutalist Checkbox Indicator projection.

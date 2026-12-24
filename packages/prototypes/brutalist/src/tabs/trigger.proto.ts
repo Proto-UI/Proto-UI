@@ -1,6 +1,10 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsTrigger, TABS_CONTEXT } from '@proto.ui/prototypes-base/tabs';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_FLAT_MOTION_TOKENS,
+} from '../style';
 import { BRUTALIST_TABS_LIST_VARIANT } from './variant-context';
 
 const BASE_TOKENS =
@@ -33,6 +37,11 @@ const tabsTrigger = definePrototype({
     });
     def.observe([tabsContext, variantContext], sync);
     def.lifecycle.onCreated(sync);
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
+    });
     def.rule({
       when: (r) => r.get(props.appearance) === 'default' && r.get(variant) === 'default',
       style: tw(BASE_TOKENS),

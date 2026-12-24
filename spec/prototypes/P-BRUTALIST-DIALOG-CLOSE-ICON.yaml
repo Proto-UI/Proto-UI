@@ -64,11 +64,11 @@ criteria:
   - id: P-BRUTALIST-DIALOG-CLOSE-ICON-VISUAL-GRAMMAR
     text:
       en: >-
-        The surface uses `absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-base border-2 border-black bg-canary text-canary-foreground shadow-[4px_4px_0_0_#000] outline-none transition-none` and renders a trailing X icon (two 16×16 SVG paths `M18 6 6 18` and `m6 6 12 12`), preserving 5px rounded corners, black structural borders, hard zero-blur offset shadows, and flat theme-token fills without gradients, glass, or soft elevation.
+        The surface uses `absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-base border-2 border-black bg-canary text-canary-foreground shadow-[4px_4px_0_0_#000] outline-none transition-none`, takes the raised-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION when `preference.reducedMotion` is `no-preference`, and renders a trailing X icon (two 16×16 SVG paths `M18 6 6 18` and `m6 6 12 12`), preserving 5px rounded corners, black structural borders, hard zero-blur offset shadows, and flat theme-token fills without gradients, glass, or soft elevation.
 
 
       zh-CN: >-
-        表面使用 `absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-base border-2 border-black bg-canary text-canary-foreground shadow-[4px_4px_0_0_#000] outline-none transition-none`，并渲染尾部 X 图标（两条 16×16 SVG 路径 `M18 6 6 18` 与 `m6 6 12 12`），保持5px 圆角、黑色结构边框、零模糊硬偏移阴影和平面主题 token 填充，不得使用渐变、玻璃拟态、柔和高度阴影。
+        表面使用 `absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-base border-2 border-black bg-canary text-canary-foreground shadow-[4px_4px_0_0_#000] outline-none transition-none`，`preference.reducedMotion` 为 `no-preference` 时使用 D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION 的 raised control 时序，并渲染尾部 X 图标（两条 16×16 SVG 路径 `M18 6 6 18` 与 `m6 6 12 12`），保持5px 圆角、黑色结构边框、零模糊硬偏移阴影和平面主题 token 填充，不得使用渐变、玻璃拟态、柔和高度阴影。
 
 
 sources:
@@ -83,6 +83,9 @@ inherits:
     - id: P-BASE-DIALOG-CLOSE
 verifies: { tests: [T-BRUTALIST-DIALOG-0001] }
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Hover and press follow the raised-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Rounded the existing color-paired Close control to the source-aligned 5px/4px grammar; retained the named precomposed PUI control extension.

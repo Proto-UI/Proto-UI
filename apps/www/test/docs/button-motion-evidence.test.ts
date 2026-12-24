@@ -10,25 +10,32 @@ function trace(
   direction: 'enter' | 'release',
   reduced = false
 ): ButtonMotionFrame[] {
-  const fractions = reduced ? [0, 0, 1, 1, 1] : [0, 0.23658736, 0.77556131, 0.95936774, 1];
+  // Values of each CSS curve at a quarter, half and three quarters of its duration.
+  const curve =
+    direction === 'enter'
+      ? [0.57757293, 0.83924506, 0.96421637]
+      : [0.91766769, 1.17599543, 1.09111868];
+  const fractions = reduced ? [0, 0, 1, 1, 1] : [0, ...curve, 1];
+  const step = direction === 'enter' ? 25 : 50;
   return fractions.map((progress, index) => {
     const painted = direction === 'enter' ? progress : 1 - progress;
     return {
-      time: index * 37.5,
+      time: index * step,
       connected: true,
       x: painted * distance,
       y: painted * distance,
       shadow: 'fixture',
       shadowX: 4 * (1 - painted),
       shadowY: 4 * (1 - painted),
-      shadowAlpha: 1 - painted,
+      shadowAlpha: 1,
       shadowBlur: 0,
       shadowSpread: 0,
       property: reduced ? 'none' : 'all',
-      duration: reduced ? '0s' : '0.15s',
-      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
-      transformTime: reduced || index === 0 || index === 4 ? null : index * 37.5,
-      shadowTime: reduced || index === 0 || index === 4 ? null : index * 37.5,
+      duration: reduced ? '0s' : direction === 'enter' ? '0.1s' : '0.2s',
+      easing:
+        direction === 'enter' ? 'cubic-bezier(0, 0, 0.2, 1)' : 'cubic-bezier(0.34, 1.8, 0.64, 1)',
+      transformTime: reduced || index === 0 || index === 4 ? null : index * step,
+      shadowTime: reduced || index === 0 || index === 4 ? null : index * step,
       pressed: direction === 'enter',
     };
   });
@@ -47,7 +54,7 @@ describe('real motion evidence contract (synthetic negative controls, not browse
   it('rejects endpoint-only snaps and transform-only partial alignment', () => {
     expect(
       buttonMotionIssues(
-        trace(4, 'enter', true).map((frame) => ({ ...frame, property: 'all', duration: '0.15s' })),
+        trace(4, 'enter', true).map((frame) => ({ ...frame, property: 'all', duration: '0.1s' })),
         'enter',
         4,
         false
@@ -57,7 +64,6 @@ describe('real motion evidence contract (synthetic negative controls, not browse
       ...frame,
       shadowX: index ? 0 : 4,
       shadowY: index ? 0 : 4,
-      shadowAlpha: index ? 0 : 1,
     }));
     expect(buttonMotionIssues(frames, 'enter', 4, false)).toContain(
       'missing shadow intermediate frames'
@@ -70,7 +76,6 @@ describe('real motion evidence contract (synthetic negative controls, not browse
       y: index,
       shadowX: 4 - index,
       shadowY: 4 - index,
-      shadowAlpha: 1 - index / 4,
     }));
     expect(buttonMotionIssues(frames, 'enter', 4, false)).toContain(
       'transform differs from declared easing'
@@ -99,6 +104,12 @@ describe('real motion evidence contract (synthetic negative controls, not browse
     );
     expect(buttonMotionIssues(frames, 'enter', 4, false)).toContain(
       'subject replaced during motion'
+    );
+  });
+  it('rejects a shadow that fades instead of shortening', () => {
+    const faded = trace(4, 'enter').map((frame) => ({ ...frame, shadowAlpha: frame.shadowX / 4 }));
+    expect(buttonMotionIssues(faded, 'enter', 4, false)).toContain(
+      'shadow fades instead of shortening'
     );
   });
   it('rejects a blurred or spread shadow even when the timing curve matches', () => {

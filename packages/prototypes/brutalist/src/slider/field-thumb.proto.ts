@@ -3,6 +3,7 @@ import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
 import { definePrototype, tw } from '@proto.ui/core';
 import { asSliderFieldThumb } from '@proto.ui/prototypes-base/slider';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
+import { setupBrutalistFlatMotion } from '../motion';
 export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({
   name: 'brutalist-slider-field-thumb',
   setup(def) {
@@ -13,6 +14,7 @@ export default definePrototype<SliderPartProps, SliderFieldThumbExposes>({
         'absolute block size-6 -translate-x-1/2 -translate-y-1/2 rounded-base border-2 border-black bg-secondary-background shadow-[2px_2px_0_0_#000] cursor-pointer outline-none select-none'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) => w.state(state.orientation).eq('horizontal'),
       intent: (i) => i.feedback.style.use(tw('top-1/2')),

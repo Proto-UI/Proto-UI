@@ -10,7 +10,7 @@ import {
   locationOf,
   PROTO_TARGETS,
 } from './frontend.ts';
-import { canonicalSpanFileName } from './sourcemap.ts';
+import { findSpanSourceFile } from './sourcemap.ts';
 import { emitTargetSync } from './target-dispatch.ts';
 
 const require = createRequire(import.meta.url);
@@ -65,12 +65,8 @@ function prototypeEntries(program, rootNames) {
 
 function spanLocation(program, cwd, span) {
   if (!span || typeof span.file !== 'string') return undefined;
-  const matches = program
-    .getSourceFiles()
-    .filter((file) => canonicalSpanFileName(file.fileName, cwd) === span.file);
-  return matches.length === 1
-    ? locationOf(matches[0], span.start, span.end - span.start)
-    : undefined;
+  const sourceFile = findSpanSourceFile(program, cwd, span.file);
+  return sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
 }
 
 function targetDiagnosticOf(error, target, program, cwd, ComponentIRDiagnostic) {

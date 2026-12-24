@@ -7,6 +7,7 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_PRESS_TOKENS,
   BRUTALIST_STRUCTURE_TOKENS,
+  BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
 
 export type BrutalistButtonVariant = 'solid' | 'surface' | 'destructive' | 'noShadow';
@@ -144,7 +145,7 @@ const button = definePrototype({
     // deliberately static; no resident writer competes for these properties.
     def.rule({
       when: (read) => read.get(reducedMotion) === 'no-preference',
-      style: tw('transition-all'),
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
     def.rule({
       when: (read) => read.get(reducedMotion) !== 'no-preference',

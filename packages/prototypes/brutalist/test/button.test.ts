@@ -103,7 +103,7 @@ describe('prototypes/brutalist: button', () => {
     expectTiming('no-preference', 'transition-all');
     fixture.rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
     expectTiming('no-preference', 'transition-all');
-    expect(controller.getRuleStyleTokens()).toContain('shadow-none');
+    expect(controller.getRuleStyleTokens()).toContain('shadow-[0_0_0_0_#000]');
     fixture.rootTarget.dispatchEvent(new CustomEvent('pointer.leave'));
     expectTiming('no-preference', 'transition-all');
     expect(controller.getRuleStyleTokens()).toContain('shadow-[4px_4px_0_0_#000]');
@@ -212,7 +212,7 @@ describe('prototypes/brutalist: button', () => {
 
     rootTarget.dispatchEvent(new CustomEvent('pointer.enter'));
     let tokens = controller.getRuleStyleTokens();
-    expect(tokens).toContain('shadow-none');
+    expect(tokens).toContain('shadow-[0_0_0_0_#000]');
     expect(tokens).toContain('translate-x-1');
     expect(tokens).toContain('translate-y-1');
     expect(tokens).toContain('hit-envelope-translate-1');
@@ -222,7 +222,7 @@ describe('prototypes/brutalist: button', () => {
     expect(tokens).toContain('translate-x-1');
     expect(tokens).toContain('translate-y-1');
     expect(tokens).toContain('hit-envelope-translate-1');
-    expect(tokens).toContain('shadow-none');
+    expect(tokens).toContain('shadow-[0_0_0_0_#000]');
 
     rootTarget.dispatchEvent(new CustomEvent('pointer.up'));
     rootTarget.dispatchEvent(new CustomEvent('pointer.leave'));
