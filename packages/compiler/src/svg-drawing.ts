@@ -14,7 +14,7 @@ import {
 
 export type SvgPoint = readonly [x: number, y: number];
 /** Path data in absolute coordinates, with shorthands expanded and degenerate arcs removed. */
-export type SvgPathCommand =
+type SvgPathCommand =
   | { kind: 'move' | 'line'; to: SvgPoint }
   | { kind: 'cubic'; a: SvgPoint; b: SvgPoint; to: SvgPoint }
   | { kind: 'quadratic'; a: SvgPoint; to: SvgPoint }
@@ -149,7 +149,7 @@ const ARGUMENTS: Readonly<Record<string, number>> = {
 };
 
 /** Path data as absolute commands, or undefined when it is not valid SVG path data. */
-export function parseSvgPath(data: string): readonly SvgPathCommand[] | undefined {
+function parseSvgPath(data: string): readonly SvgPathCommand[] | undefined {
   const cursor = new NumberCursor(data);
   const out: SvgPathCommand[] = [];
   let [x, y] = [0, 0];
@@ -261,7 +261,7 @@ const multiply = (l: SvgMatrix, r: SvgMatrix): SvgMatrix => [
 ];
 
 /** A transform list as one matrix, or undefined when it is not a valid SVG transform list. */
-export function parseSvgTransform(text: string): SvgMatrix | undefined {
+function parseSvgTransform(text: string): SvgMatrix | undefined {
   let out = IDENTITY;
   const each = /\s*,?\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^()]*)\)\s*/y;
   while (each.lastIndex < text.length) {
@@ -298,7 +298,7 @@ export const CSS_NAMED_COLORS: ReadonlyMap<string, number> = new Map(
 );
 
 /** A CSS color this plan can name, or undefined for any other text. */
-export function parseSvgColor(text: string): 'none' | 'current' | number | undefined {
+function parseSvgColor(text: string): 'none' | 'current' | number | undefined {
   const value = text.trim().toLowerCase();
   if (value === 'none') return 'none';
   if (value === 'currentcolor') return 'current';

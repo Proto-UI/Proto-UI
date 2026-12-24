@@ -35,7 +35,7 @@ export interface DataContext {
   sameTokensName?: string;
 }
 
-export interface DataUsage {
+interface DataUsage {
   alias: string;
   eqName: string;
   sameName: string;

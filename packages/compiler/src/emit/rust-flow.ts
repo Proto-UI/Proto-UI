@@ -35,7 +35,7 @@ import { rBin, rBool, rCall, rDeref, rIdent, rMethod, rPath, type RustTypes } fr
 
 export type FlowMode = 'pure' | 'direct' | 'value' | 'task';
 
-export type RustTaskCapture =
+type RustTaskCapture =
   | { kind: 'local'; id: string; type: ValueType }
   | { kind: 'slot'; id: string; operands: readonly ValueType[] };
 
@@ -72,7 +72,7 @@ interface RustTaskJoin {
   captures: readonly RustTaskCapture[];
 }
 
-export interface RustFlowContext extends RustEnv {
+interface RustFlowContext extends RustEnv {
   mode: FlowMode;
   out: Stmt[];
   seq: { n: number };
@@ -108,7 +108,7 @@ export interface RustFlowHost {
 }
 
 const exprStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
-export const returnStmt = (value?: Expr): Stmt => exprStmt({ kind: 'return', value });
+const returnStmt = (value?: Expr): Stmt => exprStmt({ kind: 'return', value });
 
 export function rustNumberInvalid(val: Expr, spec: NumberConstraints): Expr {
   const checks: Expr[] = [{ kind: 'unary', op: '!', expr: rMethod(val, 'is_finite') }];
@@ -213,7 +213,7 @@ export function finishBlock(stmts: Stmt[], tail?: Expr): Block {
   return { stmts, tail };
 }
 
-export interface RustFnInfo {
+interface RustFnInfo {
   phase: string;
   params: readonly ValueType[];
 }
@@ -261,7 +261,6 @@ export function rustFlow(
     ...ctx,
     out,
     locals: new Map(ctx.locals),
-    narrowed: new Map(ctx.narrowed),
     tags: new Map<string, NarrowedTags>(ctx.tags),
     discriminants: new Map<string, RustPath>(ctx.discriminants),
     slots: new Map(ctx.slots),
@@ -274,16 +273,14 @@ export function rustFlow(
     payload?: Expr
   ): void => {
     const tagsMap = ctx.tags as Map<string, NarrowedTags>;
-    const narrowedMap = ctx.narrowed as Map<string, readonly [string, Expr?]>;
-    tagsMap.set(target.key, { path: target, tags });
-    if (tags.size === 1) {
-      const [only] = tags;
-      const prev = narrowedMap.get(target.key);
-      const kept = payload ?? (prev?.[0] === only ? prev[1] : undefined);
-      narrowedMap.set(target.key, kept ? [only!, kept] : [only!]);
-    } else {
-      narrowedMap.delete(target.key);
-    }
+    const prev = tagsMap.get(target.key);
+    const only = tags.size === 1 ? [...tags][0] : undefined;
+    const kept =
+      only !== undefined
+        ? (payload ??
+          (prev?.payload && prev.tags.size === 1 && prev.tags.has(only) ? prev.payload : undefined))
+        : undefined;
+    tagsMap.set(target.key, kept ? { path: target, tags, payload: kept } : { path: target, tags });
   };
   const mergeLive = (ctx: RustFlowContext, live: readonly RustFlowContext[]): void => {
     const keys = new Set<string>([
@@ -291,7 +288,6 @@ export function rustFlow(
       ...live.flatMap((b) => [...(b.tags?.keys() ?? [])]),
     ]);
     const outTags = ctx.tags as Map<string, NarrowedTags>;
-    const outNarrowed = ctx.narrowed as Map<string, readonly [string, Expr?]>;
     for (const key of keys) {
       const entries = [ctx.tags?.get(key), ...live.map((b) => b.tags?.get(key))].filter(
         (entry): entry is NarrowedTags => entry !== undefined && ctx.locals.has(entry.path.root)
@@ -299,19 +295,20 @@ export function rustFlow(
       const first = entries[0];
       if (!first || entries.some((e) => e.path.type !== first.path.type)) {
         outTags.delete(key);
-        outNarrowed.delete(key);
         continue;
       }
       const declared = declaredTags(first.path.type);
       if (!declared.length) continue;
       const union = new Set(live.flatMap((b) => [...(b.tags?.get(key)?.tags ?? declared)]));
-      outTags.set(key, { path: first.path, tags: union });
-      if (union.size === 1) {
-        const [only] = union;
-        if (outNarrowed.get(key)?.[0] !== only) outNarrowed.set(key, [only!]);
-      } else {
-        outNarrowed.delete(key);
-      }
+      const prev = outTags.get(key);
+      const kept =
+        union.size === 1 && prev?.payload && prev.tags.size === 1 && prev.tags.has([...union][0]!)
+          ? prev.payload
+          : undefined;
+      outTags.set(
+        key,
+        kept ? { path: first.path, tags: union, payload: kept } : { path: first.path, tags: union }
+      );
     }
   };
   const scopeExits = new Map<string, RustFlowContext[]>();
@@ -361,19 +358,16 @@ export function rustFlow(
       ),
     ];
   };
-  const narrowAfterBranch = (
-    s: FlowBranch,
-    ctx: RustFlowContext
-  ): { narrowed: RustEnv['narrowed']; tags?: RustEnv['tags'] } => {
+  const narrowAfterBranch = (s: FlowBranch, ctx: RustFlowContext): RustEnv['tags'] => {
     const typeOf = (expr: IrExpr) => (expr.kind === 'ref' ? ctx.locals.get(expr.id)?.t : undefined);
     const terminates = (stmts: readonly IrStmt[]) =>
       statementsTerminate(stmts, types.ir.types, typeOf);
     if (s.kind === 'if') {
       const leftEnds = terminates(s.then);
       const rightEnds = terminates(s.else);
-      if (leftEnds && !rightEnds) return x.narrow(s.test, false, ctx);
-      if (!leftEnds && rightEnds) return x.narrow(s.test, true, ctx);
-      return { narrowed: ctx.narrowed, tags: ctx.tags };
+      if (leftEnds && !rightEnds) return x.narrow(s.test, false, ctx).tags;
+      if (!leftEnds && rightEnds) return x.narrow(s.test, true, ctx).tags;
+      return ctx.tags;
     }
     if (s.mode === 'tagged') {
       const target = x.pathOf(s.value, ctx);
@@ -384,13 +378,11 @@ export function rustFlow(
         if (surviving.length === 1) {
           const tags = new Map<string, NarrowedTags>(ctx.tags);
           tags.set(target.key, { path: target, tags: new Set(surviving) });
-          const narrowed = new Map(ctx.narrowed);
-          narrowed.set(target.key, [surviving[0]!]);
-          return { narrowed, tags };
+          return tags;
         }
       }
     }
-    return { narrowed: ctx.narrowed, tags: ctx.tags };
+    return ctx.tags;
   };
   const emitTaskSeg = (
     name: string,
@@ -399,7 +391,6 @@ export function rustFlow(
     carryState: boolean,
     inherited: {
       read: RustEnv['read'];
-      narrowed: RustEnv['narrowed'];
       tags?: RustEnv['tags'];
     },
     emitSegment: (ctx: RustFlowContext) => void
@@ -435,16 +426,10 @@ export function rustFlow(
     // Pattern bindings do not cross method boundaries; keep only the narrowed tags for carried roots.
     const tags = new Map<string, NarrowedTags>();
     for (const [key, entry] of inherited.tags ?? []) {
-      if (locals.has(entry.path.root)) tags.set(key, entry);
-    }
-    const narrowed = new Map<string, readonly [string, Expr?]>();
-    for (const [key, [tag]] of inherited.narrowed) {
-      const root = key.split('.')[0]!;
-      if (locals.has(root)) narrowed.set(key, [tag]);
+      if (locals.has(entry.path.root)) tags.set(key, { path: entry.path, tags: entry.tags });
     }
     const segCtx: RustFlowContext = {
       locals,
-      narrowed,
       tags,
       discriminants: new Map(),
       read: inherited.read,
@@ -587,11 +572,9 @@ export function rustFlow(
           const thenNarrow = x.narrow(s.test, true, ctx);
           const elseNarrow = x.narrow(s.test, false, ctx);
           const thenCtx = fork(ctx, [], {
-            narrowed: new Map(thenNarrow.narrowed),
             tags: new Map<string, NarrowedTags>(thenNarrow.tags),
           });
           const elseCtx = fork(ctx, [], {
-            narrowed: new Map(elseNarrow.narrowed),
             tags: new Map<string, NarrowedTags>(elseNarrow.tags),
           });
           const left = arm(s.then, thenCtx);
@@ -729,13 +712,13 @@ export function rustFlow(
                   if (slot) return [{ kind: 'slot', id, operands: slot.operands }];
                   return [];
                 });
-                const after = narrowAfterBranch(branch, ctx);
+                const afterTags = narrowAfterBranch(branch, ctx);
                 emitTaskSeg(
                   name,
                   captures,
                   undefined,
                   true,
-                  { read: ctx.read, narrowed: after.narrowed, tags: after.tags },
+                  { read: ctx.read, tags: afterTags },
                   emitJoin
                 );
                 return { name, captures };
@@ -826,7 +809,7 @@ export function rustFlow(
                   carries.map((c) => c.cap),
                   awaited,
                   false,
-                  { read: ctx.read, narrowed: ctx.narrowed, tags: ctx.tags },
+                  { read: ctx.read, tags: ctx.tags },
                   resume
                 );
               },
@@ -877,7 +860,6 @@ export function rustFlow(
     const terminal = run(body, {
       ...env,
       locals: new Map(env.locals),
-      narrowed: new Map(env.narrowed),
       tags: new Map<string, NarrowedTags>(env.tags),
       discriminants: new Map<string, RustPath>(env.discriminants),
       lastUse: facts.lastUse,
@@ -896,7 +878,7 @@ export function rustFlow(
     body: readonly IrStmt[],
     read: RustEnv['read']
   ): void => {
-    emitTaskSeg(name, captures, undefined, false, { read, narrowed: new Map() }, (segCtx) => {
+    emitTaskSeg(name, captures, undefined, false, { read }, (segCtx) => {
       run(body, segCtx);
     });
   };
