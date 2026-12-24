@@ -1213,17 +1213,21 @@ test('external Rust consumer renders and interacts with generated views in headl
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),
   });
+  const warned = [];
   writeFileSync(
     join(crate, 'src', 'official.rs'),
     parts
       .map(({ module, ...source }) => {
         const produced = produceComponentIR(officialProgram, source);
         assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+        const onWarning = ({ message }) =>
+          warned.push(`${module}: ${message.split('without ')[1]}`);
+        return `pub mod ${module} {\n${emitGpui(produced.component, { onWarning })}\n}\n`;
       })
       .join('\n'),
     { flag: 'wx' }
   );
+  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {

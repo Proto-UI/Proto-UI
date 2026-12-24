@@ -22,7 +22,7 @@ import {
   type HitParticipationRuntimeFacade,
   type ImageViewRuntimeFacade,
   type TextControlRuntimeFacade,
-} from './authoring-motion';
+} from './authoring-motion.ts';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
 import {
