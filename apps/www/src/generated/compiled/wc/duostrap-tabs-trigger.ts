@@ -42,6 +42,7 @@ interface Base_tabsParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const DUOSTRAP_TABS_LIST_VARIANT = createElementContext<Data7>("duostrap-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type DuostrapTabsTriggerAppearance = ("default" | "underline");
 interface DuostrapTabsTriggerEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -152,12 +153,12 @@ class DuostrapTabsTrigger extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_appearance: ("default" | "underline") | undefined;
+    #in_appearance: DuostrapTabsTriggerAppearance | undefined;
     #has_appearance = false;
-    get appearance(): ("default" | "underline") | undefined {
+    get appearance(): DuostrapTabsTriggerAppearance | undefined {
         return this.#in_appearance;
     }
-    set appearance(value: ("default" | "underline") | undefined) {
+    set appearance(value: DuostrapTabsTriggerAppearance | undefined) {
         this.#has_appearance = true;
         this.#in_appearance = value;
         this.#invalidate?.();
@@ -200,7 +201,7 @@ class DuostrapTabsTrigger extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ("default" | "underline") | undefined;
+        appearance: DuostrapTabsTriggerAppearance | undefined;
         value: string | undefined;
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
@@ -208,7 +209,7 @@ class DuostrapTabsTrigger extends HTMLElement {
         styleProjection: ((projection: DuostrapTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ("default" | "underline") | undefined;
+            this.appearance = $nextProps["appearance"] as DuostrapTabsTriggerAppearance | undefined;
         else if (this.#has_appearance) {
             this.#has_appearance = false;
             this.#in_appearance = undefined;

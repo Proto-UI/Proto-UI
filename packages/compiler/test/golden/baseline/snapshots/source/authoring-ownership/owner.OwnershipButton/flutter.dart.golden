@@ -140,53 +140,11 @@ class OwnershipButtonState extends State<OwnershipButton> {
   @override
   void dispose() {
     final errors = <FlutterErrorDetails>[];
-    try {
-      _viewRetiring = true;
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _endView(errors);
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _actions.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      super.dispose();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    for (final error in errors) {
-      FlutterError.reportError(error);
-    }
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _endView(errors), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
   }
 
   void _beginView() {
@@ -205,32 +163,10 @@ class OwnershipButtonState extends State<OwnershipButton> {
     }
     _viewMounted = false;
     final errors = parentErrors ?? <FlutterErrorDetails>[];
-    try {
-      _clearPress();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
-    try {
-      _afterClear();
-    } catch (error, stack) {
-      errors.add(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'proto_ui',
-        ),
-      );
-    }
+    protoCleanup(() => _clearPress(), errors);
+    protoCleanup(() => _afterClear(), errors);
     if (parentErrors == null) {
-      for (final error in errors) {
-        FlutterError.reportError(error);
-      }
+      protoReportErrors(errors);
     }
   }
 

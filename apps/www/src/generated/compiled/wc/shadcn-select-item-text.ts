@@ -21,6 +21,7 @@ interface Base_selectParts {
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_selectDomain = createElementContext<PartDomain<Base_selectParts>>("Base_selectDomain");
+type ShadcnSelectItemTextStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -55,19 +56,19 @@ class ShadcnSelectItemText extends HTMLElement {
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnSelectItemTextStyleProfile | undefined;
+    get styleProfile(): ShadcnSelectItemTextStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnSelectItemTextStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnSelectItemTextStyleProfile | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnSelectItemTextStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

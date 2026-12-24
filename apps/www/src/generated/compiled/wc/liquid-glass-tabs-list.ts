@@ -45,6 +45,11 @@ const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data4>("liquid-glass-tabs-list-variant");
 export { LIQUID_GLASS_TABS_LIST_VARIANT };
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type LiquidGlassTabsListAppearance = ("default" | "underline");
+type LiquidGlassTabsListVariant = ("default" | "line");
+type LiquidGlassTabsListMaterial = ("auto" | "opaque");
+type LiquidGlassTabsListProminence = ("regular" | "prominent");
+type LiquidGlassTabsListOrientation = ("horizontal" | "vertical");
 type Data0 = {
     readonly activationMode: string;
     readonly activeValue: string;
@@ -103,53 +108,53 @@ class LiquidGlassTabsList extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_appearance: ("default" | "underline") | undefined;
+    #in_appearance: LiquidGlassTabsListAppearance | undefined;
     #has_appearance = false;
-    get appearance(): ("default" | "underline") | undefined {
+    get appearance(): LiquidGlassTabsListAppearance | undefined {
         return this.#in_appearance;
     }
-    set appearance(value: ("default" | "underline") | undefined) {
+    set appearance(value: LiquidGlassTabsListAppearance | undefined) {
         this.#has_appearance = true;
         this.#in_appearance = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "line") | undefined;
+    #in_variant: LiquidGlassTabsListVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "line") | undefined {
+    get variant(): LiquidGlassTabsListVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "line") | undefined) {
+    set variant(value: LiquidGlassTabsListVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassTabsListMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassTabsListMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassTabsListMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_prominence: ("regular" | "prominent") | undefined;
+    #in_prominence: LiquidGlassTabsListProminence | undefined;
     #has_prominence = false;
-    get prominence(): ("regular" | "prominent") | undefined {
+    get prominence(): LiquidGlassTabsListProminence | undefined {
         return this.#in_prominence;
     }
-    set prominence(value: ("regular" | "prominent") | undefined) {
+    set prominence(value: LiquidGlassTabsListProminence | undefined) {
         this.#has_prominence = true;
         this.#in_prominence = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: LiquidGlassTabsListOrientation | undefined;
+    set orientation(value: LiquidGlassTabsListOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -194,11 +199,11 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ("default" | "underline") | undefined;
-        variant: ("default" | "line") | undefined;
-        material: ("auto" | "opaque") | undefined;
-        prominence: ("regular" | "prominent") | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
+        appearance: LiquidGlassTabsListAppearance | undefined;
+        variant: LiquidGlassTabsListVariant | undefined;
+        material: LiquidGlassTabsListMaterial | undefined;
+        prominence: LiquidGlassTabsListProminence | undefined;
+        orientation: LiquidGlassTabsListOrientation | undefined;
         loop: boolean | undefined;
         a11yLabel: string | undefined;
         preferenceSource: WebPreferenceSource | undefined;
@@ -206,7 +211,7 @@ class LiquidGlassTabsList extends HTMLElement {
         styleProjection: ((projection: LiquidGlassTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ("default" | "underline") | undefined;
+            this.appearance = $nextProps["appearance"] as LiquidGlassTabsListAppearance | undefined;
         else if (this.#has_appearance) {
             this.#has_appearance = false;
             this.#in_appearance = undefined;
@@ -214,7 +219,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "line") | undefined;
+            this.variant = $nextProps["variant"] as LiquidGlassTabsListVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -223,7 +228,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassTabsListMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;
@@ -231,7 +236,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "prominence"))
-            this.prominence = $nextProps["prominence"] as ("regular" | "prominent") | undefined;
+            this.prominence = $nextProps["prominence"] as LiquidGlassTabsListProminence | undefined;
         else if (this.#has_prominence) {
             this.#has_prominence = false;
             this.#in_prominence = undefined;
@@ -239,7 +244,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as LiquidGlassTabsListOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();

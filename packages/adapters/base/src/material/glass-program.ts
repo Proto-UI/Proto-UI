@@ -14,7 +14,7 @@ export type GlassFrame = Readonly<{
   variant: 'regular' | 'clear';
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
-  /** Tinted glass has this fill, channels from 0 to 1, and does not show the backdrop. */
+  /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
 }>;
 export type GlassPaint = Readonly<{
@@ -201,6 +201,24 @@ function smallShadow(scheme: 'light' | 'dark', average: number): number {
   return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
+/**
+ * The fill of light tinted regular glass at rest. A dark fill is the tint itself. Small glass fades to
+ * the tint over dark backdrops, because it has the dark look there at Apple.
+ */
+function shadeTint(
+  tint: readonly [number, number, number],
+  small: boolean,
+  average: number
+): readonly [number, number, number] {
+  const [red, green, blue] = tint;
+  const most = Math.max(...tint);
+  const saturation = most ? 1 - Math.min(...tint) / most : 0;
+  const shade = K.tintShadeLight * Math.min(1, K.tintShadeChroma * saturation);
+  const fade = small ? between(average, K.tintShadeSmallFrom, K.tintShadeSmallTo) : 1;
+  const rest = 1 - shade * fade * (1 - average);
+  return [rest * red, rest * green, rest * blue];
+}
+
 type Picture = { texture: WebGLTexture; width: number; height: number };
 
 function createProgram(gl: WebGL2RenderingContext, fragment: string) {
@@ -362,7 +380,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
       );
       const small = side < K.turnSide;
       const wide = clearGlass || small ? local : blur(dpr * K.wideBlur * side);
-      const average = small && !clearGlass ? meanLuma(frame) : 0;
+      const shades = Boolean(frame.tint) && !clearGlass && scheme === 'light';
+      const average = (small && !clearGlass) || shades ? meanLuma(frame) : 0;
+      const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
 
@@ -403,8 +423,8 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1f(glassing.at('radius'), Math.min(frame.radius, side / 2));
       gl.uniform1f(glassing.at('dpr'), dpr);
       gl.uniform1f(glassing.at('average'), average);
-      gl.uniform1i(glassing.at('tinted'), frame.tint ? 1 : 0);
-      gl.uniform3f(glassing.at('tint'), ...(frame.tint ?? ([0, 0, 0] as const)));
+      gl.uniform1i(glassing.at('tinted'), fill ? 1 : 0);
+      gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

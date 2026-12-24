@@ -16,6 +16,7 @@ interface Base_progressParts {
 const PROGRESS_CONTEXT = createElementContext<Data0>("base-progress");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_progressDomain = createElementContext<PartDomain<Base_progressParts>>("Base_progressDomain");
+type ShadcnProgressLabelStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -74,11 +75,11 @@ class ShadcnProgressLabel extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnProgressLabelStyleProfile | undefined;
+    get styleProfile(): ShadcnProgressLabelStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnProgressLabelStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -92,11 +93,11 @@ class ShadcnProgressLabel extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnProgressLabelStyleProfile | undefined;
         styleProjection: ((projection: ShadcnProgressLabelProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnProgressLabelStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

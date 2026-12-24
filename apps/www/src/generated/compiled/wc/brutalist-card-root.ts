@@ -5,6 +5,7 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
+type BrutalistCardRootSize = ("default" | "sm");
 type BrutalistCardRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -17,22 +18,22 @@ class BrutalistCardRoot extends HTMLElement {
         upgradeProperties(this, ["size"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_size: ("default" | "sm") | undefined;
+    #in_size: BrutalistCardRootSize | undefined;
     #has_size = false;
-    get size(): ("default" | "sm") | undefined {
+    get size(): BrutalistCardRootSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "sm") | undefined) {
+    set size(value: BrutalistCardRootSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
         this.#provider0.publish();
     }
     setProps($nextProps: Partial<{
-        size: ("default" | "sm") | undefined;
+        size: BrutalistCardRootSize | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "sm") | undefined;
+            this.size = $nextProps["size"] as BrutalistCardRootSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

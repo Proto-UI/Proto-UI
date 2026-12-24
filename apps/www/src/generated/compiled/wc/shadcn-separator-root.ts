@@ -6,6 +6,8 @@ import { type ContextOption, absentContext, someContext } from "@proto.ui/compil
 import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnSeparatorRootOrientation = ("horizontal" | "vertical");
+type ShadcnSeparatorRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -45,9 +47,9 @@ class ShadcnSeparatorRoot extends HTMLElement {
         upgradeProperties(this, ["orientation", "decorative", "styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: ShadcnSeparatorRootOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: ShadcnSeparatorRootOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -59,11 +61,11 @@ class ShadcnSeparatorRoot extends HTMLElement {
         this.#in_decorative = value;
         this.#invalidate?.();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnSeparatorRootStyleProfile | undefined;
+    get styleProfile(): ShadcnSeparatorRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnSeparatorRootStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
     }
@@ -76,13 +78,13 @@ class ShadcnSeparatorRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: ShadcnSeparatorRootOrientation | undefined;
         decorative: boolean | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnSeparatorRootStyleProfile | undefined;
         styleProjection: ((projection: ShadcnSeparatorRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as ShadcnSeparatorRootOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;
@@ -96,7 +98,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnSeparatorRootStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

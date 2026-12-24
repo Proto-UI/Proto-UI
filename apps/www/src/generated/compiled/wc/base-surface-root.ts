@@ -3,58 +3,63 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BaseSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
+type BaseSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
+type BaseSurfaceRootBorder = ("all" | "bottom" | "none");
+type BaseSurfaceRootElevation = ("none" | "raised");
+type BaseSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
 class BaseSurfaceRoot extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["variant", "radius", "border", "elevation", "transitionState", "fade", "hovered", "focusVisible", "pressed", "current"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+    #in_variant: BaseSurfaceRootVariant | undefined;
     #has_variant = false;
-    get variant(): ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined {
+    get variant(): BaseSurfaceRootVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined) {
+    set variant(value: BaseSurfaceRootVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
     }
-    #in_radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+    #in_radius: BaseSurfaceRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined {
+    get radius(): BaseSurfaceRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined) {
+    set radius(value: BaseSurfaceRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
     }
-    #in_border: ("all" | "bottom" | "none") | undefined;
+    #in_border: BaseSurfaceRootBorder | undefined;
     #has_border = false;
-    get border(): ("all" | "bottom" | "none") | undefined {
+    get border(): BaseSurfaceRootBorder | undefined {
         return this.#in_border;
     }
-    set border(value: ("all" | "bottom" | "none") | undefined) {
+    set border(value: BaseSurfaceRootBorder | undefined) {
         this.#has_border = true;
         this.#in_border = value;
         this.#invalidate?.();
     }
-    #in_elevation: ("none" | "raised") | undefined;
+    #in_elevation: BaseSurfaceRootElevation | undefined;
     #has_elevation = false;
-    get elevation(): ("none" | "raised") | undefined {
+    get elevation(): BaseSurfaceRootElevation | undefined {
         return this.#in_elevation;
     }
-    set elevation(value: ("none" | "raised") | undefined) {
+    set elevation(value: BaseSurfaceRootElevation | undefined) {
         this.#has_elevation = true;
         this.#in_elevation = value;
         this.#invalidate?.();
     }
-    #in_transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+    #in_transitionState: BaseSurfaceRootTransitionState | undefined;
     #has_transitionState = false;
-    get transitionState(): ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined {
+    get transitionState(): BaseSurfaceRootTransitionState | undefined {
         return this.#in_transitionState;
     }
-    set transitionState(value: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined) {
+    set transitionState(value: BaseSurfaceRootTransitionState | undefined) {
         this.#has_transitionState = true;
         this.#in_transitionState = value;
         this.#invalidate?.();
@@ -110,11 +115,11 @@ class BaseSurfaceRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
-        radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
-        border: ("all" | "bottom" | "none") | undefined;
-        elevation: ("none" | "raised") | undefined;
-        transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+        variant: BaseSurfaceRootVariant | undefined;
+        radius: BaseSurfaceRootRadius | undefined;
+        border: BaseSurfaceRootBorder | undefined;
+        elevation: BaseSurfaceRootElevation | undefined;
+        transitionState: BaseSurfaceRootTransitionState | undefined;
         fade: boolean | undefined;
         hovered: boolean | undefined;
         focusVisible: boolean | undefined;
@@ -122,35 +127,35 @@ class BaseSurfaceRoot extends HTMLElement {
         current: boolean | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+            this.variant = $nextProps["variant"] as BaseSurfaceRootVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as BaseSurfaceRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "border"))
-            this.border = $nextProps["border"] as ("all" | "bottom" | "none") | undefined;
+            this.border = $nextProps["border"] as BaseSurfaceRootBorder | undefined;
         else if (this.#has_border) {
             this.#has_border = false;
             this.#in_border = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "elevation"))
-            this.elevation = $nextProps["elevation"] as ("none" | "raised") | undefined;
+            this.elevation = $nextProps["elevation"] as BaseSurfaceRootElevation | undefined;
         else if (this.#has_elevation) {
             this.#has_elevation = false;
             this.#in_elevation = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "transitionState"))
-            this.transitionState = $nextProps["transitionState"] as ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+            this.transitionState = $nextProps["transitionState"] as BaseSurfaceRootTransitionState | undefined;
         else if (this.#has_transitionState) {
             this.#has_transitionState = false;
             this.#in_transitionState = undefined;

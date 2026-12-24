@@ -8,6 +8,8 @@ import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler
 import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
+type ShadcnCardRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
+type ShadcnCardRootSize = ("default" | "sm");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -47,24 +49,24 @@ class ShadcnCardRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+    #in_styleProfile: ShadcnCardRootStyleProfile | undefined;
     #has_styleProfile = false;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    get styleProfile(): ShadcnCardRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnCardRootStyleProfile | undefined) {
         this.#has_styleProfile = true;
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_size: ("default" | "sm") | undefined;
+    #in_size: ShadcnCardRootSize | undefined;
     #has_size = false;
-    get size(): ("default" | "sm") | undefined {
+    get size(): ShadcnCardRootSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "sm") | undefined) {
+    set size(value: ShadcnCardRootSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -80,12 +82,12 @@ class ShadcnCardRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-        size: ("default" | "sm") | undefined;
+        styleProfile: ShadcnCardRootStyleProfile | undefined;
+        size: ShadcnCardRootSize | undefined;
         preferenceSource: WebPreferenceSource | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnCardRootStyleProfile | undefined;
         else if (this.#has_styleProfile) {
             this.#has_styleProfile = false;
             this.#in_styleProfile = undefined;
@@ -94,7 +96,7 @@ class ShadcnCardRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "sm") | undefined;
+            this.size = $nextProps["size"] as ShadcnCardRootSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

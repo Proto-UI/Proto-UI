@@ -237,6 +237,7 @@ interface GpuiCapabilities {
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
+  readonly accessibleExpanded: string | undefined;
   readonly accessibleBusy: string | undefined;
   readonly accessibleRole: string | undefined;
   readonly accessibleOrientation: string | undefined;
@@ -356,6 +357,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
+    accessibleExpanded: capInput(accessible, 'expanded'),
     accessibleBusy: capInput(accessible, 'busy'),
     accessibleRole: capInput(accessible, 'role'),
     accessibleOrientation: capInput(accessible, 'orientation'),
@@ -795,9 +797,9 @@ function literalTokenValues(e: Expr): string[] | undefined {
 
 /** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
 function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] {
-  const literal = timed ? undefined : literalTokenValues(tokens);
+  const literal = literalTokenValues(tokens);
   if (literal) {
-    if (!scoped && literal.length === 1) {
+    if (!scoped && !timed && literal.length === 1) {
       return [
         gpuiStmt(
           rCall(rField(rPath('self'), 'resolve_token'), [rStr(literal[0]!), rMethod(node, 'style')])
@@ -812,7 +814,21 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] 
     const resolve = scoped
       ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
       : rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')]);
-    return [gpuiStmt(rCall('p::style_tokens', [tokens, resolve, rMethod(node, 'style')]))];
+    return [
+      gpuiStmt(
+        rCall(
+          timed ? 'p::style_tokens_timed' : 'p::style_tokens',
+          timed
+            ? [
+                tokens,
+                resolve,
+                rMethod(node, 'style'),
+                { kind: 'unary', op: '&mut', expr: rPath('timing') },
+              ]
+            : [tokens, resolve, rMethod(node, 'style')]
+        )
+      ),
+    ];
   }
   const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
@@ -965,6 +981,11 @@ function applyGpuiAccessible(
   if (root && caps.accessibleRequired) {
     lines.push(
       setNode(rCall('p::accessible_required', [node, b.value(caps.accessibleRequired, 'self').e]))
+    );
+  }
+  if (root && caps.accessibleExpanded) {
+    lines.push(
+      setNode(rMethod(node, 'aria_expanded', [b.value(caps.accessibleExpanded, 'self').e]))
     );
   }
   if (root && caps.accessibleOrientation) {

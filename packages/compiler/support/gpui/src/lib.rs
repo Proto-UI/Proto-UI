@@ -73,6 +73,36 @@ pub fn style_rules(
         }
     }
 }
+pub fn style_tokens_timed(
+    tokens: &[&str],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+    timing: &mut Timing,
+) {
+    if let Some(resolve) = resolve {
+        for token in tokens {
+            timing.read(token);
+            resolve(token, style);
+        }
+    }
+}
+pub fn style_rules_timed(
+    rules: &[(bool, &[&str])],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+    timing: &mut Timing,
+) {
+    if let Some(resolve) = resolve {
+        for &(on, tokens) in rules {
+            if on {
+                for token in tokens {
+                    timing.read(token);
+                    resolve(token, style);
+                }
+            }
+        }
+    }
+}
 pub fn diff_f64(a: f64, b: f64) -> bool {
     a.to_bits() != b.to_bits() && !(a.is_nan() && b.is_nan())
 }

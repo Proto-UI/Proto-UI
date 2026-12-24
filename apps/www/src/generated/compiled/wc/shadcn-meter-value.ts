@@ -16,6 +16,7 @@ interface Base_meterParts {
 const METER_CONTEXT = createElementContext<Data0>("base-meter");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
+type ShadcnMeterValueStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -73,11 +74,11 @@ class ShadcnMeterValue extends HTMLElement {
         upgradeProperties(this, ["styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnMeterValueStyleProfile | undefined;
+    get styleProfile(): ShadcnMeterValueStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnMeterValueStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -91,11 +92,11 @@ class ShadcnMeterValue extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        styleProfile: ShadcnMeterValueStyleProfile | undefined;
         styleProjection: ((projection: ShadcnMeterValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnMeterValueStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

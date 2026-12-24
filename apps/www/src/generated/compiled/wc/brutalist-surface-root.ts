@@ -6,6 +6,11 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+type BrutalistSurfaceRootVariant = ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim");
+type BrutalistSurfaceRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
+type BrutalistSurfaceRootBorder = ("all" | "bottom" | "none");
+type BrutalistSurfaceRootElevation = ("none" | "raised");
+type BrutalistSurfaceRootTransitionState = ("closed" | "preparing" | "entering" | "entered" | "leaving");
 const $tw = new Map<string, string>([["default", "rounded-base"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
 const $tw_2 = new Map<string, string>([["transparent", "bg-transparent text-foreground"], ["outline", "bg-background text-foreground"], ["secondary", "bg-secondary-background text-foreground"], ["muted", "bg-muted text-foreground"], ["accent", "bg-canary text-canary-foreground"], ["solid", "bg-main text-main-foreground"]]);
 type BrutalistSurfaceRootView = {
@@ -22,52 +27,52 @@ class BrutalistSurfaceRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+    #in_variant: BrutalistSurfaceRootVariant | undefined;
     #has_variant = false;
-    get variant(): ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined {
+    get variant(): BrutalistSurfaceRootVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined) {
+    set variant(value: BrutalistSurfaceRootVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
     }
-    #in_radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+    #in_radius: BrutalistSurfaceRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined {
+    get radius(): BrutalistSurfaceRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined) {
+    set radius(value: BrutalistSurfaceRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
     }
-    #in_border: ("all" | "bottom" | "none") | undefined;
+    #in_border: BrutalistSurfaceRootBorder | undefined;
     #has_border = false;
-    get border(): ("all" | "bottom" | "none") | undefined {
+    get border(): BrutalistSurfaceRootBorder | undefined {
         return this.#in_border;
     }
-    set border(value: ("all" | "bottom" | "none") | undefined) {
+    set border(value: BrutalistSurfaceRootBorder | undefined) {
         this.#has_border = true;
         this.#in_border = value;
         this.#invalidate?.();
     }
-    #in_elevation: ("none" | "raised") | undefined;
+    #in_elevation: BrutalistSurfaceRootElevation | undefined;
     #has_elevation = false;
-    get elevation(): ("none" | "raised") | undefined {
+    get elevation(): BrutalistSurfaceRootElevation | undefined {
         return this.#in_elevation;
     }
-    set elevation(value: ("none" | "raised") | undefined) {
+    set elevation(value: BrutalistSurfaceRootElevation | undefined) {
         this.#has_elevation = true;
         this.#in_elevation = value;
         this.#invalidate?.();
     }
-    #in_transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+    #in_transitionState: BrutalistSurfaceRootTransitionState | undefined;
     #has_transitionState = false;
-    get transitionState(): ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined {
+    get transitionState(): BrutalistSurfaceRootTransitionState | undefined {
         return this.#in_transitionState;
     }
-    set transitionState(value: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined) {
+    set transitionState(value: BrutalistSurfaceRootTransitionState | undefined) {
         this.#has_transitionState = true;
         this.#in_transitionState = value;
         this.#invalidate?.();
@@ -131,11 +136,11 @@ class BrutalistSurfaceRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
-        radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
-        border: ("all" | "bottom" | "none") | undefined;
-        elevation: ("none" | "raised") | undefined;
-        transitionState: ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+        variant: BrutalistSurfaceRootVariant | undefined;
+        radius: BrutalistSurfaceRootRadius | undefined;
+        border: BrutalistSurfaceRootBorder | undefined;
+        elevation: BrutalistSurfaceRootElevation | undefined;
+        transitionState: BrutalistSurfaceRootTransitionState | undefined;
         fade: boolean | undefined;
         hovered: boolean | undefined;
         focusVisible: boolean | undefined;
@@ -144,35 +149,35 @@ class BrutalistSurfaceRoot extends HTMLElement {
         preferenceSource: WebPreferenceSource | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("transparent" | "outline" | "secondary" | "muted" | "accent" | "solid" | "scrim") | undefined;
+            this.variant = $nextProps["variant"] as BrutalistSurfaceRootVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as BrutalistSurfaceRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "border"))
-            this.border = $nextProps["border"] as ("all" | "bottom" | "none") | undefined;
+            this.border = $nextProps["border"] as BrutalistSurfaceRootBorder | undefined;
         else if (this.#has_border) {
             this.#has_border = false;
             this.#in_border = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "elevation"))
-            this.elevation = $nextProps["elevation"] as ("none" | "raised") | undefined;
+            this.elevation = $nextProps["elevation"] as BrutalistSurfaceRootElevation | undefined;
         else if (this.#has_elevation) {
             this.#has_elevation = false;
             this.#in_elevation = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "transitionState"))
-            this.transitionState = $nextProps["transitionState"] as ("closed" | "preparing" | "entering" | "entered" | "leaving") | undefined;
+            this.transitionState = $nextProps["transitionState"] as BrutalistSurfaceRootTransitionState | undefined;
         else if (this.#has_transitionState) {
             this.#has_transitionState = false;
             this.#in_transitionState = undefined;

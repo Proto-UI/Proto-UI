@@ -4,6 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type DuostrapSeparatorRootOrientation = ("horizontal" | "vertical");
 export interface DuostrapSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -23,9 +24,9 @@ class DuostrapSeparatorRoot extends HTMLElement {
         upgradeProperties(this, ["orientation", "decorative", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: DuostrapSeparatorRootOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: DuostrapSeparatorRootOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -46,12 +47,12 @@ class DuostrapSeparatorRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: DuostrapSeparatorRootOrientation | undefined;
         decorative: boolean | undefined;
         styleProjection: ((projection: DuostrapSeparatorRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as DuostrapSeparatorRootOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;

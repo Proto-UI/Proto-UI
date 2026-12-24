@@ -18,6 +18,8 @@ interface Base_scroll_areaParts {
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+type ShadcnScrollAreaScrollbarOrientation = ("horizontal" | "vertical");
+type ShadcnScrollAreaScrollbarStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 export interface ShadcnScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -42,19 +44,19 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: ShadcnScrollAreaScrollbarOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: ShadcnScrollAreaScrollbarOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnScrollAreaScrollbarStyleProfile | undefined;
+    get styleProfile(): ShadcnScrollAreaScrollbarStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnScrollAreaScrollbarStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -76,13 +78,13 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        orientation: ShadcnScrollAreaScrollbarOrientation | undefined;
+        styleProfile: ShadcnScrollAreaScrollbarStyleProfile | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: ShadcnScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as ShadcnScrollAreaScrollbarOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;
@@ -90,7 +92,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnScrollAreaScrollbarStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

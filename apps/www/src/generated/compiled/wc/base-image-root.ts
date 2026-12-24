@@ -5,6 +5,8 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+type BaseImageRootA11yMode = ("informative" | "decorative");
+type BaseImageRootFit = ("contain" | "cover" | "fill");
 interface BaseImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
 }
@@ -69,12 +71,12 @@ class BaseImageRoot extends HTMLElement {
         this.#in_source = value;
         this.#invalidate?.();
     }
-    #in_a11yMode: ("informative" | "decorative") | undefined;
+    #in_a11yMode: BaseImageRootA11yMode | undefined;
     #has_a11yMode = false;
-    get a11yMode(): ("informative" | "decorative") | undefined {
+    get a11yMode(): BaseImageRootA11yMode | undefined {
         return this.#in_a11yMode;
     }
-    set a11yMode(value: ("informative" | "decorative") | undefined) {
+    set a11yMode(value: BaseImageRootA11yMode | undefined) {
         this.#has_a11yMode = true;
         this.#in_a11yMode = value;
         this.#invalidate?.();
@@ -89,9 +91,9 @@ class BaseImageRoot extends HTMLElement {
         this.#in_alternativeText = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
+    #in_fit: BaseImageRootFit | undefined;
     #has_fit = false;
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: BaseImageRootFit | undefined) {
         this.#has_fit = true;
         this.#in_fit = value;
         this.#invalidate?.();
@@ -106,9 +108,9 @@ class BaseImageRoot extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         source: string | undefined;
-        a11yMode: ("informative" | "decorative") | undefined;
+        a11yMode: BaseImageRootA11yMode | undefined;
         alternativeText: string | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
+        fit: BaseImageRootFit | undefined;
         styleProjection: ((projection: BaseImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "source"))
@@ -119,7 +121,7 @@ class BaseImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "a11yMode"))
-            this.a11yMode = $nextProps["a11yMode"] as ("informative" | "decorative") | undefined;
+            this.a11yMode = $nextProps["a11yMode"] as BaseImageRootA11yMode | undefined;
         else if (this.#has_a11yMode) {
             this.#has_a11yMode = false;
             this.#in_a11yMode = undefined;
@@ -133,7 +135,7 @@ class BaseImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "fit"))
-            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps["fit"] as BaseImageRootFit | undefined;
         else if (this.#has_fit) {
             this.#has_fit = false;
             this.#in_fit = undefined;

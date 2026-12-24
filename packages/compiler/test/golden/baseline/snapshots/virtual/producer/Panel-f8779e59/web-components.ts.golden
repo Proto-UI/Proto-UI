@@ -1,24 +1,25 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
+type PanelKind = ("first" | "second");
 class Panel extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["kind"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_kind: ("first" | "second") | undefined;
-    get kind(): ("first" | "second") | undefined {
+    #in_kind: PanelKind | undefined;
+    get kind(): PanelKind | undefined {
         return this.#in_kind;
     }
-    set kind(value: ("first" | "second") | undefined) {
+    set kind(value: PanelKind | undefined) {
         this.#in_kind = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        kind: ("first" | "second") | undefined;
+        kind: PanelKind | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "kind"))
-            this.kind = $nextProps["kind"] as ("first" | "second") | undefined;
+            this.kind = $nextProps["kind"] as PanelKind | undefined;
         else if (this.#in_kind !== undefined) {
             this.#in_kind = undefined;
             this.#invalidate?.();

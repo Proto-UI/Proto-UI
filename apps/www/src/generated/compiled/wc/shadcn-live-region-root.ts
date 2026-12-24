@@ -3,18 +3,19 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type ShadcnLiveRegionRootPoliteness = ("polite" | "assertive");
 class ShadcnLiveRegionRoot extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["politeness", "atomic"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_politeness: ("polite" | "assertive") | undefined;
+    #in_politeness: ShadcnLiveRegionRootPoliteness | undefined;
     #has_politeness = false;
-    get politeness(): ("polite" | "assertive") | undefined {
+    get politeness(): ShadcnLiveRegionRootPoliteness | undefined {
         return this.#in_politeness;
     }
-    set politeness(value: ("polite" | "assertive") | undefined) {
+    set politeness(value: ShadcnLiveRegionRootPoliteness | undefined) {
         this.#has_politeness = true;
         this.#in_politeness = value;
         this.#invalidate?.();
@@ -30,11 +31,11 @@ class ShadcnLiveRegionRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        politeness: ("polite" | "assertive") | undefined;
+        politeness: ShadcnLiveRegionRootPoliteness | undefined;
         atomic: boolean | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "politeness"))
-            this.politeness = $nextProps["politeness"] as ("polite" | "assertive") | undefined;
+            this.politeness = $nextProps["politeness"] as ShadcnLiveRegionRootPoliteness | undefined;
         else if (this.#has_politeness) {
             this.#has_politeness = false;
             this.#in_politeness = undefined;

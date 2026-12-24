@@ -43,6 +43,9 @@ const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const DUOSTRAP_TABS_LIST_VARIANT = createElementContext<Data4>("duostrap-tabs-list-variant");
 export { DUOSTRAP_TABS_LIST_VARIANT };
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type DuostrapTabsListAppearance = ("default" | "underline");
+type DuostrapTabsListVariant = ("default" | "line");
+type DuostrapTabsListOrientation = ("horizontal" | "vertical");
 type Data0 = {
     readonly activationMode: string;
     readonly activeValue: string;
@@ -101,31 +104,31 @@ class DuostrapTabsList extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_appearance: ("default" | "underline") | undefined;
+    #in_appearance: DuostrapTabsListAppearance | undefined;
     #has_appearance = false;
-    get appearance(): ("default" | "underline") | undefined {
+    get appearance(): DuostrapTabsListAppearance | undefined {
         return this.#in_appearance;
     }
-    set appearance(value: ("default" | "underline") | undefined) {
+    set appearance(value: DuostrapTabsListAppearance | undefined) {
         this.#has_appearance = true;
         this.#in_appearance = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "line") | undefined;
+    #in_variant: DuostrapTabsListVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "line") | undefined {
+    get variant(): DuostrapTabsListVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "line") | undefined) {
+    set variant(value: DuostrapTabsListVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: DuostrapTabsListOrientation | undefined;
+    set orientation(value: DuostrapTabsListOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -162,16 +165,16 @@ class DuostrapTabsList extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ("default" | "underline") | undefined;
-        variant: ("default" | "line") | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
+        appearance: DuostrapTabsListAppearance | undefined;
+        variant: DuostrapTabsListVariant | undefined;
+        orientation: DuostrapTabsListOrientation | undefined;
         loop: boolean | undefined;
         a11yLabel: string | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: DuostrapTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ("default" | "underline") | undefined;
+            this.appearance = $nextProps["appearance"] as DuostrapTabsListAppearance | undefined;
         else if (this.#has_appearance) {
             this.#has_appearance = false;
             this.#in_appearance = undefined;
@@ -179,7 +182,7 @@ class DuostrapTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "line") | undefined;
+            this.variant = $nextProps["variant"] as DuostrapTabsListVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -188,7 +191,7 @@ class DuostrapTabsList extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as DuostrapTabsListOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();

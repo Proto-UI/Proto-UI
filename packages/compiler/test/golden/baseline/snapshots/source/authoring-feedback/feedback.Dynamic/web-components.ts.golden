@@ -1,24 +1,25 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readEnum } from "@proto.ui/compiler/support/values";
+type DynamicName = ("curve" | "ring");
 class Dynamic extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["name"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_name: ("curve" | "ring") | undefined;
-    get name(): ("curve" | "ring") | undefined {
+    #in_name: DynamicName | undefined;
+    get name(): DynamicName | undefined {
         return this.#in_name;
     }
-    set name(value: ("curve" | "ring") | undefined) {
+    set name(value: DynamicName | undefined) {
         this.#in_name = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        name: ("curve" | "ring") | undefined;
+        name: DynamicName | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "name"))
-            this.name = $nextProps["name"] as ("curve" | "ring") | undefined;
+            this.name = $nextProps["name"] as DynamicName | undefined;
         else if (this.#in_name !== undefined) {
             this.#in_name = undefined;
             this.#invalidate?.();

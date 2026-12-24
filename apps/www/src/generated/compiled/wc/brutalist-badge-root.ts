@@ -3,27 +3,28 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BrutalistBadgeRootTone = ("accent" | "info" | "danger");
 class BrutalistBadgeRoot extends HTMLElement {
     constructor() {
         super();
         upgradeProperties(this, ["tone"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_tone: ("accent" | "info" | "danger") | undefined;
+    #in_tone: BrutalistBadgeRootTone | undefined;
     #has_tone = false;
-    get tone(): ("accent" | "info" | "danger") | undefined {
+    get tone(): BrutalistBadgeRootTone | undefined {
         return this.#in_tone;
     }
-    set tone(value: ("accent" | "info" | "danger") | undefined) {
+    set tone(value: BrutalistBadgeRootTone | undefined) {
         this.#has_tone = true;
         this.#in_tone = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        tone: ("accent" | "info" | "danger") | undefined;
+        tone: BrutalistBadgeRootTone | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "tone"))
-            this.tone = $nextProps["tone"] as ("accent" | "info" | "danger") | undefined;
+            this.tone = $nextProps["tone"] as BrutalistBadgeRootTone | undefined;
         else if (this.#has_tone) {
             this.#has_tone = false;
             this.#in_tone = undefined;

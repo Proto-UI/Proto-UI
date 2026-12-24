@@ -8,6 +8,8 @@ import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, upgradeProp
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnLabelRootSelection = ("policy" | "auto" | "text" | "none");
+type ShadcnLabelRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -66,21 +68,21 @@ class ShadcnLabelRoot extends HTMLElement {
         this.#in_activation = value;
         this.#invalidate?.();
     }
-    #in_selection: ("policy" | "auto" | "text" | "none") | undefined;
+    #in_selection: ShadcnLabelRootSelection | undefined;
     #has_selection = false;
-    get selection(): ("policy" | "auto" | "text" | "none") | undefined {
+    get selection(): ShadcnLabelRootSelection | undefined {
         return this.#in_selection;
     }
-    set selection(value: ("policy" | "auto" | "text" | "none") | undefined) {
+    set selection(value: ShadcnLabelRootSelection | undefined) {
         this.#has_selection = true;
         this.#in_selection = value;
         this.#invalidate?.();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnLabelRootStyleProfile | undefined;
+    get styleProfile(): ShadcnLabelRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnLabelRootStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
     }
@@ -95,8 +97,8 @@ class ShadcnLabelRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         naming: boolean | undefined;
         activation: boolean | undefined;
-        selection: ("policy" | "auto" | "text" | "none") | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        selection: ShadcnLabelRootSelection | undefined;
+        styleProfile: ShadcnLabelRootStyleProfile | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "naming"))
@@ -114,14 +116,14 @@ class ShadcnLabelRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "selection"))
-            this.selection = $nextProps["selection"] as ("policy" | "auto" | "text" | "none") | undefined;
+            this.selection = $nextProps["selection"] as ShadcnLabelRootSelection | undefined;
         else if (this.#has_selection) {
             this.#has_selection = false;
             this.#in_selection = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnLabelRootStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

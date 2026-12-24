@@ -4,6 +4,7 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BrutalistSeparatorRootOrientation = ("horizontal" | "vertical");
 export interface BrutalistSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -23,9 +24,9 @@ class BrutalistSeparatorRoot extends HTMLElement {
         upgradeProperties(this, ["orientation", "decorative", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: BrutalistSeparatorRootOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: BrutalistSeparatorRootOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -46,12 +47,12 @@ class BrutalistSeparatorRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: BrutalistSeparatorRootOrientation | undefined;
         decorative: boolean | undefined;
         styleProjection: ((projection: BrutalistSeparatorRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as BrutalistSeparatorRootOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;

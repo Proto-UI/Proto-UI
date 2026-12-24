@@ -6,6 +6,9 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type DuostrapButtonVariant = ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse");
+type DuostrapButtonSize = ("default" | "large" | "small" | "mini");
+type DuostrapButtonColorContext = ("default" | "navbar");
 interface DuostrapButtonEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -72,34 +75,34 @@ class DuostrapButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
+    #in_variant: DuostrapButtonVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined {
+    get variant(): DuostrapButtonVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined) {
+    set variant(value: DuostrapButtonVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "large" | "small" | "mini") | undefined;
+    #in_size: DuostrapButtonSize | undefined;
     #has_size = false;
-    get size(): ("default" | "large" | "small" | "mini") | undefined {
+    get size(): DuostrapButtonSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "large" | "small" | "mini") | undefined) {
+    set size(value: DuostrapButtonSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_colorContext: ("default" | "navbar") | undefined;
+    #in_colorContext: DuostrapButtonColorContext | undefined;
     #has_colorContext = false;
-    get colorContext(): ("default" | "navbar") | undefined {
+    get colorContext(): DuostrapButtonColorContext | undefined {
         return this.#in_colorContext;
     }
-    set colorContext(value: ("default" | "navbar") | undefined) {
+    set colorContext(value: DuostrapButtonColorContext | undefined) {
         this.#has_colorContext = true;
         this.#in_colorContext = value;
         this.#invalidate?.();
@@ -142,9 +145,9 @@ class DuostrapButton extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
-        size: ("default" | "large" | "small" | "mini") | undefined;
-        colorContext: ("default" | "navbar") | undefined;
+        variant: DuostrapButtonVariant | undefined;
+        size: DuostrapButtonSize | undefined;
+        colorContext: DuostrapButtonColorContext | undefined;
         wrap: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         styleProjection: ((projection: DuostrapButtonProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -158,7 +161,7 @@ class DuostrapButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
+            this.variant = $nextProps["variant"] as DuostrapButtonVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -166,7 +169,7 @@ class DuostrapButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "large" | "small" | "mini") | undefined;
+            this.size = $nextProps["size"] as DuostrapButtonSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
@@ -174,7 +177,7 @@ class DuostrapButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "colorContext"))
-            this.colorContext = $nextProps["colorContext"] as ("default" | "navbar") | undefined;
+            this.colorContext = $nextProps["colorContext"] as DuostrapButtonColorContext | undefined;
         else if (this.#has_colorContext) {
             this.#has_colorContext = false;
             this.#in_colorContext = undefined;

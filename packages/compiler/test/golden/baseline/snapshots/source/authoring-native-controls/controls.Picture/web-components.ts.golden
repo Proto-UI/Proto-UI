@@ -2,6 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { readBool, readEnum, readText } from "@proto.ui/compiler/support/values";
+type PictureFit = ("contain" | "cover" | "fill");
 interface PictureEvents {
     readonly status: globalThis.CustomEvent<string>;
 }
@@ -60,11 +61,11 @@ class Picture extends HTMLElement {
         this.#in_decorative = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
-    get fit(): ("contain" | "cover" | "fill") | undefined {
+    #in_fit: PictureFit | undefined;
+    get fit(): PictureFit | undefined {
         return this.#in_fit;
     }
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: PictureFit | undefined) {
         this.#in_fit = value;
         this.#invalidate?.();
     }
@@ -72,7 +73,7 @@ class Picture extends HTMLElement {
         uri: string | undefined;
         description: string | undefined;
         decorative: boolean | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
+        fit: PictureFit | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "uri"))
             this.uri = $nextProps["uri"] as string | undefined;
@@ -93,7 +94,7 @@ class Picture extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "fit"))
-            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps["fit"] as PictureFit | undefined;
         else if (this.#in_fit !== undefined) {
             this.#in_fit = undefined;
             this.#invalidate?.();

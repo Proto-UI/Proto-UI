@@ -14,6 +14,7 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
+type DuostrapScrollAreaScrollbarOrientation = ("horizontal" | "vertical");
 export interface DuostrapScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -35,9 +36,9 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
         upgradeProperties(this, ["orientation", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
+    #in_orientation: DuostrapScrollAreaScrollbarOrientation | undefined;
     #has_orientation = false;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    set orientation(value: DuostrapScrollAreaScrollbarOrientation | undefined) {
         this.#has_orientation = true;
         this.#in_orientation = value;
         this.#invalidate?.();
@@ -52,11 +53,11 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: DuostrapScrollAreaScrollbarOrientation | undefined;
         styleProjection: ((projection: DuostrapScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as DuostrapScrollAreaScrollbarOrientation | undefined;
         else if (this.#has_orientation) {
             this.#has_orientation = false;
             this.#in_orientation = undefined;
