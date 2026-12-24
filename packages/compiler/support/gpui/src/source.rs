@@ -317,36 +317,16 @@ pub(crate) fn painted(mut rgba: RgbaImage) -> Arc<RenderImage> {
     Arc::new(RenderImage::new([Frame::new(rgba)]))
 }
 
-/// Fills rows of `width` values, on several threads when that is worth it.
-pub(crate) fn rows<T: Clone + Send>(
+/// Fills rows of `width` values.
+pub(crate) fn rows<T: Clone>(
     width: usize,
     height: usize,
     empty: T,
-    fill: impl Fn(usize, &mut [T]) + Sync,
+    fill: impl Fn(usize, &mut [T]),
 ) -> Vec<T> {
     let mut all = vec![empty; width * height];
-    // A row of one is a whole tile.
-    let small = if width == 1 { 2 } else { 8192 };
-    let part = if all.len() <= small {
-        height.max(1)
-    } else {
-        let threads = std::thread::available_parallelism().map_or(1, |count| count.get().min(8));
-        height.div_ceil(threads)
-    };
-    let run = |first: usize, rows: &mut [T]| {
-        for (y, row) in rows.chunks_exact_mut(width).enumerate() {
-            fill(first + y, row);
-        }
-    };
-    std::thread::scope(|scope| {
-        let mut parts = all.chunks_mut(width * part).enumerate();
-        let own = parts.next();
-        for (index, rows) in parts {
-            scope.spawn(move || run(index * part, rows));
-        }
-        if let Some((_, rows)) = own {
-            run(0, rows);
-        }
-    });
+    for (y, row) in all.chunks_exact_mut(width).enumerate() {
+        fill(y, row);
+    }
     all
 }
