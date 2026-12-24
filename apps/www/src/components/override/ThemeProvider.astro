@@ -58,7 +58,12 @@
         document.dispatchEvent(new CustomEvent('starlight-theme:change', { detail: { theme: t } }));
       },
       toggle() {
-        this.set(this.get() === 'light' ? 'dark' : 'light');
+        const swap = () => this.set(this.get() === 'light' ? 'dark' : 'light');
+        // Crossfade the page between themes. The transition captures one frame of
+        // each theme, so no element needs a color transition of its own.
+        const animate = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+        if (animate && document.startViewTransition) document.startViewTransition(swap);
+        else swap();
       },
       // 让选择器控件在挂载时就能对齐当前主题/图标
       hydratePickers() {

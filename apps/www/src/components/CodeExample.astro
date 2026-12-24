@@ -205,7 +205,9 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
                 data-code-toolbar
                 data-site-code-surface="toolbar"
               >
-                {command.heading ?? (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install)} · {command.label}
+                {command.heading ??
+                  (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install)}{' '}
+                · {command.label}
               </div>
               <CodePanel
                 code={command.code}
@@ -496,8 +498,8 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
   .code-example__mapping-link {
     cursor: pointer;
     transition:
-      background-color 150ms ease,
-      color 150ms ease;
+      background-color var(--site-motion-feedback) var(--site-motion-ease),
+      color var(--site-motion-feedback) var(--site-motion-ease);
   }
   .code-example__mapping-link:hover {
     background: var(--color-background);

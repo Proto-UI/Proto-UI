@@ -214,8 +214,8 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     color: var(--color-foreground);
     border-bottom: 1px dashed color-mix(in oklab, var(--color-primary) 60%, transparent);
     transition:
-      border-color 180ms ease,
-      color 180ms ease;
+      border-color var(--site-motion-feedback) var(--site-motion-ease),
+      color var(--site-motion-feedback) var(--site-motion-ease);
     text-decoration: none;
   }
 
@@ -243,9 +243,12 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     padding: 0.9rem 1rem 0.95rem;
     opacity: 0;
     pointer-events: none;
+    scale: 0.97;
+    transform-origin: 50% 0;
     transition:
-      opacity 180ms ease,
-      translate 180ms ease;
+      opacity var(--site-motion-leave) var(--site-motion-ease-leave),
+      translate var(--site-motion-leave) var(--site-motion-ease-leave),
+      scale var(--site-motion-leave) var(--site-motion-ease-leave);
   }
 
   [data-theme='dark'] .wiki-term__card {
@@ -260,6 +263,9 @@ const instanceId = `wiki-term-${slug}-${Math.random().toString(36).slice(2, 10)}
     opacity: 1;
     pointer-events: auto;
     translate: -50% 0;
+    scale: 1;
+    transition-duration: var(--site-motion-enter);
+    transition-timing-function: var(--site-motion-ease);
   }
 
   .wiki-term__eyebrow {
