@@ -177,10 +177,11 @@ spot  = 0.37 - 0.15 * (base / 255)^2
 | Clear          | 0.13  | 151 to 199                           | 0.6           |
 | Blue, red      | 0     | blue (0, 137, 254) to (95, 180, 253) | 1.0           |
 
-- The errors are those of the fit for each glass. The one rule for `spot` gives 175.5 instead of 180 for the green of the blue button.
+- The errors are those of the fit for each glass.
 - `even` does not depend on the width of the shape, only the spot gets weaker.
 - The diameter is 1.5 times the shorter side at rest, at most 160 pt, and grows with the button.
-- A tinted button also changes its fill while held, in the light look from (0, 120, 232) to (0, 137, 254). We do not do this yet.
+- A tinted button also changes its fill while held, in the light look over grey from (0, 120, 232) to (0, 137, 254) and over white from (0, 135, 252) to (0, 152, 254), in the dark look from (8, 146, 251) to (0, 164, 254). A gain of 1.125 on each channel fits green and blue within 2 levels. It stays 0.67 s after the release and then goes at once. Only blue was compared.
+- The rule was fitted over grey. Over white, with the brighter fill, it gives (94, 185, 255) at the finger. Apple's film shows (93, 188, 254).
 - The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
 - The strength follows the longer side: 1 up to 82 pt, 0.30 at 154 pt, 0.295 at 240 pt. Between them we interpolate, which is a guess.
 - Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
@@ -243,7 +244,7 @@ Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That 
 | 240 x 50         | 0.34 / 0.33   | 0.38 s / 0.60                |
 | 44 x 160         | 0.36 / 0.38   | 0.38 s / 0.60                |
 
-66 of the 133 drags were kept out of the fit and agree with it. Between 82 and 160 pt nothing is settled. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. The body keeps its speed when the finger lets go, so after a flick the pull still grows for a moment. Size and place come back together. Our Button does not know its width, so on a wide Button only the pull uses the calmer spring, not the size.
+66 of the 133 drags were kept out of the fit and agree with it. Between 82 and 160 pt nothing is settled. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. The body keeps its speed when the finger lets go, so after a flick the pull still grows for a moment. Size and place come back together.
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 
