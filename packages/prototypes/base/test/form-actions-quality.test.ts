@@ -116,7 +116,9 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'])
       ).toBe(true);
     }
     if (family === 'liquid-glass') {
-      expect(tokens.some((x) => x.includes('disabled') && x.endsWith('shadow-none'))).toBe(true);
+      expect(tokens.some((x) => x.includes('disabled') && x.endsWith('bg-disabled-fill'))).toBe(
+        true
+      );
       expect(tokens.some((x) => x.includes('disabled') && x.includes('opacity-'))).toBe(false);
     } else if (family === 'shadcn') {
       // Parameterized action-visual recipes emit unprefixed runtime tokens for

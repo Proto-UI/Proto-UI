@@ -257,10 +257,6 @@ const webTargets = {
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
         'base/native-file-input/root',
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
-          `${library}/input/root`,
-          `${library}/textarea/root`,
-        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),

@@ -1,5 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 import type { FieldValidationRequest } from '@proto.ui/prototypes-base/field';
+import { groupCard, groupedPage } from '../liquid-glass/grouped-page.shared';
 
 type ProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -32,17 +33,7 @@ function helpers(family: string) {
 
   const wrap = (content: DemoNode): DemoNode =>
     family === 'liquid-glass'
-      ? {
-          kind: 'box',
-          className: 'flex w-full justify-center',
-          children: [
-            {
-              kind: 'box',
-              className: 'w-full max-w-sm',
-              children: [content],
-            },
-          ],
-        }
+      ? groupedPage([groupCard([content])], 'max-w-sm')
       : {
           kind: 'box',
           className: 'flex w-full justify-center p-2',
