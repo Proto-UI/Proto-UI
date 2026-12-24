@@ -724,7 +724,16 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     subLayer: 'value-domain',
     rule: 'semantic-value-domain',
   });
+  assert.deepEqual(getLayerAssignment('support/typescript-lib-members.ts'), {
+    layer: 'parser',
+    subLayer: 'parser',
+    rule: 'parser-typescript-lib-query',
+  });
   assert.equal(getLayerAssignment('support/actions.ts').layer, 'runtime-bridge');
+  assert.ok(
+    !getLayerAssignment('support/typescript-lib-members.ts').rule.startsWith('runtime'),
+    'TS program lib-member lookup is not a runtime bridge'
+  );
   // Fallback remains an explicit canonical rule (rule id `fallback`) for unknown future paths only.
   const fb = getLayerAssignment('brand-new-unknown-dir/future-thing.ts');
   assert.equal(fb.rule, 'fallback');
@@ -809,6 +818,10 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     rule: 'semantic-validation',
   });
   checkPrefix('producer/', { layer: 'lowering', subLayer: 'producer', rule: 'lowering-producer' });
+  const tsLibMembers = r.files.find((f) => f.path === 'support/typescript-lib-members.ts');
+  assert.ok(tsLibMembers, 'support/typescript-lib-members.ts scanned on latest main');
+  assert.equal(tsLibMembers.layer, 'parser');
+  assert.equal(tsLibMembers.rule, 'parser-typescript-lib-query');
 
   // Real layering inversions remain REPORTED (not hidden by moving modules or weakening rules):
   // 1. Target descriptor contract -> backend GPUI role value table (value).

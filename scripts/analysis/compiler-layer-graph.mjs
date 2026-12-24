@@ -9,12 +9,12 @@
  *
  * Layer mapping summary (full rule list in LAYER_MAPPING_DOC):
  *   entry          public API barrel (`index.ts`, `entry/**`) and CLI entry files (`*-cli.*`, `cli-entry.*`)
- *   parser         frontend TypeScript program/source construction and analysis (`frontend.ts`, `frontend/**`, `parser/**`)
+ *   parser         frontend TypeScript program/source construction and type queries (`frontend.ts`, `frontend/**`, `parser/**`, TS lib program lookups)
  *   semantic       IR/type/lint validation, semantic analysis and pure value-domain predicates (`targets/validate.ts`, `targets/validation/**`, `support/value-domain.ts`, `semantic/**`)
  *   ir             IR types, shared schema catalogs and static target descriptor contract (`ir.ts`, `ir/**`, `diagnostic-catalog.ts`, `capabilities.ts`, `sourcemap.ts`, `target-description.ts`)
  *   lowering       producer / middle / normalize / pass pipeline (`producer/**`, `middle.ts`, `passes.ts`, `lowering/**`, ...)
  *   backend        emission backends and target dispatch (`targets/**` except validate, `hosts/**`, `emit/**`, `target-dispatch.ts`); subLayer preserves targets/hosts/emit
- *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except value-domain.ts, `runtime-bridge/**`)
+ *   runtime-bridge runtime support bridge modules re-exporting host runtime modules (`support/**` except value-domain.ts and typescript-lib-members.ts, `runtime-bridge/**`)
  *   fallback       rule id `fallback`: genuinely unknown future paths outside documented rules map deterministically to `lowering` — never `other`/`unknown`.
  */
 
@@ -143,6 +143,14 @@ export const LAYER_MAPPING_DOC = Object.freeze({
         'Decomposed Proto 0.4 frontend modules extracted from frontend.ts: closed-world TS Program construction (program.ts), TS AST/symbol helpers (ast-utils.ts), write-target/capture analysis (captures.ts), source closure digest and TS semantic diagnostics (closure.ts), purity/type-domain lint helpers (purity.ts) and program lint driver (analyze.ts), plus frontend types/constants (types.ts). Same parser layer as frontend.ts; never lowering fallback.',
     },
     {
+      rule: 'parser-typescript-lib-query',
+      layer: 'parser',
+      subLayer: 'parser',
+      pattern: 'support/typescript-lib-members.ts',
+      description:
+        'Compile-time TypeScript Program/TypeChecker lookup over lib.dom.d.ts (htmlElementMembers DOM property and custom-element lifecycle names) consumed by Web Components host binding code — runs ts.createProgram/getTypeChecker queries like frontend/program.ts rather than bridging host runtime modules. Reclassified from runtime-bridge on code evidence; consumer import from hosts/web-components.ts is canonical backend -> parser.',
+    },
+    {
       rule: 'semantic-validation',
       layer: 'semantic',
       subLayer: 'validation',
@@ -201,7 +209,7 @@ export const LAYER_MAPPING_DOC = Object.freeze({
       layer: 'runtime-bridge',
       subLayer: 'support',
       pattern:
-        'support/** (except support/value-domain.ts), support/react/**, runtime-bridge/**, bridge/** or runtime/**',
+        'support/** (except support/value-domain.ts and support/typescript-lib-members.ts), support/react/**, runtime-bridge/**, bridge/** or runtime/**',
       description:
         'Runtime support bridge modules re-exporting or bridging external host runtime modules (@proto.ui/module-*, @proto.ui/core) for generated runtime code.',
     },
@@ -305,6 +313,9 @@ export function getLayerAssignment(relPath) {
   }
   if (rel.startsWith('frontend/')) {
     return has('parser', 'frontend', 'parser-frontend-modules');
+  }
+  if (rel === 'support/typescript-lib-members.ts') {
+    return has('parser', 'parser', 'parser-typescript-lib-query');
   }
   if (rel === 'targets/validate.ts' || rel.startsWith('targets/validation/')) {
     return has('semantic', 'validation', 'semantic-validation');
