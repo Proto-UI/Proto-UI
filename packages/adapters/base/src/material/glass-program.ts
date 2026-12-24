@@ -113,7 +113,7 @@ void main() {
     glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * local;
   } else if (side < GLASS_TURN_SIDE) {
     float tone = dark
-      ? glassSmallToneDark(average) + GLASS_SMALL_LUMA_DARK * (luma - average)
+      ? glassSmallToneDark(average) + GLASS_SMALL_LUMA_DARK_BLACK * (1.0 - average) * (luma - average)
       : glassSmallToneLight(average) + GLASS_SMALL_LUMA_LIGHT * (luma - average);
     float chroma = dark
       ? GLASS_SMALL_CHROMA_DARK + GLASS_SMALL_CHROMA_SLOPE_DARK * average

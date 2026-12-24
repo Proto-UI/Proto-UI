@@ -158,6 +158,9 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
       ),
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/content`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),

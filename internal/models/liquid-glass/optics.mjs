@@ -82,7 +82,9 @@ export function colour({ variant, scheme, side, average }, local, wide) {
   const near = luma(local);
   if (side < k['turn-side']) {
     const look = turns(scheme, side, average) === (scheme === 'light') ? 'dark' : 'light';
-    const tone = table(`small-tone-${look}`, average) + k[`small-luma-${look}`] * (near - average);
+    const gain =
+      look === 'light' ? k['small-luma-light'] : k['small-luma-dark-black'] * (1 - average);
+    const tone = table(`small-tone-${look}`, average) + gain * (near - average);
     const chroma = k[`small-chroma-${look}`] + k[`small-chroma-slope-${look}`] * average;
     return local.map((channel) => clamp(tone + chroma * (channel - near)));
   }

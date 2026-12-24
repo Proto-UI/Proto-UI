@@ -259,6 +259,8 @@ interface GpuiCapabilities {
     | undefined;
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
+  /** Whether the root draws its content. */
+  readonly present: string | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
   readonly geometry:
     | {
@@ -372,6 +374,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
       : undefined,
+    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
       : undefined,
