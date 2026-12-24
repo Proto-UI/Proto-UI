@@ -24,18 +24,10 @@ mod __pui_generated {
         pub debugName: String,
     }
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        l.__brand != r.__brand || l.debugName != r.debugName
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData1 {
         pub count: f64,
         pub tag: PanelData0,
-    }
-
-    fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool {
-        p::diff_f64(l.count, r.count) || __pui_changed_0(&l.tag, &r.tag)
     }
 
     #[derive(Clone, Debug)]
@@ -141,14 +133,6 @@ mod __pui_generated {
                 String::from("0")
             }
         }
-
-        fn __pui_fn_2(p0: &str, p2: &str, p1: &str, p3: &str) -> String {
-            Self::__pui_fn_0(p0, p2, p1, p3)
-        }
-
-        fn __pui_fn_4(p0: &str, p2: &str, p1: &str, p3: &str) -> String {
-            Self::__pui_fn_1(p0, p2, p1, p3)
-        }
     }
 
     impl g::Render for Panel {
@@ -158,14 +142,14 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_2(
+            let text_1 = Str::from(Self::__pui_fn_0(
                 self.props.leftBrand.as_str(),
                 self.props.leftName.as_str(),
                 self.props.rightBrand.as_str(),
                 self.props.rightName.as_str(),
             ));
             let text_2 = Str::from(",");
-            let text_3 = Str::from(Self::__pui_fn_4(
+            let text_3 = Str::from(Self::__pui_fn_1(
                 self.props.leftBrand.as_str(),
                 self.props.leftName.as_str(),
                 self.props.rightBrand.as_str(),

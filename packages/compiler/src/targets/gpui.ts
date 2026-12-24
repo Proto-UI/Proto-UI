@@ -6,6 +6,7 @@ import { printItems, printItemsWithOrigins } from '../emit/rust-ast.ts';
 import { lowerRustModule, supportsRustModule } from '../emit/rust-local.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { gpuiHost, lowerGpuiDeclaration } from '../hosts/gpui.ts';
+import { optimizeGpuiPureItems } from '../hosts/gpui/pure-functions.ts';
 import { isValidRustPath } from '../emit/rust-names.ts';
 import { admitGpui } from './gpui-admission.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
@@ -66,7 +67,7 @@ function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
       authored.id,
     ]);
   }
-  return lowerRustModule(unit, gpuiHost, paths, shared);
+  return optimizeGpuiPureItems(lowerRustModule(unit, gpuiHost, paths, shared));
 }
 
 /** The module of one Context key or anatomy family, which every module that uses it names. */

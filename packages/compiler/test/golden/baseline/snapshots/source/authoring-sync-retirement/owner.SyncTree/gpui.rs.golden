@@ -18,29 +18,8 @@ mod __pui_generated {
     type Prov<K> = g::Entity<pc::Provider<K>>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
-    type Res = ::std::rc::Rc<dyn Fn(&str, &mut Sty)>;
     pub type SyncToneValue = String;
     pub type BranchChoiceValue = String;
-
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
-    impl MissingContext {
-        pub const GPUI_STYLE_RESOLVER: &'static str = "gpui:host/style-resolver";
-    }
-
-    #[derive(Clone, Debug, PartialEq, Eq)]
-    pub struct ChildKeyConflict {
-        pub key: Str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
 
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
@@ -65,9 +44,9 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
@@ -94,57 +73,39 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey1 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey1 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_1 = Some(v);
+            s.providers.provider_1 = Some(v);
         }
     }
 
-    #[derive(Clone)]
-    pub struct ContextScope {
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ChildKeyConflict {
+        pub key: Str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
         provider_1: Option<Prov<__PuiContextKey1>>,
-        resolve_token: Option<Res>,
     }
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
-    impl ContextScope {
-        pub fn new(r: impl Fn(&str, &mut Sty) + 'static) -> Self {
-            Self {
-                provider_0: None,
-                provider_1: None,
-                resolve_token: Some(::std::rc::Rc::new(r)),
-            }
-        }
-
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-                && self.provider_1 == o.provider_1
-                && match (&self.resolve_token, &o.resolve_token) {
-                    (Some(a), Some(b)) => ::std::rc::Rc::ptr_eq(a, b),
-                    (None, None) => true,
-                    _ => false,
-                }
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {
             self.provider_0.take();
             self.provider_1.take();
-            if let Some(r) = self.resolve_token.take() {
-                if ::std::rc::Rc::strong_count(&r) == 1 {
-                    p::release_after_update(cx, r);
-                }
-            }
         }
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     #[derive(Clone, Debug)]
@@ -212,7 +173,7 @@ mod __pui_generated {
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -268,11 +229,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-                provider_1: self.scope.provider_1.clone(),
-                resolve_token: self.scope.resolve_token.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -280,7 +237,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -527,7 +484,7 @@ mod __pui_generated {
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -536,7 +493,7 @@ mod __pui_generated {
                     end: 417,
                 });
             }
-            if scope.provider_1.is_none() {
+            if scope.providers.provider_1.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file:
@@ -564,8 +521,10 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
-                let context_1 = Self::__pui_bind_1(scope.provider_1.as_ref().expect("Context"), cx);
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
+                let context_1 =
+                    Self::__pui_bind_1(scope.providers.provider_1.as_ref().expect("Context"), cx);
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
@@ -593,11 +552,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-                provider_1: self.scope.provider_1.clone(),
-                resolve_token: self.scope.resolve_token.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -605,7 +560,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -614,7 +569,7 @@ mod __pui_generated {
                     end: 417,
                 });
             }
-            if scope.provider_1.is_none() {
+            if scope.providers.provider_1.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file:
@@ -651,13 +606,17 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
-                    if self.context_1.provider() != scope.provider_1.as_ref() {
-                        self.context_1 =
-                            Self::__pui_bind_1(scope.provider_1.as_ref().expect("Context"), cx);
+                    if self.context_1.provider() != scope.providers.provider_1.as_ref() {
+                        self.context_1 = Self::__pui_bind_1(
+                            scope.providers.provider_1.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();
@@ -740,15 +699,11 @@ mod __pui_generated {
             let text_4 = Str::from("/");
             let text_5 = Str::from((*self.context_1.read()).as_str());
             let mut node = g::div().flex().flex_row();
-            if let Some(r) = &self.scope.resolve_token {
-                let tokens = {
-                    static T: &[Str] = &[Str::new_static("sync-leaf")];
-                    g::ArcCow::Borrowed(T)
-                };
-                for t in tokens.iter() {
-                    r(t.as_str(), node.style());
-                }
-            }
+            p::style_tokens(
+                &["sync-leaf"],
+                self.scope.resolve_token.as_deref(),
+                node.style(),
+            );
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
@@ -867,7 +822,7 @@ mod __pui_generated {
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -895,7 +850,8 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
                 let field_0 = String::from(props.id.as_str());
                 let provider_1 = {
                     let value = String::from(field_0.as_str());
@@ -932,11 +888,9 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-                provider_1: self.provider_1.clone(),
-                resolve_token: self.scope.resolve_token.clone(),
-            }
+            let mut s = self.scope.clone();
+            s.providers.provider_1 = self.provider_1.clone();
+            s
         }
 
         pub fn rebind(
@@ -944,7 +898,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file:
@@ -981,9 +935,11 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();

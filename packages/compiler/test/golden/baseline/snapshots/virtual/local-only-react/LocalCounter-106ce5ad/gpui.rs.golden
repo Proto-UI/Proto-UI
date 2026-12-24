@@ -79,18 +79,6 @@ mod __pui_generated {
             }
             ActionOutcome::Committed
         }
-
-        fn __pui_fn_2(f0: f64) -> String {
-            if f0 == 2.0 {
-                String::from("two")
-            } else {
-                if f0 == 1.0 {
-                    String::from("one")
-                } else {
-                    String::from("zero")
-                }
-            }
-        }
     }
 
     impl g::Render for LocalCounter {
@@ -100,7 +88,15 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_2(self.field_0));
+            let text_1 = Str::from(if self.field_0 == 2.0 {
+                String::from("two")
+            } else {
+                if self.field_0 == 1.0 {
+                    String::from("one")
+                } else {
+                    String::from("zero")
+                }
+            });
             let mut node = g::div()
                 .id(("LocalCounter", cx.entity_id()))
                 .role(g::Role::Button);

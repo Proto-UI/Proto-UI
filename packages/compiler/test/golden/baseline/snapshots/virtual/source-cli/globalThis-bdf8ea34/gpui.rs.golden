@@ -32,10 +32,6 @@ mod __pui_generated {
         pub active: bool,
     }
 
-    fn __pui_changed_1(l: &globalThisData1, r: &globalThisData1) -> bool {
-        l.active != r.active
-    }
-
     #[derive(Clone, Debug)]
     pub struct globalThisProps {
         pub active: globalThisData0,
@@ -251,14 +247,6 @@ mod __pui_generated {
                 f0
             }
         }
-
-        fn __pui_fn_4(p0: &globalThisData0, f0: bool) -> String {
-            if Self::__pui_fn_1(p0, f0) {
-                String::from("On")
-            } else {
-                String::from("Off")
-            }
-        }
     }
 
     impl g::Render for globalThis {
@@ -268,18 +256,16 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_4(&self.props.active, self.field_0));
+            let text_1 = Str::from(if Self::__pui_fn_1(&self.props.active, self.field_0) {
+                String::from("On")
+            } else {
+                String::from("Off")
+            });
             let mut node = g::div()
                 .id(("globalThis", cx.entity_id()))
                 .role(g::Role::Button);
             node = node.aria_label(text_1.clone());
-            let tokens = {
-                static T: &[Str] = &[Str::new_static("authoring-toggle")];
-                g::ArcCow::Borrowed(T)
-            };
-            for t in tokens.iter() {
-                (self.resolve_token)(t.as_str(), node.style());
-            }
+            (self.resolve_token)("authoring-toggle", node.style());
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

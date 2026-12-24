@@ -24,36 +24,16 @@ mod __pui_generated {
         pub value: f64,
     }
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        p::diff_f64(l.other, r.other) || p::diff_f64(l.value, r.value)
-    }
-
     pub type PanelData1 = Option<f64>;
-
-    fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool {
-        match (l, r) {
-            (Some(a), Some(b)) => p::diff_f64(*a, *b),
-            (None, None) => false,
-            _ => true,
-        }
-    }
 
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData2 {
         pub value: f64,
     }
 
-    fn __pui_changed_2(l: &PanelData2, r: &PanelData2) -> bool {
-        p::diff_f64(l.value, r.value)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData3 {
         pub other: String,
-    }
-
-    fn __pui_changed_3(l: &PanelData3, r: &PanelData3) -> bool {
-        l.other != r.other
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -90,14 +70,6 @@ mod __pui_generated {
                 Self::Case1(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_4(l: &PanelData4, r: &PanelData4) -> bool {
-        match (l, r) {
-            (PanelData4::Case0(a), PanelData4::Case0(b)) => __pui_changed_2(a, b),
-            (PanelData4::Case1(a), PanelData4::Case1(b)) => __pui_changed_3(a, b),
-            _ => true,
         }
     }
 
@@ -188,10 +160,6 @@ mod __pui_generated {
             }
             String::from("missing")
         }
-
-        fn __pui_fn_4() -> String {
-            Self::__pui_fn_3()
-        }
     }
 
     impl g::Render for Panel {
@@ -201,7 +169,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_4());
+            let text_1 = Str::from(Self::__pui_fn_3());
             let mut node = g::div();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

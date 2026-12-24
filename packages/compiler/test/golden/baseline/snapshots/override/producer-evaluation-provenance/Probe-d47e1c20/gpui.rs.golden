@@ -23,10 +23,6 @@ mod __pui_generated {
         pub offset: f64,
     }
 
-    fn __pui_changed_0(l: &ProbeData0, r: &ProbeData0) -> bool {
-        p::diff_f64(l.offset, r.offset)
-    }
-
     #[derive(Clone, Debug)]
     pub struct ProbeProps {}
 
@@ -112,16 +108,12 @@ mod __pui_generated {
         }
 
         fn __pui_value_2(&mut self, cx: &mut Cx<Self>) -> p::ValueCompletion<f64> {
-            let local_1: f64 = Self::__pui_fn_1(&ProbeData0 { offset: 99.0 });
+            let local_1: f64 = (&ProbeData0 { offset: 99.0 }).offset;
             p::ValueCompletion::Committed(local_1)
         }
 
         fn __pui_submit_value_2(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<f64>) {
             reply.complete(self.__pui_value_2(cx));
-        }
-
-        fn __pui_fn_1(arg_0: &ProbeData0) -> f64 {
-            arg_0.offset
         }
     }
 

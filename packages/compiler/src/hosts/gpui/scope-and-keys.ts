@@ -1,49 +1,40 @@
 /**
- * Nominal context keys, `ContextScope`, `ScopeKey`, `MissingContext`, `ChildKeyConflict`,
+ * Nominal context keys, `ContextScope`, `MissingContext`, `ChildKeyConflict`,
  * and module-level extern consts for GPUI scoped and rooted units.
  */
 import type { ValueType } from '../../ir.ts';
-import { path, type Expr, type Item, type Stmt, type Type, type Vis } from '../../emit/rust-ast.ts';
+import { path, type Expr, type Item, type Type, type Vis } from '../../emit/rust-ast.ts';
 import {
-  rBool,
   rBorrow,
   rCall,
   rDeref,
   rField,
-  rIdent,
   rMethod,
   rPath,
   rType,
   RustTypes,
 } from '../../emit/rust-data.ts';
 import type { RustModule } from '../../emit/rust-local.ts';
-import { sharedScope } from '../gpui-anatomy.ts';
 import {
-  appType,
   assign,
-  cx,
   derive,
   fn,
-  fnBound,
-  lt,
-  missingCtx,
-  nonePat,
   param,
   provType,
-  pubFn,
   selfPath,
   selfRef,
   SHARED_KEY,
-  somePat,
   staticStr,
   stmt,
-  sty,
-  tuplePat,
 } from './rust-ast-helpers.ts';
 
 /** The id a mount reports for a missing key. A shared key has one id in every module. */
 export const missingKey = ({ index }: { index: number }, mod: RustModule, own: Expr): Expr =>
   mod.shared.keys.has(index) ? rMethod(rPath(`__PuiContextKey${index}::KEY`), 'binding_id') : own;
+
+/** The provider slot a scope holds for context key `k`. */
+export const scopeProvider = (scope: Expr, k: number): Expr =>
+  rField(rField(scope, 'providers'), `provider_${k}`);
 
 /** The nominal type of one Context key, which makes its providers. */
 export function nominalKey(
@@ -87,42 +78,36 @@ export function nominalKey(
           value: rCall('Self', [{ kind: 'tuple', items: [] }]),
         },
         {
-          ...pubFn('binding_id', [{ kind: 'self' }], staticStr, {
-            stmts: [],
-            tail: { kind: 'str', value: id },
-          }),
-          const: true,
+          ...fn(
+            'binding_id',
+            [{ kind: 'self' }],
+            staticStr,
+            { stmts: [], tail: { kind: 'str', value: id } },
+            { vis: 'pub', const: true }
+          ),
         } as Item,
-        pubFn(
+        fn(
           'provider',
           [{ kind: 'self' }, param('v', value)],
           rType('pc::Provider', [rType('Self')]),
-          { stmts: [], tail: rCall('pc::Provider::new', [rPath('v')]) }
+          { stmts: [], tail: rCall('pc::Provider::new', [rPath('v')]) },
+          { vis: 'pub' }
         ),
       ],
     },
   ];
 }
 
-/** Nominal context keys, `ScopeKey`, and `ContextScope::with` shared by rooted and scoped units. */
-export function contextKeyItems(mod: RustModule): {
-  keyItems: Item[];
-  scopeKeyTrait?: Item;
-  withMethod?: Item;
-} {
-  const { unit, types } = mod;
-  const keys = unit.ir.keys;
-  if (!keys.length) return { keyItems: [] };
-  const scope = rType('ContextScope');
-  const sRef = (mut = false): Type => ({ kind: 'ref', mut, to: scope });
-  const keyItems: Item[] = [];
-  const slot = (k: number) => rField(rPath('s'), `provider_${k}`);
-  keys.forEach((key, k) => {
+/** Nominal context keys and their `ScopeKey` implementations for one unit's slots. */
+function contextKeyItems(mod: RustModule): Item[] {
+  const keys = mod.unit.ir.keys;
+  return keys.flatMap((key, k): Item[] => {
     const K = `__PuiContextKey${k}`;
     const module = mod.shared.keys.get(k);
-    keyItems.push(
+    const scope = rType('ContextScope');
+    return [
       ...(module === undefined
-        ? nominalKey(K, key.binding, key.binding.id, types, 'pub(super)')
+        ? nominalKey(K, key.binding, key.binding.id, mod.types, 'pub(super)')
         : [
             {
               kind: 'use' as const,
@@ -132,12 +117,16 @@ export function contextKeyItems(mod: RustModule): {
           ]),
       {
         kind: 'impl',
-        trait: path('ScopeKey'),
+        trait: path('pc::ScopeKey', [rType('ContextSlots')]),
         self: rType(K),
         items: [
           fn(
             'bind',
-            [{ kind: 'self' }, param('s', sRef(true)), param('v', rType('Prov', [rType('Self')]))],
+            [
+              { kind: 'self' },
+              param('s', { kind: 'ref', mut: true, to: scope }),
+              param('v', rType('Prov', [rType('Self')])),
+            ],
             undefined,
             {
               stmts: [
@@ -149,94 +138,76 @@ export function contextKeyItems(mod: RustModule): {
                         rMethod(rField(rPath('s'), 'shared'), 'with', [rBorrow(rPath('v'))])
                       ),
                     ]),
-                assign(slot(k), rCall('Some', [rPath('v')])),
+                assign(scopeProvider(rPath('s'), k), rCall('Some', [rPath('v')])),
               ],
             }
           ),
         ],
-      }
-    );
-  });
-  const kParam = {
-    kind: 'type' as const,
-    name: 'K',
-    bounds: [{ kind: 'path' as const, path: path('ScopeKey') }],
-  };
-  const scopeKeyTrait: Item = {
-    kind: 'trait',
-    vis: 'pub',
-    name: 'ScopeKey',
-    supertraits: [{ kind: 'path', path: path('pc::NominalKey') }],
-    items: [
-      {
-        kind: 'fn',
-        name: 'bind',
-        params: [
-          { kind: 'self' },
-          param('s', sRef(true)),
-          param('v', rType('Prov', [rType('Self')])),
-        ],
       },
-    ],
-  };
-  const withMethod: Item = {
-    ...pubFn(
-      'with',
-      [selfRef(), param('k', rType('K')), param('e', rType('Prov', [rType('K')]))],
-      rType('Self'),
-      {
-        stmts: [
-          { kind: 'let', pat: rIdent('s', true), init: rMethod(selfPath, 'clone') },
-          stmt(
-            rMethod(rPath('k'), 'bind', [
-              { kind: 'unary', op: '&mut', expr: rPath('s') },
-              rPath('e'),
-            ])
-          ),
-        ],
-        tail: rPath('s'),
-      }
-    ),
-    generics: [kParam],
-  } as Item;
-  return { keyItems, scopeKeyTrait, withMethod };
+    ];
+  });
 }
 
-export function scopeItems(mod: RustModule): Item[] {
-  if (!mod.scoped) return [];
+/** The generated slot table and `ContextScope` alias shared by rooted and scoped units. */
+function scopeTypeItems(mod: RustModule, scoped: boolean): Item[] {
   const keys = mod.unit.ir.keys;
   const items: Item[] = [
     {
       kind: 'struct',
       vis: 'pub',
-      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
-      name: 'MissingContext',
+      attrs: derive('Clone', 'Default', 'PartialEq'),
+      name: 'ContextSlots',
       fields: {
         kind: 'named',
-        fields: [
-          { vis: 'pub', name: 'key', type: staticStr },
-          { vis: 'pub', name: 'file', type: staticStr },
-          { vis: 'pub', name: 'start', type: rType('u64') },
-          { vis: 'pub', name: 'end', type: rType('u64') },
-        ],
+        fields: keys.map((_, k) => ({
+          name: `provider_${k}`,
+          type: rType('Option', [provType(k)]),
+        })),
       },
     },
+    {
+      kind: 'type',
+      vis: 'pub',
+      name: 'ContextScope',
+      type: rType('pc::Scope', [rType('ContextSlots')]),
+    },
   ];
-  if (mod.unitStyled) {
-    items.push({
+  if (!scoped) return items;
+  items.push(
+    {
       kind: 'impl',
-      self: missingCtx,
+      trait: path('pc::ClearSlots'),
+      self: rType('ContextSlots'),
       items: [
-        {
-          kind: 'const',
-          vis: 'pub',
-          name: 'GPUI_STYLE_RESOLVER',
-          type: staticStr,
-          value: { kind: 'str', value: 'gpui:host/style-resolver' },
-        },
+        fn('clear_slots', [selfRef(true)], undefined, {
+          stmts: keys.map((_, k) => stmt(rMethod(rField(selfPath, `provider_${k}`), 'take'))),
+        }),
       ],
-    });
-  }
+    },
+    {
+      kind: 'impl',
+      trait: path('pc::BindShared'),
+      self: rType('ContextSlots'),
+      items: [
+        fn(
+          'bind_shared',
+          [selfRef(true), param('shared', { kind: 'ref', to: rType('pc::Shared') })],
+          undefined,
+          {
+            stmts: [...mod.shared.keys.keys()].map((k) =>
+              assign(rField(selfPath, `provider_${k}`), rMethod(rPath('shared'), 'get'))
+            ),
+          }
+        ),
+      ],
+    }
+  );
+  return items;
+}
+
+export function scopeItems(mod: RustModule): Item[] {
+  if (!mod.scoped) return [];
+  const items: Item[] = [...contextKeyItems(mod)];
   if (mod.hasMultiChild) {
     items.push({
       kind: 'struct',
@@ -254,146 +225,10 @@ export function scopeItems(mod: RustModule): Item[] {
       },
     });
   }
-  const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
-  items.push(...keyItems);
-  const shared = sharedScope(mod);
-  const scopeFields = [
-    ...keys.map((_, k) => ({ name: `provider_${k}`, type: rType('Option', [provType(k)]) })),
-    ...shared.fields,
-    ...(mod.unitStyled ? [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }] : []),
-  ];
-  const sameChecks: Expr[] = [
-    ...shared.same,
-    ...keys.map(
-      (_, k): Expr => ({
-        kind: 'binary',
-        op: '==',
-        left: rField(selfPath, `provider_${k}`),
-        right: rField(rPath('o'), `provider_${k}`),
-      })
-    ),
-    ...(mod.unitStyled
-      ? [
-          {
-            kind: 'match' as const,
-            on: {
-              kind: 'tuple' as const,
-              items: [
-                rBorrow(rField(selfPath, 'resolve_token')),
-                rBorrow(rField(rPath('o'), 'resolve_token')),
-              ],
-            },
-            arms: [
-              {
-                pat: tuplePat(somePat(rIdent('a')), somePat(rIdent('b'))),
-                body: rCall('::std::rc::Rc::ptr_eq', [rPath('a'), rPath('b')]),
-              },
-              { pat: tuplePat(nonePat, nonePat), body: rBool(true) },
-              { pat: { kind: 'wild' as const }, body: rBool(false) },
-            ],
-          },
-        ]
-      : []),
-  ];
-  const withdrawStmts: Stmt[] = [
-    ...shared.withdraw,
-    ...keys.map((_, k) => stmt(rMethod(rField(selfPath, `provider_${k}`), 'take'))),
-    ...(mod.unitStyled
-      ? [
-          stmt({
-            kind: 'if',
-            cond: {
-              kind: 'let',
-              pat: somePat(rIdent('r')),
-              expr: rMethod(rField(selfPath, 'resolve_token'), 'take'),
-            },
-            then: {
-              stmts: [
-                stmt({
-                  kind: 'if',
-                  cond: {
-                    kind: 'binary',
-                    op: '==',
-                    left: rCall('::std::rc::Rc::strong_count', [rBorrow(rPath('r'))]),
-                    right: { kind: 'int', value: 1 },
-                  },
-                  then: { stmts: [stmt(rCall('p::release_after_update', [cx, rPath('r')]))] },
-                }),
-              ],
-            },
-          }),
-        ]
-      : []),
-  ];
-  items.push({
-    kind: 'struct',
-    vis: 'pub',
-    attrs: derive('Clone'),
-    name: 'ContextScope',
-    fields: { kind: 'named', fields: scopeFields },
-  });
-  if (!mod.unitStyled) {
-    items.push({
-      kind: 'impl',
-      trait: path('Default'),
-      self: rType('ContextScope'),
-      items: [
-        fn('default', [], rType('Self'), {
-          stmts: [],
-          tail: {
-            kind: 'struct',
-            path: path('Self'),
-            fields: [
-              ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
-              ...shared.inits,
-            ],
-          },
-        }),
-      ],
-    });
-  }
-  if (scopeKeyTrait) items.push(scopeKeyTrait);
-  const scopeMethods: Item[] = [
-    ...(mod.unitStyled
-      ? [
-          pubFn(
-            'new',
-            [
-              param('r', {
-                kind: 'impl',
-                bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty]), lt('static')],
-              }),
-            ],
-            rType('Self'),
-            {
-              stmts: [],
-              tail: {
-                kind: 'struct',
-                path: path('Self'),
-                fields: [
-                  ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
-                  ...shared.inits,
-                  {
-                    name: 'resolve_token',
-                    value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
-                  },
-                ],
-              },
-            }
-          ),
-        ]
-      : []),
-    ...(withMethod ? [withMethod] : []),
-    ...shared.methods,
-    fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
-      stmts: [],
-      tail: sameChecks.length
-        ? sameChecks.reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r }))
-        : rBool(true),
-    }),
-    fn('withdraw', [selfRef(true), param('cx', appType)], undefined, { stmts: withdrawStmts }),
-  ];
-  items.push({ kind: 'impl', self: rType('ContextScope'), items: scopeMethods });
+  items.push(
+    { kind: 'use', vis: 'pub', tree: { path: ['pc', 'MissingContext'] } },
+    ...scopeTypeItems(mod, true)
+  );
   for (const idx of mod.reachedExterns) {
     const ext = mod.unit.ir.externs[idx]!;
     if (ext.intrinsic) continue;
@@ -420,61 +255,9 @@ export function scopeItems(mod: RustModule): Item[] {
  * types a host uses to supply them, and the error a mount reports for a missing one. */
 export function rootScopeItems(mod: RustModule): Item[] {
   if (!mod.rooted) return [];
-  const keys = mod.unit.ir.keys;
-  const scope = rType('ContextScope');
-  const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
-  const items: Item[] = [
-    {
-      kind: 'struct',
-      vis: 'pub',
-      attrs: derive('Clone', 'Copy', 'Debug', 'PartialEq', 'Eq'),
-      name: 'MissingContext',
-      fields: {
-        kind: 'named',
-        fields: [
-          { vis: 'pub', name: 'key', type: staticStr },
-          { vis: 'pub', name: 'file', type: staticStr },
-          { vis: 'pub', name: 'start', type: rType('u64') },
-          { vis: 'pub', name: 'end', type: rType('u64') },
-        ],
-      },
-    },
-    ...keyItems,
-    {
-      kind: 'struct',
-      vis: 'pub',
-      attrs: derive('Clone', 'Default'),
-      name: 'ContextScope',
-      fields: {
-        kind: 'named',
-        fields: keys.map((_, k) => ({
-          name: `provider_${k}`,
-          type: rType('Option', [provType(k)]),
-        })),
-      },
-    },
+  return [
+    ...contextKeyItems(mod),
+    { kind: 'use', vis: 'pub', tree: { path: ['pc', 'MissingContext'] } },
+    ...scopeTypeItems(mod, false),
   ];
-  if (scopeKeyTrait && withMethod) {
-    items.push(scopeKeyTrait, {
-      kind: 'impl',
-      self: scope,
-      items: [
-        withMethod,
-        fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
-          stmts: [],
-          tail: keys
-            .map(
-              (_, k): Expr => ({
-                kind: 'binary',
-                op: '==',
-                left: rField(selfPath, `provider_${k}`),
-                right: rField(rPath('o'), `provider_${k}`),
-              })
-            )
-            .reduce((l, r) => ({ kind: 'binary', op: '&&', left: l, right: r })),
-        }),
-      ],
-    });
-  }
-  return items;
 }

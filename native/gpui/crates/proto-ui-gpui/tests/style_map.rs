@@ -393,7 +393,7 @@ fn reports_a_property_it_cannot_express() {
 ///
 /// Every entry here is deliberate, not an oversight: each needs work beyond a
 /// property assignment, and each is named in the plan as its own slice.
-const EXPECTED_UNMAPPED: [&str; 86] = [
+const EXPECTED_UNMAPPED: [&str; 87] = [
     // Composed paint that needs BoxShadow construction from the ring/shadow
     // custom properties rather than a single declaration.
     "box-shadow",
@@ -414,6 +414,7 @@ const EXPECTED_UNMAPPED: [&str; 86] = [
     "outline-width",
     // Element-level concerns GPUI expresses outside Style.
     "transform",
+    "rotate",
     "backdrop-filter",
     "z-index",
     "pointer-events",

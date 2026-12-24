@@ -20,17 +20,9 @@ mod __pui_generated {
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData0 {}
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData1 {
         pub label: String,
-    }
-
-    fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool {
-        l.label != r.label
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -67,14 +59,6 @@ mod __pui_generated {
                 Self::Case1(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_2(l: &PanelData2, r: &PanelData2) -> bool {
-        match (l, r) {
-            (PanelData2::Case0(a), PanelData2::Case0(b)) => __pui_changed_1(a, b),
-            (PanelData2::Case1(a), PanelData2::Case1(b)) => __pui_changed_0(a, b),
-            _ => true,
         }
     }
 
@@ -149,24 +133,6 @@ mod __pui_generated {
                 }
             }
         }
-
-        fn __pui_fn_1(arg_0: &str) -> PanelData2 {
-            if arg_0 == "" {
-                PanelData2::Case1(PanelData0 {})
-            } else {
-                PanelData2::Case0(PanelData1 {
-                    label: String::from(arg_0),
-                })
-            }
-        }
-
-        fn __pui_fn_2(p0: &str, p1: &str) -> String {
-            Self::__pui_fn_0(&Self::__pui_fn_1(p0), p1)
-        }
-
-        fn __pui_fn_3(p0: &str, p1: &str) -> String {
-            Self::__pui_fn_2(p0, p1)
-        }
     }
 
     impl g::Render for Panel {
@@ -176,18 +142,18 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_3(
-                self.props.label.as_str(),
+            let text_1 = Str::from(Self::__pui_fn_0(
+                &if self.props.label.as_str() == "" {
+                    PanelData2::Case1(PanelData0 {})
+                } else {
+                    PanelData2::Case0(PanelData1 {
+                        label: String::from(self.props.label.as_str()),
+                    })
+                },
                 self.props.fallback.as_str(),
             ));
             let mut node = g::div().flex().flex_row();
-            let tokens = {
-                static T: &[Str] = &[Str::new_static("chip")];
-                g::ArcCow::Borrowed(T)
-            };
-            for t in tokens.iter() {
-                (self.resolve_token)(t.as_str(), node.style());
-            }
+            (self.resolve_token)("chip", node.style());
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }

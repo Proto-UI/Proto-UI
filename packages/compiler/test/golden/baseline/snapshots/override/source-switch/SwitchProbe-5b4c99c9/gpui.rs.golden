@@ -21,10 +21,6 @@ mod __pui_generated {
     #[derive(Clone, Debug, PartialEq)]
     pub struct SwitchProbeData0 {}
 
-    fn __pui_changed_0(l: &SwitchProbeData0, r: &SwitchProbeData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub enum SwitchProbeData1 {
         Case0(SwitchProbeData0),
@@ -98,17 +94,6 @@ mod __pui_generated {
                 Self::Case4(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_1(l: &SwitchProbeData1, r: &SwitchProbeData1) -> bool {
-        match (l, r) {
-            (SwitchProbeData1::Case0(a), SwitchProbeData1::Case0(b)) => __pui_changed_0(a, b),
-            (SwitchProbeData1::Case1(a), SwitchProbeData1::Case1(b)) => __pui_changed_0(a, b),
-            (SwitchProbeData1::Case2(a), SwitchProbeData1::Case2(b)) => __pui_changed_0(a, b),
-            (SwitchProbeData1::Case3(a), SwitchProbeData1::Case3(b)) => __pui_changed_0(a, b),
-            (SwitchProbeData1::Case4(a), SwitchProbeData1::Case4(b)) => __pui_changed_0(a, b),
-            _ => true,
         }
     }
 

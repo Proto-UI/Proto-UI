@@ -137,10 +137,6 @@ mod __pui_generated {
             p::ValueCompletion::Committed(local_4)
         }
 
-        fn __pui_submit_value_5(&mut self, cx: &mut Cx<Self>, reply: p::ValueReply<f64>) {
-            reply.complete(self.__pui_value_5(cx));
-        }
-
         fn __pui_fn_4(f0: f64) -> bool {
             f0 >= 4.0
         }
@@ -182,14 +178,6 @@ mod __pui_generated {
                 + ":"
                 + if f3 { "active" } else { "idle" }
         }
-
-        fn __pui_fn_7(f0: f64, f2: f64, f1: f64, f3: bool) -> String {
-            Self::__pui_fn_6(f0, f2, f1, f3)
-        }
-
-        fn __pui_fn_8(f0: f64) -> bool {
-            Self::__pui_fn_4(f0)
-        }
     }
 
     impl g::Render for NativeLocal {
@@ -199,7 +187,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_7(
+            let text_1 = Str::from(Self::__pui_fn_6(
                 self.field_0,
                 self.field_2,
                 self.field_1,
@@ -212,11 +200,11 @@ mod __pui_generated {
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
             }
-            let disabled = Self::__pui_fn_8(self.field_0);
+            let disabled = Self::__pui_fn_4(self.field_0);
             if !disabled {
                 node = node.tab_index(0);
                 node = node.on_click(cx.listener(|view, _: &g::ClickEvent, _, cx| {
-                    if Self::__pui_fn_8(view.field_0) {
+                    if Self::__pui_fn_4(view.field_0) {
                         return;
                     }
                     p::dispatch_action(

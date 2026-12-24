@@ -20,10 +20,6 @@ mod __pui_generated {
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData0 {}
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug)]
     pub struct PanelProps {}
 

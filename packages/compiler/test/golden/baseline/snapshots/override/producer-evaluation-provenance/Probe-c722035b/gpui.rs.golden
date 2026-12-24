@@ -24,10 +24,6 @@ mod __pui_generated {
         pub literal: g::ArcCow<'static, [Str]>,
     }
 
-    fn __pui_changed_0(l: &ProbeData0, r: &ProbeData0) -> bool {
-        l.captured != r.captured || l.literal != r.literal
-    }
-
     #[derive(Clone, Debug)]
     pub struct ProbeProps {}
 

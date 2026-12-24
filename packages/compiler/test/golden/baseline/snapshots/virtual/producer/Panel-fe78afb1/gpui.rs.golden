@@ -20,17 +20,9 @@ mod __pui_generated {
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData0 {}
 
-    fn __pui_changed_0(l: &PanelData0, r: &PanelData0) -> bool {
-        false
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct PanelData1 {
         pub value: String,
-    }
-
-    fn __pui_changed_1(l: &PanelData1, r: &PanelData1) -> bool {
-        l.value != r.value
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -70,14 +62,6 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_2(l: &PanelData2, r: &PanelData2) -> bool {
-        match (l, r) {
-            (PanelData2::Case0(a), PanelData2::Case0(b)) => __pui_changed_0(a, b),
-            (PanelData2::Case1(a), PanelData2::Case1(b)) => __pui_changed_1(a, b),
-            _ => true,
-        }
-    }
-
     #[derive(Clone, Debug)]
     pub struct PanelProps {
         pub pick: String,
@@ -111,8 +95,8 @@ mod __pui_generated {
 
     impl Panel {
         pub fn new(props: PanelProps) -> Self {
-            let field_0 = Self::__pui_fn_1(props.pick.as_str());
-            let field_1 = Self::__pui_fn_2();
+            let field_0 = Self::__pui_fn_0(props.pick.as_str());
+            let field_1 = PanelData2::Case0(PanelData0 {});
             Self {
                 props,
                 style_projection: None,
@@ -146,14 +130,6 @@ mod __pui_generated {
             })
         }
 
-        fn __pui_fn_1(p0: &str) -> PanelData2 {
-            Self::__pui_fn_0(p0)
-        }
-
-        fn __pui_fn_2() -> PanelData2 {
-            PanelData2::Case0(PanelData0 {})
-        }
-
         fn __pui_fn_3(arg_0: &PanelData2, arg_1: &PanelData2) -> String {
             if arg_0 == arg_1 {
                 return String::from("unset");
@@ -166,14 +142,6 @@ mod __pui_generated {
             }
             String::from("none")
         }
-
-        fn __pui_fn_4(f0: &PanelData2, f1: &PanelData2) -> String {
-            Self::__pui_fn_3(f0, f1)
-        }
-
-        fn __pui_fn_5(f0: &PanelData2, f1: &PanelData2) -> String {
-            Self::__pui_fn_4(f0, f1)
-        }
     }
 
     impl g::Render for Panel {
@@ -183,7 +151,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_5(&self.field_0, &self.field_1));
+            let text_1 = Str::from(Self::__pui_fn_3(&self.field_0, &self.field_1));
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

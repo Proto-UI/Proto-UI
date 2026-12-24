@@ -298,17 +298,9 @@ mod __pui_generated {
         pub value: String,
     }
 
-    fn __pui_changed_12(l: &RecordsWorkspaceData12, r: &RecordsWorkspaceData12) -> bool {
-        l.value != r.value
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct RecordsWorkspaceData13 {
         pub error: RecordsWorkspaceData8,
-    }
-
-    fn __pui_changed_13(l: &RecordsWorkspaceData13, r: &RecordsWorkspaceData13) -> bool {
-        __pui_changed_8(&l.error, &r.error)
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -345,18 +337,6 @@ mod __pui_generated {
                 Self::Case1(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_14(l: &RecordsWorkspaceData14, r: &RecordsWorkspaceData14) -> bool {
-        match (l, r) {
-            (RecordsWorkspaceData14::Case0(a), RecordsWorkspaceData14::Case0(b)) => {
-                __pui_changed_13(a, b)
-            }
-            (RecordsWorkspaceData14::Case1(a), RecordsWorkspaceData14::Case1(b)) => {
-                __pui_changed_12(a, b)
-            }
-            _ => true,
         }
     }
 
@@ -604,18 +584,6 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_20(l: &RecordsWorkspaceData20, r: &RecordsWorkspaceData20) -> bool {
-        match (l, r) {
-            (RecordsWorkspaceData20::Case0(a), RecordsWorkspaceData20::Case0(b)) => {
-                __pui_changed_8(a, b)
-            }
-            (RecordsWorkspaceData20::Case1(a), RecordsWorkspaceData20::Case1(b)) => {
-                __pui_changed_0(a, b)
-            }
-            _ => true,
-        }
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub enum RecordsWorkspaceData21 {
         Case0(RecordsWorkspaceData13),
@@ -653,18 +621,6 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_21(l: &RecordsWorkspaceData21, r: &RecordsWorkspaceData21) -> bool {
-        match (l, r) {
-            (RecordsWorkspaceData21::Case0(a), RecordsWorkspaceData21::Case0(b)) => {
-                __pui_changed_13(a, b)
-            }
-            (RecordsWorkspaceData21::Case1(a), RecordsWorkspaceData21::Case1(b)) => {
-                __pui_changed_16(a, b)
-            }
-            _ => true,
-        }
-    }
-
     pub type WorkspaceCtxValue = RecordsWorkspaceData5;
     pub type LoadTabResult = RecordsWorkspaceData14;
     pub type LoadTabResultErr = RecordsWorkspaceData13;
@@ -680,22 +636,6 @@ mod __pui_generated {
     pub type SaveRecordResultErrError = RecordsWorkspaceData8;
     pub type SaveRecordResultOk = RecordsWorkspaceData16;
     pub type SaveRecordResultOkValue = RecordsWorkspaceData15;
-
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
-    #[derive(Clone, Debug, PartialEq, Eq)]
-    pub struct ChildKeyConflict {
-        pub key: Str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
 
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
@@ -720,41 +660,37 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
-    #[derive(Clone)]
-    pub struct ContextScope {
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ChildKeyConflict {
+        pub key: Str,
+        pub file: &'static str,
+        pub start: u64,
+        pub end: u64,
+    }
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
     }
 
-    impl Default for ContextScope {
-        fn default() -> Self {
-            Self { provider_0: None }
-        }
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
-
-    impl ContextScope {
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {
             self.provider_0.take();
         }
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<RecordsWorkspaceData14> =
@@ -980,7 +916,21 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let field_0 = Self::__pui_fn_0();
+                let field_0 = RecordsWorkspaceData4 {
+                    slot0: RecordsWorkspaceData3::Case1(RecordsWorkspaceData2 {
+                        value: RecordsWorkspaceData1 {
+                            id: String::from("rec-1"),
+                            label: String::from("[spec] Alpha"),
+                        },
+                    }),
+                    slot1: RecordsWorkspaceData3::Case1(RecordsWorkspaceData2 {
+                        value: RecordsWorkspaceData1 {
+                            id: String::from("rec-2"),
+                            label: String::from("[spec] Beta"),
+                        },
+                    }),
+                    slot2: RecordsWorkspaceData3::Case0(RecordsWorkspaceData0 {}),
+                };
                 let field_1 = String::from(props.initialSelected.as_str());
                 let field_2 = String::from("list");
                 let field_3 = String::from(props.initialTab.as_str());
@@ -1027,9 +977,9 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.provider_0.clone(),
-            }
+            let mut s = self.scope.clone();
+            s.providers.provider_0 = self.provider_0.clone();
+            s
         }
 
         pub fn rebind(
@@ -1100,10 +1050,11 @@ mod __pui_generated {
                 return;
             }
             let key_0 = Str::from("tabs");
-            let key_1 = Str::from(Self::__pui_fn_28(
-                self.field_2.as_str(),
-                self.field_1.as_str(),
-            ));
+            let key_1 = Str::from(if self.field_2.as_str() == "detail" {
+                ["detail:", self.field_1.as_str()].concat()
+            } else {
+                String::from("list-idle")
+            });
             let keys = [
                 (
                     &key_0,
@@ -1151,7 +1102,11 @@ mod __pui_generated {
             }
             {
                 let props = RecordEditorProps {
-                    recordId: Self::__pui_fn_29(self.field_2.as_str(), self.field_1.as_str()),
+                    recordId: if self.field_2.as_str() == "detail" {
+                        String::from(self.field_1.as_str())
+                    } else {
+                        String::from("")
+                    },
                 };
                 let mut ret = None;
                 for slot in &mut prev_2 {
@@ -1194,8 +1149,8 @@ mod __pui_generated {
                 selectedId: String::from(self.field_1.as_str()),
                 screen: String::from(self.field_2.as_str()),
                 activeTab: String::from(self.field_3.as_str()),
-                rowCount: Self::__pui_fn_5(&self.field_0),
-                rowIds: Self::__pui_fn_7(&self.field_0),
+                rowCount: Self::__pui_fn_4(&self.field_0),
+                rowIds: Self::__pui_fn_6(&self.field_0),
                 workspaceSummary: Self::__pui_fn_10(
                     self.field_2.as_str(),
                     self.field_1.as_str(),
@@ -1382,24 +1337,6 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_0() -> RecordsWorkspaceData4 {
-            RecordsWorkspaceData4 {
-                slot0: RecordsWorkspaceData3::Case1(RecordsWorkspaceData2 {
-                    value: RecordsWorkspaceData1 {
-                        id: String::from("rec-1"),
-                        label: String::from("[spec] Alpha"),
-                    },
-                }),
-                slot1: RecordsWorkspaceData3::Case1(RecordsWorkspaceData2 {
-                    value: RecordsWorkspaceData1 {
-                        id: String::from("rec-2"),
-                        label: String::from("[spec] Beta"),
-                    },
-                }),
-                slot2: RecordsWorkspaceData3::Case0(RecordsWorkspaceData0 {}),
-            }
-        }
-
         fn __pui_fn_4(arg_0: &RecordsWorkspaceData4) -> f64 {
             let local_1: f64 = if (&arg_0.slot0).kind() == "some" {
                 1.0
@@ -1417,10 +1354,6 @@ mod __pui_generated {
                 0.0
             };
             local_1 + local_2 + local_3
-        }
-
-        fn __pui_fn_5(f0: &RecordsWorkspaceData4) -> f64 {
-            Self::__pui_fn_4(f0)
         }
 
         fn __pui_fn_6(arg_0: &RecordsWorkspaceData4) -> String {
@@ -1462,28 +1395,8 @@ mod __pui_generated {
             }
         }
 
-        fn __pui_fn_7(f0: &RecordsWorkspaceData4) -> String {
-            Self::__pui_fn_6(f0)
-        }
-
-        fn __pui_fn_8(f2: &str, f1: &str) -> String {
-            if f2 == "detail" {
-                String::from(f1)
-            } else {
-                String::from("")
-            }
-        }
-
-        fn __pui_fn_9(f2: &str, f1: &str) -> String {
-            if f2 == "detail" {
-                ["detail:", f1].concat()
-            } else {
-                String::from("list-idle")
-            }
-        }
-
         fn __pui_fn_10(f2: &str, f1: &str, f3: &str, f0: &RecordsWorkspaceData4) -> String {
-            [f2, "|"].concat() + f1 + "|" + f3 + "|" + Self::__pui_fn_7(f0).as_str()
+            [f2, "|"].concat() + f1 + "|" + f3 + "|" + Self::__pui_fn_6(f0).as_str()
         }
 
         fn __pui_fn_11(
@@ -1494,7 +1407,7 @@ mod __pui_generated {
         ) -> RecordsWorkspaceData5 {
             RecordsWorkspaceData5 {
                 activeTab: String::from(f3),
-                rowCount: Self::__pui_fn_5(f0),
+                rowCount: Self::__pui_fn_4(f0),
                 screen: String::from(f2),
                 selectedId: String::from(f1),
             }
@@ -1628,18 +1541,6 @@ mod __pui_generated {
             }
             String::from("")
         }
-
-        fn __pui_fn_26(f2: &str, f1: &str, f3: &str, f0: &RecordsWorkspaceData4) -> String {
-            Self::__pui_fn_10(f2, f1, f3, f0)
-        }
-
-        fn __pui_fn_28(f2: &str, f1: &str) -> String {
-            Self::__pui_fn_9(f2, f1)
-        }
-
-        fn __pui_fn_29(f2: &str, f1: &str) -> String {
-            Self::__pui_fn_8(f2, f1)
-        }
     }
 
     impl g::Render for RecordsWorkspace {
@@ -1649,7 +1550,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_26(
+            let text_1 = Str::from(Self::__pui_fn_10(
                 self.field_2.as_str(),
                 self.field_1.as_str(),
                 self.field_3.as_str(),
@@ -1785,7 +1686,7 @@ mod __pui_generated {
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
@@ -1803,8 +1704,9 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
-                let field_0 = Self::__pui_fn_0();
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
+                let field_0 = RecordsWorkspaceData11::Case2(RecordsWorkspaceData0 {});
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
@@ -1850,9 +1752,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -1860,7 +1760,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
@@ -1887,9 +1787,11 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();
@@ -1944,7 +1846,7 @@ mod __pui_generated {
         pub fn projection(&self) -> AsyncTabPanelProjection {
             AsyncTabPanelProjection {
                 panel: (&self.field_0).clone(),
-                label: Self::__pui_fn_2(&self.field_0),
+                label: Self::__pui_fn_1(&self.field_0),
             }
         }
 
@@ -2132,10 +2034,6 @@ mod __pui_generated {
             ))
         }
 
-        fn __pui_fn_0() -> RecordsWorkspaceData11 {
-            RecordsWorkspaceData11::Case2(RecordsWorkspaceData0 {})
-        }
-
         fn __pui_fn_1(arg_0: &RecordsWorkspaceData11) -> String {
             match arg_0 {
                 RecordsWorkspaceData11::Case0(arm_1) => {
@@ -2160,14 +2058,6 @@ mod __pui_generated {
                 }
             }
         }
-
-        fn __pui_fn_2(f0: &RecordsWorkspaceData11) -> String {
-            Self::__pui_fn_1(f0)
-        }
-
-        fn __pui_fn_7(f0: &RecordsWorkspaceData11) -> String {
-            Self::__pui_fn_2(f0)
-        }
     }
 
     impl g::Render for AsyncTabPanel {
@@ -2177,7 +2067,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_7(&self.field_0));
+            let text_1 = Str::from(Self::__pui_fn_1(&self.field_0));
             let mut node = g::div()
                 .id(("AsyncTabPanel", cx.entity_id()))
                 .role(g::Role::Section);
@@ -2403,7 +2293,7 @@ mod __pui_generated {
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
@@ -2421,13 +2311,14 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
                 let field_0 = String::from("idle");
-                let field_1 = Self::__pui_fn_1();
+                let field_1 = RecordsWorkspaceData17::Case0(RecordsWorkspaceData0 {});
                 let field_2 = String::from("");
                 let field_3 = 1.0;
                 let field_4 = String::from("draft");
-                let field_5 = Self::__pui_fn_5();
+                let field_5 = RecordsWorkspaceData19::Case2(RecordsWorkspaceData0 {});
                 Self::__pui_observe_release(cx);
                 let owner = Self {
                     props,
@@ -2479,9 +2370,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -2489,7 +2378,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-app-records/app.proto.ts.txt",
@@ -2516,9 +2405,11 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();
@@ -2579,7 +2470,7 @@ mod __pui_generated {
                 draftPriority: self.field_3,
                 draftStatus: String::from(self.field_4.as_str()),
                 feedback: (&self.field_5).clone(),
-                draftValidation: Self::__pui_fn_7(
+                draftValidation: Self::__pui_fn_6(
                     self.field_2.as_str(),
                     self.field_3,
                     self.field_4.as_str(),
@@ -2591,7 +2482,7 @@ mod __pui_generated {
                     self.field_4.as_str(),
                 ),
                 workspaceSelected: Self::__pui_fn_9(&*self.context_0.read()),
-                statusLabel: Self::__pui_fn_13(
+                statusLabel: Self::__pui_fn_12(
                     self.props.recordId.as_str(),
                     self.field_0.as_str(),
                     &self.field_1,
@@ -3094,14 +2985,6 @@ mod __pui_generated {
             ))
         }
 
-        fn __pui_fn_1() -> RecordsWorkspaceData17 {
-            RecordsWorkspaceData17::Case0(RecordsWorkspaceData0 {})
-        }
-
-        fn __pui_fn_5() -> RecordsWorkspaceData19 {
-            RecordsWorkspaceData19::Case2(RecordsWorkspaceData0 {})
-        }
-
         fn __pui_fn_6(arg_0: &str, arg_1: f64, arg_2: &str) -> RecordsWorkspaceData20 {
             if arg_0 == "" {
                 return RecordsWorkspaceData20::Case0(RecordsWorkspaceData8 {
@@ -3136,12 +3019,8 @@ mod __pui_generated {
             RecordsWorkspaceData20::Case1(RecordsWorkspaceData0 {})
         }
 
-        fn __pui_fn_7(f2: &str, f3: f64, f4: &str) -> RecordsWorkspaceData20 {
-            Self::__pui_fn_6(f2, f3, f4)
-        }
-
         fn __pui_fn_8(f0: &str, f2: &str, f3: f64, f4: &str) -> bool {
-            Self::__pui_fn_7(f2, f3, f4).kind() == "valid" && f0 != "loading" && f0 != "saving"
+            Self::__pui_fn_6(f2, f3, f4).kind() == "valid" && f0 != "loading" && f0 != "saving"
         }
 
         fn __pui_fn_9(c0: &RecordsWorkspaceData5) -> String {
@@ -3234,24 +3113,6 @@ mod __pui_generated {
                 }
             }
         }
-
-        fn __pui_fn_13(
-            p0: &str,
-            f0: &str,
-            f1: &RecordsWorkspaceData17,
-            f5: &RecordsWorkspaceData19,
-        ) -> String {
-            Self::__pui_fn_12(p0, f0, f1, f5)
-        }
-
-        fn __pui_fn_27(
-            p0: &str,
-            f0: &str,
-            f1: &RecordsWorkspaceData17,
-            f5: &RecordsWorkspaceData19,
-        ) -> String {
-            Self::__pui_fn_13(p0, f0, f1, f5)
-        }
     }
 
     impl g::Render for RecordEditor {
@@ -3261,7 +3122,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_27(
+            let text_1 = Str::from(Self::__pui_fn_12(
                 self.props.recordId.as_str(),
                 self.field_0.as_str(),
                 &self.field_1,

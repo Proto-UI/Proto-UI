@@ -25,7 +25,6 @@ import { gpuiStorage } from './gpui-bindings.ts';
 import {
   cx,
   cxType,
-  fnBound,
   generatedModule,
   gpuiSupportUse,
   lt,
@@ -35,7 +34,6 @@ import {
   selfPath,
   SHARED_KEY,
   stmt,
-  sty,
 } from './gpui/rust-ast-helpers.ts';
 import { nominalKey, rootScopeItems, scopeItems } from './gpui/scope-and-keys.ts';
 import { createComponentContext } from './gpui/component-context.ts';
@@ -311,20 +309,6 @@ export const gpuiHost: RustHost = {
         : []),
       { kind: 'type', name: 'Str', type: rType('g::SharedString') },
       { kind: 'type', name: 'Sty', type: rType('g::StyleRefinement') },
-      ...(mod.scoped && mod.unitStyled
-        ? [
-            {
-              kind: 'type' as const,
-              name: 'Res',
-              type: rType('::std::rc::Rc', [
-                {
-                  kind: 'dyn' as const,
-                  bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty])],
-                },
-              ]),
-            },
-          ]
-        : []),
       ...items,
     ]),
     { kind: 'use', vis: 'pub', tree: { path: ['self', name], glob: true } },
