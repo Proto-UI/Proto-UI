@@ -93,7 +93,7 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
           },
         });
       // What is on the screen, asked after each frame is painted.
-      const painted: Array<{ picture: string; color: string; state: string }> = [];
+      const painted: Array<{ picture: string; color: string; state: string; theme: string }> = [];
       let step = '';
       const look = () => {
         const css = getComputedStyle(host);
@@ -101,6 +101,7 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
         painted.push({
           picture: css.backgroundImage,
           color: css.backgroundColor,
+          theme: document.documentElement.className,
           state: `${step}: ${host.dataset.materialQuality} ${host.dataset.materialReason}`,
         });
       };
@@ -174,6 +175,10 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
         palette = { revision: 2, scheme: 'dark', colors: schemes.dark };
         source.revoke();
         themed.forEach((listener) => listener());
+        source.draw(paint);
+      };
+      steps.redraw = () => {
+        source.revoke();
         setTimeout(() => source.draw(paint), 40);
       };
       const moves = [];
@@ -196,6 +201,11 @@ it('shows glass in every frame while a part opens, moves, changes its theme and 
     expect([...new Set(without.map(({ state }) => state))]).toEqual([]);
     // Until the picture is there the box has the colour of the glass, never the authored fill.
     expect(frames.map(({ color }) => color)).not.toContain('rgb(255, 255, 255)');
+    // Light glass never lies under the label of the dark theme.
+    const dark = frames.findIndex(({ theme }) => theme === 'dark');
+    expect(dark).toBeGreaterThan(0);
+    const light = new Set(frames.slice(0, dark).map(({ picture }) => picture));
+    expect(frames.slice(dark).filter(({ picture }) => light.has(picture)).length).toBe(0);
     expect(seen.end).toBe('opaque-fallback');
     const [press, grow, move, fade] = seen.moves;
     for (const { states, later } of seen.moves) {

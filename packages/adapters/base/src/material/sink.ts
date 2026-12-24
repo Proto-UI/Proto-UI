@@ -498,8 +498,9 @@ function bindDocument(
     const ticket = { look, colors, key, image };
     pending = ticket;
     // The browser paints a background only once it is decoded; until then the last picture stays.
-    // The first one has none before it, so the box shows the colour of the glass meanwhile.
-    if (!painted) {
+    // The first one has none before it, and one of another look has the wrong colours for the label:
+    // such a picture is set at once, over the colour of the glass.
+    if (painted?.look !== look) {
       painted = ticket;
       install(admission, paint, paint.color);
     }
