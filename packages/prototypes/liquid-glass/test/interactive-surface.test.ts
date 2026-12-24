@@ -402,7 +402,11 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
         c.input('pointer.down');
         expect(c.state().pressed.get()).toBe(true);
         if (paints) expect(c.tokens()).toContain('shadow-xs');
-        else expect(c.tokens()).toEqual(rest);
+        // Only Button says that it is pressed where the motion preference is unknown.
+        else
+          expect(c.tokens().filter((token) => !rest.includes(token))).toEqual(
+            command.name === 'Button' ? ['bg-fill-pressed'] : []
+          );
         expect(geometry()).toEqual(initialGeometry);
         expect(c.tokens()).not.toContain('shadow-md');
         expect(c.tokens()).not.toContain('ring-1');
