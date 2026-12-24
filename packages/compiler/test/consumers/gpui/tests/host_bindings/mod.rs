@@ -6,6 +6,7 @@ use generated_gpui_consumer::host_bindings::{
     choice::{Choice, ChoiceProps, ContextScope},
     plain_press::{PlainPress, PlainPressProps},
     popup::{self, Popup},
+    press_facts::PressFacts,
     press_watch::PressWatch,
     region::{Region, RegionProps},
     shortcut::Shortcut,
@@ -83,6 +84,76 @@ fn accessible_activation_toggles_a_named_checkbox_until_it_is_disabled(cx: &mut 
     click(&mut ui);
     check(&mut ui, accesskit::Toggled::True, true);
     choice.read_with(&ui, |view, _| assert_eq!(view.projection().mounts(), 1.));
+}
+
+#[gpui::test]
+fn press_commits_carry_click_keys_and_mouse_release_modifiers(cx: &mut TestAppContext) {
+    let facts = cx.new(|_| {
+        PressFacts::new(Default::default()).with_style_projection(|_, style| {
+            style.size.width = Some(px(40.).into());
+            style.size.height = Some(px(40.).into());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface(facts.clone().into()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.update(|window, _| window.activate_window());
+    ui.run_until_parked();
+
+    let read = |ui: &VisualTestContext| {
+        facts.read_with(ui, |view, _| {
+            let p = view.projection();
+            (
+                p.lastKey().to_owned(),
+                p.alt(),
+                p.ctrl(),
+                p.meta(),
+                p.shift(),
+            )
+        })
+    };
+    let click = |ui: &mut VisualTestContext, modifiers: Modifiers| {
+        ui.simulate_click(point(px(20.), px(20.)), modifiers);
+        ui.run_until_parked();
+    };
+    let key = |ui: &mut VisualTestContext, name: &'static str| {
+        let keystroke = Keystroke::parse(name).unwrap();
+        let down = PlatformInput::KeyDown(KeyDownEvent {
+            keystroke: keystroke.clone(),
+            is_held: false,
+            prefer_character_input: false,
+        });
+        ui.update(|window, app| window.dispatch_event(down, app));
+        let up = PlatformInput::KeyUp(KeyUpEvent { keystroke });
+        ui.update(|window, app| window.dispatch_event(up, app));
+        ui.run_until_parked();
+    };
+
+    click(
+        &mut ui,
+        Modifiers {
+            control: true,
+            shift: true,
+            ..Modifiers::default()
+        },
+    );
+    assert_eq!(read(&ui), ("".into(), false, true, false, true));
+
+    click(
+        &mut ui,
+        Modifiers {
+            alt: true,
+            platform: true,
+            ..Modifiers::default()
+        },
+    );
+    assert_eq!(read(&ui), ("".into(), true, false, true, false));
+
+    ui.update(|window, app| window.focus_next(app));
+    ui.run_until_parked();
+    key(&mut ui, "enter");
+    assert_eq!(read(&ui), ("Enter".into(), false, false, false, false));
+    key(&mut ui, "space");
+    assert_eq!(read(&ui), (" ".into(), false, false, false, false));
 }
 
 #[gpui::test]

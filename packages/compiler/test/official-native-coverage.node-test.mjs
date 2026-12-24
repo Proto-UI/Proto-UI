@@ -352,3 +352,18 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       typecheckNativeModule([...modules.values()], target);
     });
 });
+
+test('GPUI official Base Checkbox reads its press.commit facts from ClickEvent', () => {
+  const fileName = path.join(prototypes, 'base/src/checkbox/root.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(root, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Checkbox' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const rust = emitGpui(produced.component);
+  assert.match(rust, /ev: &g::ClickEvent/);
+  assert.match(rust, /p::press_commit_facts\(ev\)/);
+  assert.match(rust, /key: __pui_press_0\.key/);
+  assert.doesNotMatch(rust, /key: ""/);
+});

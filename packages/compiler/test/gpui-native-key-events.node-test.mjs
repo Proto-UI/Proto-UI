@@ -460,7 +460,7 @@ test('GPUI admission fails closed for unsupported key and press response options
   }
 });
 
-test('GPUI click commits pass empty-key pointer press facts in plain and scoped layouts', (t) => {
+test('GPUI click commits pass ClickEvent key and modifier facts in plain and scoped layouts', (t) => {
   for (const [label, created] of [
     ['plain', ''],
     ['scoped', "def.lifecycle.onCreated(def.action('created', (run) => run.set(last, '')));"],
@@ -477,7 +477,14 @@ test('GPUI click commits pass empty-key pointer press facts in plain and scoped 
             def.event.on(
               'press.commit',
               def.action('commit', (run, facts: PressCommitFacts) =>
-                run.set(last, facts.key + (facts.altKey ? 'a' : ''))
+                run.set(
+                  last,
+                  facts.key +
+                    (facts.altKey ? 'a' : '') +
+                    (facts.ctrlKey ? 'c' : '') +
+                    (facts.metaKey ? 'm' : '') +
+                    (facts.shiftKey ? 's' : '')
+                )
               )
             );
             def.expose.state('last', last);
@@ -487,8 +494,41 @@ test('GPUI click commits pass empty-key pointer press facts in plain and scoped 
       `
     );
     const rust = emitGpui(ir);
-    assert.match(rust, /key: ""/);
-    assert.match(rust, /altKey: false/);
+    assert.match(rust, /ev: &g::ClickEvent/);
+    assert.match(rust, /p::press_commit_facts\(ev\)/);
+    assert.match(rust, /key: __pui_press_0\.key/);
+    for (const [fact, field] of [
+      ['altKey', 'alt_key'],
+      ['ctrlKey', 'ctrl_key'],
+      ['metaKey', 'meta_key'],
+      ['shiftKey', 'shift_key'],
+    ])
+      assert.match(rust, new RegExp(`${fact}: __pui_press_0\\.${field}`), fact);
     checkRustfmt(t, `press-commit-facts-${label}`, rust, false);
   }
+
+  // A click listener that reads no press facts keeps a wildcard ClickEvent parameter.
+  const bare = emitGpui(
+    produce(
+      'PressCommitNoFacts',
+      `
+        import { definePrototype } from '@proto.ui/core/authoring';
+        export default definePrototype({
+          name: 'press-commit-no-facts',
+          setup(def) {
+            const commits = def.state.define<number>('commits', { initialize: () => 0 });
+            def.event.on(
+              'press.commit',
+              def.action('commit', (run) => run.set(commits, run.get(commits) + 1))
+            );
+            def.expose.state('commits', commits);
+            return (view) => view.el('button', {}, ['Press']);
+          },
+        });
+      `
+    )
+  );
+  assert.match(bare, /_: &g::ClickEvent/);
+  assert.doesNotMatch(bare, /press_commit_facts/);
+  checkRustfmt(t, 'press-commit-no-facts', bare, false);
 });

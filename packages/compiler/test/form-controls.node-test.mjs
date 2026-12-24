@@ -217,11 +217,18 @@ test('the native targets compile a form control or refuse it as not lowered', ()
     ['shiftKey', 'Shift'],
   ])
     assert.ok(press.includes(`${fact}: HardwareKeyboard.instance.is${key}Pressed`), fact);
-  // GPUI activation is a pointer click: the empty key and no modifiers.
+  // GPUI reads the activation key and mouse release modifiers from the ClickEvent.
   const gpuiPress = emitGpui(irs.press);
-  assert.match(gpuiPress, /key: ""/);
-  for (const fact of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])
-    assert.match(gpuiPress, new RegExp(`${fact}: false`), fact);
+  assert.match(gpuiPress, /ev: &g::ClickEvent/);
+  assert.match(gpuiPress, /p::press_commit_facts\(ev\)/);
+  assert.match(gpuiPress, /key: __pui_press_0\.key/);
+  for (const [fact, field] of [
+    ['altKey', 'alt_key'],
+    ['ctrlKey', 'ctrl_key'],
+    ['metaKey', 'meta_key'],
+    ['shiftKey', 'shift_key'],
+  ])
+    assert.match(gpuiPress, new RegExp(`${fact}: __pui_press_0\\.${field}`), fact);
 });
 
 test('a single-line control rejects the options of a multiline one', () => {
