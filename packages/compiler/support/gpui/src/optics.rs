@@ -33,8 +33,8 @@ pub const GLASS_WIDE_BLUR: f32 = 0.5;
 pub const GLASS_CLEAR_LIFT: f32 = 0.0741;
 /// per channel
 pub const GLASS_CLEAR_GAIN: f32 = 1.0405;
-/// pt, a shorter side below this makes small glass; 57 to 119 is not measured
-pub const GLASS_TURN_SIDE: f32 = 80.0;
+/// pt, a shorter side below this makes small glass; measured between 65 and 67
+pub const GLASS_TURN_SIDE: f32 = 66.0;
 /// luma of the average below which light glass turns dark; measured between 0.188 and 0.212
 pub const GLASS_TURN_LIGHT: f32 = 0.2;
 /// luma of the average from which dark glass turns light

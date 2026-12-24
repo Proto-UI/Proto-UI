@@ -181,7 +181,17 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
   handleMembers: Member[];
   partTypes: Type[];
 } {
-  const { body, joined, retiring, focusCommand, focusCap, focusNode, syncFocus, lowered } = ctx;
+  const {
+    body,
+    joined,
+    retiring,
+    focusCommand,
+    blurCommand,
+    focusCap,
+    focusNode,
+    syncFocus,
+    lowered,
+  } = ctx;
   const { type } = lowered;
   // Handle: projections, then actions, guarded by the State's lifetime.
   const seen = new Map<string, { source: SourceSpan; bindings: string[] }>();
@@ -280,6 +290,19 @@ export function buildHandleDecls(ctx: FlutterBodyContext): {
           ? [{ kind: 'if' as const, cond: disabled, then: [{ kind: 'return' as const }] }]
           : []),
         { kind: 'expr', expr: call(member(member(state, focusNode), 'requestFocus')) },
+        ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
+      ],
+    });
+  }
+  if (blurCommand) {
+    const exposed = claim(blurCommand, body.id);
+    handleMembers.push({
+      kind: 'method',
+      ret: { name: 'void' },
+      ...exposed,
+      body: [
+        actionGuard,
+        { kind: 'expr', expr: call(member(member(state, focusNode), 'unfocus')) },
         ...(syncFocus ? [{ kind: 'expr' as const, expr: call(member(state, syncFocus)) }] : []),
       ],
     });

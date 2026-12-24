@@ -106,7 +106,7 @@ describe('Input OTP, ToggleGroup, and Toolbar reentrant updates', () => {
     }
   });
 
-  it('toggleGroupRoot drains nested reentrant valueChange before outer emission and clones emitted values', async () => {
+  it('toggleGroupRoot publishes outer valueChange atomically before queued nested reentry and clones emitted values', async () => {
     const root = document.createElement('base-toggle-group-root') as any;
     const itemA = document.createElement('base-toggle-group-item') as any;
     const itemB = document.createElement('base-toggle-group-item') as any;
@@ -118,11 +118,14 @@ describe('Input OTP, ToggleGroup, and Toolbar reentrant updates', () => {
     await flush();
 
     const payloads: string[][] = [];
-    root.addEventListener('valueChange', (e: CustomEvent<{ value: string[] }>) => {
-      payloads.push([...e.detail.value]);
-      // Mutating event detail must not corrupt internal ToggleGroupRoot state.
-      e.detail.value.push('mutated');
-    });
+    root.addEventListener(
+      'valueChange',
+      (e: CustomEvent<{ readonly value: readonly string[] }>) => {
+        payloads.push([...e.detail.value]);
+        // 0.4 event payloads are frozen snapshots; callers cannot mutate owner state.
+        expect(Object.isFrozen(e.detail.value)).toBe(true);
+      }
+    );
 
     let triggered = false;
     const unsub = itemA.getExposes().active.subscribe((e: any) => {
@@ -133,11 +136,11 @@ describe('Input OTP, ToggleGroup, and Toolbar reentrant updates', () => {
     });
 
     try {
-      root.getExposes().requestToggle('a');
+      expect(root.getExposes().requestToggle('a')).toBe(true);
       await flush();
-      // Matches notification-retirement-lifecycle.test.ts: accepted nested notifications
-      // drain before the outer valueChange while preserving cloned payloads.
-      expect(payloads).toEqual([['a', 'b'], ['a']]);
+      // Pure 0.4 atomic contract: outer 'a' publishes its valueChange before the
+      // reentrant requestToggle('b') queued during context notification runs.
+      expect(payloads).toEqual([['a'], ['a', 'b']]);
       expect(root.getExposes().getValue()).toEqual(['a', 'b']);
     } finally {
       unsub?.();

@@ -34,6 +34,7 @@ interface BodyFeatures {
   readonly focusCap: FlutterBodyContext['focusCap'];
   readonly overlayCap: FlutterBodyContext['overlayCap'];
   readonly focusCommand: string | undefined;
+  readonly blurCommand: string | undefined;
   readonly focusPublish: string | undefined;
   readonly prefPublish: FlutterBodyContext['prefPublish'];
   readonly hasHandle: boolean;
@@ -108,6 +109,8 @@ function collectBodyFeatures(
   const prefCap = capOf('preferences');
   const focusCommand =
     typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
+  const blurCommand =
+    typeof focusCap?.meta?.blurCommand === 'string' ? focusCap.meta.blurCommand : undefined;
   const focusPublish =
     typeof focusCap?.meta?.publish === 'string' ? focusCap.meta.publish : undefined;
   const prefPublish =
@@ -119,7 +122,10 @@ function collectBodyFeatures(
             .filter(Boolean),
         }
       : undefined;
-  const hasHandle = body.projections.length + body.actions.length > 0 || Boolean(focusCommand);
+  const hasHandle =
+    body.projections.length + body.actions.length > 0 ||
+    Boolean(focusCommand) ||
+    Boolean(blurCommand);
   /** What other parts see. A handle refuses every call after disposal. */
   const partSelf = (): Expr => name(hasHandle ? 'handle' : 'this');
   const allConnections = body.connections ?? [];
@@ -166,10 +172,12 @@ function collectBodyFeatures(
       hasCreated ||
       hasViewEpoch ||
       Boolean(focusCommand) ||
+      Boolean(blurCommand) ||
       Boolean(textCap) ||
       Boolean(focusCap)) &&
     (body.actions.length > 0 ||
       Boolean(focusCommand) ||
+      Boolean(blurCommand) ||
       globalConnections.length > 0 ||
       hasRenderedCommit);
   return {
@@ -181,6 +189,7 @@ function collectBodyFeatures(
     focusCap,
     overlayCap,
     focusCommand,
+    blurCommand,
     focusPublish,
     prefPublish,
     hasHandle,
@@ -521,6 +530,7 @@ function buildBodyContext(
     focusCap,
     overlayCap,
     focusCommand,
+    blurCommand,
     focusPublish,
     prefPublish,
     hasHandle,
@@ -561,6 +571,7 @@ function buildBodyContext(
     focusCap,
     overlayCap,
     focusCommand,
+    blurCommand,
     focusPublish,
     prefPublish,
     hasHandle,
