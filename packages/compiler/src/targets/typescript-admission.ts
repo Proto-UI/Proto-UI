@@ -201,8 +201,12 @@ function carriedBySlotRoot(unit: LoweredUnit, view: ViewNode, use: CapabilityUse
   if (use.kind === 'anatomy') return true;
   if (view.kind !== 'slot' || use.callback) return false;
   if (use.kind === 'preferences') return unit.description.slotRootOwner === true;
-  const realization = unit.description.realizations[use.kind];
-  return realization.role !== 'unsupported' && Boolean(realization.roots?.includes('slot'));
+  return Boolean(rootsOf(unit, use.kind)?.includes('slot'));
+}
+
+function rootsOf(unit: LoweredUnit, kind: CapabilityKind): readonly string[] | undefined {
+  const realization = unit.description.realizations[kind];
+  return realization.role === 'unsupported' ? undefined : realization.roots;
 }
 
 /** The first capability, or pair of capabilities, this root cannot carry. */
@@ -421,6 +425,9 @@ function bodyBlocker(
     )
       return `an owner on a ${view.kind} root`;
   }
+  const [variable] = unit.styleVariables.get(body.id)!;
+  if (variable && view.kind === 'slot' && !rootsOf(unit, 'style-rule')?.includes('slot'))
+    return `the style variable ${variable.name} on a slot root`;
   for (const { fn } of body.tasks) {
     const facts = info.behaviors.get(fn)!;
     if (!facts.task) return 'a task without a resolved plan';

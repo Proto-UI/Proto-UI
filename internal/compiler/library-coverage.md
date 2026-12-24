@@ -84,7 +84,7 @@ An accessible relation such as `controls` or `labelledBy` names another part of 
 
 Flutter keeps the same families and roles. [Flutter host](flutter-host.md) says how it orders parts and when their actions run.
 
-On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Base Switch thumb and the Checkbox and Tabs indicators compile this way. A subscription, an ordered query or a call on another part still reports `host-lowering` at its source, after the receiver has checked role membership, exposed signatures and typed operands. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
 ## Native controls and owned timeouts
 
@@ -112,6 +112,15 @@ An implicit revision follows the declaration's inputs. A write that is undone be
 The project build prints one more module for each Context key or anatomy family declared as a module-level constant. Every part imports it, so a Base Switch root finds a thumb compiled from another file. Flutter also needs it for the type, because Dart types are nominal. The compiler alone needs the `shared` option for this. A key made anywhere else stays private to each module. [Chromium test](../../packages/compiler/test/shared-declarations-hosts.node-test.mjs) · [Flutter SDK test](../../packages/compiler/test/flutter-anatomy.node-test.mjs)
 
 **Known gap:** GPUI still prints a private copy of each Context key and anatomy family, so parts there have to be compiled into one module.
+
+### Styles that read a state
+
+A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The four Web targets write the custom property on the root in the same update as the style, with the name and the text that the Adapters use. A part publishes only the states that a style reads. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
+
+- A custom property inherits. When the reading part does not expose the state, the parts around it in the same module publish it: a part that composes the reader, or one whose role contains the reader's role in a family.
+- A name that belongs to a state here but has no number value there is a `style-variable` error at the style. This includes a state of a family member that is compiled in another module, because that module cannot know about the reader. Expose the state from the reading part, as the official parts do.
+- GPUI and Flutter give their style resolver the tokens without the value, so they reject such a style with `host-lowering`.
+- **Known gap:** a name that no state in the module carries counts as a variable of the theme. The compiler does not know which names a theme defines.
 
 ### Scroll and other geometry
 

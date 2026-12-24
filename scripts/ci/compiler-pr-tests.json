@@ -154,6 +154,11 @@
       "reason": "Every official part with its own behavior runs on the Web targets and matches the React Adapter."
     },
     {
+      "file": "packages/compiler/test/style-variables.node-test.mjs",
+      "required": true,
+      "reason": "A style that reads an exposed state gets its value on every Web target, or a located error."
+    },
+    {
       "file": "packages/compiler/test/stage5-systematic-verification.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 (C47-C51): deterministic seeded AST program generation, multi-target differential execution (independent model, Reference, React Adapter, React, Vue 3, Vue 2, Web Components, GPUI/Flutter audit), metamorphic transforms, multi-axis counterexample minimization, and AST generated-code mutation testing."
@@ -250,6 +255,10 @@
     {
       "file": "packages/compiler/test/analysis-traversal.node-test.mjs",
       "reason": "Full compiler analysis suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/style-variables-browser.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/part-relations-browser.node-test.mjs",

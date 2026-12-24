@@ -187,6 +187,27 @@ export const propertyName = (name: string): ts.PropertyName =>
       : f.createStringLiteral(name);
 export const property = (name: string, value: ts.Expression): ts.PropertyAssignment =>
   f.createPropertyAssignment(propertyName(name), value);
+/** Moves `--*` attributes into the style object, for a host that takes one. */
+export function withStyleVariables(
+  attributes: readonly [string, ts.Expression][]
+): readonly [string, ts.Expression][] {
+  const variables = attributes.filter(([name]) => name.startsWith('--'));
+  if (!variables.length) return attributes;
+  const style = attributes.find(([name]) => name === 'style');
+  return [
+    ...attributes.filter((attribute) => attribute !== style && !variables.includes(attribute)),
+    [
+      'style',
+      f.createObjectLiteralExpression(
+        [
+          ...(style ? [f.createSpreadAssignment(style[1])] : []),
+          ...variables.map(([name, value]) => property(name, value)),
+        ],
+        true
+      ),
+    ],
+  ];
+}
 export const readonlyField = (name: string, type: ts.TypeNode): ts.PropertySignature =>
   f.createPropertySignature(
     [f.createModifier(ts.SyntaxKind.ReadonlyKeyword)],

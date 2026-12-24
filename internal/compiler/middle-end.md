@@ -128,13 +128,15 @@ The shared task plan also records the live locals at each suspending branch join
 
 ### Bounded realization
 
-The realization limit still rejects genuinely excessive expanded programs. It no longer rejects a small sequence of independent conditions because of exponential suffix copying. The regression suite compiles 16 and 64 independent conditions and 8,000 flat writes on all six printers, then checks late failures, helper returns and conditional awaits against independent expected host observations.
+The realization limit rejects excessive expanded programs. The regression suite compiles 16 and 64 independent conditions and 8,000 flat writes on all six printers, then checks late failures, helper returns and conditional awaits against independent expected host observations.
 
-React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the synchronous commit form. They no longer choose synchronous effect order from an inline-helper length threshold. Native state publication and host event invocation remain target-specific operations.
+React, Vue 3, Vue 2, Web Components, GPUI and the Flutter probe consume the synchronous commit form. Native state publication and host event invocation remain target-specific operations.
 
 ## Shared facts and host publication
 
-`LoweredUnit.readRoles` lists the anatomy roles a module looks up. A host registers parts of those roles only, or of a family other modules share. `BodyAnalysis.partActions` lists the actions that read or call parts, so a host can hold them until the parts are in place.
+- `LoweredUnit.readRoles` lists the anatomy roles a module looks up. A host registers parts of those roles only, or of a family other modules share.
+- `LoweredUnit.styleVariables` lists, per body, the exposed number states that a style reads as `var(--pui-<state>)`. The Web roots publish them; the native targets refuse them.
+- `BodyAnalysis.partActions` lists the actions that read or call parts, so a host can hold them until the parts are in place.
 
 Each `BehaviorFacts.execution` records whether the body is resolved, whether it writes staged state, whether it has effects and whether entry needs reentry handling. Printers consume these decisions together with transitive read/write/effect sets.
 

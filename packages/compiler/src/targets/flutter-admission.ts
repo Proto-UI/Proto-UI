@@ -15,6 +15,7 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import { refuseStyleVariables } from '../style-variables.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
 import {
   FLUTTER_GLOBAL_EVENTS,
@@ -105,6 +106,8 @@ export function admitFlutter(
     if (key.exportName && !shared.has(key.binding.id))
       claimTop(key.exportName, 'Context key', key.binding.source, [key.binding.id]);
   }
+
+  refuseStyleVariables('Flutter', unit.styleVariables);
 
   // 2. Keep missing/invalid extern bindings distinct from unsupported probe semantics.
   const externBindings = new Map<string, FlutterBinding>();

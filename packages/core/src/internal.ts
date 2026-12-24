@@ -1,6 +1,7 @@
 import type { AsHookRuntime, AsHookTraceEntry } from './prototype';
 import type { DefHandle } from './handles';
 
+export * from './exposed-state-names.ts';
 export * from './spec/feedback/root-effect.ts';
 export { isPercentageRootTranslationV1 } from './spec/feedback/application-role.ts';
 

@@ -20,6 +20,7 @@ import {
   propertyName,
   readonlyField,
   scalarType,
+  withStyleVariables,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -841,7 +842,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       element(tag, svg, attributes, kids) {
         const plain: ts.PropertyAssignment[] = [],
           attrs: ts.PropertyAssignment[] = [];
-        for (const [key, raw] of attributes) {
+        for (const [key, raw] of withStyleVariables(attributes)) {
           if (!svg && key === 'onClick') {
             plain.push(
               legacy ? property('on', object([property('click', raw)])) : property(key, raw)
@@ -865,7 +866,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               )
             );
           else if (!svg && key === 'className') plain.push(property('class', raw));
-          else if (!svg && key === 'style') plain.push(property(key, raw));
+          else if (key === 'style') plain.push(property(key, raw));
           else {
             const name = svg ? svgAttributeName(key) : key === 'tabIndex' ? 'tabindex' : key;
             const value = !svg && key === 'tabIndex' ? call(id('String'), [raw]) : raw;

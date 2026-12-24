@@ -21,6 +21,7 @@ import type { LoweredUnit } from '../middle.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { refuseStyleVariables } from '../style-variables.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -100,6 +101,7 @@ function connectionReason({ scope, event, payload, response }: EventConnection) 
 }
 
 export function admitGpui(unit: LoweredUnit): void {
+  refuseStyleVariables('GPUI', unit.styleVariables);
   const bodies = componentBodies(unit.ir);
   for (const body of bodies) {
     for (const connection of body.connections ?? []) {
