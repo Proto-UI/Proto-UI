@@ -101,6 +101,31 @@ final class MagnetTouch: XCTestCase {
     }
   }
 
+  /// The gestures of the set "touch", written by matrix.py: "page ARGUMENTS" starts the app, "touch NAME X,Y,TIME ..."
+  /// moves one finger. The log of the app has the same order.
+  @MainActor func testPlan() throws {
+    let plan = try XCTUnwrap(ProcessInfo.processInfo.environment["PLAN"], "no plan")
+    let app = XCUIApplication()
+    for line in plan.split(separator: ";") {
+      let words = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+      switch words[0] {
+      case "page":
+        // The items are one argument with spaces, written with "_" between them.
+        app.launchArguments = words.dropFirst().map { $0.replacingOccurrences(of: "_", with: " ") } + ["-parts", "LAYERS"]
+        app.launch()
+        Thread.sleep(forTimeInterval: 2)
+      case "touch":
+        print("MEASURED \(line)")
+        try finger(words.dropFirst(2).map { word in
+          let number = word.split(separator: ",").map { Double($0)! }
+          return (point: CGPoint(x: number[0], y: number[1]), time: number[2])
+        })
+        Thread.sleep(forTimeInterval: 1)
+      default: XCTFail("unknown line \(line)")
+      }
+    }
+  }
+
   @MainActor func testBars() throws {
     let app = launch("bars")
     try pull(app.buttons["Middle"], "toolbar group")

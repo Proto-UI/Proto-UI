@@ -19,4 +19,22 @@ final class StillsTouch: XCTestCase {
       }
     }
   }
+
+  /// Puts the cursor into a search field and a text field, over the backgrounds of TEST_RUNNER_BACKDROPS.
+  @MainActor func testFocus() {
+    let named = ProcessInfo.processInfo.environment["BACKDROPS"] ?? "refraction"
+    for backdrop in named.split(separator: ",").map(String.init) {
+      for scheme in ["light", "dark"] {
+        for page in ["search", "fields"] {
+          let app = XCUIApplication()
+          app.launchArguments = ["-page", page, "-scheme", scheme, "-backdrop", backdrop]
+          app.launch()
+          let field = page == "search" ? app.searchFields.firstMatch : app.textFields.element(boundBy: 1)
+          field.tap()
+          print("MEASURED focus \(page) \(scheme) \(backdrop) \(field.frame) from \(Int(Date().timeIntervalSince1970))")
+          Thread.sleep(forTimeInterval: 3)
+        }
+      }
+    }
+  }
 }

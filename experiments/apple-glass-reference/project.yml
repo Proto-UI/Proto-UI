@@ -12,18 +12,29 @@ targets:
   Reference: &app
     type: application
     platform: iOS
-    sources: [Reference.swift, { path: refraction.png, buildPhase: resources }]
+    sources: [Reference.swift, Common.swift, { path: refraction.png, buildPhase: resources }]
     settings:
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
   Controls:
     <<: *app
-    sources: [Controls.swift, { path: refraction.png, buildPhase: resources }]
+    sources:
+      - Controls.swift
+      - Common.swift
+      - { path: refraction.png, buildPhase: resources }
+      - { path: pictures, buildPhase: resources, optional: true }
   Stills:
     <<: *app
-    sources: [Stills.swift, { path: refraction.png, buildPhase: resources }]
+    sources:
+      - Stills.swift
+      - Common.swift
+      - { path: refraction.png, buildPhase: resources }
+      - { path: pictures, buildPhase: resources, optional: true }
   Motion:
     <<: *app
-    sources: [Motion.swift, { path: refraction.png, buildPhase: resources }]
+    sources:
+      - Motion.swift
+      - { path: refraction.png, buildPhase: resources }
+      - { path: pictures, buildPhase: resources, optional: true }
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS
