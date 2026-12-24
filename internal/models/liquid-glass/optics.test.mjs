@@ -72,6 +72,8 @@ test('only small glass turns, and only past its limit', () => {
   assert.equal(turns('light', 56, 0x40 / 255), false);
   assert.equal(turns('dark', 56, 0xe0 / 255), false);
   assert.equal(turns('dark', 56, 0xf0 / 255), true);
+  assert.equal(turns('light', 65, 0), true);
+  assert.equal(turns('light', 67, 0), false);
   assert.equal(turns('light', 120, 0), false);
 });
 

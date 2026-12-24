@@ -49,8 +49,8 @@ const glassClearLift = 0.0741;
 /// per channel
 const glassClearGain = 1.0405;
 
-/// pt, a shorter side below this makes small glass; 57 to 119 is not measured
-const glassTurnSide = 80.0;
+/// pt, a shorter side below this makes small glass; measured between 65 and 67
+const glassTurnSide = 66.0;
 
 /// luma of the average below which light glass turns dark; measured between 0.188 and 0.212
 const glassTurnLight = 0.2;
