@@ -201,16 +201,21 @@ function smallShadow(scheme: 'light' | 'dark', average: number): number {
   return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
-/** The fill of light tinted regular glass at rest. A dark fill is the tint itself. */
+/**
+ * The fill of light tinted regular glass at rest. A dark fill is the tint itself. Small glass fades to
+ * the tint over dark backdrops, because it has the dark look there at Apple.
+ */
 function shadeTint(
   tint: readonly [number, number, number],
+  small: boolean,
   average: number
 ): readonly [number, number, number] {
   const [red, green, blue] = tint;
   const most = Math.max(...tint);
   const saturation = most ? 1 - Math.min(...tint) / most : 0;
   const shade = K.tintShadeLight * Math.min(1, K.tintShadeChroma * saturation);
-  const rest = 1 - shade * (1 - average);
+  const fade = small ? between(average, K.tintShadeSmallFrom, K.tintShadeSmallTo) : 1;
+  const rest = 1 - shade * fade * (1 - average);
   return [rest * red, rest * green, rest * blue];
 }
 
@@ -377,9 +382,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       const wide = clearGlass || small ? local : blur(dpr * K.wideBlur * side);
       const shades = Boolean(frame.tint) && !clearGlass && scheme === 'light';
       const average = (small && !clearGlass) || shades ? meanLuma(frame) : 0;
-      // Over a dark backdrop small light glass has the fill of the dark look.
-      const fill =
-        shades && !(small && average < K.turnLight) ? shadeTint(frame.tint!, average) : frame.tint;
+      const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
 

@@ -102,14 +102,17 @@ export function colour({ variant, scheme, side, average }, local, wide) {
 
 /**
  * Opaque fill of tinted regular glass at rest. `average` is the mean luma of the backdrop, taken as
- * for `turns`. In the dark look, also after a turn, it is the tint itself.
+ * for `turns`. In the dark look it is the tint itself. Small light glass reaches that by a fade and
+ * not at the turn, so that a page that scrolls below shows no step.
  */
 export function tintFill({ scheme, side, average }, tint) {
-  if (scheme === 'dark' || turns(scheme, side, average)) return tint;
+  if (scheme === 'dark') return tint;
   const most = Math.max(...tint);
   const saturation = most ? 1 - Math.min(...tint) / most : 0;
   const shade = k['tint-shade-light'] * clamp(k['tint-shade-chroma'] * saturation);
-  return tint.map((channel) => channel * (1 - shade * (1 - average)));
+  const small = side < k['turn-side'];
+  const fade = small ? between(average, k['tint-shade-small-from'], k['tint-shade-small-to']) : 1;
+  return tint.map((channel) => channel * (1 - shade * fade * (1 - average)));
 }
 
 /**

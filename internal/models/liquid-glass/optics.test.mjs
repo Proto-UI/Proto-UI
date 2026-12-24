@@ -145,6 +145,17 @@ test('a tinted fill moves with the backdrop as the simulator shows', () => {
   }
 });
 
+test('a tinted fill has no step while the backdrop changes', () => {
+  for (const scheme of ['light', 'dark'])
+    for (const side of [50, 100])
+      for (let step = 1; step <= 1000; step++) {
+        const [now, before] = [step, step - 1].map((at) =>
+          tintFill({ scheme, side, average: at / 1000 }, [0, 0.533, 1])
+        );
+        now.forEach((channel, index) => assert.ok(Math.abs(channel - before[index]) < 0.5 / 255));
+      }
+});
+
 test('only the rim turns with the light', () => {
   const corner = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
   assert.equal(rim(0, corner), rim(0, corner, 45));

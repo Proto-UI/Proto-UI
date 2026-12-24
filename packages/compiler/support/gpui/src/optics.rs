@@ -109,6 +109,10 @@ pub const GLASS_LARGE_WIDE_CHROMA_DARK_B: f32 = 0.36;
 pub const GLASS_TINT_SHADE_LIGHT: f32 = 0.16;
 /// share of that loss per saturation of the tint, at most 1
 pub const GLASS_TINT_SHADE_CHROMA: f32 = 2.0;
+/// average luma where the loss of small shapes begins
+pub const GLASS_TINT_SHADE_SMALL_FROM: f32 = 0.08;
+/// average luma where it is full
+pub const GLASS_TINT_SHADE_SMALL_TO: f32 = 0.22;
 /// pt
 pub const GLASS_RIM_WIDTH: f32 = 1.0;
 /// degrees of the light axis, clockwise from the horizontal: top left and bottom right

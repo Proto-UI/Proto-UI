@@ -163,6 +163,12 @@ const glassTintShadeLight = 0.16;
 /// share of that loss per saturation of the tint, at most 1
 const glassTintShadeChroma = 2.0;
 
+/// average luma where the loss of small shapes begins
+const glassTintShadeSmallFrom = 0.08;
+
+/// average luma where it is full
+const glassTintShadeSmallTo = 0.22;
+
 /// pt
 const glassRimWidth = 1.0;
 
