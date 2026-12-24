@@ -1,6 +1,6 @@
 ---
 kind: decision
-status: active
+status: HISTORICAL
 date: 2026-11-29
 ---
 
