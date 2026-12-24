@@ -261,6 +261,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
     let vueInst: ts.Identifier | undefined;
     let propTick: ts.Identifier | undefined;
     const hoistedRenderVars: { name: string; init: ts.Expression }[] = [];
+    /** What a render draws, read in the render: a hook of another component may write before the
+     * hooks of this one commit it. */
+    const renderedRevisions: { name: string; type: ts.TypeNode }[] = [];
+    const renderCaptures: ts.Statement[] = [];
     let commitViewActive = false;
     const inputNames = new Set<string>();
     const declare = declarationBinding({ names, imports, declarations });
@@ -676,18 +680,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
         watchers.push(registration);
         return [];
       },
-      commitView({ commit, livePublish }) {
-        const render = names.take('$rendered');
-        const live = livePublish();
-        updated.push(variable(render, live), commit(id(render)));
-        return {
-          setup: [stmt(live)],
-          attachCommit: commit,
-        };
-      },
       render(renderSetup, view) {
+        if (!renderSetup.length && !renderCaptures.length) return view;
         if (!commitViewActive)
-          return call(arrow([], block([...renderSetup, f.createReturnStatement(view)])));
+          return call(
+            arrow([], block([...renderSetup, ...renderCaptures, f.createReturnStatement(view)]))
+          );
         const statements: ts.Statement[] = [];
         for (const statement of renderSetup) {
           if (ts.isVariableStatement(statement)) {
@@ -707,7 +705,9 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           }
           statements.push(statement);
         }
-        return call(arrow([], block([...statements, f.createReturnStatement(view)])));
+        return call(
+          arrow([], block([...statements, ...renderCaptures, f.createReturnStatement(view)]))
+        );
       },
       portal(): NativePortalView {
         if (legacy) {
@@ -816,11 +816,12 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
           };
         },
         commit(publish, layout, revision, livePublish) {
-          commitViewActive = true;
-          const setupPublish = livePublish ?? publish;
-          const commitSteps = revision
-            ? [variable(revision.name, revision.render()), ...publish, ...layout]
-            : [...layout];
+          const setupPublish = livePublish ?? (revision ? [] : publish);
+          if (revision) {
+            const { name, type } = revision;
+            renderedRevisions.push({ name, type });
+            renderCaptures.push(stmt(f.createAssignment(id(name), revision.render())), ...publish);
+          } else commitViewActive = true;
           const commitViewName = names.take('$commitView');
           const callCommit = () => stmt(call(id(commitViewName)));
           if (!legacy && watchBindRoot) {
@@ -831,7 +832,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
             activatedGeometry.push(callCommit());
             mountedGeometry.push(callCommit());
           }
-          return [variable(commitViewName, arrow([], block(commitSteps))), ...setupPublish];
+          return [variable(commitViewName, arrow([], block(layout))), ...setupPublish];
         },
       },
       ...(hasEvents
@@ -892,6 +893,10 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
               : [entry]
           );
         }
+        body = [
+          ...renderedRevisions.map(({ name, type }) => variable(name, undefined, type, true)),
+          ...body,
+        ];
         if (hoistedRenderVars.length) {
           const declarations = hoistedRenderVars.map(({ name, init }) =>
             variable(name, init, undefined, true)

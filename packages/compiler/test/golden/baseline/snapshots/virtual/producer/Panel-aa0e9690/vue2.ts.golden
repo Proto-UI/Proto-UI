@@ -63,7 +63,7 @@ const Panel = Vue.extend({
                 return;
             });
         }
-        let $rendered = $geometry.rendered(true);
+        let $rendered = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
@@ -111,13 +111,13 @@ const Panel = Vue.extend({
                 }),
                 mounted() {
                     $viewEpoch($vm.$el);
-                    $rendered = $geometry.rendered(true);
-                    $geometry.land($rendered);
+                    $rendered = [true];
+                    $geometry.land();
                     $geometry.commitRender($rendered);
                 },
                 beforeUpdate() {
-                    $rendered = $geometry.rendered(true);
-                    $geometry.land($rendered);
+                    $rendered = [true];
+                    $geometry.land();
                 },
                 updated() {
                     $geometry.commitRender($rendered);

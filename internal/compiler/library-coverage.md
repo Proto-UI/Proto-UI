@@ -103,7 +103,9 @@ GPUI implements clock sampling and owned delays in its native task path; editor,
 
 `def.view.geometry` samples a plain HTML root after a host commit. If the host skips revision 1 and commits revision 2, an `exact` request for 1 receives `superseded`. An `at-least` request for 1 receives `acknowledged` with revision 2. Hidden roots report zero dimensions. A detached root reports `host-unavailable` to outstanding requests. The other view declarations can use an implicit revision. [Authoring fixture](../../packages/compiler/test/fixtures/authoring-presentation/presentation.proto.ts.txt)
 
-An implicit revision follows the declaration's inputs. After a write, the view waits until the host commits a render with those inputs. A write that is undone leaves nothing to wait for, also during a render or its commit.
+An implicit revision follows the declaration's inputs. After a write, the view waits until the host commits a render with those inputs, also if it commits a render without them first. A write that is undone leaves nothing to wait for. [Tests in React and Vue](../../packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs)
+
+Writes do not reach the geometry of `def.view.scroll` and `def.view.material`. Their frame is out of date from a write until the host commits it.
 
 `def.view.axis` uses pointer capture and the starting dimensions to report movement. With `activation: 'directional'` it waits until the contact has moved along the axis, and that contact does not commit a press. `travelRole` measures the distance the named part can travel; the axis starts only when the root contains exactly one. [Chromium tests](../../packages/compiler/test/axis-travel-hosts.node-test.mjs)
 
@@ -179,5 +181,9 @@ A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store o
 | Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
+| Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
+| `labelledBy` relation | Diagnoses | Diagnoses: Flutter `Semantics` has no such relation. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)

@@ -341,10 +341,11 @@ class LiquidGlassToggle extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        const $pubView = () => {
+        const $pubView = (): number => {
             const $inputs = $owner.read();
+            const $rev_2 = $geometry.revisionFor(when_9($inputs.material, active, disabled, pressed), when_10($inputs.material, active, disabled, pressed), when_11($inputs.material, active, disabled, pressed), when_12($inputs.material, active, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_9($inputs.material, active, disabled, pressed), when_10($inputs.material, active, disabled, pressed), when_11($inputs.material, active, disabled, pressed), when_12($inputs.material, active, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
-            return $geometry.rendered(when_9($inputs.material, active, disabled, pressed), when_10($inputs.material, active, disabled, pressed), when_11($inputs.material, active, disabled, pressed), when_12($inputs.material, active, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
+            return $rev_2;
         };
         function clearTransient($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
@@ -595,7 +596,7 @@ class LiquidGlassToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered = $pubView();
+            const $rev = $pubView();
             _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "rounded-full", "border", "font-medium", "whitespace-nowrap", "select-none", "cursor-pointer", "shadow-sm", "bg-secondary", "text-secondary-foreground"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["px-2", "py-1.5", "text-xs"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["px-2", "py-2", "text-sm"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["px-3", "py-2.5", "text-base"]) : []), ...(when_5(active) ? Object.freeze(["border-border"]) : []), ...(active ? Object.freeze(["bg-primary", "text-primary-foreground", "border-ring"]) : []), ...(when_7(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_8(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -625,7 +626,7 @@ class LiquidGlassToggle extends HTMLElement {
             node_3.setAttribute("stroke-linejoin", "round");
             node_3.setAttribute("opacity", String(svg_opacity(active)));
             node_4.setAttribute("d", "m13 4-7 8-3-3");
-            $geometry.commitRender($rendered);
+            $geometry.commit($rev);
         };
         return this.#view = {
             root: _root,

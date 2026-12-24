@@ -63,18 +63,16 @@ const SceneSurface = Vue.extend({
     },
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             preferenceSource: $vm.preferenceSource,
             materialProvider: $vm.materialProvider
         }));
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $pubView = () => {
-            const $inputs = $owner.read();
-            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
-            return $geometry.rendered(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
+        const $commitView = () => {
+            $geometry.commitRender($rendered);
         };
-        $pubView();
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -89,7 +87,6 @@ const SceneSurface = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            const $rendered_2 = $geometry.rendered(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
                 const $candidates: MaterialCandidate[] = [];
@@ -100,13 +97,14 @@ const SceneSurface = Vue.extend({
             }, $sample => {
                 observeNativeAction(recordScene($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.commitRender($rendered_2);
         });
         Object.defineProperty($vm, SceneSurfaceKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
+                    $rendered = [true, "surface-regular", $vm.preferenceSource, $vm.materialProvider];
+                    $geometry.land();
                     return h("section", {
                         class: "surface-regular"
                     }, ["Scene"]);
@@ -120,13 +118,14 @@ const SceneSurface = Vue.extend({
                 },
                 mounted() {
                     $viewEpoch($vm.$el);
+                    $commitView();
                 },
                 updated() {
-                    const $rendered = $pubView();
-                    $geometry.commitRender($rendered);
+                    $commitView();
                 },
                 activated() {
                     $viewEpoch($vm.$el);
+                    $commitView();
                 },
                 deactivated() {
                     $viewEpoch(null);

@@ -59,9 +59,9 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
             return;
         });
     }
-    const $rendered = $geometry.rendered(true);
+    const $rendered = [true];
     useInsertionEffect(() => {
-        $geometry.land($rendered);
+        $geometry.land();
     });
     useLayoutEffect(() => {
         $geometry.commitRender($rendered);

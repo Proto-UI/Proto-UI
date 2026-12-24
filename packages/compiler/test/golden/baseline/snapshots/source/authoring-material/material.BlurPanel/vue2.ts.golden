@@ -70,6 +70,7 @@ const BlurPanel = Vue.extend({
     },
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             mode: $vm.mode as unknown === undefined ? "auto" : readEnum($vm.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: $vm.preferenceSource,
@@ -78,12 +79,9 @@ const BlurPanel = Vue.extend({
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $pubView = () => {
-            const $inputs = $owner.read();
-            $geometry.publishInputs(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
-            return $geometry.rendered(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+        const $commitView = () => {
+            $geometry.commitRender($rendered);
         };
-        $pubView();
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -98,7 +96,6 @@ const BlurPanel = Vue.extend({
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            const $rendered_2 = $geometry.rendered(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
@@ -110,7 +107,6 @@ const BlurPanel = Vue.extend({
             }, $sample => {
                 observeNativeAction(recordBlur($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.commitRender($rendered_2);
         });
         Object.defineProperty($vm, BlurPanelKey, {
             value: {
@@ -118,6 +114,8 @@ const BlurPanel = Vue.extend({
                     const $renderInputs = $owner.read();
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
+                    $rendered = [when($renderInputs.mode), "blur-panel", $vm.preferenceSource, $vm.materialProvider];
+                    $geometry.land();
                     return h("div", {
                         class: "blur-panel"
                     }, ["Blur"]);
@@ -131,13 +129,14 @@ const BlurPanel = Vue.extend({
                 },
                 mounted() {
                     $viewEpoch($vm.$el);
+                    $commitView();
                 },
                 updated() {
-                    const $rendered = $pubView();
-                    $geometry.commitRender($rendered);
+                    $commitView();
                 },
                 activated() {
                     $viewEpoch($vm.$el);
+                    $commitView();
                 },
                 deactivated() {
                     $viewEpoch(null);

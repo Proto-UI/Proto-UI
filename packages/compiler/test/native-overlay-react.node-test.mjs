@@ -156,7 +156,7 @@ test('a single root overlay lowers natively on React through the target realizat
     generated,
     /\$overlay\.attach\(\$geometry, _root, \$overlay\.owner as HTMLElement, \$signal, \(\) => \{/
   );
-  assert.match(generated, /useInsertionEffect\(\(\) => \{\s+\$geometry\.land\(\$rendered\);/);
+  assert.match(generated, /useInsertionEffect\(\(\) => \{\s+\$geometry\.land\(\);/);
   assert.match(generated, /\$overlay\.project\(\);/);
   assert.match(generated, /\$geometry\.commitRender\(\$rendered\);/);
   assert.match(generated, /createElement\(Fragment, null, createElement\("span", \{/);

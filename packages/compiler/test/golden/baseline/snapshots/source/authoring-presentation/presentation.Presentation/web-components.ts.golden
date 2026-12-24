@@ -648,8 +648,8 @@ class Axis extends HTMLElement {
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
             const $renderInputs_4 = $owner_4.read();
-            const $rendered = $geometry_3.rendered($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.land($rendered);
+            const $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
+            $geometry_3.land();
             $geometry_3.commitRender($rendered);
         };
         return this.#view = {
@@ -820,7 +820,7 @@ class Rows extends HTMLElement {
                 });
             });
         }
-        let $rendered_2 = $geometry_4.rendered(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
+        let $rendered_2 = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
         let $windowRequest = $window.request;
         const $bindView_4 = bindViewEpoch((_root_13, $signal_5) => {
             $geometry_4.attach(_root_13, $signal_5, undefined);
@@ -867,8 +867,8 @@ class Rows extends HTMLElement {
         const $render_5 = () => {
             const $renderInputs_5 = $owner_5.read();
             $windowRequest = $window.request;
-            $rendered_2 = $geometry_4.rendered(true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position"));
-            $geometry_4.land($rendered_2);
+            $rendered_2 = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
+            $geometry_4.land();
             $rows.render(_track, $window, this.#in_renderItem);
             $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean(this.#in_renderItem));
@@ -943,7 +943,7 @@ class Anchored extends HTMLElement {
     #open(): AnchoredView {
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $rendered_3 = $geometry_5.rendered(true);
+        let $rendered_3 = [true];
         const $bindView_5 = bindViewEpoch((_root_14, $signal_6) => {
             $geometry_5.attach(_root_14, $signal_6, undefined);
             $geometry_5.publishInputs(true);
@@ -958,8 +958,8 @@ class Anchored extends HTMLElement {
         const slotStart = _root_6.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root_6.appendChild(this.ownerDocument.createTextNode(""));
         const $render_6 = () => {
-            $rendered_3 = $geometry_5.rendered(true);
-            $geometry_5.land($rendered_3);
+            $rendered_3 = [true];
+            $geometry_5.land();
             $geometry_5.commitRender($rendered_3);
         };
         return this.#view = {
@@ -1314,8 +1314,8 @@ class Quiet extends HTMLElement {
         this.#invalidate = $invalidate_8;
         const $render_8 = () => {
             const $renderInputs_8 = $owner_8.read();
-            const $rendered_4 = $geometry_7.rendered($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.land($rendered_4);
+            const $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
+            $geometry_7.land();
             if ($presence_2.keepsContent($renderInputs_8.shown)) {
                 if ($park_2) {
                     _root_8.append($park_2);

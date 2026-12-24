@@ -5,13 +5,12 @@ import { lstat, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { installPackages, workspacePackages } from './fixtures/installed-consumer.mjs';
 import { openVueConsumer } from './fixtures/open-vue-consumer.mjs';
 
 if (!process.env.PUI_CHROMIUM_EXECUTABLE && existsSync('/usr/bin/google-chrome'))
   process.env.PUI_CHROMIUM_EXECUTABLE = '/usr/bin/google-chrome';
 
-const installed = process.env.PUI_VUE_OWNERSHIP_NODE_MODULES;
-const split = process.env.PUI_VUE_OWNERSHIP_SPLIT_NODE_MODULES;
 const ownershipImport = '@proto.ui/module-base/web/pointer-ownership';
 const source = authoredSource(
   new URL('./fixtures/authoring-presentation/presentation.proto.ts.txt', import.meta.url),
@@ -22,8 +21,12 @@ assert.equal(source.status, 'produced', JSON.stringify(source.diagnostics));
 
 function inside(root, file) {
   const relative = path.relative(root, file);
-  return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) &&
-    !path.isAbsolute(relative);
+  return (
+    relative !== '' &&
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 function importFrom(metafile, input, specifier) {
@@ -35,29 +38,26 @@ function importFrom(metafile, input, specifier) {
   return matches[0].path;
 }
 
-async function inspectBundle(consumer, isInstalled, isSplit) {
+async function inspectBundle(consumer, isSplit) {
   const { metafile, directory } = consumer;
   assert.ok(metafile);
   const modules = await realpath(consumer.modules);
   const compilerRoot = await realpath(path.join(modules, '@proto.ui/compiler'));
   const adapterRoot = await realpath(path.join(modules, '@proto.ui/adapter-base'));
-  const dependencies = isInstalled ? modules : path.join(compilerRoot, 'node_modules');
-  const axisRoot = await realpath(path.join(dependencies, '@proto.ui/module-axis-input'));
-  const baseRoot = await realpath(path.join(dependencies, '@proto.ui/module-base'));
+  const axisRoot = await realpath(path.join(modules, '@proto.ui/module-axis-input'));
+  const baseRoot = await realpath(path.join(modules, '@proto.ui/module-base'));
   let nestedBase;
-  if (isInstalled) {
-    for (const name of ['compiler', 'adapter-base', 'module-axis-input', 'module-base']) {
-      assert.ok(
-        (await lstat(path.join(modules, '@proto.ui', name))).isDirectory(),
-        `${name} must be physically present in the installed consumer`
-      );
-    }
-    if (isSplit) {
-      const nested = path.join(adapterRoot, 'node_modules/@proto.ui/module-base');
-      assert.ok((await lstat(nested)).isDirectory(), 'split module-base must be a copied package');
-      nestedBase = await realpath(nested);
-      assert.ok(inside(adapterRoot, nestedBase));
-    }
+  for (const name of ['compiler', 'adapter-base', 'module-axis-input', 'module-base']) {
+    assert.ok(
+      (await lstat(path.join(modules, '@proto.ui', name))).isDirectory(),
+      `${name} must be physically present in the installed consumer`
+    );
+  }
+  if (isSplit) {
+    const nested = path.join(adapterRoot, 'node_modules/@proto.ui/module-base');
+    assert.ok((await lstat(nested)).isDirectory(), 'split module-base must be a copied package');
+    nestedBase = await realpath(nested);
+    assert.ok(inside(adapterRoot, nestedBase));
   }
 
   const used = new Set();
@@ -89,24 +89,29 @@ async function inspectBundle(consumer, isInstalled, isSplit) {
     if (!entry || !entry.imports.some((item) => item.original === ownershipImport)) continue;
     if (inside(adapterRoot, await physical(input))) moveCandidates.push(input);
   }
-  assert.equal(moveCandidates.length, 1, 'the bundled adapter must have one Move ownership importer');
+  assert.equal(
+    moveCandidates.length,
+    1,
+    'the bundled adapter must have one Move ownership importer'
+  );
   const axisPointer = importFrom(metafile, axisBinding, ownershipImport);
   const movePointer = importFrom(metafile, moveCandidates[0], ownershipImport);
-  assert.ok(inside(baseRoot, await physical(axisPointer)), 'Axis did not resolve its installed base');
+  assert.ok(
+    inside(baseRoot, await physical(axisPointer)),
+    'Axis did not resolve its installed base'
+  );
   assert.ok(
     inside(isSplit ? nestedBase : baseRoot, await physical(movePointer)),
     'Move did not resolve the expected base package'
   );
   if (isSplit) assert.notEqual(axisPointer, movePointer);
   else assert.equal(axisPointer, movePointer);
-  const pointerInputs = [...used].filter((input) =>
-    /(?:^|\/)pointer-ownership\.[cm]?[jt]s$/.test(input)
-  ).sort();
+  const pointerInputs = [...used]
+    .filter((input) => /(?:^|\/)pointer-ownership\.[cm]?[jt]s$/.test(input))
+    .sort();
   assert.deepEqual(pointerInputs, [...new Set([axisPointer, movePointer])].sort());
-  if (isInstalled) {
-    for (const input of [support, axisBinding, adapter, moveCandidates[0], axisPointer, movePointer])
-      assert.ok(inside(modules, await physical(input)), `${input} escaped the installed consumer`);
-  }
+  for (const input of [support, axisBinding, adapter, moveCandidates[0], axisPointer, movePointer])
+    assert.ok(inside(modules, await physical(input)), `${input} escaped the installed consumer`);
   return { metafile, directory: await realpath(directory), modules, used, nestedBase, movePointer };
 }
 
@@ -120,7 +125,8 @@ async function usedSourceBytes(proof) {
     if (proof.nestedBase && inside(proof.nestedBase, file)) {
       return path.join('node_modules/@proto.ui/module-base', path.relative(proof.nestedBase, file));
     }
-    if (inside(proof.modules, file)) return path.join('node_modules', path.relative(proof.modules, file));
+    if (inside(proof.modules, file))
+      return path.join('node_modules', path.relative(proof.modules, file));
     assert.ok(inside(proof.directory, file), `${file} escaped the installed consumer`);
     return path.join('consumer', path.relative(proof.directory, file));
   };
@@ -172,7 +178,10 @@ async function usedSourceBytes(proof) {
           if (edge.path !== input) continue;
           count++;
           assert.notEqual(edge.external, true, 'a disabled input cannot be an external edge');
-          assert.ok(!importer.startsWith('(disabled):'), 'disabled importer is not a physical input');
+          assert.ok(
+            !importer.startsWith('(disabled):'),
+            'disabled importer is not a physical input'
+          );
           assert.ok(
             typeof edge.original === 'string' && edge.original.length > 0,
             `disabled edge ${importer} -> ${input} lacks its original specifier`
@@ -185,10 +194,15 @@ async function usedSourceBytes(proof) {
           const manifestFile = await nearestManifest(importerFile);
           const manifestBytes = await readFile(manifestFile);
           const manifest = JSON.parse(manifestBytes.toString('utf8'));
-          assert.ok(manifest.browser && typeof manifest.browser === 'object' &&
-            !Array.isArray(manifest.browser), `${manifestFile} has no browser map`);
           assert.ok(
-            Object.hasOwn(manifest.browser, edge.original) && manifest.browser[edge.original] === false,
+            manifest.browser &&
+              typeof manifest.browser === 'object' &&
+              !Array.isArray(manifest.browser),
+            `${manifestFile} has no browser map`
+          );
+          assert.ok(
+            Object.hasOwn(manifest.browser, edge.original) &&
+              manifest.browser[edge.original] === false,
             `${manifestFile} does not disable the exact specifier ${edge.original}`
           );
           const manifestKey = sourceKey(manifestFile);
@@ -196,22 +210,31 @@ async function usedSourceBytes(proof) {
           record(`disabled-manifest:${manifestKey}`, manifestBytes);
           if (manifests.has(manifestFile)) assert.equal(manifests.get(manifestFile), sha256);
           else manifests.set(manifestFile, sha256);
-          edges.push(JSON.stringify({
-            importer: importerKey,
-            target: disabledKey,
-            kind: edge.kind,
-            specifier: edge.original,
-            attributes: Object.entries(edge.with ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-            manifest: manifestKey,
-            manifestSha256: sha256,
-          }));
+          edges.push(
+            JSON.stringify({
+              importer: importerKey,
+              target: disabledKey,
+              kind: edge.kind,
+              specifier: edge.original,
+              attributes: Object.entries(edge.with ?? {}).sort(([a], [b]) =>
+                a < b ? -1 : a > b ? 1 : 0
+              ),
+              manifest: manifestKey,
+              manifestSha256: sha256,
+            })
+          );
         }
       }
       assert.ok(count > 0, `disabled input ${input} has no importer edge`);
     }
     for (const [file, sha256] of manifests)
-      assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'), sha256,
-        `${file} changed during disabled-input inspection`);
+      assert.equal(
+        createHash('sha256')
+          .update(await readFile(file))
+          .digest('hex'),
+        sha256,
+        `${file} changed during disabled-input inspection`
+      );
     record('disabled-inputs', Buffer.from(JSON.stringify(inputKeys.sort())));
     record('disabled-edges', Buffer.from(JSON.stringify(edges.sort())));
   }
@@ -256,17 +279,21 @@ async function gesture(page, name) {
     const events = [];
     window.__axisMoveNative = events;
     for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
-      element.addEventListener(type, (event) => {
-        events.push({
-          type: event.type,
-          id: event.pointerId,
-          trusted: event.isTrusted,
-          primary: event.isPrimary,
-          pointerType: event.pointerType,
-          target: event.target === element,
-          currentTarget: event.currentTarget === element,
-        });
-      }, { capture: true, once: true });
+      element.addEventListener(
+        type,
+        (event) => {
+          events.push({
+            type: event.type,
+            id: event.pointerId,
+            trusted: event.isTrusted,
+            primary: event.isPrimary,
+            pointerType: event.pointerType,
+            target: event.target === element,
+            currentTarget: event.currentTarget === element,
+          });
+        },
+        { capture: true, once: true }
+      );
     }
   });
   await page.mouse.down();
@@ -279,7 +306,10 @@ async function gesture(page, name) {
   await page.mouse.up();
   const native = await page.evaluate(() => window.__axisMoveNative);
   const finished = await page.evaluate((key) => window.axisMoveOwnership.traces[key], name);
-  assert.deepEqual(native.map((sample) => sample.type), ['pointerdown', 'pointermove', 'pointerup']);
+  assert.deepEqual(
+    native.map((sample) => sample.type),
+    ['pointerdown', 'pointermove', 'pointerup']
+  );
   for (const sample of native) {
     assert.equal(sample.trusted, true);
     assert.equal(sample.primary, true);
@@ -344,18 +374,23 @@ async function disabledAncestorGesture(page) {
     const events = [];
     window.__axisMoveDisabledNative = events;
     for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
-      element.addEventListener(type, (event) => {
-        events.push({
-          type: event.type,
-          id: event.pointerId,
-          trusted: event.isTrusted,
-          primary: event.isPrimary,
-          pointerType: event.pointerType,
-          childTarget: event.target === child,
-          parentTarget: event.target === element,
-          connected: !!child && child.isConnected && element.isConnected && element.contains(child),
-        });
-      }, { capture: true, once: true });
+      element.addEventListener(
+        type,
+        (event) => {
+          events.push({
+            type: event.type,
+            id: event.pointerId,
+            trusted: event.isTrusted,
+            primary: event.isPrimary,
+            pointerType: event.pointerType,
+            childTarget: event.target === child,
+            parentTarget: event.target === element,
+            connected:
+              !!child && child.isConnected && element.isConnected && element.contains(child),
+          });
+        },
+        { capture: true, once: true }
+      );
     }
   });
   await page.mouse.down();
@@ -368,7 +403,10 @@ async function disabledAncestorGesture(page) {
   await page.mouse.up();
   const native = await page.evaluate(() => window.__axisMoveDisabledNative);
   const finished = await page.evaluate(() => window.axisMoveOwnership.traces['disabled-ancestor']);
-  assert.deepEqual(native.map((sample) => sample.type), ['pointerdown', 'pointermove', 'pointerup']);
+  assert.deepEqual(
+    native.map((sample) => sample.type),
+    ['pointerdown', 'pointermove', 'pointerup']
+  );
   for (const sample of native) {
     assert.equal(sample.trusted, true);
     assert.equal(sample.primary, true);
@@ -394,13 +432,22 @@ async function exercise(t, consumer, isSplit) {
     disabledAncestor: true,
   });
   const lifecycle = await page.evaluate(() => window.axisMoveOwnership.lifecycle);
-  for (const marker of ['axis-first:mounted', 'move-first:beforeMount', 'move-first:mounted',
-    'app:mounted', 'axis-first:attach']) assert.equal(lifecycle.filter((item) => item === marker).length, 1);
+  for (const marker of [
+    'axis-first:mounted',
+    'move-first:beforeMount',
+    'move-first:mounted',
+    'app:mounted',
+    'axis-first:attach',
+  ])
+    assert.equal(lifecycle.filter((item) => item === marker).length, 1);
   assert.ok(lifecycle.indexOf('move-first:beforeMount') < lifecycle.indexOf('move-first:mounted'));
   assert.ok(lifecycle.indexOf('axis-first:mounted') < lifecycle.indexOf('app:mounted'));
   assert.ok(lifecycle.indexOf('app:mounted') < lifecycle.indexOf('axis-first:attach'));
 
-  for (const [name, winner] of [['axis-first', 'axis'], ['move-first', 'move']]) {
+  for (const [name, winner] of [
+    ['axis-first', 'axis'],
+    ['move-first', 'move'],
+  ]) {
     await t.test(name, async () => {
       const { down, finished } = await gesture(page, name);
       if (isSplit) {
@@ -424,19 +471,21 @@ async function exercise(t, consumer, isSplit) {
     assert.equal(result.sameOrigin, true);
     assert.equal(result.differentDocuments, true);
     assert.equal(result.frameConnected, true);
-    assert.deepEqual(result.captures, [{
-      trusted: false,
-      currentIsParentDocument: true,
-      targetIsMoveTarget: true,
-      oldOwner: true,
-      oldConnected: true,
-      oldContainsTarget: true,
-      adoptedSameTarget: true,
-      newOwner: true,
-      newConnected: true,
-      newContainsTarget: true,
-      oldStillContainsTarget: false,
-    }]);
+    assert.deepEqual(result.captures, [
+      {
+        trusted: false,
+        currentIsParentDocument: true,
+        targetIsMoveTarget: true,
+        oldOwner: true,
+        oldConnected: true,
+        oldContainsTarget: true,
+        adoptedSameTarget: true,
+        newOwner: true,
+        newConnected: true,
+        newContainsTarget: true,
+        oldStillContainsTarget: false,
+      },
+    ]);
     assert.deepEqual(result.stale, {
       synthetic: true,
       accepted: true,
@@ -482,34 +531,22 @@ async function exercise(t, consumer, isSplit) {
 }
 
 test('Vue Axis and the public Move host share native pointer ownership', async (t) => {
-  assert.ok(!split || installed, 'the split control requires the normal installed consumer');
   const options = {
     source,
     files: [['vue3/axis-move-ownership-client.ts.in', 'axis-move-ownership-client.ts']],
     client: 'axis-move-ownership-client.ts',
   };
-  const normal = await openVueConsumer(t, 'vue3', {
-    ...options,
-    ...(installed ? { nodeModules: installed } : { workspaceAdapter: true }),
-  });
-  const normalProof = await inspectBundle(normal, !!installed, false);
-  await t.test(installed ? 'installed consumer' : 'workspace consumer', async (t) => {
-    await exercise(t, normal, false);
-  });
-
-  if (!split) {
-    await t.test('split installed consumer', {
-      skip: 'set PUI_VUE_OWNERSHIP_NODE_MODULES and PUI_VUE_OWNERSHIP_SPLIT_NODE_MODULES',
-    }, () => {});
-    return;
-  }
-  const normalRoot = await realpath(installed);
-  const splitRoot = await realpath(split);
-  assert.notEqual(normalRoot, splitRoot, 'the split control must be a separate consumer');
-  assert.ok(!inside(normalRoot, splitRoot) && !inside(splitRoot, normalRoot));
+  const packages = await workspacePackages();
+  const installed = await installPackages(t, packages);
+  const normal = await openVueConsumer(t, 'vue3', { ...options, nodeModules: installed });
+  const normalProof = await inspectBundle(normal, false);
+  await t.test('installed consumer', (t) => exercise(t, normal, false));
   await t.test('split installed consumer', async (t) => {
+    const split = await installPackages(t, packages, {
+      '@proto.ui/adapter-base': ['@proto.ui/module-base'],
+    });
     const control = await openVueConsumer(t, 'vue3', { ...options, nodeModules: split });
-    const splitProof = await inspectBundle(control, true, true);
+    const splitProof = await inspectBundle(control, true);
     assert.equal(control.generated.get('Axis'), normal.generated.get('Axis'));
     await sameInstalledSources(normalProof, splitProof);
     await exercise(t, control, true);

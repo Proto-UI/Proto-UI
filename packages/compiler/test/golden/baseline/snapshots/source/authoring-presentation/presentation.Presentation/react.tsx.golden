@@ -279,9 +279,9 @@ function Axis(props_2: AxisProps) {
             });
         });
     }
-    const $rendered = $geometry_3.rendered(reverse, disabled);
+    const $rendered = [reverse, disabled];
     useInsertionEffect(() => {
-        $geometry_3.land($rendered);
+        $geometry_3.land();
     });
     useLayoutEffect(() => {
         $geometry_3.commitRender($rendered);
@@ -354,9 +354,9 @@ function Rows(props_3: RowsProps) {
             });
         });
     }
-    const $rendered_2 = $geometry_4.rendered(true, position);
+    const $rendered_2 = [true, position];
     useInsertionEffect(() => {
-        $geometry_4.land($rendered_2);
+        $geometry_4.land();
     });
     useLayoutEffect(() => {
         $geometry_4.commitRender($rendered_2);
@@ -387,9 +387,9 @@ function Anchored(props_4: AnchoredProps) {
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
     const $owner_6 = useRetainedInputs(undefined);
     const [$geometry_5] = useState(() => new ViewGeometry());
-    const $rendered_3 = $geometry_5.rendered(true);
+    const $rendered_3 = [true];
     useInsertionEffect(() => {
-        $geometry_5.land($rendered_3);
+        $geometry_5.land();
     });
     useLayoutEffect(() => {
         $geometry_5.commitRender($rendered_3);
@@ -467,9 +467,9 @@ function Quiet(props_6: QuietProps) {
     const [$geometry_7] = useState(() => new ViewGeometry());
     const [$presence_2] = useState(() => new StructuralPresence());
     const $refresh_3 = useReducer((v: number) => v + 1, 0)[1];
-    const $rendered_4 = $geometry_7.rendered(shown_2, ms_2);
+    const $rendered_4 = [shown_2, ms_2];
     useInsertionEffect(() => {
-        $geometry_7.land($rendered_4);
+        $geometry_7.land();
     });
     useLayoutEffect(() => {
         $geometry_7.commitRender($rendered_4);

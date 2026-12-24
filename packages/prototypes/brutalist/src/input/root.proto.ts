@@ -15,9 +15,7 @@ const inputRoot = definePrototype({
     });
     def.rule({
       when: (r) => r.get(focusVisible),
-      style: tw(
-        'outline-none forced-colors-focus-outline ring-2 ring-offset-2 ring-offset-background'
-      ),
+      style: tw('outline-none forced-colors-focus-outline ring-2 ring-offset-2 ring-offset-background'),
     });
     // Light mode keeps literal #000000 (`ring-black`) even under customized `--ring`;
     // dark mode switches exclusively to `ring-ring` (#f5f5f5) without colliding in cascade.

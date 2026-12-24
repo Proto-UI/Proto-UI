@@ -1,0 +1,23 @@
+name: Apple Liquid Glass reference
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture the system effect
+        run: experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-glass-reference
+          path: ${{ runner.temp }}/frames

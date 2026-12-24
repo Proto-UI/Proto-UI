@@ -184,9 +184,9 @@ const GlassButton = forwardRef<GlassButtonHandle, GlassButtonProps>((props, ref)
     useLayoutEffect(() => {
         $material.update(props.preferenceSource, props.materialProvider);
     }, [props.preferenceSource, props.materialProvider]);
-    const $rendered = $geometry.rendered(when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider);
+    const $rendered = [when_6(material, variant, pressed), when_7(material, variant, pressed), when_8(material, variant), when_9(material, variant), when_10(material, variant), when_11(material, variant), "glass-root", props.preferenceSource, props.materialProvider];
     useInsertionEffect(() => {
-        $geometry.land($rendered);
+        $geometry.land();
     });
     useLayoutEffect(() => {
         $geometry.commitRender($rendered);
@@ -320,9 +320,9 @@ function PressMaterialButton(props_2: PressMaterialButtonProps) {
     useLayoutEffect(() => {
         $material_2.update(props_2.preferenceSource, props_2.materialProvider);
     }, [props_2.preferenceSource, props_2.materialProvider]);
-    const $rendered_2 = $geometry_2.rendered(when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider);
+    const $rendered_2 = [when_12(pressed_2), pressed_2, "press-root", props_2.preferenceSource, props_2.materialProvider];
     useInsertionEffect(() => {
-        $geometry_2.land($rendered_2);
+        $geometry_2.land();
     });
     useLayoutEffect(() => {
         $geometry_2.commitRender($rendered_2);
@@ -388,9 +388,9 @@ function BlurPanel(props_3: BlurPanelProps) {
     useLayoutEffect(() => {
         $material_3.update(props_3.preferenceSource, props_3.materialProvider);
     }, [props_3.preferenceSource, props_3.materialProvider]);
-    const $rendered_3 = $geometry_3.rendered(when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider);
+    const $rendered_3 = [when_14(mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider];
     useInsertionEffect(() => {
-        $geometry_3.land($rendered_3);
+        $geometry_3.land();
     });
     useLayoutEffect(() => {
         $geometry_3.commitRender($rendered_3);
@@ -438,9 +438,9 @@ function SceneSurface(props_4: SceneSurfaceProps) {
     useLayoutEffect(() => {
         $material_4.update(props_4.preferenceSource, props_4.materialProvider);
     }, [props_4.preferenceSource, props_4.materialProvider]);
-    const $rendered_4 = $geometry_4.rendered(true, "surface-regular", props_4.preferenceSource, props_4.materialProvider);
+    const $rendered_4 = [true, "surface-regular", props_4.preferenceSource, props_4.materialProvider];
     useInsertionEffect(() => {
-        $geometry_4.land($rendered_4);
+        $geometry_4.land();
     });
     useLayoutEffect(() => {
         $geometry_4.commitRender($rendered_4);

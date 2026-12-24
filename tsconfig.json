@@ -67,12 +67,8 @@
       "@proto.ui/prototypes-base/switch/thumb/proto": [
         "packages/prototypes/base/src/switch/thumb.proto.ts"
       ],
-      "@proto.ui/prototypes-base/input/root/proto": [
-        "packages/prototypes/base/src/input/root.proto.ts"
-      ],
-      "@proto.ui/prototypes-base/textarea/root/proto": [
-        "packages/prototypes/base/src/textarea/root.proto.ts"
-      ],
+      "@proto.ui/prototypes-base/input/root/proto": ["packages/prototypes/base/src/input/root.proto.ts"],
+      "@proto.ui/prototypes-base/textarea/root/proto": ["packages/prototypes/base/src/textarea/root.proto.ts"],
       "@proto.ui/prototypes-base/checkbox/root/proto": [
         "packages/prototypes/base/src/checkbox/root.proto.ts"
       ],

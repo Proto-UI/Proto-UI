@@ -218,8 +218,8 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $rendered = $geometry.rendered(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.land($rendered);
+            const $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            $geometry.land();
             _root.className = "layer";
             if (context_open() || $presence.keepsContent(context_open())) {
                 if ($park) {

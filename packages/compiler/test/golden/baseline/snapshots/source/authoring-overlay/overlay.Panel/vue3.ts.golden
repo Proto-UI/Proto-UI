@@ -49,6 +49,7 @@ const Panel = defineComponent({
         positioned: (_v: Data2) => true
     },
     setup(props, { slots: $slots, emit: $emit }) {
+        let $rendered: readonly unknown[];
         const $part_fam_0 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0 = inject(Floating_partsDomain, undefined);
         $part_fam_0.bind($inj_part_fam_0);
@@ -58,7 +59,6 @@ const Panel = defineComponent({
             exitMs: props.exitMs as unknown === undefined ? 0 : readNumber(props.exitMs, "Panel.exitMs"),
             context_open: context_open
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
@@ -69,8 +69,6 @@ const Panel = defineComponent({
             $refreshTick.value++;
         };
         const $commitView = () => {
-            const $rendered = $geometry.rendered(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.land($rendered);
             $overlay.project();
             $geometry.commitRender($rendered);
         };
@@ -209,7 +207,9 @@ const Panel = defineComponent({
             void $refreshTick.value;
             $needsNativeCommit = true;
             return (() => {
-                $renderInputs = $owner.read();
+                const $renderInputs = $owner.read();
+                $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
+                $geometry.land();
                 return h("span", {
                     ref: $portalOwner,
                     style: {

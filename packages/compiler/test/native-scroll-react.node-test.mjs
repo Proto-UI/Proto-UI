@@ -101,10 +101,10 @@ test('a standalone root scroll capability lowers natively on React', () => {
     generated,
     /\(?\$facts\)? => \{[\s\S]*?observeNativeAction\(\w+\(\$facts\)\);[\s\S]*?\}/
   );
-  assert.match(generated, /const \$rendered = \$geometry\.rendered\(true, position\);/);
+  assert.match(generated, /const \$rendered(?:: [^=]+)? = \[true, position\];/);
   assert.match(
     generated,
-    /useInsertionEffect\(\(\) => \{[\s\S]*?\$geometry\.land\(\$rendered\);[\s\S]*?\}\);/
+    /useInsertionEffect\(\(\) => \{[\s\S]*?\$geometry\.land\(\);[\s\S]*?\}\);/
   );
   assert.match(
     generated,

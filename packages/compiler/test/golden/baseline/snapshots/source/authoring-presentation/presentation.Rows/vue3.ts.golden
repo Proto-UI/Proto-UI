@@ -82,7 +82,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $rendered = $geometry.rendered(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
+        let $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
@@ -113,14 +113,14 @@ const Rows = defineComponent({
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
-            $rendered = $geometry.rendered(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.land($rendered);
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
             $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });
         onBeforeUpdate(() => {
-            $rendered = $geometry.rendered(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.land($rendered);
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
         });
         onUpdated(() => {
             $geometry.commitRender($rendered);
@@ -128,8 +128,8 @@ const Rows = defineComponent({
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
-            $rendered = $geometry.rendered(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.land($rendered);
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
             $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });

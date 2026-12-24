@@ -119,7 +119,7 @@ class Panel extends HTMLElement {
                 return;
             });
         }
-        let $rendered = $geometry.rendered(true);
+        let $rendered = [true];
         const $bindView = bindViewEpoch((_root_3, $signal) => {
             $geometry.attach(_root_3, $signal, undefined);
             const $inputs = $owner.read();
@@ -159,8 +159,8 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            $rendered = $geometry.rendered(true);
-            $geometry.land($rendered);
+            $rendered = [true];
+            $geometry.land();
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({

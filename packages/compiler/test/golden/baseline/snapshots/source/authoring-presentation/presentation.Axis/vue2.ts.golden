@@ -44,11 +44,11 @@ const Axis = Vue.extend({
     },
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             reverse: $vm.reverse as unknown === undefined ? false : readBool($vm.reverse, "Axis.reverse"),
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Axis.disabled")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         function drag(s: Data0): ActionDispatch<void> {
@@ -63,8 +63,6 @@ const Axis = Vue.extend({
             });
         }
         const $commitView = () => {
-            const $rendered = $geometry.rendered($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.land($rendered);
             $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.reverse, $initialInputs.disabled);
@@ -82,7 +80,9 @@ const Axis = Vue.extend({
         Object.defineProperty($vm, AxisKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
-                    $renderInputs = $owner.read();
+                    const $renderInputs = $owner.read();
+                    $rendered = [$renderInputs.reverse, $renderInputs.disabled];
+                    $geometry.land();
                     return h("section", {}, []);
                 })(),
                 mounted() {

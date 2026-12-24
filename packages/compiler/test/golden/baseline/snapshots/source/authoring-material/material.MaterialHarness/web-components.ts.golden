@@ -312,11 +312,6 @@ class GlassButton extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        const $pubView = () => {
-            const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            return $geometry.rendered(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-        };
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner_2, () => {
                 const operand = preference_reducedMotion;
@@ -453,7 +448,8 @@ class GlassButton extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            const $rendered = $pubView();
+            const $rendered = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root_2.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root_2.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -618,11 +614,6 @@ class PressMaterialButton extends HTMLElement {
             $prevDeps_3 = $nextDeps_3;
             $syncEffect_3();
         };
-        const $pubView_2 = () => {
-            const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            return $geometry_2.rendered(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-        };
         function pressStart_2(): ActionDispatch<void> {
             if (!$owner_3.active())
                 return disposed;
@@ -686,7 +677,8 @@ class PressMaterialButton extends HTMLElement {
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
-            const $rendered_2 = $pubView_2();
+            const $rendered_2 = [when_12(pressed_2), pressed_2, "press-root", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry_2.land();
             _root_3.className = "press-root";
             text_4.data = "Press";
             $geometry_2.commitRender($rendered_2);
@@ -833,11 +825,6 @@ class BlurPanel extends HTMLElement {
             $prevDeps_4 = $nextDeps_4;
             $syncEffect_4();
         };
-        const $pubView_3 = () => {
-            const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            return $geometry_3.rendered(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-        };
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner_4.active())
                 return disposed;
@@ -885,7 +872,8 @@ class BlurPanel extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
-            const $rendered_3 = $pubView_3();
+            const $rendered_3 = [when_14($renderInputs_4.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry_3.land();
             _root_4.className = "blur-panel";
             text_6.data = "Blur";
             $geometry_3.commitRender($rendered_3);
@@ -1015,11 +1003,6 @@ class SceneSurface extends HTMLElement {
             $prevDeps_5 = $nextDeps_5;
             $syncEffect_5();
         };
-        const $pubView_4 = () => {
-            const $inputs_5 = $owner_5.read();
-            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            return $geometry_4.rendered(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-        };
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
                 return disposed;
@@ -1061,7 +1044,8 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
-            const $rendered_4 = $pubView_4();
+            const $rendered_4 = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry_4.land();
             _root_5.className = "surface-regular";
             text_8.data = "Scene";
             $geometry_4.commitRender($rendered_4);

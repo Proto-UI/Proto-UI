@@ -34,7 +34,16 @@ const INPUT_MODES = [
   'search',
 ] as const;
 
-const ENTER_KEY_HINTS = ['', 'enter', 'done', 'go', 'next', 'previous', 'search', 'send'] as const;
+const ENTER_KEY_HINTS = [
+  '',
+  'enter',
+  'done',
+  'go',
+  'next',
+  'previous',
+  'search',
+  'send',
+] as const;
 
 /** Text editing protocol reusable by directly named controls with no independent Label pair. */
 export const asInputEditor: AsHook<InputRootHookResult> = defineAsHook<InputRootHookResult>({

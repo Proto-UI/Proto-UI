@@ -96,6 +96,7 @@ const Exact = defineComponent({
         sampled: (_v: Data1) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
+        let $revision: number;
         const $owner_2 = new LiveInputs(() => undefined);
         const revision = shallowRef<number>(0);
         const measured = shallowRef<number>(0);
@@ -131,8 +132,6 @@ const Exact = defineComponent({
             return $run();
         }
         const $commitView = () => {
-            const $revision = revision.value;
-            $geometry.publish(revision.value);
             $geometry.commit($revision);
         };
         $geometry.publish(revision.value);
@@ -164,9 +163,13 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => h("section", {
-            ref: $bindView
-        }, [text(revision.value)]);
+        return () => (() => {
+            $revision = revision.value;
+            $geometry.publish(revision.value);
+            return h("section", {
+                ref: $bindView
+            }, [text(revision.value)]);
+        })();
     }
 });
 export { Exact };
@@ -184,6 +187,7 @@ const Later = defineComponent({
         sampled: (_v: Data1) => true
     },
     setup(_props_2, { emit: $emit_2, expose: $expose_2 }) {
+        let $revision_2: number;
         const $owner_3 = new LiveInputs(() => undefined);
         const revision_2 = shallowRef<number>(0);
         const measured_2 = shallowRef<number>(0);
@@ -219,8 +223,6 @@ const Later = defineComponent({
             return $run();
         }
         const $commitView_2 = () => {
-            const $revision_2 = revision_2.value;
-            $geometry_2.publish(revision_2.value);
             $geometry_2.commit($revision_2);
         };
         $geometry_2.publish(revision_2.value);
@@ -252,9 +254,13 @@ const Later = defineComponent({
         $expose_2({
             advance: advance_2
         });
-        return () => h("section", {
-            ref: $bindView_2
-        }, [text_2(revision_2.value)]);
+        return () => (() => {
+            $revision_2 = revision_2.value;
+            $geometry_2.publish(revision_2.value);
+            return h("section", {
+                ref: $bindView_2
+            }, [text_2(revision_2.value)]);
+        })();
     }
 });
 export { Later };
@@ -274,11 +280,11 @@ const Axis = defineComponent({
         dragged: (_v: Data2) => true
     },
     setup(props_2, { emit: $emit_3 }) {
+        let $rendered: readonly unknown[];
         const $owner_4 = new LiveInputs(() => ({
             reverse: props_2.reverse as unknown === undefined ? false : readBool(props_2.reverse, "Axis.reverse"),
             disabled: props_2.disabled as unknown === undefined ? false : readBool(props_2.disabled, "Axis.disabled")
         }));
-        let $renderInputs_4 = $owner_4.read();
         const $initialInputs = $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         function drag(s: Data2): ActionDispatch<void> {
@@ -293,8 +299,6 @@ const Axis = defineComponent({
             });
         }
         const $commitView_3 = () => {
-            const $rendered = $geometry_3.rendered($renderInputs_4.reverse, $renderInputs_4.disabled);
-            $geometry_3.land($rendered);
             $geometry_3.commitRender($rendered);
         };
         $geometry_3.publishInputs($initialInputs.reverse, $initialInputs.disabled);
@@ -329,7 +333,9 @@ const Axis = defineComponent({
             $owner_4.release();
         });
         return () => (() => {
-            $renderInputs_4 = $owner_4.read();
+            const $renderInputs_4 = $owner_4.read();
+            $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
+            $geometry_3.land();
             return h("section", {
                 ref: $bindView_3
             }, []);
@@ -392,7 +398,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
+        let $rendered_2 = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
@@ -423,14 +429,14 @@ const Rows = defineComponent({
         const $bindView_4 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_4($bindView_4.value);
-            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.land($rendered_2);
+            $rendered_2 = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
+            $geometry_4.land();
             $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean($slots_5.item));
         });
         onBeforeUpdate(() => {
-            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.land($rendered_2);
+            $rendered_2 = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
+            $geometry_4.land();
         });
         onUpdated(() => {
             $geometry_4.commitRender($rendered_2);
@@ -438,8 +444,8 @@ const Rows = defineComponent({
         });
         onActivated(() => {
             $viewEpoch_4($bindView_4.value);
-            $rendered_2 = $geometry_4.rendered(true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position"));
-            $geometry_4.land($rendered_2);
+            $rendered_2 = [true, props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")];
+            $geometry_4.land();
             $geometry_4.commitRender($rendered_2);
             $window.commitDOM($windowRequest, Boolean($slots_5.item));
         });
@@ -476,7 +482,7 @@ const Anchored = defineComponent({
     setup(props_4, { slots: $slots_6 }) {
         const $owner_6 = new LiveInputs(() => undefined);
         const $geometry_5 = new ViewGeometry();
-        let $rendered_3 = $geometry_5.rendered(true);
+        let $rendered_3 = [true];
         const $viewEpoch_5 = bindViewEpoch((_root_6, $signal_6) => {
             $geometry_5.attach(_root_6, $signal_6, undefined);
             $geometry_5.publishInputs(true);
@@ -489,21 +495,21 @@ const Anchored = defineComponent({
         const $bindView_5 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_5($bindView_5.value);
-            $rendered_3 = $geometry_5.rendered(true);
-            $geometry_5.land($rendered_3);
+            $rendered_3 = [true];
+            $geometry_5.land();
             $geometry_5.commitRender($rendered_3);
         });
         onBeforeUpdate(() => {
-            $rendered_3 = $geometry_5.rendered(true);
-            $geometry_5.land($rendered_3);
+            $rendered_3 = [true];
+            $geometry_5.land();
         });
         onUpdated(() => {
             $geometry_5.commitRender($rendered_3);
         });
         onActivated(() => {
             $viewEpoch_5($bindView_5.value);
-            $rendered_3 = $geometry_5.rendered(true);
-            $geometry_5.land($rendered_3);
+            $rendered_3 = [true];
+            $geometry_5.land();
             $geometry_5.commitRender($rendered_3);
         });
         onDeactivated(() => {
@@ -539,12 +545,12 @@ const Fade = defineComponent({
         changed: (_v: Data5) => true
     },
     setup(props_5, { slots: $slots_7, emit: $emit_5 }) {
+        let $revision_3: number;
         const $owner_7 = new LiveInputs(() => ({
             shown: props_5.shown as unknown === undefined ? true : readBool(props_5.shown, "Fade.shown"),
             ms: props_5.ms as unknown === undefined ? 80 : readNumber(props_5.ms, "Fade.ms"),
             noise: props_5.noise as unknown === undefined ? 0 : readNumber(props_5.noise, "Fade.noise")
         }));
-        let $renderInputs_7 = $owner_7.read();
         const $initialInputs_3 = $owner_7.read();
         const $geometry_6 = new ViewGeometry();
         const $presence = new StructuralPresence();
@@ -564,8 +570,6 @@ const Fade = defineComponent({
             });
         }
         const $commitView_4 = () => {
-            const $revision_3 = $renderInputs_7.noise;
-            $geometry_6.publish($renderInputs_7.noise);
             $geometry_6.commit($revision_3);
         };
         $geometry_6.publish($initialInputs_3.noise);
@@ -602,7 +606,9 @@ const Fade = defineComponent({
         return () => {
             void $refreshTick_2.value;
             return (() => {
-                $renderInputs_7 = $owner_7.read();
+                const $renderInputs_7 = $owner_7.read();
+                $revision_3 = $renderInputs_7.noise;
+                $geometry_6.publish($renderInputs_7.noise);
                 return h("section", {
                     ref: $bindView_6
                 }, [...($presence.keepsContent($renderInputs_7.shown) ? [h("span", null, [...$slots_7.default?.() ?? []])] : [])]);
@@ -624,11 +630,11 @@ const Quiet = defineComponent({
         }
     },
     setup(props_6) {
+        let $rendered_4: readonly unknown[];
         const $owner_8 = new LiveInputs(() => ({
             shown: props_6.shown as unknown === undefined ? true : readBool(props_6.shown, "Quiet.shown"),
             ms: props_6.ms as unknown === undefined ? 80 : readNumber(props_6.ms, "Quiet.ms")
         }));
-        let $renderInputs_8 = $owner_8.read();
         const $initialInputs_4 = $owner_8.read();
         const $geometry_7 = new ViewGeometry();
         const $presence_2 = new StructuralPresence();
@@ -637,8 +643,6 @@ const Quiet = defineComponent({
             $refreshTick_3.value++;
         };
         const $commitView_5 = () => {
-            const $rendered_4 = $geometry_7.rendered($renderInputs_8.shown, $renderInputs_8.ms);
-            $geometry_7.land($rendered_4);
             $geometry_7.commitRender($rendered_4);
         };
         $geometry_7.publishInputs($initialInputs_4.shown, $initialInputs_4.ms);
@@ -673,7 +677,9 @@ const Quiet = defineComponent({
         return () => {
             void $refreshTick_3.value;
             return (() => {
-                $renderInputs_8 = $owner_8.read();
+                const $renderInputs_8 = $owner_8.read();
+                $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
+                $geometry_7.land();
                 return h("section", {
                     ref: $bindView_7
                 }, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h("i", null, [])] : [])]);

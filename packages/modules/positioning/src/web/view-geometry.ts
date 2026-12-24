@@ -15,12 +15,6 @@ export interface LayoutFrame extends ViewStamp {
   readonly measurable: boolean;
 }
 
-/** What a host drew in one render: the view inputs it read, and the writes made before it. */
-export interface ViewRender {
-  readonly inputs: readonly unknown[];
-  readonly writes: number;
-}
-
 function sameInputs(before: readonly unknown[] | undefined, after: readonly unknown[]): boolean {
   return (
     before?.length === after.length &&
@@ -54,12 +48,11 @@ export class ViewGeometry {
   #deferred?: { frame: LayoutFrame; ready: number[] }[];
   #listeners = new Set<(frame: LayoutFrame) => void>();
   /** The inputs after the latest write. The host has not drawn them yet if they differ from the
-   * committed ones. A view that publishes revisions has none. */
+   * committed ones. A view that numbers its revisions has none. */
   #liveInputs?: readonly unknown[];
   #committedInputs?: readonly unknown[];
-  #writes = 0;
-  /** The render whose commit has begun. */
-  #landing?: ViewRender;
+  /** The commit of a render has begun and not ended. */
+  #landing = false;
   /** Someone needed the frame while the host had still to commit. */
   #missed = false;
   readonly #mode: string;
@@ -68,15 +61,9 @@ export class ViewGeometry {
     this.#mode = mode;
   }
 
-  /** The host calls this while it renders, and commits what it returns if it keeps the render. */
-  rendered(...inputs: readonly unknown[]): ViewRender {
-    return { inputs, writes: this.#writes };
-  }
-
   /** Called with the live inputs after a write and when a view attaches. */
   publishInputs(...inputs: readonly unknown[]) {
     if (this.#disposed) return;
-    this.#writes++;
     this.#liveInputs = inputs;
     // A host does not commit for a write that is undone before it renders, so whoever waited
     // for that commit is served now.
@@ -88,19 +75,20 @@ export class ViewGeometry {
   }
 
   /** The commit of a render begins. No frame is current until it has ended. */
-  land(render: ViewRender) {
-    this.#landing = render;
+  land() {
+    this.#landing = true;
   }
 
   /**
-   * The commit of a render has ended. What was written after the render is still to come if it
-   * differs. `publish` reads that again, since this commit may have brought new props.
+   * The commit of a render that read `inputs` has ended. The render may lack a write that was
+   * made before or after it, so `publish` reads the live inputs again. Without `publish`, no
+   * write reaches this view and what was drawn is live.
    */
-  commitRender({ inputs, writes }: ViewRender, publish?: () => void) {
-    this.#landing = undefined;
+  commitRender(inputs: readonly unknown[], publish?: () => void) {
+    this.#landing = false;
     if (this.#disposed) return;
-    if (writes === this.#writes) this.#liveInputs = inputs;
-    else publish?.();
+    if (publish) publish();
+    else this.#liveInputs = inputs;
     const unchanged = sameInputs(this.#committedInputs, inputs);
     this.#commit(this.#committedRevision + (unchanged ? 0 : 1), inputs);
   }
@@ -108,7 +96,7 @@ export class ViewGeometry {
   /** The host has still to commit something, so the last frame is not current. */
   #waits() {
     return (
-      this.#landing !== undefined ||
+      this.#landing ||
       (this.#liveInputs
         ? !sameInputs(this.#committedInputs, this.#liveInputs)
         : this.#committedRevision !== this.#published)
@@ -345,7 +333,7 @@ export class ViewGeometry {
     this.#committedRevision = this.#published = this.#lastQueuedRequest = -1;
     this.#committedInputs = this.#liveInputs = undefined;
     this.#pending = [];
-    this.#missed = false;
+    this.#landing = this.#missed = false;
     this.#listeners.clear();
   }
 }

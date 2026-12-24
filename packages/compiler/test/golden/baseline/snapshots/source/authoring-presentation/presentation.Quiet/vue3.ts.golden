@@ -17,11 +17,11 @@ const Quiet = defineComponent({
         }
     },
     setup(props) {
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             shown: props.shown as unknown === undefined ? true : readBool(props.shown, "Quiet.shown"),
             ms: props.ms as unknown === undefined ? 80 : readNumber(props.ms, "Quiet.ms")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $presence = new StructuralPresence();
@@ -30,8 +30,6 @@ const Quiet = defineComponent({
             $refreshTick.value++;
         };
         const $commitView = () => {
-            const $rendered = $geometry.rendered($renderInputs.shown, $renderInputs.ms);
-            $geometry.land($rendered);
             $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.shown, $initialInputs.ms);
@@ -66,7 +64,9 @@ const Quiet = defineComponent({
         return () => {
             void $refreshTick.value;
             return (() => {
-                $renderInputs = $owner.read();
+                const $renderInputs = $owner.read();
+                $rendered = [$renderInputs.shown, $renderInputs.ms];
+                $geometry.land();
                 return h("section", {
                     ref: $bindView
                 }, [...($presence.keepsContent($renderInputs.shown) ? [h("i", null, [])] : [])]);

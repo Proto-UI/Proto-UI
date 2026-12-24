@@ -28,9 +28,9 @@ function Quiet(props: QuietProps) {
     const [$geometry] = useState(() => new ViewGeometry());
     const [$presence] = useState(() => new StructuralPresence());
     const $refresh = useReducer((v: number) => v + 1, 0)[1];
-    const $rendered = $geometry.rendered(shown, ms);
+    const $rendered = [shown, ms];
     useInsertionEffect(() => {
-        $geometry.land($rendered);
+        $geometry.land();
     });
     useLayoutEffect(() => {
         $geometry.commitRender($rendered);

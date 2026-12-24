@@ -22,8 +22,8 @@ class Panel extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("div");
         const $render = () => {
-            const $rendered = $geometry.rendered();
-            $geometry.land($rendered);
+            const $rendered = [];
+            $geometry.land();
             $geometry.commitRender($rendered);
         };
         return this.#view = {

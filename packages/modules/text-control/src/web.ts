@@ -527,30 +527,16 @@ export function createWebTextControl(
         lease = undefined;
         if (controlled) {
           mountLease(basePatch);
-          publish?.(
-            Object.freeze({
-              type: 'reset',
-              value: checkText(basePatch.value ?? '', 'text-control.value'),
-              composing: false,
-              selection: NONE,
-              data: NONE,
-              inputType: NONE,
-            })
-          );
+          publish?.(Object.freeze({ type: 'reset', value: checkText(basePatch.value ?? '', 'text-control.value'), composing: false, selection: NONE,
+            data: NONE,
+            inputType: NONE }));
           return false;
         }
         const targetValue = canonicalText(target, nextValue ?? current.defaultValue ?? '');
         mountLease({ ...basePatch, valueMode: 'uncontrolled', value: targetValue });
-        publish?.(
-          Object.freeze({
-            type: 'reset',
-            value: checkText(targetValue, 'text-control.value'),
-            composing: false,
-            selection: NONE,
+        publish?.(Object.freeze({ type: 'reset', value: checkText(targetValue, 'text-control.value'), composing: false, selection: NONE,
             data: NONE,
-            inputType: NONE,
-          })
-        );
+            inputType: NONE }));
         return true;
       };
       const detach = () => {

@@ -260,7 +260,7 @@ test('StructuralPresence settles when the delay expires during a write that is u
   const phases = [];
   const input = { present: true, duration: 10 };
   const publish = () => geometry.publishInputs(input.present, input.duration);
-  const commit = () => geometry.commitRender(geometry.rendered(input.present, input.duration));
+  const commit = () => geometry.commitRender([input.present, input.duration], publish);
   const elapse = () => new Promise((resolve) => setTimeout(resolve, 30));
 
   geometry.attach(createGeometryNode(), controller.signal);
@@ -294,49 +294,62 @@ test('ViewGeometry waits for exactly the writes that a commit does not contain',
   mockResizeObserver(t);
   const controller = new AbortController();
   t.after(() => controller.abort());
-  /** Commits a render of `drawn`. `before` writes come after the render, `during` ones after the
-   * commit has begun. */
-  const commit = (geometry, drawn, { before = [], during = [] } = {}) => {
-    const render = geometry.rendered(drawn);
-    for (const value of before) geometry.publishInputs(value);
-    geometry.land(render);
-    assert.equal(geometry.current(), undefined);
-    for (const value of during) geometry.publishInputs(value);
-    assert.equal(geometry.current(), undefined);
-    geometry.commitRender(render);
+  /** A view and its live input, which a prop changes without a call. */
+  const mount = () => {
+    const geometry = new ViewGeometry();
+    geometry.attach(createGeometryNode(), controller.signal);
+    let live;
+    const publish = () => geometry.publishInputs(live);
+    const write = (value) => ((live = value), publish());
+    const commit = (drawn, { props, during = [] } = {}) => {
+      geometry.land();
+      assert.equal(geometry.current(), undefined);
+      if (props) live = props;
+      during.forEach(write);
+      assert.equal(geometry.current(), undefined);
+      geometry.commitRender([drawn], publish);
+    };
+    write('A');
+    commit('A');
+    return { geometry, write, commit };
   };
   const cases = [
-    // [writes before the render, writes around the commit of B, is the frame current?]
+    // [writes before the commit, what the commit brings, is the frame of B current?]
     [['B'], {}, true],
-    [[], {}, true], // The host drew B for another reason, such as a new prop.
-    [['B'], { before: ['C'] }, false],
-    [['B'], { before: ['A'] }, false],
-    [['B'], { before: ['C', 'B'] }, true],
+    [[], { props: 'B' }, true],
+    [['C'], {}, false], // The render left the write out, or the write came after it.
+    [['C', 'B'], {}, true],
+    [['C'], { props: 'C' }, false],
     [['B'], { during: ['A'] }, false],
     [['B'], { during: ['A', 'C'] }, false],
     [['B'], { during: ['C', 'B'] }, true],
   ];
-  for (const [writes, around, current] of cases) {
-    const geometry = new ViewGeometry();
-    geometry.attach(createGeometryNode(), controller.signal);
-    commit(geometry, 'A');
+  for (const [writes, brought, current] of cases) {
+    const { geometry, write, commit } = mount();
     const { revision } = geometry.current();
-    for (const value of writes) geometry.publishInputs(value);
-    geometry.rendered('X'); // A render that the host gives up.
-    commit(geometry, 'B', around);
-    assert.equal(geometry.current() !== undefined, current, JSON.stringify([writes, around]));
-    commit(geometry, 'D');
+    writes.forEach(write);
+    commit('B', brought);
+    assert.equal(geometry.current() !== undefined, current, JSON.stringify([writes, brought]));
+    write('D');
+    commit('D');
     assert.ok(geometry.current().revision > revision);
   }
 
+  // Without a publisher no write reaches the view, so what was drawn is live.
+  const quiet = new ViewGeometry();
+  quiet.attach(createGeometryNode(), controller.signal);
+  quiet.publishInputs('A');
+  quiet.commitRender(['B']);
+  assert.ok(quiet.current());
+
   // A list that is computed again on each read is the same list, also with NaN in it.
-  const list = new ViewGeometry();
-  list.attach(createGeometryNode(), controller.signal);
-  commit(list, [NaN, 1]);
-  list.publishInputs([2]);
-  assert.equal(list.current(), undefined);
-  list.publishInputs([NaN, 1]);
-  assert.ok(list.current());
+  const list = mount();
+  list.write([NaN, 1]);
+  list.commit([NaN, 1]);
+  list.write([2]);
+  assert.equal(list.geometry.current(), undefined);
+  list.write([NaN, 1]);
+  assert.ok(list.geometry.current());
 });
 
 test('createTextControl preserves live value when defaultValue updates on an undirtied input or textarea', () => {

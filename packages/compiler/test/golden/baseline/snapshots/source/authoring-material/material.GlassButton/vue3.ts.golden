@@ -110,6 +110,7 @@ const GlassButton = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit, expose: $expose }) {
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             material: props.material as unknown === undefined ? "auto" : readEnum(props.material, ["auto", "opaque"], "GlassButton.material"),
             variant: props.variant as unknown === undefined ? "regular" : readEnum(props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
@@ -134,12 +135,9 @@ const GlassButton = defineComponent({
         }, {
             immediate: true
         });
-        const $pubView = () => {
-            const $inputs = $owner.read();
-            $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
-            return $geometry.rendered(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
+        const $commitView = () => {
+            $geometry.commitRender($rendered);
         };
-        $pubView();
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 const operand = preference_reducedMotion.value;
@@ -218,7 +216,6 @@ const GlassButton = defineComponent({
                     }] });
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
-            const $rendered_2 = $geometry.rendered(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
@@ -245,18 +242,18 @@ const GlassButton = defineComponent({
             }, $sample => {
                 observeNativeAction(recordSample($sample));
             }, $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.commitRender($rendered_2);
         });
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
+            $commitView();
         });
         onUpdated(() => {
-            const $rendered = $pubView();
-            $geometry.commitRender($rendered);
+            $commitView();
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
+            $commitView();
         });
         onDeactivated(() => {
             $viewEpoch(null);
@@ -285,6 +282,8 @@ const GlassButton = defineComponent({
             void when_7($renderInputs.material, $renderInputs.variant, pressed.value);
             void props.preferenceSource;
             void props.materialProvider;
+            $rendered = [when_6($renderInputs.material, $renderInputs.variant, pressed.value), when_7($renderInputs.material, $renderInputs.variant, pressed.value), when_8($renderInputs.material, $renderInputs.variant), when_9($renderInputs.material, $renderInputs.variant), when_10($renderInputs.material, $renderInputs.variant), when_11($renderInputs.material, $renderInputs.variant), "glass-root", props.preferenceSource, props.materialProvider];
+            $geometry.land();
             return h("button", {
                 ref: $bindView,
                 type: "button",

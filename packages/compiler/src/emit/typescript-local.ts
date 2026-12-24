@@ -274,10 +274,12 @@ export interface NativePortalView {
 export interface NativeViewCommit {
   /** Trigger a render after a view-lifetime capability settles. */
   refresh?(): { setup: readonly ts.Statement[]; trigger: ts.Expression };
+  /** `revision` is what a render draws, so the host reads it there and not in the commit.
+   * `publish` runs before the DOM changes and `layout` when it has changed. */
   commit(
     publish: readonly ts.Statement[],
     layout: readonly ts.Statement[],
-    revision?: { readonly name: string; render(): ts.Expression },
+    revision?: { readonly name: string; readonly type: ts.TypeNode; render(): ts.Expression },
     livePublish?: readonly ts.Statement[]
   ): readonly ts.Statement[];
 }
@@ -384,17 +386,6 @@ export interface LocalHost {
     effect: ts.Expression,
     onRender?: boolean
   ): readonly ts.Statement[];
-  /** Publish view inputs and commit a host view revision after layout updates. */
-  commitView?(spec: {
-    rendered: () => ts.Expression;
-    land: (render: ts.Expression) => ts.Statement;
-    /** Publishes the live inputs and returns the render that draws them. */
-    livePublish: () => ts.Expression;
-    commit: (render: ts.Expression) => ts.Statement;
-  }): {
-    readonly setup: readonly ts.Statement[];
-    readonly attachCommit?: (revision: ts.Expression) => ts.Statement;
-  };
   styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
@@ -414,6 +405,14 @@ export interface LocalPublicHandle {
   owner: ts.Expression;
   typeName: string;
   properties: readonly ts.ObjectLiteralElementLike[];
+}
+
+/** The type of the inputs that a view has drawn. */
+function unknownList(): ts.TypeNode {
+  return f.createTypeOperatorNode(
+    ts.SyntaxKind.ReadonlyKeyword,
+    f.createArrayTypeNode(f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
+  );
 }
 
 function staticChildKey(key: ReturnType<typeof trivialPureValue>): string | undefined {
@@ -728,7 +727,7 @@ export function lowerLocalModule(
   });
   if (
     components.some(
-      ({ ir: body, host }) => capabilityOf(body.capabilities, 'material') && !host.commitView
+      ({ ir: body, host }) => capabilityOf(body.capabilities, 'material') && !host.viewCommit
     )
   )
     throw new TypeError('A material root needs a host that commits its view.');
@@ -2385,15 +2384,15 @@ function lowerLocalBody({
             exprStmt(call(member(geometry, method), [id(name), ...args]));
           const publish = followed.published();
           return viewCommit.commit(
-            numbered ? followed.sent(rendered) : [step('land')],
+            numbered ? followed.sent(rendered) : [exprStmt(call(member(geometry, 'land')))],
             [
               ...before,
               numbered ? step('commit') : step('commitRender', ...(publish ? [publish] : [])),
             ],
             {
               name,
-              render: () =>
-                numbered ? values()[0]! : call(member(geometry, 'rendered'), values()),
+              type: numbered ? f.createKeywordTypeNode(ts.SyntaxKind.NumberKeyword) : unknownList(),
+              render: () => (numbered ? values()[0]! : f.createArrayLiteralExpression(values())),
             },
             followed.sent(live)
           );
@@ -2945,6 +2944,7 @@ function lowerLocalBody({
         geometry,
         presentationCaps.flatMap((cap): CapabilityUse['inputs'][number][] => [...cap.inputs])
       );
+      publishView = followed.publisher('$publishView');
       const findOverlayInput = (name: string) =>
         overlay.inputs.find((input) => input.name === name);
       const openInput = findOverlayInput('open')!;
@@ -3511,67 +3511,25 @@ function lowerLocalBody({
           f.createReturnStatement(candidates),
         ])
       );
-      let pubViewId: ts.Identifier | undefined;
-      const ensurePubView = () => {
-        if (!pubViewId) {
-          pubViewId = id(names.take('$pubView'));
-          body.push(
-            variable(
-              pubViewId.text,
-              f.createArrowFunction(
-                undefined,
-                undefined,
-                [],
-                undefined,
-                undefined,
-                block([
-                  variable(current, readOwner()),
-                  exprStmt(
-                    call(
-                      member(geometry, 'publishInputs'),
-                      materialVals(snapshot, readLivePref, readLiveProvider)
-                    )
-                  ),
-                  f.createReturnStatement(
-                    call(
-                      member(geometry, 'rendered'),
-                      materialVals(snapshot, readLivePref, readLiveProvider)
-                    )
-                  ),
-                ])
-              )
-            )
-          );
-        }
-        return pubViewId;
-      };
-      const viewCommit = host.commitView!({
-        rendered: () =>
-          call(
-            member(geometry, 'rendered'),
-            materialVals(rendered, readSyncPref, readSyncProvider)
-          ),
-        land: (render) => exprStmt(call(member(geometry, 'land'), [render])),
-        livePublish: () => call(ensurePubView()),
-        commit: (render) => exprStmt(call(member(geometry, 'commitRender'), [render])),
-      });
-      body.push(...viewCommit.setup);
-      const attachRender = viewCommit.attachCommit ? names.scope().take('$rendered') : undefined;
+      const render = id(names.take('$rendered'));
+      body.push(
+        ...host.viewCommit!.commit(
+          [exprStmt(call(member(geometry, 'land')))],
+          [exprStmt(call(member(geometry, 'commitRender'), [render]))],
+          {
+            name: render.text,
+            type: unknownList(),
+            render: () =>
+              f.createArrayLiteralExpression(
+                materialVals(rendered, readSyncPref, readSyncProvider)
+              ),
+          }
+        )
+      );
       const materialReport = reporter(material.callback);
       viewGroups.push(
         exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
         variable(current, readOwner()),
-        ...(attachRender
-          ? [
-              variable(
-                attachRender,
-                call(
-                  member(geometry, 'rendered'),
-                  materialVals(snapshot, readLivePref, readLiveProvider)
-                )
-              ),
-            ]
-          : []),
         exprStmt(
           call(
             member(geometry, 'publishInputs'),
@@ -3589,8 +3547,7 @@ function lowerLocalBody({
             readLivePref(),
             readLiveProvider(),
           ])
-        ),
-        ...(attachRender ? [viewCommit.attachCommit!(id(attachRender))] : [])
+        )
       );
     }
     const projectionFields = ir.projections.map(({ name, fn }) => {
@@ -4322,13 +4279,13 @@ function lowerLocalBody({
         if (value) effectRendered.set(input.id, value);
       }
     const renderedValues = () => scroll.inputs.map((input) => invoke(input.fn, [], effectRendered));
-    const revisionValue = () => call(member(geometry, 'rendered'), renderedValues());
+    const revisionValue = () => f.createArrayLiteralExpression(renderedValues());
     body.push(
       variable(scrollRenderName, revisionValue(), undefined, dynamicRevision),
       ...effects({
         beforePaint: [
           ...(dynamicRevision ? [exprStmt(f.createAssignment(revision, revisionValue()))] : []),
-          exprStmt(call(member(geometry, 'land'), [revision])),
+          exprStmt(call(member(geometry, 'land'))),
         ],
         afterLayout: [
           exprStmt(call(member(geometry, 'commitRender'), [revision])),
@@ -4843,10 +4800,11 @@ function lowerLocalBody({
         host.dynamicGeometryRevision === true
       )
     );
-  const result = !renderSetup.length
-    ? wrappedView
-    : (host.render?.(renderSetup, wrappedView) ??
-      call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)]))));
+  const result = host.render
+    ? host.render(renderSetup, wrappedView)
+    : renderSetup.length
+      ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
+      : wrappedView;
   const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
   if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(

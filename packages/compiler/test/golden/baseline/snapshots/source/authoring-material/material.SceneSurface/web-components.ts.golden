@@ -131,11 +131,6 @@ class SceneSurface extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        const $pubView = () => {
-            const $inputs = $owner.read();
-            $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
-            return $geometry.rendered(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
-        };
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -177,7 +172,8 @@ class SceneSurface extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $rendered = $pubView();
+            const $rendered = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root.className = "surface-regular";
             text_2.data = "Scene";
             $geometry.commitRender($rendered);

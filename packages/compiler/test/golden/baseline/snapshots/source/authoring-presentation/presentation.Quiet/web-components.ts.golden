@@ -92,8 +92,8 @@ class Quiet extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $rendered = $geometry.rendered($renderInputs.shown, $renderInputs.ms);
-            $geometry.land($rendered);
+            const $rendered = [$renderInputs.shown, $renderInputs.ms];
+            $geometry.land();
             if ($presence.keepsContent($renderInputs.shown)) {
                 if ($park) {
                     _root.append($park);

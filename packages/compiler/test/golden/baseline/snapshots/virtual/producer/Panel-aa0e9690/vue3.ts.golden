@@ -52,7 +52,7 @@ const Panel = defineComponent({
                 return;
             });
         }
-        let $rendered = $geometry.rendered(true);
+        let $rendered = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
@@ -69,21 +69,21 @@ const Panel = defineComponent({
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
-            $rendered = $geometry.rendered(true);
-            $geometry.land($rendered);
+            $rendered = [true];
+            $geometry.land();
             $geometry.commitRender($rendered);
         });
         onBeforeUpdate(() => {
-            $rendered = $geometry.rendered(true);
-            $geometry.land($rendered);
+            $rendered = [true];
+            $geometry.land();
         });
         onUpdated(() => {
             $geometry.commitRender($rendered);
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
-            $rendered = $geometry.rendered(true);
-            $geometry.land($rendered);
+            $rendered = [true];
+            $geometry.land();
             $geometry.commitRender($rendered);
         });
         onDeactivated(() => {

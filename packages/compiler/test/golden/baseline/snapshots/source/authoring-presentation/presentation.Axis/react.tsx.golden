@@ -57,9 +57,9 @@ function Axis(props: AxisProps) {
             });
         });
     }
-    const $rendered = $geometry.rendered(reverse, disabled);
+    const $rendered = [reverse, disabled];
     useInsertionEffect(() => {
-        $geometry.land($rendered);
+        $geometry.land();
     });
     useLayoutEffect(() => {
         $geometry.commitRender($rendered);

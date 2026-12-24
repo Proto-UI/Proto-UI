@@ -99,9 +99,9 @@ function Rows(props: RowsProps) {
             });
         });
     }
-    const $rendered = $geometry.rendered(true, position);
+    const $rendered = [true, position];
     useInsertionEffect(() => {
-        $geometry.land($rendered);
+        $geometry.land();
     });
     useLayoutEffect(() => {
         $geometry.commitRender($rendered);
