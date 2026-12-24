@@ -9,8 +9,6 @@ import {
   sliderValuesLabel,
   sliderValuesValue,
 } from '../src/slider';
-import { colorContrast, resolveMaterialStyle } from '../../../adapters/base/src/material/style';
-import { THEME } from '../src/theme';
 
 type Host = HTMLElement & { getExposes(): Record<string, any> };
 const visualFrames = new WeakMap<HTMLElement, VisualFeedbackFrame[]>();
@@ -39,17 +37,6 @@ for (const prototype of [
 const flush = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 };
-function expectOpaqueFallback(frame: VisualFeedbackFrame) {
-  expect(frame.style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
-  for (const theme of ['light', 'dark'] as const) {
-    const style = resolveMaterialStyle(frame.style.tokens, THEME[theme]);
-    expect(style.provenance).toBe('post-patch-complete');
-    expect(style.competingPaint).toEqual([]);
-    expect(style.fill?.[3]).toBe(1);
-    expect(style.foreground?.[3]).toBe(1);
-    expect(colorContrast(style.fill!, style.foreground!)).toBeGreaterThanOrEqual(4.5);
-  }
-}
 afterEach(async () => {
   document.body.replaceChildren();
   await flush();
@@ -208,44 +195,15 @@ it('projects selected segments and Root orientation/direction without installing
   expect(f.indicator.getExposes().extent.get()).toBe(60);
 });
 
-it('keeps legal opaque fallback and neutral rail while material choices preserve the functional owner', async () => {
+it('keeps the knob inside the rail and asks for no glass at rest', async () => {
   const f = await fixture();
-  const thumb = f.thumbs[0],
-    exposed = thumb.getExposes();
-  const valueState = exposed.value;
-  const frames = visualFrames.get(thumb)!;
-  const trackFrames = visualFrames.get(f.track)!;
-  expect(trackFrames.at(-1)?.material.slot).toBeNull();
-  expect(trackFrames.at(-1)?.material.candidates).toEqual([]);
-  expect(frames.at(-1)?.material.slot).toEqual({
-    version: 2,
-    shape: { kind: 'rounded-rect', geometry: 'style' },
-    source: { kind: 'in-app-backdrop' },
-    fallback: { fill: 'style', foreground: 'style' },
-  });
-  expect(frames.at(-1)?.material.candidates).toEqual([
-    { intent: 'liquid-glass', variant: 'regular' },
-  ]);
-  expectOpaqueFallback(frames.at(-1)!);
-  setElementProps(thumb, { index: 0, material: 'opaque' });
-  await flush();
-  expect(frames.at(-1)?.material.candidates).toEqual([]);
-  expectOpaqueFallback(frames.at(-1)!);
-  await key(thumb, 'ArrowRight');
-  expect(f.x.getValue()).toEqual([25, 80]);
-  expect(thumb.getExposes().value).toBe(valueState);
-  expect(f.marker.parentElement).toBe(thumb);
-  setElementProps(thumb, { index: 0, material: 'auto' });
-  await flush();
-  expect(frames.at(-1)?.material.candidates).toEqual([
-    { intent: 'liquid-glass', variant: 'regular' },
-  ]);
-  setElementProps(f.root, { defaultValue: [20, 80], disabled: true });
-  await flush();
-  expect(frames.at(-1)?.material.candidates).toEqual([]);
-  expect(frames.every((frame) => frame.material.candidates.length <= 1)).toBe(true);
-  expect(f.x.getValue()).toEqual([25, 80]);
-  expect(thumb.getExposes().value).toBe(valueState);
-  expect(thumb.getAttribute('aria-valuenow')).toBe('25');
-  expectOpaqueFallback(frames.at(-1)!);
+  for (const element of [f.root, f.track, f.indicator, ...f.thumbs]) {
+    const frame = visualFrames.get(element)!.at(-1)!;
+    expect(frame.material.slot).toBeNull();
+    expect(frame.material.candidates).toEqual([]);
+  }
+  // The Track is the travel of the 37px knob, so both ends stay inside the rail.
+  expect(visualFrames.get(f.track)!.at(-1)!.style.tokens).toEqual(
+    expect.arrayContaining(['w-[calc(100%_-_37px)]', 'mx-[18.5px]'])
+  );
 });

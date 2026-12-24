@@ -1,6 +1,6 @@
 ---
 title: 'Slider'
-description: 'A Liquid Glass slider supporting single-value and multi-thumb selection, transient glass material, and Field/Form integration.'
+description: 'A Liquid Glass slider supporting single-value and multi-thumb selection, measured from Apple's iOS 26 slider, with Field/Form integration.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Slider pairs a slim continuous track with an elevated capsule thumb for single-value and multi-thumb range selection, offering transient Liquid Glass refraction during active drag plus `Field` / `Form` integration.
+Liquid Glass Slider follows Apple's iOS 26 slider: a rail 6 px high and a white 37 × 24 px capsule knob that never leaves the rail and grows to 58 × 38 px while a pointer holds it. It supports single values, ranges and `Field` / `Form`.
 
 ## Preview
 
@@ -34,7 +34,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Slider usage example"
 />
 
-- **Material layering**: Scalar `Thumb` and `FieldThumb` stay crisp opaque capsules at rest and request transient `liquid-glass` material only during active press/drag. Set `material="opaque"` when embedding a slider inside an already-glass toolbar or sheet to avoid stacking glass on glass, and disabled or reduced-transparency states keep a readable opaque fallback.
+- **Material**: The slider has no glass at rest, like Apple's, so it can sit on any glass surface. Apple's held knob turns into clear glass. Ours stays opaque white until that glass is measured and built.
+- **Motion**: The knob grows in 0.1 s. Apple's spring is not measured yet. With reduced motion the size changes at once.
 - **Pointer and keyboard**: `Track` handles mouse and touch dragging; `Thumb` supports arrow keys (mirrored in horizontal RTL), `Shift` ×10 stepping, `PageUp`/`PageDown`, and `Home`/`End`.
 - **Field and Form integration**: Replace `Thumb` with `FieldThumb` inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/), or mount a grouped `Values Root` reporting `number[]`.
 
@@ -72,9 +73,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Disabled & Opaque Material
-
-Shows disabled state alongside `material="opaque"` for sliders placed inside glass surfaces.
+### Disabled
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-slider-disabled"
@@ -108,11 +107,6 @@ Shows disabled state alongside `material="opaque"` for sliders placed inside gla
 <ApiPropsTable
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
-    {
-      name: 'material (Thumb / FieldThumb / ValuesThumb)',
-      type: "'auto' | 'opaque'",
-      default: "'auto'",
-    },
     {
       name: 'value / defaultValue (Values Root)',
       type: 'number | readonly number[]',

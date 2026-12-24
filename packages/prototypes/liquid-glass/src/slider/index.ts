@@ -12,6 +12,3 @@ export { default as sliderValuesThumb } from './values-thumb.proto';
 export { default as sliderValuesIndicator } from './values-indicator.proto';
 export { default as sliderValuesLabel } from './values-label.proto';
 export { default as sliderValuesValue } from './values-value.proto';
-export type { LiquidGlassSliderValuesThumbProps } from './values-thumb.proto';
-export type { LiquidGlassSliderThumbProps } from './thumb.proto';
-export type { LiquidGlassSliderFieldThumbProps } from './field-thumb.proto';

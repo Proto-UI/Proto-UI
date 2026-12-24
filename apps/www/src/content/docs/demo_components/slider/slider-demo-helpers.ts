@@ -7,17 +7,7 @@ import type {
 
 export type SliderDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
-const LIQUID_GLASS_BACKDROP =
-  'w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6';
-
-function wrapSurface(family: SliderDemoFamily, child: DemoNode): DemoNode {
-  if (family === 'liquid-glass') {
-    return {
-      kind: 'box',
-      className: LIQUID_GLASS_BACKDROP,
-      children: [child],
-    };
-  }
+function wrapSurface(child: DemoNode): DemoNode {
   return {
     kind: 'box',
     className: 'w-full p-4',
@@ -67,7 +57,7 @@ const formatDecimalValues = (value: unknown): string =>
 export function createSliderBasicDemo(family: SliderDemoFamily): DemoSpec {
   return {
     type: 'demo',
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-3',
       children: [
@@ -105,7 +95,7 @@ export function createSliderRangeDemo(family: SliderDemoFamily): DemoSpec {
         },
       });
     },
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-4',
       children: [
@@ -158,7 +148,7 @@ export function createSliderRangeDemo(family: SliderDemoFamily): DemoSpec {
 export function createSliderMultipleDemo(family: SliderDemoFamily): DemoSpec {
   return {
     type: 'demo',
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-3',
       children: [
@@ -222,7 +212,7 @@ export function createSliderVerticalDemo(family: SliderDemoFamily): DemoSpec {
 
   return {
     type: 'demo',
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto flex w-full max-w-xs items-center justify-center gap-8 py-2',
       children: [column(50, 'Bass'), column(25, 'Treble')],
@@ -241,7 +231,7 @@ export function createSliderControlledDemo(family: SliderDemoFamily): DemoSpec {
         },
       });
     },
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-3',
       children: [
@@ -305,33 +295,9 @@ export function createSliderDisabledDemo(family: SliderDemoFamily): DemoSpec {
     ),
   ];
 
-  if (family === 'liquid-glass') {
-    rows.push(
-      scalarPart(
-        family,
-        'root',
-        { defaultValue: 65, min: 0, max: 100, step: 1, ariaLabel: 'Opaque thumb slider' },
-        [
-          {
-            kind: 'box',
-            className: 'flex w-full items-center justify-between text-sm',
-            children: [
-              scalarPart(family, 'label', {}, ['Opaque material']),
-              scalarPart(family, 'value', {}, []),
-            ],
-          },
-          scalarPart(family, 'track', {}, [
-            scalarPart(family, 'indicator'),
-            scalarPart(family, 'thumb', { material: 'opaque' }),
-          ]),
-        ]
-      )
-    );
-  }
-
   return {
     type: 'demo',
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-5',
       children: rows,
@@ -342,7 +308,7 @@ export function createSliderDisabledDemo(family: SliderDemoFamily): DemoSpec {
 export function createSliderRtlDemo(family: SliderDemoFamily): DemoSpec {
   return {
     type: 'demo',
-    root: wrapSurface(family, {
+    root: wrapSurface({
       kind: 'box',
       className: 'mx-auto grid w-full max-w-xs gap-3',
       children: [

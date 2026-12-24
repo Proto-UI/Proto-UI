@@ -1080,9 +1080,9 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
   });
 });
 
-describe('Liquid scalar Slider: transient material never owns value or capture', () => {
+describe('Liquid scalar Slider: a held Thumb never owns value or capture', () => {
   for (const fieldBound of [false, true]) {
-    it(`withdraws on opt-out, cancellation and retirement, fieldBound=${fieldBound}`, async () => {
+    it(`grows while held and rests after cancellation and retirement, fieldBound=${fieldBound}`, async () => {
       const root = make(slider.sliderRoot, { value: 25 });
       const track = make(slider.sliderTrack);
       const thumb = make(fieldBound ? slider.sliderFieldThumb : slider.sliderThumb);
@@ -1096,49 +1096,30 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       await flush();
       track.getBoundingClientRect = () => new DOMRect(10, 0, 200, 12);
       thumb.getBoundingClientRect = () => new DOMRect(46, -8, 28, 28);
-      const candidate = [
-        {
-          intent: 'liquid-glass',
-          variant: 'regular',
-          deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-        },
-      ];
-      expectNeutral(root, track);
-      expect(latest(thumb).material.candidates).toEqual([]);
-      expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
-      );
+      const held = () => {
+        const tokens = latest(thumb).style.tokens;
+        return tokens.includes('w-[58px]') && tokens.includes('h-[38px]');
+      };
+      expectNeutral(root, track, thumb);
+      expect(held()).toBe(false);
       thumb.dispatchEvent(pointer('pointerdown'));
       await flush();
       expect(thumb.getExposes().pressed.get()).toBe(true);
       expect(root.getExposes().value.get()).toBe(25);
-      expect(latest(thumb).material.candidates).toEqual(candidate);
-      setElementProps(thumb, { material: 'opaque' });
-      await flush();
-      expect(thumb.getExposes().pressed.get()).toBe(true);
-      expect(latest(thumb).material.candidates).toEqual([]);
-      expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
-      );
-      setElementProps(thumb, {});
-      await flush();
-      expect(latest(thumb).material.candidates).toEqual(candidate);
+      expect(held()).toBe(true);
       thumb.dispatchEvent(pointer('pointerleave'));
       await flush();
       expect(thumb.getExposes().pressed.get()).toBe(true);
-      expect(latest(thumb).material.candidates).toEqual(candidate);
+      expect(held()).toBe(true);
       setElementProps(root, { value: 25, readOnly: true });
       await flush();
       expect(thumb.getExposes().pressed.get()).toBe(false);
-      expect(latest(thumb).material.candidates).toEqual([]);
-      expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
-      );
+      expect(held()).toBe(false);
       setElementProps(root, { value: 25 });
       await flush();
       thumb.dispatchEvent(pointer('pointerdown', { pointerId: 8 }));
       await flush();
-      expect(latest(thumb).material.candidates).toEqual(candidate);
+      expect(held()).toBe(true);
       thumb.remove();
       await flush();
       expect(root.getExposes().dragging.get()).toBe(false);
@@ -1148,8 +1129,8 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       track.append(thumb);
       await flush();
       expect(thumb.getExposes().pressed.get()).toBe(false);
-      expect(latest(thumb).material.candidates).toEqual([]);
-      expect(frames.get(thumb)!.every((frame) => frame.material.candidates.length <= 1)).toBe(true);
+      expect(held()).toBe(false);
+      expectNeutral(thumb);
     });
   }
 });

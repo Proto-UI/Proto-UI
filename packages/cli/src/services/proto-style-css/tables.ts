@@ -52,6 +52,7 @@ export const colorVars = new Set([
   'fill',
   'fill-pressed',
   'primary-ink',
+  'slider-track',
   'primary-strong',
   'destructive-strong',
   'strong-foreground',
@@ -296,6 +297,10 @@ export function createStaticUtilities({
     'border-[#e5e5e5_#e5e5e5_#fff_#e5e5e5]': ['border-color: #e5e5e5 #e5e5e5 #fff #e5e5e5;'],
     'border-[rgb(0_0_0/20%)]': ['border-color: rgb(0 0 0 / 0.2);'],
     'border-[rgb(0_0_0/30%)]': ['border-color: rgb(0 0 0 / 0.3);'],
+    'shadow-[0_0.75px_10.5px_rgb(0_0_0/13%)]': [
+      '--pui-shadow: 0 0.75px 10.5px rgb(0 0 0 / 13%);',
+      ...composedShadow(),
+    ],
     'shadow-[0_1px_3px_rgb(0_0_0/10%)]': [
       '--pui-shadow: 0 1px 3px rgb(0 0 0 / 0.1);',
       ...composedShadow(),
@@ -483,6 +488,11 @@ export function createStaticUtilities({
       'transition-property: color, box-shadow;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
       'transition-duration: 150ms;',
+    ],
+    'transition-[width,height]': [
+      'transition-property: width, height;',
+      'transition-duration: 150ms;',
+      'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
     ],
     'transition-[width,top,bottom,opacity]': [
       'transition-property: width, top, bottom, opacity;',

@@ -1,6 +1,6 @@
 ---
 title: 'Slider'
-description: '支持单值与多值范围拖拽、瞬态玻璃材质与 Field/Form 联动的 Liquid Glass 滑块组件。'
+description: '按 Apple iOS 26 滑块实测尺寸实现，支持单值与多值范围拖拽，并可与 Field/Form 联动。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Slider 采用纤细连续轨道与高对比度胶囊滑块，支持单值与多值范围选择、键盘微调及 `Field` / `Form` 联动，并在按下拖拽时呈现瞬态 Liquid Glass 折射反馈。
+Liquid Glass Slider 按 Apple iOS 26 的滑块实现：轨道高 6 px，白色胶囊旋钮为 37 × 24 px，始终不超出轨道，按住时放大到 58 × 38 px。支持单值、范围选择、键盘微调及 `Field` / `Form` 联动。
 
 ## 预览
 
@@ -34,7 +34,8 @@ Liquid Glass Slider 采用纤细连续轨道与高对比度胶囊滑块，支持
   label="Slider 用法示例"
 />
 
-- **材质层级与安全**：单值 `Thumb` / `FieldThumb` 静止时保持清晰不透明胶囊形态，仅在按下拖拽期间请求瞬态 `liquid-glass` 材质。当滑块放置在已是玻璃材质的工具栏或浮层面板内时，可显式设置 `material="opaque"` 以避免玻璃叠玻璃，并在禁用态或系统降低透明度时自动回退至可读的不透明表面。
+- **材质**：与 Apple 一致，静止时没有玻璃效果，因此可以放在任何玻璃表面上。Apple 的旋钮按住时会变成透明玻璃；在完成测量和实现之前，我们的旋钮保持不透明白色。
+- **动效**：旋钮在 0.1 秒内放大。Apple 的弹簧参数尚未测得。系统开启“减弱动态效果”时，尺寸直接切换。
 - **拖拽与键盘**：`Track` 响应指针与触摸拖动；`Thumb` 支持方向键（水平 RTL 自动反向）、`Shift` 十倍步进、`PageUp` / `PageDown` 与 `Home` / `End`。
 - **表单集成**：在 [Field](/zh-cn/ui-libraries/liquid-glass/field/) 或 [Form](/zh-cn/ui-libraries/liquid-glass/form/) 中使用 `FieldThumb` 替代 `Thumb`，或直接使用多值 `Values Root` 汇报 `number[]`。
 
@@ -72,9 +73,7 @@ Liquid Glass Slider 采用纤细连续轨道与高对比度胶囊滑块，支持
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 禁用与不透明材质
-
-展示禁用状态与 `material="opaque"`（用于嵌套在玻璃容器内避免玻璃叠玻璃）。
+### 禁用
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-slider-disabled"
@@ -108,11 +107,6 @@ Liquid Glass Slider 采用纤细连续轨道与高对比度胶囊滑块，支持
 <ApiPropsTable
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
-    {
-      name: 'material (Thumb / FieldThumb / ValuesThumb)',
-      type: "'auto' | 'opaque'",
-      default: "'auto'",
-    },
     {
       name: 'value / defaultValue (Values Root)',
       type: 'number | readonly number[]',
