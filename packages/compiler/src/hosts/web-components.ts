@@ -1206,11 +1206,13 @@ export function webComponentsLocalBinding({
         stmt(
           call(member(member(node, 'style'), 'setProperty'), [f.createStringLiteral(key), value])
         );
-      /** Prints a role or ARIA attribute; false for any other. */
+      /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
         const constant = key === 'role' || key === 'data-pui-a11y-actions';
-        if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
+        if (key === 'hidden')
+          patch.push(stmt(call(member(node, 'toggleAttribute'), [attribute, value])));
+        else if (WITHDRAWABLE.has(key) || (NAMED.has(key) && !ts.isStringLiteral(value))) {
           const next = names.take('$aria');
           patch.push(
             variable(next, value),

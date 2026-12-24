@@ -255,11 +255,32 @@ export function admitFlutter(
         reject(
           'host-lowering',
           capabilityOf(body.capabilities, 'accessible')!.source,
-          `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
+          key === 'labelledBy'
+            ? 'Flutter Semantics has no labelledBy relation.'
+            : `Flutter Semantics relates a part only to the parts it controls; it has no ${key} relation here.`,
           [body.id]
         );
 
+    const entry = capabilityOf(body.capabilities, 'focusEntry');
+    if (entry && capabilityOf(body.capabilities, 'focus'))
+      reject(
+        'host-lowering',
+        entry.source,
+        'Flutter does not implement focusEntry on a root that is already a tab stop.',
+        [body.id]
+      );
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    // `SemanticsRole.tab` asserts both.
+    if (accessible?.meta?.role === 'tab') {
+      const missing = !accessible.inputs.some((input) => input.name === 'selected')
+        ? 'a selected state'
+        : !accessible.callback &&
+            !body.connections?.some((connection) => connection.event === 'press.commit')
+          ? 'an activation'
+          : undefined;
+      if (missing)
+        reject('host-lowering', accessible.source, `A Flutter tab needs ${missing}.`, [body.id]);
+    }
     if (accessible?.meta?.parts && accessible.meta.parts.length > 1)
       reject(
         'host-lowering',

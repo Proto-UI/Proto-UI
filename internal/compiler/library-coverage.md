@@ -33,9 +33,9 @@ node packages/compiler/test/benchmarks/official-library-inventory.mjs \
   --out /tmp/proto-official-library.json
 ```
 
-The same command sends one unchanged source per family through the controlled frontend and producer: each Button plus Lucide Activity. If production succeeds, it runs all five required emitters. The report retains source closure and configuration digests, diagnostic categories, and every failed target. Missing lowering never removes an export from the inventory.
+The same command sends one unchanged source per family through the controlled frontend and producer: each Button plus Lucide Activity. If production succeeds, it runs all five required emitters. The report keeps source digests, diagnostic categories and every failed target. Missing lowering never removes an export from the inventory.
 
-These are six source admission probes, not all-export execution. Generated source, a native build, independent behavioral conformance and application acceptance are separate report fields. The command does not mark native builds or traces verified merely because emission succeeds.
+Generated source, a native build, independent behavioral conformance and application acceptance are separate report fields.
 
 The full export denominator and remaining migration waves are listed in the [official gap map](prototype-03-gap-map.md). The independent handwritten host cost baseline is described in [application consumers](application-consumers.md).
 
@@ -115,12 +115,12 @@ The project build prints one more module for each Context key or anatomy family 
 
 ### Styles that read a state
 
-A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The four Web targets write the custom property on the root in the same update as the style, with the name and the text that the Adapters use. A part publishes only the states that a style reads. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
+A style can read an exposed number state of its part, as in `left-[calc(var(--pui-percentage)*1%)]`. The Web roots write that custom property in the same update as the style, with the name and the text of the Adapters. A part publishes only the states that a style reads. [Chromium test](../../packages/compiler/test/style-variables-browser.node-test.mjs) · [Rules](../../packages/compiler/test/style-variables.node-test.mjs)
 
-- A custom property inherits. When the reading part does not expose the state, the parts around it in the same module publish it: a part that composes the reader, or one whose role contains the reader's role in a family.
-- A name that belongs to a state here but has no number value there is a `style-variable` error at the style. This includes a state of a family member that is compiled in another module, because that module cannot know about the reader. Expose the state from the reading part, as the official parts do.
-- GPUI and Flutter give their style resolver the tokens without the value, so they reject such a style with `host-lowering`.
-- **Known gap:** a name that no state in the module carries counts as a variable of the theme. The compiler does not know which names a theme defines.
+- A custom property inherits. When only a part around the reader exposes the state, that part publishes it. Both must be in one module, and the part around must compose the reader or contain its role in a family.
+- A `style-variable` error at the style reports a state without a number value there. A state of a family member in another module gets it too. Expose the state from the reader, as the official parts do.
+- GPUI and Flutter reject such a style, because their style resolver receives only the tokens.
+- **Known gap:** any other name counts as a variable of the theme, because the names of a theme are unknown to the compiler.
 
 ### Scroll and other geometry
 
@@ -177,7 +177,9 @@ A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store o
 
 [One test](../../packages/compiler/test/official-native-coverage.node-test.mjs) covers every official part on every target. It lists the parts that compile to GPUI and Flutter, and the parts that a Web target rejects. A part that does not compile has to carry a source-bound diagnostic, and each Web module has to type-check. A new capability updates those lists and no other test.
 
-[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins one known difference: a hidden compiled part has the `hidden` class and `aria-hidden`, and the Adapter also sets the `hidden` attribute.
+[A second test](../../packages/compiler/test/official-parts-live.node-test.mjs) runs the parts that have behavior of their own on the Web targets, one table row per part. After each step the style, the accessible attributes, the exposed state and the events must equal those of the React Adapter. It pins no known difference.
+
+A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no stylesheet to hide. Its `hidden` class comes only from a style rule of the author.
 
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
@@ -188,5 +190,9 @@ A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store o
 | Global `key.down`, `key.up` | Diagnoses | Every fact, from the SDK's own key tables. A prevented event runs the portable listeners and the focused press, then stops before shortcuts, traversal and text input. A local listener that prevents a default diagnoses. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
+| Accessible `orientation` | Diagnoses | Diagnoses: Flutter `Semantics` has no orientation property. |
+| `labelledBy` relation | Diagnoses | Diagnoses: Flutter `Semantics` has no such relation. |
+| `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. Arrow keys across the axis keep Flutter's own directional traversal. |
+| `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 
 [Authored fixture](../../packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt) · [GPUI trace](../../packages/compiler/test/consumers/gpui/tests/host_bindings/mod.rs) · [Flutter Button](../../packages/compiler/test/flutter-native.node-test.mjs)
