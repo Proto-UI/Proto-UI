@@ -30,8 +30,10 @@ pub enum Refusal {
     FallbackMissing,
     /// Nobody has stated whether the theme is light or dark.
     SchemeMissing,
-    /// This preference asks for no glass, or nobody has stated it.
+    /// This preference asks for no glass.
     Preference(&'static str),
+    /// Nobody has stated a preference, and this glass is not proven legible.
+    LegibilityUnproven,
     /// The model has no measured tint.
     TintUnavailable,
     /// GPUI had no room for the picture.
@@ -45,6 +47,7 @@ impl fmt::Display for Refusal {
             Self::CornersUnequal => f.write_str("corners-unequal"),
             Self::FallbackMissing => f.write_str("fallback-missing"),
             Self::SchemeMissing => f.write_str("scheme-missing"),
+            Self::LegibilityUnproven => f.write_str("legibility-unproven"),
             Self::TintUnavailable => f.write_str("style-tint-unavailable"),
             Self::EngineUnsupported => f.write_str("engine-unsupported"),
             Self::Preference(name) => write!(f, "preference: {name}"),
@@ -58,7 +61,7 @@ pub enum Preference {
     #[default]
     Unknown,
     NoPreference,
-    /// Less transparency, more contrast, or forced colours.
+    /// Less transparency, or more contrast.
     Restricted,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,7 +75,8 @@ pub enum Scheme {
 pub struct Preferences {
     pub transparency: Preference,
     pub contrast: Preference,
-    pub forced_colors: Preference,
+    /// GPUI forces no colours. An application that does states it.
+    pub forced_colors: bool,
     /// Of the theme that the application shows, which can differ from that of the window.
     pub scheme: Option<Scheme>,
 }
@@ -83,19 +87,32 @@ impl Preferences {
         cx.set_global(self);
         cx.refresh_windows();
     }
-    /// The only place that decides what an unstated preference means.
-    fn admit(self) -> Result<(), Refusal> {
-        for (name, preference) in [
-            ("reduced-transparency", self.transparency),
-            ("contrast", self.contrast),
+    /// GPUI cannot report transparency and contrast, so glass that is proven legible does not wait
+    /// for a statement about them.
+    fn admit(self, variant: Variant) -> Result<(), Refusal> {
+        for (name, restricted) in [
+            (
+                "reduced-transparency",
+                self.transparency == Preference::Restricted,
+            ),
+            ("contrast", self.contrast == Preference::Restricted),
             ("forced-colors", self.forced_colors),
         ] {
-            if preference != Preference::NoPreference {
+            if restricted {
                 return Err(Refusal::Preference(name));
             }
         }
+        let unknown = [self.transparency, self.contrast].contains(&Preference::Unknown);
+        if unknown && !legible(variant) {
+            return Err(Refusal::LegibilityUnproven);
+        }
         Ok(())
     }
+}
+/// Whether every picture of this glass meets C-FEEDBACK-MATERIAL-0001-LEGIBILITY. The contract has
+/// no number yet, so none does.
+fn legible(_: Variant) -> bool {
+    false
 }
 
 /// The scenes around the element that GPUI prepaints now, the nearest last.
@@ -182,6 +199,9 @@ pub struct Shown {
     pub source: Scope,
     /// The content asks to turn with the glass, but the glass keeps the appearance of the scheme.
     pub appearance_held: bool,
+    /// Nobody has stated this preference.
+    pub transparency_unknown: bool,
+    pub contrast_unknown: bool,
 }
 /// What a part asked for and what it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,7 +247,7 @@ struct Glass<E> {
 impl<E: Element + Styled> Glass<E> {
     fn input(&mut self, bounds: B, window: &Window, cx: &App) -> Result<Input, Refusal> {
         let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
-        preferences.admit()?;
+        preferences.admit(self.request.variant)?;
         let scheme = preferences.scheme.ok_or(Refusal::SchemeMissing)?;
         let (source, scene) = cx
             .try_global::<Scenes>()
@@ -295,6 +315,7 @@ impl<E: Element + Styled> Glass<E> {
     }
     /// Paints the kept picture and withdraws the background that it replaces.
     fn show(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
+        let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
         let mut state = self.kept.0.borrow_mut();
         let outcome = match (state.refusal, &state.picture) {
             (Some(refusal), _) => Err(refusal),
@@ -307,6 +328,8 @@ impl<E: Element + Styled> Glass<E> {
                         source: Scope::OwnedScene,
                         appearance_held: self.request.follows_glass
                             && self.request.variant == Variant::Regular,
+                        transparency_unknown: preferences.transparency == Preference::Unknown,
+                        contrast_unknown: preferences.contrast == Preference::Unknown,
                     })
                 } else {
                     Err(Refusal::EngineUnsupported)
