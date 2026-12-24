@@ -63,6 +63,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base Toggle and asToggle used by closed-world compiler consumers; the component family is documented at ./toggle (P-BASE-TOGGLE).',
         },
+        './toggle-group/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ToggleGroupRoot and asToggleGroupRoot used by closed-world compiler consumers; the component family is documented at ./toggle-group (P-BASE-TOGGLE-GROUP).',
+        },
+        './toggle-group/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ToggleGroupItem and asToggleGroupItem used by closed-world compiler consumers; the component family is documented at ./toggle-group (P-BASE-TOGGLE-GROUP).',
+        },
         './surface/proto': {
           kind: 'non-component',
           reason:
