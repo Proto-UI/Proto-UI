@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { colour, direction, measures, rim, shift, turns, withRim } from './optics.mjs';
+import { colour, direction, measures, rim, shift, tintFill, turns, withRim } from './optics.mjs';
 
 const rgb = (hex) => [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
 const luma = ([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
@@ -123,6 +123,37 @@ test('the rim keeps the hue of the glass and of what lies outside', () => {
         `${variant} ${look} ${glass} channel ${index}: ${error.toFixed(1)}`
       );
     });
+});
+
+test('a tinted fill moves with the backdrop as the simulator shows', () => {
+  for (const [scheme, side, level, tint, expected] of [
+    ['light', 56, 12, [0, 136, 255], [0, 135, 255]],
+    ['light', 50, 126, [0, 136, 255], [0, 120, 232]],
+    ['light', 74, 115, [47, 206, 39], [41, 191, 34]],
+    ['light', 50, 202, [255, 204, 0], [251, 201, 0]],
+    ['dark', 56, 12, [0, 136, 255], [0, 135, 255]],
+    ['dark', 200, 111, [201, 21, 73], [203, 22, 74]],
+  ]) {
+    const fill = tintFill(
+      { scheme, side, average: level / 255 },
+      tint.map((channel) => channel / 255)
+    );
+    fill.forEach((channel, index) => {
+      const error = channel * 255 - expected[index];
+      assert.ok(Math.abs(error) <= 6, `${scheme} ${tint} over ${level}: ${error.toFixed(1)}`);
+    });
+  }
+});
+
+test('a tinted fill has no step while the backdrop changes', () => {
+  for (const scheme of ['light', 'dark'])
+    for (const side of [50, 100])
+      for (let step = 1; step <= 1000; step++) {
+        const [now, before] = [step, step - 1].map((at) =>
+          tintFill({ scheme, side, average: at / 1000 }, [0, 0.533, 1])
+        );
+        now.forEach((channel, index) => assert.ok(Math.abs(channel - before[index]) < 0.5 / 255));
+      }
 });
 
 test('only the rim turns with the light', () => {

@@ -77,6 +77,11 @@
     "large-wide-chroma-dark-a": [0.038, "gain of the wide chroma"],
     "large-wide-chroma-dark-b": [0.36, "gain of the wide chroma"],
 
+    "tint-shade-light": [0.16, "loss of a light tinted fill over black, none over white"],
+    "tint-shade-chroma": [2, "share of that loss per saturation of the tint, at most 1"],
+    "tint-shade-small-from": [0.08, "average luma where the loss of small shapes begins"],
+    "tint-shade-small-to": [0.22, "average luma where it is full"],
+
     "rim-width": [1, "pt"],
     "rim-angle": [
       45,
