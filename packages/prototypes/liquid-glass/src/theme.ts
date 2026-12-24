@@ -1,7 +1,8 @@
 /** Family-owned semantic palette. The consumer owns font resources and theme activation. */
 // primary, destructive, muted and the light background are colours that Apple
 // publishes: https://developer.apple.com/design/human-interface-guidelines/color
-// Label inks, the disabled pairs, fill and dim were measured on Apple's own
+// Label inks, the disabled pairs, fill, dim and the slider, switch and
+// segmented colours were measured on Apple's own
 // controls in the iOS 26.2 simulator. White on primary or destructive is about
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
 // WCAG AA for text of that size. The strong pairs are Apple's published colours
@@ -50,6 +51,12 @@ export const THEME = {
     'disabled-foreground': '#c4c4c4',
     'disabled-fill': '#ececed',
     'disabled-fill-foreground': '#b7b7b8',
+    'slider-track': 'rgb(21 21 21 / 0.11)',
+    'switch-on': '#34c759',
+    'switch-off': 'rgb(87 87 93 / 0.35)',
+    'switch-on-disabled': '#99e3ac',
+    'segmented': 'rgb(128 128 136 / 0.13)',
+    'segmented-selected': '#ffffff',
   },
   'dark': {
     'muted-foreground': '#aeaeb2',
@@ -86,6 +93,12 @@ export const THEME = {
     'disabled-foreground': '#444444',
     'disabled-fill': '#2a2a2c',
     'disabled-fill-foreground': '#575758',
+    'slider-track': 'rgb(255 255 255 / 0.1)',
+    'switch-on': '#30d158',
+    'switch-off': 'rgb(229 229 239 / 0.31)',
+    'switch-on-disabled': '#18692c',
+    'segmented': 'rgb(118 118 131 / 0.24)',
+    'segmented-selected': 'rgb(193 193 204 / 0.47)',
   },
 } as const;
 

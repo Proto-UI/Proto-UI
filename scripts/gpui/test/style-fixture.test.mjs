@@ -229,6 +229,12 @@ const requiredDraftVariables = {
     '--pui-primary-strong',
     '--pui-secondary-background',
     '--pui-strong-foreground',
+    '--pui-segmented',
+    '--pui-segmented-selected',
+    '--pui-slider-track',
+    '--pui-switch-off',
+    '--pui-switch-on',
+    '--pui-switch-on-disabled',
   ].sort(),
 };
 function assertDraftPaletteKeys(keys, family, label = family) {
