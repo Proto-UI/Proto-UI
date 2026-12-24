@@ -1695,7 +1695,8 @@ it('without JavaScript both localized homepages retain a readable documentation 
       expect(await link.getAttribute('href')).toBe(destination);
       record.stage = 'native-documentation-navigation';
       await save();
-      await link.click();
+      // The navigation has its own, longer limit below: a development server may still build the page.
+      await link.click({ noWaitAfter: true });
       await page.waitForURL(`${baseUrl}${destination}`, { waitUntil: 'domcontentloaded' });
       record.destination = new URL(page.url()).pathname;
       record.documentationTitle = await page.locator('h1').textContent();
