@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -24,14 +24,18 @@ function provide_base_scroll_area(): Data1 {
 type BaseScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BaseScrollAreaRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseScrollAreaRootView | undefined;
     #open(): BaseScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
@@ -43,23 +47,17 @@ class BaseScrollAreaRoot extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
+            render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -85,10 +83,15 @@ class BaseScrollAreaRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.bind(view.root);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -100,9 +103,7 @@ class BaseScrollAreaRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

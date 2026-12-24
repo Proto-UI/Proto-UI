@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/card/content.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { HostRoot, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
 type Data0 = {};
@@ -30,7 +30,11 @@ class BrutalistCardContent extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #unslot: (() => void) | undefined;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #context0: () => ContextOption<string> = absentContext;
     #off0: (() => void) | undefined;
     connectedCallback(): void {
@@ -68,32 +72,33 @@ class BrutalistCardContent extends HTMLElement {
         const context_brutalist_card_density = () => {
             return this.#context0();
         };
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(when(context_brutalist_card_density()) ? Object.freeze(["px-6"]) : []), ...(when_2(context_brutalist_card_density()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when(context_brutalist_card_density()) ? Object.freeze(["px-6"]) : []), ...(when_2(context_brutalist_card_density()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" "));
         };
         this.#rerender = () => {
             if (!$stale)
                 $render();
         };
-        this.#root = _root;
-        this.append(_root);
-        this.#unslot = bindContentSlot(this, _root, slotStart, slotEnd);
-        $render();
+        this.#root = this;
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -108,10 +113,8 @@ class BrutalistCardContent extends HTMLElement {
             this.#off0?.();
             this.#off0 = undefined;
             this.#rerender = undefined;
-            this.#unslot?.();
-            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }

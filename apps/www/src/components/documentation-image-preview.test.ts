@@ -598,8 +598,7 @@ describe('public Text error presentation with native live semantics', () => {
       expect(text).toBeInstanceOf(family === 'brutalist' ? BrutalistTextRoot : ShadcnTextRoot);
       expect(text.dataset.docsPreviewPrototype).toBe(`${family}-text-root`);
       expect(text.hasAttribute('data-pui-root')).toBe(false);
-      const textClasses =
-        family === 'brutalist' ? (text.firstElementChild?.className ?? '') : text.className;
+      const textClasses = text.className;
       expect(textClasses).toContain('text-base');
       expect(textClasses).toContain('font-sans');
       expect(text.getAttribute('role')).toBeNull();

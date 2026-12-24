@@ -1137,6 +1137,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
+    /^test official_button::it_moves_to_its_pressed_style_unless_motion_is_reduced \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
     /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
     /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,

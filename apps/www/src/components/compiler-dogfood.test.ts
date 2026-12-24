@@ -173,14 +173,14 @@ const settle = async () => {
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
   it('tracks Slice 3B compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(194);
-    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(40);
+    expect(COMPILED_WC_ENTRIES).toHaveLength(198);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(36);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
     ).toHaveLength(89);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(105);
+    ).toHaveLength(109);
     for (const id of [
       'shadcn-card-root',
       'duostrap-image-root',
@@ -264,6 +264,10 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'lucide-share-icon',
       'lucide-star-icon',
       'lucide-trash-icon',
+      'shadcn-label-root',
+      'shadcn-checkbox-root',
+      'brutalist-checkbox-root',
+      'duostrap-checkbox-root',
     ])
       expect(
         COMPILED_WC_ENTRIES.some((entry) => entry.id === id),
@@ -284,9 +288,6 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'duostrap-textarea-root',
       'liquid-glass-textarea-root',
       'base-native-file-input',
-      'shadcn-checkbox-root',
-      'brutalist-checkbox-root',
-      'duostrap-checkbox-root',
       'base-progress-root',
       'shadcn-progress-root',
       'liquid-glass-progress-root',
@@ -523,47 +524,44 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(controlled).toBeInstanceOf(BaseToggle);
     expect(disabled).toBeInstanceOf(BaseToggle);
     expect(uncontrolled.hasAttribute('data-pui-root')).toBe(false);
-    expect(uncontrolled.style.display).toBe('inline-block');
+    expect(uncontrolled.style.display).toBe('');
 
-    const uncontrolledRoot = uncontrolled.querySelector<HTMLElement>('[role="button"]')!;
-    const controlledRoot = controlled.querySelector<HTMLElement>('[role="button"]')!;
-    const disabledRoot = disabled.querySelector<HTMLElement>('[role="button"]')!;
-
-    expect(uncontrolledRoot.textContent).toBe('Pin');
-    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('false');
-    expect(uncontrolledRoot.getAttribute('tabindex')).toBe('0');
+    expect(uncontrolled.textContent).toBe('Pin');
+    expect(uncontrolled.getAttribute('role')).toBe('button');
+    expect(uncontrolled.getAttribute('aria-pressed')).toBe('false');
+    expect(uncontrolled.getAttribute('tabindex')).toBe('0');
     expect((api.getExposes('uncontrolled')?.active as { get(): boolean }).get()).toBe(false);
 
     // Click toggles uncontrolled state and updates live expose + aria-pressed
-    uncontrolledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    uncontrolled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(uncontrolled.getAttribute('aria-pressed')).toBe('true');
     expect(api.call('uncontrolled', 'active.get')).toBe(true);
 
     // Keyboard Enter activation flips back to false
-    uncontrolledRoot.dispatchEvent(
+    uncontrolled.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
     );
-    uncontrolledRoot.dispatchEvent(
+    uncontrolled.dispatchEvent(
       new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true })
     );
     await settle();
-    expect(uncontrolledRoot.getAttribute('aria-pressed')).toBe('false');
+    expect(uncontrolled.getAttribute('aria-pressed')).toBe('false');
 
     // Controlled toggle emits activeChange CustomEvent -> DemoRuntimeApi onActiveChange
-    expect(controlledRoot.getAttribute('aria-pressed')).toBe('true');
-    controlledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(controlled.getAttribute('aria-pressed')).toBe('true');
+    controlled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(controlledEvents).toEqual([{ active: false }]);
-    expect(controlledRoot.getAttribute('aria-pressed')).toBe('false');
+    expect(controlled.getAttribute('aria-pressed')).toBe('false');
 
     // Disabled toggle suppresses activation and rejects tabindex
-    expect(disabledRoot.getAttribute('aria-disabled')).toBe('true');
-    expect(disabledRoot.getAttribute('aria-pressed')).toBe('true');
-    expect(disabledRoot.getAttribute('tabindex')).toBe('-1');
-    disabledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(disabled.getAttribute('aria-disabled')).toBe('true');
+    expect(disabled.getAttribute('aria-pressed')).toBe('true');
+    expect(disabled.getAttribute('tabindex')).toBe('-1');
+    disabled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    expect(disabledRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(disabled.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('runs compiled BaseAsyncRegionRoot and BaseSurfaceRoot live in PrototypePreviewer WC', async () => {
@@ -610,24 +608,25 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     const region = host.querySelector<HTMLElement>('[data-demo-ref="region"]')!;
     expect(region).toBeInstanceOf(BaseAsyncRegionRoot);
     expect(region.hasAttribute('data-pui-root')).toBe(false);
-    const innerRegion = region.querySelector<HTMLElement>('[aria-busy]')!;
-    expect(innerRegion.getAttribute('aria-busy')).toBe('true');
-    expect(innerRegion.textContent).toBe('Loading results…');
-    expect(innerRegion.style.display).toBe('inherit');
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(region.textContent).toBe('Loading results…');
+    // The caller's flex classes sit on the element that holds the content.
+    expect(region.classList.contains('flex')).toBe(true);
+    expect(region.style.display).toBe('');
     expect(api.call('region', 'busy.get')).toBe(true);
 
     api.setProps('region', { busy: false });
     await settle();
-    expect(innerRegion.getAttribute('aria-busy')).toBe('false');
+    expect(region.getAttribute('aria-busy')).toBe('false');
     expect(api.call('region', 'busy.get')).toBe(false);
 
     // Omitting busy via removeProps recovers the declared default (false) via compiled setProps (#2901)
     api.setProps('region', { busy: true });
     await settle();
-    expect(innerRegion.getAttribute('aria-busy')).toBe('true');
+    expect(region.getAttribute('aria-busy')).toBe('true');
     api.removeProps?.('region', ['busy']);
     await settle();
-    expect(innerRegion.getAttribute('aria-busy')).toBe('false');
+    expect(region.getAttribute('aria-busy')).toBe('false');
     expect(api.call('region', 'busy.get')).toBe(false);
 
     const surfaces = [...host.querySelectorAll('wc-base-surface-root')];
@@ -659,20 +658,20 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     baseBtn.addEventListener('click', (e) => {
       if (e instanceof CustomEvent) baseClicks += 1;
     });
-    const baseRoot = baseBtn.querySelector<HTMLElement>('[role="button"]')!;
-    expect(baseRoot.textContent).toBe('Run action');
-    expect(baseRoot.getAttribute('aria-disabled')).toBe('false');
-    expect(baseRoot.getAttribute('tabindex')).toBe('0');
+    expect(baseBtn.getAttribute('role')).toBe('button');
+    expect(baseBtn.textContent).toBe('Run action');
+    expect(baseBtn.getAttribute('aria-disabled')).toBe('false');
+    expect(baseBtn.getAttribute('tabindex')).toBe('0');
 
-    baseRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    baseBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(baseClicks).toBe(1);
 
     baseBtn.disabled = true;
     await settle();
-    expect(baseRoot.getAttribute('aria-disabled')).toBe('true');
-    expect(baseRoot.getAttribute('tabindex')).toBe('-1');
-    baseRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(baseBtn.getAttribute('aria-disabled')).toBe('true');
+    expect(baseBtn.getAttribute('tabindex')).toBe('-1');
+    baseBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(baseClicks).toBe(1);
 
@@ -691,21 +690,21 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     shadcnBtn.addEventListener('click', (e) => {
       if (e instanceof CustomEvent) shadcnClicks += 1;
     });
-    const shadcnBtnRoot = shadcnBtn.querySelector<HTMLElement>('[role="button"]')!;
-    expect(shadcnBtnRoot.textContent).toBe('Delete');
-    expect(shadcnBtnRoot.className).toContain('bg-destructive/10');
-    expect(shadcnBtnRoot.className).toContain('text-destructive');
-    expect(shadcnBtnRoot.className).toContain('inline-flex');
+    expect(shadcnBtn.getAttribute('role')).toBe('button');
+    expect(shadcnBtn.textContent).toBe('Delete');
+    expect(shadcnBtn.className).toContain('bg-destructive/10');
+    expect(shadcnBtn.className).toContain('text-destructive');
+    expect(shadcnBtn.className).toContain('inline-flex');
 
-    shadcnBtnRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    shadcnBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(shadcnClicks).toBe(1);
 
     shadcnBtn.disabled = true;
     await settle();
-    expect(shadcnBtnRoot.className).toContain('pointer-events-none');
-    expect(shadcnBtnRoot.className).toContain('opacity-50');
-    shadcnBtnRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(shadcnBtn.className).toContain('pointer-events-none');
+    expect(shadcnBtn.className).toContain('opacity-50');
+    shadcnBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(shadcnClicks).toBe(1);
 
@@ -725,23 +724,23 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     shadcnToggle.addEventListener('activeChange', (e) => {
       if (e instanceof CustomEvent) toggleEvents.push(e.detail as { active: boolean });
     });
-    const shadcnToggleRoot = shadcnToggle.querySelector<HTMLElement>('[role="button"]')!;
-    expect(shadcnToggleRoot.textContent).toBe('Outline');
-    expect(shadcnToggleRoot.getAttribute('aria-pressed')).toBe('false');
-    expect(shadcnToggleRoot.className).toContain('border-input');
-    expect(shadcnToggleRoot.className).toContain('h-9');
+    expect(shadcnToggle.getAttribute('role')).toBe('button');
+    expect(shadcnToggle.textContent).toBe('Outline');
+    expect(shadcnToggle.getAttribute('aria-pressed')).toBe('false');
+    expect(shadcnToggle.className).toContain('border-input');
+    expect(shadcnToggle.className).toContain('h-9');
 
-    shadcnToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    shadcnToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    expect(shadcnToggleRoot.getAttribute('aria-pressed')).toBe('true');
-    expect(shadcnToggleRoot.className).toContain('bg-muted');
+    expect(shadcnToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(shadcnToggle.className).toContain('bg-muted');
     expect(toggleEvents).toEqual([{ active: true }]);
 
     shadcnToggle.disabled = true;
     await settle();
-    expect(shadcnToggleRoot.getAttribute('aria-disabled')).toBe('true');
-    expect(shadcnToggleRoot.className).toContain('opacity-50');
-    shadcnToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(shadcnToggle.getAttribute('aria-disabled')).toBe('true');
+    expect(shadcnToggle.className).toContain('opacity-50');
+    shadcnToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(toggleEvents).toEqual([{ active: true }]);
   });
@@ -799,23 +798,23 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(btoggle).toBeInstanceOf(BrutalistToggle);
     expect(btoggle.hasAttribute('data-pui-root')).toBe(false);
 
-    const btoggleRoot = btoggle.querySelector<HTMLElement>('[role="button"]')!;
-    const btoggleDisabledRoot = btoggleDisabled.querySelector<HTMLElement>('[role="button"]')!;
-    expect(btoggleRoot.getAttribute('aria-pressed')).toBe('false');
-    expect(btoggleRoot.className).toContain('border-2');
-    expect(btoggleRoot.className).toContain('inline-flex');
+    expect(btoggle.getAttribute('role')).toBe('button');
+    expect(btoggleDisabled.getAttribute('role')).toBe('button');
+    expect(btoggle.getAttribute('aria-pressed')).toBe('false');
+    expect(btoggle.className).toContain('border-2');
+    expect(btoggle.className).toContain('inline-flex');
 
-    btoggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    btoggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    expect(btoggleRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(btoggle.getAttribute('aria-pressed')).toBe('true');
     expect(api.call('btoggle', 'active.get')).toBe(true);
     expect(brutalistEvents).toEqual([{ active: true }]);
 
-    expect(btoggleDisabledRoot.getAttribute('aria-disabled')).toBe('true');
-    expect(btoggleDisabledRoot.getAttribute('tabindex')).toBe('-1');
-    btoggleDisabledRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(btoggleDisabled.getAttribute('aria-disabled')).toBe('true');
+    expect(btoggleDisabled.getAttribute('tabindex')).toBe('-1');
+    btoggleDisabled.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
-    expect(btoggleDisabledRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(btoggleDisabled.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('executes compiled Shadcn/Brutalist/Duostrap slot-root surfaces and multi-family buttons/toggles natively', async () => {
@@ -913,15 +912,15 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       btn.addEventListener('click', (e) => {
         if (e instanceof CustomEvent) clicks += 1;
       });
-      const root = btn.querySelector<HTMLElement>('[role="button"]')!;
-      expect(root.className.length).toBeGreaterThan(0);
-      root.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      expect(btn.getAttribute('role')).toBe('button');
+      expect(btn.className.length).toBeGreaterThan(0);
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     }
-    const duoToggleRoot = duoToggle.querySelector<HTMLElement>('[role="button"]')!;
-    duoToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    duoToggle.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(clicks).toBe(3);
-    expect(duoToggleRoot.getAttribute('aria-pressed')).toBe('true');
+    expect(duoToggle.getAttribute('role')).toBe('button');
+    expect(duoToggle.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('runs compiled Brutalist/LiquidGlass LiveRegion and Duostrap/LiquidGlass Label live in PrototypePreviewer WC with control-label interop', async () => {
@@ -1013,19 +1012,17 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(glassLive).toBeInstanceOf(LiquidGlassLiveRegionRoot);
     expect(brutalLive.hasAttribute('data-pui-root')).toBe(false);
     expect(glassLive.hasAttribute('data-pui-root')).toBe(false);
-    const brutalLiveInner = brutalLive.querySelector<HTMLElement>('[aria-live]')!;
-    const glassLiveInner = glassLive.querySelector<HTMLElement>('[aria-live]')!;
-    expect(brutalLiveInner.getAttribute('role')).toBe('status');
-    expect(brutalLiveInner.getAttribute('aria-live')).toBe('polite');
-    expect(brutalLiveInner.getAttribute('aria-atomic')).toBe('true');
-    expect(glassLiveInner.getAttribute('role')).toBe('alert');
-    expect(glassLiveInner.getAttribute('aria-live')).toBe('assertive');
-    expect(glassLiveInner.getAttribute('aria-atomic')).toBe('false');
+    expect(brutalLive.getAttribute('role')).toBe('status');
+    expect(brutalLive.getAttribute('aria-live')).toBe('polite');
+    expect(brutalLive.getAttribute('aria-atomic')).toBe('true');
+    expect(glassLive.getAttribute('role')).toBe('alert');
+    expect(glassLive.getAttribute('aria-live')).toBe('assertive');
+    expect(glassLive.getAttribute('aria-atomic')).toBe('false');
 
     api.setProps('brutalLive', { politeness: 'assertive' });
     await settle();
-    expect(brutalLiveInner.getAttribute('role')).toBe('alert');
-    expect(brutalLiveInner.getAttribute('aria-live')).toBe('assertive');
+    expect(brutalLive.getAttribute('role')).toBe('alert');
+    expect(brutalLive.getAttribute('aria-live')).toBe('assertive');
 
     // 2. Live compiled Duostrap & LiquidGlass Labels interoperating with 0.3 base-checkbox-root
     const duoLabel = host.querySelector<HTMLElement>('[data-demo-ref="duoLabel"]')!;
@@ -1037,18 +1034,16 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(duoLabel.hasAttribute('data-pui-root')).toBe(false);
     expect(glassLabel.hasAttribute('data-pui-root')).toBe(false);
 
-    const duoSpan = duoLabel.querySelector<HTMLElement>('span')!;
-    const glassSpan = glassLabel.querySelector<HTMLElement>('span')!;
-    expect(duoSpan.id).not.toBe('');
-    expect(duoCheckbox.getAttribute('aria-labelledby')).toBe(duoSpan.id);
-    expect(glassSpan.id).not.toBe('');
-    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassSpan.id);
-    expect(glassSpan.className).toContain('text-muted-foreground');
-    expect(glassSpan.className).toContain('select-text');
+    expect(duoLabel.id).not.toBe('');
+    expect(duoCheckbox.getAttribute('aria-labelledby')).toBe(duoLabel.id);
+    expect(glassLabel.id).not.toBe('');
+    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassLabel.id);
+    expect(glassLabel.className).toContain('text-muted-foreground');
+    expect(glassLabel.className).toContain('select-text');
 
     // Pointer activation on compiled Label toggles the associated 0.3 Checkbox
     for (const type of ['pointerdown', 'pointerup']) {
-      duoSpan.dispatchEvent(
+      duoLabel.dispatchEvent(
         new PointerEvent(type, {
           bubbles: true,
           composed: true,
@@ -1060,15 +1055,15 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
         })
       );
     }
-    duoSpan.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }));
+    duoLabel.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, button: 0 }));
     await settle();
     expect(duoCheckbox.getAttribute('aria-checked')).toBe('true');
 
     // Updating label props via DemoRuntimeApi retains instanceAssociations
     api.setProps('glassLabel', { tone: 'primary' });
     await settle();
-    expect(glassSpan.className).toContain('text-foreground');
-    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassSpan.id);
+    expect(glassLabel.className).toContain('text-foreground');
+    expect(glassCheckbox.getAttribute('aria-labelledby')).toBe(glassLabel.id);
   });
 
   it('bridges shadcn-style-scope context-request to compiled ShadcnButton and ShadcnToggle natively', async () => {
@@ -1113,26 +1108,26 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(outerScope);
     await settle();
 
-    const btnRoot = scopedBtn.querySelector<HTMLElement>('[role="button"]')!;
-    const toggleRoot = scopedToggle.querySelector<HTMLElement>('[role="button"]')!;
     // Nova uses rounded-lg on button and rounded-lg on toggle (vs rhea rounded-2xl)
-    expect(btnRoot.className).toContain('rounded-lg');
-    expect(toggleRoot.className).toContain('rounded-lg');
+    expect(scopedBtn.getAttribute('role')).toBe('button');
+    expect(scopedBtn.className).toContain('rounded-lg');
+    expect(scopedToggle.getAttribute('role')).toBe('button');
+    expect(scopedToggle.className).toContain('rounded-lg');
 
     // Updating outer scope to rhea propagates through inheriting inner scope
     updateShadcnStyleScopeBridge(outerScope, { styleProfile: 'rhea' });
     await settle();
-    expect(toggleRoot.className).toContain('rounded-[var(--pui-radius-2xl)]');
+    expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
 
     // Inner scope explicit override wins over outer scope; reverting to inherit restores outer
     updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'new-york' });
     await settle();
-    expect(btnRoot.className).toContain('rounded-md');
-    expect(toggleRoot.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
+    expect(scopedBtn.className).toContain('rounded-md');
+    expect(scopedToggle.className).not.toContain('rounded-[var(--pui-radius-2xl)]');
 
     updateShadcnStyleScopeBridge(innerScope, { styleProfile: 'inherit' });
     await settle();
-    expect(toggleRoot.className).toContain('rounded-[var(--pui-radius-2xl)]');
+    expect(scopedToggle.className).toContain('rounded-[var(--pui-radius-2xl)]');
   });
 
   it('executes newly compiled Slice 1d Wave 3A/4A/Slice2/ScrollArea/LiquidGlassToggle WCs natively', async () => {
@@ -1197,10 +1192,10 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     bCard.append(bHeader, bContent, bFooter);
     document.body.append(badge, bCard);
     await settle();
-    expect(badge.querySelector('div')!.className).toContain('bg-coral');
-    expect(bHeader.querySelector('div')!.className).toContain('border-b-2');
-    expect(bContent.querySelector('div')!.className).toContain('px-6');
-    expect(bFooter.querySelector('div')!.className).toContain('px-6');
+    expect(badge.className).toContain('bg-coral');
+    expect(bHeader.className).toContain('border-b-2');
+    expect(bContent.className).toContain('px-6');
+    expect(bFooter.className).toContain('px-6');
 
     // 3. ShadcnCard bare-slot parts apply style-rule directly onto custom element host
     const sHeader = document.createElement('pui-dogfood-shadcn-card-header') as InstanceType<
@@ -1248,10 +1243,11 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(baseText, brutalText, baseLive, baseLabel, brutalLabel);
     await settle();
     expect(baseText.textContent).toBe('Plain');
-    expect(brutalText.querySelector('span')!.className).toContain('font-mono');
-    expect(baseLive.querySelector('[role="alert"]')!.getAttribute('aria-live')).toBe('assertive');
-    expect(baseLabel.querySelector('span')!.className).toContain('select-none');
-    expect(brutalLabel.querySelector('span')!.className).toContain('font-sans');
+    expect(brutalText.className).toContain('font-mono');
+    expect(baseLive.getAttribute('role')).toBe('alert');
+    expect(baseLive.getAttribute('aria-live')).toBe('assertive');
+    expect(baseLabel.className).toContain('select-none');
+    expect(brutalLabel.className).toContain('font-sans');
 
     // 5. Base SwitchThumb enforces required context fail-closed; Tabs and ScrollArea parts compile & instantiate
     const switchThumb = document.createElement('pui-dogfood-base-switch-thumb');
@@ -1499,13 +1495,13 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     // 1. BaseSeparatorRoot: orientation + decorative ARIA semantics
     const sep = host.querySelector<HTMLElement>('[data-demo-ref="sep"]')!;
     expect(sep).toBeInstanceOf(BaseSeparatorRoot);
-    const sepInner = sep.querySelector<HTMLElement>('[role="separator"]')!;
-    expect(sepInner.getAttribute('aria-orientation')).toBe('vertical');
+    expect(sep.getAttribute('role')).toBe('separator');
+    expect(sep.getAttribute('aria-orientation')).toBe('vertical');
     api.setProps('sep', { orientation: 'horizontal', decorative: true });
     await settle();
-    expect(sepInner.getAttribute('role')).toBeNull();
-    expect(sepInner.getAttribute('aria-hidden')).toBe('true');
-    expect(sepInner.hasAttribute('aria-orientation')).toBe(false);
+    expect(sep.getAttribute('role')).toBeNull();
+    expect(sep.getAttribute('aria-hidden')).toBe('true');
+    expect(sep.hasAttribute('aria-orientation')).toBe(false);
 
     // 2. BaseImageRoot, BrutalistSkeletonRoot, BrutalistSpinnerRoot
     const img = host.querySelector<HTMLElement>('[data-demo-ref="img"]')!;
@@ -1513,12 +1509,12 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(img.querySelector('img')?.getAttribute('alt')).toBe('Diagram');
     const skeleton = host.querySelector<HTMLElement>('[data-demo-ref="skeleton"]')!;
     expect(skeleton).toBeInstanceOf(BrutalistSkeletonRoot);
-    expect(skeleton.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+    expect(skeleton.getAttribute('aria-hidden')).toBe('true');
     const spinner = host.querySelector<HTMLElement>('[data-demo-ref="spinner"]')!;
     expect(spinner).toBeInstanceOf(BrutalistSpinnerRoot);
-    expect(spinner.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
-    expect(spinner.firstElementChild?.className).toContain('animate-spin');
-    expect(spinner.firstElementChild?.className).toContain('h-8');
+    expect(spinner.getAttribute('aria-hidden')).toBe('true');
+    expect(spinner.className).toContain('animate-spin');
+    expect(spinner.className).toContain('h-8');
 
     // 3. All 4 styled AsyncRegion roots live (slot-root: aria-busy directly on host!)
     expect(host.querySelector('[data-demo-ref="sAsync"]')?.getAttribute('aria-busy')).toBe('true');
@@ -1531,10 +1527,10 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
 
     // 4. BrutalistCard native ElementProvider density propagation (default px-6 -> sm px-4)
     const bCardHeader = host.querySelector<HTMLElement>('[data-demo-ref="bCardHeader"]')!;
-    expect(bCardHeader.firstElementChild?.className).toContain('px-6');
+    expect(bCardHeader.className).toContain('px-6');
     api.setProps('bCard', { size: 'sm' });
     await settle();
-    expect(bCardHeader.firstElementChild?.className).toContain('px-4');
+    expect(bCardHeader.className).toContain('px-4');
 
     // 5. ShadcnCard compiled parts inside 0.3 ShadcnCardRoot + ShadcnStyleScope bridges
     const sCardHeader = host.querySelector<HTMLElement>('[data-demo-ref="sCardHeader"]')!;
@@ -1549,12 +1545,10 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(sCardHeader.className).toContain('px-6'); // luma + default density via both bridges
 
     // 6. Live compiled ShadcnToggle + DuostrapToggle + BrutalistBadge + BaseLabel
-    const sToggleRoot = host.querySelector<HTMLElement>(
-      '[data-demo-ref="sToggle"] [role="button"]'
-    )!;
-    const dToggleRoot = host.querySelector<HTMLElement>(
-      '[data-demo-ref="dToggle"] [role="button"]'
-    )!;
+    const sToggleRoot = host.querySelector<HTMLElement>('[data-demo-ref="sToggle"]')!;
+    const dToggleRoot = host.querySelector<HTMLElement>('[data-demo-ref="dToggle"]')!;
+    expect(sToggleRoot.getAttribute('role')).toBe('button');
+    expect(dToggleRoot.getAttribute('role')).toBe('button');
     sToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     dToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
@@ -1564,12 +1558,12 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     expect(api.call('dToggle', 'active.get')).toBe(true);
 
     const bBadge = host.querySelector<HTMLElement>('[data-demo-ref="bBadge"]')!;
-    expect(bBadge.firstElementChild?.className).toContain('bg-sky');
+    expect(bBadge.className).toContain('bg-sky');
 
-    const baseLabelSpan = host.querySelector<HTMLElement>('[data-demo-ref="baseLabel"] span')!;
+    const baseLabelRoot = host.querySelector<HTMLElement>('[data-demo-ref="baseLabel"]')!;
     const baseCheck = host.querySelector<HTMLElement>('[data-demo-ref="baseCheck"]')!;
-    expect(baseLabelSpan.id).not.toBe('');
-    expect(baseCheck.getAttribute('aria-labelledby')).toBe(baseLabelSpan.id);
+    expect(baseLabelRoot.id).not.toBe('');
+    expect(baseCheck.getAttribute('aria-labelledby')).toBe(baseLabelRoot.id);
   });
 
   it('instantiates newly staged Slice 2A Collapsible, Styled Tabs, Styled ScrollArea, and SwitchThumb WCs cleanly with zero live-registry leak', async () => {
@@ -1791,44 +1785,43 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     const sep = host.querySelector<HTMLElement>('[data-demo-ref="standaloneSep"]')!;
     expect(sep).toBeInstanceOf(ShadcnSeparatorRoot);
     expect(sep.hasAttribute('data-pui-root')).toBe(false);
-    const sepInner = sep.firstElementChild as HTMLElement;
-    expect(sepInner.className).toContain('bg-border');
-    expect(sepInner.className).toContain('h-px');
-    expect(sepInner.className).toContain('w-full');
+    expect(sep.className).toContain('bg-border');
+    expect(sep.className).toContain('h-px');
+    expect(sep.className).toContain('w-full');
     expect(api.call('standaloneSep', 'orientation.get')).toBe('horizontal');
 
     api.setProps('standaloneSep', { orientation: 'vertical' });
     await settle();
-    expect(sepInner.className).toContain('h-full');
-    expect(sepInner.className).toContain('w-px');
-    expect(sepInner.className).not.toContain('self-stretch');
+    expect(sep.className).toContain('h-full');
+    expect(sep.className).toContain('w-px');
+    expect(sep.className).not.toContain('self-stretch');
     expect(api.call('standaloneSep', 'orientation.get')).toBe('vertical');
 
     api.setProps('standaloneSep', { orientation: 'vertical', styleProfile: 'vega' });
     await settle();
-    expect(sepInner.className).toContain('w-px');
-    expect(sepInner.className).toContain('self-stretch');
-    expect(sepInner.className).not.toContain('h-full');
+    expect(sep.className).toContain('w-px');
+    expect(sep.className).toContain('self-stretch');
+    expect(sep.className).not.toContain('h-full');
 
     api.setProps('standaloneSep', { orientation: 'horizontal', styleProfile: 'vega' });
     await settle();
-    expect(sepInner.className).toContain('h-px');
-    expect(sepInner.className).toContain('w-full');
-    expect(sepInner.className).not.toContain('self-stretch');
+    expect(sep.className).toContain('h-px');
+    expect(sep.className).toContain('w-full');
+    expect(sep.className).not.toContain('self-stretch');
 
     // 2. Scoped compiled ShadcnSeparatorRoot receives live SHADCN_STYLE_SCOPE_04 updates via bridge
     const scopedSep = host.querySelector<HTMLElement>('[data-demo-ref="scopedSep"]')!;
     expect(scopedSep).toBeInstanceOf(ShadcnSeparatorRoot);
-    const scopedInner = scopedSep.querySelector<HTMLElement>('[role="separator"]')!;
-    expect(scopedInner.getAttribute('aria-orientation')).toBe('vertical');
-    expect(scopedInner.className).toContain('w-px');
-    expect(scopedInner.className).toContain('self-stretch');
+    expect(scopedSep.getAttribute('role')).toBe('separator');
+    expect(scopedSep.getAttribute('aria-orientation')).toBe('vertical');
+    expect(scopedSep.className).toContain('w-px');
+    expect(scopedSep.className).toContain('self-stretch');
 
     api.setProps('sepScope', { styleProfile: 'new-york-v4' });
     await settle();
-    expect(scopedInner.className).toContain('h-full');
-    expect(scopedInner.className).toContain('w-px');
-    expect(scopedInner.className).not.toContain('self-stretch');
+    expect(scopedSep.className).toContain('h-full');
+    expect(scopedSep.className).toContain('w-px');
+    expect(scopedSep.className).not.toContain('self-stretch');
 
     // 3. All 4 newly compiled Wave 2H Styled Checkbox Indicator WCs stay staged and fail closed without a Checkbox Root
     const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
@@ -1878,19 +1871,18 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
 
     expect(scrollbar).toBeInstanceOf(ShadcnScrollAreaScrollbar);
     expect(scrollbar.orientation).toBe('vertical');
-    const scrollbarInner = scrollbar.firstElementChild as HTMLElement;
-    expect(scrollbarInner.className).toContain('touch-none');
-    expect(scrollbarInner.className).toContain('w-2.5');
-    expect(scrollbarInner.className).toContain('border-l');
-    expect(scrollbarInner.className).not.toContain('flex-col');
+    expect(scrollbar.className).toContain('touch-none');
+    expect(scrollbar.className).toContain('w-2.5');
+    expect(scrollbar.className).toContain('border-l');
+    expect(scrollbar.className).not.toContain('flex-col');
 
     scrollbar.setProps({ orientation: 'horizontal' });
     await settle();
     expect(scrollbar.orientation).toBe('horizontal');
-    expect(scrollbarInner.className).toContain('h-2.5');
-    expect(scrollbarInner.className).toContain('flex-col');
-    expect(scrollbarInner.className).toContain('border-t');
-    expect(scrollbarInner.className).not.toContain('border-l');
+    expect(scrollbar.className).toContain('h-2.5');
+    expect(scrollbar.className).toContain('flex-col');
+    expect(scrollbar.className).toContain('border-t');
+    expect(scrollbar.className).not.toContain('border-l');
 
     // 2. LiquidGlassTabsList: mounts cleanly and updates pill, line, prominent, and vertical styles
     const tabsList = document.createElement('pui-dogfood-s2e-lg-tabs-list') as InstanceType<
@@ -1900,26 +1892,26 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
 
     expect(tabsList).toBeInstanceOf(LiquidGlassTabsList);
-    const listInner = tabsList.querySelector<HTMLElement>('[role="tablist"]')!;
-    expect(listInner.getAttribute('aria-orientation')).toBe('horizontal');
-    expect(listInner.className).toContain('rounded-full');
-    expect(listInner.className).toContain('bg-secondary');
+    expect(tabsList.getAttribute('role')).toBe('tablist');
+    expect(tabsList.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(tabsList.className).toContain('rounded-full');
+    expect(tabsList.className).toContain('bg-secondary');
 
     tabsList.setProps({ prominence: 'prominent' });
     await settle();
-    expect(listInner.className).toContain('border-primary/40');
+    expect(tabsList.className).toContain('border-primary/40');
 
     tabsList.setProps({ variant: 'line' });
     await settle();
-    expect(listInner.className).toContain('bg-transparent');
-    expect(listInner.className).toContain('rounded-none');
-    expect(listInner.className).not.toContain('rounded-full');
+    expect(tabsList.className).toContain('bg-transparent');
+    expect(tabsList.className).toContain('rounded-none');
+    expect(tabsList.className).not.toContain('rounded-full');
 
     tabsList.setProps({ orientation: 'vertical', variant: 'default' });
     await settle();
-    expect(listInner.getAttribute('aria-orientation')).toBe('vertical');
-    expect(listInner.className).toContain('flex-col');
-    expect(listInner.className).toContain('rounded-2xl');
+    expect(tabsList.getAttribute('aria-orientation')).toBe('vertical');
+    expect(tabsList.className).toContain('flex-col');
+    expect(tabsList.className).toContain('rounded-2xl');
 
     // 3. LiquidGlassTabsTrigger: fails closed without a base-tabs provider, and renders tab semantics when provided
     const orphanTrigger = document.createElement('pui-dogfood-s2e-lg-tabs-trigger') as InstanceType<
@@ -1974,21 +1966,21 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(host);
     await settle();
 
-    const tabInner = trigger.querySelector<HTMLElement>('[role="tab"]')!;
-    expect(tabInner.getAttribute('aria-selected')).toBe('true');
-    expect(tabInner.className).toContain('rounded-full');
-    expect(tabInner.className).toContain('bg-background');
+    expect(trigger.getAttribute('role')).toBe('tab');
+    expect(trigger.getAttribute('aria-selected')).toBe('true');
+    expect(trigger.className).toContain('rounded-full');
+    expect(trigger.className).toContain('bg-background');
 
     variantSnapshot = { variant: 'line' };
     for (const notify of variantSubs) notify();
     await settle();
-    expect(tabInner.className).toContain('border-b-2');
-    expect(tabInner.className).toContain('border-primary');
+    expect(trigger.className).toContain('border-b-2');
+    expect(trigger.className).toContain('border-primary');
 
     tabsSnapshot = { ...tabsSnapshot, orientation: 'vertical' };
     for (const notify of tabsSubs) notify();
     await settle();
-    expect(tabInner.className).toContain('border-l-2');
+    expect(trigger.className).toContain('border-l-2');
   });
 
   it('Slice 3A: cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
@@ -2043,9 +2035,7 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       expect(surface.hasAttribute('data-pui-root')).toBe(false);
       expect(text.hasAttribute('data-pui-root')).toBe(false);
       expect(surface.className.length).toBeGreaterThan(0);
-      const textClasses =
-        family === 'brutalist' ? text.firstElementChild!.className : text.className;
-      expect(textClasses.length).toBeGreaterThan(0);
+      expect(text.className.length).toBeGreaterThan(0);
       release();
       nav.remove();
     }
@@ -2235,15 +2225,14 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     document.body.append(meterHost);
     await settle();
 
-    const indicatorInner = meterIndicator.firstElementChild as HTMLElement;
-    expect(indicatorInner.style.getPropertyValue('--pui-percentage')).toBe('82');
-    expect(indicatorInner.className).toContain('bg-primary');
+    expect(meterIndicator.style.getPropertyValue('--pui-percentage')).toBe('82');
+    expect(meterIndicator.className).toContain('bg-primary');
 
     meterSnapshot = { ...meterSnapshot, value: 96, percentage: 96, status: 'critical' };
     for (const notify of meterSubs) notify();
     await settle();
-    expect(indicatorInner.style.getPropertyValue('--pui-percentage')).toBe('96');
-    expect(indicatorInner.className).toContain('bg-destructive');
-    expect(indicatorInner.className).not.toContain('bg-primary');
+    expect(meterIndicator.style.getPropertyValue('--pui-percentage')).toBe('96');
+    expect(meterIndicator.className).toContain('bg-destructive');
+    expect(meterIndicator.className).not.toContain('bg-primary');
   });
 });

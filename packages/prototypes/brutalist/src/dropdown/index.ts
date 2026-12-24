@@ -1,3 +1,4 @@
+import type { Prototype } from '@proto.ui/core';
 import {
   asDropdownCheckboxItem,
   asDropdownRadioGroup,
@@ -5,12 +6,20 @@ import {
   asDropdownSub,
   asDropdownSubContent,
   asDropdownSubTrigger,
+  type DropdownGroupProps,
+  type DropdownSeparatorProps,
+  type DropdownShortcutProps,
 } from '@proto.ui/prototypes-base/dropdown';
 import { createBrutalistMenuExtensions } from '../menu-extensions';
 import dropdownContent from './content.proto';
+import dropdownGroupProto from './group.proto';
 import dropdownItem from './item.proto';
+import dropdownLabelProto from './label.proto';
 import dropdownRoot from './root.proto';
+import dropdownSeparatorProto from './separator.proto';
+import dropdownShortcutProto from './shortcut.proto';
 import dropdownTrigger from './trigger.proto';
+import type { BrutalistDropdownLabelProps } from './types';
 
 export type {
   BrutalistDropdownRootProps,
@@ -50,13 +59,16 @@ export { default as brutalistDropdownTrigger } from './trigger.proto';
 export { default as brutalistDropdownContent } from './content.proto';
 export { default as brutalistDropdownItem } from './item.proto';
 
-export { default as dropdownGroup } from './group.proto';
+const dropdownGroup: Prototype<DropdownGroupProps> =
+  dropdownGroupProto as Prototype<DropdownGroupProps>;
+const dropdownLabel: Prototype<BrutalistDropdownLabelProps> =
+  dropdownLabelProto as Prototype<BrutalistDropdownLabelProps>;
+const dropdownSeparator: Prototype<DropdownSeparatorProps> =
+  dropdownSeparatorProto as Prototype<DropdownSeparatorProps>;
+const dropdownShortcut: Prototype<DropdownShortcutProps> =
+  dropdownShortcutProto as Prototype<DropdownShortcutProps>;
 
-export { default as dropdownLabel } from './label.proto';
-
-export { default as dropdownSeparator } from './separator.proto';
-
-export { default as dropdownShortcut } from './shortcut.proto';
+export { dropdownGroup, dropdownLabel, dropdownSeparator, dropdownShortcut };
 
 const extensions = createBrutalistMenuExtensions({
   slug: 'dropdown',

@@ -41,33 +41,47 @@ const both = [
   'brutalist/skeleton/root',
   'brutalist/spinner/root',
   'brutalist/text/root',
+  'duostrap/text/root',
+  'liquid-glass/text/root',
+  'shadcn/card/content',
+  'shadcn/card/footer',
+  'shadcn/card/header',
   'shadcn/style-scope/scope04',
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/select/item-text`,
     `${library}/select/separator`,
   ]),
-  ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/select/viewport`),
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/viewport`),
   'base/select/surface',
   'duostrap/select/surface',
+  'shadcn/text/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/drawer/footer`,
+    `${library}/dropdown/shortcut`,
+    `${library}/input-otp/separator`,
+  ]),
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
     `${library}/button/button`,
     `${library}/toggle/toggle`,
   ]),
+  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
+  'shadcn/card/root',
+  'shadcn/input-shell/root',
 ];
 const gpui = [
   ...both,
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/checkbox/indicator`
-  ),
-  'base/async-region/root',
-  'base/live-region/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/async-region/root`,
+    `${library}/checkbox/indicator`,
+    `${library}/dropdown/separator`,
+    `${library}/live-region/root`,
+  ]),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
   'base/separator/root',
   'base/switch/thumb',
   'base/tabs/indicator',
-  'brutalist/live-region/root',
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
@@ -77,7 +91,6 @@ const gpui = [
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
   'duostrap/tabs/indicator',
-  'liquid-glass/live-region/root',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
@@ -108,10 +121,12 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
       ),
-      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/root`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/toolbar/separator`
       ),
-      'base/tabs/root',
     ],
   },
   flutter: {
@@ -144,8 +159,13 @@ const targets = {
         `${library}/meter/label`,
         `${library}/progress/label`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/root`
+      ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
-      'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/dropdown/label`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
@@ -164,36 +184,12 @@ const targets = {
     ],
   },
 };
-/** React and Vue have no element for a rule or a role on a bare-slot root. */
-const slotRoots = [
-  'base/native-file-input/root',
-  'brutalist/surface/root',
-  'duostrap/live-region/root',
-  'duostrap/surface/root',
-  'shadcn/card/content',
-  'shadcn/card/footer',
-  'shadcn/card/header',
-  'shadcn/card/root',
-  'shadcn/input-shell/root',
-  'shadcn/label/root',
-  'shadcn/live-region/root',
-  'shadcn/select/viewport',
-  'shadcn/surface/root',
-  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-    `${library}/async-region/root`,
-    `${library}/fieldset/root`,
-    `${library}/tabs/root`,
-  ]),
-  ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
-  ...['duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/text/root`),
-];
 const web = {
   rejects: {
     'host-lowering': [
       'brutalist/image/root',
       'liquid-glass/input/root',
       'liquid-glass/textarea/root',
-      ...slotRoots,
     ],
   },
 };
@@ -205,15 +201,13 @@ const webTargets = {
     emit: emitWebComponents,
     rejects: {
       'host-lowering': [
-        'base/native-file-input/root',
         'brutalist/image/root',
         'liquid-glass/input/root',
         'liquid-glass/textarea/root',
-        'shadcn/label/root',
-        ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ],
-      // The part exposes a state that is an HTMLElement member: `hidden` or `draggable`.
+      // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
+        'base/native-file-input/root',
         ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
           `${library}/input/root`,
           `${library}/textarea/root`,
@@ -237,13 +231,9 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 229;
+const partCount = 263;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = [
-  'base/button/focus-retained-visibility',
-  'liquid-glass/checkbox/root',
-  'liquid-glass/surface/root',
-];
+const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/collapsible/content.proto.ts',

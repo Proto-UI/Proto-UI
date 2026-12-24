@@ -8,7 +8,9 @@ import { GPUI_ROLES } from '../targets/gpui-roles.ts';
 import {
   capabilityOf,
   hasSlot,
+  stmtExprs,
   viewNodes,
+  walkReachable,
   type CapabilityUse,
   type ComponentBody,
   type EventConnection,
@@ -558,8 +560,38 @@ export function gpuiDisabledFn(
   return el.disabled ?? (root ? caps.accessibleDisabled : undefined);
 }
 
+/** A token that names what moves. Names such as `transition-present` mark a state instead. */
+const TRANSITION_TOKEN =
+  /(?<=["\s])transition(?:-(?:all|colors|opacity|shadow|transform)|-\[[^\]]*\])?(?=["\s])/;
+
+/** Whether the tokens of these styles can ask for a transition. Others get no code for one. */
+export function gpuiDeclaresTransition(body: ComponentBody, styles: readonly string[]): boolean {
+  let found = false;
+  walkReachable(
+    body,
+    (stmt) => {
+      found ||= TRANSITION_TOKEN.test(JSON.stringify(stmtExprs(stmt)));
+    },
+    styles
+  );
+  return found;
+}
+
+const gpuiElementStyles = (el: HtmlView, root: boolean, caps: GpuiCapabilities): string[] => [
+  ...(el.style ? [el.style] : []),
+  ...(root ? caps.styleRules.map((rule) => rule.style) : []),
+];
+
+/** Whether an element of the view moves between styles, which needs the window. */
+export const gpuiHasTransition = (body: ComponentBody, caps: GpuiCapabilities): boolean =>
+  [...viewNodes(body.view)].some(
+    (el) =>
+      el.kind === 'element' &&
+      gpuiDeclaresTransition(body, gpuiElementStyles(el, el === body.view, caps))
+  );
+
 /** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
-function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
+function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] {
   const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
@@ -567,7 +599,12 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
       pat: rIdent('t'),
       iter: rMethod(rPath('tokens'), 'iter'),
       body: {
-        stmts: [gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]))],
+        stmts: [
+          ...(timed
+            ? [gpuiStmt(rMethod(rPath('timing'), 'read', [rMethod(rPath('t'), 'as_str')]))]
+            : []),
+          gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
+        ],
       },
     }),
   ];
@@ -759,22 +796,43 @@ export function applyGpuiPreChildCapabilities(
   root: boolean,
   label: readonly string[],
   caps: GpuiCapabilities,
-  scoped: boolean
+  scoped: boolean,
+  id: string
 ): Stmt[] {
   const self = rPath('self');
   const lines = applyGpuiAccessible(b, root, label, caps);
-  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped));
+  const timed = gpuiDeclaresTransition(b.body, gpuiElementStyles(el, root, caps));
+  if (timed)
+    lines.push({
+      kind: 'let',
+      pat: rIdent('timing', true),
+      init: rCall('p::Timing::default'),
+    });
+  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped, timed));
   if (root) {
     for (const rule of caps.styleRules) {
       lines.push(
         gpuiStmt({
           kind: 'if',
           cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped) },
+          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed) },
         })
       );
     }
   }
+  // The host's own style projection and position come after and are not animated.
+  if (timed)
+    lines.push(
+      gpuiStmt(
+        rCall('p::transition', [
+          { kind: 'tuple', items: [rStr(id), rMethod(gpuiCx, 'entity_id')] },
+          rPath('timing'),
+          rMethod(node, 'style'),
+          rPath('window'),
+          gpuiCx,
+        ])
+      )
+    );
   if (root && caps.positioning) {
     lines.push(setNode(rMethod(node, 'absolute')));
     if (caps.positioning.x)

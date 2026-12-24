@@ -1,3 +1,4 @@
+import type { Prototype } from '@proto.ui/core';
 import {
   asDropdownCheckboxItem,
   asDropdownRadioGroup,
@@ -8,9 +9,19 @@ import {
 } from '@proto.ui/prototypes-base/dropdown';
 import { createShadcnMenuExtensions } from '../menu-extensions';
 import dropdownContent from './content.proto';
+import dropdownGroupProto from './group.proto';
 import dropdownItem from './item.proto';
+import dropdownLabelProto from './label.proto';
 import dropdownRoot from './root.proto';
+import dropdownSeparatorProto from './separator.proto';
+import dropdownShortcutProto from './shortcut.proto';
 import dropdownTrigger from './trigger.proto';
+import type {
+  ShadcnDropdownGroupProps,
+  ShadcnDropdownLabelProps,
+  ShadcnDropdownSeparatorProps,
+  ShadcnDropdownShortcutProps,
+} from './types';
 
 export type {
   ShadcnDropdownRootProps,
@@ -53,13 +64,16 @@ export { default as shadcnDropdownTrigger } from './trigger.proto';
 export { default as shadcnDropdownContent } from './content.proto';
 export { default as shadcnDropdownItem } from './item.proto';
 
-export { default as dropdownGroup } from './group.proto';
+const dropdownGroup: Prototype<ShadcnDropdownGroupProps> =
+  dropdownGroupProto as Prototype<ShadcnDropdownGroupProps>;
+const dropdownLabel: Prototype<ShadcnDropdownLabelProps> =
+  dropdownLabelProto as Prototype<ShadcnDropdownLabelProps>;
+const dropdownSeparator: Prototype<ShadcnDropdownSeparatorProps> =
+  dropdownSeparatorProto as Prototype<ShadcnDropdownSeparatorProps>;
+const dropdownShortcut: Prototype<ShadcnDropdownShortcutProps> =
+  dropdownShortcutProto as Prototype<ShadcnDropdownShortcutProps>;
 
-export { default as dropdownLabel } from './label.proto';
-
-export { default as dropdownSeparator } from './separator.proto';
-
-export { default as dropdownShortcut } from './shortcut.proto';
+export { dropdownGroup, dropdownLabel, dropdownSeparator, dropdownShortcut };
 
 const extensions = createShadcnMenuExtensions({
   slug: 'dropdown',

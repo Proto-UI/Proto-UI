@@ -16,6 +16,6 @@ export default definePrototype({
     def.rule({ when: (read) => !read.get(nested), style: tw('rounded-2xl bg-secondary p-4') });
     def.rule({ when: (read) => read.get(nested), style: tw('rounded-xl bg-background p-3') });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

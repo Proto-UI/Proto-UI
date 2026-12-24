@@ -2,7 +2,7 @@
 
 use generated_gpui_consumer::official::{
     button::{Button, ButtonProps, ButtonSignal, ContextScope},
-    shadcn_button,
+    brutalist_button, shadcn_button,
 };
 use gpui::{
     div, point, prelude::*, px, Entity, FocusHandle, KeyDownEvent,
@@ -335,5 +335,55 @@ struct Shown(Entity<shadcn_button::Button>);
 impl Render for Shown {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div().child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn it_moves_to_its_pressed_style_unless_motion_is_reduced(cx: &mut TestAppContext) {
+    for reduced in [false, true] {
+        cx.update(|app| app.set_reduce_motion(reduced));
+        // This resolver knows only the press travel, which GPUI draws as an inset.
+        let scope = brutalist_button::ContextScope::new(|token, style| {
+            if token == "translate-x-1" {
+                style.inset.left = Some(px(4.).into());
+            }
+        });
+        let button = cx
+            .update(|app| brutalist_button::Button::mount(Default::default(), &scope, app))
+            .unwrap();
+        let drawn = Rc::new(RefCell::new(None));
+        let seen = drawn.clone();
+        button.update(cx, |view, cx| {
+            view.set_style_projection(
+                move |_, style| {
+                    seen.replace(style.inset.left);
+                    style.size.width = Some(px(40.).into());
+                    style.size.height = Some(px(40.).into());
+                },
+                cx,
+            );
+        });
+        let shown = button.clone();
+        let window = cx.add_window(|_, _| ShownRaised(shown));
+        let mut ui = VisualTestContext::from_window(window.into(), cx);
+        ui.run_until_parked();
+        assert_eq!(*drawn.borrow(), None);
+
+        ui.simulate_mouse_down(point(px(120.), px(20.)), MouseButton::Left, Modifiers::default());
+        ui.run_until_parked();
+        let end = Some(px(4.).into());
+        assert_eq!(*drawn.borrow() == end, reduced, "the first frame of the press");
+        std::thread::sleep(std::time::Duration::from_millis(110));
+        button.update(&mut ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+        assert_eq!(*drawn.borrow(), end);
+    }
+}
+
+struct ShownRaised(Entity<brutalist_button::Button>);
+impl Render for ShownRaised {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        // The pointer of a test starts at the origin; the button rests away from it.
+        div().pl(px(100.)).child(self.0.clone())
     }
 }

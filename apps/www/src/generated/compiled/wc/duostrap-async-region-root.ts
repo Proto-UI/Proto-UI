@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/async-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
 export interface DuostrapAsyncRegionRootProjection {
     readonly busy: boolean;
@@ -60,6 +60,11 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "aria-busy"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapAsyncRegionRootView | undefined;
     #open(): DuostrapAsyncRegionRootView {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
@@ -105,8 +110,11 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            readCallback(this.#in_styleProjection, "DuostrapAsyncRegionRoot.styleProjection");
-            this.setAttribute("aria-busy", busy ? "true" : "false");
+            this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapAsyncRegionRoot.styleProjection")?.(Object.freeze({
+                busy: busy
+            })));
+            this.#hostRoot.attribute("aria-busy", busy ? "true" : "false");
         };
         return this.#view = {
             root: this,
@@ -114,7 +122,7 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.removeAttribute("aria-busy");
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -135,7 +143,13 @@ class DuostrapAsyncRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

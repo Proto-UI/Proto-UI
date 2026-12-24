@@ -1,0 +1,41 @@
+import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+
+export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
+  roles: {
+    root: {},
+    trigger: {},
+    mask: {},
+    content: {},
+    title: {},
+    description: {},
+    header: {},
+    footer: {},
+    close: {},
+    handle: {},
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    trigger: { min: 0, max: 100 },
+    mask: { min: 0, max: 1 },
+    content: { min: 0, max: 1 },
+    title: { min: 0, max: 1 },
+    description: { min: 0, max: 1 },
+    header: { min: 0, max: 1 },
+    footer: { min: 0, max: 1 },
+    close: { min: 0, max: 100 },
+    handle: { min: 0, max: 1 },
+  },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'trigger' },
+    { kind: 'contains', parent: 'root', child: 'mask' },
+    { kind: 'contains', parent: 'root', child: 'content' },
+    { kind: 'contains', parent: 'content', child: 'title' },
+    { kind: 'contains', parent: 'content', child: 'description' },
+    { kind: 'contains', parent: 'content', child: 'header' },
+    { kind: 'contains', parent: 'content', child: 'footer' },
+    { kind: 'contains', parent: 'content', child: 'close' },
+    { kind: 'contains', parent: 'content', child: 'handle' },
+  ],
+});
+
+export type DrawerFamily = typeof DRAWER_FAMILY extends AnatomyFamily<infer R> ? R : never;

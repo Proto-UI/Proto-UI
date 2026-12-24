@@ -447,12 +447,130 @@ test('bindPress resolves blur and outside release listeners from the current own
   assert.deepEqual(trace, ['start', 'end', 'cancel'], 'gesture listeners retire with the press');
 
   trace.length = 0;
-  emitPress(element, 'keydown', { key: 'Enter', repeat: false, isTrusted: false });
+  emitPress(element, 'keydown', { key: ' ', repeat: false, isTrusted: false });
   assert.deepEqual(trace, ['start']);
+  emitPress(element, 'keydown', { key: ' ', repeat: true, isTrusted: false });
+  assert.deepEqual(trace, ['start'], 'repeat Space keydown neither re-arms nor emits');
   emitPress(first.view, 'blur', {});
   assert.deepEqual(trace, ['start']);
   emitPress(second.view, 'blur', {});
   assert.deepEqual(trace, ['start', 'end', 'cancel']);
+  emitPress(element, 'keyup', {
+    key: ' ',
+    repeat: false,
+    isTrusted: false,
+    composedPath: () => [element],
+  });
+  assert.deepEqual(trace, ['start', 'end', 'cancel'], 'Space keyup after blur emits nothing more');
+
+  // Enter confirms entirely at keydown and leaves no armed intent for realm blur to cancel.
+  trace.length = 0;
+  emitPress(element, 'keydown', { key: 'Enter', repeat: false, isTrusted: false });
+  assert.deepEqual(trace, ['start', 'end', 'commit']);
+  emitPress(first.view, 'blur', {});
+  emitPress(second.view, 'blur', {});
+  emitPress(element, 'keyup', {
+    key: 'Enter',
+    repeat: false,
+    isTrusted: false,
+    composedPath: () => [element],
+  });
+  assert.deepEqual(trace, ['start', 'end', 'commit']);
+  signal.abort();
+});
+
+test('bindPress pins keyboard confirmation points, repeat policy, ok() gating and click fallback', () => {
+  const target = makePressTarget();
+  const element = {
+    ...target,
+    contains: (node) => node === element,
+  };
+  const view = makePressTarget();
+  element.ownerDocument = { defaultView: view };
+  const trace = [];
+  const listeners = (name) => [() => trace.push(name)];
+  let enabled = true;
+  const signal = new AbortController();
+  bindPress(
+    element,
+    signal.signal,
+    {
+      start: listeners('start'),
+      end: listeners('end'),
+      cancel: listeners('cancel'),
+      commit: listeners('commit'),
+    },
+    () => enabled
+  );
+  const keyEvent = (key, repeat = false) => ({
+    key,
+    repeat,
+    isTrusted: false,
+    composedPath: () => [element],
+  });
+  const key = (type, value, repeat = false) => emitPress(element, type, keyEvent(value, repeat));
+
+  // Enter commits on keydown (never deferred to keyup), and repeats each emit a full cycle.
+  key('keydown', 'Enter');
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'commit']);
+  key('keydown', 'Enter', true);
+  key('keydown', 'Enter', true);
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'commit', 'start', 'end', 'commit']);
+  key('keyup', 'Enter');
+  assert.deepEqual(trace.splice(0), []);
+
+  // Space arms once on initial keydown, ignores repeats and commits once on keyup.
+  key('keydown', ' ');
+  assert.deepEqual(trace.splice(0), ['start']);
+  key('keydown', ' ', true);
+  key('keydown', ' ', true);
+  assert.deepEqual(trace.splice(0), []);
+  key('keyup', ' ');
+  assert.deepEqual(trace.splice(0), ['end', 'commit']);
+  key('keyup', ' ');
+  assert.deepEqual(trace.splice(0), []);
+
+  // Enter while Space is armed completes synchronously without clobbering Space's armed state.
+  key('keydown', ' ');
+  assert.deepEqual(trace.splice(0), ['start']);
+  key('keydown', 'Enter');
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'commit']);
+  key('keyup', 'Enter');
+  assert.deepEqual(trace.splice(0), []);
+  key('keyup', ' ');
+  assert.deepEqual(trace.splice(0), ['end', 'commit']);
+
+  // Cancel paths end before cancel and never commit.
+  key('keydown', ' ');
+  emitPress(element, 'keydown', keyEvent('Escape'));
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'cancel']);
+  key('keydown', ' ');
+  emitPress(element, 'focusout', { relatedTarget: {} });
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'cancel']);
+  key('keydown', ' ');
+  emitPress(view, 'blur', {});
+  assert.deepEqual(trace.splice(0), ['start', 'end', 'cancel']);
+
+  // Disabled targets (ok() === false) emit nothing for Enter, Space, repeats or keyups.
+  enabled = false;
+  key('keydown', 'Enter');
+  key('keydown', 'Enter', true);
+  key('keyup', 'Enter');
+  key('keydown', ' ');
+  key('keydown', ' ', true);
+  key('keyup', ' ');
+  assert.deepEqual(trace.splice(0), []);
+
+  // Zero-detail click fallback emits one bare commit while enabled and none when disabled.
+  emitPress(element, 'click', { detail: 0, isTrusted: false });
+  assert.deepEqual(trace.splice(0), []);
+  enabled = true;
+  emitPress(element, 'click', { detail: 0, isTrusted: false });
+  assert.deepEqual(trace.splice(0), ['commit']);
+  emitPress(element, 'click', { detail: 1, isTrusted: true });
+  assert.deepEqual(trace.splice(0), []);
+  emitPress(element, 'click', { detail: 0, isTrusted: false });
+  assert.deepEqual(trace.splice(0), ['commit']);
   signal.abort();
 });
 

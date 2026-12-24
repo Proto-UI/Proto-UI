@@ -92,7 +92,7 @@ const nativeFileInput = definePrototype({
   name: 'base-native-file-input',
   setup() {
     asNativeFileInput();
-    return (render) => render.slot();
+    return (render) => render.el('div', {}, [render.slot()]);
   },
 });
 

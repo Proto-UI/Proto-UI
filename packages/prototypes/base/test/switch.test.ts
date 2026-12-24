@@ -452,6 +452,7 @@ describe('base Switch draft directional preview', () => {
     f.send('click', 16);
     expect(f.changes).toEqual([true]);
     f.root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    f.root.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     expect(f.changes).toEqual([true, false]);
   });
   it.each(['disabled', 'direction', 'draggable', 'checked'])(
@@ -486,9 +487,11 @@ describe('base Switch draft directional preview', () => {
       f.send('pointermove', 23);
       f.send('pointerup', 23);
       expect(f.ex.dragging.get()).toBe(false);
-      expect(f.ex.percentage.get()).toBe(0);
+      expect(f.changes).toEqual([true]);
+      expect(f.ex.percentage.get()).toBe(100);
       f.send('click', 23);
       expect(f.changes).toEqual([true]);
+      expect(f.ex.percentage.get()).toBe(100);
     }
   );
   it('keeps opt-out immediate tap semantics and ignores movement as an enhancement', async () => {

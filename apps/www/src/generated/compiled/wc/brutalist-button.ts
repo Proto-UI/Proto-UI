@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -139,8 +139,6 @@ type BrutalistButtonView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: BrutalistButtonHandle;
@@ -311,6 +309,11 @@ class BrutalistButton extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistButtonView | undefined;
     #open(): BrutalistButtonView {
         const $host = this;
@@ -541,19 +544,39 @@ class BrutalistButton extends HTMLElement {
                     return;
                 observeNativeAction(preventSpace());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerLeave());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerCancel());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -579,20 +602,14 @@ class BrutalistButton extends HTMLElement {
             }, $triggerRoute);
         }, () => observeCallback(clearTransientInteraction(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -600,20 +617,21 @@ class BrutalistButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["group/brutalist-button", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-sans", "font-medium", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-main", "text-main-foreground"]) : []), ...(when_6($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-main", "text-main-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-mint", "text-mint-foreground"]) : []), ...(when_8($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-mint", "text-mint-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-lavender", "text-lavender-foreground"]) : []), ...(when_10($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-lavender", "text-lavender-foreground", "shadow-none"]) : []), ...(when_11($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-coral", "text-coral-foreground"]) : []), ...(when_12($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-coral", "text-coral-foreground", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-sky", "text-sky-foreground"]) : []), ...(when_14($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-sky", "text-sky-foreground", "shadow-none"]) : []), ...(when_15($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-secondary-background", "text-foreground"]) : []), ...(when_16($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-destructive", "text-destructive-foreground"]) : []), ...(when_17($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-10", "px-4", "text-sm", "whitespace-nowrap"]) : []), ...(when_18($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-10", "h-auto", "px-4", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_19($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-6", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_20($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-6", "h-auto", "px-2.5", "py-0.5", "text-xs", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_21($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-9", "px-3", "text-sm", "whitespace-nowrap"]) : []), ...(when_22($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-9", "h-auto", "px-3", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_23($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-11", "px-8", "text-sm", "whitespace-nowrap"]) : []), ...(when_24($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-11", "h-auto", "px-8", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_25($renderInputs.size) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_26($renderInputs.size) ? Object.freeze(["h-6", "w-6", "whitespace-nowrap"]) : []), ...(when_27($renderInputs.size) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_28($renderInputs.size) ? Object.freeze(["h-11", "aspect-square", "whitespace-nowrap"]) : []), ...(when_29($renderInputs.variant, hovered) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(when_30($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistButton.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["group/brutalist-button", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-sans", "font-medium", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-main", "text-main-foreground"]) : []), ...(when_6($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-main", "text-main-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-mint", "text-mint-foreground"]) : []), ...(when_8($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-mint", "text-mint-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-lavender", "text-lavender-foreground"]) : []), ...(when_10($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-lavender", "text-lavender-foreground", "shadow-none"]) : []), ...(when_11($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-coral", "text-coral-foreground"]) : []), ...(when_12($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-coral", "text-coral-foreground", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-sky", "text-sky-foreground"]) : []), ...(when_14($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-sky", "text-sky-foreground", "shadow-none"]) : []), ...(when_15($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-secondary-background", "text-foreground"]) : []), ...(when_16($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-destructive", "text-destructive-foreground"]) : []), ...(when_17($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-10", "px-4", "text-sm", "whitespace-nowrap"]) : []), ...(when_18($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-10", "h-auto", "px-4", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_19($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-6", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_20($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-6", "h-auto", "px-2.5", "py-0.5", "text-xs", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_21($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-9", "px-3", "text-sm", "whitespace-nowrap"]) : []), ...(when_22($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-9", "h-auto", "px-3", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_23($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-11", "px-8", "text-sm", "whitespace-nowrap"]) : []), ...(when_24($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-11", "h-auto", "px-8", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_25($renderInputs.size) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_26($renderInputs.size) ? Object.freeze(["h-6", "w-6", "whitespace-nowrap"]) : []), ...(when_27($renderInputs.size) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_28($renderInputs.size) ? Object.freeze(["h-11", "aspect-square", "whitespace-nowrap"]) : []), ...(when_29($renderInputs.variant, hovered) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(when_30($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,
                 focusVisible: focusVisible,
                 pressed: pressed
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -627,15 +645,9 @@ class BrutalistButton extends HTMLElement {
                 observeNativeAction(syncDisabled());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -694,12 +706,16 @@ class BrutalistButton extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -715,10 +731,8 @@ class BrutalistButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

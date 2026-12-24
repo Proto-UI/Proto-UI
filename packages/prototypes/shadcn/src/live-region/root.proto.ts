@@ -9,7 +9,7 @@ export const liveRegionRoot = definePrototype({
   setup(def) {
     asLiveRegionRoot();
     def.rule({ when: () => true, style: tw(ROOT_SURFACE_TOKENS) });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

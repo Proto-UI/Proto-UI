@@ -1,24 +1,19 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { DRAWER_FAMILY } from './shared';
-import type { DrawerFooterAsHookContract, DrawerFooterExposes, DrawerFooterProps } from './types';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { DRAWER_FAMILY } from './authoring';
 
-function setupDrawerFooter(def: DefHandle<DrawerFooterProps, DrawerFooterExposes>): void {
-  def.anatomy.claim(DRAWER_FAMILY, { role: 'footer' });
-}
-
-export const asDrawerFooter = defineAsHook<
-  DrawerFooterProps,
-  DrawerFooterExposes,
-  DrawerFooterAsHookContract
->({
+export const asDrawerFooter: AsHook<void> = defineAsHook({
   name: 'as-drawer-footer',
-  setup: setupDrawerFooter,
-});
-
-export default definePrototype<DrawerFooterProps, DrawerFooterExposes>({
-  name: 'base-drawer-footer',
   setup(def) {
-    setupDrawerFooter(def);
-    return (renderer) => renderer.r.slot();
+    def.anatomy.claim(DRAWER_FAMILY, { role: 'footer' });
   },
 });
+
+const drawerFooter = definePrototype({
+  name: 'base-drawer-footer',
+  setup() {
+    asDrawerFooter();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default drawerFooter;

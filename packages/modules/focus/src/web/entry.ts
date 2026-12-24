@@ -143,6 +143,8 @@ export class FocusEntryTarget {
   attach(root: HTMLElement, signal: AbortSignal): void {
     if (signal.aborted) return;
     this.#root = root;
+    // The root can be the caller's own element, so it gets back the tab stop it had.
+    const own = root.getAttribute('tabindex');
     const update = () => this.#update();
     if (this.strategy === 'descendant-first' && this.fallback === 'self') {
       const Observer = root.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
@@ -161,6 +163,8 @@ export class FocusEntryTarget {
       'abort',
       () => {
         if (this.#root === root) this.#root = undefined;
+        if (own === null) root.removeAttribute('tabindex');
+        else root.setAttribute('tabindex', own);
       },
       { once: true }
     );
