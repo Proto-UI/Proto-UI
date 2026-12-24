@@ -6,11 +6,21 @@ import type {
   State,
   FocusRequestOptions,
 } from '@proto.ui/core';
+import type { ActionHandle, EventHandle, Focusable, StateHandle } from '@proto.ui/core/authoring';
+import type { ToolbarOrientation } from './shared';
+
 export interface ToolbarRootProps {
   disabled?: boolean;
-  orientation?: 'horizontal' | 'vertical';
+  orientation?: ToolbarOrientation;
   loop?: boolean;
   a11yLabel?: string;
+}
+export interface ToolbarRootHookResult {
+  readonly disabled: StateHandle<boolean>;
+  readonly orientation: StateHandle<ToolbarOrientation>;
+  readonly setCurrent: ActionHandle<[string], void>;
+  readonly focusFirst: ActionHandle<[], void>;
+  readonly focusLast: ActionHandle<[], void>;
 }
 export type ToolbarRootExposes = {
   disabled: ExposeState<boolean>;
@@ -24,6 +34,13 @@ export type ToolbarRootAsHookContract = {
 export interface ToolbarButtonProps {
   disabled?: boolean;
   value?: string;
+}
+export interface ToolbarButtonHookResult {
+  readonly disabled: StateHandle<boolean>;
+  readonly focused: Focusable['focused'];
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly focusSelf: Focusable['focusSelf'];
+  readonly action: EventHandle<{ value: string }>;
 }
 export type ToolbarButtonExposes = {
   disabled: ExposeState<boolean>;
@@ -40,5 +57,8 @@ export type ToolbarButtonAsHookContract = {
   };
 };
 export interface ToolbarSeparatorProps {}
+export interface ToolbarSeparatorHookResult {
+  readonly orientation: StateHandle<ToolbarOrientation>;
+}
 export type ToolbarSeparatorExposes = {};
 export type ToolbarSeparatorAsHookContract = { state: { orientation: State<string> } };
