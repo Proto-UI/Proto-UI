@@ -576,7 +576,7 @@ describe('source-owned partial family themes', () => {
     expect(bootstrapDark['--pui-primary']).toBe(bootstrap['--pui-primary']);
     expect(Object.keys(bootstrapDark).sort()).toEqual(Object.keys(bootstrap).sort());
     const dark = resolveProjectionThemeSurfaceStyle('liquid-glass', document.documentElement);
-    expect(dark['--pui-secondary']).toBe('#2c2c2e');
+    expect(dark['--pui-secondary']).toBe('#1c1c1e');
     expect(Object.keys(dark).sort()).toEqual(Object.keys(glass).sort());
   });
 });
