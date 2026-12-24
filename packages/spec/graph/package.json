@@ -2,10 +2,18 @@
   "name": "@proto.ui/spec-graph",
   "version": "0.1.0",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "spec-graph-tool",
   "type": "module",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-fixed",
+      "publish": false,
+      "reason": "Still-used internal spec dependency graph tool pinned at legacy 0.1.0 and never published to npm; outside lockstep release"
     }
   },
   "dependencies": {

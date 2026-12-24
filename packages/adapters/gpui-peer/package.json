@@ -1,11 +1,19 @@
 {
   "name": "@proto.ui/adapter-gpui-peer",
   "private": true,
+  "status": "experimental",
+  "release": false,
+  "role": "gpui-peer-adapter-draft",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Draft native GPUI peer adapter not published to npm; intentionally omits version and is outside the public train"
     }
   },
   "exports": {
