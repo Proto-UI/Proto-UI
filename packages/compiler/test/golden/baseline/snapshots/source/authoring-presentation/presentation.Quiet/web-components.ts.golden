@@ -92,8 +92,8 @@ class Quiet extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $revision = $geometry.revisionFor($renderInputs.shown, $renderInputs.ms);
-            $geometry.publishInputs($renderInputs.shown, $renderInputs.ms);
+            const $rendered: readonly unknown[] = [$renderInputs.shown, $renderInputs.ms];
+            $geometry.land();
             if ($presence.keepsContent($renderInputs.shown)) {
                 if ($park) {
                     _root.append($park);
@@ -104,7 +104,7 @@ class Quiet extends HTMLElement {
                 $park = this.ownerDocument.createDocumentFragment();
                 $park.append(..._root.childNodes);
             }
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

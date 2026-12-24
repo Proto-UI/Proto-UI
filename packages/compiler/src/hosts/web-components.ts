@@ -908,7 +908,8 @@ export function webComponentsLocalBinding({
         return { setup: [], trigger: id(invalidate) };
       },
       commit(publish, layout, revision, livePublish) {
-        if (revision) geometryBeforePaint.push(variable(revision.name, revision.render()));
+        if (revision)
+          geometryBeforePaint.push(variable(revision.name, revision.render(), revision.type));
         geometryBeforePaint.push(...publish);
         geometryAfterLayout.push(...layout);
         if (livePublish?.length) liveViewPublishes.push(...livePublish);
@@ -924,13 +925,6 @@ export function webComponentsLocalBinding({
         beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
         wrap: (view) => view,
       };
-    },
-    commitView({ commit, livePublish }) {
-      const revision = names.take('$rev');
-      const live = livePublish();
-      geometryBeforePaint.push(variable(revision, live));
-      geometryAfterLayout.push(commit(id(revision)));
-      return { setup: [] };
     },
     sync(dependencies, effect, onRender) {
       if (!dependencies.length) return [stmt(call(effect))];
@@ -1202,6 +1196,10 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
+      const setVariable = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(member(node, 'style'), 'setProperty'), [f.createStringLiteral(key), value])
+        );
       /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
@@ -1249,6 +1247,7 @@ export function webComponentsLocalBinding({
         );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
+          else if (key.startsWith('--')) patch.push(setVariable(node, key, value));
           else if (svg) patch.push(setAttribute(node, key, value));
           else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick') {
@@ -1644,6 +1643,15 @@ export function webComponentsLocalBinding({
                   hostNode,
                   hostClasses,
                   f.createStringLiteral(''),
+                ])
+              )
+            );
+          } else if (key.startsWith('--')) {
+            patch.push(setVariable(hostNode, key, value));
+            rootSlotTeardown.push(
+              stmt(
+                call(member(member(hostNode, 'style'), 'removeProperty'), [
+                  f.createStringLiteral(key),
                 ])
               )
             );

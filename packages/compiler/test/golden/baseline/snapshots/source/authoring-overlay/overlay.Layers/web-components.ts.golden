@@ -693,8 +693,8 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
             const $renderInputs_5 = $owner_5.read();
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
+            const $rendered: readonly unknown[] = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            $geometry.land();
             _root_5.className = "layer";
             if (context_open() || $presence.keepsContent(context_open())) {
                 if ($park) {
@@ -711,7 +711,7 @@ class Panel extends HTMLElement {
                 $park.append(..._root_5.childNodes);
             }
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root_5,
@@ -993,8 +993,8 @@ class Dialog extends HTMLElement {
         this.#invalidate = $invalidate_6;
         const $render_6 = () => {
             const $renderInputs_6 = $owner_6.read();
-            const $revision_2 = $geometry_2.revisionFor(context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
-            $geometry_2.publishInputs(context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
+            const $rendered_2: readonly unknown[] = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
+            $geometry_2.land();
             _root_6.className = "layer";
             if (context_open_2() || $presence_2.keepsContent(context_open_2())) {
                 if ($park_2) {
@@ -1011,7 +1011,7 @@ class Dialog extends HTMLElement {
                 $park_2.append(..._root_6.childNodes);
             }
             $overlay_2.project();
-            $geometry_2.commit($revision_2);
+            $geometry_2.commitRender($rendered_2);
         };
         return this.#view = {
             root: _root_6,

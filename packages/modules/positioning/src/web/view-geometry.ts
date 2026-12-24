@@ -47,15 +47,13 @@ export class ViewGeometry {
   #delivering = false;
   #deferred?: { frame: LayoutFrame; ready: number[] }[];
   #listeners = new Set<(frame: LayoutFrame) => void>();
-  /** The highest revision so far. An undone write does not free its number for another one. */
-  #last = -1;
+  /** The inputs after the latest write. The host has not drawn them yet if they differ from the
+   * committed ones. A view that numbers its revisions has none. */
+  #liveInputs?: readonly unknown[];
   #committedInputs?: readonly unknown[];
-  #publishedInputs?: readonly unknown[];
-  /** The host's latest render, and the highest revision at that time. */
-  #rendered?: { revision: number; inputs: readonly unknown[]; last: number };
-  /** The revision that the latest `publishInputs` took back. */
-  #withdrawn = -1;
-  /** Someone needed the frame while a published revision was still to commit. */
+  /** The commit of a render has begun and not ended. */
+  #landing = false;
+  /** Someone needed the frame while the host had still to commit. */
   #missed = false;
   readonly #mode: string;
 
@@ -63,36 +61,46 @@ export class ViewGeometry {
     this.#mode = mode;
   }
 
-  /** The host calls this while it renders, to know which revision it will commit. */
-  revisionFor(...inputs: readonly unknown[]) {
-    const revision = this.#revisionOf(inputs);
-    this.#rendered = { revision, inputs, last: this.#last };
-    return revision;
-  }
-
-  /** Inputs that are committed or published already keep their revision. */
-  #revisionOf(inputs: readonly unknown[]) {
-    if (sameInputs(this.#committedInputs, inputs)) return this.#committedRevision;
-    if (sameInputs(this.#publishedInputs, inputs)) return this.#published;
-    return this.#last + 1;
-  }
-
-  /** Called with the live inputs after a write, and with the rendered ones right before a commit. */
+  /** Called with the live inputs after a write and when a view attaches. */
   publishInputs(...inputs: readonly unknown[]) {
     if (this.#disposed) return;
-    const revision = this.#revisionOf(inputs);
-    // A host that renders nothing for a write which is undone before the next render does not
-    // commit either, so nothing may wait for that commit.
-    const undone = revision < this.#published;
-    this.#withdrawn = undone ? this.#published : -1;
-    this.#published = revision;
-    this.#publishedInputs = inputs;
-    this.#last = Math.max(this.#last, revision);
-    if (!undone || !this.#missed) return;
+    this.#liveInputs = inputs;
+    // A host does not commit for a write that is undone before it renders, so whoever waited
+    // for that commit is served now.
+    if (!this.#missed || this.#waits()) return;
     const generation = this.#generation;
     queueMicrotask(() => {
       if (this.#live(generation) && this.#missed) this.#remeasure();
     });
+  }
+
+  /** The commit of a render begins. No frame is current until it has ended. */
+  land() {
+    this.#landing = true;
+  }
+
+  /**
+   * The commit of a render that read `inputs` has ended. The render may lack a write that was
+   * made before or after it, so `publish` reads the live inputs again. Without `publish`, no
+   * write reaches this view and what was drawn is live.
+   */
+  commitRender(inputs: readonly unknown[], publish?: () => void) {
+    this.#landing = false;
+    if (this.#disposed) return;
+    if (publish) publish();
+    else this.#liveInputs = inputs;
+    const unchanged = sameInputs(this.#committedInputs, inputs);
+    this.#commit(this.#committedRevision + (unchanged ? 0 : 1), inputs);
+  }
+
+  /** The host has still to commit something, so the last frame is not current. */
+  #waits() {
+    return (
+      this.#landing ||
+      (this.#liveInputs
+        ? !sameInputs(this.#committedInputs, this.#liveInputs)
+        : this.#committedRevision !== this.#published)
+    );
   }
 
   publish(revision: number, request = revision) {
@@ -101,7 +109,6 @@ export class ViewGeometry {
       throw new RangeError('Invalid view revision');
     if (revision < this.#published) return;
     this.#published = revision;
-    this.#last = Math.max(this.#last, revision);
     if (request !== this.#lastQueuedRequest) {
       this.#lastQueuedRequest = request;
       this.#pending.push(request);
@@ -128,10 +135,10 @@ export class ViewGeometry {
     this.#observer.observe(root);
   }
 
-  /** Measures the committed revision again, unless a later one is still to commit. */
+  /** Measures the committed view again, unless the host has still to commit. */
   #remeasure() {
     if (this.#committedRevision < 0) return;
-    if (this.#committedRevision !== this.#published) {
+    if (this.#waits()) {
       this.#missed = true;
       return;
     }
@@ -170,7 +177,7 @@ export class ViewGeometry {
   current(): LayoutFrame | undefined {
     const frame = this.#frame;
     if (!frame?.root.isConnected) return undefined;
-    if (frame.revision === this.#published) return frame;
+    if (!this.#waits()) return frame;
     this.#missed = true;
     return undefined;
   }
@@ -203,20 +210,15 @@ export class ViewGeometry {
       revision > this.#published
     )
       return;
+    this.#commit(revision);
+  }
+
+  #commit(revision: number, inputs?: readonly unknown[]) {
     const root = this.#root;
     if (!root?.isConnected) {
       this.unavailable();
       return;
     }
-    // The host just published what it rendered. If that took back a write made after the render,
-    // the write is still to come.
-    const rendered = this.#rendered;
-    const inputs = rendered?.revision === revision ? rendered.inputs : this.#publishedInputs;
-    if (this.#withdrawn > (rendered?.last ?? -1)) {
-      this.#published = this.#withdrawn;
-      this.#publishedInputs = undefined;
-    }
-    this.#withdrawn = -1;
     this.#observe(root, this.#generation);
     this.#measure(revision, inputs, false);
   }
@@ -329,10 +331,9 @@ export class ViewGeometry {
       this.#lastAck =
         undefined;
     this.#committedRevision = this.#published = this.#lastQueuedRequest = -1;
-    this.#last = this.#withdrawn = -1;
-    this.#committedInputs = this.#publishedInputs = this.#rendered = undefined;
+    this.#committedInputs = this.#liveInputs = undefined;
     this.#pending = [];
-    this.#missed = false;
+    this.#landing = this.#missed = false;
     this.#listeners.clear();
   }
 }

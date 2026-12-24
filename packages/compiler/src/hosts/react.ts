@@ -16,6 +16,7 @@ import {
   member,
   property,
   propertyName,
+  withStyleVariables,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -394,7 +395,7 @@ export function reactLocalBinding(
       },
       commit(publish, layout, revision) {
         return [
-          ...(revision ? [variable(revision.name, revision.render())] : []),
+          ...(revision ? [variable(revision.name, revision.render(), revision.type)] : []),
           ...(publish.length
             ? [
                 f.createExpressionStatement(
@@ -411,20 +412,6 @@ export function reactLocalBinding(
         call(react('useLayoutEffect'), [effect, f.createArrayLiteralExpression([...dependencies])])
       ),
     ],
-    commitView({ renderRevision, renderPublish, commit }) {
-      const revision = names.take('$revision');
-      return {
-        setup: [
-          variable(revision, renderRevision()),
-          f.createExpressionStatement(
-            call(react('useInsertionEffect'), [arrow(block([renderPublish()]))])
-          ),
-          f.createExpressionStatement(
-            call(react('useLayoutEffect'), [arrow(block([commit(id(revision))]))])
-          ),
-        ],
-      };
-    },
     keyedChild(component, key, entries = []) {
       return call(h, [
         component,
@@ -491,7 +478,17 @@ export function reactLocalBinding(
         f.createStringLiteral(tag),
         attributes.length
           ? f.createObjectLiteralExpression(
-              attributes.map(([n, v]) => property(n, narrowAriaEnum(n, v))),
+              withStyleVariables(attributes).map(([n, v]) =>
+                property(
+                  n,
+                  n === 'style' && ts.isObjectLiteralExpression(v)
+                    ? f.createAsExpression(
+                        v,
+                        f.createTypeReferenceNode(react('CSSProperties', true))
+                      )
+                    : narrowAriaEnum(n, v)
+                )
+              ),
               true
             )
           : f.createNull(),

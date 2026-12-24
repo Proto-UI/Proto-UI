@@ -148,12 +148,6 @@ class BlurPanel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        const $pubView = (): number => {
-            const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.publishInputs(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
-        };
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
@@ -201,10 +195,11 @@ class BlurPanel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered: readonly unknown[] = [when($renderInputs.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root.className = "blur-panel";
             text_2.data = "Blur";
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

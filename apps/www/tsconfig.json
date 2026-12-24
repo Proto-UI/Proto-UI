@@ -125,6 +125,36 @@
       "@proto.ui/prototypes-base/textarea/root/proto": [
         "packages/prototypes/base/src/textarea/root.proto.ts"
       ],
+      "@proto.ui/prototypes-base/progress/root/proto": [
+        "packages/prototypes/base/src/progress/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/progress/label/proto": [
+        "packages/prototypes/base/src/progress/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/progress/track/proto": [
+        "packages/prototypes/base/src/progress/track.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/progress/indicator/proto": [
+        "packages/prototypes/base/src/progress/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/progress/value/proto": [
+        "packages/prototypes/base/src/progress/value.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/meter/root/proto": [
+        "packages/prototypes/base/src/meter/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/meter/label/proto": [
+        "packages/prototypes/base/src/meter/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/meter/track/proto": [
+        "packages/prototypes/base/src/meter/track.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/meter/indicator/proto": [
+        "packages/prototypes/base/src/meter/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/meter/value/proto": [
+        "packages/prototypes/base/src/meter/value.proto.ts"
+      ],
       "@proto.ui/prototypes-base/*": ["packages/prototypes/base/src/*/index.ts"],
       "@proto.ui/prototypes-shadcn": ["packages/prototypes/shadcn/src/index.ts"],
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],

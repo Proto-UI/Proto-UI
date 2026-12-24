@@ -28,6 +28,7 @@ import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-na
 import { GPUI_ROLES } from './gpui-roles.ts';
 import { textChoices } from './text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { refuseStyleVariables } from '../style-variables.ts';
 import { reject } from './validate.ts';
 
 /** Window-global pointer phases with a native GPUI route. */
@@ -190,6 +191,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
+  refuseStyleVariables('GPUI', unit.styleVariables);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));
   /** Every component below this one. */

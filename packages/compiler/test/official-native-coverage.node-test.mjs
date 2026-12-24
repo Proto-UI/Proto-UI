@@ -19,6 +19,11 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  ...['meter', 'progress'].flatMap((name) => [
+    `base/${name}/indicator`,
+    `base/${name}/track`,
+    `base/${name}/value`,
+  ]),
   'base/surface/root',
   'base/text/root',
   'brutalist/badge/root',
@@ -57,13 +62,11 @@ const gpui = [
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
-  'duostrap/switch/thumb',
   'duostrap/tabs/indicator',
   'liquid-glass/live-region/root',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
-  'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
@@ -109,13 +112,15 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
-      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/switch/thumb',
       'base/checkbox/indicator',
       'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
+      'base/meter/label',
+      'base/progress/label',
       'base/tabs/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
@@ -198,12 +203,14 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
+        'base/meter/root',
+        'base/progress/root',
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 148;
+const partCount = 158;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

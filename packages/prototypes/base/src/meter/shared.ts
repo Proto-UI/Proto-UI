@@ -1,18 +1,34 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
+
 export const METER_FAMILY = createAnatomyFamily('base-meter', {
   roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    label: { cardinality: { min: 0, max: 1 } },
-    track: { cardinality: { min: 0, max: 1 } },
-    indicator: { cardinality: { min: 0, max: 1 } },
-    value: { cardinality: { min: 0, max: 1 } },
+    root: {},
+    label: {},
+    track: {},
+    indicator: {},
+    value: {},
   },
-  relations: ['label', 'track', 'indicator', 'value'].map((child) => ({
-    kind: 'contains' as const,
-    parent: 'root',
-    child,
-  })),
+  cardinality: {
+    root: { min: 1, max: 1 },
+    label: { min: 0, max: 1 },
+    track: { min: 0, max: 1 },
+    indicator: { min: 0, max: 1 },
+    value: { min: 0, max: 1 },
+  },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'label' },
+    { kind: 'contains', parent: 'root', child: 'track' },
+    { kind: 'contains', parent: 'root', child: 'indicator' },
+    { kind: 'contains', parent: 'root', child: 'value' },
+  ],
 });
+
+export type MeterFamily = typeof METER_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
 export type MeterContext = {
   value: number;
   percentage: number;
@@ -20,4 +36,5 @@ export type MeterContext = {
   status: string;
   valueText: string;
 };
+
 export const METER_CONTEXT = createContextKey<MeterContext>('base-meter');
