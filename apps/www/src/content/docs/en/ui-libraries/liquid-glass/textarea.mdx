@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Textarea'
-description: 'A legible opaque content-layer multiline text editor with concentric rounded geometry designed to pair cleanly with Liquid Glass controls.'
+description: 'A flat multiline text editor for the content layer.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Textarea follows the Apple Liquid Glass Human Interface Guidelines separation between the opaque Content Layer and floating Liquid Glass controls: the editor renders on a high-legibility opaque surface (`bg-background`, `rounded-2xl`, crisp border) without applying translucent glass directly onto editable text, pairing cleanly with prominent Liquid Glass action buttons.
+Liquid Glass Textarea is a flat gray fill on the content layer. Apple keeps Liquid Glass for floating controls, so editable text carries no glass and no outline.
 
 ## Preview
 
@@ -37,8 +37,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Textarea usage example"
 />
 
-- **Content Layer hierarchy**: Text editing stays on an opaque, readable surface rather than stacking glass on content; pairing the editor's `rounded-2xl` geometry inside a `rounded-3xl` container preserves concentric corner radii.
-- **Accessibility and state styling**: Keyboard focus shows a `forced-colors`-aware outer focus ring; disabled state uses semantic `bg-muted` and `text-muted-foreground` fills rather than lowering element opacity so fallback contrast stays readable; invalid state renders a semantic destructive border and halo via `FieldTextarea`.
+- **Paint**: 17px body text on a `bg-muted` fill with a 12px radius, the same as `Input`.
+- **State**: keyboard focus shows a 2px accent ring. `disabled` keeps the fill and uses secondary ink. `FieldTextarea` marks an invalid value with a destructive border.
 - **Inherited semantics**: Controlled/uncontrolled values, IME composition events, `resetValue()`, `focusSelf()`, and `blurSelf()` are owned by [Base Textarea](/en/ui-libraries/base/textarea/).
 
 ## Examples

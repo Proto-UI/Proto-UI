@@ -1,7 +1,6 @@
 import type { DemoSpec } from '../../../../components/PrototypePreviewer/demo-types';
 
-// Showcases Apple Liquid Glass HIG hierarchy: crisp text over a single translucent
-// glass control layer, prominent tinted ink, and opaque content canvas—never glass-on-glass.
+// The same text on a page outline, an accent fill and a card.
 const demo: DemoSpec = {
   type: 'demo',
   root: {
@@ -11,7 +10,7 @@ const demo: DemoSpec = {
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-surface-root',
-        props: { variant: 'outline', material: 'auto', radius: 'xl' },
+        props: { variant: 'outline', radius: 'xl' },
         children: [
           {
             kind: 'box',
@@ -22,14 +21,14 @@ const demo: DemoSpec = {
                 prototypeId: 'liquid-glass-text-root',
                 rootTag: 'span',
                 props: { size: 'sm', weight: 'semibold', tone: 'inherit' },
-                children: ['Regular Glass'],
+                children: ['Page'],
               },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-text-root',
                 rootTag: 'span',
                 props: { size: 'xs', tone: 'muted' },
-                children: ['Single glass layer with crisp inherited ink.'],
+                children: ['Inherited ink on an outlined surface.'],
               },
             ],
           },
@@ -49,7 +48,7 @@ const demo: DemoSpec = {
                 prototypeId: 'liquid-glass-text-root',
                 rootTag: 'span',
                 props: { size: 'sm', weight: 'semibold', tone: 'inherit' },
-                children: ['Prominent Tint'],
+                children: ['Accent'],
               },
               {
                 kind: 'proto',
@@ -65,7 +64,7 @@ const demo: DemoSpec = {
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-surface-root',
-        props: { variant: 'secondary', material: 'opaque', radius: 'xl' },
+        props: { variant: 'secondary', radius: 'xl' },
         children: [
           {
             kind: 'box',
@@ -76,14 +75,14 @@ const demo: DemoSpec = {
                 prototypeId: 'liquid-glass-text-root',
                 rootTag: 'span',
                 props: { size: 'sm', weight: 'semibold', tone: 'default' },
-                children: ['Opaque Canvas'],
+                children: ['Card'],
               },
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-text-root',
                 rootTag: 'span',
                 props: { size: 'xs', tone: 'muted' },
-                children: ['High-contrast fallback & reading layer.'],
+                children: ['Default ink with a muted caption.'],
               },
             ],
           },

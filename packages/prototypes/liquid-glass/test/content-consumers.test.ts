@@ -868,13 +868,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(root.getExposes().complete.get()).toBe(true);
     expect(slots.map((slot) => slot.textContent)).toEqual(['1', '2', '3', '4']);
     expect(input.querySelector('input')).toBe(editor);
-    expectNeutral(root, input);
-    for (const slot of slots) {
-      expect(latest(slot).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
-    }
-    setElementProps(slots[0]!, { index: 0, material: 'opaque' });
-    await flush();
-    expect(latest(slots[0]!).material.candidates).toEqual([]);
+    expectNeutral(root, input, ...slots);
   });
 
   it('preserves the NumberField draft and actual editor when owner updates are unrelated', async () => {
@@ -902,27 +896,12 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(input.querySelector('input')).toBe(editor);
     expect(root.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(editor.value).toBe('5');
-    expectNeutral(root);
-    expect(latest(input).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
-    expect(latest(increment).material.candidates).toEqual([
-      {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
-    ]);
-    expect(latest(decrement).material.candidates).toEqual([
-      {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
-    ]);
+    expectNeutral(root, input, increment, decrement);
   });
 
   it('retains Field-bound OTP/Number editors, typed Form serialization and the real Reset action', async () => {
     const root = make(form.formRoot);
-    const reset = make(form.formReset, { material: 'opaque' });
+    const reset = make(form.formReset);
     reset.textContent = 'Reset';
     const numberRoot = make(number.numberFieldRoot, { defaultValue: 2 });
     const numberControl = make(number.numberFieldControl);
@@ -954,13 +933,10 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     click(reset);
     await flush();
     expect(root.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
-    expectNeutral(root, numberRoot, otpRoot);
-    expect(latest(numberControl).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
-    expect(latest(otpControl).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
-    expect(latest(reset).material.candidates).toEqual([]);
+    expectNeutral(root, numberRoot, otpRoot, numberControl, otpControl, reset);
   });
 
-  it('preserves the explicitly governed static Field editor candidate and readable disabled fallback', async () => {
+  it('keeps one flat Field editor whose ink alone marks the disabled state', async () => {
     const root = make(field.fieldRoot, { disabled: true });
     const control = make(field.fieldControl);
     const label = make(field.fieldLabel);
@@ -971,7 +947,6 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     const editor = control.querySelector('input')!;
     expect(editor.disabled).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
-    expect(latest(control).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
     expect(latest(control).style.tokens).toEqual(
       expect.arrayContaining(['bg-muted', 'text-muted-foreground'])
     );
@@ -980,14 +955,12 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     expect(control.querySelector('input')).toBe(editor);
     expect(editor.disabled).toBe(false);
-    expect(latest(control).material.candidates).toEqual([{ intent: 'liquid-glass' }]);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['bg-background', 'text-foreground'])
+      expect.arrayContaining(['bg-muted', 'text-foreground'])
     );
-    expect(latest(control).style.tokens).not.toContain('bg-muted');
     expect(latest(control).style.tokens).not.toContain('text-muted-foreground');
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
-    expectNeutral(root, label);
+    expectNeutral(root, label, control);
   });
 
   it('preserves Toolbar Separator empty rendering and cross-axis withdrawal without another control', async () => {

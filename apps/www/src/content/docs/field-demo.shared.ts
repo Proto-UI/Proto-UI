@@ -1,5 +1,6 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 import type { FieldValidationRequest } from '@proto.ui/prototypes-base/field';
+import { groupCard, groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
 
 export function createFieldDemo(family: string): DemoSpec {
   const atom = (
@@ -174,11 +175,7 @@ export function createFieldDemo(family: string): DemoSpec {
     type: 'demo',
     root:
       family === 'liquid-glass'
-        ? {
-            kind: 'box',
-            className: 'flex w-full justify-center',
-            children: [formContent],
-          }
+        ? groupedPage([groupCard([formContent])])
         : {
             kind: 'box',
             className: 'flex w-full justify-center p-2',

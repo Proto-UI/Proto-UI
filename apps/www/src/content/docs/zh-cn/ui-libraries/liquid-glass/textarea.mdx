@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Textarea 遵循 Apple Liquid Glass 人机界面指南中的层次划分：将多行文本编辑区置于高可读性的不透明内容层（`bg-background`、`rounded-2xl`、清晰边框），不在文本输入表面叠加玻璃材质，从而与上方或旁侧的 Liquid Glass 操作按钮形成清晰视觉层级。
+Liquid Glass Textarea 是内容层上的平面灰色填充。Apple 只把 Liquid Glass 用在浮动控件上，所以可编辑文字没有玻璃，也没有描边。
 
 ## 预览
 
@@ -37,8 +37,8 @@ Liquid Glass Textarea 遵循 Apple Liquid Glass 人机界面指南中的层次�
   label="Liquid Glass Textarea 用法示例"
 />
 
-- **内容层与材质层级**：文本编辑区始终保持不透明可读表面，避免玻璃叠玻璃或背景透出干扰阅读；将其置于外层 `rounded-3xl` 容器内时，`rounded-2xl` 内圆角保持同心圆角过渡。
-- **可访问性与状态反馈**：键盘焦点显示 `forced-colors` 兼容的高对比度外偏焦点环；禁用态使用语义化的 `bg-muted` 与 `text-muted-foreground`，不降低整块不透明度以确保高对比度回退可读；校验错误通过 `FieldTextarea` 呈现语义化红色边框与光晕。
+- **外观**：17px 正文字号，`bg-muted` 填充，圆角 12px，与 `Input` 相同。
+- **状态**：键盘聚焦显示 2px 强调色焦点环。`disabled` 保留填充并改用次级文字颜色。`FieldTextarea` 用红色边框标出无效值。
 - **行为继承**：受控/非受控值、IME 组合事件、`resetValue()`、`focusSelf()` 与 `blurSelf()` 均由 [Base Textarea](/zh-cn/ui-libraries/base/textarea/) 统一提供。
 
 ## 示例

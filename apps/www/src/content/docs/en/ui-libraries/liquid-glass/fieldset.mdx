@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Fieldset composes `Root`, `Legend`, and `Description` to group related form fields and cascade disabled state. As a content-layer container, Fieldset renders as an opaque grouped surface (`rounded-2xl bg-secondary p-4` at the top level, stepping down concentrically to `rounded-xl bg-background p-3` when nested) without requesting glass material, preventing glass-on-glass stacking while letting descendant controls manage their own presentation.
+Liquid Glass Fieldset composes `Root`, `Legend`, and `Description` to group related fields and cascade disabled state. The outer group is a white card with a 26px radius on the grouped page background, without glass or an outline. A nested group is a section of the same card below a hairline.
 
 ## Preview
 
