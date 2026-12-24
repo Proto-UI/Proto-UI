@@ -8,97 +8,124 @@ import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/s
 function when(size_2: string): boolean {
     return size_2 === "xs";
 }
-function when_2(size_2: string): boolean {
-    return size_2 === "sm";
+function when_2(size_2: string, leading_2: string): boolean {
+    return size_2 === "xs" && leading_2 === "size";
 }
 function when_3(size_2: string): boolean {
-    return size_2 === "base";
+    return size_2 === "sm";
 }
-function when_4(size_2: string): boolean {
-    return size_2 === "lg";
+function when_4(size_2: string, leading_2: string): boolean {
+    return size_2 === "sm" && leading_2 === "size";
 }
 function when_5(size_2: string): boolean {
-    return size_2 === "xl";
+    return size_2 === "base";
 }
-function when_6(size_2: string): boolean {
-    return size_2 === "2xl";
+function when_6(size_2: string, leading_2: string): boolean {
+    return size_2 === "base" && leading_2 === "size";
 }
 function when_7(size_2: string): boolean {
-    return size_2 === "3xl";
+    return size_2 === "lg";
 }
-function when_8(size_2: string): boolean {
-    return size_2 === "4xl";
+function when_8(size_2: string, leading_2: string): boolean {
+    return size_2 === "lg" && leading_2 === "size";
 }
 function when_9(size_2: string): boolean {
+    return size_2 === "xl";
+}
+function when_10(size_2: string, leading_2: string): boolean {
+    return size_2 === "xl" && leading_2 === "size";
+}
+function when_11(size_2: string): boolean {
+    return size_2 === "2xl";
+}
+function when_12(size_2: string, leading_2: string): boolean {
+    return size_2 === "2xl" && leading_2 === "size";
+}
+function when_13(size_2: string): boolean {
+    return size_2 === "3xl";
+}
+function when_14(size_2: string, leading_2: string): boolean {
+    return size_2 === "3xl" && leading_2 === "size";
+}
+function when_15(size_2: string): boolean {
+    return size_2 === "4xl";
+}
+function when_16(size_2: string, leading_2: string): boolean {
+    return size_2 === "4xl" && leading_2 === "size";
+}
+function when_17(size_2: string): boolean {
     return size_2 === "5xl";
 }
-function when_10(tone_2: string): boolean {
+function when_18(size_2: string, leading_2: string): boolean {
+    return size_2 === "5xl" && leading_2 === "size";
+}
+function when_19(tone_2: string): boolean {
     return tone_2 === "default";
 }
-function when_11(tone_2: string): boolean {
+function when_20(tone_2: string): boolean {
     return tone_2 === "muted";
 }
-function when_12(tone_2: string): boolean {
+function when_21(tone_2: string): boolean {
     return tone_2 === "inherit";
 }
-function when_13(weight_2: string): boolean {
+function when_22(weight_2: string): boolean {
     return weight_2 === "normal";
 }
-function when_14(weight_2: string): boolean {
+function when_23(weight_2: string): boolean {
     return weight_2 === "medium";
 }
-function when_15(weight_2: string): boolean {
+function when_24(weight_2: string): boolean {
     return weight_2 === "semibold";
 }
-function when_16(weight_2: string): boolean {
+function when_25(weight_2: string): boolean {
     return weight_2 === "bold";
 }
-function when_17(font_2: string): boolean {
+function when_26(font_2: string): boolean {
     return font_2 === "body";
 }
-function when_18(font_2: string): boolean {
+function when_27(font_2: string): boolean {
     return font_2 === "heading";
 }
-function when_19(font_2: string): boolean {
+function when_28(font_2: string): boolean {
     return font_2 === "mono";
 }
-function when_20(leading_2: string): boolean {
+function when_29(leading_2: string): boolean {
     return leading_2 === "tighter";
 }
-function when_21(leading_2: string): boolean {
+function when_30(leading_2: string): boolean {
     return leading_2 === "tight";
 }
-function when_22(leading_2: string): boolean {
+function when_31(leading_2: string): boolean {
     return leading_2 === "snug";
 }
-function when_23(leading_2: string): boolean {
+function when_32(leading_2: string): boolean {
     return leading_2 === "normal";
 }
-function when_24(leading_2: string): boolean {
+function when_33(leading_2: string): boolean {
     return leading_2 === "relaxed";
 }
-function when_25(tracking_2: string): boolean {
+function when_34(tracking_2: string): boolean {
     return tracking_2 === "normal";
 }
-function when_26(tracking_2: string): boolean {
+function when_35(tracking_2: string): boolean {
     return tracking_2 === "tight";
 }
-function when_27(tracking_2: string): boolean {
+function when_36(tracking_2: string): boolean {
     return tracking_2 === "tighter";
 }
-function when_28(emphasis_2: string): boolean {
+function when_37(emphasis_2: string): boolean {
     return emphasis_2 === "normal";
 }
-function when_29(emphasis_2: string): boolean {
+function when_38(emphasis_2: string): boolean {
     return emphasis_2 === "italic";
 }
-function when_30(decoration_2: string): boolean {
+function when_39(decoration_2: string): boolean {
     return decoration_2 === "none";
 }
-function when_31(decoration_2: string): boolean {
+function when_40(decoration_2: string): boolean {
     return decoration_2 === "underline";
 }
-function when_32(decoration_2: string): boolean {
+function when_41(decoration_2: string): boolean {
     return decoration_2 === "line-through";
 }
 type LiquidGlassTextRootView = {
@@ -294,7 +321,7 @@ class LiquidGlassTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-2xl"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_10($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_11($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_12($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_13($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_14($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_15($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_16($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_17($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_18($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_19($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_20($renderInputs.leading) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_21($renderInputs.leading) ? Object.freeze(["leading-tight"]) : []), ...(when_22($renderInputs.leading) ? Object.freeze(["leading-snug"]) : []), ...(when_23($renderInputs.leading) ? Object.freeze(["leading-normal"]) : []), ...(when_24($renderInputs.leading) ? Object.freeze(["leading-relaxed"]) : []), ...(when_25($renderInputs.tracking) ? Object.freeze(["tracking-normal"]) : []), ...(when_26($renderInputs.tracking) ? Object.freeze(["tracking-tight"]) : []), ...(when_27($renderInputs.tracking) ? Object.freeze(["tracking-tighter"]) : []), ...(when_28($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_29($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_30($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_31($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_32($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.size) ? Object.freeze(["text-[0.75rem]"]) : []), ...(when_2($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[1rem]"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["text-[0.9375rem]"]) : []), ...(when_4($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[1.25rem]"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-[1.0625rem]"]) : []), ...(when_6($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[1.375rem]"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-[1.25rem]"]) : []), ...(when_8($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[1.5625rem]"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-[1.375rem]"]) : []), ...(when_10($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[1.75rem]"]) : []), ...(when_11($renderInputs.size) ? Object.freeze(["text-[1.75rem]"]) : []), ...(when_12($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[2.125rem]"]) : []), ...(when_13($renderInputs.size) ? Object.freeze(["text-[2.125rem]"]) : []), ...(when_14($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[2.5625rem]"]) : []), ...(when_15($renderInputs.size) ? Object.freeze(["text-[2.5rem]"]) : []), ...(when_16($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[3rem]"]) : []), ...(when_17($renderInputs.size) ? Object.freeze(["text-[3rem]"]) : []), ...(when_18($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[3.5rem]"]) : []), ...(when_19($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_20($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_21($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_22($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_23($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_24($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_25($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_26($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_27($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_28($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_29($renderInputs.leading) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_30($renderInputs.leading) ? Object.freeze(["leading-tight"]) : []), ...(when_31($renderInputs.leading) ? Object.freeze(["leading-snug"]) : []), ...(when_32($renderInputs.leading) ? Object.freeze(["leading-normal"]) : []), ...(when_33($renderInputs.leading) ? Object.freeze(["leading-relaxed"]) : []), ...(when_34($renderInputs.tracking) ? Object.freeze(["tracking-normal"]) : []), ...(when_35($renderInputs.tracking) ? Object.freeze(["tracking-tight"]) : []), ...(when_36($renderInputs.tracking) ? Object.freeze(["tracking-tighter"]) : []), ...(when_37($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_38($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_39($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_40($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_41($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,

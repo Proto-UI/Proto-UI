@@ -191,7 +191,7 @@ class LiquidGlassLabelRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "font-sans", "text-sm", "font-medium", "leading-snug", "text-start", "break-words"]) : []), ...(when_6($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_7($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "font-sans", "text-[1.0625rem]", "leading-[1.375rem]", "font-normal", "text-start", "break-words"]) : []), ...(when_6($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_7($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,

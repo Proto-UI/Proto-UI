@@ -313,28 +313,23 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
     }
   );
 
-  it('Button limits its live permitted transition to elevation, preserving immediate fallback paint', async () => {
+  it('Button takes the strong pair and an outline under increased contrast', async () => {
     const f = await fixture(
       commands[0],
+      { variant: 'prominent' },
       {},
-      {},
-      {
-        'preference.reducedMotion': 'no-preference',
-      }
+      { 'preference.contrast': 'no-preference' }
     );
     try {
       expect(f.control.tokens()).toEqual(
-        expect.arrayContaining(['transition-shadow', 'duration-150'])
+        expect.arrayContaining(['bg-primary', 'text-primary-foreground'])
       );
-      expect(f.control.tokens()).not.toContain('transition-all');
-      for (const preference of ['reduce', 'unknown']) {
-        f.preference('preference.reducedMotion', preference);
-        expect(f.control.tokens()).toContain('transition-none');
-        expect(f.control.tokens()).not.toContain('transition-shadow');
-      }
-      f.preference('preference.reducedMotion', 'no-preference');
-      expect(f.control.tokens()).toContain('transition-shadow');
-      expect(f.control.tokens()).not.toContain('transition-none');
+      expect(f.control.tokens()).not.toContain('border');
+      f.preference('preference.contrast', 'more');
+      expect(f.control.tokens()).toEqual(
+        expect.arrayContaining(['bg-primary-strong', 'text-strong-foreground', 'border'])
+      );
+      expect(f.control.tokens()).not.toContain('bg-primary');
     } finally {
       await f.dispose();
     }
@@ -387,13 +382,21 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
         c.input('pointer.enter');
         expect(c.state().hovered.get()).toBe(true);
         expect(c.state().pressed.get()).toBe(false);
-        expect(c.tokens()).toEqual(expect.arrayContaining(HOVER));
+        // Button leaves hover and press to its glass; the others paint a recipe.
+        const paints = command.name !== 'Button';
+        const rest = c.tokens();
+        const expectHover = () =>
+          paints
+            ? expect(c.tokens()).toEqual(expect.arrayContaining(HOVER))
+            : expect(c.tokens().some((token) => HOVER.includes(token))).toBe(false);
+        expectHover();
         expect(c.tokens().filter((token) => /^(bg-|text-)/.test(token))).toEqual(fill);
         expect(geometry()).toEqual(initialGeometry);
         expect(persistent()).toEqual(before);
         c.input('pointer.down');
         expect(c.state().pressed.get()).toBe(true);
-        expect(c.tokens()).toContain('shadow-xs');
+        if (paints) expect(c.tokens()).toContain('shadow-xs');
+        else expect(c.tokens()).toEqual(rest);
         expect(geometry()).toEqual(initialGeometry);
         expect(c.tokens()).not.toContain('shadow-md');
         expect(c.tokens()).not.toContain('ring-1');
@@ -402,7 +405,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
           deformation: { phase: 'pressed' },
         });
         c.input('pointer.up');
-        expect(c.tokens()).toEqual(expect.arrayContaining(HOVER));
+        expectHover();
         f.global.dispatchEvent(new CustomEvent('key.down'));
         c.focus(true);
         expect(c.state().focusVisible.get()).toBe(true);
@@ -414,7 +417,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
         expect(c.tokens()).not.toContain('shadow-md');
         c.input('pointer.down');
         expect(c.tokens()).toContain('ring-2');
-        expect(c.tokens()).toContain('shadow-xs');
+        if (paints) expect(c.tokens()).toContain('shadow-xs');
         expect(geometry()).toEqual(initialGeometry);
         expect(persistent()).toEqual(before);
         expect(c.events).toEqual([]);
@@ -426,12 +429,22 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
   );
 
   it.each(commands)(
-    '$name retains opaque current-state fallback and a declared empty material slot when disabled',
+    '$name retains its fallback and a declared material slot without interaction when disabled',
     async (command) => {
       const f = await fixture(command, command.name === 'Toggle' ? { active: true } : {});
       const c = f.control;
       try {
-        const fill = c.tokens().filter((token) => /^(bg-|text-)/.test(token));
+        // A disabled regular Button keeps still glass and gets a grey label.
+        const still =
+          command.name === 'Button' ? [{ intent: 'liquid-glass', variant: 'regular' }] : [];
+        const fill = c
+          .tokens()
+          .filter((token) => /^(bg-|text-)/.test(token))
+          .map((token) =>
+            command.name === 'Button' && token === 'text-secondary-foreground'
+              ? 'text-disabled-foreground'
+              : token
+          );
         const geometry = () =>
           c
             .tokens()
@@ -447,7 +460,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
         expect(c.state().disabled.get()).toBe(true);
         expect(c.state().pressed.get()).toBe(false);
         expect(c.frame().material.slot).not.toBeNull();
-        expect(c.frame().material.candidates).toEqual([]);
+        expect(c.frame().material.candidates).toEqual(still);
         expect(c.tokens()).toContain('shadow-none');
         expect(c.tokens()).not.toContain('opacity-50');
         expect(c.tokens()).not.toContain('shadow-md');
@@ -458,7 +471,7 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
         c.input('pointer.enter');
         c.input('pointer.down');
         c.input('press.commit');
-        expect(c.frame().material.candidates).toEqual([]);
+        expect(c.frame().material.candidates).toEqual(still);
         expect(c.events).toEqual([]);
         if (command.name === 'Toggle') expect(c.state().active.get()).toBe(true);
       } finally {
@@ -522,7 +535,8 @@ describe('Liquid command interaction recipe over eight implemented Base owners',
       try {
         expect(f.control.frame().material.candidates).toEqual([]);
         f.control.input('pointer.enter');
-        expect(f.control.tokens()).toEqual(expect.arrayContaining(HOVER));
+        if (command.name !== 'Button')
+          expect(f.control.tokens()).toEqual(expect.arrayContaining(HOVER));
         f.control.set({});
         expect(f.control.frame().material.candidates).toHaveLength(1);
         if (command.name === 'Button') {

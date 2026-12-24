@@ -11,7 +11,7 @@ criteria:
   - id: C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CANDIDATE
     text: At every enabled auto rest/pressed state, Button prominent and Form Submit contribute exactly one complete candidate with intent liquid-glass, variant regular, tint style-fill and existing press deformation/contact pointer. Tint never becomes a second candidate, a partial field merge, a new public prop, an arbitrary color or a second fill/foreground owner. Regular Button and Form Reset preserve their complete untinted candidate. No candidate explicitly assigns an undefined tint.
   - id: C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-FALLBACK
-    text: Existing governed primary fill and primary foreground remain the complete same-state opaque fallback for prominent/Submit; regular/Reset retain secondary colors. Disabled and explicit opaque request zero candidates. Missing source/provider/tint support and restrictive or unknown transparency/contrast/forced-colors use the existing fail-closed material policy without neutral substitution or guard changes. Reduced/unknown motion may retain supported static tint. Removing material restores auto; removing Button variant restores neutral regular. No new token, geometry, size or theme value is introduced.
+    text: Existing governed primary fill and primary foreground remain the complete same-state opaque fallback for prominent/Submit; regular/Reset retain secondary colors. Disabled tinted controls and explicit opaque request zero candidates; a disabled prominent Button uses the grey disabled pair. Missing source/provider/tint support and restrictive or unknown transparency/contrast/forced-colors use the existing fail-closed material policy without neutral substitution or guard changes. Reduced/unknown motion may retain supported static tint. Removing material restores auto; removing Button variant restores neutral regular. No new token, geometry, size or theme value is introduced.
   - id: C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-OWNERSHIP
     text: Base remains the sole input, focus, disabled, activation and cancellation owner. Button invokes asButton once; Submit invokes asFormSubmit once and returns its inherited render without another Button hook. Submit does not acquire selected state, validation policy, pending policy or direct submit/reset calls. Tint persists across hover, press, release and cancellation according to the current variant; it never creates a semantic action. Direct/inherited Form disable, leave, cancel, lost capture, window blur and unmount retain existing Base cleanup and action counts.
   - id: C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-EVIDENCE
@@ -36,6 +36,9 @@ openQuestions:
     question: Which exact-source native captures and independent actual-size visual review establish readable source-linked glass on typical backgrounds for both main commands?
     blocks: [activation:C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001]
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Give a disabled prominent Button the grey disabled pair.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Define the bounded main-action tint revision before implementation, preserving neutral controls, Base ownership, fallback and independent optical/visual acceptance.

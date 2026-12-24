@@ -43,7 +43,7 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     });
     def.rule({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),

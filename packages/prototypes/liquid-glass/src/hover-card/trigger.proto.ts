@@ -14,7 +14,7 @@ export default definePrototype<HoverCardTriggerProps, HoverCardTriggerExposes>({
     // keep a clear link affordance, pointer cursor, and forced-colors-safe focus ring.
     def.feedback.style.use(
       tw(
-        'inline-flex items-center rounded-md text-sm font-medium text-primary underline-offset-4 cursor-pointer outline-none'
+        'inline-flex items-center rounded-md text-sm font-medium text-primary-ink underline-offset-4 cursor-pointer outline-none'
       )
     );
     const state = behavior.getState!;
