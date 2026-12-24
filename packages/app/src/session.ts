@@ -31,6 +31,7 @@ export interface UnitResult {
   status: 'written' | 'unchanged' | 'failed';
   /** Present when `status` is `failed`. */
   failure?: FailureKind;
+  /** Why the unit failed, or the warnings of one that did not. */
   diagnostics: UnitDiagnostic[];
   /** Time spent compiling and writing this unit. */
   ms: number;
@@ -461,7 +462,7 @@ export class Session {
               ...base,
               output,
               status,
-              diagnostics: [],
+              diagnostics: result.warnings ?? [],
               ms: Math.round(elapsed + performance.now() - started),
             },
           };

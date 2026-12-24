@@ -1,7 +1,7 @@
 import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
-import type { ProtoDiagnosticCategory } from '../diagnostic-catalog.ts';
+import { HOST_UNEXPRESSED, type ProtoDiagnosticCategory } from '../diagnostic-catalog.ts';
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import {
   AUTHORING_ACCESSIBLE_ROLES,
@@ -67,6 +67,7 @@ const DIAGNOSTIC_CATEGORIES: Readonly<Record<string, DiagnosticCategory>> = {
   'host-name': 'backend-missing',
   'host-lowering': 'backend-missing',
   'child-parent-topology': 'backend-missing',
+  [HOST_UNEXPRESSED.code]: HOST_UNEXPRESSED.category,
 };
 
 export interface ComponentIRDiagnosticIdentity {
@@ -102,6 +103,14 @@ export class ComponentIRDiagnostic extends Error {
     if (identity.capabilityKey !== undefined) this.capabilityKey = identity.capabilityKey;
     if (identity.trackingRef !== undefined) this.trackingRef = identity.trackingRef;
   }
+}
+
+export interface EmitWarningOptions {
+  /**
+   * Receives a warning about each fact that the target accepts but cannot express. Without a
+   * handler the first warning is thrown, so a caller that cannot show it gets no output.
+   */
+  readonly onWarning?: ((warning: ComponentIRDiagnostic) => void) | undefined;
 }
 
 export function reject(...args: ConstructorParameters<typeof ComponentIRDiagnostic>): never {

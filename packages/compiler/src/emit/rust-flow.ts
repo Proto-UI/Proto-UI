@@ -236,6 +236,8 @@ export function rustFlow(
       ]);
     return failed ? host.failed(value!) : host.committed();
   };
+  const failAs = (mode: FlowMode) => (reason: string, source: IrStmt['source']) =>
+    outcome(mode, host.failure(reason, source), true);
   const captureType = (cap: RustTaskCapture): Type =>
     cap.kind === 'local'
       ? types.type(cap.type)
@@ -448,6 +450,7 @@ export function rustFlow(
       read: inherited.read,
       lastUse: facts.lastUse,
       mode: 'task',
+      fail: failAs('task'),
       out,
       seq: { n: 0 },
       labels: new Map(),
@@ -879,6 +882,7 @@ export function rustFlow(
       discriminants: new Map<string, RustPath>(env.discriminants),
       lastUse: facts.lastUse,
       mode,
+      ...(mode === 'pure' ? {} : { fail: failAs(mode) }),
       out,
       seq: { n: 0 },
       labels: new Map(),

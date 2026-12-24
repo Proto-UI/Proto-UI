@@ -15,10 +15,14 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type EventConnection,
+  type Expr,
+  type SourceSpan,
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
+import { ANATOMY_LOOKUPS } from '../emit/rust-anatomy.ts';
 import { factsRead, type LoweredUnit } from '../middle.ts';
+import type { SharedModules } from '../shared-declarations.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
@@ -125,8 +129,49 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
 
-export function admitGpui(unit: LoweredUnit): void {
+/** A private family is found only inside its module, so a lookup needs both its root and the
+ * role there. */
+function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
+  const claimed = new Set(
+    bodies.flatMap((body) =>
+      body.capabilities.flatMap((cap) =>
+        cap.kind === 'anatomy' && cap.meta ? [`${cap.meta.family} ${cap.meta.role}`] : []
+      )
+    )
+  );
+  const admit = (body: string, family: string, role: string, source: SourceSpan) => {
+    const missing = [role, 'root'].find((name) => !claimed.has(`${family} ${name}`));
+    if (shared?.has(family) || missing === undefined) return;
+    reject(
+      'host-lowering',
+      source,
+      `GPUI: no part in this module claims the role ${missing}. Compile the family as a shared module to find parts of other modules.`,
+      [body, family]
+    );
+  };
+  const text = (expr?: Expr) =>
+    expr?.kind === 'lit' && expr.value.kind === 'text' ? expr.value.value : '';
+  for (const body of bodies) {
+    for (const cap of body.capabilities)
+      if (cap.kind === 'anatomy' && cap.meta)
+        for (const { role, source } of cap.meta.subscriptions ?? [])
+          admit(body.id, cap.meta.family, role, source);
+    for (const facts of unit.bodies.get(body.id)!.behaviors.values())
+      for (const { cap, op, args, source } of facts.capOpSites)
+        if (cap === 'anatomy' && (op === 'partsOf' || op === 'indexOfSelf'))
+          admit(
+            body.id,
+            text(args[0]),
+            op === 'partsOf' ? text(args[1]) : 'root',
+            source ?? body.source
+          );
+  }
+}
+
+export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
+  const bodies = componentBodies(unit.ir);
+  admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));
   /** Every component below this one. */
   const composedBodies = (body: ComponentBody, found = new Set<ComponentBody>()) => {
@@ -198,14 +243,6 @@ export function admitGpui(unit: LoweredUnit): void {
         [body.id, pressed.fn]
       );
     admitNativeControlLabel('GPUI', body, unit.bodies.get(body.id)!.controlLabel, false);
-    for (const claim of body.capabilities)
-      if (claim.kind === 'anatomy' && claim.meta?.subscriptions?.length)
-        reject(
-          'host-lowering',
-          claim.source,
-          'GPUI: anatomy subscriptions need an ordered role membership binding.',
-          [body.id]
-        );
     const geometry = capabilityOf(body.capabilities, 'geometry');
     if (geometry?.callback) {
       const cb = body.behaviors.find((fn) => fn.binding.id === geometry.callback);
@@ -298,6 +335,15 @@ export function admitGpui(unit: LoweredUnit): void {
     for (const fn of body.behaviors) {
       for (const site of facts.get(fn.binding.id)?.capOpSites ?? []) {
         if (CAP_OPS.has(`${site.cap}.${site.op}`)) continue;
+        if (site.cap === 'anatomy' && ANATOMY_LOOKUPS.has(site.op)) {
+          if (fn.phase === 'action' || fn.phase === 'task') continue;
+          reject(
+            'host-lowering',
+            site.source ?? body.source,
+            'GPUI: only an action or task looks up anatomy parts.',
+            [body.id]
+          );
+        }
         reject(
           'host-lowering',
           site.source ?? body.source,

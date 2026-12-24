@@ -1,5 +1,5 @@
 {
   "code": "host-lowering",
   "category": "backend-missing",
-  "message": "entry.ts:486-527: GPUI does not support capability operation anatomy.partsOf."
+  "message": "entry.ts:486-527: GPUI: no part in this module claims the role item. Compile the family as a shared module to find parts of other modules."
 }

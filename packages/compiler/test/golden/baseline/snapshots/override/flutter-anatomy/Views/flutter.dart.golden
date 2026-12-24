@@ -1,0 +1,23 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+
+class Views extends StatefulWidget {
+  const Views({super.key, this.child});
+
+  final Widget? child;
+
+  @override
+  State<Views> createState() => ViewsState();
+}
+
+class ViewsState extends State<Views> {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      role: SemanticsRole.tabBar,
+      container: true,
+      explicitChildNodes: true,
+      child: widget.child ?? const SizedBox.shrink(),
+    );
+  }
+}

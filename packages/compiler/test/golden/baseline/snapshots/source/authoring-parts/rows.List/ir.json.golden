@@ -1,0 +1,1120 @@
+{
+  "version": 6,
+  "id": "List",
+  "name": "List",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+    "start": 323,
+    "end": 1911
+  },
+  "props": [],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_count:1",
+        "name": "count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 445,
+          "end": 503
+        }
+      },
+      "init": "init_count:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_first:3",
+        "name": "first",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 523,
+          "end": 582
+        }
+      },
+      "init": "init_first:4"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_place:5",
+        "name": "place",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 602,
+          "end": 661
+        }
+      },
+      "init": "init_place:6"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_changes:7",
+        "name": "changes",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 683,
+          "end": 743
+        }
+      },
+      "init": "init_changes:8"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_last:9",
+        "name": "last",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 762,
+          "end": 820
+        }
+      },
+      "init": "init_last:10"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "anatomy",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+        "start": 384,
+        "end": 425
+      },
+      "inputs": [],
+      "meta": {
+        "family": "fam:0",
+        "role": "root",
+        "subscriptions": [
+          {
+            "role": "row",
+            "fn": "sub_row:14",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 1344,
+              "end": 1576
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_count:2",
+        "name": "init_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 493,
+          "end": 500
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 499,
+            "end": 500
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_first:4",
+        "name": "init_first",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 571,
+          "end": 579
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": ""
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 577,
+            "end": 579
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_place:6",
+        "name": "init_place",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 650,
+          "end": 658
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "bff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 656,
+            "end": 658
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_changes:8",
+        "name": "init_changes",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 733,
+          "end": 740
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "0000000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 739,
+            "end": 740
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "init_last:10",
+        "name": "init_last",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 809,
+          "end": 817
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "bff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 815,
+            "end": 817
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_survey:11",
+        "name": "survey",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 862,
+          "end": 1156
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_label",
+          "name": "label",
+          "type": "text",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 868,
+            "end": 881
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "let",
+          "binding": {
+            "id": "v_enabled:12",
+            "name": "enabled",
+            "type": "data:0",
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 900,
+              "end": 973
+            }
+          },
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "where",
+            "args": [
+              {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "partsOf",
+                "args": [
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "fam:0"
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "row"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                  "start": 910,
+                  "end": 948
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "disabled"
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "bool",
+                  "value": false
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 910,
+              "end": 973
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 894,
+            "end": 974
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "length",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "v_enabled:12"
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 996,
+              "end": 1010
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 981,
+            "end": 1012
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_place:5",
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "indexOfState",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "v_enabled:12"
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "label"
+                }
+              },
+              {
+                "kind": "ref",
+                "id": "p_0_label"
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 1034,
+              "end": 1070
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1019,
+            "end": 1072
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_first:3",
+          "value": {
+            "kind": "cond",
+            "test": {
+              "kind": "bin",
+              "op": "eq",
+              "left": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "length",
+                "args": [
+                  {
+                    "kind": "ref",
+                    "id": "v_enabled:12"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                  "start": 1094,
+                  "end": 1108
+                }
+              },
+              "right": {
+                "kind": "lit",
+                "value": {
+                  "kind": "number",
+                  "bits": "0000000000000000"
+                }
+              },
+              "operandType": "number"
+            },
+            "then": {
+              "kind": "lit",
+              "value": {
+                "kind": "text",
+                "value": ""
+              }
+            },
+            "else": {
+              "kind": "capOp",
+              "cap": "anatomy",
+              "op": "get",
+              "args": [
+                {
+                  "kind": "capOp",
+                  "cap": "anatomy",
+                  "op": "at",
+                  "args": [
+                    {
+                      "kind": "ref",
+                      "id": "v_enabled:12"
+                    },
+                    {
+                      "kind": "lit",
+                      "value": {
+                        "kind": "number",
+                        "bits": "0000000000000000"
+                      }
+                    }
+                  ],
+                  "source": {
+                    "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                    "start": 1122,
+                    "end": 1135
+                  }
+                },
+                {
+                  "kind": "lit",
+                  "value": {
+                    "kind": "text",
+                    "value": "label"
+                  }
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 1122,
+                "end": 1148
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1079,
+            "end": 1150
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_pick:13",
+        "name": "pick",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1195,
+          "end": 1337
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_index",
+          "name": "index",
+          "type": "number",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1201,
+            "end": 1214
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "number",
+              "bits": "bff0000000000000"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1227,
+            "end": 1246
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_first:3",
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "get",
+            "args": [
+              {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "at",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "partsOf",
+                    "args": [
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "fam:0"
+                        }
+                      },
+                      {
+                        "kind": "lit",
+                        "value": {
+                          "kind": "text",
+                          "value": "row"
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                      "start": 1268,
+                      "end": 1306
+                    }
+                  },
+                  {
+                    "kind": "ref",
+                    "id": "p_0_index"
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                  "start": 1268,
+                  "end": 1316
+                }
+              },
+              {
+                "kind": "lit",
+                "value": {
+                  "kind": "text",
+                  "value": "label"
+                }
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 1268,
+              "end": 1329
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1253,
+            "end": 1331
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "sub_row:14",
+        "name": "sub_row",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1384,
+          "end": 1575
+        }
+      },
+      "phase": "action",
+      "params": [
+        {
+          "id": "p_0_parts",
+          "name": "parts",
+          "type": "data:0",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1390,
+            "end": 1395
+          }
+        }
+      ],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_changes:7",
+          "value": {
+            "kind": "bin",
+            "op": "add",
+            "left": {
+              "kind": "state",
+              "id": "st_changes:7"
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "3ff0000000000000"
+              }
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1408,
+            "end": 1447
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_count:1",
+          "value": {
+            "kind": "capOp",
+            "cap": "anatomy",
+            "op": "length",
+            "args": [
+              {
+                "kind": "ref",
+                "id": "p_0_parts"
+              }
+            ],
+            "source": {
+              "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+              "start": 1469,
+              "end": 1481
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1454,
+            "end": 1483
+          }
+        },
+        {
+          "kind": "if",
+          "test": {
+            "kind": "bin",
+            "op": "gt",
+            "left": {
+              "kind": "capOp",
+              "cap": "anatomy",
+              "op": "length",
+              "args": [
+                {
+                  "kind": "ref",
+                  "id": "p_0_parts"
+                }
+              ],
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 1494,
+                "end": 1506
+              }
+            },
+            "right": {
+              "kind": "lit",
+              "value": {
+                "kind": "number",
+                "bits": "0000000000000000"
+              }
+            }
+          },
+          "then": [
+            {
+              "kind": "set",
+              "target": "st_last:9",
+              "value": {
+                "kind": "capOp",
+                "cap": "anatomy",
+                "op": "get",
+                "args": [
+                  {
+                    "kind": "capOp",
+                    "cap": "anatomy",
+                    "op": "at",
+                    "args": [
+                      {
+                        "kind": "ref",
+                        "id": "p_0_parts"
+                      },
+                      {
+                        "kind": "bin",
+                        "op": "sub",
+                        "left": {
+                          "kind": "capOp",
+                          "cap": "anatomy",
+                          "op": "length",
+                          "args": [
+                            {
+                              "kind": "ref",
+                              "id": "p_0_parts"
+                            }
+                          ],
+                          "source": {
+                            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                            "start": 1535,
+                            "end": 1547
+                          }
+                        },
+                        "right": {
+                          "kind": "lit",
+                          "value": {
+                            "kind": "number",
+                            "bits": "3ff0000000000000"
+                          }
+                        }
+                      }
+                    ],
+                    "source": {
+                      "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                      "start": 1526,
+                      "end": 1552
+                    }
+                  },
+                  {
+                    "kind": "lit",
+                    "value": {
+                      "kind": "text",
+                      "value": "noticed"
+                    }
+                  }
+                ],
+                "source": {
+                  "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                  "start": 1526,
+                  "end": 1567
+                }
+              },
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 1512,
+                "end": 1569
+              }
+            }
+          ],
+          "else": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1490,
+            "end": 1569
+          }
+        }
+      ],
+      "dependencies": [
+        "st_changes:7"
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_count:15",
+        "name": "proj_count",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1686,
+          "end": 1691
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_count:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_count:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1686,
+            "end": 1691
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_first:16",
+        "name": "proj_first",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1724,
+          "end": 1729
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_first:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_first:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1724,
+            "end": 1729
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_place:17",
+        "name": "proj_place",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1762,
+          "end": 1767
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_place:5"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_place:5"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1762,
+            "end": 1767
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_changes:18",
+        "name": "proj_changes",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1802,
+          "end": 1809
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_changes:7"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_changes:7"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1802,
+            "end": 1809
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_last:19",
+        "name": "proj_last",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1841,
+          "end": 1845
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_last:9"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_last:9"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 1841,
+            "end": 1845
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "count",
+      "fn": "proj_count:15"
+    },
+    {
+      "name": "first",
+      "fn": "proj_first:16"
+    },
+    {
+      "name": "place",
+      "fn": "proj_place:17"
+    },
+    {
+      "name": "changes",
+      "fn": "proj_changes:18"
+    },
+    {
+      "name": "last",
+      "fn": "proj_last:19"
+    }
+  ],
+  "actions": [
+    {
+      "name": "survey",
+      "fn": "act_survey:11"
+    },
+    {
+      "name": "pick",
+      "fn": "act_pick:13"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+          "start": 1889,
+          "end": 1900
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+      "start": 1869,
+      "end": 1902
+    }
+  },
+  "families": [
+    {
+      "id": "fam:0",
+      "debugName": "Rows",
+      "roles": [
+        {
+          "name": "root",
+          "states": [],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 208,
+            "end": 216
+          }
+        },
+        {
+          "name": "row",
+          "states": [
+            {
+              "name": "label",
+              "type": "text",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 235,
+                "end": 250
+              }
+            },
+            {
+              "name": "disabled",
+              "type": "bool",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 252,
+                "end": 271
+              }
+            },
+            {
+              "name": "noticed",
+              "type": "number",
+              "source": {
+                "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+                "start": 273,
+                "end": 290
+              }
+            }
+          ],
+          "actions": [],
+          "focusSelf": false,
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+            "start": 218,
+            "end": 294
+          }
+        }
+      ],
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+        "start": 167,
+        "end": 300
+      }
+    }
+  ],
+  "types": [
+    {
+      "kind": "parts",
+      "family": "fam:0",
+      "role": "row",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+        "start": 910,
+        "end": 948
+      }
+    },
+    {
+      "kind": "part",
+      "family": "fam:0",
+      "role": "row",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-parts/rows.proto.ts.txt",
+        "start": 1122,
+        "end": 1135
+      }
+    }
+  ],
+  "keys": [],
+  "externs": [],
+  "components": []
+}
