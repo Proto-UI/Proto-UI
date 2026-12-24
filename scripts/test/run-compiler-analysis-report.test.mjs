@@ -153,7 +153,75 @@ test('default selection equals the exact test:compiler-analysis shell glob', () 
   assert.ok(!selection.files.some((file) => file.startsWith('packages/compiler/test/consumers/')));
 });
 
-test('report runner self-tests are governed by PR CI on Linux without root test chain or self-recursion', () => {
+test('report runner self-tests run in the scheduled governance job on Linux without self-recursion', () => {
+  const manifest = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const specBase = '0'.repeat(40);
+
+  const ci = parseYaml(readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8'));
+  assert.match(String(ci.jobs['test-governance']['runs-on']), /ubuntu/);
+
+  const has = (plan, id) => plan.some((step) => step.id === id);
+  const governance = generalJobPlan(manifest, 'governance', specBase);
+  const general = generalJobPlan(manifest, 'general');
+  assert.ok(has(governance, 'test:compiler-analysis'));
+  assert.ok(has(governance, 'test:compiler-analysis:report-tests'));
+  assert.ok(!has(general, 'test:compiler-analysis:report-tests'));
+  for (const plan of [governance, general]) assert.ok(!has(plan, 'test:compiler-analysis:report'));
+
+  assert.equal(
+    manifest.scripts['test:compiler-analysis:report-tests'],
+    'node --test scripts/test/run-compiler-analysis-report.test.mjs'
+  );
+  // Governance (`test:governance`) and full `test:all` denominator keep the full compiler
+  // analysis gate, and none of the root chains embed the report generator or its self-test.
+  const governanceChain = manifest.scripts['test:governance'].split(' && ');
+  assert.ok(governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis'));
+  assert.ok(
+    !governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests')
+  );
+  assert.ok(!governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report'));
+
+  const resolveSteps = (scriptName) => {
+    const command = manifest.scripts[scriptName];
+    const m = /--steps-json(?:=|\s+)([^\s]+)/.exec(command);
+    assert.ok(m, `${scriptName} must pass --steps-json explicitly`);
+    const parsed = JSON.parse(readFileSync(path.resolve(repoRoot, m[1]), 'utf8'));
+    assert.ok(Array.isArray(parsed));
+    const entry = /--entry(?:=|\s+)([^\s]+)/.exec(command)?.[1];
+    return entry
+      ? parsed.filter((s) => (Array.isArray(s.entry) ? s.entry.includes(entry) : s.entry === entry))
+      : parsed;
+  };
+  const stepTokens = (steps) =>
+    steps.flatMap((s) => [s.id, ...(Array.isArray(s.args) ? s.args : [])]);
+  const allTokens = stepTokens(resolveSteps('test:all'));
+  assert.ok(allTokens.includes('test:compiler-analysis'));
+  assert.ok(!allTokens.includes('test:compiler-analysis:report-tests'));
+  assert.ok(!allTokens.includes('test:compiler-analysis:report'));
+
+  const defaultTokens = stepTokens(resolveSteps('test'));
+  assert.ok(!defaultTokens.includes('test:compiler-analysis:report-tests'));
+  assert.ok(!defaultTokens.includes('test:compiler-analysis:report'));
+
+  const shellGlob = execFileSync('sh', ['-c', `printf '%s\\n' ${DEFAULT_GLOB}`], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+  })
+    .trim()
+    .split('\n')
+    .sort();
+
+  const selection = resolveSelection(repoRoot);
+  assert.deepEqual(selection.files, shellGlob);
+  assert.deepEqual(discoverDefaultCompilerTests(repoRoot), shellGlob);
+  assert.ok(selection.files.length > 0);
+  assert.ok(
+    selection.files.every((file) => /^packages\/compiler\/test\/[^/]+\.node-test\.mjs$/.test(file))
+  );
+  assert.ok(!selection.files.some((file) => file.startsWith('packages/compiler/test/consumers/')));
+});
+
+test('report runner self-tests run in the scheduled governance job on Linux without self-recursion', () => {
   const manifest = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const specBase = '0'.repeat(40);
 

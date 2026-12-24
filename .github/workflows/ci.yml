@@ -241,7 +241,6 @@ jobs:
       - name: Run focused PR compiler tests and audit compiler test classification
         run: |
           node --test scripts/ci/test/compiler-pr-tests.test.mjs
-          corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests
           node scripts/ci/compiler-pr-tests.mjs
 
   type-check:

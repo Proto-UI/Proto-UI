@@ -497,14 +497,6 @@ test('CI workflows wire focused PR compiler runner and require Rust tools in ful
     prSteps.every((step) => !String(step.run ?? '').includes('packages/compiler/test/')),
     'pr-typecheck must not maintain a hardcoded inline packages/compiler/test/* list'
   );
-  assert.ok(
-    prSteps.some((step) =>
-      String(step.run ?? '').includes(
-        'corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests'
-      )
-    ),
-    'pr-typecheck must run the governed report runner self-test command'
-  );
   assert.equal(
     ci.jobs['test-governance'].env?.PROTO_UI_REQUIRE_RUST_TOOLS,
     '1',
