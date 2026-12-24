@@ -1,7 +1,8 @@
 /**
  * Permanent multi-part output size benchmark and regression gate for Issue #3131.
  * Measures raw and gzip bytes for the four shadcn Card parts (root, header, content, footer)
- * across react, web-components, vue3, and gpui, plus structural anti-bloat invariants.
+ * across react, web-components, vue3, vue2, and gpui, plus bundled min/gzip and multi-part
+ * shared-module budgets and structural anti-bloat invariants.
  */
 import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { build } from 'esbuild';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitTargetSync } from '../src/target-dispatch.ts';
+import { planMultiPartSharing } from '../src/multi-part.ts';
 
 const compilerDir = fileURLToPath(new URL('../', import.meta.url));
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
@@ -27,33 +29,41 @@ const CARD_PARTS = [
 const MEASURED_TARGETS = ['react', 'web-components', 'vue3', 'gpui'];
 const WEB_TARGETS = ['react', 'web-components', 'vue3', 'vue2'];
 
-// Tight ceilings (~5% headroom over post-Slice-1 measurements) so regressions fail loudly.
-// Issue #3131 baseline before Slice 1:
+// Tight ceilings (~3% headroom over post-Slice-1 standalone measurements; GPUI unchanged) so
+// regressions fail loudly. Issue #3131 baseline before Slice 1:
 //   react:          31,875 B raw / 6,259 B gz (bundled with support: 9,123 B gz)
 //   web-components: 53,504 B raw / 9,815 B gz (bundled with support: 10,651 B gz)
 //   vue3:           33,079 B raw / 6,790 B gz (bundled with support: 8,394 B gz)
-//   gpui:          116,999 B raw / 16,242 B gz (planned for Slice 2/3 after GPUI F2)
+//   vue2:           36,255 B raw / 7,320 B gz (bundled with support: 8,353 B gz)
+//   gpui:          116,999 B raw / 16,242 B gz (planned for Slice 3 after GPUI F2)
 const PART_BUDGETS = {
   react: {
-    root: { raw: 8_200, gz: 2_250 },
-    header: { raw: 3_900, gz: 1_250 },
-    content: { raw: 3_050, gz: 960 },
-    footer: { raw: 3_800, gz: 1_200 },
-    total: { raw: 18_900, gz: 5_600 },
+    root: { raw: 8_020, gz: 2_190 },
+    header: { raw: 3_790, gz: 1_195 },
+    content: { raw: 2_960, gz: 920 },
+    footer: { raw: 3_710, gz: 1_155 },
+    total: { raw: 18_450, gz: 5_470 },
   },
   'web-components': {
-    root: { raw: 15_400, gz: 3_450 },
-    header: { raw: 7_500, gz: 1_920 },
-    content: { raw: 5_950, gz: 1_550 },
-    footer: { raw: 7_400, gz: 1_880 },
-    total: { raw: 36_100, gz: 8_700 },
+    root: { raw: 15_050, gz: 3_350 },
+    header: { raw: 7_280, gz: 1_860 },
+    content: { raw: 5_790, gz: 1_500 },
+    footer: { raw: 7_190, gz: 1_820 },
+    total: { raw: 35_300, gz: 8_520 },
   },
   vue3: {
-    root: { raw: 8_800, gz: 2_420 },
-    header: { raw: 4_300, gz: 1_400 },
-    content: { raw: 2_760, gz: 960 },
-    footer: { raw: 4_200, gz: 1_370 },
-    total: { raw: 20_000, gz: 6_100 },
+    root: { raw: 8_560, gz: 2_350 },
+    header: { raw: 4_180, gz: 1_360 },
+    content: { raw: 2_680, gz: 930 },
+    footer: { raw: 4_090, gz: 1_325 },
+    total: { raw: 19_500, gz: 5_960 },
+  },
+  vue2: {
+    root: { raw: 10_030, gz: 2_530 },
+    header: { raw: 4_555, gz: 1_420 },
+    content: { raw: 3_545, gz: 1_125 },
+    footer: { raw: 4_465, gz: 1_380 },
+    total: { raw: 22_590, gz: 6_455 },
   },
   gpui: {
     root: { raw: 37_000, gz: 5_550 },
@@ -65,19 +75,73 @@ const PART_BUDGETS = {
 };
 
 const BUNDLED_GZIP_BUDGETS = {
-  react: { noSupport: 2_450, withSupport: 6_050 },
-  'web-components': { noSupport: 3_500, withSupport: 7_600 },
-  vue3: { noSupport: 2_650, withSupport: 5_250 },
+  react: { noSupport: 2_360, withSupport: 5_890 },
+  'web-components': { noSupport: 3_400, withSupport: 7_390 },
+  vue3: { noSupport: 2_550, withSupport: 5_100 },
+  vue2: { noSupport: 2_560, withSupport: 5_095 },
 };
 
-async function bundleCardParts(target, partCodes, includeSupport) {
+// Multi-part budgets for planMultiPartSharing: per-part files, sum of part files, sum of all
+// emitted files (parts + shared modules), and esbuild bundled min/gzip. Budgets include ~3%
+// headroom and are strictly tighter than standalone budgets on bundled gzip and part raw sum.
+const MULTIPART_BUDGETS = {
+  react: {
+    parts: {
+      root: { raw: 7_480, gz: 2_090 },
+      header: { raw: 2_600, gz: 940 },
+      content: { raw: 1_770, gz: 665 },
+      footer: { raw: 2_510, gz: 910 },
+    },
+    partSum: { raw: 14_350, gz: 4_600 },
+    allSum: { raw: 16_150, gz: 5_450 },
+    bundled: { noSupport: { min: 7_560, gz: 2_225 }, withSupport: { min: 16_550, gz: 5_785 } },
+  },
+  'web-components': {
+    parts: {
+      root: { raw: 15_030, gz: 3_340 },
+      header: { raw: 6_590, gz: 1_700 },
+      content: { raw: 5_100, gz: 1_350 },
+      footer: { raw: 6_500, gz: 1_665 },
+    },
+    partSum: { raw: 33_200, gz: 8_060 },
+    allSum: { raw: 34_350, gz: 8_700 },
+    bundled: { noSupport: { min: 12_950, gz: 3_335 }, withSupport: { min: 23_700, gz: 7_330 } },
+  },
+  vue3: {
+    parts: {
+      root: { raw: 8_510, gz: 2_335 },
+      header: { raw: 3_470, gz: 1_200 },
+      content: { raw: 1_970, gz: 760 },
+      footer: { raw: 3_385, gz: 1_160 },
+    },
+    partSum: { raw: 17_320, gz: 5_450 },
+    allSum: { raw: 18_450, gz: 6_090 },
+    bundled: { noSupport: { min: 8_560, gz: 2_510 }, withSupport: { min: 15_250, gz: 5_040 } },
+  },
+  vue2: {
+    parts: {
+      root: { raw: 10_050, gz: 2_540 },
+      header: { raw: 3_920, gz: 1_280 },
+      content: { raw: 2_910, gz: 985 },
+      footer: { raw: 3_840, gz: 1_245 },
+    },
+    partSum: { raw: 20_700, gz: 6_050 },
+    allSum: { raw: 21_700, gz: 6_570 },
+    bundled: { noSupport: { min: 9_230, gz: 2_500 }, withSupport: { min: 15_900, gz: 5_030 } },
+  },
+};
+
+async function bundleCardParts(target, partCodes, includeSupport, sharedModules = []) {
   const virtualFiles = new Map();
   const ext = target === 'react' ? 'tsx' : 'ts';
   const entryLines = [];
   for (const [id, code] of Object.entries(partCodes)) {
     const file = `./card-${id}.${ext}`;
-    virtualFiles.set(file, code);
+    virtualFiles.set(file, { code, loader: ext });
     entryLines.push(`export * as ${id} from '${file}';`);
+  }
+  for (const mod of sharedModules) {
+    virtualFiles.set(`./${mod.fileName}`, { code: mod.text, loader: 'ts' });
   }
   const res = await build({
     stdin: {
@@ -99,13 +163,18 @@ async function bundleCardParts(target, partCodes, includeSupport) {
       {
         name: 'virtual-card-parts',
         setup(pluginBuild) {
-          pluginBuild.onResolve({ filter: /^\.\/card-/ }, (args) => ({
-            path: args.path,
-            namespace: 'virtual-card',
-          }));
+          pluginBuild.onResolve({ filter: /.*/ }, (args) => {
+            if (virtualFiles.has(args.path)) return { path: args.path, namespace: 'virtual-card' };
+            for (const suffix of ['.ts', '.tsx']) {
+              const candidate = `${args.path}${suffix}`;
+              if (virtualFiles.has(candidate))
+                return { path: candidate, namespace: 'virtual-card' };
+            }
+            return undefined;
+          });
           pluginBuild.onLoad({ filter: /.*/, namespace: 'virtual-card' }, (args) => ({
-            contents: virtualFiles.get(args.path),
-            loader: ext,
+            contents: virtualFiles.get(args.path).code,
+            loader: virtualFiles.get(args.path).loader,
             resolveDir: compilerDir,
           }));
         },
@@ -116,10 +185,26 @@ async function bundleCardParts(target, partCodes, includeSupport) {
   return { min: bytes.byteLength, gz: gzipSync(bytes).byteLength };
 }
 
+function measureRawGz(code) {
+  return { raw: Buffer.byteLength(code, 'utf8'), gz: gzipSync(code).byteLength };
+}
+
+function sumRawGz(codes) {
+  let raw = 0;
+  let gz = 0;
+  for (const code of codes) {
+    const size = measureRawGz(code);
+    raw += size.raw;
+    gz += size.gz;
+  }
+  return { raw, gz };
+}
+
 test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat budgets (#3131)', async (t) => {
   const rootNames = CARD_PARTS.map((part) => path.resolve(repoRoot, part.rel));
   const program = createProtoProgram({ rootNames, currentDirectory: repoRoot });
   const irs = new Map();
+  const declarations = new Map();
   for (const part of CARD_PARTS) {
     const produced = produceComponentIR(program, { fileName: path.resolve(repoRoot, part.rel) });
     assert.equal(
@@ -128,6 +213,7 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
       `${part.id}: ${JSON.stringify(produced.diagnostics)}`
     );
     irs.set(part.id, produced.component);
+    declarations.set(part.id, produced.declarations);
   }
 
   const emitted = {};
@@ -143,7 +229,7 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
     '| --- | ---: | ---: | ---: | ---: | ---: |',
   ];
 
-  for (const target of MEASURED_TARGETS) {
+  for (const target of Object.keys(PART_BUDGETS)) {
     const budget = PART_BUDGETS[target];
     let totalRaw = 0;
     let totalGz = 0;
@@ -219,6 +305,86 @@ test('shadcn 4-part Card output stays within raw, gzip, bundled, and anti-bloat 
     );
   }
 
+  // Multi-part compilation (context keys + pure helpers shared via shared modules).
+  for (const target of WEB_TARGETS) {
+    const budget = MULTIPART_BUDGETS[target];
+    const inputs = CARD_PARTS.map((part) => ({
+      component: irs.get(part.id),
+      declarations: declarations.get(part.id),
+    }));
+    const sharing = await planMultiPartSharing(inputs, target);
+    const partCodes = {};
+    for (let i = 0; i < CARD_PARTS.length; i++) {
+      const part = CARD_PARTS[i];
+      partCodes[part.id] = emitTargetSync(target, irs.get(part.id), {
+        shared: sharing.parts[i].shared,
+        sharedFunctions: sharing.parts[i].sharedFunctions,
+      });
+      const size = measureRawGz(partCodes[part.id]);
+      assert.ok(
+        size.raw <= budget.parts[part.id].raw && size.gz <= budget.parts[part.id].gz,
+        `${target} multi-part ${part.id} raw/gz ${size.raw}/${size.gz} exceeds budget ${budget.parts[part.id].raw}/${budget.parts[part.id].gz}`
+      );
+      assert.doesNotMatch(
+        partCodes[part.id],
+        /\bfunction shadcnStyleSelection\s*\(|\bfunction cardPartDensity\s*\(/,
+        `${target} multi-part ${part.id} must import hoisted pure helpers instead of redeclaring them`
+      );
+    }
+    const sharedTexts = sharing.modules.map((mod) => mod.text);
+    const allCode = [...Object.values(partCodes), ...sharedTexts].join('\n');
+    for (const fnName of ['shadcnStyleSelection', 'cardPartDensity']) {
+      const declarationsCount = (
+        allCode.match(new RegExp(`\\bfunction ${fnName}\\s*\\(`, 'g')) || []
+      ).length;
+      assert.equal(
+        declarationsCount,
+        1,
+        `${target} multi-part ${fnName} must be emitted exactly once (got ${declarationsCount})`
+      );
+    }
+    assert.ok(
+      sharing.modules.some((mod) => mod.name.startsWith('shared-pure-')),
+      `${target} multi-part batch must emit a shared pure function module`
+    );
+    const sharedSpecifiers = new Set(sharing.modules.map((mod) => mod.specifier));
+    for (const [partId, code] of Object.entries(partCodes)) {
+      for (const match of code.matchAll(/from "(\.[^"]+)"/g)) {
+        assert.ok(
+          sharedSpecifiers.has(match[1]),
+          `${target} multi-part ${partId} imports ${match[1]} which has no shared module to write`
+        );
+      }
+    }
+
+    const partSum = sumRawGz(Object.values(partCodes));
+    const allSum = sumRawGz([...Object.values(partCodes), ...sharedTexts]);
+    assert.ok(
+      partSum.raw <= budget.partSum.raw && partSum.gz <= budget.partSum.gz,
+      `${target} multi-part part sum raw/gz ${partSum.raw}/${partSum.gz} exceeds ${budget.partSum.raw}/${budget.partSum.gz}`
+    );
+    assert.ok(
+      allSum.raw <= budget.allSum.raw && allSum.gz <= budget.allSum.gz,
+      `${target} multi-part all-files sum raw/gz ${allSum.raw}/${allSum.gz} exceeds ${budget.allSum.raw}/${budget.allSum.gz}`
+    );
+    assert.ok(partSum.raw < PART_BUDGETS[target].total.raw);
+
+    const noSupport = await bundleCardParts(target, partCodes, false, sharing.modules);
+    const withSupport = await bundleCardParts(target, partCodes, true, sharing.modules);
+    for (const [key, measured] of [
+      ['noSupport', noSupport],
+      ['withSupport', withSupport],
+    ]) {
+      assert.ok(
+        measured.min <= budget.bundled[key].min && measured.gz <= budget.bundled[key].gz,
+        `${target} multi-part bundled ${key} min/gz ${measured.min}/${measured.gz} exceeds ${budget.bundled[key].min}/${budget.bundled[key].gz}`
+      );
+    }
+    assert.ok(budget.bundled.noSupport.gz < BUNDLED_GZIP_BUDGETS[target].noSupport);
+    t.diagnostic(
+      `shadcn/card multi-part ${target}: all-files raw=${allSum.raw} gz=${allSum.gz} (part files ${partSum.raw}/${partSum.gz}), bundled noSupport=${noSupport.min}/${noSupport.gz}, withSupport=${withSupport.min}/${withSupport.gz}`
+    );
+  }
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
