@@ -47,7 +47,8 @@ export function categoryToFailureKind(category: string): FailureKind {
   }
 }
 
-function categorySeverity(category: string): 'error' | 'info' {
+function categorySeverity(category: string): 'error' | 'info' | 'warning' {
+  if (category === 'host-limit') return 'warning';
   return categoryToFailureKind(category) === 'unavailable' ? 'info' : 'error';
 }
 
@@ -60,7 +61,7 @@ export interface UnitDiagnostic {
   code: string;
   category: string;
   message: string;
-  severity?: 'error' | 'info';
+  severity?: 'error' | 'info' | 'warning';
   ruleId?: string;
   criterion?: string[];
   trackingRef?: string | null;
@@ -93,6 +94,8 @@ export type Compilation = {
       name: string;
       text: string;
       boundExterns?: string[];
+      /** What the target accepts but cannot express. */
+      warnings?: UnitDiagnostic[];
       /** Modules this one imports for its Context keys and anatomy families. */
       shared?: SharedModule[];
     }
@@ -172,6 +175,59 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
   };
 }
 
+/** Locate a target's diagnostic in the project's sources. */
+function fromTarget(
+  project: Project,
+  target: ProtoTarget,
+  program: ReturnType<typeof createProtoProgram> | undefined,
+  error: ComponentIRDiagnostic
+): UnitDiagnostic {
+  const span = error.source;
+  const spanFile = span?.file;
+  const files =
+    spanFile && program
+      ? program.getSourceFiles().filter((file) => {
+          const relative = path.relative(project.root, file.fileName);
+          const recorded =
+            relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+              ? relative.split(path.sep).join('/')
+              : path.basename(file.fileName);
+          return recorded === spanFile;
+        })
+      : [];
+  const [sourceFile, ...other] = files;
+  const located =
+    span && sourceFile && other.length === 0
+      ? locationOf(sourceFile, span.start, span.end - span.start)
+      : undefined;
+  // The class prefixes its message with the span in offsets. Replace it only when the
+  // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
+  const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+  const missingCapability =
+    error.category === 'compiler-missing' || error.category === 'backend-missing';
+  return {
+    code: error.code,
+    category: error.category,
+    severity: categorySeverity(error.category),
+    ruleId: 'proto/target-lowering',
+    criterion: error.criterion ? [...error.criterion] : [...TARGET_DIAGNOSTIC_CRITERION],
+    message:
+      located && error.message.startsWith(prefix)
+        ? error.message.slice(prefix.length)
+        : error.message,
+    ...(located
+      ? { location: { file: located.file, line: located.line, column: located.column } }
+      : {}),
+    ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
+    ...(missingCapability || error.capabilityKey !== undefined
+      ? {
+          capabilityKey: error.capabilityKey ?? `target/${target}/${error.code}`,
+          trackingRef: error.trackingRef ?? null,
+        }
+      : {}),
+  };
+}
+
 function closurePaths(
   closure: Pick<ProtoSourceClosure, 'rootNames' | 'files' | 'resolutionFiles' | 'resolutionProbes'>
 ): Pick<Compilation, 'inputs' | 'dependencies'> {
@@ -245,10 +301,12 @@ export async function compileUnit(
     }
     const component = result.component;
     const shared = await sharedModules(project, unit.target, component, result.declarations);
+    const warnings: UnitDiagnostic[] = [];
     const text = await emitTargetComponent(unit.target, component, {
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
+      onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
       shared: new Map([...shared].map(([id, { specifier }]) => [id, specifier])),
     });
     const boundExterns =
@@ -267,6 +325,7 @@ export async function compileUnit(
       name: component.name,
       text,
       boundExterns,
+      warnings,
       shared: [...shared.values()],
     };
   } catch (error) {
@@ -293,56 +352,11 @@ export async function compileUnit(
       };
     }
     if (error instanceof ComponentIRDiagnostic) {
-      const span = error.source;
-      const spanFile = span?.file;
-      const files =
-        spanFile && program
-          ? program.getSourceFiles().filter((file) => {
-              const relative = path.relative(project.root, file.fileName);
-              const recorded =
-                relative && !relative.startsWith('..') && !path.isAbsolute(relative)
-                  ? relative.split(path.sep).join('/')
-                  : path.basename(file.fileName);
-              return recorded === spanFile;
-            })
-          : [];
-      const [sourceFile, ...other] = files;
-      const located =
-        span && sourceFile && other.length === 0
-          ? locationOf(sourceFile, span.start, span.end - span.start)
-          : undefined;
-      // The class prefixes its message with the span in offsets. Replace it only when the
-      // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
-      const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
-      const missingCapability =
-        error.category === 'compiler-missing' || error.category === 'backend-missing';
       return {
         ...paths,
         ok: false,
         failure: categoryToFailureKind(error.category),
-        diagnostics: [
-          {
-            code: error.code,
-            category: error.category,
-            severity: categorySeverity(error.category),
-            ruleId: 'proto/target-lowering',
-            criterion: error.criterion ? [...error.criterion] : [...TARGET_DIAGNOSTIC_CRITERION],
-            message:
-              located && error.message.startsWith(prefix)
-                ? error.message.slice(prefix.length)
-                : error.message,
-            ...(located
-              ? { location: { file: located.file, line: located.line, column: located.column } }
-              : {}),
-            ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
-            ...(missingCapability || error.capabilityKey !== undefined
-              ? {
-                  capabilityKey: error.capabilityKey ?? `target/${unit.target}/${error.code}`,
-                  trackingRef: error.trackingRef ?? null,
-                }
-              : {}),
-          },
-        ],
+        diagnostics: [fromTarget(project, unit.target, program, error)],
       };
     }
     return {

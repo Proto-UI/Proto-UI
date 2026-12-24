@@ -25,7 +25,7 @@ cases:
     title: Distinguish invalid, undetermined and legal but unimplemented source
     covers: [C-COMPILER-LINT-0001-RESULT-STATE, C-COMPILER-LINT-0001-CATEGORIES]
     expectation: >-
-      An established numeric-condition violation with otherwise complete checks reports sourceValid=false, analysisComplete=true and compilable=false. A fully analyzed legal source with absent selected-target lowering reports true, true and false, plus informational backend-missing. Analysis exhausting its budget before determining validity reports null, false and false; finding a language violation before that exhaustion instead retains false, false and false. Only complete source admission and supported lowering/bindings permit true, true and true. A frontend with no implemented backend never reports that final tuple merely because its diagnostic list is empty.
+      An established numeric-condition violation with otherwise complete checks reports sourceValid=false, analysisComplete=true and compilable=false. A fully analyzed legal source with absent selected-target lowering reports true, true and false, plus informational backend-missing. Analysis exhausting its budget before determining validity reports null, false and false; finding a language violation before that exhaustion instead retains false, false and false. Only complete source admission and supported lowering/bindings permit true, true and true. A frontend with no implemented backend never reports that final tuple merely because its diagnostic list is empty. A legal source that states a fact which the target description lists as inexpressible for its role reports true, true and true for that target, plus one host-limit warning at the position of the fact. The same fact on a role that is not listed reports backend-missing and compilable=false, and an emitter called without a warning handler throws the warning.
 
 
   - id: T-COMPILER-LINT-0001-CASE-PRELUDE
@@ -218,4 +218,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Add the input-response case for proto/input-response with its bounded module-test mapping while keeping the shared-analysis route missing.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Extend the state case with the host-limit warning, a role that is not listed and an emitter without a warning handler.
 tags: [compiler, lint, diagnostics, migration, conformance]

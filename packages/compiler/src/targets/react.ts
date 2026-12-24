@@ -9,10 +9,11 @@ import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactDeclarations, reactLocalBinding } from '../hosts/react.ts';
 import { checkChildParentTopology } from './host-props.ts';
+import type { EmitWarningOptions } from './validate.ts';
 
 export type { ReactExternBindings };
 
-export interface ReactEmitOptions {
+export interface ReactEmitOptions extends EmitWarningOptions {
   readonly bindings?: ReactExternBindings;
   readonly trustedHostTypes?: boolean;
   readonly componentName?: string;
@@ -43,7 +44,7 @@ export function supportsEarlierReact(minimum?: string): boolean {
 
 function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
   const earlier = supportsEarlierReact(options.minimumReact);
-  const unit = analyzeComponent(authored, 'react');
+  const unit = analyzeComponent(authored, 'react', options.onWarning);
   checkChildParentTopology(
     authored,
     (component) =>

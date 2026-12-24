@@ -9,10 +9,10 @@ import { gpuiHost, lowerGpuiDeclaration } from '../hosts/gpui.ts';
 import { isValidRustPath } from '../emit/rust-names.ts';
 import { admitGpui } from './gpui-admission.ts';
 import { requireExternBinding, type GpuiExternBindings } from './extern-bindings.ts';
-import { ComponentIRDiagnostic, reject } from './validate.ts';
+import { ComponentIRDiagnostic, reject, type EmitWarningOptions } from './validate.ts';
 
 export type { GpuiExternBindings } from './extern-bindings.ts';
-export interface EmitGpuiOptions {
+export interface EmitGpuiOptions extends EmitWarningOptions {
   readonly bindings?: GpuiExternBindings;
   /** Rust path of the module `emitGpuiDeclaration` printed, by the id of a Context key or
    * anatomy family. A path that starts with `super` starts at the component's own module. */
@@ -21,7 +21,7 @@ export interface EmitGpuiOptions {
 export type EmitGpuiSourceMapOptions = EmitGpuiOptions & SourceMapEmitOptions;
 
 function lowerGpuiItems(authored: ComponentIR, options: EmitGpuiOptions) {
-  const unit = analyzeComponent(authored, 'gpui'),
+  const unit = analyzeComponent(authored, 'gpui', options.onWarning),
     paths = new Map<string, string>();
   for (const { extern, source, callPath } of unit.reachedExterns) {
     const b = requireExternBinding(extern, 'gpui', options.bindings, source, callPath);

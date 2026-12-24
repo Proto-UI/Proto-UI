@@ -1101,3 +1101,70 @@ test('check --audit skips TypeScript bundling for non-TS targets like Flutter', 
   assert.equal(after.units[0].audit.minifiedBundleBytes, null);
   assert.equal(after.units[0].audit.dispatchAction, null);
 });
+
+test('a fact the target cannot express is a warning, printed once for all units and rebuilds', async (t) => {
+  const list = `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+const list = (name: string) => definePrototype({ name, setup(def) {
+  const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' });
+  const accessible = asAccessible();
+  accessible.role('tablist');
+  accessible.state('orientation', orientation);
+  return (view) => view.el('div', {}, [view.slot()]);
+} });
+export const First = list('first');
+export const Second = list('second');
+`;
+  const source = 'src/prototypes/list.proto.ts';
+  const { root, put } = createProject(
+    t,
+    `{ target: 'flutter', components: [
+      { source: '${source}', export: 'First' },
+      { source: '${source}', export: 'Second' },
+      { source: '${source}', export: 'First', name: 'Web', target: 'react' },
+    ] }`,
+    { [source]: list }
+  );
+  const line = `  ${source}:6:3: warning [host-unexpressed] (host-limit) flutter compiles this part without its accessible orientation. Flutter Semantics has no orientation property.\n`;
+  const count = (text) => text.split(line).length - 1;
+
+  const built = await pui(root, 'build');
+  assert.equal(built.status, 0, built.stderr);
+  assert.equal(count(built.stderr), 1, built.stderr);
+  const checked = await pui(root, 'check', '--json');
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.deepEqual(
+    JSON.parse(checked.stdout).units.map(({ name, status, diagnostics }) => [
+      name,
+      status,
+      diagnostics.map(({ code, severity }) => `${severity} ${code}`),
+    ]),
+    [
+      ['First', 'fresh', ['warning host-unexpressed']],
+      ['Web', 'fresh', []],
+      ['Second', 'fresh', ['warning host-unexpressed']],
+    ]
+  );
+
+  const lines = inbox();
+  let stderr = '';
+  const watching = runCli(['watch'], {
+    cwd: root,
+    stdout: { write: (text) => lines.push(text) },
+    stderr: { write: (text) => void (stderr += text) },
+  });
+  const stop = () => process.emit('SIGHUP');
+  t.after(stop);
+  await lines.next((text) => text.startsWith('ready'));
+  // Each edit rebuilds every unit. The fact goes and comes back at the end.
+  for (const [text, printed] of [
+    [list.replace("'second'", "'other'"), 1],
+    [list.replace(/  accessible.state.*\n/, ''), 1],
+    [list, 2],
+  ]) {
+    put(source, text);
+    for (let unit = 0; unit < 3; unit++) await lines.next((text) => text.startsWith('built'));
+    assert.equal(count(stderr), printed, stderr);
+  }
+  stop();
+  assert.equal(await watching, 0);
+});

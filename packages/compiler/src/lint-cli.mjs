@@ -2,6 +2,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
+import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
@@ -78,6 +79,7 @@ function targetDiagnosticOf(error, target, program, cwd, ComponentIRDiagnostic) 
   const category =
     rawCategory === 'backend-missing' ||
     rawCategory === 'extern-unbound' ||
+    rawCategory === 'host-limit' ||
     rawCategory === 'compiler-missing'
       ? rawCategory
       : 'compiler-missing';
@@ -93,7 +95,7 @@ function targetDiagnosticOf(error, target, program, cwd, ComponentIRDiagnostic) 
     ruleId: 'proto/target-lowering',
     criterion: ['C-COMPILER-FOUNDATION-0001-LANGUAGE', 'C-COMPILER-FOUNDATION-0001-DIAGNOSTICS'],
     category,
-    severity: 'info',
+    severity: structured?.category === HOST_UNEXPRESSED.category ? 'warning' : 'info',
     message,
     ...(location ? { location } : {}),
     ...(structured?.bindings?.length ? { callChain: [...structured.bindings] } : {}),
@@ -110,10 +112,12 @@ const compareDiagnostics = (a, b) =>
   a.ruleId.localeCompare(b.ruleId) ||
   a.message.localeCompare(b.message);
 
+/** A warning is one per fact, whichever targets and parts report it. */
+const identityOf = (d) =>
+  JSON.stringify(d.severity === 'warning' && d.location ? [d.code, d.location] : d);
+
 function mergeDiagnostics(diagnostics) {
-  return [...new Map(diagnostics.map((d) => [JSON.stringify(d), d])).values()].sort(
-    compareDiagnostics
-  );
+  return [...new Map(diagnostics.map((d) => [identityOf(d), d])).values()].sort(compareDiagnostics);
 }
 
 /**
@@ -165,7 +169,12 @@ function analyzeTargetAdmission(program, base, target, rootNames) {
     }
     for (const t of PROTO_TARGETS) {
       try {
-        emitTargetSync(t, produced.component, {});
+        emitTargetSync(t, produced.component, {
+          onWarning: (warning) =>
+            targetDiagnostics
+              .get(t)
+              .push(targetDiagnosticOf(warning, t, program, cwd, ComponentIRDiagnostic)),
+        });
       } catch (error) {
         targetCompilable.set(t, false);
         targetDiagnostics
