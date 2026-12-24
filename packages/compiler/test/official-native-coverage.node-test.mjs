@@ -170,6 +170,12 @@ const targets = {
         `${library}/meter/label`,
         `${library}/progress/label`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
+        ['drawer', 'toast'].flatMap((family) => [
+          `${library}/${family}/description`,
+          `${library}/${family}/title`,
+        ])
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
@@ -248,7 +254,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 314;
+const partCount = 334;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

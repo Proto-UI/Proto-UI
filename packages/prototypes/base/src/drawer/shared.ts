@@ -33,10 +33,7 @@ export function createDrawerRootId(): string {
   return `pui-drawer-${nextDrawerRootId}`;
 }
 
-export function createDrawerPartId(
-  rootId: string,
-  role: 'content' | 'title' | 'description'
-): string {
+export function createDrawerPartId(rootId: string, role: 'content'): string {
   return `${rootId || 'pui-drawer'}-${role}`;
 }
 

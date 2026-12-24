@@ -1,16 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastDescription,
-  type ToastDescriptionProps,
-  type ToastDescriptionExposes,
-} from '@proto.ui/prototypes-base/toast';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastDescription } from '@proto.ui/prototypes-base/toast/description/proto';
 
-export default definePrototype<ToastDescriptionProps, ToastDescriptionExposes>({
+const toastDescription = definePrototype({
   name: 'brutalist-toast-description',
-  modules: asToastDescription.modules,
   setup(def) {
-    const behavior = asToastDescription();
-    def.feedback.style.use(tw('font-sans font-medium text-sm leading-5 text-current opacity-80'));
-    return behavior.render;
+    asToastDescription();
+    def.rule({
+      when: () => true,
+      style: tw('font-sans font-medium text-sm leading-5 text-current opacity-80'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastDescription;

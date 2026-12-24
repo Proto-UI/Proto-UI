@@ -1,4 +1,16 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import drawerTitleProto, { asDrawerTitle as asDrawerTitleProto } from './title.proto';
+import drawerDescriptionProto, {
+  asDrawerDescription as asDrawerDescriptionProto,
+} from './description.proto';
+import type {
+  DrawerDescriptionAsHookContract,
+  DrawerDescriptionExposes,
+  DrawerDescriptionProps,
+  DrawerTitleAsHookContract,
+  DrawerTitleExposes,
+  DrawerTitleProps,
+} from './types';
 import drawerRoot from './root.proto';
 import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
 import type { DrawerFooterAsHookContract, DrawerFooterExposes, DrawerFooterProps } from './types';
@@ -38,8 +50,28 @@ export { asDrawerRoot, default as drawerRoot } from './root.proto';
 export { asDrawerTrigger, default as drawerTrigger } from './trigger.proto';
 export { asDrawerMask, default as drawerMask } from './overlay.proto';
 export { asDrawerContent, default as drawerContent } from './content.proto';
-export { asDrawerTitle, default as drawerTitle } from './title.proto';
-export { asDrawerDescription, default as drawerDescription } from './description.proto';
+export const asDrawerTitle: AsHookCaller<
+  DrawerTitleProps,
+  DrawerTitleExposes,
+  DrawerTitleAsHookContract
+> = asDrawerTitleProto as unknown as AsHookCaller<
+  DrawerTitleProps,
+  DrawerTitleExposes,
+  DrawerTitleAsHookContract
+>;
+export const drawerTitle: Prototype<DrawerTitleProps, DrawerTitleExposes> =
+  drawerTitleProto as Prototype<DrawerTitleProps, DrawerTitleExposes>;
+export const asDrawerDescription: AsHookCaller<
+  DrawerDescriptionProps,
+  DrawerDescriptionExposes,
+  DrawerDescriptionAsHookContract
+> = asDrawerDescriptionProto as unknown as AsHookCaller<
+  DrawerDescriptionProps,
+  DrawerDescriptionExposes,
+  DrawerDescriptionAsHookContract
+>;
+export const drawerDescription: Prototype<DrawerDescriptionProps, DrawerDescriptionExposes> =
+  drawerDescriptionProto as Prototype<DrawerDescriptionProps, DrawerDescriptionExposes>;
 export { asDrawerClose, default as drawerClose } from './close.proto';
 
 export { asDrawerHandle, useDrawerHandleEdgeStyle, default as drawerHandle } from './handle.proto';

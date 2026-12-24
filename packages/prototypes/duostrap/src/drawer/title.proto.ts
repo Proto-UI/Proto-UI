@@ -1,14 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerTitle,
-  type DrawerTitleProps,
-  type DrawerTitleExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerTitle } from '@proto.ui/prototypes-base/drawer/title/proto';
 
-export default definePrototype<DrawerTitleProps, DrawerTitleExposes>({
+const drawerTitle = definePrototype({
   name: 'duostrap-drawer-title',
   setup(def) {
     asDrawerTitle();
-    def.feedback.style.use(tw('text-foreground m-0 text-[24.5px] font-bold leading-[30px]'));
+    def.rule({
+      when: () => true,
+      style: tw('text-foreground m-0 text-[24.5px] font-bold leading-[30px]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTitle;

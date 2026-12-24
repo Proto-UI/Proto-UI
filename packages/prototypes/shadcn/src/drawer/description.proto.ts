@@ -1,16 +1,15 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDrawerDescription,
-  type DrawerDescriptionExposes,
-} from '@proto.ui/prototypes-base/drawer';
-import type { DrawerDescriptionProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
-import { DRAWER_DESCRIPTION } from './recipes';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerDescription } from '@proto.ui/prototypes-base/drawer/description/proto';
+import { setupShadcnProfilePaint04 } from '../style-scope/authoring';
+import { DRAWER_DESCRIPTION } from './visual-authoring';
 
-export default definePrototype<DrawerDescriptionProps, DrawerDescriptionExposes>({
+const drawerDescription = definePrototype({
   name: 'shadcn-drawer-description',
   setup(def) {
-    const behavior = asDrawerDescription();
-    setupOverlayPaint(def, DRAWER_DESCRIPTION);
+    asDrawerDescription();
+    setupShadcnProfilePaint04(def, DRAWER_DESCRIPTION, 'new-york-v4');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerDescription;

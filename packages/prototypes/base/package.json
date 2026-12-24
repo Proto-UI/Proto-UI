@@ -693,6 +693,30 @@
       "import": "./dist/radio-group/indicator.proto.js",
       "default": "./dist/radio-group/indicator.proto.js"
     },
+    "./toast/description/proto": {
+      "proto": "./src/toast/description.proto.ts",
+      "types": "./dist/toast/description.proto.d.ts",
+      "import": "./dist/toast/description.proto.js",
+      "default": "./dist/toast/description.proto.js"
+    },
+    "./toast/title/proto": {
+      "proto": "./src/toast/title.proto.ts",
+      "types": "./dist/toast/title.proto.d.ts",
+      "import": "./dist/toast/title.proto.js",
+      "default": "./dist/toast/title.proto.js"
+    },
+    "./drawer/description/proto": {
+      "proto": "./src/drawer/description.proto.ts",
+      "types": "./dist/drawer/description.proto.d.ts",
+      "import": "./dist/drawer/description.proto.js",
+      "default": "./dist/drawer/description.proto.js"
+    },
+    "./drawer/title/proto": {
+      "proto": "./src/drawer/title.proto.ts",
+      "types": "./dist/drawer/title.proto.d.ts",
+      "import": "./dist/drawer/title.proto.js",
+      "default": "./dist/drawer/title.proto.js"
+    },
     "./input-otp/separator/proto": {
       "proto": "./src/input-otp/separator.proto.ts",
       "types": "./dist/input-otp/separator.proto.d.ts",
@@ -1141,6 +1165,7 @@
     "src/textarea/root.proto.ts",
     "src/textarea/types.ts",
     "src/toast/action.proto.ts",
+    "src/toast/authoring.ts",
     "src/toast/close.proto.ts",
     "src/toast/description.proto.ts",
     "src/toast/index.ts",
