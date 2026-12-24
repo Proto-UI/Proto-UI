@@ -1,11 +1,15 @@
 //! Components from separate files reach each other's Context through the modules that the
 //! project build writes for shared declarations.
 use generated_gpui_consumer::separate_modules::{
+    CollapsibleContent, CollapsibleRoot,
     LevelOwner::{self as owner, LevelOwner, LevelOwnerProps},
     LevelReader::{self as reader, LevelReader, LevelReaderProps},
     List::{self as list, List, ListProps},
 };
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{
+    div, prelude::*, px, AppContext, Entity, Render, TestAppContext, VisualTestContext, Window,
+};
+use std::{cell::Cell, rc::Rc};
 
 fn new_owner(cx: &mut TestAppContext, seed: &str) -> Entity<LevelOwner> {
     let (props, scope) = (
@@ -88,4 +92,79 @@ fn a_reader_without_an_owner_names_the_missing_key(cx: &mut TestAppContext) {
         owner::LEVEL.binding_id(),
         "every module names it alike"
     );
+}
+
+struct Page(Entity<CollapsibleContent::Part>);
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div().child(self.0.clone())
+    }
+}
+
+#[gpui::test]
+fn collapsible_content_leaves_when_it_closes_and_starts_anew(cx: &mut TestAppContext) {
+    let root = cx
+        .update(|app| {
+            CollapsibleRoot::Part::mount(
+                CollapsibleRoot::PartProps::new(),
+                &CollapsibleRoot::ContextScope::default(),
+                app,
+            )
+        })
+        .ok()
+        .unwrap();
+    let shared = root.read_with(cx, |root, _| root.child_scope());
+    let scope = CollapsibleContent::ContextScope::new(|_, _| ()).with_shared(shared.shared());
+    let content = cx
+        .update(|app| {
+            CollapsibleContent::Part::mount(CollapsibleContent::PartProps::new(), &scope, app)
+        })
+        .ok()
+        .unwrap();
+    // How often the caller drew, and how often its own state began.
+    let (draws, starts) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+    let (drew, began) = (draws.clone(), starts.clone());
+    content.update(cx, |view, cx| {
+        let caller = move |window: &mut Window, app: &mut gpui::App| {
+            drew.set(drew.get() + 1);
+            let began = began.clone();
+            window.use_keyed_state("caller", app, move |_, _| began.set(began.get() + 1));
+            div()
+                .size(px(20.))
+                .debug_selector(|| "caller".into())
+                .into_any_element()
+        };
+        view.set_content(caller, cx)
+    });
+    let window = cx.add_window(|_, _| Page(content.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    let mut show = |open: bool| {
+        root.update(&mut ui, |root, cx| {
+            let mut actions = root.actions(cx);
+            if open {
+                actions.openCollapsible()
+            } else {
+                actions.close()
+            }
+        });
+        ui.run_until_parked();
+        // Judge the settled frame: GPUI may draw once more before the change arrives.
+        draws.set(0);
+        content.update(&mut ui, |_, cx| cx.notify());
+        ui.run_until_parked();
+        let drawn = draws.replace(0) > 0;
+        assert_eq!(ui.debug_bounds("caller").is_some(), drawn);
+        (drawn, starts.get())
+    };
+    assert_eq!(show(false), (false, 0), "closed content is not even built");
+    assert_eq!(show(true), (true, 1));
+    assert_eq!(show(true), (true, 1), "it keeps its state while it is open");
+    assert_eq!(show(false), (false, 1));
+    assert_eq!(show(true), (true, 2));
+    assert_eq!(show(false), (false, 2));
+    let kept = CollapsibleContent::PartProps { keepMounted: true };
+    let _ = content.update(&mut ui, |view, cx| view.set_props(kept, cx));
+    ui.run_until_parked();
+    assert!(draws.get() > 0, "kept content is built while it is closed");
+    assert!(ui.debug_bounds("caller").is_none(), "and stays hidden");
 }

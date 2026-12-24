@@ -41,7 +41,8 @@ function radius(value: string): Corner | null {
  * Read ordinary border paint only. Percent radii, border images, shadows and
  * outlines stay unavailable; a computed percentage is not a used pixel radius.
  * CSS's overlapping-radius scale is applied before deriving the inner curve.
- * Callers that only need bounds can accept a clear result without a signature.
+ * Callers that only need bounds can accept a clear result without a signature, and
+ * a transform that leaves those bounds readable.
  */
 export function readBorderOutline(element: Element): BorderOutline;
 export function readBorderOutline(element: Element, boundsOnly: true): BorderOutlineBounds;
@@ -56,16 +57,27 @@ export function readBorderOutline(element: Element, boundsOnly?: true): BorderOu
       css.outlineStyle !== 'none' &&
       css.outlineStyle !== 'hidden' &&
       !transparent(css.outlineColor) &&
-      css.outlineWidth !== '0px') ||
-    ['transform', 'rotate', 'scale', 'translate'].some((key) => {
-      const value = css.getPropertyValue(key);
-      return value && value !== 'none';
-    })
+      css.outlineWidth !== '0px')
   )
     return { status: 'unsupported' };
+  const moved = ['transform', 'rotate', 'scale', 'translate'].filter((key) => {
+    const value = css.getPropertyValue(key);
+    return value && value !== 'none';
+  });
+  if (moved.length && !boundsOnly) return { status: 'unsupported' };
   const sides = ['top', 'right', 'bottom', 'left'] as const;
   const widths = sides.map((side) => px(css.getPropertyValue(`border-${side}-width`)));
   if (boundsOnly && widths.every((width) => width === 0)) return { status: 'clear' };
+  // The box is measured as it is shown, the widths and radii as they were laid out: only a border
+  // that is shifted without being resized or turned keeps both the same.
+  const shift = /^matrix\(1, 0, 0, 1, [^)]*\)$/;
+  if (
+    moved.some(
+      (key) =>
+        key !== 'translate' && !(key === 'transform' && shift.test(css.getPropertyValue(key)))
+    )
+  )
+    return { status: 'unsupported' };
   const styles = sides.map((side) => css.getPropertyValue(`border-${side}-style`));
   const colors = sides.map((side) => css.getPropertyValue(`border-${side}-color`));
   if (widths.some((width) => width === null)) return { status: 'unsupported' };

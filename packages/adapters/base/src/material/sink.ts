@@ -29,6 +29,15 @@ export type WebMaterialOptions = {
 };
 
 const PROFILE = 'liquid-glass-scene';
+/** How long the last picture outlives the glass, in ms. A reason that is still there then lasts. */
+const HOLD = 250;
+/** What the policy says while a part or its scene is being moved, resized, redrawn or closed. */
+const PASSING = new Set([
+  'source-lease-unavailable-or-mismatched',
+  'geometry-or-provider-budget-unavailable',
+  'paint-reservation-unavailable',
+  'webgl2-unavailable',
+]);
 /** The rings of an authored style stay, such as the one that marks focus; only its shadow is replaced. */
 const RINGS = [
   '--tw-inset-shadow',
@@ -103,14 +112,16 @@ export function createWebMaterialSink(
 
 /** What one look at the part allows. `ordinary` leaves the authored style alone. */
 type Admission =
-  | Readonly<{ kind: 'ordinary'; reason?: string }>
-  | Readonly<{ kind: 'fallback'; fill: OpaqueRgba; reason: string }>
+  | Readonly<{ kind: 'ordinary'; reason?: string; passing?: boolean }>
+  | Readonly<{ kind: 'fallback'; fill: OpaqueRgba; reason: string; passing: boolean }>
   | Readonly<{
       kind: 'glass';
       fill: OpaqueRgba;
       frame: GlassFrame;
       /** The part and its look. A picture of another revision of the source may stay until the next one. */
       look: string;
+      /** The authored colours that the picture stands for. */
+      colors: string;
       /** Everything that decides the pixels. */
       key: string;
       hairline: boolean;
@@ -137,8 +148,12 @@ function bindDocument(
   let ownTokens: string | null = null;
   let painting = false;
   let again = false;
-  let painted: { look: string; key: string; image: HTMLImageElement } | null = null;
-  let pending: { look: string; key: string; image: HTMLImageElement } | null = null;
+  type Ticket = { look: string; colors: string; key: string; image: HTMLImageElement };
+  let painted: Ticket | null = null;
+  let pending: Ticket | null = null;
+  /** Since when the picture stays although the part could not be drawn now. */
+  let held: number | null = null;
+  let holding: number | undefined;
   /** A picture that did not decode is not asked for again with the same inputs. */
   let failed: string | null = null;
   let paints = 0;
@@ -216,7 +231,7 @@ function bindDocument(
       !Number.isSafeInteger(palette.revision) ||
       palette.revision < Math.max(0, revisions.palette)
     )
-      return { kind: 'ordinary', reason: 'palette-revision-stale' };
+      return { kind: 'ordinary', reason: 'palette-revision-stale', passing: true };
     revisions.palette = palette.revision;
     if (painterChanged()) return { kind: 'ordinary', reason: 'external-paint-conflict' };
     const { tokens } = frame.style;
@@ -238,23 +253,30 @@ function bindDocument(
     // A framework may apply the style later. Geometry read before that belongs to the old style.
     const applied = (host.getAttribute('data-pui-style') ?? '').split(/\s+/).filter(Boolean);
     if (applied.length !== tokens.length || !tokens.every((token) => applied.includes(token)))
-      return { kind: 'ordinary', reason: 'final-style-host-commit-pending' };
+      return { kind: 'ordinary', reason: 'final-style-host-commit-pending', passing: true };
     for (let node: Element | null = host; node; node = node.parentElement) {
       const css = window!.getComputedStyle(node);
       if (
-        (css.opacity && Number(css.opacity) !== 1) ||
         (css.filter && css.filter !== 'none') ||
         (css.mixBlendMode && css.mixBlendMode !== 'normal')
       )
-        return { kind: 'ordinary', reason: 'external-compositing-unavailable' };
+        return { kind: 'ordinary', reason: 'external-compositing-unavailable', passing: true };
     }
     const css = window!.getComputedStyle(host);
     const prefs = preferences.current();
     const text = resolvePaletteColor(css.color, {});
     // Forced colours replace the text colour; the policy below then keeps the opaque fallback.
     const forced = prefs.forcedColors === 'active' && css.forcedColorAdjust === 'auto';
-    if (!forced && !text?.every((value, i) => Math.abs(value - foreground[i]!) <= 1 / 255))
-      return { kind: 'ordinary', reason: 'external-foreground-mismatch' };
+    // On its way to another colour the label has neither; its end is what the style asks for.
+    const recolouring = running().some(
+      (animation) => (animation as CSSTransition).transitionProperty === 'color'
+    );
+    if (
+      !forced &&
+      !recolouring &&
+      !text?.every((value, i) => Math.abs(value - foreground[i]!) <= 1 / 255)
+    )
+      return { kind: 'ordinary', reason: 'external-foreground-mismatch', passing: true };
 
     const corners = [
       css.borderTopLeftRadius,
@@ -284,7 +306,11 @@ function bindDocument(
     const fresh =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
     if (fresh) revisions.source = source.revision;
-    const radius = round ? Math.min(parseFloat(corners[0]!), rect.width / 2, rect.height / 2) : NaN;
+    // The box is measured as it is shown; its corners are read as they were laid out.
+    const larger = place.valid ? Math.min(...place.scale) : 1;
+    const radius = round
+      ? Math.min(larger * parseFloat(corners[0]!), rect.width / 2, rect.height / 2)
+      : NaN;
     const refusal = !program.ready
       ? 'webgl2-unavailable'
       : palette.scheme
@@ -321,6 +347,7 @@ function bindDocument(
     report('materialIntent', policy.requestedIntent ?? undefined);
     report('materialMotion', policy.effectiveMotion ?? undefined);
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
+    const colors = JSON.stringify([fill, foreground]);
     if (policy.decision !== 'eligible' || !source || !place.valid || !glass || !palette.scheme)
       return {
         kind: 'fallback',
@@ -331,6 +358,10 @@ function bindDocument(
               reservation?.status === 'unavailable'
             ? reservation.reason
             : (policy.diagnostics[0] ?? 'material-unavailable'),
+        // A part that closes withdraws its glass before it is gone, and keeps its colours.
+        passing:
+          PASSING.has(policy.diagnostics[0]!) ||
+          (!frame.material.candidates.length && painted?.colors === colors),
       };
     const optical: GlassFrame = {
       source,
@@ -351,6 +382,7 @@ function bindDocument(
       fill,
       frame: optical,
       look,
+      colors,
       key: JSON.stringify([look, source.revision, { ...optical, source: null }]),
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
@@ -358,8 +390,34 @@ function bindDocument(
     };
   }
 
+  /** The animations of the part itself that come to an end. */
+  function running() {
+    return (host.getAnimations?.() ?? []).filter(
+      (animation) =>
+        animation.playState === 'running' &&
+        Number.isFinite(animation.effect?.getComputedTiming().endTime)
+    );
+  }
+  function settle() {
+    held = null;
+    window!.clearTimeout(holding);
+    holding = undefined;
+  }
+  /** Keeps the last picture while its reason passes. Says no once the reason lasts. */
+  function hold(reason: string) {
+    if (!painted) return false;
+    held ??= window!.performance.now();
+    if (window!.performance.now() - held >= HOLD && !running().length) return false;
+    holding ??= window!.setTimeout(() => {
+      holding = undefined;
+      refresh();
+    }, HOLD);
+    report('materialNotes', `picture-held ${reason}`);
+    return true;
+  }
   function ordinary(reason?: string) {
     pending = null;
+    settle();
     restore();
     if (last) style(last.style.tokens);
     clearReports();
@@ -369,6 +427,8 @@ function bindDocument(
     }
   }
   function fallback(fill: OpaqueRgba, reason: string) {
+    pending = null;
+    settle();
     restore();
     own('background-color', rgbaCss(fill));
     own('background-image', 'none');
@@ -377,9 +437,13 @@ function bindDocument(
     for (const key of ['materialBackend', 'materialProfile', 'materialSource', 'materialNotes'])
       report(key, undefined);
   }
-  function install(admission: Extract<Admission, { kind: 'glass' }>, paint: GlassPaint) {
+  function install(
+    admission: Extract<Admission, { kind: 'glass' }>,
+    paint: GlassPaint,
+    under: string
+  ) {
     own('background-image', `url("${paint.image}")`);
-    own('background-color', 'transparent');
+    own('background-color', under);
     own('background-origin', 'border-box');
     own('background-clip', 'border-box');
     own('background-size', '100% 100%');
@@ -401,43 +465,61 @@ function bindDocument(
     if (!current() || last !== frame) return;
     const admission = admit(frame);
     if (!current() || last !== frame) return;
-    if (admission.kind === 'ordinary') return ordinary(admission.reason);
-    if (admission.kind === 'fallback') {
-      pending = null;
-      return fallback(admission.fill, admission.reason);
+    if (admission.kind !== 'glass') {
+      const reason = admission.reason;
+      if (reason && admission.passing && hold(reason)) return;
+      return admission.kind === 'ordinary' ? ordinary(reason) : fallback(admission.fill, reason!);
     }
-    if (painted?.key === admission.key || pending?.key === admission.key) return;
-    if (failed === admission.key) return fallback(admission.fill, 'optical-image-decode-failed');
+    const refuse = (reason: string) => void (hold(reason) || fallback(admission.fill, reason));
+    if (failed === admission.key) return refuse('optical-image-decode-failed');
+    const resume = () => {
+      if (held === null) return;
+      settle();
+      report('materialNotes', admission.notes.join(' ') || undefined);
+    };
+    if (painted?.key === admission.key) {
+      resume();
+      if (pending !== painted) pending = null;
+      return;
+    }
+    // One picture at a time. A part that never rests would otherwise drop each one for the next.
+    if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
       paint = program.render(admission.frame);
     } catch (error) {
       pending = null;
-      return fallback(
-        admission.fill,
-        error instanceof Error ? error.message : 'optical-render-failed'
-      );
+      return refuse(error instanceof Error ? error.message : 'optical-render-failed');
     }
-    if (painted?.look !== admission.look) fallback(admission.fill, 'preparing');
+    resume();
     const image = new window!.Image();
     image.src = paint.image;
-    const ticket = { look: admission.look, key: admission.key, image };
+    const { look, colors, key } = admission;
+    const ticket = { look, colors, key, image };
     pending = ticket;
     // The browser paints a background only once it is decoded; until then the last picture stays.
+    // The first one has none before it, and one of another look has the wrong colours for the label:
+    // such a picture is set at once, over the colour of the glass.
+    if (painted?.look !== look) {
+      painted = ticket;
+      install(admission, paint, paint.color);
+    }
     image.decode().then(
       () => {
         if (pending !== ticket || !current() || !last) return;
         pending = null;
         const now = admit(last);
-        if (now.kind === 'glass' && now.key === ticket.key) {
+        if (now.kind === 'glass' && now.look === ticket.look) {
           painted = ticket;
-          install(now, paint);
+          install(now, paint, 'transparent');
           remember();
-        } else refresh();
+        }
+        if (now.kind !== 'glass' || now.key !== ticket.key) refresh();
       },
       () => {
         if (pending !== ticket) return;
         pending = null;
+        if (painted === ticket) painted = null;
         failed = ticket.key;
         refresh();
       }
@@ -504,6 +586,7 @@ function bindDocument(
       retired = true;
       last = null;
       pending = null;
+      settle();
       runAllSteps([...disposers, program.release, restore, clearReports]);
     },
   };

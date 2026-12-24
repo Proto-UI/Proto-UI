@@ -136,6 +136,12 @@ ${tables
   .join('\n\n')}
 `;
 
+const dart = `// ${head}
+// Lengths are logical pixels.
+
+${constants.map(([name, [value, what]]) => `/// ${what}\nconst ${camel(`glass-${name}`)} = ${float(value)};`).join('\n\n')}
+`;
+
 /** `gain * luma + chroma * (channel - luma) + lift` as the 20 values of an SVG colour matrix. */
 function matrix(gain, chroma, lift) {
   const weights = [0.2126, 0.7152, 0.0722];
@@ -209,6 +215,8 @@ const outputs = {
   'generated/optics.ts': typescript,
   // Published packages come without this directory, so they carry their own copies.
   '../../../packages/compiler/support/gpui/src/optics.rs': rust,
+  '../../../packages/compiler/support/flutter/proto_optics.dart': dart,
+  '../../../packages/compiler/support/flutter/proto_optics.glsl': glsl,
   '../../../packages/adapters/base/src/material/liquid-glass-optics.generated.ts': typescript,
   '../../../packages/adapters/base/src/material/liquid-glass-shader.generated.ts':
     await prettier.format(`// ${head}\nexport const LIQUID_GLASS_SHADER = \`${glsl}\`;\n`, {

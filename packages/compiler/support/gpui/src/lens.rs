@@ -127,7 +127,7 @@ impl Colour {
             ),
             Scheme::Dark => (
                 &GLASS_SMALL_TONE_DARK,
-                GLASS_SMALL_LUMA_DARK,
+                GLASS_SMALL_LUMA_DARK_BLACK * (1.0 - average),
                 GLASS_SMALL_CHROMA_DARK,
                 GLASS_SMALL_CHROMA_SLOPE_DARK,
             ),
