@@ -34,6 +34,7 @@ import {
 } from '../emit/rust-ast.ts';
 import {
   rBin,
+  rBool,
   rBorrow,
   rCall,
   rDeref,
@@ -244,6 +245,19 @@ interface GpuiCapabilities {
         readonly callback?: string;
       }
     | undefined;
+  readonly axis:
+    | {
+        readonly mode: 'horizontal' | 'vertical' | 'both';
+        readonly activation: 'immediate' | 'directional';
+        readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
+        readonly reverse?: string;
+        readonly disabled?: string;
+        readonly readOnly?: string;
+        readonly direction?: string;
+        readonly epoch?: string;
+        readonly callback: string;
+      }
+    | undefined;
 }
 
 /** Whether a click on the root runs an action. */
@@ -263,6 +277,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
   const geometryRevision = capInput(geometry, 'revision');
+  const axis = capabilityOf(body.capabilities, 'axis');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -330,7 +345,84 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
             callback: geometry.callback,
           }
         : undefined,
+    axis:
+      axis && axis.callback
+        ? {
+            mode:
+              axis.mode === 'horizontal' || axis.mode === 'vertical' || axis.mode === 'both'
+                ? axis.mode
+                : 'both',
+            activation: axis.policies?.activation === 'directional' ? 'directional' : 'immediate',
+            contactBasis:
+              axis.policies?.contactBasis === 'cancel-on-extent-change'
+                ? 'cancel-on-extent-change'
+                : 'preserve-start',
+            reverse: capInput(axis, 'reverse'),
+            disabled: capInput(axis, 'disabled'),
+            readOnly: capInput(axis, 'readOnly'),
+            direction: capInput(axis, 'direction'),
+            epoch: capInput(axis, 'epoch'),
+            callback: axis.callback,
+          }
+        : undefined,
   };
+}
+
+export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
+  const axis = caps.axis!;
+  const directionRtl = (): Expr => {
+    if (!axis.direction) return rBool(false);
+    const value = b.value(axis.direction, at);
+    const text =
+      value.owned || b.types.data(value.t)?.kind === 'text-literal'
+        ? rMethod(value.e, 'as_str')
+        : value.e;
+    return rBin('==', text, rStr('rtl'));
+  };
+  return {
+    kind: 'struct',
+    path: path('p::view_axis::AxisOptions'),
+    fields: [
+      { name: 'reverse', value: axis.reverse ? b.value(axis.reverse, at).e : rBool(false) },
+      { name: 'disabled', value: axis.disabled ? b.value(axis.disabled, at).e : rBool(false) },
+      { name: 'read_only', value: axis.readOnly ? b.value(axis.readOnly, at).e : rBool(false) },
+      { name: 'direction_rtl', value: directionRtl() },
+      {
+        name: 'epoch',
+        value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiAxisInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.axis) return [];
+  const mode =
+    caps.axis.mode === 'horizontal'
+      ? 'p::view_axis::AxisMode::Horizontal'
+      : caps.axis.mode === 'vertical'
+        ? 'p::view_axis::AxisMode::Vertical'
+        : 'p::view_axis::AxisMode::Both';
+  const activation =
+    caps.axis.activation === 'directional'
+      ? 'p::view_axis::AxisActivation::Directional'
+      : 'p::view_axis::AxisActivation::Immediate';
+  const contactBasis =
+    caps.axis.contactBasis === 'cancel-on-extent-change'
+      ? 'p::view_axis::AxisContactBasis::CancelOnExtentChange'
+      : 'p::view_axis::AxisContactBasis::PreserveStart';
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('view_axis'),
+      init: rCall('p::view_axis::ViewAxis::new', [
+        rPath(mode),
+        rPath(activation),
+        rPath(contactBasis),
+      ]),
+    },
+    gpuiStmt(rMethod(rPath('view_axis'), 'publish', [gpuiAxisOptionsExpr(b, caps, 'new')])),
+  ];
 }
 
 export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
@@ -431,6 +523,7 @@ export function gpuiEntityStorage(
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
+    ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
     ...(caps.styled
       ? [
           {
@@ -469,6 +562,7 @@ export function gpuiEntityStorage(
     ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
+    ...(caps.axis ? [{ name: 'view_axis' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
       : []),

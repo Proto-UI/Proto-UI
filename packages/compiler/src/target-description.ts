@@ -122,7 +122,17 @@ const gpui = {
     modes: ['exact', 'at-least'],
     callback: 'declared',
   },
-  axis: missing('Native mouse listeners do not implement captured axis gestures.'),
+  axis: {
+    ...native,
+    inputs: ['reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    modes: ['horizontal', 'vertical', 'both'],
+    policies: {
+      activation: ['immediate', 'directional'],
+      contactBasis: ['preserve-start', 'cancel-on-extent-change'],
+    },
+    metadata: [],
+    callback: 'declared',
+  },
   scroll: missing('There is no scroll sampling or anchor binding.'),
   window: missing('There is no keyed viewport materializer.'),
   presence: missing('There is no exit retention binding.'),

@@ -36,6 +36,7 @@ mod sync_retirement;
 mod tabs_source;
 mod task_policy_source;
 mod utf16_order;
+mod view_axis;
 mod view_geometry;
 
 use generated_gpui_consumer::{

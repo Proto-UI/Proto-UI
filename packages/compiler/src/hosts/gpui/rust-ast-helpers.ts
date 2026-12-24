@@ -81,9 +81,10 @@ export const keyType = (k: number) => rType(`__PuiContextKey${k}`);
 export const provType = (k: number) => rType('Prov', [keyType(k)]);
 export const SHARED_KEY = 'Key';
 
-export const repaintStmts = (publishes: boolean, geometry = false): Stmt[] => [
+export const repaintStmts = (publishes: boolean, geometry = false, axis = false): Stmt[] => [
   ...(publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx]))] : []),
   ...(geometry ? [stmt(rMethod(rPath('self'), '__pui_publish_geometry'))] : []),
+  ...(axis ? [stmt(rMethod(rPath('self'), '__pui_publish_axis'))] : []),
   notify,
 ];
 

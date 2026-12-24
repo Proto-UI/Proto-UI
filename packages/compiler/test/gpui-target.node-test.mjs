@@ -451,6 +451,100 @@ function performanceKeyProbe() {
   return produced.component;
 }
 
+function axisGestureSurfaceProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_axis_gesture_surface.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'gesture-surface',
+      setup(def) {
+        const props = def.props.define({
+          reverse: { type: 'boolean', default: false },
+          disabled: { type: 'boolean', default: false },
+          readOnly: { type: 'boolean', default: false },
+          direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
+        });
+        const epoch = def.state.define<number>('epoch', { initialize: () => 0 });
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.view.axis({
+          mode: 'horizontal',
+          activation: 'directional',
+          contactBasis: 'cancel-on-extent-change',
+          reverse: props.reverse,
+          disabled: props.disabled,
+          readOnly: props.readOnly,
+          direction: props.direction,
+          epoch,
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        def.expose.action(
+          'bumpEpoch',
+          def.action('bumpEpoch', (run) => run.set(epoch, run.get(epoch) + 1))
+        );
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'GestureSurface',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
+function verticalAxisProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_vertical_axis.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'vertical-axis',
+      setup(def) {
+        const props = def.props.define({
+          reverse: { type: 'boolean', default: false },
+          disabled: { type: 'boolean', default: false },
+        });
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.view.axis({
+          mode: 'vertical',
+          reverse: props.reverse,
+          disabled: props.disabled,
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        return (view) => view.el('section');
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'VerticalAxis',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
 function packageSources(tables, name) {
   return tables
     .filter((table) => /^name = "([^"\r\n]+)"\r?$/m.exec(table)?.[1] === name)
@@ -714,6 +808,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
   const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
+  const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
+  assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -913,6 +1009,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['generated_empty', emptyBox],
     ['geometry_exact', geometryExact.component],
     ['geometry_later', geometryLater.component],
+    ['view_axis_both', viewAxisBoth.component],
+    ['view_axis_surface', axisGestureSurfaceProbe()],
+    ['view_axis_vertical', verticalAxisProbe()],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1302,6 +1401,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
+    /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
+    /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
+    /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
     /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
