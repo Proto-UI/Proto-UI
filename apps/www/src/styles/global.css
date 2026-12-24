@@ -9,6 +9,7 @@
 @import './code-surfaces.css';
 @import './runtime-box.css';
 @import './site-startup.css';
+@import './site-motion.css';
 
 .proto-concept {
   position: relative;
@@ -51,9 +52,9 @@ proto-concept {
     )
     0 100% / 100% 0.55em no-repeat;
   transition:
-    border-color 180ms ease,
-    background-size 180ms ease,
-    color 180ms ease;
+    border-color var(--site-motion-feedback) var(--site-motion-ease),
+    background-size var(--site-motion-feedback) var(--site-motion-ease),
+    color var(--site-motion-feedback) var(--site-motion-ease);
 }
 
 .proto-concept__trigger:hover,
@@ -85,9 +86,12 @@ proto-concept {
   padding: 0.9rem 1rem 0.95rem;
   opacity: 0;
   pointer-events: none;
+  scale: 0.97;
+  transform-origin: 50% 0;
   transition:
-    opacity 180ms ease,
-    translate 180ms ease;
+    opacity var(--site-motion-leave) var(--site-motion-ease-leave),
+    translate var(--site-motion-leave) var(--site-motion-ease-leave),
+    scale var(--site-motion-leave) var(--site-motion-ease-leave);
 }
 
 [data-theme='dark'] .proto-concept__card {
@@ -105,6 +109,9 @@ proto-concept {
   opacity: 1;
   pointer-events: auto;
   translate: -50% 0;
+  scale: 1;
+  transition-duration: var(--site-motion-enter);
+  transition-timing-function: var(--site-motion-ease);
 }
 
 .proto-concept__eyebrow {
