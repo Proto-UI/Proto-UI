@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import ts from 'typescript';
 import {
   CHECK_COMMAND,
   GENERATE_COMMAND,
@@ -79,14 +80,24 @@ test('every generated TS file header records exact source version and generation
   }
 });
 
-test('manifest and loader indexes stay separated from eager catalog bodies', async () => {
+function runtimeModuleEdges(sourceText) {
+  const sf = ts.createSourceFile('check.ts', sourceText, ts.ScriptTarget.Latest, true);
+  return sf.statements.filter(
+    (st) =>
+      (ts.isImportDeclaration(st) && st.importClause?.isTypeOnly !== true) ||
+      (ts.isExportDeclaration(st) && st.moduleSpecifier && st.isTypeOnly !== true)
+  );
+}
+
+test('manifest, snippets, and loader indexes stay separated from eager catalog bodies via AST', async () => {
   const out = await smallOutputs();
   const byRel = new Map(out.files.map((f) => [f.relPath, f.content]));
   const manifest = byRel.get('src/generated/manifest.ts');
-  assert.ok(!manifest.includes('../shapes/'), 'manifest must not import shapes');
-  assert.ok(
-    !/^\s*import\s+(?!type\b)/m.test(manifest),
-    'manifest must have zero runtime value imports'
+  assert.ok(!manifest.includes('../shapes/'), 'manifest must not reference shapes');
+  assert.deepEqual(
+    runtimeModuleEdges(manifest),
+    [],
+    'manifest must have zero runtime module edges'
   );
 
   const loader = byRel.get('src/generated/loader.ts');
@@ -96,20 +107,21 @@ test('manifest and loader indexes stay separated from eager catalog bodies', asy
     'loader must use dynamic per-icon import'
   );
   assert.ok(loader.includes("import('../shapes/a-icon')"), 'loader must use dynamic shape import');
+  assert.deepEqual(
+    runtimeModuleEdges(loader),
+    [],
+    'loader must have zero static runtime module edges'
+  );
 
   const snippets = byRel.get('src/generated/snippets.ts');
-  assert.ok(snippets.split('\n').length < 6000, 'snippets must stay well under line budgets');
-  assert.ok(
-    !snippets.includes('Object.fromEntries'),
-    'snippets must be pure literals for compiler frontend'
-  );
-  assert.ok(
-    !/^\s*import\s+(?!type\b)/m.test(snippets),
-    'snippets must have zero runtime value imports'
-  );
+  assert.ok(Buffer.byteLength(snippets) < 100_000, 'snippets source must stay compact under 100KB');
   assert.ok(snippets.includes('getLucideIconSnippet'));
+  assert.deepEqual(
+    runtimeModuleEdges(snippets),
+    [],
+    'snippets must have zero runtime module edges'
+  );
 });
-
 test('data manifest and per-icon JSON files carry source version, hash, and command metadata', async () => {
   const out = await smallOutputs();
   const byRel = new Map(out.files.map((f) => [f.relPath, f.content]));

@@ -330,38 +330,46 @@ return (renderer) =>
   ]);`;
 }
 
-// Pure snippet literals plus original accessor: zero runtime value imports.
 function createSnippetsSource(iconNames, header) {
-  const entries = iconNames
-    .map((name) => {
-      const asHook = JSON.stringify(createAsHookSnippet(name));
-      const render = JSON.stringify(createRenderSnippet(name));
-      return `  ${JSON.stringify(name)}: { asHook: ${asHook}, render: ${render} },`;
-    })
+  const pairs = iconNames
+    .map((name) => `  [${JSON.stringify(name)}, ${JSON.stringify(toPascalCase(name))}],`)
     .join('\n');
-
-  return `${header}
-
-import type { LucideIconName } from './icon-names';
-
-export type LucideIconSnippetKind = 'asHook' | 'render';
-
-export interface LucideIconSnippets {
-  asHook: string;
-  render: string;
-}
-
-export const LUCIDE_ICON_SNIPPETS: Record<LucideIconName, LucideIconSnippets> = {
-${entries}
-};
-
-export function getLucideIconSnippet(
-  name: LucideIconName,
-  kind: LucideIconSnippetKind = 'asHook'
-): string {
-  return LUCIDE_ICON_SNIPPETS[name][kind];
-}
-`;
+  return [
+    header,
+    '',
+    "import type { LucideIconName } from './icon-names';",
+    '',
+    "export type LucideIconSnippetKind = 'asHook' | 'render';",
+    '',
+    'export interface LucideIconSnippets {',
+    '  asHook: string;',
+    '  render: string;',
+    '}',
+    '',
+    'const LUCIDE_SNIPPET_PAIRS = [',
+    pairs,
+    '] as const;',
+    '',
+    'function pascalForIcon(name: string): string {',
+    '  for (let index = 0; index < LUCIDE_SNIPPET_PAIRS.length; index += 1) {',
+    '    const pair = LUCIDE_SNIPPET_PAIRS[index];',
+    '    if (pair[0] === name) return pair[1];',
+    '  }',
+    '  return name;',
+    '}',
+    '',
+    'export function getLucideIconSnippet(',
+    '  name: LucideIconName,',
+    "  kind: LucideIconSnippetKind = 'asHook'",
+    '): string {',
+    '  const pascal = pascalForIcon(name);',
+    "  if (kind === 'render') {",
+    "    return `import { renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';\n\nreturn (renderer) =>\n  renderer.el('span', [\n    renderLucide${pascal}Icon(renderer, { size: 16, strokeWidth: 2 }),\n  ]);`;",
+    '  }',
+    "  return `import { definePrototype } from '@proto.ui/core';\nimport { asLucide${pascal}Icon, renderLucide${pascal}Icon } from '@proto.ui/prototypes-lucide/icons/${name}';\n\nconst iconLikeTrigger = definePrototype({\n  name: 'my-trigger',\n  setup() {\n    asLucide${pascal}Icon();\n    return (renderer) => [\n      renderer.r.slot(),\n      renderLucide${pascal}Icon(renderer, { size: 16 }),\n    ];\n  },\n});`;",
+    '}',
+    '',
+  ].join('\n');
 }
 
 function createLoadersSource(iconNames, header) {
@@ -522,7 +530,6 @@ export async function computeLucideGeneratedOutputs({
       relPath: `${LUCIDE_LAYOUT.generatedDir}/snippets.ts`,
       source: createSnippetsSource(iconNames, header),
       parser: 'typescript',
-      formatOptions: { printWidth: 800 },
     },
     {
       relPath: `${LUCIDE_LAYOUT.generatedDir}/icon-registry.ts`,

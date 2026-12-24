@@ -26,6 +26,5 @@ scripts/analysis/declarative-agent-ui/upstream/LICENSE
 # Lucide compact aggregate indexes and per-icon JSON are verified byte-for-byte by
 # generate-icons.mjs --check; a default prettier rewrite would fail that check.
 packages/prototypes/lucide/src/generated/manifest.ts
-packages/prototypes/lucide/src/generated/snippets.ts
 packages/prototypes/lucide/src/generated/icon-exports.ts
 packages/prototypes/lucide/data/icons/
