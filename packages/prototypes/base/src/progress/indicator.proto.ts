@@ -1,42 +1,46 @@
-import { defineAsHook, definePrototype, type DefHandle, type RendererHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { PROGRESS_FAMILY, PROGRESS_CONTEXT } from './shared';
-import type { ProgressPartProps, ProgressPartExposes, ProgressRootAsHookContract } from './types';
-function setup(def: DefHandle<ProgressPartProps, ProgressPartExposes>) {
-  def.anatomy.claim(PROGRESS_FAMILY, { role: 'indicator' });
-  asAccessible().tree({ hidden: true });
-  const states = {
-    value: def.state.numberDiscrete('value', 0),
-    percentage: def.state.numberRange('percentage', 0, { min: 0, max: 100 }),
-    indeterminate: def.state.bool('indeterminate', false),
-    status: def.state.string('status', ''),
-  };
-  for (const key of Object.keys(states) as (keyof typeof states)[])
-    def.expose.state(key, states[key]);
-  let syncRevision = 0;
-  const sync = (run: import('@proto.ui/core').RunHandle<ProgressPartProps>) => {
-    const rev = ++syncRevision;
-    const next = run.context.read(PROGRESS_CONTEXT);
-    for (const key of Object.keys(states) as (keyof typeof states)[]) {
-      if (rev !== syncRevision) return;
-      states[key].set(next[key] as never, 'reason: progress part context');
-    }
-  };
-  def.context.subscribe(PROGRESS_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(() => {
-    syncRevision++;
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { PROGRESS_CONTEXT, PROGRESS_FAMILY, type ProgressContext } from './shared';
+import type { ProgressPartHookResult } from './types';
+
+export const asProgressIndicator: AsHook<ProgressPartHookResult> =
+  defineAsHook<ProgressPartHookResult>({
+    name: 'as-progress-indicator',
+    setup(def) {
+      def.anatomy.claim(PROGRESS_FAMILY, { role: 'indicator' });
+      asAccessible().tree({ hidden: true });
+      const value = def.state.define<number>('value', { initialize: () => 0 });
+      const percentage = def.state.define<number>('percentage', {
+        initialize: () => 0,
+        constraints: { min: 0, max: 100 },
+      });
+      const indeterminate = def.state.define<boolean>('indeterminate', { initialize: () => false });
+      const status = def.state.define<string>('status', { initialize: () => '' });
+      const context = def.context.consume(PROGRESS_CONTEXT);
+      const syncContext = def.action('syncContext', (run) => {
+        const next: ProgressContext = run.get(context);
+        run.set(value, next.value);
+        run.set(percentage, next.percentage);
+        run.set(indeterminate, next.indeterminate);
+        run.set(status, next.status);
+      });
+      def.observe(context, syncContext);
+      def.lifecycle.onCreated(syncContext);
+
+      def.expose.state('value', value);
+      def.expose.state('percentage', percentage);
+      def.expose.state('indeterminate', indeterminate);
+      def.expose.state('status', status);
+
+      return { value, percentage, indeterminate, status };
+    },
   });
-  def.lifecycle.onBeforeDispose(() => {
-    syncRevision++;
-  });
-  return (r: RendererHandle<any>) => r.slot();
-}
-export const asProgressIndicator = defineAsHook<
-  ProgressPartProps,
-  ProgressPartExposes,
-  ProgressRootAsHookContract
->({ name: 'as-progress-indicator', setup });
-export default definePrototype({ name: 'base-progress-indicator', setup });
+
+const progressIndicator = definePrototype({
+  name: 'base-progress-indicator',
+  setup() {
+    asProgressIndicator();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default progressIndicator;

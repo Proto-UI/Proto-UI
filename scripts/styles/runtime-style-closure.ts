@@ -135,6 +135,16 @@ function collectDecorationTargets(
   return out;
 }
 
+function isInputRejectionError(error: unknown): boolean {
+  if (error instanceof Error && (error as { code?: unknown }).code === 'invalid-host-value') {
+    return true;
+  }
+  if (error instanceof Error && Array.isArray((error as Error & { errors?: unknown[] }).errors)) {
+    return (error as Error & { errors: unknown[] }).errors.some(isInputRejectionError);
+  }
+  return false;
+}
+
 export async function collectFamilyRuntimeStyleClosure(
   prototypes: readonly Prototype<any>[],
   options?: {
@@ -158,7 +168,11 @@ export async function collectFamilyRuntimeStyleClosure(
   const lastErrors = new Map<string, string>();
   let seq = 0;
 
-  const tryMount = async (proto: Prototype<any>, parentToken: object | null) => {
+  const tryMount = async (
+    proto: Prototype<any>,
+    parentToken: object | null,
+    rawProps: Record<string, unknown> = { value: 'item-1' }
+  ) => {
     const hostEl = createHeadlessHostElement();
     const token = { id: `${proto.name}#${++seq}` };
     parentOf.set(token, parentToken);
@@ -202,7 +216,7 @@ export async function collectFamilyRuntimeStyleClosure(
           return { cancel() {} };
         },
         getRawProps() {
-          return { value: 'item-1' };
+          return rawProps;
         },
         onRuntimeReady(wiring) {
           wiring.attach('anatomy', [
@@ -281,6 +295,18 @@ export async function collectFamilyRuntimeStyleClosure(
           lastErrors.delete(proto.name);
           progressed = true;
         } catch (error) {
+          if (isInputRejectionError(error)) {
+            try {
+              const entry = await tryMount(proto, chainTail, {});
+              mounted.push(entry);
+              chainTail = entry.token;
+              lastErrors.delete(proto.name);
+              progressed = true;
+              continue;
+            } catch (retryError) {
+              error = retryError;
+            }
+          }
           const aggregate =
             error instanceof Error &&
             Array.isArray((error as Error & { errors?: unknown[] }).errors)
