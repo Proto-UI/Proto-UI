@@ -280,7 +280,7 @@ const Changed = (Vue as VueConstructor<Vue & {
         }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
         Object.defineProperty($vm, ChangedKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         style: $renderInputs.styleProjection?.(Object.freeze({
@@ -293,7 +293,7 @@ const Changed = (Vue as VueConstructor<Vue & {
                             type: "button"
                         }
                     }, [text(active.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         $owner.read();

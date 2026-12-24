@@ -236,7 +236,8 @@ describe('prototypes/brutalist: radio-group', () => {
 
     items[0]!.element.click();
     await settle();
-    expect(styleContains(items[0]!.indicator, 'data-[checked]:opacity-100')).toBe(true);
+    expect(styleContains(items[0]!.indicator, 'opacity-100')).toBe(true);
+    expect(styleContains(items[0]!.indicator, 'opacity-0')).toBe(false);
     expect(items[0]!.indicator.querySelectorAll('svg')).toHaveLength(1);
     expect(items[1]!.indicator.getExposes().isChecked()).toBe(false);
     expect(root.getAttribute('role')).toBe('radiogroup');

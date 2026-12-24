@@ -148,7 +148,7 @@ const EqualsParity = defineComponent({
             optB: publishedProps.value!.optB as unknown === undefined ? omittedInput : presentInput(readText(publishedProps.value!.optB, "EqualsParity.optB")),
             ok: publishedProps.value!.ok as unknown === undefined ? true : readBool(publishedProps.value!.ok, "EqualsParity.ok")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         onBeforeUnmount(() => {
             $owner.release();
         });
@@ -170,7 +170,7 @@ const EqualsParity = defineComponent({
                 return branded($inputs.leftText, $inputs.rightText);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 style: readCallback(publishedProps.value!.styleProjection, "EqualsParity.styleProjection")?.(Object.freeze({
@@ -180,7 +180,7 @@ const EqualsParity = defineComponent({
                     branded: branded($renderInputs.leftText, $renderInputs.rightText)
                 }))
             }, [text($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), text_2($renderInputs.optA, $renderInputs.optB), text_3($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), text_4($renderInputs.leftText, $renderInputs.rightText)]);
-        })();
+        };
     }
 });
 export { EqualsParity };

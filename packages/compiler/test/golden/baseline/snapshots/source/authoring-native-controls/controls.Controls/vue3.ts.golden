@@ -132,7 +132,7 @@ const Single = defineComponent({
             maxLength: props.maxLength as unknown === undefined ? 64 : readNumber(props.maxLength, "Single.maxLength"),
             fieldName: props.fieldName as unknown === undefined ? "" : readText(props.fieldName, "Single.fieldName")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const suffix = shallowRef<string>("");
@@ -215,13 +215,13 @@ const Single = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("input", {
                 ref: $bindView,
                 tabindex: String($renderInputs_2.disabled ? -1 : 0)
             }, []);
-        })();
+        };
     }
 });
 export { Single };
@@ -282,7 +282,7 @@ const Multi = defineComponent({
             maxLength: props_2.maxLength as unknown === undefined ? 64 : readNumber(props_2.maxLength, "Multi.maxLength"),
             fieldName: props_2.fieldName as unknown === undefined ? "" : readText(props_2.fieldName, "Multi.fieldName")
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2 = shallowRef<boolean>(false);
         const focusVisible_2 = shallowRef<boolean>(false);
         const suffix_2 = shallowRef<string>("");
@@ -365,13 +365,13 @@ const Multi = defineComponent({
                 $focusTarget_2.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("textarea", {
                 ref: $bindView_2,
                 tabindex: String($renderInputs_3.disabled ? -1 : 0)
             }, []);
-        })();
+        };
     }
 });
 export { Multi };
@@ -405,7 +405,7 @@ const Picture = defineComponent({
             decorative: props_3.decorative as unknown === undefined ? false : readBool(props_3.decorative, "Picture.decorative"),
             fit: props_3.fit as unknown === undefined ? "contain" : readEnum(props_3.fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
-        const $initialInputs_3 = $owner_4.read();
+        $owner_4.read();
         const $nativeControl_3 = createImageView();
         watch(() => [$owner_4.read()], () => {
             const $inputs_4 = $owner_4.read();
@@ -443,12 +443,12 @@ const Picture = defineComponent({
             $viewEpoch_3(null);
             $owner_4.release();
         });
-        return () => (() => {
-            const $renderInputs_4 = $owner_4.read();
+        return () => {
+            $owner_4.read();
             return h("img", {
                 ref: $bindView_3
             }, []);
-        })();
+        };
     }
 });
 export { Picture };
@@ -482,7 +482,7 @@ const Picker = defineComponent({
             multiple: props_4.multiple as unknown === undefined ? false : readBool(props_4.multiple, "Picker.multiple"),
             disabled: props_4.disabled as unknown === undefined ? false : readBool(props_4.disabled, "Picker.disabled")
         }));
-        const $initialInputs_4 = $owner_5.read();
+        $owner_5.read();
         const $nativeControl_4 = createFilePicker(true);
         watch(() => [$owner_5.read()], () => {
             const $inputs_5 = $owner_5.read();
@@ -527,13 +527,13 @@ const Picker = defineComponent({
                 $nativeControl_4.reset();
             }
         });
-        return () => (() => {
-            const $renderInputs_5 = $owner_5.read();
+        return () => {
+            $owner_5.read();
             return h("input", {
                 ref: $bindView_4,
                 type: "file"
             }, []);
-        })();
+        };
     }
 });
 export { Picker };

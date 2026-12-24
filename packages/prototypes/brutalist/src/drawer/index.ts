@@ -1,12 +1,23 @@
 import type { Prototype } from '@proto.ui/core';
-import type { DrawerFooterExposes, DrawerFooterProps } from '@proto.ui/prototypes-base/drawer';
+import type {
+  DrawerDescriptionExposes,
+  DrawerDescriptionProps,
+  DrawerFooterExposes,
+  DrawerFooterProps,
+  DrawerTitleExposes,
+  DrawerTitleProps,
+} from '@proto.ui/prototypes-base/drawer';
+import drawerTitleProto from './title.proto';
+import drawerDescriptionProto from './description.proto';
 import drawerFooterProto from './footer.proto';
 
 export { default as drawerRoot } from './root.proto';
 export { default as drawerTrigger } from './trigger.proto';
 export { default as drawerContent } from './content.proto';
-export { default as drawerTitle } from './title.proto';
-export { default as drawerDescription } from './description.proto';
+export const drawerTitle: Prototype<DrawerTitleProps, DrawerTitleExposes> =
+  drawerTitleProto as Prototype<DrawerTitleProps, DrawerTitleExposes>;
+export const drawerDescription: Prototype<DrawerDescriptionProps, DrawerDescriptionExposes> =
+  drawerDescriptionProto as Prototype<DrawerDescriptionProps, DrawerDescriptionExposes>;
 export { default as drawerClose } from './close.proto';
 export { default as drawerMask } from './mask.proto';
 export { default as drawerHandle } from './handle.proto';

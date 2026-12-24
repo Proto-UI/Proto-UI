@@ -27,9 +27,10 @@ export const BRUTALIST_ACTION_MOTION_TOKENS =
 export const BRUTALIST_FLAT_MOTION_TOKENS =
   'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-150';
 
-/** Legacy export retained for consumers; the canonical default now settles into its shadow. */
+/** Hover travels half the shadow, so the press that follows still has depth to answer with. */
 export const BRUTALIST_HOVER_LIFT_TOKENS =
-  'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out';
+  'translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out';
+/** Press travels the rest and meets the page. */
 export const BRUTALIST_PRESS_TOKENS =
   'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out';
 export const BRUTALIST_DISABLED_TOKENS = 'pointer-events-none opacity-50';

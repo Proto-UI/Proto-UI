@@ -100,7 +100,7 @@ const Group = Vue.extend({
         const $owner_2 = new LiveInputs(() => ({
             wrap: $vm_2.wrap as unknown === undefined ? true : readBool($vm_2.wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const active: string = "";
         const orderChanges: number = 0;
         const stateCell = Vue.observable({
@@ -198,15 +198,15 @@ const Group = Vue.extend({
         });
         Object.defineProperty($vm_2, GroupKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
-                    const $renderInputs_2 = $owner_2.read();
+                render: (h_2: CreateElement): VNode => {
+                    $owner_2.read();
                     return h_2("section", {
                         style: readCallback($vm_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
                             active: stateCell.value["st_active:1"],
                             orderChanges: stateCell.value["st_orderChanges:3"]
                         }))
                     }, [...$vm_2.$slots.default ?? []]);
-                })(),
+                },
                 provide() {
                     return {
                         [selection]: () => stateCell.value["st_active:1"],
@@ -342,7 +342,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -441,7 +441,7 @@ const Choice = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_3, ChoiceKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("button", {
                         style: readCallback(publishedProps.value.styleProjection, "Choice.styleProjection")?.(Object.freeze({
@@ -456,7 +456,7 @@ const Choice = (Vue as VueConstructor<Vue & {
                             tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
                         }
                     }, [$renderInputs_3.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get marks(): number {
                         $owner_3.read();

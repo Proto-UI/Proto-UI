@@ -28,13 +28,13 @@ Liquid Glass Switch 采用圆角胶囊轨道与同心圆形滑块，在开启状
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/switch')}
   layout="browser"
   initialHost="wc"
-  label="Liquid Glass Switch 原型与目标代码映射"
+  label="Liquid Glass Switch 用法示例"
 />
 
 - **材质与层级**：默认 `material="auto"` 在宿主提供可见背景源时请求 `liquid-glass` 材质；位于玻璃浮层容器内或密集表单中时，建议显式设置 `material="opaque"` 以避免玻璃叠玻璃并保持清晰对比度。

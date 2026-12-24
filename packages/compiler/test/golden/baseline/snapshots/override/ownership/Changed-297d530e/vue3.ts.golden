@@ -309,7 +309,7 @@ const Changed = defineComponent({
             publish: publish,
             discard: discard
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 ref: $bindView,
@@ -321,7 +321,7 @@ const Changed = defineComponent({
                     right: stateCell.value["st_right:7"]
                 }))
             }, [text(active.value)]);
-        })();
+        };
     }
 });
 export { Changed };

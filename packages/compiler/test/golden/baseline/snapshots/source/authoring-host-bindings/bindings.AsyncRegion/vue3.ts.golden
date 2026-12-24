@@ -16,7 +16,7 @@ const AsyncRegion = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "Results" : readText(props.label, "AsyncRegion.label");
             const loading = props.loading as unknown === undefined ? false : readBool(props.loading, "AsyncRegion.loading");
             return h("div", {
@@ -24,7 +24,7 @@ const AsyncRegion = defineComponent({
                 "aria-label": label || undefined,
                 "aria-busy": loading ? "true" : "false"
             }, [text(loading)]);
-        })();
+        };
     }
 });
 export { AsyncRegion };

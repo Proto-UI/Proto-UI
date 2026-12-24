@@ -25,13 +25,13 @@ Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 三个部件组成�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/fieldset')}
   layout="browser"
   initialHost="wc"
-  label="Fieldset 原型与目标代码映射"
+  label="Fieldset 用法示例"
 />
 
 - **内容层表面与同心圆角**：顶层 `Fieldset.Root` 渲染为不透明分组表面（`rounded-2xl bg-secondary p-4`），嵌套子 `Fieldset.Root` 自动收缩为同心内圆角与对比表面（`rounded-xl bg-background p-3`），保持亮暗模式与增强对比度环境下的清晰边界。禁用态通过语义前景色（`text-muted-foreground`）区分而非降低整块容器透明度。

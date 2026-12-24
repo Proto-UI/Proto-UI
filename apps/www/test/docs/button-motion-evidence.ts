@@ -21,7 +21,7 @@ export interface ButtonMotionFrame {
   easing: string;
   transformTime: number | null;
   shadowTime: number | null;
-  pressed: boolean;
+  hovered: boolean;
 }
 
 /** Real rAF samples, not emulated time, repeated activation, or a CSS substitute. */
@@ -92,7 +92,7 @@ export async function recordButtonMotion(
           easing: style.transitionTimingFunction,
           transformTime: timeFor('transform'),
           shadowTime: timeFor('box-shadow'),
-          pressed: element.hasAttribute('data-pressed'),
+          hovered: element.hasAttribute('data-hovered'),
         });
         if (performance.now() - start < 450) requestAnimationFrame(sample);
         else finish();
@@ -109,9 +109,7 @@ export async function recordButtonMotion(
       const box = await subject.boundingBox();
       if (!box) throw new Error('Motion subject has no rendered bounds');
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      await page.mouse.down();
     } else {
-      await page.mouse.up();
       await page.mouse.move(0, 0);
     }
     await probe.evaluate((probe) => probe.done);
@@ -143,6 +141,9 @@ function cubic(
   const t = (lo + hi) / 2;
   return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
 }
+
+/** Hover covers half of the resting 4px shadow; the press covers the rest. */
+const HOVER_SHADOW_TRAVEL = 2;
 
 export function buttonMotionIssues(
   frames: ButtonMotionFrame[],
@@ -181,7 +182,9 @@ export function buttonMotionIssues(
   if (!near(progress(frames[0]!), 0) || !near(progress(frames.at(-1)!), 1))
     issues.push('incorrect transform endpoints');
   const shadowProgress = (frame: ButtonMotionFrame) =>
-    direction === 'enter' ? 1 - frame.shadowX / 4 : frame.shadowX / 4;
+    direction === 'enter'
+      ? (4 - frame.shadowX) / HOVER_SHADOW_TRAVEL
+      : 1 - (4 - frame.shadowX) / HOVER_SHADOW_TRAVEL;
   if (!near(shadowProgress(frames[0]!), 0) || !near(shadowProgress(frames.at(-1)!), 1))
     issues.push('incorrect shadow endpoints');
   if (!reduced && new Set(middle.map((frame) => frame.x.toFixed(3))).size < 2)

@@ -65,6 +65,7 @@ import {
   type NativeInput,
   type NativePortalView,
   type NativeSignal,
+  type RenderInputs,
 } from './typescript-local/types.ts';
 import { assembleComponentModule, lowerViewTree } from './typescript-local/views.ts';
 
@@ -78,6 +79,7 @@ export type {
   NativeInput,
   NativePortalView,
   NativeSignal,
+  RenderInputs,
 };
 
 export function lowerLocalModule(
@@ -419,6 +421,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     captured: () => [],
     live: new Map(),
     rendered: new Map(),
+    resolved: new Set(),
     contextReads: [],
     sources: [],
     observedValues: [],
@@ -438,6 +441,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     viewGroups: [],
     retire: [],
     initial: '',
+    initialRead: undefined,
     reader: undefined,
     cells: new Map(),
     inputKey: '$inputs',

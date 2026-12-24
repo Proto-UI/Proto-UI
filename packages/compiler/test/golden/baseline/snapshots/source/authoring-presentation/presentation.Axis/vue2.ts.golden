@@ -79,12 +79,12 @@ const Axis = Vue.extend({
         });
         Object.defineProperty($vm, AxisKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     $rendered = [$renderInputs.reverse, $renderInputs.disabled];
                     $geometry.land();
                     return h("section", {}, []);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$el);
                     $commitView();

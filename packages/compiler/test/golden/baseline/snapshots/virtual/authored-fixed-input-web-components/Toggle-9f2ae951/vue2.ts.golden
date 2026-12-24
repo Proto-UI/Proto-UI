@@ -36,7 +36,7 @@ const Toggle = Vue.extend({
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "Toggle.active");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const active_2 = $inputs.active;
@@ -48,8 +48,8 @@ const Toggle = Vue.extend({
         }
         Object.defineProperty($vm, ToggleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("button", {
                         on: {
                             click: () => {
@@ -64,7 +64,7 @@ const Toggle = Vue.extend({
                             type: "button"
                         }
                     }, ["Toggle"]);
-                })(),
+                },
                 handle: Object.freeze({
                     activate: activate
                 }),

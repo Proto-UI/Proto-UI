@@ -1,21 +1,20 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { TOAST_CONTEXT, TOAST_FAMILY } from './shared';
-import type { ToastTitleProps, ToastTitleExposes, ToastTitleAsHookContract } from './types';
-function setup(def: DefHandle<ToastTitleProps, ToastTitleExposes>) {
-  def.anatomy.claim(TOAST_FAMILY, { role: 'title' });
-  const id = def.state.string('id', '');
-  asAccessible().id(id);
-  def.context.subscribe(TOAST_CONTEXT, (_run, ctx) =>
-    id.set(ctx.id + '-title', 'reason: toast part id')
-  );
-  def.lifecycle.onCreated((run) =>
-    id.set(run.context.read(TOAST_CONTEXT).id + '-title', 'reason: toast part initial id')
-  );
-}
-export const asToastTitle = defineAsHook<
-  ToastTitleProps,
-  ToastTitleExposes,
-  ToastTitleAsHookContract
->({ name: 'as-toast-title', setup });
-export default definePrototype({ name: 'base-toast-title', setup });
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { TOAST_FAMILY } from './authoring';
+
+export const asToastTitle: AsHook<void> = defineAsHook({
+  name: 'as-toast-title',
+  setup(def) {
+    def.anatomy.claim(TOAST_FAMILY, { role: 'title' });
+    asAccessible().part(TOAST_FAMILY, { key: 'title' });
+  },
+});
+
+const toastTitle = definePrototype({
+  name: 'base-toast-title',
+  setup() {
+    asToastTitle();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default toastTitle;

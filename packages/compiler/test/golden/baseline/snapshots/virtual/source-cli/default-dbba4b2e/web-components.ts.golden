@@ -91,7 +91,7 @@ class ReadonlyBadge extends HTMLElement {
             label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "ReadonlyBadge.label"),
             tone: this.#in_tone as unknown === undefined ? "offline" : readText(this.#in_tone, "ReadonlyBadge.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const _root = this.ownerDocument.createElement("span");
         const node = this.ownerDocument.createElement("i");
         _root.append(node);

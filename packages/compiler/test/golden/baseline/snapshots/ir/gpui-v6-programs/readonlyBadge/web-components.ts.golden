@@ -86,7 +86,7 @@ class DeliveryBadge extends HTMLElement {
             connected: this.#in_connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(this.#in_connected, "DeliveryBadge.connected"),
             caption: this.#in_caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(this.#in_caption, "DeliveryBadge.caption")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const _root = this.ownerDocument.createElement("span");
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;

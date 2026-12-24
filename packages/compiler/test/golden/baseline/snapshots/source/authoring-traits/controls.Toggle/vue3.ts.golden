@@ -244,7 +244,7 @@ const Toggle = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 ref: $bindView,
@@ -264,7 +264,7 @@ const Toggle = defineComponent({
                 "aria-disabled": $renderInputs.disabled ? "true" : "false",
                 "data-pui-a11y-actions": "activate"
             }, [text(stateCell_2.value["st_active:11"])]);
-        })();
+        };
     }
 });
 export { Toggle };

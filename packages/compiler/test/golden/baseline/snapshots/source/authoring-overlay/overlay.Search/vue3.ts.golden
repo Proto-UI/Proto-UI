@@ -23,13 +23,13 @@ const Search = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const item = props.item as unknown === undefined ? "" : readText(props.item, "Search.item");
             const query = props.query as unknown === undefined ? "" : readText(props.query, "Search.query");
             return h("span", {
                 class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
             }, [text(item, query)]);
-        })();
+        };
     }
 });
 export { Search };

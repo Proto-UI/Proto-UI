@@ -1,9 +1,9 @@
+import { createContextKey, type AnatomyPartView, type RunHandle } from '@proto.ui/core';
 import {
-  createAnatomyFamily,
-  createContextKey,
-  type AnatomyPartView,
-  type RunHandle,
-} from '@proto.ui/core';
+  RADIO_GROUP_FAMILY,
+  RADIO_GROUP_ITEM_CONTEXT,
+  type RadioGroupItemContextValue,
+} from './authoring';
 import type { RadioGroupItemProps, RadioGroupRootProps } from './types';
 
 export type RadioGroupContextValue = {
@@ -15,10 +15,7 @@ export type RadioGroupContextValue = {
   currentItemId: string;
 };
 
-export type RadioGroupItemContextValue = {
-  checked: boolean;
-  disabled: boolean;
-};
+export { RADIO_GROUP_FAMILY, RADIO_GROUP_ITEM_CONTEXT, type RadioGroupItemContextValue };
 
 export type RadioGroupItemSnapshot = Readonly<{
   instanceId: string;
@@ -134,18 +131,4 @@ export function notifyRadioGroupItemsChanged(run: RunHandle<RadioGroupItemProps>
   requestRadioGroupValue(run, run.context.read(RADIO_GROUP_CONTEXT).value);
 }
 
-export const RADIO_GROUP_FAMILY = createAnatomyFamily('base-radio-group', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    item: { cardinality: { min: 1, max: 100 } },
-    indicator: { cardinality: { min: 0, max: '*' } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'item' },
-    { kind: 'contains', parent: 'item', child: 'indicator' },
-  ],
-});
-
 export const RADIO_GROUP_CONTEXT = createContextKey<RadioGroupContextValue>('base-radio-group');
-export const RADIO_GROUP_ITEM_CONTEXT =
-  createContextKey<RadioGroupItemContextValue>('base-radio-group-item');

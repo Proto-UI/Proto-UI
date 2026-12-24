@@ -16,10 +16,10 @@ const Panel = defineComponent({
     },
     setup(props) {
         const count: number = 0;
-        return () => (() => {
+        return () => {
             const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
             return h("span", null, [text(value)]);
-        })();
+        };
     }
 });
 export { Panel };

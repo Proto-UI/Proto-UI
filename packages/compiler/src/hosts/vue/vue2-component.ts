@@ -133,6 +133,7 @@ export function assembleVue2Module(
     portalSurfaceRef,
     contextInjections,
     contextProviders,
+    renderSteps,
   } = state;
   const {
     body,
@@ -185,10 +186,13 @@ export function assembleVue2Module(
 
   const createElementType = f.createTypeReferenceNode(vue('CreateElement', true));
   const vnodeType = f.createTypeReferenceNode(vue('VNode', true));
-  let renderBody: ts.Expression | ts.Block = view;
+  let renderBody: ts.Expression | ts.Block = renderSteps.length
+    ? block([...renderSteps, ret(view)])
+    : view;
   if (rootSlot) {
     const selected = id(names.take('children'));
     renderBody = block([
+      ...renderSteps,
       variable(selected, view),
       ret(
         f.createConditionalExpression(

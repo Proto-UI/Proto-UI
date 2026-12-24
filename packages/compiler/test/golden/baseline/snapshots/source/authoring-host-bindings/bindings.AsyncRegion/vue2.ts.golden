@@ -25,7 +25,7 @@ const AsyncRegion = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, AsyncRegionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "Results" : readText($vm.label, "AsyncRegion.label");
                     const loading = $vm.loading as unknown === undefined ? false : readBool($vm.loading, "AsyncRegion.loading");
                     return h("div", {
@@ -35,7 +35,7 @@ const AsyncRegion = Vue.extend({
                             "aria-busy": loading ? "true" : "false"
                         }
                     }, [text(loading)]);
-                })()
+                }
             }
         });
         return {};

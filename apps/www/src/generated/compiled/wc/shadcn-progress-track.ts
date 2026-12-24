@@ -163,7 +163,7 @@ class ShadcnProgressTrack extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnProgressTrack.percentage");
         let indeterminate: boolean = false;

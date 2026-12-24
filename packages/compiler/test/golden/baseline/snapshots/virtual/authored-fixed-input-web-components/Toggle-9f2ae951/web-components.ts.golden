@@ -71,7 +71,7 @@ class Toggle extends HTMLElement {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "Toggle.active");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const active_2 = $inputs.active;
@@ -104,7 +104,7 @@ class Toggle extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             text_2.data = "Toggle";
         };
         return this.#view = {

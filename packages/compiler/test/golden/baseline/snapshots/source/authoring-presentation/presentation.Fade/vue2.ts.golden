@@ -79,12 +79,12 @@ const Fade = Vue.extend({
         });
         Object.defineProperty($vm, FadeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     $revision = $renderInputs.noise;
                     $geometry.publish($renderInputs.noise);
                     return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("span", {}, [...$vm.$slots.default ?? []])] : [])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$el);
                     $commitView();

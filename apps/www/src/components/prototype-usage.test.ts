@@ -14,7 +14,6 @@ import {
   renderHostIndex,
   writeGeneratedIndexes,
 } from '../../../../packages/cli/src/services/codegen';
-import { getConcept } from '../data/concepts';
 import { PREFERRED_ADAPTER_EVENT } from './adapter-preference';
 import { initCodeExamples } from './code-example-client';
 import { inlineCodeSegments } from './inline-code-segments';
@@ -298,7 +297,7 @@ function usageBindsCatalogKey(text: string, block: string, key: string): boolean
 }
 
 describe('buildPrototypeUsage across all 281 pages and both locales', () => {
-  it('produces real source bytes, real CLI facades, localized hints/labels and exact file links everywhere', () => {
+  it('produces real source bytes, real CLI facades, repository source links, and concise localized guidance without legacy mapping cards', () => {
     for (const [key, spec] of Object.entries(PROTOTYPE_USAGE_PAGE_DATA)) {
       const def = getPrototypeUsage(key);
       expect(def.mode).toBe(spec.mode);
@@ -314,6 +313,7 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         const zh = locale === 'zh-cn';
         const built = buildPrototypeUsage(def, locale);
         expect(built.layout).toBe('browser');
+        expect('mappings' in built).toBe(false);
         expect(Object.keys(built.files).sort()).toEqual([...HOSTS, 'gpui', 'flutter'].sort());
 
         for (const host of HOSTS) {
@@ -329,11 +329,17 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           expect(sourceFile.code).toBe(
             readFileSync(path.join(process.cwd(), def.prototypeSourcePath), 'utf8')
           );
+          expect(sourceFile.sourceHref).toBe(
+            `https://github.com/Proto-UI/Proto-UI/blob/main/${def.prototypeSourcePath}`
+          );
 
           for (const extra of def.prototypeSources ?? []) {
             const partFile = files.find((f) => f.name === extra.fileName)!;
             expect(partFile, `missing part source ${extra.fileName} in ${key}`).toBeDefined();
             expect(partFile.code).toBe(extra.code);
+            expect(partFile.sourceHref).toBe(
+              `https://github.com/Proto-UI/Proto-UI/blob/main/${extra.sourcePath}`
+            );
           }
 
           const appFiles = files.filter(
@@ -344,54 +350,15 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
           );
           expect(appFiles.length).toBeGreaterThan(0);
           for (const file of files) {
-            expect(file.hint?.trim()).toBeTruthy();
-            expect(/[\u4e00-\u9fff]/.test(file.hint!), `hint locale mismatch ${key} ${host}`).toBe(
-              zh
-            );
+            expect('hint' in file).toBe(false);
           }
 
-          const mapping = built.mappings[host]!;
-          expect(mapping).toBeDefined();
-          for (const step of mapping.steps) {
-            if (step.fileName) expect(names, `bad step link in ${key}`).toContain(step.fileName);
-          }
-          expect(mapping.steps[0]!.fileName).toBe(def.prototypeFileName);
-          expect(mapping.steps[mapping.steps.length - 1]!.fileName).toBe(appFiles[0]!.name);
-          for (const link of mapping.sourceFiles ?? []) {
-            expect(names, `bad sourceFile link in ${key}`).toContain(link.fileName);
-            expect((def.prototypeSources ?? []).map((s) => s.fileName)).toContain(link.fileName);
-          }
-          // Mapping chain never links a step or chip to a non-existent panel target name.
-          expect(mapping.summary).toContain(def.packageImport);
-          expect(mapping.summary).toContain(def.prototypeExport);
-          expect(mapping.sourceHref).toBe(
-            `https://github.com/Proto-UI/Proto-UI/blob/main/${def.prototypeSourcePath}`
-          );
-          for (const term of mapping.concepts ?? []) {
-            expect(getConcept(term.slug)).toBeDefined();
-            expect(term.label.trim()).toBeTruthy();
-            expect(term.summary?.trim(), `missing concept summary ${key} ${host}`).toBeTruthy();
-            expect(term.summary!.length).toBeGreaterThan(30);
-            expect(
-              /[\u4e00-\u9fff]/.test(term.summary!),
-              `concept summary locale ${key} ${host}`
-            ).toBe(zh);
-          }
-          // Every backtick-delimited code span in mapping prose and hints survives as clean text/code segments.
-          for (const segSource of [mapping.summary, built.guidance[host]!]) {
-            const segments = inlineCodeSegments(segSource);
-            expect(segments.some((s) => s.code)).toBe(true);
-            expect(segments.map((s) => s.text).join('')).toBe(segSource.replace(/`/g, ''));
-          }
-          for (const f of files) {
-            expect(
-              inlineCodeSegments(f.hint!)
-                .map((s) => s.text)
-                .join('')
-            ).toBe(f.hint!.replace(/`/g, ''));
-          }
-          expect(built.guidance[host]?.trim()).toBeTruthy();
-          expect(/[\u4e00-\u9fff]/.test(built.guidance[host]!)).toBe(zh);
+          const guidanceText = built.guidance[host]!;
+          expect(guidanceText.trim()).toBeTruthy();
+          expect(/[\u4e00-\u9fff]/.test(guidanceText)).toBe(zh);
+          const segments = inlineCodeSegments(guidanceText);
+          expect(segments.some((s) => s.code)).toBe(true);
+          expect(segments.map((s) => s.text).join('')).toBe(guidanceText.replace(/`/g, ''));
 
           if (spec.mode === 'cli') {
             const facadeName = `proto-ui/components/${host}/index.ts`;
@@ -407,8 +374,6 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
               label: zh ? '终端' : 'Terminal',
               code: `npx @proto.ui/cli@0.3.0 add ${host} ${def.cliComponent}`,
             });
-            expect(mapping.steps.length).toBe(4);
-            expect(mapping.summary).toContain(facadeName);
           } else if (spec.mode === 'workspace-source') {
             const facadeName = `proto-ui/components/${host}/index.ts`;
             const facadeFile = files.find((f) => f.name === facadeName)!;
@@ -419,13 +384,9 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
               })
             );
             expect(built.commands[host]).toBeUndefined();
-            expect(mapping.steps.length).toBe(4);
-            expect(facadeFile.hint).toMatch(zh ? /工作区/ : /Workspace/i);
           } else {
             expect(files.some((f) => f.name.startsWith('proto-ui/components/'))).toBe(false);
             expect(built.commands[host]).toBeUndefined();
-            expect(mapping.steps.length).toBe(3);
-            expect(mapping.summary).toContain(getAdapter(host)!.packageName);
           }
         }
 
@@ -433,37 +394,32 @@ describe('buildPrototypeUsage across all 281 pages and both locales', () => {
         expect(built.pendingHosts).toEqual([]);
         expect('qt' in built.files).toBe(false);
         expect('qt' in built.commands).toBe(false);
-        expect('qt' in built.mappings).toBe(false);
 
         for (const id of ['gpui', 'flutter'] as const) {
           const targetFiles = built.files[id]!;
           expect(targetFiles.length).toBe(1 + (def.prototypeSources?.length ?? 0));
           expect(targetFiles[0]!.name).toBe(def.prototypeFileName);
           expect(targetFiles[0]!.code).toBe(def.prototypeCode);
+          expect(targetFiles[0]!.sourceHref).toBe(
+            `https://github.com/Proto-UI/Proto-UI/blob/main/${def.prototypeSourcePath}`
+          );
           const cmd = built.commands[id]!;
           expect(cmd.label).toBe(zh ? '终端' : 'Terminal');
-          expect(cmd.heading).toBe(zh ? '编译命令' : 'Compile');
+          expect(cmd.heading).toBe(zh ? '编译' : 'Compile');
           expect(cmd.code).toContain(
             `node packages/compiler/src/cli-entry.mjs compile ${def.prototypeSourcePath} --target ${id} --name `
           );
-          expect(cmd.code).toMatch(id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/);
-          const targetMapping = built.mappings[id]!;
-          expect(targetMapping.steps.length).toBe(3);
-          expect(targetMapping.steps[0]!.fileName).toBe(def.prototypeFileName);
-          expect(targetMapping.steps[1]!.commandAnchor).toBe(true);
-          expect(/[\u4e00-\u9fff]/.test(targetMapping.summary)).toBe(zh);
+          expect(cmd.code).toMatch(
+            id === 'gpui' ? /--out [a-z0-9_]+\.rs$/ : /--out [a-z0-9_]+\.dart$/
+          );
           expect(built.guidance[id]?.trim()).toBeTruthy();
           expect(/[\u4e00-\u9fff]/.test(built.guidance[id]!)).toBe(zh);
-          for (const term of targetMapping.concepts ?? []) {
-            expect(getConcept(term.slug)).toBeDefined();
-            expect(term.summary!.length).toBeGreaterThan(30);
-            expect(/[\u4e00-\u9fff]/.test(term.summary!)).toBe(zh);
-          }
         }
 
-        for (const value of Object.values(built.labels)) {
+        for (const [labelKey, value] of Object.entries(built.labels)) {
           expect(value?.trim()).toBeTruthy();
-          expect(/[\u4e00-\u9fff]/.test(value!)).toBe(zh);
+          if (labelKey === 'sourceLink') expect(value).toBe('GitHub');
+          else expect(/[\u4e00-\u9fff]/.test(value!)).toBe(zh);
         }
       }
 
@@ -579,67 +535,39 @@ function usageMarkup(usage: CodeExampleProps['usage'], idPrefix = 'u'): string {
       .map((h) => {
         const active = h === 'wc';
         const files = built.files[h]!;
-        const mapping = built.mappings[h]!;
+        const singleFile = files.length === 1;
         const command = built.commands[h];
-        const commandHeading = command?.heading ?? (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
+        const commandHeading =
+          command?.heading ??
+          (h === 'gpui' || h === 'flutter' ? built.labels.compile : built.labels.install);
         return `<section id="${panelId(h)}" class="code-example__host-panel" data-code-host-panel data-code-host="${h}" role="tabpanel" aria-labelledby="${idPrefix}-host-tab-${hostOrder.indexOf(h)}" ${active ? '' : 'hidden'}>
-          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command><div class="code-example__command-label" data-code-toolbar>${esc(commandHeading ?? '')} · ${esc(command.label)}</div><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
-          <div class="code-example__usage-label">${esc(built.labels.usage)}</div>
-          <section class="code-example__mapping" data-code-example-mapping data-mapping-host="${h}" aria-label="${esc(`${built.labels.mapping}: ${mapping.title}`)}">
-            <p class="code-example__mapping-title">${esc(mapping.title)}</p>
-            <ol class="code-example__mapping-steps">
-              ${mapping.steps
-                .map((step, i) => {
-                  const idx = files.findIndex((f) => f.name === step.fileName);
-                  const inner = `<span class="code-example__mapping-step-label">${esc(step.label)}</span><code>${esc(step.value)}</code>`;
-                  if (step.commandAnchor && command) {
-                    return `<li data-code-mapping-step="${i}"><a class="code-example__mapping-link" href="#${idPrefix}-${h}-command" aria-controls="${idPrefix}-${h}-command" data-code-command-jump>${inner}</a></li>`;
-                  }
-                  return `<li data-code-mapping-step="${i}">${step.fileName ? `<a class="code-example__mapping-link" href="#${filePanelId(h, idx)}" aria-controls="${filePanelId(h, idx)}" data-code-mapping-jump="${esc(step.fileName)}">${inner}</a>` : `<div class="code-example__mapping-static">${inner}</div>`}</li>`;
-                })
-                .join('')}
-            </ol>
+          ${command ? `<section id="${idPrefix}-${h}-command" tabindex="-1" data-code-example-command aria-label="${esc(commandHeading ?? '')}"><figure data-code-shell data-code-collapsible="false" data-code-expanded="true"><div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(command.code)}</code></pre></div></div></figure></section>` : ''}
+          <div class="code-file-browser" data-code-file-browser ${singleFile ? 'data-single-file' : ''}>
             ${
-              mapping.sourceFiles?.length
-                ? `<div data-code-mapping-sources><div>${mapping.sourceFiles
-                    .map((link) => {
-                      const idx = files.findIndex((f) => f.name === link.fileName);
-                      return `<a class="code-example__mapping-source-chip" href="#${filePanelId(h, idx)}" aria-controls="${filePanelId(h, idx)}" data-code-mapping-jump="${esc(link.fileName)}" data-code-mapping-source="${esc(link.fileName)}"><code>${esc(link.label)}</code></a>`;
-                    })
-                    .join('')}</div></div>`
-                : ''
-            }
-            <p data-code-mapping-summary>${inlineHtml(mapping.summary)}</p>
-            <div data-code-mapping-concepts>${(mapping.concepts ?? [])
-              .map(
-                (t) =>
-                  `<proto-concept slug="${t.slug}" summary="${esc(t.summary ?? '')}">${esc(t.label)}</proto-concept>`
-              )
-              .join('')}</div>
-          </section>
-          <p data-code-example-guidance>${inlineHtml(built.guidance[h]!)}</p>
-          <div class="code-file-browser" data-code-file-browser>
-            <aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="相关文件">
+              singleFile
+                ? ''
+                : `<aside data-code-files><div data-code-tree-scroll data-code-scroll-root tabindex="0" role="region"><div data-code-content><nav class="code-file-browser__fallback" data-code-file-tabs data-empty-directory-label="empty" aria-label="文件">
               ${files
                 .map(
                   (file, i) =>
                     `<a id="${idPrefix}-${h}-file-tab-${i}" href="#${filePanelId(h, i)}" data-code-file-tab data-code-file-index="${i}" data-code-file-path="${esc(file.name)}" aria-controls="${filePanelId(h, i)}" ${i === 0 ? 'aria-selected="true"' : ''}>${esc(file.name)}</a>`
                 )
                 .join('')}
-            </nav></div></div></aside>
+            </nav></div></div></aside>`
+            }
             <div data-code-file-source>
               ${files
                 .map(
                   (file, i) =>
-                    `<figure id="${filePanelId(h, i)}" role="region" data-code-file-panel data-code-file-index="${i}" data-code-shell data-code-collapsible="false" data-code-expanded="true" aria-labelledby="${idPrefix}-${h}-file-tab-${i}" ${i === 0 ? '' : 'hidden'}>
-                      <figcaption data-code-file-header>${esc(file.name)}</figcaption>
-                      <p class="code-panel__hint" data-code-panel-hint>${inlineHtml(file.hint ?? '')}</p>
+                    `<figure id="${filePanelId(h, i)}" role="region" data-code-file-panel data-code-file-index="${i}" data-code-shell data-code-collapsible="false" data-code-expanded="true" ${singleFile ? '' : `aria-labelledby="${idPrefix}-${h}-file-tab-${i}"`} ${i === 0 ? '' : 'hidden'}>
+                      <figcaption data-code-file-header>${esc(file.name)}${file.sourceHref ? `<a href="${esc(file.sourceHref)}" data-code-source-link>GitHub</a>` : ''}</figcaption>
                       <div data-code-inner data-code-expanded="true"><div data-code-content><pre class="proto-previewer__code"><code>${esc(file.code)}</code></pre></div></div>
                     </figure>`
                 )
                 .join('')}
             </div>
           </div>
+          <p data-code-example-guidance>${inlineHtml(built.guidance[h]!)}</p>
         </section>`;
       })
       .join('')}
@@ -660,15 +588,17 @@ function selectedHost(root: HTMLElement): string | undefined {
     .codeHost;
 }
 
-describe('CodeExample consumer-visible source-to-target mapping and selection', () => {
-  it('lets a reader pick targets, jump from chain steps and part-source links, and read matching localized hints', () => {
+describe('CodeExample consumer-visible file browsing and host switching', () => {
+  it('lets a reader pick targets, browse files with GitHub source links, omit single-file sidebars, and keep keyboard isolation', () => {
     const usage = getPrototypeUsage('shadcn/select');
     document.body.innerHTML = usageMarkup(usage);
     const root = document.querySelector<HTMLElement>('[data-code-example]')!;
     expect(root.dataset.usageMode).toBe('cli');
+    expect(root.querySelector('[data-code-example-mapping]')).toBeNull();
+    expect(root.querySelector('[data-code-panel-hint]')).toBeNull();
     initCodeExamples(document);
 
-    // Initially WC is shown with its mapping chain and app entry file; React is hidden.
+    // Initially WC is shown; React is hidden.
     expect(visiblePanels(root, '[data-code-host-panel]').map((p) => p.dataset.codeHost)).toEqual([
       'wc',
     ]);
@@ -686,77 +616,36 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
       '[data-code-host-panel][data-code-host="react"]'
     )!;
     expect(reactPanel.hidden).toBe(false);
-    expect(reactPanel.querySelector('[data-code-mapping-summary]')!.textContent).toContain(
-      'proto-ui/components/react/index.ts'
-    );
-    expect(reactPanel.querySelector('[data-code-mapping-summary]')!.textContent).toContain(
-      '@proto.ui/adapter-react'
-    );
 
-    const currentLink = () =>
-      reactPanel.querySelector<HTMLElement>('[data-code-mapping-jump][aria-current="true"]');
-    expect(currentLink()?.dataset.codeMappingJump).toBe('src/App.tsx');
+    // Rendered guidance shows <code> nodes, never raw Markdown backticks.
+    const guidanceEl = reactPanel.querySelector<HTMLElement>('[data-code-example-guidance]')!;
+    expect(guidanceEl.textContent).not.toContain('`');
+    expect(guidanceEl.querySelector('code')).not.toBeNull();
 
-    // Rendered mapping summary, guidance and hint show <code> nodes, never raw Markdown backticks.
-    for (const selector of [
-      '[data-code-mapping-summary]',
-      '[data-code-example-guidance]',
-      '[data-code-panel-hint]',
-    ]) {
-      const el = reactPanel.querySelector<HTMLElement>(selector)!;
-      expect(el.textContent).not.toContain('`');
-      expect(el.querySelector('code')).not.toBeNull();
-    }
-    // Concept chips carry contextual target-specific summaries.
-    const conceptSummaries = [...reactPanel.querySelectorAll('proto-concept')].map((c) =>
-      c.getAttribute('summary')
-    );
-    expect(conceptSummaries).toHaveLength(3);
-    expect(conceptSummaries[0]).toContain(usage.prototypeFileName);
-    expect(conceptSummaries[1]).toContain('@proto.ui/adapter-react');
-
-    // Adapter step links to the terminal command without changing the selected file.
     const commandSection = reactPanel.querySelector<HTMLElement>('[data-code-example-command]')!;
-    const commandLink = reactPanel.querySelector<HTMLAnchorElement>('[data-code-command-jump]')!;
-    expect(commandLink).not.toBeNull();
-    expect(
-      commandLink.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    ).toBe(false);
-    expect(document.activeElement).toBe(commandSection);
-    expect(selectedFileName(root, 'react')).toBe('src/App.tsx');
     expect(commandSection.querySelector('pre')!.textContent).toBe(
       'npx @proto.ui/cli@0.3.0 add react shadcn-select'
     );
 
-    // Jump to shared prototype source -> root.proto.ts panel, real source bytes and Chinese hint.
-    const sourceJump = reactPanel.querySelector<HTMLAnchorElement>(
-      `[data-code-mapping-jump="${usage.prototypeFileName}"]`
+    // Select shared prototype source file tab -> exact source bytes & GitHub header link.
+    const sourceTab = reactPanel.querySelector<HTMLAnchorElement>(
+      `[data-code-file-tab][data-code-file-path="${usage.prototypeFileName}"]`
     )!;
-    expect(
-      sourceJump.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
-    ).toBe(false);
+    sourceTab.click();
     expect(selectedFileName(root, 'react')).toBe(usage.prototypeFileName);
-    expect(currentLink()).toBe(sourceJump);
     const sourcePanel = visiblePanels(reactPanel, '[data-code-file-panel]')[0]!;
     expect(sourcePanel.querySelector('pre')!.textContent).toBe(usage.prototypeCode);
-    expect(sourcePanel.querySelector<HTMLElement>('[data-code-panel-hint]')!.textContent).toContain(
-      usage.prototypeSourcePath
-    );
-    expect(document.activeElement).toBe(
-      reactPanel.querySelector(
-        `[data-code-file-tab][data-code-file-path="${usage.prototypeFileName}"]`
-      )
+    expect(sourcePanel.querySelector<HTMLAnchorElement>('[data-code-source-link]')?.href).toBe(
+      usage.prototypeSourceHref
     );
 
-    // Part source chip jumps to trigger.proto.ts with real source bytes and marks chip current.
-    const partChip = reactPanel.querySelector<HTMLAnchorElement>(
-      '[data-code-mapping-source="trigger.proto.ts"]'
-    )!;
-    expect(partChip, 'Select page exposes part source links').not.toBeNull();
-    partChip.click();
+    // Select part source file tab -> trigger.proto.ts with exact bytes & GitHub header link.
+    reactPanel
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-file-tab][data-code-file-path="trigger.proto.ts"]'
+      )!
+      .click();
     expect(selectedFileName(root, 'react')).toBe('trigger.proto.ts');
-    expect(currentLink()).toBe(partChip);
-    expect(partChip.getAttribute('aria-current')).toBe('true');
     const triggerSource = readFileSync(
       'packages/prototypes/shadcn/src/select/trigger.proto.ts',
       'utf8'
@@ -765,17 +654,16 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
       visiblePanels(reactPanel, '[data-code-file-panel]')[0]!.querySelector('pre')!.textContent
     ).toBe(triggerSource);
 
-    // Click facade jump -> real generated facade content and facade hint appear.
+    // Select facade file tab -> real generated facade content appears.
     reactPanel
       .querySelector<HTMLAnchorElement>(
-        '[data-code-mapping-jump="proto-ui/components/react/index.ts"]'
+        '[data-code-file-tab][data-code-file-path="proto-ui/components/react/index.ts"]'
       )!
       .click();
     expect(selectedFileName(root, 'react')).toBe('proto-ui/components/react/index.ts');
     const facadePanel = visiblePanels(reactPanel, '[data-code-file-panel]')[0]!;
     expect(facadePanel.querySelector('pre')!.textContent).toContain('createReactAdapter');
     expect(facadePanel.querySelector('pre')!.textContent).toContain('shadcnSelectRoot');
-    expect(facadePanel.querySelector('[data-code-panel-hint]')!.textContent).toContain('CLI');
 
     // Per-host file memory survives switching away and back.
     hostTab('vue2').click();
@@ -783,16 +671,10 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
       '[data-code-host-panel][data-code-host="vue2"]'
     )!;
     expect(vue2Panel.hidden).toBe(false);
-    expect(
-      vue2Panel.querySelector('[data-code-example-mapping]')!.getAttribute('data-mapping-host')
-    ).toBe('vue2');
-    expect(
-      vue2Panel.querySelector<HTMLAnchorElement>(
-        '[data-code-mapping-jump="proto-ui/components/vue2/index.ts"]'
-      )
-    ).not.toBeNull();
     vue2Panel
-      .querySelector<HTMLAnchorElement>('[data-code-mapping-jump="trigger.proto.ts"]')!
+      .querySelector<HTMLAnchorElement>(
+        '[data-code-file-tab][data-code-file-path="trigger.proto.ts"]'
+      )!
       .click();
     expect(selectedFileName(root, 'vue2')).toBe('trigger.proto.ts');
     hostTab('react').click();
@@ -819,9 +701,6 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
 
     // Keyboard navigation inside nested file tablist stays inside that host.
     hostTab('react').click();
-    reactPanel
-      .querySelector<HTMLAnchorElement>('[data-code-file-tab][data-code-file-path]')!
-      .focus();
     const reactFileTabs = [...reactPanel.querySelectorAll<HTMLElement>('[data-code-file-tab]')];
     reactFileTabs[0]!.focus();
     reactFileTabs[0]!.dispatchEvent(
@@ -832,8 +711,26 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(selectedFileName(root, 'react')).toBe(reactFileTabs[1]!.dataset.codeFilePath);
   });
 
+  it('omits the file sidebar completely for single-file hosts like GPUI/Flutter on Button', () => {
+    const buttonUsage = getPrototypeUsage('shadcn/button');
+    document.body.innerHTML = usageMarkup(buttonUsage, 'btn');
+    initCodeExamples(document);
+    const root = document.querySelector<HTMLElement>('[data-code-example]')!;
+    for (const target of ['gpui', 'flutter'] as const) {
+      root.querySelector<HTMLElement>(`[data-code-host-tab][data-code-host="${target}"]`)!.click();
+      const panel = root.querySelector<HTMLElement>(
+        `[data-code-host-panel][data-code-host="${target}"]`
+      )!;
+      const browser = panel.querySelector<HTMLElement>('[data-code-file-browser]')!;
+      expect(browser.hasAttribute('data-single-file')).toBe(true);
+      expect(browser.querySelector('[data-code-files]')).toBeNull();
+      expect(browser.querySelector<HTMLAnchorElement>('[data-code-source-link]')?.href).toBe(
+        buttonUsage.prototypeSourceHref
+      );
+    }
+  });
+
   it('keeps workspace-source and package-mode pages honest in the DOM (no Web add commands, real compiler commands for GPUI/Flutter)', () => {
-    // Workspace-source page: no terminal add command on Web hosts; GPUI/Flutter expose compile commands.
     const wsUsage = getPrototypeUsage('duostrap/select');
     document.body.innerHTML = usageMarkup(wsUsage, 'ws');
     initCodeExamples(document);
@@ -841,14 +738,15 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(wsRoot.dataset.usageMode).toBe('workspace-source');
     for (const h of HOSTS) {
       expect(
-        wsRoot.querySelectorAll(`[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`)
-          .length
+        wsRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
       ).toBe(0);
     }
     expect(wsRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     wsRoot
       .querySelector<HTMLAnchorElement>(
-        '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="proto-ui/components/react/index.ts"]'
+        '[data-code-host-panel][data-code-host="react"] [data-code-file-tab][data-code-file-path="proto-ui/components/react/index.ts"]'
       )!
       .click();
     expect(selectedFileName(wsRoot, 'react')).toBe('proto-ui/components/react/index.ts');
@@ -857,16 +755,12 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     )!;
     const wsVisible = visiblePanels(wsReactPanel, '[data-code-file-panel]');
     expect(wsVisible.length).toBe(1);
-    expect(wsVisible[0]!.querySelector('[data-code-panel-hint]')!.textContent).toContain(
-      '工作区'
-    );
     expect(wsVisible[0]!.querySelector('pre')!.textContent).toBe(
       wsUsage.hosts.find((h) => h.host === 'react')!.facadeCode
     );
 
     document.dispatchEvent(new Event('astro:before-swap'));
 
-    // Package-mode page (Lucide): no facade file, no Web add command; GPUI/Flutter expose compile commands.
     const pkgUsage = getPrototypeUsage('lucide/index');
     document.body.innerHTML = usageMarkup(pkgUsage, 'pkg');
     initCodeExamples(document);
@@ -874,18 +768,20 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(pkgRoot.dataset.usageMode).toBe('package');
     for (const h of HOSTS) {
       expect(
-        pkgRoot.querySelectorAll(`[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`)
-          .length
+        pkgRoot.querySelectorAll(
+          `[data-code-host-panel][data-code-host="${h}"] [data-code-example-command]`
+        ).length
       ).toBe(0);
     }
     expect(pkgRoot.querySelectorAll('[data-code-example-command]').length).toBe(2);
     expect(
-      pkgRoot.querySelectorAll('[data-code-mapping-jump="proto-ui/components/react/index.ts"]')
-        .length
+      pkgRoot.querySelectorAll(
+        '[data-code-file-tab][data-code-file-path="proto-ui/components/react/index.ts"]'
+      ).length
     ).toBe(0);
     pkgRoot
       .querySelector<HTMLAnchorElement>(
-        `[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump="${pkgUsage.prototypeFileName}"]`
+        `[data-code-host-panel][data-code-host="react"] [data-code-file-tab][data-code-file-path="${pkgUsage.prototypeFileName}"]`
       )!
       .click();
     expect(selectedFileName(pkgRoot, 'react')).toBe(pkgUsage.prototypeFileName);
@@ -905,7 +801,7 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     expect(currentHost()).toBe('vue');
     root
       .querySelector<HTMLAnchorElement>(
-        '[data-code-host-panel][data-code-host="vue"] [data-code-mapping-jump="proto-ui/components/vue/index.ts"]'
+        '[data-code-host-panel][data-code-host="vue"] [data-code-file-tab][data-code-file-path="proto-ui/components/vue/index.ts"]'
       )!
       .click();
     expect(selectedFileName(root, 'vue')).toBe('proto-ui/components/vue/index.ts');
@@ -918,7 +814,7 @@ describe('CodeExample consumer-visible source-to-target mapping and selection', 
     document.dispatchEvent(new Event('astro:before-swap'));
     root
       .querySelector<HTMLAnchorElement>(
-        '[data-code-host-panel][data-code-host="react"] [data-code-mapping-jump]'
+        '[data-code-host-panel][data-code-host="react"] [data-code-file-tab][data-code-file-path="trigger.proto.ts"]'
       )!
       .click();
     root.querySelector<HTMLElement>('[data-code-host-tab][data-code-host="wc"]')!.click();

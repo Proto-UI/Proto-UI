@@ -105,7 +105,7 @@ const document = defineComponent({
             },
             activate: activate
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 type: "button",
@@ -122,7 +122,7 @@ const document = defineComponent({
                     observeNativeAction(activate());
                 }
             }, [text($renderInputs.active, localActive.value)]);
-        })();
+        };
     }
 });
 export { document };

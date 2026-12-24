@@ -21,7 +21,7 @@ const Fixed = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const size = props.size as unknown === undefined ? 24 : readNumber(props.size, "Fixed.size");
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Fixed.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Fixed.stroke");
@@ -31,7 +31,7 @@ const Fixed = defineComponent({
             }, [h("path", {
                     d: "M1 2L9 10"
                 }, [])]);
-        })();
+        };
     }
 });
 export { Fixed };

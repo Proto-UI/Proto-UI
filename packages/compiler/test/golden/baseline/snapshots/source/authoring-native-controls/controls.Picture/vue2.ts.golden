@@ -42,7 +42,7 @@ const Picture = Vue.extend({
             decorative: $vm.decorative as unknown === undefined ? false : readBool($vm.decorative, "Picture.decorative"),
             fit: $vm.fit as unknown === undefined ? "contain" : readEnum($vm.fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createImageView();
         function observe(status: string): ActionDispatch<void> {
             if (!$owner.active())
@@ -62,10 +62,10 @@ const Picture = Vue.extend({
         });
         Object.defineProperty($vm, PictureKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("img", {}, []);
-                })(),
+                },
                 created() {
                     $vm.$watch(() => [$owner.read()], () => {
                         const $inputs = $owner.read();

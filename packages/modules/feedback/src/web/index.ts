@@ -83,7 +83,11 @@ export interface MaterialGeometryHost {
   listen(signal: AbortSignal, listener: (frame: MaterialLayoutFrame) => void): void;
 }
 
+export { transparencyUnreportable } from './preference-support';
+
 export interface MaterialPreferenceSource {
+  /** A statement about the host, not about a value: it cannot report the transparency preference. */
+  readonly transparencyUnreportable?: boolean;
   get(key: MaterialPrefKey): unknown;
   subscribe(
     keys: readonly MaterialPrefKey[],
@@ -503,6 +507,7 @@ export class MaterialSurface {
       reducedMotion: readPref('preference.reducedMotion'),
       contrast: readPref('preference.contrast'),
       forcedColors: readPref('preference.forcedColors'),
+      ...(prefSrc?.transparencyUnreportable === true ? { transparencyUnreportable: true } : {}),
     } as MaterialPolicyInput['preferences'];
     const provider = this.#host?.source;
     let providerFacts: MaterialProviderFacts | null = null;

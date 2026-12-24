@@ -242,7 +242,7 @@ const CompositeProbe = defineComponent({
             if ($before.gate.kind !== $after.gate.kind)
                 throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const current: Data5 = init_current();
         const lastOutcome: Data8 = init_lastOutcome();
         const stateCell = shallowRef<{
@@ -314,7 +314,7 @@ const CompositeProbe = defineComponent({
             },
             apply: apply
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 style: $renderInputs.styleProjection?.(Object.freeze({
@@ -326,7 +326,7 @@ const CompositeProbe = defineComponent({
                     sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
                 }))
             }, [text($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
-        })();
+        };
     }
 });
 export { CompositeProbe };

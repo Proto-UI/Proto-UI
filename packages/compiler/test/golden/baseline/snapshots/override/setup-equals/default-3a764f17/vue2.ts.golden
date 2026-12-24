@@ -30,13 +30,13 @@ const Parity = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, ParityKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const shape0_false = $vm.shape0_false as unknown === undefined ? missingInput("Parity.shape0_false") : readBool($vm.shape0_false, "Parity.shape0_false");
                     const shape1_false = $vm.shape1_false as unknown === undefined ? missingInput("Parity.shape1_false") : readBool($vm.shape1_false, "Parity.shape1_false");
                     const shape2_false = $vm.shape2_false as unknown === undefined ? missingInput("Parity.shape2_false") : readBool($vm.shape2_false, "Parity.shape2_false");
                     const shape3_false = $vm.shape3_false as unknown === undefined ? missingInput("Parity.shape3_false") : readBool($vm.shape3_false, "Parity.shape3_false");
                     return h("div", {}, []);
-                })()
+                }
             }
         });
         return {};

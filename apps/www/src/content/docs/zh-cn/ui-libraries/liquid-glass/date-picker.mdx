@@ -25,13 +25,13 @@ Liquid Glass Date Picker 将胶囊形触发器、单层 `regular` Liquid Glass �
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/date-picker')}
   layout="browser"
   initialHost="wc"
-  label="Date Picker 原型与目标代码映射"
+  label="Date Picker 用法示例"
 />
 
 - **单层材质与同心几何**：仅展开后的 `DatePickerContent` 声明 `regular` 级别 Liquid Glass 材质（不叠加双层玻璃）；`DatePickerTrigger` 使用胶囊形轮廓并支持 `regular` / `prominent` 突出度层级；弹层内日期单元采用圆形同心布局。

@@ -52,7 +52,8 @@ export function hoistRenderInputs(
   state: WcHostState,
   body: readonly ts.Statement[]
 ): readonly ts.Statement[] {
-  if (!state.hoistedRenderInputs.length) return body;
+  const { syncedInputs } = state;
+  if (!syncedInputs) return body;
   const ownerStatement = body.findIndex(
     (statement) =>
       ts.isVariableStatement(statement) &&
@@ -61,10 +62,11 @@ export function hoistRenderInputs(
       )
   );
   if (ownerStatement < 0) refuseWc('a live input declaration without its owner');
-  const declarations = state.hoistedRenderInputs.map(({ name, init }) =>
-    variable(name, init, undefined, true)
-  );
-  return [...body.slice(0, ownerStatement + 1), ...declarations, ...body.slice(ownerStatement + 1)];
+  return [
+    ...body.slice(0, ownerStatement + 1),
+    variable(syncedInputs.name, syncedInputs.read, undefined, true),
+    ...body.slice(ownerStatement + 1),
+  ];
 }
 
 export function lowerDomView(
@@ -92,7 +94,7 @@ export function lowerDomView(
     geometryAfterLayout,
     retireExtras,
     windowResets,
-    hoistedRenderInputs,
+    syncAfterInputs,
     synchronizer,
     syncOnRender,
   } = state;
@@ -632,7 +634,7 @@ export function lowerDomView(
   }
   const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
   patch.unshift(...renderSetup, ...geometryBeforePaint);
-  if (hoistedRenderInputs.length || syncOnRender)
+  if (syncAfterInputs || syncOnRender)
     patch.splice(renderSetup.length, 0, stmt(callIfSet(synchronizer)));
   patch.push(...geometryAfterLayout);
   if (schedules) state.invalidates = true;

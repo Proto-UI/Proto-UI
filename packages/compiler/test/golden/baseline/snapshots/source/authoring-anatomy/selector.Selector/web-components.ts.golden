@@ -136,7 +136,7 @@ class Group extends HTMLElement {
         const $owner_2 = new LiveInputs(() => ({
             wrap: this.#in_wrap as unknown === undefined ? true : readBool(this.#in_wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         let active: string = "";
         let orderChanges: number = 0;
         function reconcile(): ActionDispatch<void> {
@@ -275,7 +275,7 @@ class Group extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
-            const $renderInputs_2 = $owner_2.read();
+            $owner_2.read();
             _root_2.removeAttribute("style");
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Group.styleProjection")?.(Object.freeze({
                 active: active,
@@ -477,7 +477,7 @@ class Choice extends HTMLElement {
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         let marks: number = 0;

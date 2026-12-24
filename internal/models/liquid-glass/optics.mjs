@@ -54,7 +54,19 @@ export function shift({ zone, reach }, depth) {
   return reach * (1 - Math.sqrt(1 - near * near));
 }
 
-/** Whether small glass has the look of the other scheme. `average` is the mean luma of the backdrop under the shape. */
+/**
+ * Unit direction of that shift. `inward` is the unit direction inward from the
+ * edge, `place` the distance from the centre of the shape, `size` its width and height.
+ */
+export function direction(variant, inward, place, size) {
+  if (variant === 'clear' || Math.min(size.width, size.height) < k['turn-side']) return inward;
+  const x = inward.x - (k['lens-pull'] * place.x) / (size.width / 2);
+  const y = inward.y - (k['lens-pull'] * place.y) / (size.height / 2);
+  const length = Math.hypot(x, y) || 1;
+  return { x: x / length, y: y / length };
+}
+
+/** Whether small glass has the look of the other scheme. `average` is the mean luma of the backdrop under the shape, widened on all sides by `small-margin`. */
 export function turns(scheme, side, average) {
   if (side >= k['turn-side']) return false;
   return scheme === 'light' ? average < k['turn-light'] : average >= k['turn-dark'];
@@ -89,7 +101,7 @@ export function colour({ variant, scheme, side, average }, local, wide) {
   );
 }
 
-/** Rim strength; `normal` is the unit direction out of the shape. Light glass moves to white by it. */
+/** Rim strength; `normal` is the unit direction out of the shape. */
 export function rim(side, depth, normal) {
   if (depth < 0 || depth >= k['rim-width']) return 0;
   const strength = mix(
@@ -98,27 +110,35 @@ export function rim(side, depth, normal) {
     between(side, k['rim-side-small'], k['rim-side-large'])
   );
   const facing = Math.abs(normal.x + normal.y) * Math.SQRT1_2;
-  return clamp(
-    strength * (k['rim-across'] + k['rim-along'] * facing) * (1 - k['rim-slope'] * depth)
-  );
+  return strength * (k['rim-across'] + k['rim-along'] * facing) * (1 - k['rim-slope'] * depth);
 }
 
+/** Adds the rim to a colour of the glass. `look` is the scheme after a turn; clear glass is always `light`. */
 export function withRim(look, colour, strength) {
+  const peak = Math.max(...colour);
+  const tone = luma(colour);
+  const rest = 1 - k['rim-light-peak'] - k['rim-light-luma'];
   return colour.map((channel) =>
     clamp(
       channel +
         strength *
-          (look === 'dark' ? k['rim-dark-lift'] + k['rim-dark-gain'] * channel : 1 - channel)
+          (look === 'dark'
+            ? k['rim-dark-lift'] +
+              k['rim-dark-gain'] * channel +
+              k['rim-dark-peak'] * peak +
+              k['rim-dark-luma'] * tone
+            : 1 - k['rim-light-peak'] * peak - k['rim-light-luma'] * tone - rest * channel)
     )
   );
 }
 
 /** Backdrop outside the shape. `cover` is the shape, moved down and blurred, from 0 to 1. */
-export function shadow(look, backdrop, wide, cover) {
+export function shadow({ look, side }, backdrop, wide, cover) {
+  const kind = side < k['turn-side'] ? 'small' : look;
   return backdrop.map((channel, index) =>
     clamp(
-      channel * (1 - k[`shadow-cover-${look}`] * cover) +
-        k[`shadow-wide-${look}`] * cover * wide[index]
+      channel * (1 - k[`shadow-cover-${kind}`] * cover) +
+        k[`shadow-wide-${kind}`] * cover * wide[index]
     )
   );
 }
