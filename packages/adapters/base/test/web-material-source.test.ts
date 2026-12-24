@@ -264,7 +264,26 @@ describe('visible in-app canvas backdrop lease', () => {
     expect(lease.current()).toBeNull();
     expect(() => lease.draw(() => {})).toThrow('Retired');
   });
-  it('rejects portals, overlap, stale resize/DPR, and composed transforms', () => {
+  it('follows a part that moves, grows and fades, but not one that is turned', () => {
+    const { host, lease, scope } = fixture();
+    const wrapper = document.createElement('div');
+    scope.append(wrapper);
+    wrapper.append(host);
+    const inspect = () => inspectCanvasBackdrop(host, lease.current());
+    wrapper.style.transform = 'matrix(1.1, 0, 0, 1.1, 0, 24)';
+    wrapper.style.opacity = '0.4';
+    host.style.transform = 'matrix(1.2, 0, 0, 1, 0, 0)';
+    expect(inspect()).toMatchObject({ valid: true, scale: [1.1 * 1.2, 1.1] });
+    host.style.transform = 'matrix(0.99, 0.1, -0.1, 0.99, 0, 0)';
+    expect(inspect().reason).toBe('source-compositing-unavailable');
+    host.style.transform = '';
+    // It may start outside the scene if the scene cuts it off there.
+    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40, 220, 100, 40));
+    expect(inspect().reason).toBe('source-bounds-unavailable');
+    [scope.style.overflowX, scope.style.overflowY] = ['hidden', 'hidden'];
+    expect(inspect().valid).toBe(true);
+  });
+  it('rejects portals, overlap, stale resize/DPR, and turned ancestors', () => {
     const { host, lease, scope } = fixture();
     document.body.append(host);
     expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
@@ -281,7 +300,7 @@ describe('visible in-app canvas backdrop lease', () => {
       reason: 'source-resize-or-dpr-stale',
     });
     Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 });
-    document.body.style.transform = 'translateX(1px)';
+    document.body.style.transform = 'matrix(0, 1, -1, 0, 0, 0)';
     expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
       reason: 'source-ancestor-compositing-unavailable',
     });
