@@ -1,4 +1,8 @@
-import { SYSTEM_DARK_MEDIA_QUERY, SYSTEM_THEME_FALLBACK_ROOT } from './selectors.js';
+import {
+  serializeCssString,
+  SYSTEM_DARK_MEDIA_QUERY,
+  SYSTEM_THEME_FALLBACK_ROOT,
+} from './selectors.js';
 
 export function renderProtoStyleEntryCss({
   themeImport,
@@ -14,8 +18,8 @@ export function renderProtoStyleEntryCss({
     '',
     '@layer theme, proto-ui;',
     '',
-    `@import '${themeImport}' layer(theme);`,
-    `@import '${tokensImport}';`,
+    `@import ${serializeCssString(themeImport)} layer(theme);`,
+    `@import ${serializeCssString(tokensImport)};`,
     '',
   ].join('\n');
 }
