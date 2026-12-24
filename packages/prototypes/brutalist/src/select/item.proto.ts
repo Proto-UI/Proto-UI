@@ -39,10 +39,10 @@ const selectItem = definePrototype<BrutalistSelectItemProps, BrutalistSelectItem
     if (!state) throw new Error('[brutalist-select-item] Select Item must project option states.');
     const { disabled, hovered, focused, focusVisible, pressed, active, selected } = state;
 
-    // P-BRUTALIST-SELECT-ITEM-VISUAL-GRAMMAR: resting sans full-width item surface (font-sans font-medium text-sm, rounded-base, gap-2).
+    // P-BRUTALIST-SELECT-ITEM-VISUAL-GRAMMAR: resting sans full-width item surface (font-sans font-medium text-sm, concentric rounded-sm, gap-2).
     def.feedback.style.use(
       tw(
-        'relative flex w-full cursor-default items-center gap-2 rounded-base border-2 border-transparent pl-2 pr-8 py-1.5 font-sans font-medium text-sm outline-none select-none'
+        'relative flex w-full cursor-default items-center gap-2 rounded-sm border-2 border-transparent pl-2 pr-8 py-1.5 font-sans font-medium text-sm outline-none select-none'
       )
     );
     // P-BRUTALIST-SELECT-ITEM-INTERACTION (active/hovered/focused/focusVisible/pressed → bg-main text-main-foreground; disabled → opacity-50 pointer-events-none) and SELECTED-PAIR-INVARIANT below.
