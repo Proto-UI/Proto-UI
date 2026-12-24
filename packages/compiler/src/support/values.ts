@@ -1,4 +1,4 @@
-import { isScalarText, isStyleToken } from './value-domain.ts';
+import { isScalarText, isStyleToken } from '@proto.ui/core/value-equality';
 
 export class HostValueError extends TypeError {
   readonly code = 'invalid-host-value';
