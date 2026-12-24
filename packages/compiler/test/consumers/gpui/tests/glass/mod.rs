@@ -423,7 +423,9 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
     );
     cx.update(|cx| allowed().unwrap().state(cx));
     let tokens = |token: &str, style: &mut StyleRefinement| match token {
-        "bg-secondary" | "bg-primary" | "bg-destructive" => style.background = Some(rgb(PLATE).into()),
+        "bg-secondary" | "bg-primary" | "bg-destructive" => {
+            style.background = Some(rgb(PLATE).into())
+        }
         "rounded-full" => {
             let round = Some(px(9999.).into());
             style.corner_radii.top_left = round;
