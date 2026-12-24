@@ -138,14 +138,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
@@ -374,14 +368,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
@@ -560,14 +548,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
@@ -803,14 +785,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
@@ -989,14 +965,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
@@ -1232,14 +1202,8 @@
             "kind": "root",
             "children": [
               {
-                "kind": "element",
-                "type": "div",
-                "children": [
-                  {
-                    "kind": "slot",
-                    "ref": "slot-default"
-                  }
-                ]
+                "kind": "slot",
+                "ref": "slot-default"
               }
             ]
           },
