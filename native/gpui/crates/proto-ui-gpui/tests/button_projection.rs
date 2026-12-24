@@ -66,24 +66,16 @@ fn activation(messages: &[PeerToHostMessage]) -> (u64, u64) {
 
 #[test]
 fn the_recorded_button_template_projects_one_default_slot() {
-    // Base Button wraps its default slot in one plain div element;
-    // the host's label goes into that slot.
+    // A bare-slot part projects its default slot as the root's own child;
+    // the host's label goes directly into that slot.
     for name in ["enabled", "disabled"] {
         let template = parse(&transaction(&session_messages(name)).template)
             .expect("the recorded template parses");
-        assert_eq!(template.children.len(), 1, "{name}");
-        match &template.children[0] {
-            TemplateNode::Element { tag, children, .. } => {
-                assert_eq!(tag.as_str(), "div", "{name}");
-                assert_eq!(children.len(), 1, "{name}");
-                assert_eq!(
-                    children[0],
-                    TemplateNode::Slot("slot-default".into()),
-                    "{name}"
-                );
-            }
-            other => panic!("{name}: expected element wrapper, got {other:?}"),
-        }
+        assert_eq!(
+            template.children.as_slice(),
+            [TemplateNode::Slot("slot-default".into())],
+            "{name}"
+        );
     }
 }
 

@@ -184,17 +184,9 @@ mod __pui_generated {
         pub count: f64,
     }
 
-    fn __pui_changed_9(l: &CompositeProbeData9, r: &CompositeProbeData9) -> bool {
-        p::diff_f64(l.count, r.count)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct CompositeProbeData10 {
         pub reason: String,
-    }
-
-    fn __pui_changed_10(l: &CompositeProbeData10, r: &CompositeProbeData10) -> bool {
-        l.reason != r.reason
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -247,29 +239,10 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_11(l: &CompositeProbeData11, r: &CompositeProbeData11) -> bool {
-        match (l, r) {
-            (CompositeProbeData11::Case0(a), CompositeProbeData11::Case0(b)) => {
-                __pui_changed_10(a, b)
-            }
-            (CompositeProbeData11::Case1(a), CompositeProbeData11::Case1(b)) => {
-                __pui_changed_1(a, b)
-            }
-            (CompositeProbeData11::Case2(a), CompositeProbeData11::Case2(b)) => {
-                __pui_changed_9(a, b)
-            }
-            _ => true,
-        }
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct CompositeProbeData12 {
         pub chip: CompositeProbeData3,
         pub phase: CompositeProbeData11,
-    }
-
-    fn __pui_changed_12(l: &CompositeProbeData12, r: &CompositeProbeData12) -> bool {
-        __pui_changed_3(&l.chip, &r.chip) || __pui_changed_11(&l.phase, &r.phase)
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -306,18 +279,6 @@ mod __pui_generated {
                 Self::Case1(p) => Some(p),
                 _ => None,
             }
-        }
-    }
-
-    fn __pui_changed_13(l: &CompositeProbeData13, r: &CompositeProbeData13) -> bool {
-        match (l, r) {
-            (CompositeProbeData13::Case0(a), CompositeProbeData13::Case0(b)) => {
-                __pui_changed_7(a, b)
-            }
-            (CompositeProbeData13::Case1(a), CompositeProbeData13::Case1(b)) => {
-                __pui_changed_4(a, b)
-            }
-            _ => true,
         }
     }
 
@@ -438,8 +399,8 @@ mod __pui_generated {
 
     impl CompositeProbe {
         pub fn new(props: CompositeProbeProps) -> Self {
-            let field_0 = Self::__pui_fn_0();
-            let field_1 = Self::__pui_fn_1();
+            let field_0 = CompositeProbeData5::Case0(CompositeProbeData1 {});
+            let field_1 = CompositeProbeData8::Case1(CompositeProbeData6 { value: 0.0 });
             Self {
                 props,
                 style_projection: None,
@@ -614,14 +575,6 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
-        fn __pui_fn_0() -> CompositeProbeData5 {
-            CompositeProbeData5::Case0(CompositeProbeData1 {})
-        }
-
-        fn __pui_fn_1() -> CompositeProbeData8 {
-            CompositeProbeData8::Case1(CompositeProbeData6 { value: 0.0 })
-        }
-
         fn __pui_fn_2(
             f0: &CompositeProbeData5,
             f1: &CompositeProbeData8,
@@ -732,15 +685,6 @@ mod __pui_generated {
                 }
             }
         }
-
-        fn __pui_fn_9(
-            f0: &CompositeProbeData5,
-            f1: &CompositeProbeData8,
-            p3: &str,
-            p1: f64,
-        ) -> String {
-            Self::__pui_fn_7(f0, f1, p3, p1)
-        }
     }
 
     impl g::Render for CompositeProbe {
@@ -750,7 +694,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_9(
+            let text_1 = Str::from(Self::__pui_fn_7(
                 &self.field_0,
                 &self.field_1,
                 self.props.leftText.as_str(),

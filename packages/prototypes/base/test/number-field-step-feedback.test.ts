@@ -43,7 +43,8 @@ const recipes = [
     'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]',
     'bg-[#e6e6e6_none_0_-15px_repeat-x]',
   ],
-  ['liquid-glass', 'shadow-md', 'bg-muted'],
+  // A step of an iOS stepper has no hover paint.
+  ['liquid-glass', null, 'bg-border'],
 ] as const;
 
 for (const [family, hover, pressed] of recipes) {
@@ -60,22 +61,22 @@ for (const [family, hover, pressed] of recipes) {
       root.addEventListener('valueChange', (event) =>
         proposals.push((event as CustomEvent).detail)
       );
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
       expect(tokens(control)).not.toContain(pressed);
 
       pointer(control, 'pointerenter');
       await flush();
-      expect(tokens(control)).toContain(hover);
+      if (hover) expect(tokens(control)).toContain(hover);
       pointer(control, 'pointerdown');
       await flush();
       expect(tokens(control)).toContain(pressed);
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
       if (family === 'brutalist') expect(tokens(control)).toContain('text-main-foreground');
       expect(root.getExposes().value.get()).toBe(5);
       expect(proposals).toHaveLength(0);
       pointer(control, 'pointercancel');
       await flush();
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
       expect(tokens(control)).not.toContain(pressed);
 
       control.click();
@@ -89,8 +90,8 @@ for (const [family, hover, pressed] of recipes) {
       await flush();
       expect(control.getExposes().disabled.get()).toBe(true);
       expect(control.getAttribute('aria-disabled')).toBe('true');
-      expect(tokens(control)).not.toContain(hover);
-      if (family !== 'liquid-glass') expect(tokens(control)).not.toContain(pressed);
+      if (hover) expect(tokens(control)).not.toContain(hover);
+      expect(tokens(control)).not.toContain(pressed);
       control.click();
       await flush();
       expect(proposals).toHaveLength(1);
@@ -98,7 +99,7 @@ for (const [family, hover, pressed] of recipes) {
       setElementProps(root, { disabled: false });
       await flush();
       expect(control.getExposes().disabled.get()).toBe(false);
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
       expect(tokens(control)).not.toContain(pressed);
       pointer(control, 'pointerenter');
       pointer(control, 'pointerdown');
@@ -106,10 +107,11 @@ for (const [family, hover, pressed] of recipes) {
       pointer(control, 'pointerup');
       await flush();
       expect(tokens(control)).not.toContain(pressed);
-      expect(tokens(control)).toContain(hover);
+      if (hover) expect(tokens(control)).toContain(hover);
+      expect(proposals).toHaveLength(2);
       pointer(control, 'pointerleave');
       await flush();
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
 
       pointer(control, 'pointerenter');
       pointer(control, 'pointerdown');
@@ -118,9 +120,9 @@ for (const [family, hover, pressed] of recipes) {
       await flush();
       root.append(control);
       await flush();
-      expect(tokens(control)).not.toContain(hover);
+      if (hover) expect(tokens(control)).not.toContain(hover);
       expect(tokens(control)).not.toContain(pressed);
-      expect(proposals).toHaveLength(1);
+      expect(proposals).toHaveLength(2);
     });
   }
 }

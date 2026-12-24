@@ -113,7 +113,7 @@ test('all accepted Flutter programs print natively', async (t) => {
     'source/authoring-pointer/pressable.Pressable',
     'ir/flutter-segment-programs/flutterGlobalPointerProbe',
     'override/producer-fail-closed/Panel-3306007b',
-    'override/wave5-middle-producer-regressions/default-f1b56837',
+    'override/producer-context-read-order/default-f1b56837',
     'source/authoring-feedback/feedback.Wrapper',
     'source/authoring-presentation/presentation.Quiet',
     'virtual/producer/Panel-20117d5e',
@@ -382,7 +382,7 @@ test('native Flutter Context and slot lowering preserves key identity, lifecycle
   assert.equal(
     supportsDartModule(
       analyzeComponent(
-        program('override/wave5-middle-producer-regressions/default-9f654c05'),
+        program('override/producer-context-read-order/default-9f654c05'),
         'flutter'
       )
     ),
@@ -807,7 +807,7 @@ int _compareScalars(String a, String b) {
     union: [["_log = 'a';", '']],
     nested: [['(current as NestedTaggedProbeData2_err).payload.error', "'?'"]],
     record: [['sameTokens(captured, other.captured)', 'identical(captured, other.captured)']],
-    press: [['_disabled_2() ? null : ', '']],
+    press: [['_count >= 4.0 ? null : ', '']],
     staged: [
       ['      value = widget.next;\n', '      _value = value = widget.next;\n'],
       ['onTap: widget.locked ? null : _guarded', 'onTap: _guarded'],

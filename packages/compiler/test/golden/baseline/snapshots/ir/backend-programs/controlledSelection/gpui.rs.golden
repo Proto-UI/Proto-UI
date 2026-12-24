@@ -265,14 +265,6 @@ mod __pui_generated {
                 return String::from(f0);
             }
         }
-
-        fn __pui_fn_6(arg_0: &str, f2: &str) -> String {
-            [f2, arg_0].concat()
-        }
-
-        fn __pui_fn_7(f2: &str, p0: bool, p1: &str, f0: &str) -> String {
-            Self::__pui_fn_6(Self::__pui_fn_5(p0, p1, f0).as_str(), f2)
-        }
     }
 
     impl g::Render for SelectionControl {
@@ -282,12 +274,18 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_7(
-                self.field_2.as_str(),
-                self.props.controlled,
-                self.props.accepted.as_str(),
-                self.field_0.as_str(),
-            ));
+            let text_1 = Str::from(
+                [
+                    self.field_2.as_str(),
+                    Self::__pui_fn_5(
+                        self.props.controlled,
+                        self.props.accepted.as_str(),
+                        self.field_0.as_str(),
+                    )
+                    .as_str(),
+                ]
+                .concat(),
+            );
             let mut node = g::div()
                 .id(("SelectionControl", cx.entity_id()))
                 .role(g::Role::Button);

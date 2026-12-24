@@ -17,7 +17,12 @@ import type {
   FocusScopeHandle,
 } from './focus';
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
-import type { HitParticipationHandle } from './hit-participation';
+import {
+  declareMotion,
+  type HitParticipationRuntimeFacade,
+  type ImageViewRuntimeFacade,
+  type TextControlRuntimeFacade,
+} from './authoring-motion.ts';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
 import {
@@ -717,15 +722,6 @@ type BoundaryRuntimeFacade = {
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
 type ScrollRuntimeFacade = {
   getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P>;
-};
-type TextControlRuntimeFacade = {
-  declare<P extends PropsBaseType = PropsBaseType>(): TextControlHandle<P>;
-};
-type ImageViewRuntimeFacade = {
-  declare<P extends PropsBaseType = PropsBaseType>(): ImageViewHandle<P>;
-};
-type HitParticipationRuntimeFacade = {
-  getHitParticipation<P extends PropsBaseType = PropsBaseType>(): HitParticipationHandle<P>;
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -2332,6 +2328,10 @@ function createAuthoringOwner(
             releaseRegion = hit.registerSelfRegion({ mode: mode as AuthoringHitParticipationMode });
           }
         );
+      },
+      motion(options) {
+        claimSingletonCap('motion');
+        declareMotion(options, facades.feedback, resolveInput, addSync);
       },
     },
     native: {

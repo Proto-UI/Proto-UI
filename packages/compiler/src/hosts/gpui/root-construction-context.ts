@@ -15,6 +15,7 @@ import {
   selfRef,
   stmt,
 } from './rust-ast-helpers.ts';
+import { scopeProvider } from './scope-and-keys.ts';
 
 export function buildKeyedRebindItems(
   ctx: GpuiComponentContext,
@@ -34,13 +35,13 @@ export function buildKeyedRebindItems(
               kind: 'binary',
               op: '!=',
               left: boundProvider(selfPath, k),
-              right: rMethod(rField(scopeVal, `provider_${k}`), 'as_ref'),
+              right: rMethod(scopeProvider(scopeVal, k), 'as_ref'),
             },
             then: {
               stmts: [
                 assign(
                   rField(selfPath, `context_${k}`),
-                  rMethod(rMethod(rField(scopeVal, `provider_${k}`), 'as_ref'), 'map', [
+                  rMethod(rMethod(scopeProvider(scopeVal, k), 'as_ref'), 'map', [
                     closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
                   ])
                 ),
@@ -52,7 +53,7 @@ export function buildKeyedRebindItems(
             cond: {
               kind: 'let',
               pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('provider')] },
-              expr: rBorrow(rField(scopeVal, `provider_${k}`)),
+              expr: rBorrow(scopeProvider(scopeVal, k)),
             },
             then: {
               stmts: [

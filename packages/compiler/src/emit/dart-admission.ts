@@ -103,11 +103,10 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
       if (KEY_EVENTS.has(c.event))
         return (!c.response || Boolean(c.scope)) && paramCountOf(c.fn) <= (c.payload ? 1 : 0);
       if (c.response) return false;
-      if (LOCAL_PRESS_EVENTS.has(c.event)) return !c.payload && !paramsOf(c.fn);
-      if (POINTER_EVENTS.has(c.event)) {
-        return paramCountOf(c.fn) === (c.payload ? 1 : 0);
-      }
-      return false;
+      return (
+        (LOCAL_PRESS_EVENTS.has(c.event) || POINTER_EVENTS.has(c.event)) &&
+        paramCountOf(c.fn) === (c.payload ? 1 : 0)
+      );
     };
     const hasNativeControl = Boolean(
       capabilityOf(body.capabilities, 'text-control') ||

@@ -169,18 +169,24 @@ describe('shared material policy (eligibility, never paint evidence)', () => {
       })
     ).toMatchObject({ decision: 'opaque-fallback', diagnostics: ['static-material-unavailable'] });
   });
-  it('retains press intent only when its finite deformation is supported', () => {
+  it('holds the glass at rest when only its finite press deformation is missing', () => {
     const data = {
       ...input(),
       candidates: [{ intent: 'liquid-glass', deformation: { kind: 'press', phase: 'pressed' } }],
     } as MaterialPolicyInput;
     expect(resolveMaterialPolicy(data).effectiveMotion).toBe('press');
+    const provider = { ...data.provider!, pressDeformationSupported: false };
+    expect(resolveMaterialPolicy({ ...data, provider })).toMatchObject({
+      decision: 'eligible',
+      effectiveMotion: 'static',
+      diagnostics: ['press-held'],
+    });
     expect(
-      resolveMaterialPolicy({
-        ...data,
-        provider: { ...data.provider!, pressDeformationSupported: false },
-      }).diagnostics
-    ).toContain('press-deformation-unavailable');
+      resolveMaterialPolicy({ ...data, provider: { ...provider, staticSupported: false } })
+    ).toMatchObject({
+      decision: 'opaque-fallback',
+      diagnostics: ['press-deformation-unavailable'],
+    });
   });
   it.each([
     { reducedTransparency: 'reduce' },
@@ -526,19 +532,6 @@ describe('explicit style tint provider admission', () => {
       [{ provider: { ...data.provider!, ready: false } }, 'provider-unavailable-or-mismatched'],
       [{ provider: { ...data.provider!, backend: 'system-native' } }, 'intent-backend-mismatch'],
       [{ provider: { ...data.provider!, staticSupported: false } }, 'static-material-unavailable'],
-      [
-        {
-          candidates: [
-            {
-              intent: 'liquid-glass',
-              tint: 'style-fill',
-              deformation: { kind: 'press', phase: 'rest' },
-            },
-          ],
-          provider: { ...data.provider!, pressDeformationSupported: false },
-        },
-        'press-deformation-unavailable',
-      ],
       [{ provider: { ...data.provider!, variants: [] } }, 'material-parameters-unavailable'],
       [{ geometry: { ...data.geometry, width: 0 } }, 'geometry-or-provider-budget-unavailable'],
       [

@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -50,11 +48,8 @@ describe('closed scalar Rule conditions agree with the production collector', ()
     await writeFile(file, source);
     await writeFile(helperFile, helper);
     const files = [file, helperFile];
-    const inventory = scanRuleStateReadInventory(files);
-    expect(inventory.files).toEqual(files);
-    const rows = inventory.evaluated.filter((row) => row.entryFile === file);
     const tokens = await collectProtoStyleTokensFromFiles(files);
-    return { rows, tokens };
+    return { tokens };
   };
 
   it.each([
@@ -62,12 +57,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
     ['direct link literal', "paint(def, ready, secondary, 'link');", false],
     ['stable caller alias', "const kind = 'trigger'; paint(def, ready, secondary, kind);", true],
   ] as const)('selects only the actual branch for %s', async (_label, call, trigger) => {
-    const { rows, tokens } = await observe(entry(call));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages).toEqual([]);
-    expect(rows[0].exposedLocals).toHaveLength(trigger ? 1 : 2);
+    const { tokens } = await observe(entry(call));
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       trigger
@@ -81,9 +71,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       "const trigger = kind === 'trigger';",
       "const alias = kind; const trigger = (alias === 'trigger') satisfies boolean;"
     );
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[primary-flag]:bg-primary',
@@ -92,12 +80,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
 
   it.each([true, false])('captures the actual boolean argument %s', async (value) => {
     const helper = paint.replace("const trigger = kind === 'trigger';", 'const trigger = !!kind;');
-    const { rows, tokens } = await observe(
-      entry(`paint(def, ready, secondary, ${value});`),
-      helper
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
+    const { tokens } = await observe(entry(`paint(def, ready, secondary, ${value});`), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       value
@@ -107,13 +90,8 @@ describe('closed scalar Rule conditions agree with the production collector', ()
   });
 
   it('keeps separate helper activations separate, including an unknown caller', async () => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry("paint(def, ready, secondary, 'trigger'); paint(def, ready, secondary, unknownKind);")
-    );
-    expect(rows).toHaveLength(2);
-    expect(rows.filter((row) => row.unresolved.length === 0)).toHaveLength(1);
-    expect(rows.flatMap((row) => row.unresolved).some((miss) => miss.reason === 'condition')).toBe(
-      true
     );
     expect(tokens).toContain('data-[primary-flag]:bg-primary');
   });
@@ -123,9 +101,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       "const trigger = kind === 'trigger';",
       'const trigger = kind && unknownTest();'
     );
-    const { rows, tokens } = await observe(entry('paint(def, ready, secondary);'), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
+    const { tokens } = await observe(entry('paint(def, ready, secondary);'), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[primary-flag]:data-[secondary-flag]:bg-primary',
@@ -137,11 +113,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       'trigger ? w.state(ready).eq(true)\n        : w.all(w.state(ready).eq(true), w.state(secondary).eq(true))',
       'trigger ? w.any(w.state(ready).eq(true), w.state(secondary).eq(true))\n        : w.state(ready).eq(true)'
     );
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages).toEqual([]);
-    expect(rows[0].exposedLocals).toEqual([]);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual(['bg-primary']);
   });
 
@@ -152,12 +124,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
         'trigger ? w.state(ready).eq(true)\n        : w.all(w.state(ready).eq(true), w.state(secondary).eq(true))',
         "w.all(w.state(ready).eq(true), ...(kind === 'trigger' ? [] : [w.state(secondary).eq(true)]))"
       );
-      const { rows, tokens } = await observe(
-        entry(`paint(def, ready, secondary, '${kind}');`),
-        helper
-      );
-      expect(rows).toHaveLength(1);
-      expect(rows[0].unresolved).toEqual([]);
+      const { tokens } = await observe(entry(`paint(def, ready, secondary, '${kind}');`), helper);
       expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
         'bg-primary',
         kind === 'trigger'
@@ -180,14 +147,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       }`
       )
       .replace('import { definePrototype }', 'import { definePrototype, tw }');
-    const { rows, tokens } = await observe(source, 'export {};');
-    expect(rows).toHaveLength(2);
-    expect(rows.every((row) => !row.declarationOnly)).toBe(true);
-    expect(new Set(rows.map((row) => row.rule.start)).size).toBe(1);
-    // The ordinary stable-binding proof still rejects a for-of initialization.
-    // The separate per-iteration scalar capability selects these exact rows.
-    expect(rows.map((row) => row.unresolved)).toEqual([[], []]);
-    expect(rows.map((row) => row.exposedLocals.length)).toEqual([2, 1]);
+    const { tokens } = await observe(source, 'export {};');
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[primary-flag]:bg-primary',
@@ -210,12 +170,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
       }`
       )
       .replace('import { definePrototype }', 'import { definePrototype, tw }');
-    const { rows, tokens } = await observe(source, 'export {};');
-    expect(rows).toHaveLength(2);
-    expect(rows.every((row) => !row.declarationOnly)).toBe(true);
-    expect(new Set(rows.map((row) => row.rule.start)).size).toBe(1);
-    expect(rows.map((row) => row.unresolved)).toEqual([[], []]);
-    expect(rows.map((row) => row.exposedLocals.length)).toEqual([1, 2]);
+    const { tokens } = await observe(source, 'export {};');
     expect(tokens.filter((token) => token.endsWith('bg-primary'))).toEqual([
       'bg-primary',
       'data-[mode=classic]:bg-primary',
@@ -270,10 +225,7 @@ describe('closed scalar Rule conditions agree with the production collector', ()
         .replaceAll('w.all', 'kind.all'),
     ],
   ])('keeps the original condition gap for %s', async (_label, source, helper) => {
-    const { rows, tokens } = await observe(source, helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(source, helper);
     expect(tokens).toContain('bg-primary');
   });
 });

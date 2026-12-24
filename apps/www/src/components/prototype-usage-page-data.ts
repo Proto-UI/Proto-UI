@@ -48897,7 +48897,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': true,
                 'itemIdx': 1,
                 'props': {},
-                'className': 'h-36 w-72 border-dashed bg-secondary/70',
+                'className': 'h-36 w-72',
                 'children': [
                   {
                     'kind': 'text',
@@ -48911,7 +48911,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': true,
                 'itemIdx': 2,
                 'props': {},
-                'className': 'w-52',
                 'children': [
                   {
                     'kind': 'element',
@@ -48933,7 +48932,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48964,7 +48963,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -48994,7 +48993,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'ml-auto text-xs opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -51217,7 +51216,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex w-full justify-center',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -51225,349 +51225,343 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'grid w-full max-w-md min-w-0 gap-5',
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'required': true,
-                  'minLength': 3,
-                  'validationMode': 'onBlur',
-                },
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Username',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 2,
-                    'props': {
-                      'placeholder': 'alex.chen',
-                    },
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Must be at least 3 characters.',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 5,
-                    'props': {},
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'externalValidation': true,
-                  'validationMode': 'onChange',
-                },
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Workspace handle',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 2,
-                    'props': {
-                      'defaultValue': 'acme-studio',
-                      'placeholder': 'Try "taken"',
-                    },
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Type "taken" to preview asynchronous availability validation.',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
-                  },
-                ],
-              },
               {
                 'kind': 'element',
                 'tag': 'div',
                 'isProto': false,
                 'itemIdx': -1,
-                'props': {
-                  'aria-live': 'polite',
-                },
-                'className': 'text-xs text-muted-foreground',
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text': 'Handle ready',
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'readOnly': true,
-                },
+                'props': {},
+                'className': 'grid w-full max-w-md min-w-0 gap-5',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Account email',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 2,
+                    'itemIdx': 0,
                     'props': {
-                      'defaultValue': 'alex@acme.dev',
+                      'required': true,
+                      'minLength': 3,
+                      'validationMode': 'onBlur',
                     },
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Managed by your workspace single sign-on.',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'disabled': true,
-                },
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Billing plan',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 2,
-                    'props': {
-                      'defaultValue': 'Enterprise',
-                    },
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Contact your administrator to change plans.',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'required': true,
-                },
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Project summary',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 6,
-                    'props': {
-                      'rows': 3,
-                      'placeholder': 'Describe your workspace...',
-                      'defaultValue': 'Design system and component primitives.',
-                    },
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Shown on your public workspace page.',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'required': true,
-                },
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Notification channel',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {},
                     'children': [
                       {
                         'kind': 'element',
                         'tag': '',
                         'isProto': true,
-                        'itemIdx': 7,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Username',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {
+                          'placeholder': 'alex.chen',
+                        },
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Must be at least 3 characters.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
                         'props': {},
                         'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 5,
+                        'props': {},
+                        'children': [],
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {
+                      'externalValidation': true,
+                      'validationMode': 'onChange',
+                    },
+                    'children': [
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Workspace handle',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {
+                          'defaultValue': 'acme-studio',
+                          'placeholder': 'Try "taken"',
+                        },
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Type "taken" to preview asynchronous availability validation.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
+                        'props': {},
+                        'children': [],
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': 'div',
+                    'isProto': false,
+                    'itemIdx': -1,
+                    'props': {
+                      'aria-live': 'polite',
+                    },
+                    'className': 'text-xs text-muted-foreground',
+                    'children': [
+                      {
+                        'kind': 'text',
+                        'text': 'Handle ready',
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {
+                      'readOnly': true,
+                    },
+                    'children': [
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Account email',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {
+                          'defaultValue': 'alex@acme.dev',
+                        },
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Managed by your workspace single sign-on.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
+                        'props': {},
+                        'children': [],
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {
+                      'disabled': true,
+                    },
+                    'children': [
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Billing plan',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {
+                          'defaultValue': 'Enterprise',
+                        },
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Contact your administrator to change plans.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
+                        'props': {},
+                        'children': [],
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {
+                      'required': true,
+                    },
+                    'children': [
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Project summary',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 6,
+                        'props': {
+                          'rows': 3,
+                          'placeholder': 'Describe your workspace...',
+                          'defaultValue': 'Design system and component primitives.',
+                        },
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Shown on your public workspace page.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
+                        'props': {},
+                        'children': [],
+                      },
+                    ],
+                  },
+                  {
+                    'kind': 'element',
+                    'tag': '',
+                    'isProto': true,
+                    'itemIdx': 0,
+                    'props': {
+                      'required': true,
+                    },
+                    'children': [
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Notification channel',
+                          },
+                        ],
                       },
                       {
                         'kind': 'element',
@@ -51576,6 +51570,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'itemIdx': -1,
                         'props': {},
                         'children': [
+                          {
+                            'kind': 'element',
+                            'tag': '',
+                            'isProto': true,
+                            'itemIdx': 7,
+                            'props': {},
+                            'children': [],
+                          },
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -51605,19 +51607,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                                         'props': {},
                                         'children': [
                                           {
-                                            'kind': 'text',
-                                            'text': 'Channels',
-                                          },
-                                        ],
-                                      },
-                                      {
-                                        'kind': 'element',
-                                        'tag': 'span',
-                                        'isProto': false,
-                                        'itemIdx': -1,
-                                        'props': {},
-                                        'children': [
-                                          {
                                             'kind': 'element',
                                             'tag': 'span',
                                             'isProto': false,
@@ -51626,19 +51615,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                                             'children': [
                                               {
                                                 'kind': 'text',
-                                                'text': 'Email',
+                                                'text': 'Channels',
                                               },
                                             ],
                                           },
-                                        ],
-                                      },
-                                      {
-                                        'kind': 'element',
-                                        'tag': 'span',
-                                        'isProto': false,
-                                        'itemIdx': -1,
-                                        'props': {},
-                                        'children': [
                                           {
                                             'kind': 'element',
                                             'tag': 'span',
@@ -51647,8 +51627,39 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                                             'props': {},
                                             'children': [
                                               {
-                                                'kind': 'text',
-                                                'text': 'Push notification',
+                                                'kind': 'element',
+                                                'tag': 'span',
+                                                'isProto': false,
+                                                'itemIdx': -1,
+                                                'props': {},
+                                                'children': [
+                                                  {
+                                                    'kind': 'text',
+                                                    'text': 'Email',
+                                                  },
+                                                ],
+                                              },
+                                            ],
+                                          },
+                                          {
+                                            'kind': 'element',
+                                            'tag': 'span',
+                                            'isProto': false,
+                                            'itemIdx': -1,
+                                            'props': {},
+                                            'children': [
+                                              {
+                                                'kind': 'element',
+                                                'tag': 'span',
+                                                'isProto': false,
+                                                'itemIdx': -1,
+                                                'props': {},
+                                                'children': [
+                                                  {
+                                                    'kind': 'text',
+                                                    'text': 'Push notification',
+                                                  },
+                                                ],
                                               },
                                             ],
                                           },
@@ -51662,64 +51673,64 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                           },
                         ],
                       },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
                       {
-                        'kind': 'text',
-                        'text': 'Choose how alerts are delivered to your team.',
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Choose how alerts are delivered to your team.',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
+                        'props': {},
+                        'children': [],
                       },
                     ],
                   },
+                ],
+              },
+            ],
+          },
+          {
+            'kind': 'element',
+            'tag': 'div',
+            'isProto': false,
+            'itemIdx': -1,
+            'props': {},
+            'className': 'flex flex-wrap items-center gap-2 pt-1',
+            'children': [
+              {
+                'kind': 'element',
+                'tag': 'span',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'children': [
                   {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
-                    'children': [],
+                    'kind': 'text',
+                    'text': 'Save changes',
                   },
                 ],
               },
               {
                 'kind': 'element',
-                'tag': 'div',
+                'tag': 'span',
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex flex-wrap items-center gap-2 pt-1',
                 'children': [
                   {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Save changes',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': 'span',
-                    'isProto': false,
-                    'itemIdx': -1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Reset validation',
-                      },
-                    ],
+                    'kind': 'text',
+                    'text': 'Reset validation',
                   },
                 ],
               },
@@ -51786,7 +51797,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'w-full',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-sm',
         'children': [
           {
             'kind': 'element',
@@ -51992,7 +52004,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex w-full justify-center',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52000,70 +52013,35 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'grid w-full max-w-md min-w-0 gap-4',
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'ariaLabel': 'Account preferences form',
-                },
+                'tag': 'div',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'className': 'grid w-full max-w-md min-w-0 gap-4',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 1,
+                    'itemIdx': 0,
                     'props': {
-                      'name': 'displayName',
-                      'required': true,
+                      'ariaLabel': 'Account preferences form',
                     },
                     'children': [
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Display name',
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'name': 'quantity',
-                    },
-                    'children': [
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Team seats',
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {
+                          'name': 'displayName',
+                          'required': true,
+                        },
                         'children': [
                           {
                             'kind': 'element',
@@ -52074,7 +52052,31 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'children': [
                               {
                                 'kind': 'text',
-                                'text': '−',
+                                'text': 'Display name',
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {
+                          'name': 'quantity',
+                        },
+                        'children': [
+                          {
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {},
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Team seats',
                               },
                             ],
                           },
@@ -52086,58 +52088,116 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': '+',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': '−',
+                                  },
+                                ],
+                              },
+                              {
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': '+',
+                                  },
+                                ],
                               },
                             ],
                           },
                         ],
                       },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'name': 'code',
-                    },
-                    'children': [
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {
+                          'name': 'code',
+                        },
                         'children': [
                           {
-                            'kind': 'text',
-                            'text': 'Verification code',
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {},
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Verification code',
+                              },
+                            ],
                           },
                         ],
                       },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 1,
-                    'props': {
-                      'name': 'level',
-                    },
-                    'children': [
                       {
                         'kind': 'element',
-                        'tag': 'span',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
+                        'props': {
+                          'name': 'level',
+                        },
+                        'children': [
+                          {
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {},
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Alert threshold',
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': 'div',
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
+                        'className': 'flex flex-wrap items-center gap-2 pt-1',
                         'children': [
                           {
-                            'kind': 'text',
-                            'text': 'Alert threshold',
+                            'kind': 'element',
+                            'tag': '',
+                            'isProto': true,
+                            'itemIdx': 2,
+                            'props': {},
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Save changes',
+                              },
+                            ],
+                          },
+                          {
+                            'kind': 'element',
+                            'tag': '',
+                            'isProto': true,
+                            'itemIdx': 3,
+                            'props': {},
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Reset',
+                              },
+                            ],
                           },
                         ],
                       },
@@ -52149,50 +52209,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'flex flex-wrap items-center gap-2 pt-1',
+                    'className': 'text-xs text-muted-foreground',
                     'children': [
                       {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 2,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Save changes',
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 3,
-                        'props': {},
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': 'Reset',
-                          },
-                        ],
+                        'kind': 'text',
+                        'text':
+                          'Fill in the required fields and submit to inspect the serialized payload.',
                       },
                     ],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': 'div',
-                'isProto': false,
-                'itemIdx': -1,
-                'props': {},
-                'className': 'text-xs text-muted-foreground',
-                'children': [
-                  {
-                    'kind': 'text',
-                    'text':
-                      'Fill in the required fields and submit to inspect the serialized payload.',
                   },
                 ],
               },
@@ -52538,7 +52562,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'w-full max-w-xl',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52546,7 +52571,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'grid min-w-0 gap-4',
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -52554,101 +52580,111 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'grid min-w-0 gap-2',
+                'className': 'grid min-w-0 gap-4',
                 'children': [
                   {
                     'kind': 'element',
-                    'tag': 'span',
+                    'tag': 'div',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
+                    'className': 'grid min-w-0 gap-2',
                     'children': [
                       {
-                        'kind': 'text',
-                        'text': 'Display name',
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Display name',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 0,
+                        'props': {
+                          'defaultValue': 'Jordan Lee',
+                          'placeholder': 'Enter your display name',
+                        },
+                        'children': [],
                       },
                     ],
                   },
                   {
                     'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 0,
-                    'props': {
-                      'defaultValue': 'Jordan Lee',
-                      'placeholder': 'Enter your display name',
-                    },
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': 'div',
-                'isProto': false,
-                'itemIdx': -1,
-                'props': {},
-                'className': 'grid min-w-0 gap-2',
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': 'span',
+                    'tag': 'div',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
+                    'className': 'grid min-w-0 gap-2',
                     'children': [
                       {
-                        'kind': 'text',
-                        'text': 'Account email',
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Account email',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 0,
+                        'props': {
+                          'defaultValue': 'jordan@example.com',
+                          'inputMode': 'email',
+                          'disabled': true,
+                        },
+                        'children': [],
                       },
                     ],
                   },
                   {
                     'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 0,
-                    'props': {
-                      'defaultValue': 'jordan@example.com',
-                      'inputMode': 'email',
-                      'disabled': true,
-                    },
-                    'children': [],
-                  },
-                ],
-              },
-              {
-                'kind': 'element',
-                'tag': 'div',
-                'isProto': false,
-                'itemIdx': -1,
-                'props': {},
-                'className': 'grid min-w-0 gap-2',
-                'children': [
-                  {
-                    'kind': 'element',
-                    'tag': 'span',
+                    'tag': 'div',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
+                    'className': 'grid min-w-0 gap-2',
                     'children': [
                       {
-                        'kind': 'text',
-                        'text': 'Workspace URL',
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Workspace URL',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 0,
+                        'props': {
+                          'defaultValue': 'https://app.example.com/acme',
+                          'inputMode': 'url',
+                          'readOnly': true,
+                        },
+                        'children': [],
                       },
                     ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 0,
-                    'props': {
-                      'defaultValue': 'https://app.example.com/acme',
-                      'inputMode': 'url',
-                      'readOnly': true,
-                    },
-                    'children': [],
                   },
                 ],
               },
@@ -52739,7 +52775,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex w-full min-w-0 items-center justify-center',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
@@ -52747,7 +52784,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'grid w-full min-w-0 max-w-md gap-3',
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
@@ -53522,7 +53560,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -53554,7 +53592,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -53603,7 +53641,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'props': {
                           'aria-hidden': 'true',
                         },
-                        'className': 'ml-auto text-xs tracking-widest opacity-70',
+                        'className': 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                         'children': [
                           {
                             'kind': 'text',
@@ -55085,7 +55123,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'itemIdx': -1,
         'props': {},
         'className':
-          'w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6',
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-sm',
         'children': [
           {
             'kind': 'element',
@@ -55093,113 +55131,124 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className': 'mx-auto grid w-full max-w-xs min-w-0 gap-4',
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
                 'kind': 'element',
-                'tag': '',
-                'isProto': true,
-                'itemIdx': 0,
-                'props': {
-                  'defaultValue': 12,
-                  'min': 0,
-                  'max': 100,
-                  'step': 1,
-                  'ariaLabel': 'Quantity',
-                },
+                'tag': 'div',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'className': 'mx-auto grid w-full max-w-xs min-w-0 gap-4',
                 'children': [
                   {
                     'kind': 'element',
                     'tag': '',
                     'isProto': true,
-                    'itemIdx': 1,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'text',
-                        'text': 'Quantity',
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 4,
-                    'props': {},
+                    'itemIdx': 0,
+                    'props': {
+                      'defaultValue': 12,
+                      'min': 0,
+                      'max': 100,
+                      'step': 1,
+                      'ariaLabel': 'Quantity',
+                    },
                     'children': [
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '−',
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 1,
                         'props': {},
-                        'className': 'sr-only',
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Decrease Quantity',
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 2,
-                    'props': {},
-                    'children': [],
-                  },
-                  {
-                    'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 3,
-                    'props': {},
-                    'children': [
-                      {
-                        'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {
-                          'aria-hidden': 'true',
-                        },
-                        'children': [
-                          {
-                            'kind': 'text',
-                            'text': '+',
+                            'text': 'Quantity',
                           },
                         ],
                       },
                       {
                         'kind': 'element',
-                        'tag': 'span',
-                        'isProto': false,
-                        'itemIdx': -1,
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 4,
                         'props': {},
-                        'className': 'sr-only',
                         'children': [
                           {
-                            'kind': 'text',
-                            'text': 'Increase Quantity',
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {
+                              'aria-hidden': 'true',
+                            },
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': '−',
+                              },
+                            ],
+                          },
+                          {
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {},
+                            'className': 'sr-only',
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Decrease Quantity',
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {},
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {
+                              'aria-hidden': 'true',
+                            },
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': '+',
+                              },
+                            ],
+                          },
+                          {
+                            'kind': 'element',
+                            'tag': 'span',
+                            'isProto': false,
+                            'itemIdx': -1,
+                            'props': {},
+                            'className': 'sr-only',
+                            'children': [
+                              {
+                                'kind': 'text',
+                                'text': 'Increase Quantity',
+                              },
+                            ],
                           },
                         ],
                       },
@@ -56498,8 +56547,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className':
-          'min-w-0 w-full rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6',
+        'className': 'min-w-0 w-full p-6',
         'children': [
           {
             'kind': 'element',
@@ -58473,31 +58521,43 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'grid w-full max-w-lg min-w-0 gap-3 rounded-3xl',
+        'className':
+          'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black max-w-md',
         'children': [
           {
             'kind': 'element',
-            'tag': 'span',
+            'tag': 'div',
             'isProto': false,
             'itemIdx': -1,
             'props': {},
+            'className':
+              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
             'children': [
               {
-                'kind': 'text',
-                'text': 'Message',
+                'kind': 'element',
+                'tag': 'span',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Message',
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 0,
+                'props': {
+                  'placeholder': 'Type your message here.',
+                  'rows': 4,
+                },
+                'children': [],
               },
             ],
-          },
-          {
-            'kind': 'element',
-            'tag': '',
-            'isProto': true,
-            'itemIdx': 0,
-            'props': {
-              'placeholder': 'Type your message here.',
-              'rows': 4,
-            },
-            'children': [],
           },
         ],
       },

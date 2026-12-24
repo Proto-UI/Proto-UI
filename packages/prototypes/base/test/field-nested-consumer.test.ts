@@ -88,7 +88,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
     } else {
       expect(tokens).toContain(
         family === 'liquid-glass'
-          ? 'border-destructive'
+          ? 'data-[invalid]:not-[data-focus-visible]:border-destructive'
           : family === 'duostrap'
             ? 'data-[invalid]:border-[#953b39]'
             : 'data-[invalid]:border-destructive'
@@ -107,12 +107,6 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       const cleared = (editor.getAttribute('data-pui-style') ?? '').split(/\s+/);
       expect(cleared).toContain('border-input');
       expect(cleared).not.toContain('border-destructive');
-    }
-    if (family === 'liquid-glass') {
-      expect(editor.getAttribute('data-pui-style')).toContain('border-border');
-      expect((editor.getAttribute('data-pui-style') ?? '').split(/\s+/)).not.toContain(
-        'border-destructive'
-      );
     }
     expect(editor.value).toBe('Owned');
   });

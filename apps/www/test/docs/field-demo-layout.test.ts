@@ -37,19 +37,24 @@ function formContent(root: DemoNode): DemoNode | undefined {
   if (children(root).some((node) => ref(node) === 'handleRoot')) return root;
   return children(root).map(formContent).find(Boolean);
 }
+/** The commands end the form, or the grouped page around it. */
+function formFooter(root: DemoNode): DemoNode | undefined {
+  return [formContent(root), root]
+    .map((node) => node && children(node).at(-1))
+    .find((node) => node && children(node).some((part) => ref(part) === 'reset'));
+}
 function formActionFlow(root: DemoNode) {
   const form = formContent(root);
   if (!form) return false;
   const top = children(form);
   const field = top.find((node) => ref(node) === 'handleRoot');
-  const footer = top.find((node) => children(node).some((part) => ref(part) === 'reset'));
+  const footer = formFooter(root);
   if (!field || !footer) return false;
   return (
     children(field).map(ref).join(',') ===
       'handleLabel,handleControl,handleDescription,handleError' &&
     top.findIndex((node) => ref(node) === 'handleStatus') === top.indexOf(field) + 1 &&
     footer.kind === 'box' &&
-    top.at(-1) === footer &&
     children(footer).map(ref).join(',') === 'validate,reset'
   );
 }
@@ -112,7 +117,7 @@ describe.each(families)(
       // The current shared Reset validation command resets both username and
       // handle. It is not the old asynchronous Field's local Cancel command.
       // This source/CSS oracle does not claim native footer hit stability.
-      const footer = children(form).at(-1)!;
+      const footer = formFooter(root)!;
       expect(children(footer)).toMatchObject([
         { prototypeId: `${family}-button`, ref: 'validate', children: ['Save changes'] },
         { prototypeId: `${family}-button`, ref: 'reset', children: ['Reset validation'] },
@@ -156,10 +161,11 @@ describe.each(families)(
       const nested = structuredClone(createFieldDemo(family).root);
       const form = formContent(nested)!;
       const field = children(form).find((node) => ref(node) === 'handleRoot')!;
-      const footer = children(form).at(-1)!;
-      if (!('children' in field) || !('children' in form))
+      const footer = formFooter(nested)!;
+      const owner = [form, nested].find((node) => children(node).includes(footer))!;
+      if (!('children' in field) || !('children' in owner))
         throw new Error('Expected demo containers');
-      form.children = children(form).filter((node) => node !== footer);
+      owner.children = children(owner).filter((node) => node !== footer);
       field.children!.push(footer);
       expect(formActionFlow(nested)).toBe(false);
 

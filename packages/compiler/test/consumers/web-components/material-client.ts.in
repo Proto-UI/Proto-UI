@@ -1,4 +1,10 @@
-import { GlassButton, BlurPanel, SceneSurface } from './MaterialHarness';
+import {
+  GlassButton,
+  BlurPanel,
+  SceneSurface,
+  GlassInput,
+  GlassTextarea,
+} from './MaterialHarness';
 import {
   app,
   blurSamples,
@@ -6,6 +12,7 @@ import {
   initial,
   install,
   motionEvents,
+  nativeProvider,
   sceneSamples,
   type Inputs,
 } from './material';
@@ -13,6 +20,8 @@ import {
 customElements.define('trace-glass', GlassButton);
 customElements.define('trace-blur', BlurPanel);
 customElements.define('trace-scene', SceneSurface);
+customElements.define('trace-input', GlassInput);
+customElements.define('trace-textarea', GlassTextarea);
 
 function makeGlass(p: Inputs) {
   const el = new GlassButton();
@@ -31,8 +40,14 @@ const blur = new BlurPanel();
 blur.addEventListener('sample', (e) => blurSamples.push((e as CustomEvent).detail));
 const scene = new SceneSurface();
 scene.addEventListener('sample', (e) => sceneSamples.push((e as CustomEvent).detail));
+const input = new GlassInput();
+input.preferenceSource = initial.preferenceSource;
+input.materialProvider = nativeProvider;
+const textarea = new GlassTextarea();
+textarea.preferenceSource = initial.preferenceSource;
+textarea.materialProvider = nativeProvider;
 
-app.append(glass, blur, scene);
+app.append(glass, blur, scene, input, textarea);
 
 function render(p: Inputs) {
   if (p.buttonKey !== buttonKey) {

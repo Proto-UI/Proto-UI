@@ -1,6 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
+import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -100,14 +101,18 @@ class MaterialHarness extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("div");
-        const child_5 = createChild(GlassButton, "glass");
-        _root.append(child_5);
-        const child_6 = createChild(PressMaterialButton, "press");
-        _root.append(child_6);
-        const child_7 = createChild(BlurPanel, "blur");
+        const child_7 = createChild(GlassButton, "glass");
         _root.append(child_7);
-        const child_8 = createChild(SceneSurface, "scene");
+        const child_8 = createChild(PressMaterialButton, "press");
         _root.append(child_8);
+        const child_9 = createChild(BlurPanel, "blur");
+        _root.append(child_9);
+        const child_10 = createChild(SceneSurface, "scene");
+        _root.append(child_10);
+        const child_11 = createChild(GlassInput, "glass-input");
+        _root.append(child_11);
+        const child_12 = createChild(GlassTextarea, "glass-textarea");
+        _root.append(child_12);
         this.#root = _root;
         this.append(_root);
     }
@@ -348,21 +353,21 @@ class GlassButton extends HTMLElement {
             $sync();
             $sync_2();
         };
-        const $bindView = bindViewEpoch((_root_7, $signal_2) => {
-            $preferences.attach(_root_7, $signal_2, $preferenceValues => {
+        const $bindView = bindViewEpoch((_root_9, $signal_2) => {
+            $preferences.attach(_root_9, $signal_2, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
             }, $owner_2.read().preferenceSource);
-            bindPress(_root_7, $signal_2, { start: [() => {
+            bindPress(_root_9, $signal_2, { start: [() => {
                         observeNativeAction(pressStart());
                     }], end: [() => {
                         observeNativeAction(pressEnd());
                     }], cancel: [() => {
                         observeNativeAction(pressEnd());
                     }] });
-            $geometry.attach(_root_7, $signal_2, undefined);
+            $geometry.attach(_root_9, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
             $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            $material.attach($geometry, _root_7, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
+            $material.attach($geometry, _root_9, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
                 if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed) {
@@ -595,18 +600,18 @@ class PressMaterialButton extends HTMLElement {
             return $run();
         }
         this.#sync = $sync_3;
-        const $bindView_2 = bindViewEpoch((_root_8, $signal_3) => {
-            bindPress(_root_8, $signal_3, { start: [() => {
+        const $bindView_2 = bindViewEpoch((_root_10, $signal_3) => {
+            bindPress(_root_10, $signal_3, { start: [() => {
                         observeNativeAction(pressStart_2());
                     }], end: [() => {
                         observeNativeAction(pressEnd_2());
                     }], cancel: [() => {
                         observeNativeAction(pressEnd_2());
                     }] });
-            $geometry_2.attach(_root_8, $signal_3, undefined);
+            $geometry_2.attach(_root_10, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
             $geometry_2.publishInputs(!pressed_2, pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            $material_2.attach($geometry_2, _root_8, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            $material_2.attach($geometry_2, _root_10, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (!pressed_2) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
@@ -793,11 +798,11 @@ class BlurPanel extends HTMLElement {
             $renderInputs_4 = $owner_4.read();
             $sync_4();
         };
-        const $bindView_3 = bindViewEpoch((_root_9, $signal_4) => {
-            $geometry_3.attach(_root_9, $signal_4, undefined);
+        const $bindView_3 = bindViewEpoch((_root_11, $signal_4) => {
+            $geometry_3.attach(_root_11, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
             $geometry_3.publishInputs($inputs_4.mode === "auto", "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            $material_3.attach($geometry_3, _root_9, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            $material_3.attach($geometry_3, _root_11, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
                 if ($inputs_4.mode === "auto") {
@@ -968,11 +973,11 @@ class SceneSurface extends HTMLElement {
             });
         }
         this.#sync = $sync_5;
-        const $bindView_4 = bindViewEpoch((_root_10, $signal_5) => {
-            $geometry_4.attach(_root_10, $signal_5, undefined);
+        const $bindView_4 = bindViewEpoch((_root_12, $signal_5) => {
+            $geometry_4.attach(_root_12, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
             $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            $material_4.attach($geometry_4, _root_10, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+            $material_4.attach($geometry_4, _root_12, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
@@ -1053,3 +1058,325 @@ class SceneSurface extends HTMLElement {
     }
 }
 export { SceneSurface };
+type GlassInputView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class GlassInput extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource", "materialProvider"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    setProps($nextProps_5: Partial<{
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_5, "preferenceSource"))
+            this.preferenceSource = $nextProps_5["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_5, "materialProvider"))
+            this.materialProvider = $nextProps_5["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: GlassInputView | undefined;
+    #open(): GlassInputView {
+        const $owner_6 = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        const $nativeControl = createTextControl(true);
+        (() => {
+            $nativeControl.update({ defaultValue: "input" });
+        })();
+        const $geometry_5 = new ViewGeometry();
+        const $material_5 = new MaterialSurface();
+        const $syncDeps_6 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_6 = () => {
+            $material_5.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_6 = $syncDeps_6();
+        $syncEffect_6();
+        const $sync_6 = () => {
+            const $nextDeps_6 = $syncDeps_6();
+            if (Object.is($prevDeps_6[0], $nextDeps_6[0]) && Object.is($prevDeps_6[1], $nextDeps_6[1]))
+                return;
+            $prevDeps_6 = $nextDeps_6;
+            $syncEffect_6();
+        };
+        this.#sync = $sync_6;
+        const $bindView_5 = bindViewEpoch((_root_13, $signal_6) => {
+            $nativeControl.attach(_root_13, $signal_6);
+            $geometry_5.attach(_root_13, $signal_6, undefined);
+            const $inputs_6 = $owner_6.read();
+            $geometry_5.publishInputs(true, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+            $material_5.attach($geometry_5, _root_13, $signal_6, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_6.preferenceSource, $inputs_6.materialProvider);
+        });
+        const _root_6 = this.ownerDocument.createElement("input");
+        let $stale_6 = false;
+        const $invalidate_6 = () => {
+            if ($stale_6 || this.#root !== _root_6)
+                return;
+            $stale_6 = true;
+            queueMicrotask(() => {
+                $stale_6 = false;
+                if (this.#root === _root_6)
+                    $render_6();
+            });
+        };
+        this.#invalidate = $invalidate_6;
+        const $render_6 = () => {
+            const $rendered_5: readonly unknown[] = [true, this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry_5.land();
+            _root_6.className = "glass-native";
+            $geometry_5.commitRender($rendered_5);
+        };
+        return this.#view = {
+            root: _root_6,
+            owner: $owner_6,
+            render: $render_6,
+            bind: $bindView_5,
+            retire: () => {
+                $owner_6.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_5 = this.#view;
+        if (this.#root) {
+            view_5!.bind(this.#root);
+            view_5!.render();
+            return;
+        }
+        if (!view_5?.owner.active())
+            view_5 = this.#open();
+        this.#root = view_5.root;
+        this.append(view_5.root);
+        view_5.bind(view_5.root);
+        view_5.render();
+    }
+    disconnectedCallback(): void {
+        const _root_6 = this.#root;
+        if (!_root_6)
+            return;
+        const $epoch_11 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_11 !== this.#epoch || this.isConnected)
+                return;
+            const view_5 = this.#view!;
+            try {
+                view_5.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_6.remove();
+                    view_5.retire();
+                }
+            }
+        });
+    }
+}
+export { GlassInput };
+type GlassTextareaView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+};
+class GlassTextarea extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["preferenceSource", "materialProvider"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
+    setProps($nextProps_6: Partial<{
+        preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps_6, "preferenceSource"))
+            this.preferenceSource = $nextProps_6["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps_6, "materialProvider"))
+            this.materialProvider = $nextProps_6["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: GlassTextareaView | undefined;
+    #open(): GlassTextareaView {
+        const $owner_7 = new LiveInputs(() => ({
+            preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider
+        }));
+        const $nativeControl_2 = createTextControl(true);
+        (() => {
+            $nativeControl_2.update({ defaultValue: "textarea" });
+        })();
+        const $geometry_6 = new ViewGeometry();
+        const $material_6 = new MaterialSurface();
+        const $syncDeps_7 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_7 = () => {
+            $material_6.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_7 = $syncDeps_7();
+        $syncEffect_7();
+        const $sync_7 = () => {
+            const $nextDeps_7 = $syncDeps_7();
+            if (Object.is($prevDeps_7[0], $nextDeps_7[0]) && Object.is($prevDeps_7[1], $nextDeps_7[1]))
+                return;
+            $prevDeps_7 = $nextDeps_7;
+            $syncEffect_7();
+        };
+        this.#sync = $sync_7;
+        const $bindView_6 = bindViewEpoch((_root_14, $signal_7) => {
+            $nativeControl_2.attach(_root_14, $signal_7);
+            $geometry_6.attach(_root_14, $signal_7, undefined);
+            const $inputs_7 = $owner_7.read();
+            $geometry_6.publishInputs(true, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+            $material_6.attach($geometry_6, _root_14, $signal_7, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $candidates: MaterialCandidate[] = [];
+                if (true) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
+                }
+                return $candidates;
+            }, undefined, $inputs_7.preferenceSource, $inputs_7.materialProvider);
+        });
+        const _root_7 = this.ownerDocument.createElement("textarea");
+        let $stale_7 = false;
+        const $invalidate_7 = () => {
+            if ($stale_7 || this.#root !== _root_7)
+                return;
+            $stale_7 = true;
+            queueMicrotask(() => {
+                $stale_7 = false;
+                if (this.#root === _root_7)
+                    $render_7();
+            });
+        };
+        this.#invalidate = $invalidate_7;
+        const $render_7 = () => {
+            const $rendered_6: readonly unknown[] = [true, this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry_6.land();
+            _root_7.className = "glass-native";
+            $geometry_6.commitRender($rendered_6);
+        };
+        return this.#view = {
+            root: _root_7,
+            owner: $owner_7,
+            render: $render_7,
+            bind: $bindView_6,
+            retire: () => {
+                $owner_7.release();
+            }
+        };
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view_6 = this.#view;
+        if (this.#root) {
+            view_6!.bind(this.#root);
+            view_6!.render();
+            return;
+        }
+        if (!view_6?.owner.active())
+            view_6 = this.#open();
+        this.#root = view_6.root;
+        this.append(view_6.root);
+        view_6.bind(view_6.root);
+        view_6.render();
+    }
+    disconnectedCallback(): void {
+        const _root_7 = this.#root;
+        if (!_root_7)
+            return;
+        const $epoch_13 = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch_13 !== this.#epoch || this.isConnected)
+                return;
+            const view_6 = this.#view!;
+            try {
+                view_6.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    _root_7.remove();
+                    view_6.retire();
+                }
+            }
+        });
+    }
+}
+export { GlassTextarea };

@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除、IME 组合输入与 `one-time-code` 自动填充。遵循内容层不叠玻璃（no glass-on-glass）原则，输入框与槽位采用高对比度次级表面、细腻内描边高光与同心圆角，并保持禁用态的可读不透明回退。
+Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除、IME 组合输入与 `one-time-code` 自动填充。槽位是内容层上 44px 见方、带边框的方框，没有玻璃。
 
 ## 预览
 
@@ -34,7 +34,7 @@ Liquid Glass Input OTP 通过单一真实文本框管理粘贴、选区、删除
   label="Input OTP 用法示例"
 />
 
-- **内容层层次与同心圆角**：槽位与单行输入框作为表单内容表面保持光学中性，不在浮层玻璃卡片上二次叠加玻璃材质；内层槽位采用 `rounded-xl` 与外层 `rounded-2xl` 容器形成同心圆角关系，并在聚焦时抬升阴影与焦点环。
+- **外观**：输入框与槽位沿用其他字段的 细边框、17px 字号与 5px 圆角；活动槽位显示强调色焦点环。
 - **单输入框与光标高亮**：所有编辑均在同一个可访问的 `Input` 中完成；`Slot` 为 `aria-hidden` 被动展示格，聚焦且可编辑时随真实光标与选区位置高亮。
 - **与 Field / Form 集成**：在 [Field](/zh-cn/ui-libraries/liquid-glass/field/) 或 [Form](/zh-cn/ui-libraries/liquid-glass/form/) 中使用 `Control` 替代 `Input`，自动桥接 `FieldLabel`、校验错误状态、表单序列化与重置。
 

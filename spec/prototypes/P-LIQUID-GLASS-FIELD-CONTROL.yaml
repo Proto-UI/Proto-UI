@@ -21,15 +21,14 @@ criteria:
       en: Uses family-owned layout, wrapping, focus-visible, disabled and invalid presentation derived from canonical Base state. Invalidity includes a textual Error; color is never the only explanation. Native layout, text scaling and visual parity require source-bound browser evidence.
   - id: P-LIQUID-GLASS-FIELD-CONTROL-MATERIAL
     text:
-      zh-CN: 声明一个带有风格族圆角几何与不透明回退的静态 liquid-glass 材质候选。它属于编辑器表面，不声称按钮形变或自适应模糊。不支持的宿主保持真实不透明输出；实际光学实现与 GPUI 需单独的图像证据。
-      en: Declares one static liquid-glass material candidate with style-owned rounded geometry and opaque fallback. It is an editor surface, not a button deformation or adaptive blur claim. Unsupported hosts retain truthful opaque output; actual optical realization and GPUI need distinct image evidence.
+      zh-CN: 带细边框的方框，不声明 material slot、候选或 material 属性：Apple 只把玻璃用于浮在内容之上的控件。
+      en: A box with a hairline border that declares no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.
 inherits:
   prototypes:
     - P-BASE-FIELD-CONTROL
 dependsOn:
   contracts:
     - C-FEEDBACK-STYLE-0003
-    - C-FEEDBACK-MATERIAL-0001
 verifies:
   tests:
     - T-BASE-FIELD-0001
@@ -40,6 +39,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added a direct independently authored Base Field presentation; no native optical or release-complete claim.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Removed glass and the material prop. The part is flat content paint, as in Apple's grouped forms.
 tags:
   - prototype
   - liquid-glass

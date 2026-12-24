@@ -2,7 +2,7 @@
 const zh = Astro.url.pathname.startsWith('/zh-cn/');
 ---
 
-<section id="shadow-split-s1" class="s1" aria-label="Shadow split S1" data-shadow-s1>
+<section id="shadow-split-profile" class="s1" aria-label="Shadow split S1" data-shadow-profile>
   <h2>Shadow split · S1</h2>
   <p>
     {
@@ -121,7 +121,7 @@ const zh = Astro.url.pathname.startsWith('/zh-cn/');
 <script>
   import { mountShadowSplitAcceptance } from './shadow-split-acceptance';
   const initialize = () =>
-    document.querySelectorAll<HTMLElement>('[data-shadow-s1]').forEach(mountShadowSplitAcceptance);
+    document.querySelectorAll<HTMLElement>('[data-shadow-profile]').forEach(mountShadowSplitAcceptance);
   initialize();
   document.addEventListener('astro:page-load', initialize);
 </script>

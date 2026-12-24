@@ -24,10 +24,6 @@ mod __pui_generated {
         pub total: f64,
     }
 
-    fn __pui_changed_0(l: &ReturnedValuesData0, r: &ReturnedValuesData0) -> bool {
-        l.label != r.label || p::diff_f64(l.total, r.total)
-    }
-
     #[derive(Clone, Debug)]
     pub struct ReturnedValuesProps {}
 

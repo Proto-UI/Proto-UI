@@ -61,11 +61,6 @@ cases:
     covers:
       - C-FIELD-0001-BOUNDS
     expectation: This Field contract admits no Fieldset/Form, submission, form reset, serialized form values, server request implementation, debounce, native browser validity API forwarding or arbitrary cross-control value inference. Generic compositions reuse the reporting bridge and must explicitly own control-specific keyboard/value semantics. Base UI, shadcn, archived Bootstrap and Apple HIG are independent comparisons, not normative authority or implementation inheritance.
-  - id: T-BASE-FIELD-0001-CASE-MATERIAL
-    title: Static optical intent is separate from actual optical paint
-    covers:
-      - P-LIQUID-GLASS-FIELD-CONTROL-MATERIAL
-    expectation: Actual Liquid Glass Field Control submits one static candidate, retains opaque fallback and diagnostic without a visual sink, releases/remounts fresh epochs and does not revive disposed sinks.
   - id: T-BASE-FIELD-0001-CASE-REVIEW-R1
     title: Control-local readOnly invalidates pending work on both effective transition edges
     covers:
@@ -230,17 +225,6 @@ implementations:
       - T-BASE-FIELD-0001-CASE-HOST
     notes:
       - Native Chromium keyboard/pointer, stale reply, layout/theme captures and source-bound evidence must run against the final integrated source.
-  - id: field-material
-    kind: runtime-test
-    status: passing
-    path: packages/prototypes/liquid-glass/test/field-material.test.ts
-    required: true
-    consumesCases:
-      - T-BASE-FIELD-0001-CASE-MATERIAL
-    exercises:
-      - P-LIQUID-GLASS-FIELD-CONTROL
-    notes:
-      - Three actual Runtime intent/lifetime tests. Native optical paint is not established.
   - id: field-gpui-peer
     kind: adapter-test
     status: passing
@@ -255,7 +239,7 @@ implementations:
   - id: field-review-r1r2
     kind: runtime-test
     status: passing
-    path: packages/prototypes/base/test/field-policy-regressions.test.ts
+    path: packages/prototypes/base/test/field-validation-policy.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-REVIEW-R1
@@ -281,6 +265,9 @@ openQuestions:
     blocks:
       - activation:T-BASE-FIELD-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the Liquid Glass material case. Its Field control is flat content paint without a glass candidate.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Added Field editor view-retirement and reentrant composition evidence while preserving separate native acceptance gates.

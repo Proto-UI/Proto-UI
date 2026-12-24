@@ -96,7 +96,7 @@ interface AlertDialogLayout {
 
 const route = '/en/ui-libraries/shadcn/alert-dialog/';
 const output =
-  process.env.PUI_FINF_ALERT_DIALOG_LAYOUT_EVIDENCE_DIR ??
+  process.env.PUI_ALERT_DIALOG_LAYOUT_EVIDENCE_DIR ??
   path.join(process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR ?? tmpdir(), 'alert-dialog-layout');
 const reference = {
   criterion: 'issue.1097.002',

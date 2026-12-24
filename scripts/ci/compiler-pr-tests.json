@@ -24,9 +24,9 @@
       "reason": "Bounded PR model test: 85 finite traces over four operations validate derived values and observer publication across the reference, React, Vue 3, Vue 2, and Web Components targets."
     },
     {
-      "file": "packages/compiler/test/native-no-legacy-guard.node-test.mjs",
+      "file": "packages/compiler/test/orthogonal-emit-corpus-guard.node-test.mjs",
       "required": true,
-      "reason": "Fixed PR core test: cross-target no-legacy admission guard for React, Vue 3, Vue 2, and Web Components."
+      "reason": "Fixed PR core test: cross-target orthogonal capability admission guard for React, Vue 3, Vue 2, and Web Components."
     },
     {
       "file": "packages/compiler/test/native-preferences.node-test.mjs",
@@ -49,7 +49,7 @@
       "reason": "Focused PR test: Flutter admission rejects unsupported lowering and canonical Dart name collisions before the printer runs."
     },
     {
-      "file": "packages/compiler/test/slot-root-regression.node-test.mjs",
+      "file": "packages/compiler/test/slot-root-view-admission.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: only a target whose slot root can own a view admits a projection there."
     },
@@ -74,9 +74,9 @@
       "reason": "Focused PR test: bounded Qt Widgets C++ probe over checked HIR/TaskPlan with optional real Qt6 replay."
     },
     {
-      "file": "packages/compiler/test/vue-legacy-fixed-input.node-test.mjs",
+      "file": "packages/compiler/test/vue-fixed-instance-input.node-test.mjs",
       "required": true,
-      "reason": "Focused PR regression: Vue 3 legacy fallback keeps fixed-instance input presence validation and observer dependencies."
+      "reason": "Focused PR regression: Vue 3 native lowering keeps fixed-instance input presence validation and observer dependencies."
     },
     {
       "file": "packages/compiler/test/wc-native-preferences-focus-scroll.node-test.mjs",
@@ -479,6 +479,14 @@
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
+      "file": "packages/compiler/test/flutter-checkbox.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
+      "file": "packages/compiler/test/flutter-glass.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/flutter-images.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
@@ -507,6 +515,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/root-motion-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -528,15 +540,15 @@
     },
     {
       "file": "packages/compiler/test/golden-snapshot.node-test.mjs",
-      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
+      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces orthogonal-emit-corpus-guard."
     },
     {
       "file": "packages/compiler/test/golden-storage.node-test.mjs",
-      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
+      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces orthogonal-emit-corpus-guard."
     },
     {
       "file": "packages/compiler/test/gpui-admission.node-test.mjs",
-      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
+      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces orthogonal-emit-corpus-guard."
     },
     {
       "file": "packages/compiler/test/gpui-binding-separation.node-test.mjs",
@@ -867,7 +879,7 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/react-legacy-observer.node-test.mjs",
+      "file": "packages/compiler/test/react-overlay-observer-commit.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
@@ -1087,23 +1099,23 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
-      "file": "packages/compiler/test/wave4-support-regressions.node-test.mjs",
+      "file": "packages/compiler/test/presence-geometry-delay-settlement.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
-      "file": "packages/compiler/test/wave4-ts-target-regressions.node-test.mjs",
+      "file": "packages/compiler/test/context-helper-task-emission.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
-      "file": "packages/compiler/test/wave5-middle-producer-regressions.node-test.mjs",
+      "file": "packages/compiler/test/producer-context-read-order.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/wave5-support-regressions.node-test.mjs",
+      "file": "packages/compiler/test/layer-trigger-part-lifecycle.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/wave9-probes-regressions.node-test.mjs",
+      "file": "packages/compiler/test/flutter-capability-probes.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
@@ -1123,8 +1135,8 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
-      "file": "packages/compiler/test/wc-native-no-legacy.node-test.mjs",
-      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces native-no-legacy-guard."
+      "file": "packages/compiler/test/wc-native-local-counter.node-test.mjs",
+      "reason": "Full golden corpus/archive verification deferred to test:compiler-analysis in test-governance and compiler-04-consumers; pr-typecheck enforces orthogonal-emit-corpus-guard."
     },
     {
       "file": "packages/compiler/test/lucide-full-inventory.node-test.mjs",

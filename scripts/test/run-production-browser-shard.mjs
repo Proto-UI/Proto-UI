@@ -4,7 +4,6 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import {
   corepackInvocation,
-  LIQUID_ELEVATION_PRODUCTION_SUITE,
   OPT_IN_PRODUCTION_BROWSER_OWNERS,
   PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
   PRODUCTION_BROWSER_SUITES,
@@ -13,10 +12,7 @@ import {
 
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
 const PRODUCTION_BASE_SHARDS = 4;
-const ISOLATED_PRODUCTION_SUITES = [
-  'apps/www/test/docs/representative-features.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts',
-];
+const ISOLATED_PRODUCTION_SUITES = ['apps/www/test/docs/representative-features.browser.test.ts'];
 const TOGGLE_EVIDENCE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
@@ -43,7 +39,6 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
       index % shardTotal === shardIndex - 1 &&
       suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
       !PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite) &&
-      suite !== LIQUID_ELEVATION_PRODUCTION_SUITE &&
       !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }
@@ -71,13 +66,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...files],
       { env, stdio: 'inherit', shell }
     ).status ?? 1;
-  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_FINF_TOGGLE_EVIDENCE_DIR;
+  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR;
   if (!toggleEvidence || !suites.includes(TOGGLE_EVIDENCE_SUITE)) process.exit(run(suites));
 
   // The native Toggle owns its server and its evidence; don't redirect other evidence producers.
   const toggleStatus = run([TOGGLE_EVIDENCE_SUITE], {
     ...process.env,
-    PUI_FINF_FEATURE_EVIDENCE_DIR: toggleEvidence,
+    PUI_FEATURE_EVIDENCE_DIR: toggleEvidence,
   });
   const remaining = suites.filter((suite) => suite !== TOGGLE_EVIDENCE_SUITE);
   const remainingStatus = remaining.length ? run(remaining) : 0;

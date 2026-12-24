@@ -246,7 +246,7 @@ implementations:
   - id: s4-scope-native-composition
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s4-journey.mjs
+    path: scripts/analysis/shadow-dialog-journey.mjs
     required: true
     consumesCases: [T-FOCUS-SCOPE-0001-CASE-HOST-SEQUENTIAL-SAMPLE]
     notes:

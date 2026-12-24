@@ -99,6 +99,13 @@ const gpui = [
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
   'duostrap/tabs/indicator',
+  // These ask for glass.
+  'liquid-glass/button/button',
+  'liquid-glass/meter/track',
+  'liquid-glass/progress/track',
+  'liquid-glass/scroll-area/thumb',
+  'liquid-glass/select/surface',
+  'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
@@ -130,23 +137,29 @@ const gpui = [
 ];
 const targets = {
   gpui: {
-    emit: emitGpui,
+    emit: (component, onWarning) => emitGpui(component, { onWarning }),
+    warns: ['liquid-glass/button/button motion'],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
-    emit: (component) =>
+    emit: (component, onWarning) =>
       emitGpui(component, {
+        onWarning,
         shared: new Map(
           [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
             ({ id }, index) => [id, `super::shared_${index}`]
           )
         ),
       }),
+    warns: ['liquid-glass/button/button motion'],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
+      ),
+      ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/content`
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
@@ -181,6 +194,7 @@ const targets = {
         (library) => `${library}/tabs/indicator`
       ),
       'base/switch/thumb',
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -232,15 +246,7 @@ const targets = {
     ],
   },
 };
-const web = {
-  rejects: {
-    'host-lowering': [
-      'brutalist/image/root',
-      'liquid-glass/input/root',
-      'liquid-glass/textarea/root',
-    ],
-  },
-};
+const web = { rejects: {} };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
@@ -248,18 +254,8 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': [
-        'brutalist/image/root',
-        'liquid-glass/input/root',
-        'liquid-glass/textarea/root',
-      ],
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
-        'base/native-file-input/root',
-        ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
-          `${library}/input/root`,
-          `${library}/textarea/root`,
-        ]),
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/tabs/content`
         ),
@@ -267,13 +263,9 @@ const webTargets = {
           (library) => `${library}/collapsible/content`
         ),
         ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/root`),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/fieldset/root`
+        ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/progress/root`
         ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
-          `${library}/meter/root`,
-          `${library}/progress/root`,
-        ]),
       ],
     },
   },
@@ -342,7 +334,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       for (const [id, component] of components) {
         try {
           const code = emit(component, ({ message }) =>
-            warned.push(`${id} ${message.match(/accessible (\w+)/)[1]}`)
+            warned.push(`${id} ${message.match(/without its (?:accessible )?(\w+)/)[1]}`)
           );
           assert.ok(code.length > 0, id);
           modules.set(id, code);

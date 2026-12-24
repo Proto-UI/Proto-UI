@@ -23,26 +23,14 @@ mod __pui_generated {
         pub p0: String,
     }
 
-    fn __pui_changed_0(l: &ActionArityData0, r: &ActionArityData0) -> bool {
-        l.p0 != r.p0
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct ActionArityData1 {
         pub p1: String,
     }
 
-    fn __pui_changed_1(l: &ActionArityData1, r: &ActionArityData1) -> bool {
-        l.p1 != r.p1
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct ActionArityData2 {
         pub p2: String,
-    }
-
-    fn __pui_changed_2(l: &ActionArityData2, r: &ActionArityData2) -> bool {
-        l.p2 != r.p2
     }
 
     #[derive(Clone, Debug)]

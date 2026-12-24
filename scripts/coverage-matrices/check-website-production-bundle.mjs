@@ -35,7 +35,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // Sprint 6 compares the eight Liquid parts through the same route-owned
   // renderer. This exact entry retains the existing lazy-framework gate.
   'apps/www/src/pages/en/test/liquid-glass-state-controls.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/liquid-glass-material.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/PrototypePreviewer/PrototypePreviewer.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/components/PrototypePreviewer/previewer-client.ts',
@@ -50,33 +49,8 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   'apps/www/src/pages/en/test/shadcn-card-compat/[runtime].astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/command-no-addon.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/command-width.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/liquid-glass-hover.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/liquid-glass-prominent-tint.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/liquid-glass-toggle.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
-]);
-// These existing test routes own material-only GPU diagnostics, not controls or
-// demonstration framework runtimes. Admission requires their exact source edges;
-// none of these material modules becomes a permitted Website shell dependency.
-const REVIEWED_MATERIAL_DIAGNOSTIC_OWNERS = new Map([
-  [
-    'apps/www/src/pages/en/test/liquid-tint-stage-diagnostic.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/test/fixtures/liquid-tint-stage-diagnostic.ts',
-  ],
-  [
-    'apps/www/src/pages/en/test/liquid-visible-refraction-diagnostic.astro?astro&type=script&index=0&lang.ts',
-    'apps/www/test/fixtures/liquid-visible-refraction-diagnostic.ts',
-  ],
-]);
-const REVIEWED_MATERIAL_DIAGNOSTIC_ADAPTER_MODULES = new Set([
-  'packages/adapters/base/src/material/contact-profile.ts',
-  'packages/adapters/base/src/material/liquidgl-kernel.generated.ts',
-  'packages/adapters/base/src/material/program-inputs.ts',
-  'packages/adapters/base/src/material/program.ts',
-  'packages/adapters/base/src/material/style-tint-profile.ts',
-  'packages/adapters/base/src/material/style-tint-source.ts',
-  'packages/adapters/base/src/material/style.ts',
 ]);
 // Sitewide runtime consumers are admitted as exact entry/owner pairs, never
 // by a directory, filename prefix, or arbitrary reachability to shared chunks.
@@ -169,6 +143,8 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   // public-entry closure is admitted; legacy optical/program modules stay lazy.
   'packages/adapters/base/src/material/shader-webgl2.ts',
   'packages/adapters/base/src/material/shader-webgl2-host.ts',
+  // Each Web Adapter creates its root motion sink here.
+  'packages/adapters/base/src/motion/web-root-motion.ts',
   // Reviewed DOM-only leaf shared by the existing Base/WC control entries:
   // isDomNode/isHtmlElement/isShadowRoot only inspect nodeType, namespaceURI,
   // ownerDocument and getRootNode; observeDomDetach creates a MutationObserver
@@ -222,7 +198,7 @@ const REVIEWED_WEBSITE_CONTROL_ADAPTER_MODULES = new Set([
   'packages/adapters/web-component/src/shadow-inner-surface.ts',
   'packages/adapters/web-component/src/shadow-owner-shell.ts',
   // Current-owner receipt imported by the public WC adapt entry; this does
-  // not authorize a diagnostic producer or a sibling chunk to import it.
+  // not authorize a sibling chunk to import it.
   'packages/adapters/web-component/src/shadow-percentage-source.ts',
   'packages/adapters/web-component/src/shadow-profile.ts',
   'packages/adapters/web-component/src/shadow-split-effects.ts',
@@ -559,135 +535,6 @@ function closure(chunksByFileName, rootFileName, edgeFields) {
   return seen;
 }
 
-function collectMaterialDiagnosticIssues(
-  root,
-  bundleGraph,
-  chunksByFileName,
-  reviewedWebsiteControlChunks
-) {
-  const identity = root.facadeModuleId;
-  const owner = REVIEWED_MATERIAL_DIAGNOSTIC_OWNERS.get(identity);
-  const issues = [];
-  const records = bundleGraph.modules;
-  const modulesById = new Map();
-  let complete = Array.isArray(records);
-  for (const record of Array.isArray(records) ? records : []) {
-    if (
-      !record ||
-      typeof record.id !== 'string' ||
-      !record.id ||
-      modulesById.has(record.id) ||
-      !['imports', 'dynamicImports'].every(
-        (field) =>
-          Array.isArray(record[field]) && record[field].every((id) => typeof id === 'string')
-      )
-    ) {
-      complete = false;
-      continue;
-    }
-    modulesById.set(record.id, record);
-  }
-  for (const record of modulesById.values()) {
-    if ([...record.imports, ...record.dynamicImports].some((id) => !modulesById.has(id)))
-      complete = false;
-  }
-  const staticChunks = closure(chunksByFileName, root.fileName, ['imports']);
-  const reachedChunks = closure(chunksByFileName, root.fileName, ['imports', 'dynamicImports']);
-  const emittedModules = new Set(
-    [...reachedChunks].flatMap((file) => emittedModuleIds(chunksByFileName.get(file)))
-  );
-  const sourceModules = new Set(
-    [...reachedChunks].flatMap((file) => chunksByFileName.get(file)?.moduleIds ?? [])
-  );
-  if (
-    [...sourceModules].some((id) => !modulesById.has(id)) ||
-    !modulesById.has(identity) ||
-    !modulesById.has(owner)
-  )
-    complete = false;
-  if (!complete) {
-    issues.push(
-      `material diagnostic entry \`${identity}\` requires complete unique module-edge provenance`
-    );
-  }
-  const bridgeModules =
-    complete && reviewedWebsiteControlChunks.size === 1
-      ? closure(modulesById, REVIEWED_WEBSITE_CONTROL_MODULE, ['imports', 'dynamicImports'])
-      : new Set();
-  // Preserve the existing finite static shell-bridge permission per chunk.
-  // Co-location grants no source import permission to the diagnostic producer;
-  // its actual module closure is checked separately below. Dynamic-only bridge
-  // delivery and the same Adapter identity in another chunk remain forbidden.
-  // Check emitted bytes even when the claimed module graph is invalid.
-  for (const fileName of reachedChunks) {
-    for (const id of emittedModuleIds(chunksByFileName.get(fileName))) {
-      const existingStaticBridge =
-        staticChunks.has(fileName) &&
-        reviewedWebsiteControlChunks.has(fileName) &&
-        isReviewedWebsiteControlAdapterModule(id) &&
-        bridgeModules.has(id);
-      if (
-        forbiddenFrameworkFamily(id) !== null ||
-        (isProtoUiAdapterModule(id) &&
-          !REVIEWED_MATERIAL_DIAGNOSTIC_ADAPTER_MODULES.has(id) &&
-          !existingStaticBridge)
-      )
-        issues.push(
-          `material diagnostic entry \`${identity}\` reaches an unreviewed runtime or Adapter module: ${id}`
-        );
-    }
-  }
-  if (!complete) return issues;
-  const rootModules = closure(modulesById, identity, ['imports', 'dynamicImports']);
-  const ownerModules = closure(modulesById, owner, ['imports', 'dynamicImports']);
-  if (!rootModules.has(owner) || !emittedModules.has(owner))
-    issues.push(
-      `material diagnostic entry \`${identity}\` must actually import its exact producer \`${owner}\``
-    );
-  if (
-    ![...emittedModules].some(
-      (id) => id === 'packages/adapters/base/src/material/program.ts' && ownerModules.has(id)
-    )
-  )
-    issues.push(`material diagnostic entry \`${identity}\` has no producer-owned optical program`);
-  for (const id of emittedModules) {
-    if (REVIEWED_MATERIAL_DIAGNOSTIC_ADAPTER_MODULES.has(id) && !ownerModules.has(id))
-      issues.push(
-        'material diagnostic entry ' +
-          identity +
-          ' emits material outside its producer boundary: ' +
-          id
-      );
-  }
-  // Every route-originating source path remains material-only, including imports
-  // targeting a permitted static bridge chunk. Chunk placement is not ownership.
-  for (const id of rootModules) {
-    if (
-      forbiddenFrameworkFamily(id) !== null ||
-      (isProtoUiAdapterModule(id) &&
-        (!REVIEWED_MATERIAL_DIAGNOSTIC_ADAPTER_MODULES.has(id) || !ownerModules.has(id)))
-    )
-      issues.push(
-        `material diagnostic entry \`${identity}\` reaches a module outside its producer boundary: ${id}`
-      );
-  }
-  // Sharing a target chunk or a producer's dependency is insufficient. Follow
-  // every route-originating edge while stopping at the one reviewed producer;
-  // material reached by any remaining path is an unowned import bypass.
-  const seen = new Set();
-  const pending = [identity];
-  while (pending.length) {
-    const id = pending.pop();
-    if (id === owner || seen.has(id)) continue;
-    seen.add(id);
-    if (forbiddenFrameworkFamily(id) !== null || isProtoUiAdapterModule(id))
-      issues.push(`material diagnostic entry \`${identity}\` bypasses its exact producer: ${id}`);
-    const record = modulesById.get(id);
-    pending.push(...record.imports, ...record.dynamicImports);
-  }
-  return issues;
-}
-
 export function collectWebsiteProductionBundleIssues({
   rootDir = process.cwd(),
   graph,
@@ -775,26 +622,6 @@ export function collectWebsiteProductionBundleIssues({
     }
   }
   const routeOwnedDemoRoots = approvedDemoRoots.filter((chunk) => chunk.isEntry);
-  const materialDiagnosticRoots = chunks.filter(
-    (chunk) => chunk.isEntry && REVIEWED_MATERIAL_DIAGNOSTIC_OWNERS.has(chunk.facadeModuleId)
-  );
-  for (const root of materialDiagnosticRoots) {
-    if (
-      materialDiagnosticRoots.filter((entry) => entry.facadeModuleId === root.facadeModuleId)
-        .length !== 1
-    )
-      issues.push(
-        `material diagnostic entry \`${root.facadeModuleId}\` must have one unique route entry`
-      );
-    issues.push(
-      ...collectMaterialDiagnosticIssues(
-        root,
-        bundleGraph,
-        chunksByFileName,
-        reviewedWebsiteControlChunks
-      )
-    );
-  }
   const reviewedNullFacadeRuntimeChunks = chunks.filter(
     (chunk) =>
       (chunk.isEntry || chunk.isDynamicEntry) && reviewedNullFacadeRuntimeModules(chunk).length > 0
@@ -823,7 +650,6 @@ export function collectWebsiteProductionBundleIssues({
     (chunk) =>
       chunk.isEntry &&
       !APPROVED_DEMONSTRATION_ENTRY_FACADES.has(chunk.facadeModuleId) &&
-      !REVIEWED_MATERIAL_DIAGNOSTIC_OWNERS.has(chunk.facadeModuleId) &&
       !REVIEWED_DEMONSTRATION_RUNTIME_FACADES.has(chunk.facadeModuleId) &&
       reviewedNullFacadeRuntimeModules(chunk).length === 0
   );
@@ -847,7 +673,7 @@ export function collectWebsiteProductionBundleIssues({
   }
 
   const reachableEntryChunks = new Set();
-  for (const root of [...shellRoots, ...routeOwnedDemoRoots, ...materialDiagnosticRoots]) {
+  for (const root of [...shellRoots, ...routeOwnedDemoRoots]) {
     for (const fileName of closure(chunksByFileName, root.fileName, [
       'imports',
       'dynamicImports',

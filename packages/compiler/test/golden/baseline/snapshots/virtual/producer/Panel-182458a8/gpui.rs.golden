@@ -65,14 +65,6 @@ mod __pui_generated {
         pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
             self.props = props;
         }
-
-        fn __pui_fn_0() -> String {
-            if 1.0 == 1.0 {
-                String::from("first")
-            } else {
-                String::from("second")
-            }
-        }
     }
 
     impl g::Render for Panel {
@@ -82,7 +74,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_0());
+            let text_1 = Str::from(if 1.0 == 1.0 {
+                String::from("first")
+            } else {
+                String::from("second")
+            });
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

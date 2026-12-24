@@ -405,22 +405,22 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     `),
     'demo-liquid-glass-text-surfaces': formatCode(`
 <div class="grid max-w-xl grid-cols-1 gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-  <proto-ui-liquid-glass-surface variant="outline" material="auto" radius="xl">
+  <proto-ui-liquid-glass-surface variant="outline" radius="xl">
     <div class="flex flex-col gap-1 p-4">
-      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="inherit">Regular Glass</proto-ui-liquid-glass-text>
-      <proto-ui-liquid-glass-text size="xs" tone="muted">Single glass layer with crisp inherited ink.</proto-ui-liquid-glass-text>
+      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="inherit">Page</proto-ui-liquid-glass-text>
+      <proto-ui-liquid-glass-text size="xs" tone="muted">Inherited ink on an outlined surface.</proto-ui-liquid-glass-text>
     </div>
   </proto-ui-liquid-glass-surface>
   <proto-ui-liquid-glass-surface variant="solid" radius="xl" border="none">
     <div class="flex flex-col gap-1 p-4">
-      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="inherit">Prominent Tint</proto-ui-liquid-glass-text>
+      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="inherit">Accent</proto-ui-liquid-glass-text>
       <proto-ui-liquid-glass-text size="xs" tone="inherit">tone="inherit" preserves white primary ink.</proto-ui-liquid-glass-text>
     </div>
   </proto-ui-liquid-glass-surface>
-  <proto-ui-liquid-glass-surface variant="secondary" material="opaque" radius="xl">
+  <proto-ui-liquid-glass-surface variant="secondary" radius="xl">
     <div class="flex flex-col gap-1 p-4">
-      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="default">Opaque Canvas</proto-ui-liquid-glass-text>
-      <proto-ui-liquid-glass-text size="xs" tone="muted">High-contrast fallback &amp; reading layer.</proto-ui-liquid-glass-text>
+      <proto-ui-liquid-glass-text size="sm" weight="semibold" tone="default">Card</proto-ui-liquid-glass-text>
+      <proto-ui-liquid-glass-text size="xs" tone="muted">Default ink with a muted caption.</proto-ui-liquid-glass-text>
     </div>
   </proto-ui-liquid-glass-surface>
 </div>
@@ -950,22 +950,22 @@ import { LiquidGlassSurfaceRoot, LiquidGlassTextRoot } from '../proto-ui/compone
 export function DemoLiquidGlassTextSurfaces() {
   return (
     <div className="grid max-w-xl grid-cols-1 gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-      <LiquidGlassSurfaceRoot variant="outline" material="auto" radius="xl">
+      <LiquidGlassSurfaceRoot variant="outline" radius="xl">
         <div className="flex flex-col gap-1 p-4">
-          <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Regular Glass</LiquidGlassTextRoot>
-          <LiquidGlassTextRoot size="xs" tone="muted">Single glass layer with crisp inherited ink.</LiquidGlassTextRoot>
+          <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Page</LiquidGlassTextRoot>
+          <LiquidGlassTextRoot size="xs" tone="muted">Inherited ink on an outlined surface.</LiquidGlassTextRoot>
         </div>
       </LiquidGlassSurfaceRoot>
       <LiquidGlassSurfaceRoot variant="solid" radius="xl" border="none">
         <div className="flex flex-col gap-1 p-4">
-          <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Prominent Tint</LiquidGlassTextRoot>
+          <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Accent</LiquidGlassTextRoot>
           <LiquidGlassTextRoot size="xs" tone="inherit">tone=&quot;inherit&quot; preserves white primary ink.</LiquidGlassTextRoot>
         </div>
       </LiquidGlassSurfaceRoot>
-      <LiquidGlassSurfaceRoot variant="secondary" material="opaque" radius="xl">
+      <LiquidGlassSurfaceRoot variant="secondary" radius="xl">
         <div className="flex flex-col gap-1 p-4">
-          <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Opaque Canvas</LiquidGlassTextRoot>
-          <LiquidGlassTextRoot size="xs" tone="muted">High-contrast fallback &amp; reading layer.</LiquidGlassTextRoot>
+          <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Card</LiquidGlassTextRoot>
+          <LiquidGlassTextRoot size="xs" tone="muted">Default ink with a muted caption.</LiquidGlassTextRoot>
         </div>
       </LiquidGlassSurfaceRoot>
     </div>
@@ -1356,22 +1356,22 @@ import { LiquidGlassSurfaceRoot, LiquidGlassTextRoot } from '../proto-ui/compone
 
 <template>
   <div class="grid max-w-xl grid-cols-1 gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-    <LiquidGlassSurfaceRoot variant="outline" material="auto" radius="xl">
+    <LiquidGlassSurfaceRoot variant="outline" radius="xl">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Regular Glass</LiquidGlassTextRoot>
-        <LiquidGlassTextRoot size="xs" tone="muted">Single glass layer with crisp inherited ink.</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Page</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="xs" tone="muted">Inherited ink on an outlined surface.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
     <LiquidGlassSurfaceRoot variant="solid" radius="xl" border="none">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Prominent Tint</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Accent</LiquidGlassTextRoot>
         <LiquidGlassTextRoot size="xs" tone="inherit">tone="inherit" preserves white primary ink.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
-    <LiquidGlassSurfaceRoot variant="secondary" material="opaque" radius="xl">
+    <LiquidGlassSurfaceRoot variant="secondary" radius="xl">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Opaque Canvas</LiquidGlassTextRoot>
-        <LiquidGlassTextRoot size="xs" tone="muted">High-contrast fallback &amp; reading layer.</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Card</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="xs" tone="muted">Default ink with a muted caption.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
   </div>
@@ -1825,22 +1825,22 @@ export default {
     'demo-liquid-glass-text-surfaces': formatCode(`
 <template>
   <div class="grid max-w-xl grid-cols-1 gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-    <LiquidGlassSurfaceRoot variant="outline" material="auto" radius="xl">
+    <LiquidGlassSurfaceRoot variant="outline" radius="xl">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Regular Glass</LiquidGlassTextRoot>
-        <LiquidGlassTextRoot size="xs" tone="muted">Single glass layer with crisp inherited ink.</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Page</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="xs" tone="muted">Inherited ink on an outlined surface.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
     <LiquidGlassSurfaceRoot variant="solid" radius="xl" border="none">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Prominent Tint</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="inherit">Accent</LiquidGlassTextRoot>
         <LiquidGlassTextRoot size="xs" tone="inherit">tone="inherit" preserves white primary ink.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
-    <LiquidGlassSurfaceRoot variant="secondary" material="opaque" radius="xl">
+    <LiquidGlassSurfaceRoot variant="secondary" radius="xl">
       <div class="flex flex-col gap-1 p-4">
-        <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Opaque Canvas</LiquidGlassTextRoot>
-        <LiquidGlassTextRoot size="xs" tone="muted">High-contrast fallback &amp; reading layer.</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="sm" weight="semibold" tone="default">Card</LiquidGlassTextRoot>
+        <LiquidGlassTextRoot size="xs" tone="muted">Default ink with a muted caption.</LiquidGlassTextRoot>
       </div>
     </LiquidGlassSurfaceRoot>
   </div>

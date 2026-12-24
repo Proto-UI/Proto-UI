@@ -19,7 +19,8 @@ export default definePrototype<HoverCardTriggerProps, HoverCardTriggerExposes>({
     );
     const state = behavior.getState!;
     def.rule({
-      when: (w) => w.all(w.state(state('hovered')!).eq(true), w.state(state('disabled')!).eq(false)),
+      when: (w) =>
+        w.all(w.state(state('hovered')!).eq(true), w.state(state('disabled')!).eq(false)),
       intent: (i) => i.feedback.style.use(tw('underline')),
     });
     def.rule({

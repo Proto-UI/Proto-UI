@@ -29,7 +29,7 @@ import {
   typeRef,
   voidType,
 } from './ast.ts';
-import { type WcHostState, publishProvider, refuseWc } from './state.ts';
+import { NATIVE_CONTROL_INPUTS, type WcHostState, publishProvider, refuseWc } from './state.ts';
 import { buildContextAndAnatomyFields } from './context-and-anatomy.ts';
 import { hoistRenderInputs, lowerDomView } from './dom-tree.ts';
 import { buildElementLifecycle } from './lifecycle.ts';
@@ -173,6 +173,13 @@ export function assembleWebComponentModule(
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
+  const nativeControlInputType = (name: string) =>
+    name === 'ariaLabel'
+      ? f.createUnionTypeNode([
+          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+          f.createLiteralTypeNode(f.createNull()),
+        ])
+      : f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
 
   return [
     ...types,
@@ -240,17 +247,51 @@ export function assembleWebComponentModule(
                   undefined,
                   propertyName(name),
                   [],
-                  optional(type),
-                  block([f.createReturnStatement(priv(key))])
+                  NATIVE_CONTROL_INPUTS.has(name) ? nativeControlInputType(name) : optional(type),
+                  block([
+                    f.createReturnStatement(
+                      NATIVE_CONTROL_INPUTS.has(name)
+                        ? f.createBinaryExpression(
+                            priv(key),
+                            ts.SyntaxKind.QuestionQuestionToken,
+                            name === 'ariaLabel' ? f.createNull() : f.createStringLiteral('')
+                          )
+                        : priv(key)
+                    ),
+                  ])
                 ),
               ]),
           f.createSetAccessorDeclaration(
             undefined,
             propertyName(name),
-            [param('value', optional(type))],
+            [
+              param(
+                'value',
+                NATIVE_CONTROL_INPUTS.has(name)
+                  ? f.createUnionTypeNode([
+                      nativeControlInputType(name),
+                      f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword),
+                    ])
+                  : optional(type)
+              ),
+            ],
             block([
               ...(setField ? [assign(priv(setField), f.createTrue())] : []),
-              assign(priv(key), id('value')),
+              assign(
+                priv(key),
+                NATIVE_CONTROL_INPUTS.has(name)
+                  ? f.createAsExpression(
+                      f.createParenthesizedExpression(
+                        f.createBinaryExpression(
+                          id('value'),
+                          ts.SyntaxKind.QuestionQuestionToken,
+                          id('undefined')
+                        )
+                      ),
+                      optional(type)
+                    )
+                  : id('value')
+              ),
               ...inputEffects(name),
             ])
           ),

@@ -375,10 +375,11 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
 
   const hitParticipation = capabilityOf(ir.capabilities, 'hitParticipation');
   const focusEntry = capabilityOf(ir.capabilities, 'focusEntry');
-  for (const { cap, input, name, publisher, module, type, args } of [
+  const motion = capabilityOf(ir.capabilities, 'motion');
+  for (const { cap, inputs: names, name, publisher, module, type, args } of [
     {
       cap: hitParticipation,
-      input: 'mode',
+      inputs: ['mode'],
       name: '$hit',
       publisher: '$publishHit',
       module: 'hit-participation',
@@ -387,7 +388,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     },
     {
       cap: focusEntry,
-      input: 'disabled',
+      inputs: ['disabled'],
       name: '$focusEntry',
       publisher: '$publishFocusEntry',
       module: 'focus-entry',
@@ -397,13 +398,33 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
         return value ? f.createStringLiteral(value) : id('undefined');
       }),
     },
+    {
+      cap: motion,
+      inputs: ['scale', 'response', 'damping', 'grow'],
+      name: '$motion',
+      publisher: '$publishMotion',
+      module: 'root-motion',
+      type: 'RootMotion',
+      args: undefined,
+    },
   ]) {
     if (!cap) continue;
     const viewCommit = viewCommitFor(cap);
     const target = controller(name, module, type, args);
-    const inputs = cap.inputs.filter((item) => item.name === input);
+    const inputs = names.flatMap((input) => cap.inputs.filter((item) => item.name === input));
     const followed = inputs.length
-      ? follow(inputs, (values) => exprStmt(call(member(target, 'sync'), values)))
+      ? follow(inputs, (values) =>
+          exprStmt(
+            call(
+              member(target, 'sync'),
+              // Positional: an input that the part leaves out keeps the host's default.
+              names.slice(0, names.indexOf(inputs.at(-1)!.name) + 1).map((input) => {
+                const at = inputs.findIndex((item) => item.name === input);
+                return at < 0 ? id('undefined') : values[at]!;
+              })
+            )
+          )
+        )
       : undefined;
     const publish = followed?.publisher(publisher);
     rootSyncs.push({

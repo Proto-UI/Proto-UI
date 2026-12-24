@@ -13,7 +13,7 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-trigger',
-            className: 'h-36 w-72 border-dashed bg-secondary/70',
+            className: 'h-36 w-72',
             children: ['Right click here'],
           },
           {

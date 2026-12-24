@@ -14,7 +14,7 @@ import { RUNTIMES, chromeExecutable, startServer, stopServer } from '../helpers/
 type Family = 'base' | 'shadcn' | 'brutalist';
 const families: Family[] = ['base', 'shadcn', 'brutalist'];
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-intrinsic');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-intrinsic');
 const routeFor = (family: Family) =>
   `/en/ui-libraries/${family === 'brutalist' ? 'brutalist/components' : family}/drawer/`;
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();

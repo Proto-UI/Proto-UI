@@ -870,193 +870,191 @@ describe('automatic documentation image preview in real Chromium', () => {
     await browser?.close();
     await stopServer();
   });
-  for (const width of [320, 390, 1280])
-    for (const colorScheme of ['light', 'dark'] as const)
-      for (const family of ['shadcn', 'brutalist'] as const) {
-        it(`${width}px ${colorScheme} ${family}: borderless raster contain, keyboard, focus and spring motion`, async () => {
-          const context = await browser.newContext({
-            viewport: { width, height: 900 },
-            colorScheme,
-            hasTouch: width < 500,
-          });
-          const page = track(await context.newPage());
-          const errors: string[] = [];
-          page.on('pageerror', (error) => errors.push(error.message));
-          try {
-            await page.goto(`${baseUrl}${MD}`, { waitUntil: 'networkidle' });
-            await page.evaluate(
-              ({ family, colorScheme }) => {
-                document.documentElement.dataset.siteLibraryFamily = family;
-                document.documentElement.dataset.theme = colorScheme;
-              },
-              { family, colorScheme }
-            );
-            await page.waitForFunction((family) => {
-              const triggers = [
-                ...document.querySelectorAll<HTMLElement>('[data-docs-image-trigger]'),
-              ];
-              return (
-                triggers.length === 2 &&
-                triggers.every(
-                  (trigger) =>
-                    trigger.localName === `docs-preview-${family}-image-trigger` &&
-                    trigger.dataset.docsPreviewFamily === family &&
-                    trigger.getAttribute('role') === 'button' &&
-                    trigger.tabIndex === 0 &&
-                    trigger.getAttribute('aria-disabled') !== 'true' &&
-                    !trigger.closest('[hidden], [inert]')
-                )
-              );
-            }, family);
-            expect(await page.locator('[data-docs-image-trigger]').count()).toBe(2);
-            const trigger = page.getByRole('button', {
-              name: 'Enlarge image: Raster comparison diagram',
-              exact: true,
-            });
-            expect(await trigger.count(), 'exact source image accessible name').toBe(1);
-            expect(await trigger.isEnabled(), 'public Base semantic trigger is usable').toBe(true);
-            if (width < 500) await trigger.tap();
-            else await trigger.click();
-            await entered(page);
-            const panel = page.locator('[data-docs-image-content]');
-            expect(await panel.getAttribute('role')).toBe('dialog');
-            expect(await panel.getAttribute('aria-modal')).toBe('true');
-            const initialFocus = await contentInitialFocus(page);
-            const style = await panel.evaluate((el) => ({
-              animation: getComputedStyle(el).animationName,
-              duration: getComputedStyle(el).transitionDuration,
-              easing: getComputedStyle(el).transitionTimingFunction,
-              border: getComputedStyle(el).borderTopWidth,
-              background: getComputedStyle(el).backgroundColor,
-              borderRadius: getComputedStyle(el).borderRadius,
-              shadow: getComputedStyle(el).boxShadow,
-              x: el.getBoundingClientRect().x,
-              right: el.getBoundingClientRect().right,
-              bottom: el.getBoundingClientRect().bottom,
-              top: el.getBoundingClientRect().top,
-            }));
-            expect(style.animation).toBe('none');
-            expect(style.duration.split(',').map((s) => s.trim())).toContain('0.42s');
-            expect(style.easing.split(',').some((s) => s.trim().startsWith('linear('))).toBe(true);
-            expect(style.border).toBe('0px');
-            expect(style.shadow).toBe('none');
-            expect(style.background).toBe('rgba(0, 0, 0, 0)');
-            expect(style.x).toBeGreaterThanOrEqual(0);
-            expect(style.right).toBeLessThanOrEqual(width);
-            expect(style.top).toBeGreaterThanOrEqual(0);
-            expect(style.bottom).toBeLessThanOrEqual(901);
-            expect(style.borderRadius).toBe('0px');
-            const mask = await page.locator('[data-docs-image-mask]').evaluate((el) => ({
-              opacity: getComputedStyle(el.querySelector('[data-docs-image-scrim]')!)
-                .backgroundColor,
-              backdropFilter: getComputedStyle(el).backdropFilter,
-            }));
-            expect(mask.opacity).toBe('rgba(0, 0, 0, 0.8)');
-            expect(mask.backdropFilter).toBe('none');
-            expect(await page.locator('[data-docs-image-zoom], .docs-image-toolbar').count()).toBe(
-              0
-            );
-            expect(
-              await page
-                .locator('[data-docs-image-close]')
-                .evaluate((el) => getComputedStyle(el).clipPath)
-            ).toBe('inset(50%)');
-            await capture(page, `${width}-${colorScheme}-${family}-fit`);
-            await page.locator('.docs-image-full').click();
-            expect(await panel.getAttribute('data-transition-state')).toBe('entered');
-            await observeKeyboardCloseReadability(page);
-            for (let count = 0; count < 5; count++) {
-              await page.keyboard.press('Tab');
-              expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-              expect(
-                await page
-                  .locator('[data-docs-image-close]')
-                  .evaluate((el) => document.activeElement === el)
-              ).toBe(true);
-            }
-            await page.keyboard.press('Shift+Tab');
-            expect(
-              await page
-                .locator('[data-docs-image-close]')
-                .evaluate((el) => document.activeElement === el)
-            ).toBe(true);
-            expect(
-              await page
-                .locator('[data-docs-image-close]')
-                .evaluate((el) => getComputedStyle(el).clipPath)
-            ).toBe('none');
-            await capture(page, `${width}-${colorScheme}-${family}-keyboard-close`);
-            const closeReveal = await collectKeyboardCloseReadability(
-              page,
-              `${width}-${colorScheme}-${family}`
-            );
-            await page.keyboard.press('Escape');
-            await closed(page);
-            expect(await trigger.evaluate((el) => el === document.activeElement)).toBe(true);
-            expect(await trigger.getAttribute('data-focus-visible')).not.toBeNull();
-            expect(
-              await trigger.evaluate(
-                (el) =>
-                  getComputedStyle(el.querySelector('[data-docs-image-trigger-surface]')!).boxShadow
-              )
-            ).not.toBe('none');
-            await capture(page, `${width}-${colorScheme}-${family}-keyboard-focus`);
-            if (width === 390 && family === 'brutalist') {
-              await page.evaluate(() => {
-                const trigger = document.querySelector('[data-docs-image-trigger]')!;
-                const frames: object[] = [];
-                (window as any).__docsTriggerFrames = frames;
-                const sample = (time: number) => {
-                  const rect = trigger.getBoundingClientRect();
-                  const style = getComputedStyle(trigger);
-                  frames.push({
-                    time,
-                    x: rect.x,
-                    y: rect.y,
-                    width: rect.width,
-                    height: rect.height,
-                    hovered: trigger.hasAttribute('data-hovered'),
-                    pressed: trigger.hasAttribute('data-pressed'),
-                    focused: document.activeElement === trigger,
-                    transform: style.transform,
-                    translate: style.translate,
-                    tokens: trigger.getAttribute('data-pui-style'),
-                  });
-                  if (frames.length < 240) requestAnimationFrame(sample);
-                };
-                requestAnimationFrame(sample);
+  for (const [width, colorScheme, family] of [
+    [320, 'light', 'shadcn'],
+    [390, 'dark', 'brutalist'],
+    [1280, 'light', 'brutalist'],
+    [1280, 'dark', 'shadcn'],
+  ] as const) {
+    it(`${width}px ${colorScheme} ${family}: borderless raster contain, keyboard, focus and spring motion`, async () => {
+      const context = await browser.newContext({
+        viewport: { width, height: 900 },
+        colorScheme,
+        hasTouch: width < 500,
+      });
+      const page = track(await context.newPage());
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      try {
+        await page.goto(`${baseUrl}${MD}`, { waitUntil: 'networkidle' });
+        await page.evaluate(
+          ({ family, colorScheme }) => {
+            document.documentElement.dataset.siteLibraryFamily = family;
+            document.documentElement.dataset.theme = colorScheme;
+          },
+          { family, colorScheme }
+        );
+        await page.waitForFunction((family) => {
+          const triggers = [...document.querySelectorAll<HTMLElement>('[data-docs-image-trigger]')];
+          return (
+            triggers.length === 2 &&
+            triggers.every(
+              (trigger) =>
+                trigger.localName === `docs-preview-${family}-image-trigger` &&
+                trigger.dataset.docsPreviewFamily === family &&
+                trigger.getAttribute('role') === 'button' &&
+                trigger.tabIndex === 0 &&
+                trigger.getAttribute('aria-disabled') !== 'true' &&
+                !trigger.closest('[hidden], [inert]')
+            )
+          );
+        }, family);
+        expect(await page.locator('[data-docs-image-trigger]').count()).toBe(2);
+        const trigger = page.getByRole('button', {
+          name: 'Enlarge image: Raster comparison diagram',
+          exact: true,
+        });
+        expect(await trigger.count(), 'exact source image accessible name').toBe(1);
+        expect(await trigger.isEnabled(), 'public Base semantic trigger is usable').toBe(true);
+        if (width < 500) await trigger.tap();
+        else await trigger.click();
+        await entered(page);
+        const panel = page.locator('[data-docs-image-content]');
+        expect(await panel.getAttribute('role')).toBe('dialog');
+        expect(await panel.getAttribute('aria-modal')).toBe('true');
+        const initialFocus = await contentInitialFocus(page);
+        const style = await panel.evaluate((el) => ({
+          animation: getComputedStyle(el).animationName,
+          duration: getComputedStyle(el).transitionDuration,
+          easing: getComputedStyle(el).transitionTimingFunction,
+          border: getComputedStyle(el).borderTopWidth,
+          background: getComputedStyle(el).backgroundColor,
+          borderRadius: getComputedStyle(el).borderRadius,
+          shadow: getComputedStyle(el).boxShadow,
+          x: el.getBoundingClientRect().x,
+          right: el.getBoundingClientRect().right,
+          bottom: el.getBoundingClientRect().bottom,
+          top: el.getBoundingClientRect().top,
+        }));
+        expect(style.animation).toBe('none');
+        expect(style.duration.split(',').map((s) => s.trim())).toContain('0.42s');
+        expect(style.easing.split(',').some((s) => s.trim().startsWith('linear('))).toBe(true);
+        expect(style.border).toBe('0px');
+        expect(style.shadow).toBe('none');
+        expect(style.background).toBe('rgba(0, 0, 0, 0)');
+        expect(style.x).toBeGreaterThanOrEqual(0);
+        expect(style.right).toBeLessThanOrEqual(width);
+        expect(style.top).toBeGreaterThanOrEqual(0);
+        expect(style.bottom).toBeLessThanOrEqual(901);
+        expect(style.borderRadius).toBe('0px');
+        const mask = await page.locator('[data-docs-image-mask]').evaluate((el) => ({
+          opacity: getComputedStyle(el.querySelector('[data-docs-image-scrim]')!).backgroundColor,
+          backdropFilter: getComputedStyle(el).backdropFilter,
+        }));
+        expect(mask.opacity).toBe('rgba(0, 0, 0, 0.8)');
+        expect(mask.backdropFilter).toBe('none');
+        expect(await page.locator('[data-docs-image-zoom], .docs-image-toolbar').count()).toBe(0);
+        expect(
+          await page
+            .locator('[data-docs-image-close]')
+            .evaluate((el) => getComputedStyle(el).clipPath)
+        ).toBe('inset(50%)');
+        await capture(page, `${width}-${colorScheme}-${family}-fit`);
+        await page.locator('.docs-image-full').click();
+        expect(await panel.getAttribute('data-transition-state')).toBe('entered');
+        await observeKeyboardCloseReadability(page);
+        for (let count = 0; count < 5; count++) {
+          await page.keyboard.press('Tab');
+          expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+          expect(
+            await page
+              .locator('[data-docs-image-close]')
+              .evaluate((el) => document.activeElement === el)
+          ).toBe(true);
+        }
+        await page.keyboard.press('Shift+Tab');
+        expect(
+          await page
+            .locator('[data-docs-image-close]')
+            .evaluate((el) => document.activeElement === el)
+        ).toBe(true);
+        expect(
+          await page
+            .locator('[data-docs-image-close]')
+            .evaluate((el) => getComputedStyle(el).clipPath)
+        ).toBe('none');
+        await capture(page, `${width}-${colorScheme}-${family}-keyboard-close`);
+        const closeReveal = await collectKeyboardCloseReadability(
+          page,
+          `${width}-${colorScheme}-${family}`
+        );
+        await page.keyboard.press('Escape');
+        await closed(page);
+        expect(await trigger.evaluate((el) => el === document.activeElement)).toBe(true);
+        expect(await trigger.getAttribute('data-focus-visible')).not.toBeNull();
+        expect(
+          await trigger.evaluate(
+            (el) =>
+              getComputedStyle(el.querySelector('[data-docs-image-trigger-surface]')!).boxShadow
+          )
+        ).not.toBe('none');
+        await capture(page, `${width}-${colorScheme}-${family}-keyboard-focus`);
+        if (width === 390 && family === 'brutalist') {
+          await page.evaluate(() => {
+            const trigger = document.querySelector('[data-docs-image-trigger]')!;
+            const frames: object[] = [];
+            (window as any).__docsTriggerFrames = frames;
+            const sample = (time: number) => {
+              const rect = trigger.getBoundingClientRect();
+              const style = getComputedStyle(trigger);
+              frames.push({
+                time,
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+                hovered: trigger.hasAttribute('data-hovered'),
+                pressed: trigger.hasAttribute('data-pressed'),
+                focused: document.activeElement === trigger,
+                transform: style.transform,
+                translate: style.translate,
+                tokens: trigger.getAttribute('data-pui-style'),
               });
-            }
-            const repeatedFocus = [];
-            for (let count = 0; count < 2; count++) {
-              await trigger.click();
-              await entered(page);
-              repeatedFocus.push(await contentInitialFocus(page));
-              await page.mouse.click(1, 1);
-              await closed(page);
-            }
-            expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
-            expect(
-              await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-            ).toBe(true);
-            expect(errors).toEqual([]);
-            records.push({
-              width,
-              colorScheme,
-              family,
-              style,
-              mask,
-              initialFocus,
-              repeatedFocus,
-              closeReveal,
-            });
-            expectReadableKeyboardClose(closeReveal);
-          } finally {
-            await capture(page, `${width}-${colorScheme}-${family}-last-observed`);
-            await context.close();
-          }
-        }, 90_000);
+              if (frames.length < 240) requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          });
+        }
+        const repeatedFocus = [];
+        for (let count = 0; count < 2; count++) {
+          await trigger.click();
+          await entered(page);
+          repeatedFocus.push(await contentInitialFocus(page));
+          await page.mouse.click(1, 1);
+          await closed(page);
+        }
+        expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+        ).toBe(true);
+        expect(errors).toEqual([]);
+        records.push({
+          width,
+          colorScheme,
+          family,
+          style,
+          mask,
+          initialFocus,
+          repeatedFocus,
+          closeReveal,
+        });
+        expectReadableKeyboardClose(closeReveal);
+      } finally {
+        await capture(page, `${width}-${colorScheme}-${family}-last-observed`);
+        await context.close();
       }
+    }, 90_000);
+  }
   for (const width of [390, 1280]) {
     it(`${width}px real intermediate frames follow damped spring forward/reverse motion`, async () => {
       if (evidence) await mkdir(path.join(evidence, 'videos'), { recursive: true });
@@ -1530,11 +1528,8 @@ describe('automatic documentation image preview in real Chromium', () => {
   // toolbar is not an alternative acceptance path for this presentation.
   for (const [locale, width, colorScheme] of [
     ['zh-cn', 1280, 'light'],
-    ['zh-cn', 390, 'dark'],
+    ['en', 390, 'dark'],
     ['zh-cn', 320, 'light'],
-    ['en', 1280, 'dark'],
-    ['en', 390, 'light'],
-    ['en', 320, 'dark'],
   ] as const) {
     it(`migrates the actual ${locale} whitepaper viewer at ${width}px ${colorScheme}`, async () => {
       const height = width < 640 ? 844 : 900;

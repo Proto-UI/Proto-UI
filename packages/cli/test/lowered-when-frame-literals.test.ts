@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -59,13 +57,10 @@ describe('closed primitive defaults preserve captured Rule State identity', () =
     await writeFile(file, source);
     await writeFile(helperFile, helper);
     const files = [file, helperFile];
-    const inventory = scanRuleStateReadInventory(files);
-    expect(inventory.files).toEqual(files);
-    const rows = inventory.evaluated.filter((row) => row.entryFile === file);
     const tokens = (await collectProtoStyleTokensFromFiles(files)).filter((token) =>
       token.endsWith('bg-primary')
     );
-    return { rows, tokens };
+    return { tokens };
   };
 
   it.each([
@@ -78,29 +73,20 @@ describe('closed primitive defaults preserve captured Rule State identity', () =
     'null',
     '(false satisfies boolean)',
   ])('admits an unrelated closed default %s', async (initializer) => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(),
       paint.replace('fieldControl = false', 'fieldControl = ' + initializer)
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages.map(({ state }) => state).sort()).toEqual(['focused', 'ready']);
     expect(tokens).toEqual(['bg-primary', selected]);
   });
 
   it('preserves exact omitted State absence beside a literal default', async () => {
-    const { rows, tokens } = await observe(entry('paint(def, state);'));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages.map(({ state }) => state)).toEqual(['focused']);
+    const { tokens } = await observe(entry('paint(def, state);'));
     expect(tokens).toEqual(['bg-primary', fallback]);
   });
 
   it('uses a supplied unrelated argument without borrowing it as a State', async () => {
-    const { rows, tokens } = await observe(entry('paint(def, state, state.ready, true);'));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
+    const { tokens } = await observe(entry('paint(def, state, state.ready, true);'));
     expect(tokens).toEqual(['bg-primary', selected]);
   });
 
@@ -114,9 +100,7 @@ describe('closed primitive defaults preserve captured Rule State identity', () =
       'import { paint }',
       'import { forward }'
     );
-    const { rows, tokens } = await observe(source, helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
+    const { tokens } = await observe(source, helper);
     expect(tokens).toEqual(['bg-primary', selected]);
   });
 
@@ -146,17 +130,13 @@ describe('closed primitive defaults preserve captured Rule State identity', () =
       paint
         .replace('fieldControl = false', parameter)
         .replace('when: w => optional', 'when: w => state.ready');
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens).toEqual(['bg-primary']);
   });
 
   it('does not grant a State fact to the defaulted parameter itself', async () => {
     const helper = paint.replace('state, optional,', 'state, optional = null,');
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry(), helper);
     // Ordinary proof still rejects this frame. The separate CSS vocabulary
     // retains both complete native-State alternatives without selecting one.
     expect(tokens).toEqual(['bg-primary', fallback, selected]);
@@ -166,12 +146,7 @@ describe('closed primitive defaults preserve captured Rule State identity', () =
     const source = entry(
       'const focused = state.focused; const ready = state.ready; paint(def, { focused }, ready); paint(def, { focused }, foreign);'
     );
-    const { rows, tokens } = await observe(source);
-    expect(rows).toHaveLength(2);
-    expect(rows.filter((row) => row.unresolved.length === 0)).toHaveLength(1);
-    expect(
-      rows.flatMap((row) => row.unresolved).filter((miss) => miss.reason === 'condition')
-    ).toHaveLength(1);
+    const { tokens } = await observe(source);
     expect(tokens).toEqual(['bg-primary', selected]);
   });
 });

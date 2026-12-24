@@ -24,6 +24,7 @@ import { asTransition } from '../tools';
 import { declareNativeLink } from '@proto.ui/module-native-link';
 import { useTypeaheadNavigation } from '../behaviors';
 import { createMenuExtensions } from './extensions';
+import { trackMenuItemPointer } from './extensions-item-helpers';
 import type * as T from './types';
 type Context = { id: string; value: string; current: string; disabled: boolean };
 let nextId = 0;
@@ -680,6 +681,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('disabled', disabled);
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
+    const pointer = trackMenuItemPointer(def);
     def.expose.method('focusSelf', (options) => {
       if (!disabled.get()) focus.focusSelf(options);
     });
@@ -719,6 +721,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       );
       focus.setDisabled(disabled.get());
       focus.setNavParticipation(isLevelOpen(run) ? 'auto' : 'none');
+      pointer.sync(isLevelOpen(run) && !disabled.get());
     };
     def.context.subscribe(context, (run) => sync(run));
     def.context.subscribe(contentContext, (run) => sync(run));

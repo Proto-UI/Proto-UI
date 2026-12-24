@@ -1,0 +1,384 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Prov<K> = g::Entity<pc::Provider<K>>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey0(());
+
+    impl pc::NominalKey for __PuiContextKey0 {
+        type Value = f64;
+
+        fn changed(a: &f64, b: &f64) -> bool {
+            p::diff_f64(*a, *b)
+        }
+    }
+
+    impl __PuiContextKey0 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:0"
+        }
+
+        pub fn provider(self, v: f64) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.providers.provider_0 = Some(v);
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    pub struct __PuiContextKey1(());
+
+    impl pc::NominalKey for __PuiContextKey1 {
+        type Value = f64;
+
+        fn changed(a: &f64, b: &f64) -> bool {
+            p::diff_f64(*a, *b)
+        }
+    }
+
+    impl __PuiContextKey1 {
+        pub(super) const KEY: Self = Self(());
+
+        pub const fn binding_id(self) -> &'static str {
+            "ctxk:1"
+        }
+
+        pub fn provider(self, v: f64) -> pc::Provider<Self> {
+            pc::Provider::new(v)
+        }
+    }
+
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey1 {
+        fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
+            s.providers.provider_1 = Some(v);
+        }
+    }
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
+        provider_0: Option<Prov<__PuiContextKey0>>,
+        provider_1: Option<Prov<__PuiContextKey1>>,
+    }
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    #[derive(Clone, Debug)]
+    pub struct InputProps {}
+
+    impl InputProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for InputProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct InputProjection {
+        out: f64,
+    }
+
+    impl InputProjection {
+        pub fn out(&self) -> f64 {
+            self.out
+        }
+    }
+
+    pub struct Input {
+        props: InputProps,
+        style_projection: Option<Box<dyn Fn(&InputProjection, &mut Sty)>>,
+        field_0: f64,
+        scope: ContextScope,
+        context_0: pc::BoundContext<__PuiContextKey0>,
+        context_1: pc::BoundContext<__PuiContextKey1>,
+    }
+
+    pub struct InputActions<'a, 'app> {
+        owner: &'a mut Input,
+        cx: &'a mut Cx<'app, Input>,
+    }
+
+    impl InputActions<'_, '_> {
+        pub fn runDbl(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_2(__pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn runDrop(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_4(__pui_c),
+                |_, _| {},
+            )
+        }
+
+        pub fn runDiff(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                true,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_action_6(__pui_c),
+                |_, _| {},
+            )
+        }
+    }
+
+    impl Input {
+        pub fn mount(
+            props: InputProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            use g::AppContext as _;
+            let Some(upstream_0) = &scope.providers.provider_0 else {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                    start: 462,
+                    end: 484,
+                });
+            };
+            let Some(upstream_1) = &scope.providers.provider_1 else {
+                return Err(MissingContext {
+                    key: "ctxk:1",
+                    file: "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                    start: 504,
+                    end: 526,
+                });
+            };
+            Ok(app.new(|cx| {
+                let context_0 = Self::__pui_bind_0(upstream_0, cx);
+                let context_1 = Self::__pui_bind_1(upstream_1, cx);
+                let field_0 = 0.0;
+                Self {
+                    props,
+                    style_projection: None,
+                    field_0,
+                    scope: scope.clone(),
+                    context_0,
+                    context_1,
+                }
+            }))
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&InputProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.style_projection.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            self.scope.clone()
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if scope.providers.provider_0.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:0",
+                    file: "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                    start: 462,
+                    end: 484,
+                });
+            }
+            if scope.providers.provider_1.is_none() {
+                return Err(MissingContext {
+                    key: "ctxk:1",
+                    file: "packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt",
+                    start: 504,
+                    end: 526,
+                });
+            }
+            self.__pui_rebind(scope.clone(), cx);
+            Ok(())
+        }
+
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            cx.on_release(|owner: &mut Self, app| owner.__pui_release(app))
+                .detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            p::replace_opt(app, &mut self.style_projection, None);
+        }
+
+        fn __pui_rebind(&mut self, scope: ContextScope, cx: &mut Cx<Self>) {
+            if self.scope.same(&scope) {
+                return;
+            }
+            if let Some(provider) = &scope.providers.provider_0 {
+                if self.context_0.provider() != Some(provider) {
+                    self.context_0 = Self::__pui_bind_0(provider, cx);
+                }
+            }
+            if let Some(provider) = &scope.providers.provider_1 {
+                if self.context_1.provider() != Some(provider) {
+                    self.context_1 = Self::__pui_bind_1(provider, cx);
+                }
+            }
+            self.scope = scope;
+            self.__pui_publish(cx);
+        }
+
+        fn __pui_publish(&mut self, cx: &mut Cx<Self>) {
+            cx.notify();
+        }
+
+        fn __pui_bind_0(
+            provider: &Prov<__PuiContextKey0>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey0> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_0.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        fn __pui_bind_1(
+            provider: &Prov<__PuiContextKey1>,
+            cx: &mut Cx<Self>,
+        ) -> pc::BoundContext<__PuiContextKey1> {
+            pc::BoundContext::bind(provider, cx, |owner: &mut Self, provider, cx| {
+                if owner.context_1.provider() == Some(&provider) {
+                    owner.__pui_publish(cx);
+                }
+            })
+        }
+
+        pub fn projection(&self) -> InputProjection {
+            InputProjection { out: self.field_0 }
+        }
+
+        pub fn set_props(&mut self, props: InputProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.props = props;
+            ActionOutcome::Committed
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> InputActions<'a, 'app> {
+            InputActions { owner: self, cx }
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(Self::__pui_fn_1(*self.context_0.read()));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if changed {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_4(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(Self::__pui_fn_3(*self.context_0.read(), 1.0));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if changed {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_6(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            pending_0.write(Self::__pui_fn_5(
+                *self.context_0.read(),
+                *self.context_1.read(),
+            ));
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= p::diff_f64(self.field_0, next);
+                self.field_0 = next;
+            }
+            if changed {
+                cx.notify();
+            }
+            ActionOutcome::Committed
+        }
+
+        fn __pui_fn_1(arg_0: f64) -> f64 {
+            arg_0 + arg_0
+        }
+
+        fn __pui_fn_3(arg_0: f64, arg_1: f64) -> f64 {
+            arg_1
+        }
+
+        fn __pui_fn_5(arg_0: f64, arg_1: f64) -> f64 {
+            arg_1 - arg_0
+        }
+    }
+
+    impl g::Render for Input {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

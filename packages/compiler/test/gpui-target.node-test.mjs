@@ -1149,6 +1149,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
     ['List', authoredParts('List')],
     ['CollapsibleRoot', officialPart('base/collapsible/root')],
+    ['CollapsibleContent', officialPart('base/collapsible/content')],
     ['TabsRoot', officialPart('base/tabs/root')],
     ['TabsIndicator', officialPart('base/tabs/indicator')],
     ['FieldsetRoot', officialPart('base/fieldset/root')],
@@ -1202,21 +1203,32 @@ test('external Rust consumer renders and interacts with generated views in headl
         }
       )
     );
+  parts.push({
+    module: 'glass_button',
+    publicName: 'Button',
+    fileName: fileURLToPath(
+      new URL('packages/prototypes/liquid-glass/src/button/button.proto.ts', repository)
+    ),
+  });
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),
   });
+  const warned = [];
   writeFileSync(
     join(crate, 'src', 'official.rs'),
     parts
       .map(({ module, ...source }) => {
         const produced = produceComponentIR(officialProgram, source);
         assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+        const onWarning = ({ message }) =>
+          warned.push(`${module}: ${message.split('without ')[1]}`);
+        return `pub mod ${module} {\n${emitGpui(produced.component, { onWarning })}\n}\n`;
       })
       .join('\n'),
     { flag: 'wx' }
   );
+  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1244,9 +1256,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     'override/react-value-readers/SharedReaders-0b7ea32c',
     'override/react-value-readers/SharedReaders-489a47c6',
     'override/react-value-readers/SharedReaders-ef8159b3',
-    'override/wave5-middle-producer-regressions/default-9f654c05',
-    'override/wave5-middle-producer-regressions/default-e8589f55',
-    'override/wave5-middle-producer-regressions/default-f1b56837',
+    'override/producer-context-read-order/default-9f654c05',
+    'override/producer-context-read-order/default-e8589f55',
+    'override/producer-context-read-order/default-f1b56837',
     'source/authoring-created/created.SynchronousCreated',
     'source/authoring-flutter-boundaries/boundaries.CleanupOwner',
     'virtual/authored-action-retirement-web-components/Created-48c36649',
@@ -1349,6 +1361,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_glass_root_points_at_the_accessible_text_inside_its_part',
       'a_title_shows_its_text_and_has_no_name_of_its_own',
     ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    /^test separate_modules::collapsible_content_leaves_when_it_closes_and_starts_anew \.\.\. ok\r?$/m,
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
@@ -1414,6 +1427,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments \.\.\. ok\r?$/m,
     /^test glass::glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture \.\.\. ok\r?$/m,
     /^test glass::a_part_that_cannot_be_glass_keeps_its_background_and_says_why \.\.\. ok\r?$/m,
+    /^test glass::an_official_button_shows_the_glass_that_its_rules_ask_for \.\.\. ok\r?$/m,
     /^test glass::the_lens_draws_the_colours_and_shifts_measured_on_the_simulator \.\.\. ok\r?$/m,
     /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,

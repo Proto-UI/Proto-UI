@@ -35,16 +35,16 @@ pub const GLASS_CLEAR_LIFT: f32 = 0.0741;
 pub const GLASS_CLEAR_GAIN: f32 = 1.0405;
 /// pt, a shorter side below this makes small glass; 57 to 119 is not measured
 pub const GLASS_TURN_SIDE: f32 = 80.0;
-/// luma of the average below which light glass turns dark
-pub const GLASS_TURN_LIGHT: f32 = 0.22;
+/// luma of the average below which light glass turns dark; measured between 0.188 and 0.212
+pub const GLASS_TURN_LIGHT: f32 = 0.2;
 /// luma of the average from which dark glass turns light
 pub const GLASS_TURN_DARK: f32 = 0.91;
 /// of the shorter side: how far around the shape the average reaches
 pub const GLASS_SMALL_MARGIN: f32 = 0.3;
 /// gain of the local luma around the average
 pub const GLASS_SMALL_LUMA_LIGHT: f32 = 0.28;
-/// gain of the local luma around the average
-pub const GLASS_SMALL_LUMA_DARK: f32 = 0.16;
+/// gain of the local luma around the average, if that is black; falls evenly to 0 at white
+pub const GLASS_SMALL_LUMA_DARK_BLACK: f32 = 0.6;
 /// chroma gain at average 0
 pub const GLASS_SMALL_CHROMA_LIGHT: f32 = 0.29;
 /// chroma gain per average luma
@@ -137,22 +137,32 @@ pub const GLASS_RIM_TINT_DARK_LUMA: f32 = -1.65;
 pub const GLASS_RIM_OUTSIDE_SMALL: f32 = 0.14;
 /// pt, the same for large regular glass
 pub const GLASS_RIM_OUTSIDE_LARGE: f32 = 18.0;
-/// pt, sigma; regular glass only
-pub const GLASS_SHADOW_BLUR: f32 = 18.0;
+/// pt, added to the shape and its radius on every side; regular glass only
+pub const GLASS_SHADOW_GROW: f32 = 10.0;
+/// pt, sigma
+pub const GLASS_SHADOW_BLUR: f32 = 12.0;
 /// pt
 pub const GLASS_SHADOW_DOWN: f32 = 8.0;
-/// as the two below, for small glass in both schemes
-pub const GLASS_SHADOW_COVER_SMALL: f32 = 0.164;
-/// as the two below, for small glass in both schemes
-pub const GLASS_SHADOW_WIDE_SMALL: f32 = 0.067;
+/// black over the backdrop under full shadow, small light glass
+pub const GLASS_SHADOW_SMALL_LIGHT: f32 = 0.125;
+/// luma of the average from which it gets weaker
+pub const GLASS_SHADOW_SMALL_LIGHT_FROM: f32 = 0.4078;
+/// the same at shadow-small-light-to
+pub const GLASS_SHADOW_SMALL_LIGHT_HIGH: f32 = 0.083;
+/// luma of the average above which it drops at once
+pub const GLASS_SHADOW_SMALL_LIGHT_TO: f32 = 0.951;
+/// the same above shadow-small-light-to
+pub const GLASS_SHADOW_SMALL_LIGHT_WHITE: f32 = 0.0424;
+/// the same for small dark glass
+pub const GLASS_SHADOW_SMALL_DARK: f32 = 0.0236;
 /// share of the backdrop taken away under full shadow
-pub const GLASS_SHADOW_COVER_LIGHT: f32 = 0.246;
+pub const GLASS_SHADOW_COVER_LIGHT: f32 = 0.124;
 /// share of the wide average added under full shadow
-pub const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.143;
+pub const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.067;
 /// share of the backdrop taken away under full shadow
-pub const GLASS_SHADOW_COVER_DARK: f32 = 0.204;
+pub const GLASS_SHADOW_COVER_DARK: f32 = 0.163;
 /// share of the wide average added under full shadow
-pub const GLASS_SHADOW_WIDE_DARK: f32 = 0.068;
+pub const GLASS_SHADOW_WIDE_DARK: f32 = 0.083;
 
 /// luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation
 pub const GLASS_SMALL_TONE_LIGHT: [f32; 17] = [

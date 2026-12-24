@@ -25,7 +25,8 @@ impl Cover {
         let mut cells = vec![0.; width * height];
         for (index, cell) in cells.iter_mut().enumerate() {
             let [x, y] = [index % width, index / width].map(|n| n as f32 * Self::STEP - margin);
-            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0;
+            // A box that is larger on every side, with corners rounder by as much, is only deeper.
+            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0 + GLASS_SHADOW_GROW;
             *cell = (depth / Self::STEP + 0.5).clamp(0., 1.);
         }
         for (stride, count) in [(1, width), (width, height)] {
@@ -126,7 +127,7 @@ impl Colour {
             ),
             Scheme::Dark => (
                 &GLASS_SMALL_TONE_DARK,
-                GLASS_SMALL_LUMA_DARK,
+                GLASS_SMALL_LUMA_DARK_BLACK * (1.0 - average),
                 GLASS_SMALL_CHROMA_DARK,
                 GLASS_SMALL_CHROMA_SLOPE_DARK,
             ),
@@ -220,10 +221,8 @@ struct Plan {
     outset: usize,
     size: [usize; 2],
     pixels: Vec<Pixel>,
-    /// The opacity of the shadow in every pixel of the picture, or nothing without one.
+    /// The share of the full shadow in every pixel of the picture, or nothing without one.
     cast: Vec<f32>,
-    /// The colour of the shadow for each part of the wide average.
-    gain: f32,
 }
 impl Plan {
     fn new(kind: Kind) -> Self {
@@ -290,14 +289,9 @@ impl Plan {
             }
         });
 
-        let (most, added) = match kind.dark {
-            _ if side < GLASS_TURN_SIDE => (GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL),
-            false => (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
-            true => (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK),
-        };
         let (mut outset, mut cast) = (0, Vec::new());
         if regular {
-            let around = 3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN;
+            let around = 3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN + GLASS_SHADOW_GROW;
             outset = (around * scale).ceil() as usize;
             let cover = Cover::new(&shape, outset as f32 / scale);
             let [width, height] = box_size.map(|length| length + 2 * outset);
@@ -308,7 +302,7 @@ impl Plan {
                     let x = place(column);
                     let share = (shape.edge(x, y).0 * scale + 0.5).clamp(0., 1.);
                     if share < 1. {
-                        *cast = most * cover.at(x, y) * (1. - share);
+                        *cast = cover.at(x, y) * (1. - share);
                     }
                 }
             });
@@ -322,7 +316,6 @@ impl Plan {
             size: box_size,
             pixels,
             cast,
-            gain: added / most,
         }
     }
     /// The plan of an earlier part of the same kind, if one of the last eight.
@@ -367,6 +360,25 @@ fn average(input: &Input, side: f32) -> f32 {
     sum / f32::max(inside, 1.)
 }
 
+/// How much black small glass casts at most.
+fn small_shadow(dark: bool, average: f32) -> f32 {
+    if dark {
+        GLASS_SHADOW_SMALL_DARK
+    } else if average > GLASS_SHADOW_SMALL_LIGHT_TO {
+        GLASS_SHADOW_SMALL_LIGHT_WHITE
+    } else {
+        mix(
+            GLASS_SHADOW_SMALL_LIGHT,
+            GLASS_SHADOW_SMALL_LIGHT_HIGH,
+            between(
+                average,
+                GLASS_SHADOW_SMALL_LIGHT_FROM,
+                GLASS_SHADOW_SMALL_LIGHT_TO,
+            ),
+        )
+    }
+}
+
 /// Draws the glass of the provisional constants.
 pub fn lens(input: &Input) -> Picture {
     let regular = input.variant == Variant::Regular;
@@ -379,12 +391,20 @@ pub fn lens(input: &Input) -> Picture {
         dark,
     });
     let plan = &*plan;
-    let colour = if !regular {
-        Colour::Clear
+    // The most that the shadow takes away, and what it adds of the wide average.
+    let (colour, most, added) = if !regular {
+        (Colour::Clear, 0., 0.)
     } else if plan.side >= GLASS_TURN_SIDE {
-        Colour::large(input.scheme, plan.side)
+        let (most, added) = if dark {
+            (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK)
+        } else {
+            (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT)
+        };
+        (Colour::large(input.scheme, plan.side), most, added / most)
     } else {
-        Colour::small(input.scheme, average(input, plan.side))
+        let average = average(input, plan.side);
+        let colour = Colour::small(input.scheme, average);
+        (colour, small_shadow(dark, average), 0.)
     };
 
     let step = 1. / input.scale;
@@ -428,8 +448,8 @@ pub fn lens(input: &Input) -> Picture {
     // The cast to a byte keeps the value between 0 and 255.
     let byte = |v: f32| (v * 255. + 0.5) as u8;
     let shade = |cast: f32, wide: &Cell| {
-        let [r, g, b, _] = wide.map(|v| byte(v * plan.gain));
-        [r, g, b, byte(cast)]
+        let [r, g, b, _] = wide.map(|v| byte(v * added));
+        [r, g, b, byte(most * cast)]
     };
     let [width, height] = plan.size.map(|length| length + 2 * plan.outset);
     let pixels = rows(width, height, [0; 4], |row, to| {
@@ -470,10 +490,10 @@ pub fn lens(input: &Input) -> Picture {
             }
             let mut alpha = pixel.share;
             if alpha < 1. {
-                let cast = cast.get(column).copied().unwrap_or_default();
+                let cast = most * cast.get(column).copied().unwrap_or_default();
                 alpha += cast;
                 glass = std::array::from_fn(|n| {
-                    (glass[n] * pixel.share + far[n] * plan.gain * cast) / alpha
+                    (glass[n] * pixel.share + far[n] * added * cast) / alpha
                 });
             }
             let [r, g, b] = glass.map(byte);

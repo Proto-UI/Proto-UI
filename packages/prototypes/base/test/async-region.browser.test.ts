@@ -42,7 +42,7 @@ let output: string;
 let bundleSha256: string;
 
 beforeAll(async () => {
-  const parent = process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? tmpdir();
+  const parent = process.env.PUI_FEATURE_EVIDENCE_DIR ?? tmpdir();
   await mkdir(parent, { recursive: true });
   output = await mkdtemp(path.join(parent, 'async-region-'));
   console.info(`Async Region native evidence: ${output}`);

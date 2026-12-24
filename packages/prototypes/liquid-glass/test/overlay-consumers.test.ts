@@ -537,7 +537,9 @@ describe.each(menuBars)('Liquid $name distinct popup identity', (parts) => {
       for (const unit of [...triggers, ...items]) expectOrdinary(unit);
       expect(root.material()).toEqual({
         slot,
-        candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
+        candidates: [
+          parts.name === 'Menubar' ? candidate : { intent: 'liquid-glass', variant: 'regular' },
+        ],
       });
       expectOpaqueFallback(root);
       expect(panels.map((panel) => panel.material().candidates)).toEqual([[candidate], []]);
@@ -635,8 +637,9 @@ it.each([
     else {
       expect(trigger.material().candidates).toHaveLength(1);
       trigger.set({ disabled: true });
-      expect(trigger.material().candidates).toEqual([]);
-      expectOpaqueFallback(trigger);
+      // A disabled Dropdown trigger keeps its glass and grays only its label.
+      expect(trigger.material().candidates).toEqual(parts.name === 'Dropdown' ? [candidate] : []);
+      if (parts.name !== 'Dropdown') expectOpaqueFallback(trigger);
     }
   } finally {
     await h.dispose();
@@ -683,7 +686,7 @@ it('Dropdown opaque opt-out and raw removal retain one Base command and current-
     expect(trigger.material().candidates).toEqual([pressedCandidate('pressed')]);
     trigger.set({ disabled: true });
     expect(trigger.exposes.pressed.get()).toBe(false);
-    expect(trigger.material().candidates).toEqual([]);
+    expect(trigger.material().candidates).toEqual([candidate]);
     trigger.set({});
     expect(trigger.material().candidates).toEqual([pressedCandidate('rest')]);
     expect(root.actions.filter((event) => event.name === 'openChange')).toHaveLength(1);

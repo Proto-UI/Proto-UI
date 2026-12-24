@@ -15,7 +15,6 @@ import {
 } from './gpui-bindings.ts';
 
 const self = rPath('self');
-const sharedType = rType('pc::Shared');
 const sharedOf = (scope: Expr) => rField(scope, 'shared');
 const nearest = (scope: Expr, role: RustPartRole): Expr => ({
   kind: 'method',
@@ -26,59 +25,6 @@ const nearest = (scope: Expr, role: RustPartRole): Expr => ({
 });
 const assign = (left: Expr, right: Expr): Stmt => stmt({ kind: 'binary', op: '=', left, right });
 
-/** What a scope shares with other modules: the parts in reach, and providers of shared keys. */
-export function sharedScope(mod: RustModule) {
-  const keys = [...mod.shared.keys.keys()];
-  const used = keys.length > 0 || mod.partRoles.length > 0;
-  const empty = rCall('pc::Shared::default');
-  const other = rPath('shared');
-  const methods: Item[] =
-    keys.length || mod.partRoles.some((role) => role.shared)
-      ? [
-          {
-            kind: 'fn',
-            vis: 'pub',
-            name: 'shared',
-            params: [{ kind: 'self', ref: true }],
-            ret: rBorrowed(sharedType),
-            body: { stmts: [], tail: rBorrow(sharedOf(self)) },
-          },
-          {
-            kind: 'fn',
-            vis: 'pub',
-            name: 'with_shared',
-            params: [
-              { kind: 'self', mut: true },
-              { kind: 'param', pat: rIdent('shared'), type: rBorrowed(sharedType) },
-            ],
-            ret: rType('Self'),
-            body: {
-              stmts: [
-                ...keys.map((k) => assign(rField(self, `provider_${k}`), rMethod(other, 'get'))),
-                assign(sharedOf(self), rMethod(other, 'clone')),
-              ],
-              tail: self,
-            },
-          },
-        ]
-      : [];
-  return {
-    fields: used ? [{ name: 'shared', type: sharedType }] : [],
-    inits: used ? [{ name: 'shared', value: empty }] : [],
-    same: used
-      ? [
-          {
-            kind: 'binary' as const,
-            op: '==' as const,
-            left: sharedOf(self),
-            right: sharedOf(rPath('o')),
-          },
-        ]
-      : [],
-    withdraw: used ? [assign(sharedOf(self), empty)] : [],
-    methods,
-  };
-}
 const rBorrowed = (to: Type): Type => ({ kind: 'ref', to });
 
 /** Statements and items one body needs for the parts it owns, joins and watches. */
@@ -281,26 +227,21 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           ]
     ),
     release: watches.map((_, i) => assign(rField(self, `watch_${i}`), rPath('None'))),
-    childScope:
+    childShared:
       mod.partRoles.length || mod.shared.keys.size
-        ? [
-            {
-              name: 'shared',
-              value: b.provides
-                .filter(({ key }) => mod.shared.keys.has(key))
-                .reduce<Expr>(
-                  (scope, { key }) =>
-                    rMethod(scope, 'with_some', [rBorrow(rField(self, `provider_${key}`))]),
-                  owns.reduce<Expr>(
-                    (scope, { slot }) => rMethod(scope, 'with', [rBorrow(rField(self, slot))]),
-                    owns.length
-                      ? sharedOf(rField(self, 'scope'))
-                      : rMethod(sharedOf(rField(self, 'scope')), 'clone')
-                  )
-                ),
-            },
-          ]
-        : [],
+        ? b.provides
+            .filter(({ key }) => mod.shared.keys.has(key))
+            .reduce<Expr>(
+              (scope, { key }) =>
+                rMethod(scope, 'with_some', [rBorrow(rField(self, `provider_${key}`))]),
+              owns.reduce<Expr>(
+                (scope, { slot }) => rMethod(scope, 'with', [rBorrow(rField(self, slot))]),
+                owns.length
+                  ? sharedOf(rField(self, 'scope'))
+                  : rMethod(sharedOf(rField(self, 'scope')), 'clone')
+              )
+            )
+        : undefined,
     publish: joins.flatMap((join): Stmt[] =>
       join.states.length
         ? [

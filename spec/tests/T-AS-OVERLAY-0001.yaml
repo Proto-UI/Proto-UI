@@ -141,7 +141,7 @@ implementations:
   - id: s4-public-portal-owner-browser
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s4-portal-browser.mjs
+    path: scripts/analysis/shadow-dialog-portal-browser.mjs
     required: true
     consumesCases: [T-AS-OVERLAY-0001-CASE-WC-PORTAL-OWNER]
     notes:

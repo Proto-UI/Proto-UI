@@ -1027,18 +1027,18 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 
     'demo-liquid-glass-form': wcHero('liquid-glass'),
     'demo-liquid-glass-form-profile': wcProfile('liquid-glass'),
-    'demo-liquid-glass-form-material': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-6">
-  <div class="mx-auto max-w-md rounded-2xl border border-border bg-background/85 p-5">
-    <proto-ui-liquid-glass-form-root id="lg-material-form">
+    'demo-liquid-glass-form-actions': formatCode(`
+<div class="rounded-[34px] bg-background p-4">
+  <div class="rounded-[26px] bg-secondary p-4">
+    <proto-ui-liquid-glass-form-root id="lg-actions-form">
       <proto-ui-liquid-glass-form-field id="lg-workspace-field">
         <proto-ui-liquid-glass-field-label>Workspace name</proto-ui-liquid-glass-field-label>
         <proto-ui-liquid-glass-field-control id="lg-workspace-control"></proto-ui-liquid-glass-field-control>
       </proto-ui-liquid-glass-form-field>
       <div class="flex flex-wrap items-center gap-2">
-        <proto-ui-liquid-glass-form-submit id="lg-submit-auto">Save workspace</proto-ui-liquid-glass-form-submit>
-        <proto-ui-liquid-glass-form-reset id="lg-reset-auto">Reset</proto-ui-liquid-glass-form-reset>
-        <proto-ui-liquid-glass-form-submit id="lg-submit-opaque">Archive</proto-ui-liquid-glass-form-submit>
+        <proto-ui-liquid-glass-form-submit>Save workspace</proto-ui-liquid-glass-form-submit>
+        <proto-ui-liquid-glass-form-reset>Reset</proto-ui-liquid-glass-form-reset>
+        <proto-ui-liquid-glass-form-submit id="lg-archive">Archive</proto-ui-liquid-glass-form-submit>
       </div>
     </proto-ui-liquid-glass-form-root>
   </div>
@@ -1047,9 +1047,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   import { setElementProps } from '@proto.ui/adapter-web-component';
   setElementProps(document.querySelector('#lg-workspace-field'), { name: 'workspace', required: true });
   setElementProps(document.querySelector('#lg-workspace-control'), { defaultValue: 'Design Systems' });
-  setElementProps(document.querySelector('#lg-submit-auto'), { variant: 'prominent', material: 'auto' });
-  setElementProps(document.querySelector('#lg-reset-auto'), { variant: 'regular', material: 'auto' });
-  setElementProps(document.querySelector('#lg-submit-opaque'), { variant: 'destructive', material: 'opaque' });
+  setElementProps(document.querySelector('#lg-archive'), { variant: 'destructive' });
 </script>
 `),
     'demo-liquid-glass-form-validation': wcValidation('liquid-glass'),
@@ -1174,7 +1172,7 @@ export function BootstrapFormActionsDemo() {
 
     'demo-liquid-glass-form': reactHero('LiquidGlass'),
     'demo-liquid-glass-form-profile': reactProfile('LiquidGlass'),
-    'demo-liquid-glass-form-material': formatCode(`
+    'demo-liquid-glass-form-actions': formatCode(`
 import {
   LiquidGlassFormRoot,
   LiquidGlassFormField,
@@ -1184,19 +1182,19 @@ import {
   LiquidGlassFieldControl,
 } from '../proto-ui/components/react';
 
-export function LiquidGlassFormMaterialDemo() {
+export function LiquidGlassFormActionsDemo() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-6">
-      <div className="mx-auto max-w-md rounded-2xl border border-border bg-background/85 p-5">
+    <div className="rounded-[34px] bg-background p-4">
+      <div className="rounded-[26px] bg-secondary p-4">
         <LiquidGlassFormRoot ariaLabel="Workspace settings">
           <LiquidGlassFormField name="workspace" required>
             <LiquidGlassFieldLabel>Workspace name</LiquidGlassFieldLabel>
             <LiquidGlassFieldControl defaultValue="Design Systems" />
           </LiquidGlassFormField>
           <div className="flex flex-wrap items-center gap-2">
-            <LiquidGlassFormSubmit variant="prominent" material="auto">Save workspace</LiquidGlassFormSubmit>
-            <LiquidGlassFormReset variant="regular" material="auto">Reset</LiquidGlassFormReset>
-            <LiquidGlassFormSubmit variant="destructive" material="opaque">Archive</LiquidGlassFormSubmit>
+            <LiquidGlassFormSubmit>Save workspace</LiquidGlassFormSubmit>
+            <LiquidGlassFormReset>Reset</LiquidGlassFormReset>
+            <LiquidGlassFormSubmit variant="destructive">Archive</LiquidGlassFormSubmit>
           </div>
         </LiquidGlassFormRoot>
       </div>
@@ -1322,7 +1320,7 @@ import {
 
     'demo-liquid-glass-form': vueHero('LiquidGlass'),
     'demo-liquid-glass-form-profile': vueProfile('LiquidGlass'),
-    'demo-liquid-glass-form-material': formatCode(`
+    'demo-liquid-glass-form-actions': formatCode(`
 <script setup lang="ts">
 import {
   LiquidGlassFormRoot,
@@ -1335,17 +1333,17 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-6">
-    <div class="mx-auto max-w-md rounded-2xl border border-border bg-background/85 p-5">
+  <div class="rounded-[34px] bg-background p-4">
+    <div class="rounded-[26px] bg-secondary p-4">
       <LiquidGlassFormRoot ariaLabel="Workspace settings">
         <LiquidGlassFormField name="workspace" :required="true">
           <LiquidGlassFieldLabel>Workspace name</LiquidGlassFieldLabel>
           <LiquidGlassFieldControl defaultValue="Design Systems" />
         </LiquidGlassFormField>
         <div class="flex flex-wrap items-center gap-2">
-          <LiquidGlassFormSubmit variant="prominent" material="auto">Save workspace</LiquidGlassFormSubmit>
-          <LiquidGlassFormReset variant="regular" material="auto">Reset</LiquidGlassFormReset>
-          <LiquidGlassFormSubmit variant="destructive" material="opaque">Archive</LiquidGlassFormSubmit>
+          <LiquidGlassFormSubmit>Save workspace</LiquidGlassFormSubmit>
+          <LiquidGlassFormReset>Reset</LiquidGlassFormReset>
+          <LiquidGlassFormSubmit variant="destructive">Archive</LiquidGlassFormSubmit>
         </div>
       </LiquidGlassFormRoot>
     </div>
@@ -1507,19 +1505,19 @@ export default {
 
     'demo-liquid-glass-form': vue2Hero('LiquidGlass'),
     'demo-liquid-glass-form-profile': vue2Profile('LiquidGlass'),
-    'demo-liquid-glass-form-material': formatCode(`
+    'demo-liquid-glass-form-actions': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/20 to-fuchsia-500/25 p-6">
-    <div class="mx-auto max-w-md rounded-2xl border border-border bg-background/85 p-5">
+  <div class="rounded-[34px] bg-background p-4">
+    <div class="rounded-[26px] bg-secondary p-4">
       <LiquidGlassFormRoot ariaLabel="Workspace settings">
         <LiquidGlassFormField name="workspace" :required="true">
           <LiquidGlassFieldLabel>Workspace name</LiquidGlassFieldLabel>
           <LiquidGlassFieldControl defaultValue="Design Systems" />
         </LiquidGlassFormField>
         <div class="flex flex-wrap items-center gap-2">
-          <LiquidGlassFormSubmit variant="prominent" material="auto">Save workspace</LiquidGlassFormSubmit>
-          <LiquidGlassFormReset variant="regular" material="auto">Reset</LiquidGlassFormReset>
-          <LiquidGlassFormSubmit variant="destructive" material="opaque">Archive</LiquidGlassFormSubmit>
+          <LiquidGlassFormSubmit>Save workspace</LiquidGlassFormSubmit>
+          <LiquidGlassFormReset>Reset</LiquidGlassFormReset>
+          <LiquidGlassFormSubmit variant="destructive">Archive</LiquidGlassFormSubmit>
         </div>
       </LiquidGlassFormRoot>
     </div>

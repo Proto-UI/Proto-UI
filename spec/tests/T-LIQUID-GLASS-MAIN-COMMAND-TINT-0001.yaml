@@ -17,7 +17,7 @@ cases:
   - id: T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-OWNERSHIP
     title: Transient exits and remount keep one Base owner and existing action semantics
     covers: [C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-OWNERSHIP]
-    expectation: one-hook-no-new-semantic-request-cancel-remount-and-direct-inherited-disable
+    expectation: one-hook-no-new-semantic-request-cancel-remount-and-disable
   - id: T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-NATIVE
     title: Actual-size source-linked tint remains readable across four Web runtimes and themes
     covers: [C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-EVIDENCE]
@@ -33,43 +33,27 @@ implementations:
         T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-CANDIDATE,
         T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-OWNERSHIP,
       ]
-  - id: liquid-main-command-form-policy
-    kind: module-test
-    status: passing
-    path: packages/prototypes/base/test/form-actions-material.test.ts
-    required: true
-    consumesCases:
-      [
-        T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-CANDIDATE,
-        T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-OWNERSHIP,
-      ]
-  - id: liquid-main-command-form-actions
-    kind: module-test
-    status: failing
-    path: packages/prototypes/base/test/form-actions-quality.test.ts
-    notes:
-      - All nine Form cases pass; the full file retains four Checkbox Group token-closure failures reproduced on the complete dependency tree 7bfd70801eff93a6887517bfce64270418e31245. This implementation is not recorded as a full-file pass.
-    required: true
-    consumesCases: [T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-OWNERSHIP]
   - id: liquid-main-command-native
     kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts
+    status: missing
     required: true
     consumesCases: [T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-NATIVE]
     notes:
-      - Exact-source native fixture and independent actual-size review remain required; local browser launch is unavailable and no previous Toggle or opaque Button receipt is new tint evidence.
-      - The four runtime browser jobs are 0.4/WIP. Default CI does not register them unless PUI_LIQUID_GLASS_INCLUDE_WIP=1. Portable candidate tests in this spec stay required.
+      - The browser suite asserted the pixels of the old kernel and left with it. The real pages need a new suite once their restyled parts have settled.
 verifies:
   contracts: [C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001]
 exercises:
   prototypes: [P-LIQUID-GLASS-BUTTON]
 sources:
   - path: packages/prototypes/liquid-glass/test/material.test.ts
-  - path: packages/prototypes/base/test/form-actions-material.test.ts
-  - path: packages/prototypes/base/test/form-actions-quality.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the Form implementations. Form Submit and Reset have no glass.
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Specify red/green complete candidate and ownership coverage separately from source-bound native and perceptual acceptance.
-tags: [test, liquid-glass, tint, button, form, draft]
+tags: [test, liquid-glass, tint, button, draft]

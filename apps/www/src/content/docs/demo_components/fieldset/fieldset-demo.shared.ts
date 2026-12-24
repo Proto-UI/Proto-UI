@@ -1,4 +1,5 @@
 import type { DemoChild, DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { groupedPage } from '../liquid-glass/grouped-page.shared';
 
 export type FieldsetDemoFamily = 'shadcn' | 'brutalist' | 'duostrap' | 'liquid-glass';
 
@@ -31,11 +32,7 @@ function wrapStage(
   };
 
   if (family === 'liquid-glass') {
-    return {
-      kind: 'box',
-      className: 'w-full',
-      children: [inner],
-    };
+    return groupedPage([inner], widthClass);
   }
 
   return {

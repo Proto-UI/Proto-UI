@@ -7,7 +7,6 @@ import { CapsVault } from '@proto.ui/module-base';
 import type { RuleExtension, RuleIR } from '@proto.ui/module-rule';
 import { createWhenBuilder } from '../../modules/rule/src/when-builder';
 import { createRuleExposeStateWebModule } from '../../modules/rule-expose-state-web/src/create';
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -49,11 +48,8 @@ describe('closed conditional prop dependencies retain the native runtime boundar
       helperFile = path.join(directory, 'paint.ts');
     await writeFile(file, entry);
     await writeFile(helperFile, helper);
-    const files = [file, helperFile],
-      inventory = scanRuleStateReadInventory(files);
-    expect(inventory.files).toEqual(files);
+    const files = [file, helperFile];
     return {
-      rows: inventory.evaluated.filter((row) => row.entryFile === file),
       tokens: (await collectProtoStyleTokensFromFiles(files)).filter((token) =>
         token.endsWith('bg-primary')
       ),
@@ -121,17 +117,11 @@ describe('closed conditional prop dependencies retain the native runtime boundar
       try {
         instance.hooks?.onMountPhase?.('mounted', 1);
         instance.hooks?.afterRenderCommit?.();
-        const { rows, tokens } = await observe(source("paint(def,state,'" + command + "');"));
-        expect(rows).toHaveLength(1);
-        expect(rows[0].declarationOnly).toBe(false);
-        expect(rows[0].unresolved).toEqual([]);
+        const { tokens } = await observe(source("paint(def,state,'" + command + "');"));
         expect(extension.transformRules!(rules, { props: {} }).map((rule) => rule.id)).toEqual(
           command === 'trigger' ? [1] : []
         );
         expect([...contributions]).toEqual(command === 'trigger' ? [] : [staticToken]);
-        expect(rows[0].usages.map(({ state }) => state)).toEqual(
-          command === 'trigger' ? [] : ['ready']
-        );
         expect(tokens).toEqual(
           command === 'trigger' ? ['bg-primary'] : ['bg-primary', staticToken]
         );
@@ -148,12 +138,7 @@ describe('closed conditional prop dependencies retain the native runtime boundar
      paint(def,{ready},'close');
      paint(def,{ready},unknownCommand);
    `);
-    const { rows, tokens } = await observe(entry);
-    expect(rows).toHaveLength(3);
-    expect(rows.filter((row) => row.unresolved.length === 0)).toHaveLength(2);
-    expect(
-      rows.flatMap((row) => row.unresolved).filter((miss) => miss.reason === 'condition')
-    ).toHaveLength(1);
+    const { tokens } = await observe(entry);
     expect(tokens).toEqual(['bg-primary', staticToken]);
   });
 
@@ -162,10 +147,7 @@ describe('closed conditional prop dependencies retain the native runtime boundar
       /command==='trigger'[\s\S]*?: w.state\(state.ready\).eq\(true\)/,
       "w.all(w.prop('presentation').eq('default'),w.state(state.ready).eq(true))"
     );
-    const { rows, tokens } = await observe(source(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages).toEqual([]);
+    const { tokens } = await observe(source(), helper);
     expect(tokens).toEqual(['bg-primary']);
   });
 
@@ -176,10 +158,7 @@ describe('closed conditional prop dependencies retain the native runtime boundar
         "when:w=>w.all(w.state(state.focused).eq(true), command==='trigger'"
       )
       .replace(': w.state(state.ready).eq(true),', ': w.state(state.ready).eq(true)),');
-    const { rows, tokens } = await observe(source(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages).toEqual([]);
+    const { tokens } = await observe(source(), helper);
     expect(tokens).toEqual(['bg-primary']);
   });
 
@@ -211,9 +190,7 @@ describe('closed conditional prop dependencies retain the native runtime boundar
       paint.replace('state,command)', 'state,command,extra=opaque())'),
     ],
   ])('keeps %s unresolved without a fabricated prefix', async (_name, entry, helper) => {
-    const { rows, tokens } = await observe(entry, helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry, helper);
     expect(tokens).toEqual(['bg-primary']);
   });
 });

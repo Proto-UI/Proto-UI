@@ -16,6 +16,8 @@ const fields = [
   ['regular', 'dark', 120, '8080c0', [59, 57, 97]],
   ['regular', 'light', 56, '303030', [34, 34, 34]],
   ['regular', 'light', 56, '404040', [173, 173, 173]],
+  // Between the two greys on either side of the limit, and still light.
+  ['regular', 'light', 56, 'ff0000', [248, 149, 149]],
   ['regular', 'light', 56, '80c080', [202, 239, 202]],
   ['regular', 'dark', 56, '804040', [86, 46, 46]],
   ['regular', 'dark', 56, 'f0f0f0', [250, 250, 250]],
@@ -45,6 +47,23 @@ test('the shift follows the ramps of clear and regular glass', () => {
   ]) {
     const error = shift(measures(variant, side), depth) - expected;
     assert.ok(Math.abs(error) <= 1, `${variant} ${side} at ${depth}: ${error.toFixed(2)}`);
+  }
+});
+
+// Places over a dark and a bright part of one backdrop: average luma, local luma, luma of the glass.
+test('small dark glass keeps the contrast of the backdrop as the simulator does', () => {
+  for (const [picture, average, near, expected] of [
+    ['ramp-x 240x50', 127.6, 39, 61.5],
+    ['ramp-x 240x50', 127.6, 200, 113.3],
+    ['waves 240x50', 123, 94, 76.7],
+    ['waves 240x50', 123, 217, 118],
+    ['edge-x 91x50', 178, 0, 67],
+    ['edge-x 240x50', 216, 0, 86.7],
+  ]) {
+    const grey = Array(3).fill(near / 255);
+    const glass = { variant: 'regular', scheme: 'dark', side: 50, average: average / 255 };
+    const error = luma(colour(glass, grey, grey)) * 255 - expected;
+    assert.ok(Math.abs(error) <= 4, `${picture} over ${near}: ${error.toFixed(1)}`);
   }
 });
 

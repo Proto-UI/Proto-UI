@@ -15,6 +15,8 @@ import {
   type ComponentBody,
   type EventConnection,
   type HtmlView,
+  type MaterialCandidate,
+  type MaterialSlot,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
@@ -47,6 +49,8 @@ import {
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
+
+type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
@@ -128,6 +132,15 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.material
+    ? [
+        {
+          name: 'glass',
+          type: rType('p::glass::Kept'),
+          value: rCall('p::glass::Kept::default'),
+        },
+      ]
+    : []),
   ...(caps.focus
     ? [
         {
@@ -237,8 +250,17 @@ interface GpuiCapabilities {
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  /** Glass in place of the background of the root, and when the root asks for which. */
+  readonly material:
+    | {
+        readonly slot: MaterialSlot;
+        readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
+      }
+    | undefined;
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
+  /** Whether the root draws its content. */
+  readonly present: string | undefined;
   readonly boundary: { readonly callback?: string; readonly closeOnEscape?: string } | undefined;
   readonly geometry:
     | {
@@ -288,6 +310,13 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     const when = capInput(cap, 'when');
     const style = capInput(cap, 'style');
     return when && style ? [{ when, style }] : [];
+  });
+  const slot = capabilityOf(body.capabilities, 'material');
+  const materialRules = body.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'material-rule') return [];
+    const when = capInput(cap, 'when');
+    const candidate = cap.meta?.candidate;
+    return when && candidate?.intent === 'liquid-glass' ? [{ when, candidate }] : [];
   });
   const hasElementStyle = [...viewNodes(body.view)].some(
     (viewNode) => viewNode.kind === 'element' && Boolean(viewNode.style)
@@ -341,9 +370,11 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
+    material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
       : undefined,
+    present: capInput(capabilityOf(body.capabilities, 'presence'), 'present'),
     overlay: overlay
       ? { open: capInput(overlay, 'open'), portal: capInput(overlay, 'portal') }
       : undefined,
@@ -704,8 +735,57 @@ export const gpuiHasTransition = (body: ComponentBody, caps: GpuiCapabilities): 
       gpuiDeclaresTransition(body, gpuiElementStyles(el, el === body.view, caps))
   );
 
+/** String token values of a literal token list block, which needs no ArcCow wrapper to apply. */
+function literalTokenValues(e: Expr): string[] | undefined {
+  if (e.kind !== 'block' || e.block.stmts.length !== 1 || !e.block.tail) return undefined;
+  const st = e.block.stmts[0]!;
+  if (st.kind !== 'item' || st.item.kind !== 'static') return undefined;
+  const tail = e.block.tail;
+  if (tail.kind !== 'call' || tail.fn.kind !== 'path' || tail.args.length !== 1) return undefined;
+  const tailSegs = tail.fn.path.segments;
+  if (
+    tailSegs.length !== 3 ||
+    tailSegs[0]!.name !== 'g' ||
+    tailSegs[1]!.name !== 'ArcCow' ||
+    tailSegs[2]!.name !== 'Borrowed'
+  )
+    return undefined;
+  const value = st.item.value;
+  if (value.kind !== 'unary' || value.op !== '&' || value.expr.kind !== 'array') return undefined;
+  const out: string[] = [];
+  for (const item of value.expr.items) {
+    if (item.kind !== 'call' || item.fn.kind !== 'path' || item.args.length !== 1) return undefined;
+    const segs = item.fn.path.segments;
+    if (segs.length !== 2 || segs[0]!.name !== 'Str' || segs[1]!.name !== 'new_static')
+      return undefined;
+    const arg = item.args[0]!;
+    if (arg.kind !== 'str') return undefined;
+    out.push(arg.value);
+  }
+  return out;
+}
+
 /** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
 function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] {
+  const literal = timed ? undefined : literalTokenValues(tokens);
+  if (literal) {
+    if (!scoped && literal.length === 1) {
+      return [
+        gpuiStmt(
+          rCall(rField(rPath('self'), 'resolve_token'), [rStr(literal[0]!), rMethod(node, 'style')])
+        ),
+      ];
+    }
+    const tokens: Expr = {
+      kind: 'unary',
+      op: '&',
+      expr: { kind: 'array', items: literal.map((value) => ({ kind: 'str', value })) },
+    };
+    const resolve = scoped
+      ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
+      : rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')]);
+    return [gpuiStmt(rCall('p::style_tokens', [tokens, resolve, rMethod(node, 'style')]))];
+  }
   const resolve = (resolver: Expr): Stmt[] => [
     { kind: 'let', pat: rIdent('tokens'), init: tokens },
     gpuiStmt({
@@ -949,13 +1029,10 @@ export function applyGpuiPreChildCapabilities(
   if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped, timed));
   if (root) {
     for (const rule of caps.styleRules) {
-      lines.push(
-        gpuiStmt({
-          kind: 'if',
-          cond: b.value(rule.when, 'self').e,
-          then: { stmts: applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed) },
-        })
-      );
+      const cond = b.value(rule.when, 'self').e;
+      const tokens = applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed);
+      if (cond.kind === 'bool' && cond.value) lines.push(...tokens);
+      else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
     }
   }
   // The host's own style projection and position come after and are not animated.
@@ -1240,6 +1317,40 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
+/** Paints glass around the styled root. Other wrappers hide its style, so this one goes first. */
+function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
+  const struct = (name: string, fields: Record<string, Expr>): Expr => ({
+    kind: 'struct',
+    path: path(`p::glass::${name}`),
+    fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
+  });
+  return rCall('p::glass::glass', [
+    node,
+    struct('Slot', {
+      source: rPath('p::glass::Scope::InAppBackdrop'),
+      follows_glass: rBool(slot.content === 'follows-glass'),
+    }),
+    {
+      kind: 'array',
+      items: rules.map(({ when, candidate }) => ({
+        kind: 'tuple',
+        items: [
+          b.value(when, 'self').e,
+          struct('Candidate', {
+            variant: rPath(
+              `p::glass::Variant::${candidate.variant === 'clear' ? 'Clear' : 'Regular'}`
+            ),
+            tint: rBool(candidate.tint === 'style-fill'),
+            press: rBool(Boolean(candidate.deformation)),
+          }),
+        ],
+      })),
+    },
+    rMethod(rField(rPath('self'), 'glass'), 'clone'),
+    rPath('p::lens::lens'),
+  ]);
+}
+
 /** Wrap the element with busy and disabled state. One that takes presses forgets its own. */
 export function wrapGpuiElement(
   b: RustBody,
@@ -1249,7 +1360,7 @@ export function wrapGpuiElement(
   caps: GpuiCapabilities,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
-  let announced: Expr = node;
+  let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleLive)

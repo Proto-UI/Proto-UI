@@ -12,6 +12,7 @@ import {
   measureBorderBoxInlineGutter,
 } from './border-box-size-lease';
 import { ownStyles, hasOwnedStyle } from './owned-style-lease';
+import { PlacementGlide } from './placement-glide';
 import {
   autoUpdate,
   computePosition,
@@ -206,19 +207,40 @@ function positionReference(anchor: HTMLElement, config: AnchoredPositionConfig) 
   return config.excludeAnchorTranslation === true ? virtualReferenceFor(anchor) : anchor;
 }
 
+/** A surface that has changed side stays there until its first side fits with this room, in px. */
+const RETURN_ROOM = 16;
+
+/** Hands on the anchor's place in the coordinates of the solve, and whether the surface has a box. */
+const anchorPlace: Middleware = {
+  name: 'anchorPlace',
+  fn: ({ rects: { reference, floating } }) => ({
+    data: { x: reference.x, y: reference.y, boxed: floating.width > 0 && floating.height > 0 },
+  }),
+};
+
 function middlewareFor(
   config: AnchoredPositionConfig,
   isCurrent: () => boolean,
   projected: ReturnType<typeof ownStyles>,
+  placed: string | undefined,
   available?: (width: number, height: number) => void
 ): Middleware[] {
+  const moved = placed !== undefined && placed !== toPlacement(config);
+  // Any place on the first side but the drawn one is a way back.
+  const back = (placement: string) =>
+    moved && placement !== placed && fromPlacement(placement as Placement).side === config.side;
   const middleware: Middleware[] = [
+    anchorPlace,
     offset({ mainAxis: config.sideOffset, crossAxis: config.alignOffset }),
   ];
   const boundary = config.collisionBoundary === 'viewport' ? [] : 'clippingAncestors';
   if (config.avoidCollisions) {
     middleware.push(
-      flip({ boundary, rootBoundary: 'viewport', padding: config.collisionPadding }),
+      flip(({ placement }) => ({
+        boundary,
+        rootBoundary: 'viewport',
+        padding: config.collisionPadding + (back(placement) ? RETURN_ROOM : 0),
+      })),
       shift({ boundary, rootBoundary: 'viewport', padding: config.collisionPadding })
     );
   }
@@ -396,17 +418,26 @@ function pinAnchoredStrategy(
 function publishPlacement(
   floating: HTMLElement,
   result: Awaited<ReturnType<typeof computePosition>>,
+  glide: PlacementGlide,
   isCurrent: () => boolean
 ) {
+  const { boxed, ...anchor } = result.middlewareData.anchorPlace as {
+    x: number;
+    y: number;
+    boxed: boolean;
+  };
+  const { placement } = result;
+  const { x, y } = glide.solve({ x: result.x, y: result.y, anchor, placement, boxed });
   // A custom element can retire its positioning lease from any setter.
   for (const [name, value] of [
     ['position', result.strategy],
-    ['left', `${result.x}px`],
-    ['top', `${result.y}px`],
+    ['left', `${x}px`],
+    ['top', `${y}px`],
   ]) {
     if (!isCurrent()) return;
     floating.style.setProperty(name, value);
   }
+  glide.drawn();
   const resolved = fromPlacement(result.placement);
   if (!isCurrent()) return;
   floating.dataset.side = resolved.side;
@@ -428,6 +459,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
       let sizeObservers: ResizeObserver[] = [];
       let strategyPin: { target: HTMLElement; styles: ReturnType<typeof ownStyles> } | null = null;
       let projectedSize: ReturnType<typeof ownStyles> | null = null;
+      let glide: PlacementGlide | null = null;
       let scrollObservation: ReturnType<typeof observePositionScroll> | null = null;
       const retireProjectedSize = () => {
         const previous = projectedSize;
@@ -493,6 +525,11 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           strategyPin = { target: floating, styles: ownStyles(floating) };
         }
         pinAnchoredStrategy(floating, config.strategy, strategyPin.styles);
+        if (glide?.surface !== floating) {
+          glide?.dispose();
+          glide = new PlacementGlide(floating);
+        }
+        const ownGlide = glide;
         if (!isCurrent()) return;
         if (sizing) {
           const ownSizing = sizing;
@@ -510,9 +547,15 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
               result = await computePosition(reference.reference, floating, {
                 placement: toPlacement(config),
                 strategy: config.strategy,
-                middleware: middlewareFor(config, isCurrent, ownProjection, (width, height) => {
-                  available = { width, height };
-                }),
+                middleware: middlewareFor(
+                  config,
+                  isCurrent,
+                  ownProjection,
+                  ownGlide.placement,
+                  (width, height) => {
+                    available = { width, height };
+                  }
+                ),
               });
             } catch (error) {
               if (ownsSizing()) current.onSizeMatch?.(ownSizing.fail('invalid-geometry'));
@@ -529,7 +572,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             // its original fields before publishing coordinates synchronously;
             // later disposal must not undo an already resolved placement.
             retireStrategyPin();
-            const resolved = publishPlacement(floating, result, ownsSizing);
+            const resolved = publishPlacement(floating, result, ownGlide, ownsSizing);
             if (!resolved) return;
             // Installing fixed/absolute placement may itself alter containing
             // layout. Certify the resulting used boxes, not only the solve input.
@@ -604,7 +647,7 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
           result = await computePosition(reference.reference, floating, {
             placement: toPlacement(config),
             strategy: config.strategy,
-            middleware: middlewareFor(config, isCurrent, ownProjection),
+            middleware: middlewareFor(config, isCurrent, ownProjection, ownGlide.placement),
             platform: intrinsicPlatform(naturalDimensions),
           });
         } catch {
@@ -614,13 +657,15 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
         if (!isCurrent()) return;
         retireStrategyPin();
         if (!isCurrent()) return;
-        const resolved = publishPlacement(floating, result, isCurrent);
+        const resolved = publishPlacement(floating, result, ownGlide, isCurrent);
         if (resolved) current.onResolved?.(resolved);
       };
 
       const retireAll = () => {
         generation++;
         restartEpoch++;
+        glide?.dispose();
+        glide = null;
         retireSizing();
         retireStrategyPin();
         retireProjectedSize();
@@ -710,6 +755,11 @@ function createEdgeAnchoredPositionHost(): AnchoredPositionHost {
             !Object.is(connection.floating, next.floating) ||
             Boolean(connection.targetAlignment) !== Boolean(next.targetAlignment) ||
             !sameSizeMatch(connection.sizeMatch, next.sizeMatch);
+          if (!Object.is(connection.anchor, next.anchor)) {
+            // Another anchor is a new opening, so the surface appears in its place.
+            glide?.dispose();
+            glide = null;
+          }
           connection = next;
           // A new explicit sizing connection is a new owner generation even
           // when its element identities stay equal. Reentrant config/status

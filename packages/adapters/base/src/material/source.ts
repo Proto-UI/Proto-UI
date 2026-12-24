@@ -1,5 +1,4 @@
 import { runAllSteps } from '../host/synchronous-steps';
-import { contactCarrierBounds, hasAuthoredPseudoPaint } from './contact-carrier';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 /** A bounded source is the visible application canvas itself. No DOM capture,
  * screenshot API, external image fetch, or self-output sampling is performed. */
@@ -59,8 +58,7 @@ export function createCanvasBackdropLease(
           width < 1 ||
           height < 1 ||
           width > 2048 ||
-          height > 2048 ||
-          width * height > 1048576
+          height > 2048
         )
           return;
         const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -128,26 +126,53 @@ const transparent = (value: string) =>
   !value || value === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test(value);
 const overlaps = (a: DOMRect, b: DOMRect) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-const neutral = (css: CSSStyleDeclaration) =>
+const clips = (css: CSSStyleDeclaration) =>
+  [css.overflowX, css.overflowY].every((value) => ['hidden', 'clip'].includes(value));
+/** Nothing but the box, its place and its opacity decides how the element reaches the screen. */
+const plain = (css: CSSStyleDeclaration) =>
   (!(css as any).zoom || ['normal', '1'].includes((css as any).zoom)) &&
   (!(css as any).contentVisibility || (css as any).contentVisibility === 'visible') &&
-  (!css.opacity || Number(css.opacity) === 1) &&
   (!css.filter || css.filter === 'none') &&
   (!css.mixBlendMode || css.mixBlendMode === 'normal') &&
   (!css.clip || css.clip === 'auto') &&
   ['clipPath', 'maskImage', 'webkitMaskImage'].every(
     (key) => !(css as any)[key] || (css as any)[key] === 'none'
-  ) &&
-  ['transform', 'rotate', 'scale', 'translate'].every(
-    (k) => !(css as any)[k] || (css as any)[k] === 'none'
   );
+/** How much an element is enlarged along each axis, or nothing if it is also turned or skewed. */
+function enlargement(css: CSSStyleDeclaration): readonly [number, number] | null {
+  const { transform, rotate, scale } = css as { [key: string]: any };
+  if (rotate && rotate !== 'none') return null;
+  let [x, y] = [1, 1];
+  if (transform && transform !== 'none') {
+    const matrix = /^matrix\(([^)]*)\)$/.exec(transform)?.[1]!.split(',').map(Number);
+    if (matrix?.length !== 6 || Math.abs(matrix[1]!) > 1e-4 || Math.abs(matrix[2]!) > 1e-4)
+      return null;
+    [x, y] = [matrix[0]!, matrix[3]!];
+  }
+  if (scale && scale !== 'none') {
+    const parts = String(scale).split(/\s+/).map(Number);
+    x *= parts[0]!;
+    y *= parts[1] ?? parts[0]!;
+  }
+  return x > 0 && y > 0 ? [x, y] : null;
+}
+/** A pseudo-element has no box to ask for, and may paint outside its element. */
+function hasPseudoPaint(element: Element): boolean {
+  return ['::before', '::after'].some((pseudo) => {
+    const css = element.ownerDocument.defaultView!.getComputedStyle(element, pseudo);
+    return (
+      !!css.content &&
+      !['none', 'normal'].includes(css.content) &&
+      css.display !== 'none' &&
+      !['hidden', 'collapse'].includes(css.visibility) &&
+      Number(css.opacity || '1') !== 0
+    );
+  });
+}
 /** Conservative scene admission. Overlapping siblings and painted ancestors
- * are unavailable rather than silently omitted from an alleged DOM backdrop. */
-export function inspectCanvasBackdrop(
-  host: HTMLElement,
-  frame: CanvasBackdropFrame | null,
-  paintOutset = 0
-) {
+ * are unavailable rather than silently omitted from an alleged DOM backdrop.
+ * `scale` says how much larger than its layout box the host is shown. */
+export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFrame | null) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   if (
     !frame ||
@@ -165,24 +190,15 @@ export function inspectCanvasBackdrop(
   if (!win) return fail('source-document-unavailable');
   const source = frame.canvas.getBoundingClientRect(),
     target = host.getBoundingClientRect();
-  if (!Number.isFinite(paintOutset) || paintOutset < 0 || paintOutset > 165)
-    return fail('source-paint-outset-unavailable');
-  const paint = {
-    left: target.left - paintOutset,
-    top: target.top - paintOutset,
-    right: target.right + paintOutset,
-    bottom: target.bottom + paintOutset,
-  } as DOMRect;
-  if (
-    source.width <= 0 ||
-    source.height <= 0 ||
-    target.width <= 0 ||
-    target.height <= 0 ||
-    paint.left < source.left ||
-    paint.top < source.top ||
-    paint.right > source.right ||
-    paint.bottom > source.bottom
-  )
+  if (source.width <= 0 || source.height <= 0 || target.width <= 0 || target.height <= 0)
+    return fail('source-bounds-unavailable');
+  const beyond =
+    target.left < source.left ||
+    target.top < source.top ||
+    target.right > source.right ||
+    target.bottom > source.bottom;
+  // A part that slides in from outside shows only the piece that lies over the scene.
+  if (beyond && !(clips(win.getComputedStyle(frame.scope)) && overlaps(target, source)))
     return fail('source-bounds-unavailable');
   const dpr = win.devicePixelRatio;
   if (
@@ -206,17 +222,24 @@ export function inspectCanvasBackdrop(
     ].some((name) => parseFloat((canvasCss as any)[name] || '0') !== 0)
   )
     return fail('source-canvas-insets-unavailable');
-  if (canvasCss.display === 'none' || canvasCss.visibility === 'hidden' || !neutral(canvasCss))
+  if (
+    canvasCss.display === 'none' ||
+    canvasCss.visibility === 'hidden' ||
+    !plain(canvasCss) ||
+    (canvasCss.opacity && Number(canvasCss.opacity) !== 1) ||
+    enlargement(canvasCss)?.join() !== '1,1'
+  )
     return fail('source-not-visible-or-composited');
+  let scale: readonly [number, number] = [1, 1];
   let current: Element | null = host;
   while (current) {
     const css = win.getComputedStyle(current);
-    if (!neutral(css)) return fail('source-compositing-unavailable');
+    // The part fades as a whole, so its opacity changes nothing about its glass.
+    const larger = plain(css) && enlargement(css);
+    if (!larger) return fail('source-compositing-unavailable');
+    if (current !== frame.scope) scale = [scale[0] * larger[0], scale[1] * larger[1]];
     if (css.visibility && css.visibility !== 'visible')
       return fail('source-not-visible-or-composited');
-    // Painted ancestry is the more specific diagnosis: an opaque ancestor
-    // already hides the canvas even when it also clips expansion, so a
-    // scrolling painted panel reports paint before clip.
     if (
       current !== host &&
       current !== frame.scope &&
@@ -224,18 +247,12 @@ export function inspectCanvasBackdrop(
     )
       return fail('source-painted-ancestor');
     if (current !== host) {
-      if (hasAuthoredPseudoPaint(current, true)) return fail('source-painted-ancestor-pseudo');
+      if (hasPseudoPaint(current)) return fail('source-painted-ancestor-pseudo');
       const outline = readBorderOutline(current, true);
       if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
-      if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
+      if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
         return fail('source-painted-ancestor-border');
     }
-    if (
-      paintOutset > 0 &&
-      ([css.overflow, css.overflowX, css.overflowY].some((v) => v && v !== 'visible') ||
-        /(?:paint|strict|content)/.test(css.contain))
-    )
-      return fail('source-expanded-paint-clipped');
     if (current === frame.scope) break;
     current = composedParent(current);
   }
@@ -246,18 +263,12 @@ export function inspectCanvasBackdrop(
     ancestor = composedParent(ancestor)
   ) {
     const css = win.getComputedStyle(ancestor);
-    if (!neutral(css)) return fail('source-ancestor-compositing-unavailable');
-    if (hasAuthoredPseudoPaint(ancestor, true)) return fail('source-painted-ancestor-pseudo');
+    if (!plain(css) || !enlargement(css)) return fail('source-ancestor-compositing-unavailable');
+    if (hasPseudoPaint(ancestor)) return fail('source-painted-ancestor-pseudo');
     const outline = readBorderOutline(ancestor, true);
     if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
-    if (outline.status === 'border' && !rectangleInsideBorder(paint, outline.border))
+    if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
       return fail('source-painted-ancestor-border');
-    if (
-      paintOutset > 0 &&
-      ([css.overflow, css.overflowX, css.overflowY].some((v) => v && v !== 'visible') ||
-        /(?:paint|strict|content)/.test(css.contain))
-    )
-      return fail('source-expanded-paint-clipped');
   }
   const stack: Element[] = Array.from(frame.scope.children);
   while (stack.length) {
@@ -267,15 +278,16 @@ export function inspectCanvasBackdrop(
     if (!enclosesHost) {
       const css = win.getComputedStyle(element);
       if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;
-      if (hasAuthoredPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
-      const bounds = contactCarrierBounds(element);
-      if (bounds && overlaps(paint, bounds)) return fail('source-overlapping-content');
+      if (hasPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
+      if (css.visibility !== 'hidden' && overlaps(target, element.getBoundingClientRect()))
+        return fail('source-overlapping-content');
     }
     for (let i = element.children.length - 1; i >= 0; i--) stack.push(element.children[i]!);
   }
   return {
     valid: true as const,
     reason: 'visible-app-canvas',
+    scale,
     bounds: [
       (target.left - source.left) / source.width,
       (target.top - source.top) / source.height,

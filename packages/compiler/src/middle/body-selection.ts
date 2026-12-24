@@ -246,8 +246,9 @@ export function collectUndrawnInputs(
   const undrawnInputs = body.capabilities.flatMap((use) => {
     if (CAPABILITY_REGISTRY[use.kind].category !== 'presentation' && use.kind !== 'material-rule')
       return [];
-    // A field write applies these two at once, so only a Context change waits for a render.
-    const immediate = use.kind === 'hitParticipation' || use.kind === 'focusEntry';
+    // A field write applies these at once, so only a Context change waits for a render.
+    const immediate =
+      use.kind === 'hitParticipation' || use.kind === 'focusEntry' || use.kind === 'motion';
     return use.inputs.flatMap(({ fn }) => {
       const waits = (id: string) =>
         !drawnReads.has(id) && (contexts.has(id) || (!immediate && writtenFields.has(id)));
