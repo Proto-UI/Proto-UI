@@ -177,10 +177,11 @@ const targets = {
         (library) => `${library}/tabs/indicator`
       ),
       'base/switch/thumb',
-      'base/checkbox/indicator',
-      'liquid-glass/checkbox/indicator',
-      'base/radio-group/indicator',
-      'duostrap/radio-group/indicator',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/checkbox/indicator`,
+        `${library}/image/root`,
+        `${library}/radio-group/indicator`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/field/description`,
         `${library}/fieldset/description`,
