@@ -14,13 +14,9 @@ class CaseLabelState extends State<CaseLabel> {
     return 'éi̇ﬁａ'.contains('é');
   }
 
-  String _text() {
-    return 'éi̇ﬁａ';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('éi̇ﬁａ');
   }
 }
 

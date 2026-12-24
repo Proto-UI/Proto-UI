@@ -9,9 +9,6 @@ export interface TaskNamesProps {
     readonly ref?: Ref<TaskNamesHandle>;
 }
 export type LoadResult = number;
-function text(value_2: number): string {
-    return value_2 > 0 ? "loaded" : "waiting";
-}
 type load_valueView = {
     "st_value:1": number;
 };
@@ -117,6 +114,6 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
             current: value,
             other: other
         }))
-    }, text(value)), true);
+    }, value > 0 ? "loaded" : "waiting"), true);
 });
 export { TaskNames };

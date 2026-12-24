@@ -104,10 +104,6 @@ interface Countdown {
         readonly handleEvent: (event: globalThis.Event) => void;
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -130,9 +126,6 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
 }
-type Data5 = {
-    readonly value: Data4;
-};
 type Data6 = {
     readonly kind: "none";
 } | {
@@ -201,12 +194,6 @@ class Controls extends HTMLElement {
     }
 }
 export { Controls };
-function name(fieldName_2: string, suffix_2: string): string {
-    return fieldName_2 + suffix_2;
-}
-function text_control_name(fieldName_2: string, suffix_2: string): string {
-    return name(fieldName_2, suffix_2);
-}
 export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
@@ -357,9 +344,9 @@ class Single extends HTMLElement {
         let suffix: string = "";
         const $focusTarget = createFocusTarget();
         const $nativeControl = createTextControl(true);
-        const $syncDeps = () => [$renderInputs_2.value, $renderInputs_2.defaultValue, $renderInputs_2.disabled, $renderInputs_2.readOnly, $renderInputs_2.placeholder, $renderInputs_2.maxLength, text_control_name($renderInputs_2.fieldName, suffix)];
+        const $syncDeps = () => [$renderInputs_2.value, $renderInputs_2.defaultValue, $renderInputs_2.disabled, $renderInputs_2.readOnly, $renderInputs_2.placeholder, $renderInputs_2.maxLength, $renderInputs_2.fieldName + suffix];
         const $syncEffect = () => {
-            $nativeControl.update({ value: $renderInputs_2.value, defaultValue: $renderInputs_2.defaultValue, disabled: $renderInputs_2.disabled, readOnly: $renderInputs_2.readOnly, placeholder: $renderInputs_2.placeholder, maxLength: $renderInputs_2.maxLength, name: text_control_name($renderInputs_2.fieldName, suffix) });
+            $nativeControl.update({ value: $renderInputs_2.value, defaultValue: $renderInputs_2.defaultValue, disabled: $renderInputs_2.disabled, readOnly: $renderInputs_2.readOnly, placeholder: $renderInputs_2.placeholder, maxLength: $renderInputs_2.maxLength, name: $renderInputs_2.fieldName + suffix });
         };
         let $prevDeps = $syncDeps();
         $syncEffect();
@@ -372,7 +359,7 @@ class Single extends HTMLElement {
         };
         function $updateNativeControl(): void {
             const $inputs_2 = $owner_2.read();
-            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: text_control_name($inputs_2.fieldName, suffix) });
+            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: $inputs_2.fieldName + suffix });
         }
         function rename(next: string): ActionDispatch<void> {
             if (!$owner_2.active())
@@ -507,12 +494,6 @@ class Single extends HTMLElement {
     }
 }
 export { Single };
-function name_2(fieldName_3: string, suffix_3: string): string {
-    return fieldName_3 + suffix_3;
-}
-function text_control_name_2(fieldName_3: string, suffix_3: string): string {
-    return name_2(fieldName_3, suffix_3);
-}
 export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
@@ -663,9 +644,9 @@ class Multi extends HTMLElement {
         let suffix_2: string = "";
         const $focusTarget_2 = createFocusTarget();
         const $nativeControl_2 = createTextControl(true);
-        const $syncDeps_2 = () => [$renderInputs_3.value, $renderInputs_3.defaultValue, $renderInputs_3.disabled, $renderInputs_3.readOnly, $renderInputs_3.placeholder, $renderInputs_3.maxLength, text_control_name_2($renderInputs_3.fieldName, suffix_2)];
+        const $syncDeps_2 = () => [$renderInputs_3.value, $renderInputs_3.defaultValue, $renderInputs_3.disabled, $renderInputs_3.readOnly, $renderInputs_3.placeholder, $renderInputs_3.maxLength, $renderInputs_3.fieldName + suffix_2];
         const $syncEffect_2 = () => {
-            $nativeControl_2.update({ value: $renderInputs_3.value, defaultValue: $renderInputs_3.defaultValue, disabled: $renderInputs_3.disabled, readOnly: $renderInputs_3.readOnly, placeholder: $renderInputs_3.placeholder, maxLength: $renderInputs_3.maxLength, name: text_control_name_2($renderInputs_3.fieldName, suffix_2) });
+            $nativeControl_2.update({ value: $renderInputs_3.value, defaultValue: $renderInputs_3.defaultValue, disabled: $renderInputs_3.disabled, readOnly: $renderInputs_3.readOnly, placeholder: $renderInputs_3.placeholder, maxLength: $renderInputs_3.maxLength, name: $renderInputs_3.fieldName + suffix_2 });
         };
         let $prevDeps_2 = $syncDeps_2();
         $syncEffect_2();
@@ -678,7 +659,7 @@ class Multi extends HTMLElement {
         };
         function $updateNativeControl_2(): void {
             const $inputs_3 = $owner_3.read();
-            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: text_control_name_2($inputs_3.fieldName, suffix_2) });
+            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: $inputs_3.fieldName + suffix_2 });
         }
         function rename_2(next: string): ActionDispatch<void> {
             if (!$owner_3.active())
@@ -1338,7 +1319,7 @@ class Countdown extends HTMLElement {
             });
         }
         const _root_6 = this.ownerDocument.createElement("span");
-        const text_2 = _root_6.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_6.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_6 = false;
         const $invalidate_6 = () => {
             if ($stale_6 || this.#root !== _root_6)
@@ -1358,7 +1339,7 @@ class Countdown extends HTMLElement {
                 fired: fired,
                 status: status
             })));
-            text_2.data = status;
+            text.data = status;
         };
         return this.#view = {
             root: _root_6,

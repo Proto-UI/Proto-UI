@@ -1,9 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-function text(): string {
-    return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
-}
 export interface RustStringsProjection {
     readonly paths: string;
     readonly controls: string;
@@ -51,7 +48,7 @@ class RustStrings extends HTMLElement {
     #open(): RustStringsView {
         const $owner = new LiveInputs(() => undefined);
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -74,7 +71,7 @@ class RustStrings extends HTMLElement {
                 lines: "a\r\nb\u2028c\u2029d",
                 empty: ""
             })));
-            text_2.data = text();
+            text.data = "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
         };
         return this.#view = {
             root: _root,

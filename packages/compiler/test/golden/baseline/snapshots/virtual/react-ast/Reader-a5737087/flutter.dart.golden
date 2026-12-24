@@ -30,12 +30,8 @@ class ReaderState extends State<Reader> {
     _ctx_level = LEVEL.depend(context, 'Reader.level');
   }
 
-  String _text() {
-    return _ctx_level.read() == 1.0 ? 'one' : 'many';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_ctx_level.read() == 1.0 ? 'one' : 'many');
   }
 }

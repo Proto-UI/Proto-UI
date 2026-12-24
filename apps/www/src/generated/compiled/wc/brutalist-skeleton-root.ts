@@ -2,7 +2,6 @@
 // Source: packages/prototypes/brutalist/src/skeleton/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 class BrutalistSkeletonRoot extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -15,7 +14,7 @@ class BrutalistSkeletonRoot extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "rounded-base", "border-2", "border-black", "bg-secondary-background"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("block rounded-base border-2 border-black bg-secondary-background");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         this.#root = this;

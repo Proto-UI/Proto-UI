@@ -6,10 +6,6 @@ import { ownMember, readEnum, readNumber, readObject, readText, readTextList } f
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef, watch } from "vue";
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {

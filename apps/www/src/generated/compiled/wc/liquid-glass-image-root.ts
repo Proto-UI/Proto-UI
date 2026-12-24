@@ -4,7 +4,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
 interface LiquidGlassImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
@@ -37,30 +36,9 @@ function decorative(a11yMode_2: string): boolean {
 function source(source_3: string, a11yMode_2: string, alternativeText_2: string): string {
     const requested = source_3;
     const isDecorative = decorative(a11yMode_2);
-    const hasAlt = !(alternativeText_2 === "");
+    const hasAlt = alternativeText_2 !== "";
     const valid = isDecorative ? !hasAlt : hasAlt;
-    return !(requested === "") && valid ? requested : "";
-}
-function image_view_decorative(a11yMode_2: string): boolean {
-    return decorative(a11yMode_2);
-}
-function when_2(radius_2: string): boolean {
-    return radius_2 === "sm";
-}
-function when_3(radius_2: string): boolean {
-    return radius_2 === "md";
-}
-function when_4(radius_2: string): boolean {
-    return radius_2 === "lg";
-}
-function when_5(radius_2: string): boolean {
-    return radius_2 === "xl";
-}
-function when_6(radius_2: string): boolean {
-    return radius_2 === "2xl";
-}
-function when_7(radius_2: string): boolean {
-    return radius_2 === "full";
+    return requested !== "" && valid ? requested : "";
 }
 export interface LiquidGlassImageRootProjection {
     readonly source: string;
@@ -69,6 +47,7 @@ export interface LiquidGlassImageRootProjection {
 }
 export interface LiquidGlassImageRootHandle extends LiquidGlassImageRootProjection {
 }
+const $tw = new Map<string, string>([["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["2xl", "rounded-2xl"], ["full", "rounded-full"]]);
 type LiquidGlassImageRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -202,9 +181,9 @@ class LiquidGlassImageRoot extends HTMLElement {
         $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
-        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];
+        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, decorative($renderInputs.a11yMode), $renderInputs.fit];
         const $syncEffect = () => {
-            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: image_view_decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
+            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
         };
         let $prevDeps = $syncDeps();
         $syncEffect();
@@ -263,7 +242,7 @@ class LiquidGlassImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "max-w-full", "h-auto"]) : []), ...(when_2($renderInputs.radius) ? Object.freeze(["rounded-sm"]) : []), ...(when_3($renderInputs.radius) ? Object.freeze(["rounded-md"]) : []), ...(when_4($renderInputs.radius) ? Object.freeze(["rounded-lg"]) : []), ...(when_5($renderInputs.radius) ? Object.freeze(["rounded-xl"]) : []), ...(when_6($renderInputs.radius) ? Object.freeze(["rounded-2xl"]) : []), ...(when_7($renderInputs.radius) ? Object.freeze(["rounded-full"]) : [])]).tokens.join(" ");
+            _root.className = ["block max-w-full h-auto", $tw.get($renderInputs.radius) ?? ""].filter(Boolean).join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassImageRoot.styleProjection")?.(Object.freeze({

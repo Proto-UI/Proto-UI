@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -21,10 +20,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.disabled === b.disabled;
 }
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -39,47 +34,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "nova";
-}
-function when(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_5(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_6(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "legend" && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_7(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "legend" && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira");
-}
-function when_8(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "legend" && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
-}
-function when_9(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "label" && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_10(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "label" && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera");
-}
-function when_11(styleProfile_2: string, variant_2: string, shadcn_style_scope_04: Data3): boolean {
-    return variant_2 === "label" && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
 }
 export interface ShadcnFieldsetLegendProjection {
     readonly disabled: boolean;
@@ -172,10 +134,10 @@ class ShadcnFieldsetLegend extends HTMLElement {
     #open(): ShadcnFieldsetLegendView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "legend">("legend", false);
         const context_base_fieldset = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_shadcn_style_scope_04 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnFieldsetLegend.styleProfile"),
@@ -258,8 +220,9 @@ class ShadcnFieldsetLegend extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["mb-1.5", "font-medium"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["mb-2.5", "font-medium"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["mb-2", "font-medium"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["mb-3", "font-semibold", "uppercase"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["mb-3", "font-medium"]) : []), ...(when_6($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs"]) : []), ...(when_7($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm"]) : []), ...(when_8($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-base"]) : []), ...(when_9($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-relaxed"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.variant, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm"]) : []), ...(disabled ? Object.freeze(["opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes([$s === "nova" ? "mb-1.5 font-medium" : $s === "lyra" ? "mb-2.5 font-medium" : $s === "mira" ? "mb-2 font-medium" : $s === "sera" ? "mb-3 font-semibold uppercase" : $s === "vega" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "mb-3 font-medium" : "", $renderInputs.variant === "legend" ? $s === "sera" ? "text-xs" : $s === "lyra" || $s === "mira" ? "text-sm" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-base" : "" : $renderInputs.variant === "label" ? $s === "mira" ? "text-xs leading-relaxed" : $s === "lyra" || $s === "sera" ? "text-xs" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "rhea" || $s === "new-york-v4" ? "text-sm" : "" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
@@ -281,9 +244,9 @@ class ShadcnFieldsetLegend extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_3 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_3?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_fieldsetDomain, read => {
                     $part_fam_0.bind(read());
@@ -310,26 +273,15 @@ class ShadcnFieldsetLegend extends HTMLElement {
     get disabled() {
         return (this.#view ?? this.#open()).handle.disabled;
     }
-    #context0: () => Data0 = missingProvider("base-fieldset", "ShadcnFieldsetLegend.base-fieldset");
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<string> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-fieldset", "ShadcnFieldsetLegend.base-fieldset"));
+    readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, FIELDSET_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, FIELDSET_CONTEXT, $live, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -337,27 +289,9 @@ class ShadcnFieldsetLegend extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-fieldset", "ShadcnFieldsetLegend.base-fieldset");
-            this.#view?.resetObserved();
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
+        if (!this.#ctx1.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -365,24 +299,8 @@ class ShadcnFieldsetLegend extends HTMLElement {
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
+        }))
             return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            const $obs_3 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_3?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -409,8 +327,8 @@ class ShadcnFieldsetLegend extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -419,10 +337,8 @@ class ShadcnFieldsetLegend extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#sync = undefined;

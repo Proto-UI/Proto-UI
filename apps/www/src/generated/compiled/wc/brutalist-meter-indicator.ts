@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -25,15 +24,6 @@ type Data0 = {
 };
 function sameData0(a: Data0, b: Data0): boolean {
     return a.indeterminate === b.indeterminate && Object.is(a.percentage, b.percentage) && a.status === b.status && Object.is(a.value, b.value) && a.valueText === b.valueText;
-}
-function when_2(status_2: string): boolean {
-    return !(status_2 === "suboptimal") && !(status_2 === "critical");
-}
-function when_3(status_2: string): boolean {
-    return status_2 === "suboptimal";
-}
-function when_4(status_2: string): boolean {
-    return status_2 === "critical";
 }
 export interface BrutalistMeterIndicatorProjection {
     readonly value: number;
@@ -91,7 +81,7 @@ class BrutalistMeterIndicator extends HTMLElement {
     #open(): BrutalistMeterIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "indicator">("indicator", false);
         const context_base_meter = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             context_base_meter: context_base_meter
@@ -167,7 +157,7 @@ class BrutalistMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]"]) : []), ...(when_2(status) ? Object.freeze(["bg-primary"]) : []), ...(when_3(status) ? Object.freeze(["bg-canary"]) : []), ...(when_4(status) ? Object.freeze(["bg-destructive"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["block h-full w-[calc(var(--pui-percentage)*1%)]", status !== "suboptimal" && status !== "critical" ? "bg-primary" : status === "suboptimal" ? "bg-canary" : status === "critical" ? "bg-destructive" : ""].filter(Boolean).join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "BrutalistMeterIndicator.styleProjection")?.(Object.freeze({
@@ -196,9 +186,9 @@ class BrutalistMeterIndicator extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_meterDomain, read => {
                     $part_fam_0.bind(read());
@@ -246,24 +236,13 @@ class BrutalistMeterIndicator extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-meter", "BrutalistMeterIndicator.base-meter");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-meter", "BrutalistMeterIndicator.base-meter"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, METER_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, METER_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -271,16 +250,8 @@ class BrutalistMeterIndicator extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-meter", "BrutalistMeterIndicator.base-meter");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -307,7 +278,7 @@ class BrutalistMeterIndicator extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -316,8 +287,7 @@ class BrutalistMeterIndicator extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

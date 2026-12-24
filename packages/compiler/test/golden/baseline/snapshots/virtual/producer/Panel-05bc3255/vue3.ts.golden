@@ -13,13 +13,10 @@ function label(): string {
         }
     }
 }
-function text(): string {
-    return label();
-}
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("div", null, [text()]);
+        return () => h("div", null, [label()]);
     }
 });
 export { Panel };

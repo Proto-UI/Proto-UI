@@ -17,9 +17,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -43,7 +40,7 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("i", {}, [text()]),
+                render: (h: CreateElement): VNode => h("i", {}, [depthOf(3) > 2 ? "deep" : "shallow"]),
                 provide() {
                     return {
                         [FDomain]: $part_fam_0.domain

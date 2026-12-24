@@ -1,9 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
-function text(): string {
-    return "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
-}
 export interface BidiTextProjection {
     readonly label: string;
 }
@@ -46,7 +43,7 @@ class BidiText extends HTMLElement {
     #open(): BidiTextView {
         const $owner = new LiveInputs(() => undefined);
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -64,7 +61,7 @@ class BidiText extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BidiText.styleProjection")?.(Object.freeze({
                 label: "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c"
             })));
-            text_2.data = text();
+            text.data = "a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c";
         };
         return this.#view = {
             root: _root,

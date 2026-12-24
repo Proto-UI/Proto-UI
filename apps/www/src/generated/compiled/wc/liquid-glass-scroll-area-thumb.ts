@@ -18,21 +18,6 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(material_2: string): boolean {
-    return material_2 === "auto";
-}
-function when_3(preference_reducedTransparency_2: string, preference_forcedColors_2: string): boolean {
-    return preference_reducedTransparency_2 === "no-preference" && preference_forcedColors_2 === "none";
-}
-function when_4(preference_contrast_2: string): boolean {
-    return preference_contrast_2 === "more";
-}
-function when_5(preference_forcedColors_2: string): boolean {
-    return preference_forcedColors_2 === "active";
-}
-function when_6(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
 type LiquidGlassScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -181,11 +166,11 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_2($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_2($inputs.material)) {
+                if ($inputs.material === "auto") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -205,10 +190,20 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."relative h-full w-full rounded-full border border-transparent bg-muted-foreground text-background transition-shadow".split(" "));
+            if (preference_reducedTransparency === "no-preference" && preference_forcedColors === "none")
+                $t.push("ring-1", "ring-inset", "ring-foreground/10");
+            if (preference_contrast === "more")
+                $t.push("bg-foreground", "border-border");
+            if (preference_forcedColors === "active")
+                $t.push("box-border", "border", "border-current");
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_2($renderInputs.material), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow"]) : []), ...(when_3(preference_reducedTransparency, preference_forcedColors) ? Object.freeze(["ring-1", "ring-inset", "ring-foreground/10"]) : []), ...(when_4(preference_contrast) ? Object.freeze(["bg-foreground", "border-border"]) : []), ...(when_5(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : []), ...(when_6(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             $geometry.commitRender($rendered);
         };
         return this.#view = {

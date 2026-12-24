@@ -105,7 +105,7 @@ class Panel extends HTMLElement {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
         });
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -125,7 +125,7 @@ class Panel extends HTMLElement {
                 left: left
             })));
             _root.setAttribute("tabindex", String(0));
-            text_2.data = "x";
+            text.data = "x";
         };
         return this.#view = {
             root: _root,

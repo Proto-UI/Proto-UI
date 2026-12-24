@@ -368,6 +368,7 @@ export interface LowerLocalBodyInput {
   click: ReturnType<typeof buttonCommit>;
   inputGroups: ReturnType<typeof domInputGroups> | undefined;
   isPublicModule: boolean;
+  hasOwnerLease: boolean;
   hasHandle: boolean;
   names: NameAllocator;
   imports: ImportBag;
@@ -467,6 +468,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   // Output statement accumulators
   readonly declarations: ts.Statement[];
   readonly body: ts.Statement[];
+  readonly renderPreamble: ts.Statement[];
   readonly viewGroups: ts.Statement[];
   readonly retire: ts.Statement[];
 
@@ -475,6 +477,7 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   /** The first input read, and where the body has it. */
   initialRead: { readonly at: number; readonly read: ts.Expression } | undefined;
   reader: ts.Identifier | undefined;
+  admitReader: ts.Identifier | undefined;
   cells: Map<string, PublicationCell>;
   inputKey: string;
   record: (

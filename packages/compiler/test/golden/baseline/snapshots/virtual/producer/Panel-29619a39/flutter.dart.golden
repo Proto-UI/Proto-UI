@@ -22,12 +22,8 @@ class PanelState extends State<Panel> {
     return _depth(n);
   }
 
-  String _text() {
-    return _depthOf(3.0) > 2.0 ? 'deep' : 'shallow';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_depthOf(3.0) > 2.0 ? 'deep' : 'shallow');
   }
 }

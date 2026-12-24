@@ -189,12 +189,8 @@ class ReadersState extends State<Readers> {
             : (t as ReadersData5_err).payload.error);
   }
 
-  String _text() {
-    return _caption();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_caption());
   }
 }
