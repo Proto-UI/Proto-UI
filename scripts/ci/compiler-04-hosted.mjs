@@ -37,6 +37,7 @@ const requiredConsumers = [
   'flutter-target',
   'flutter-segments',
   'flutter-anatomy',
+  'flutter-glass',
   'flutter-images',
   'flutter-transition',
   'host-values',

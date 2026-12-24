@@ -150,6 +150,21 @@ opt-level = 3
 
 Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
 
+Glass at rest on Flutter is in four more files of `support/flutter`, which an application adds only when it draws glass. `proto_glass.dart` and `proto_optics.dart` go beside the others, `proto_glass.frag` and `proto_optics.glsl` into `shaders/`, and the application names the shader in its own manifest:
+
+```yaml
+flutter:
+  shaders:
+    - shaders/proto_glass.frag
+```
+
+- `ProtoGlass` draws the [measured glass](../../internal/models/liquid-glass/README.md) from what is painted behind it, in one shader pass over the engine's blur. A scroll or a moving ancestor causes no build and no paint of the part.
+- It needs Impeller. With Skia and in browsers it paints the opaque `fallback`, and `onRefusal` names the reason.
+- Flutter does not report whether the user asks for less transparency. Until the application states it with `ProtoGlassPreferences`, a part keeps its fallback. High contrast does the same.
+- Parts that do not overlap can share one copy of the backdrop below a `BackdropGroup`. The application adds the group, because only it knows what overlaps.
+- No ancestor may clip the shadow, or save a layer with `Clip.antiAliasWithSaveLayer`.
+- Small glass keeps the scheme of the theme. Press, tint, shapes that melt together and perspective are not drawn. The compiler still refuses `material` on Flutter.
+
 ## Lint and editor-facing analysis
 
 ```sh

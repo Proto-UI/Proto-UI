@@ -41,6 +41,19 @@ date: 2026-12-24
 
 On the OpenGL backend the y axis of the texture is flipped, and the shader has to correct it. That comes from the documentation; it did not run.
 
+## A backdrop that parts share
+
+Each `BackdropFilter` copies what lies behind it. Below one `BackdropGroup`, filters with its key read a single copy, taken before the first of them. The test draws two parts once with a copy each and once with the shared one, and counts the pixels that differ by more than 8 of 255 levels.
+
+| Two parts | Pixels that differ, of 120,000 | Reason |
+| --- | --- | --- |
+| Apart | 0 | Both see the same backdrop |
+| Overlapping | 6,433 | The upper one does not refract the lower one |
+| Apart, with content painted between them | 3,486 | The second one misses that content |
+
+- A glass part takes the key of the nearest group and never creates a group, because only the app knows whether its parts overlap.
+- Shapes that melt into each other need one filter that draws them all. Two filters cannot see each other's edge, with or without a group.
+
 ## The captured picture
 
 `RenderRepaintBoundary.toImageSync` takes a picture of the background, and a `CustomPaint` gives it to the shader as a sampler.

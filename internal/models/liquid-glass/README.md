@@ -9,6 +9,7 @@
 | `generated/optics.ts` | The Adapters: constants, output ranges, and colour matrices for an SVG filter |
 | `generated/optics.glsl` | WebGL2 and Flutter; the tables are functions, because a Flutter shader has no array to index |
 | `generated/optics.wgsl` | Native targets with shaders |
+| `packages/compiler/support/flutter/proto_optics.{dart,glsl}` | The Flutter support library: the same shader file, and the constants for its Dart code |
 | `packages/compiler/support/gpui/src/optics.rs` | The GPUI support crate, which draws on the CPU |
 
 Change `optics.json`, then run `pnpm liquid-glass:optics`. `pnpm check:liquid-glass-optics` compares the generated files and tests the formulas against measured colours.

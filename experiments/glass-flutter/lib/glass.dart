@@ -10,6 +10,7 @@ class Glass extends StatelessWidget {
     required this.outset,
     required this.texture,
     this.mode = 0,
+    this.grouped = false,
   });
   final ui.FragmentProgram program;
   final Rect part;
@@ -18,6 +19,9 @@ class Glass extends StatelessWidget {
   /// The part box in the coordinates of the bound texture.
   final Rect texture;
   final double mode;
+
+  /// Whether it reads the backdrop that its [BackdropGroup] shares.
+  final bool grouped;
   @override
   Widget build(BuildContext context) {
     final shader = program.fragmentShader()
@@ -30,7 +34,7 @@ class Glass extends StatelessWidget {
     return Positioned.fromRect(
       rect: part.inflate(outset),
       child: ClipRect(
-        child: BackdropFilter(
+        child: (grouped ? BackdropFilter.grouped : BackdropFilter.new)(
           filter: ui.ImageFilter.shader(shader),
           child: const SizedBox.expand(),
         ),
