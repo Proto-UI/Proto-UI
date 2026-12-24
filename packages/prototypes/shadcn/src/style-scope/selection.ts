@@ -107,8 +107,8 @@ export function setupShadcnStyleScope<
         | undefined
     )?.value;
     if (current03 !== next || current04 !== next04) {
-      run.context.update(SHADCN_STYLE_SCOPE, { style: next });
       run.context.update(SHADCN_STYLE_SCOPE_04, { value: next04 });
+      run.context.update(SHADCN_STYLE_SCOPE, { style: next });
     }
   };
   // Self reads are required for equality above; ancestor reads are required for inheritance.

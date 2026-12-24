@@ -1,18 +1,60 @@
+import type { Prototype } from '@proto.ui/core';
+import selectSurfaceProto from './surface.proto';
+import selectViewportProto from './viewport.proto';
+import selectItemTextProto from './item-text.proto';
+import selectGroupProto from './group.proto';
+import selectLabelProto from './label.proto';
+import selectSeparatorProto from './separator.proto';
+import type {
+  LiquidGlassSelectGroupExposes,
+  LiquidGlassSelectGroupProps,
+  LiquidGlassSelectItemTextProps,
+  LiquidGlassSelectLabelExposes,
+  LiquidGlassSelectLabelProps,
+  LiquidGlassSelectSeparatorExposes,
+  LiquidGlassSelectSeparatorProps,
+  LiquidGlassSelectSurfaceProps,
+  LiquidGlassSelectViewportProps,
+} from './types';
+
 export { default as selectRoot, default as liquidGlassSelectRoot } from './root.proto';
 export { default as selectTrigger, default as liquidGlassSelectTrigger } from './trigger.proto';
 export { default as selectValue, default as liquidGlassSelectValue } from './value.proto';
 export { default as selectContent, default as liquidGlassSelectContent } from './content.proto';
 export { default as selectItem, default as liquidGlassSelectItem } from './item.proto';
 
-export { default as selectSurface, default as liquidGlassSelectSurface } from './surface.proto';
-export { default as selectViewport, default as liquidGlassSelectViewport } from './viewport.proto';
-export { default as selectItemText, default as liquidGlassSelectItemText } from './item-text.proto';
-export { default as selectGroup, default as liquidGlassSelectGroup } from './group.proto';
-export { default as selectLabel, default as liquidGlassSelectLabel } from './label.proto';
+const selectSurface: Prototype<LiquidGlassSelectSurfaceProps> =
+  selectSurfaceProto as Prototype<LiquidGlassSelectSurfaceProps>;
+const selectViewport: Prototype<LiquidGlassSelectViewportProps> =
+  selectViewportProto as Prototype<LiquidGlassSelectViewportProps>;
+const selectItemText: Prototype<LiquidGlassSelectItemTextProps> =
+  selectItemTextProto as Prototype<LiquidGlassSelectItemTextProps>;
+const selectGroup: Prototype<LiquidGlassSelectGroupProps, LiquidGlassSelectGroupExposes> =
+  selectGroupProto as Prototype<LiquidGlassSelectGroupProps, LiquidGlassSelectGroupExposes>;
+const selectLabel: Prototype<LiquidGlassSelectLabelProps, LiquidGlassSelectLabelExposes> =
+  selectLabelProto as Prototype<LiquidGlassSelectLabelProps, LiquidGlassSelectLabelExposes>;
+const selectSeparator: Prototype<
+  LiquidGlassSelectSeparatorProps,
+  LiquidGlassSelectSeparatorExposes
+> = selectSeparatorProto as Prototype<
+  LiquidGlassSelectSeparatorProps,
+  LiquidGlassSelectSeparatorExposes
+>;
+
 export {
-  default as selectSeparator,
-  default as liquidGlassSelectSeparator,
-} from './separator.proto';
+  selectSurface,
+  selectSurface as liquidGlassSelectSurface,
+  selectViewport,
+  selectViewport as liquidGlassSelectViewport,
+  selectItemText,
+  selectItemText as liquidGlassSelectItemText,
+  selectGroup,
+  selectGroup as liquidGlassSelectGroup,
+  selectLabel,
+  selectLabel as liquidGlassSelectLabel,
+  selectSeparator,
+  selectSeparator as liquidGlassSelectSeparator,
+};
 
 export type {
   LiquidGlassSelectRootProps,

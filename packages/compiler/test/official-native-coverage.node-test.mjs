@@ -42,6 +42,13 @@ const both = [
   'brutalist/spinner/root',
   'brutalist/text/root',
   'shadcn/style-scope/scope04',
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/select/item-text`,
+    `${library}/select/separator`,
+  ]),
+  ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/select/viewport`),
+  'base/select/surface',
+  'duostrap/select/surface',
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
     `${library}/button/button`,
     `${library}/toggle/toggle`,
@@ -101,6 +108,9 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
       ),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toolbar/separator`
+      ),
       'base/tabs/root',
     ],
   },
@@ -134,6 +144,7 @@ const targets = {
         `${library}/meter/label`,
         `${library}/progress/label`,
       ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
       'base/tabs/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
@@ -166,6 +177,7 @@ const slotRoots = [
   'shadcn/input-shell/root',
   'shadcn/label/root',
   'shadcn/live-region/root',
+  'shadcn/select/viewport',
   'shadcn/surface/root',
   ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
@@ -225,7 +237,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 206;
+const partCount = 229;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

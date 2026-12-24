@@ -1,24 +1,23 @@
-import { defineAsHook, definePrototype, type DefHandle, type RenderFn } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { SELECT_FAMILY } from './shared';
-import type {
-  SelectSeparatorProps,
-  SelectSeparatorExposes,
-  SelectSeparatorAsHookContract,
-} from './types';
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { SELECT_FAMILY } from './authoring';
 
-function setup(def: DefHandle<SelectSeparatorProps, SelectSeparatorExposes>): RenderFn {
-  def.anatomy.claim(SELECT_FAMILY, { role: 'separator' });
-  asAccessible().tree({ hidden: true });
-  return () => null;
-}
-
-export const asSelectSeparator = defineAsHook<
-  SelectSeparatorProps,
-  SelectSeparatorExposes,
-  SelectSeparatorAsHookContract
->({
+export const asSelectSeparator: AsHook<void> = defineAsHook({
   name: 'as-select-separator',
-  setup,
+  setup(def) {
+    def.anatomy.claim(SELECT_FAMILY, { role: 'separator' });
+    asAccessible().tree({ hidden: true });
+  },
+  projectHandle() {
+    return { render: () => null } as unknown as void;
+  },
 });
-export default definePrototype({ name: 'base-select-separator', setup });
+
+const selectSeparator = definePrototype({
+  name: 'base-select-separator',
+  setup() {
+    asSelectSeparator();
+    return () => null;
+  },
+});
+
+export default selectSeparator;
