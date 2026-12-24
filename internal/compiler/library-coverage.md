@@ -127,7 +127,7 @@ The project build prints one more module for each Context key or anatomy family 
 
 A component that composes a keyed window passes its caller’s `renderItem` or `item` slot to that window. The React prop is required on both components. [Chromium tests](../../packages/compiler/test/presentation-hosts.node-test.mjs)
 
-`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI independently validates the five declarations and reports `host-lowering` at the source of a valid binding. [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
+`def.view.presence` keeps children mounted during exit and removes them when the current owned delay completes. Reversal cancels the superseded wait. GPUI compiles [content that leaves at once](gpui-host.md#content-that-leaves). [Receiver and ownership tests](../../packages/compiler/test/presentation.node-test.mjs)
 
 ## Portaled surfaces and nested focus
 

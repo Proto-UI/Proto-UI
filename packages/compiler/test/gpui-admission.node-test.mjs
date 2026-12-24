@@ -42,11 +42,11 @@ const { authoredSource, officialPart } = await import('./fixtures/authoring-sour
 const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
 
 const baseline = readBaseline(baselineDir);
-const rejected = (ir) => {
+const rejected = (ir, options = {}) => {
   const before = nativeTrap.calls;
   const bindings = externBindings(ir, 'gpui');
   try {
-    emitGpui(ir, Object.keys(bindings).length ? { bindings } : {});
+    emitGpui(ir, Object.keys(bindings).length ? { ...options, bindings } : options);
   } catch (error) {
     return { entered: nativeTrap.calls > before, error };
   }
@@ -193,6 +193,31 @@ test('an admitted program reaches the GPUI printer', () => {
   assert.equal(badAxisRecordRejected.entered, false);
   assert.equal(badAxisRecordRejected.error.code, 'host-lowering');
   assert.match(badAxisRecordRejected.error.message, /AxisSample record/);
+});
+
+test('content leaves at once on GPUI: an exit transition or a composed component is refused', () => {
+  const presence = ({ capabilities }) => capabilities.find(({ kind }) => kind === 'presence');
+  const { component } = officialPart('base/collapsible/content');
+  const shared = new Map(
+    [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
+      ({ id }, index) => [id, `super::shared_${index}`]
+    )
+  );
+  assert.throws(() => emitGpui(component, { shared }), /GPUI printer entered/);
+  const leaving = structuredClone(component);
+  presence(leaving).mode = 'transition';
+  const refused = rejected(leaving, { shared });
+  assert.equal(refused.entered, false);
+  assert.equal(refused.error.code, 'host-lowering');
+  assert.deepEqual(refused.error.source, presence(leaving).source);
+
+  const parent = JSON.parse(baseline.get('source/authoring-shelf/shelf.Shelf/ir.json.golden'));
+  parent.capabilities.push(structuredClone(presence(component)));
+  const present = parent.behaviors.find(
+    ({ phase, binding }) => phase === 'pure' && binding.type === 'bool'
+  );
+  parent.capabilities.at(-1).inputs[0].fn = present.binding.id;
+  assert.match(rejected(parent).error.message, /cannot leave with the content/);
 });
 
 test('a slot names no element with a role that AccessKit does not name by its content', () => {
