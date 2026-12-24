@@ -169,7 +169,7 @@ const CAPABILITY_ROWS = {
     category: 'presentation',
     inputs: {},
     callbackKey: 'onSample',
-    sourceOptions: ['source', 'paintReservation'],
+    sourceOptions: ['source', 'content', 'paintReservation'],
     metadata: { material: 'record' },
   },
   hitParticipation: {
@@ -437,12 +437,14 @@ export const svgAttributeName = (name: string): string =>
 /** The portable slot an authored `def.view.material()` stands for: shape and fallback are fixed by the 0.4 material contract. */
 export const portableMaterialSlot = ({
   source = { kind: 'in-app-backdrop' },
+  content,
   paintReservation,
 }: MaterialSlot = {}): PortableMaterialSlot => ({
   version: 2,
   shape: { kind: 'rounded-rect', geometry: 'style' },
   source,
   fallback: { fill: 'style', foreground: 'style' },
+  ...(content ? { content } : {}),
   ...(paintReservation ? { paintReservation } : {}),
 });
 
