@@ -167,6 +167,7 @@ const gpui = {
       'checked',
       'readOnly',
       'required',
+      'expanded',
       'selected',
       'busy',
       'role',
