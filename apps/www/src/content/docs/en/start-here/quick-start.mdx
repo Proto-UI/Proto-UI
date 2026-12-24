@@ -185,7 +185,7 @@ Import `app.css` once from the application entry instead of importing those styl
 
 <Step title="Add and import a component" id="add-component">
 
-Pick your target framework and run the command from your project root. Web frameworks use the CLI to install the prototype and Adapter packages and generate local entries; GPUI and Flutter compile `.proto.ts` directly with `@proto.ui/compiler`.
+Pick your target platform: Web frameworks use the CLI to generate local entries, while GPUI and Flutter compile directly to native source.
 
 <CodeExample
   usage={quickStartUsage}
@@ -193,9 +193,9 @@ Pick your target framework and run the command from your project root. Web frame
   commands={buttonHostCommands}
   labels={{
     files: 'Files',
-    install: 'Install component',
+    install: 'Install',
     compile: 'Compile',
-    usage: 'Use in your app',
+    usage: 'Example',
     copy: 'Copy',
   }}
   guidance={{

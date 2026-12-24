@@ -39,13 +39,13 @@ Brutalist Button 继承 Base Button 的完整交互与无障碍行为，搭配 5
 
 ## 用法
 
-Brutalist 组件需要 `brutalist` 样式预设（`npx @proto.ui/cli@0.3.0 init --prototypes brutalist`），并在应用入口引入一次生成的样式表。
+使用 Brutalist 组件前，请先以 `brutalist` 预设初始化并在应用入口引入生成的样式表。
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/button')}
   layout="browser"
   initialHost="wc"
-  label="Brutalist Button 原型与目标代码映射"
+  label="Brutalist Button 用法示例"
 />
 
 Brutalist Button 支持 `solid`、`surface`、`destructive` 与 `noShadow` 四种变体，`solid` / `noShadow` 可搭配 `main`、`mint`、`lavender`、`coral`、`sky` 强调配色对。悬停与按压时，抬起型按钮沿 4px 硬阴影方向落位（减弱动态偏好下即时切换）；键盘聚焦显示高对比度外偏焦点环。

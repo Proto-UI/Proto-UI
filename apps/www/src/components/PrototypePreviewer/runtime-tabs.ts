@@ -7,6 +7,10 @@ import * as shadcn from '@proto.ui/prototypes-shadcn/tabs';
 import * as brutalist from '@proto.ui/prototypes-brutalist/tabs';
 import * as bootstrap from '@proto.ui/prototypes-duostrap/tabs';
 import * as liquid from '@proto.ui/prototypes-liquid-glass/tabs';
+import {
+  UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+  underlineTabsListSurfaceStyle,
+} from '../underline-tabs-style';
 import type { ProjectionFamilyId } from './projection-families';
 import {
   applyProjectionThemeSurfaceStyle,
@@ -69,12 +73,14 @@ export function createRuntimeTabs(options: {
   const root = element('root', rootProps(value));
   root.dataset.runtimeTabsRoot = '';
   const list = element('list', {
-    variant: family === 'shadcn' ? 'line' : 'default',
+    variant: 'line',
     a11yLabel: 'Runtime',
     loop: true,
+    surfaceStyle: underlineTabsListSurfaceStyle(family),
   });
   list.style.maxWidth = '100%';
   list.style.overflowX = 'auto';
+  list.style.overflowY = 'hidden';
   list.style.scrollbarWidth = 'none';
   root.append(list);
   const panels = new Map<RuntimeId, HTMLElement>();
@@ -85,7 +91,11 @@ export function createRuntimeTabs(options: {
     beforeUnlock(): void;
   } | null = null;
   for (const runtime of runtimes) {
-    const trigger = element('trigger', { value: runtime, disabled });
+    const trigger = element('trigger', {
+      value: runtime,
+      disabled,
+      surfaceStyle: UNDERLINE_TAB_TRIGGER_SURFACE_STYLE,
+    });
     trigger.textContent = labels[runtime] ?? runtime;
     trigger.dataset.runtimeTab = runtime;
     list.append(trigger);
@@ -134,8 +144,10 @@ export function createRuntimeTabs(options: {
         mount.parentNode === parent &&
         mount.getRootNode() === tree &&
         root.parentNode === mount &&
-        list.parentNode === root &&
-        trigger.parentNode === list &&
+        root.contains(list) &&
+        list.closest('[data-runtime-tabs-root]') === root &&
+        list.contains(trigger) &&
+        trigger.closest('[role="tablist"]') === list &&
         trigger.isConnected &&
         trigger.getExposes === getExposes;
       if (!currentOwner()) return null;
@@ -221,7 +233,7 @@ export function createRuntimeTabs(options: {
     select(next: RuntimeId) {
       if (disposed || !panels.has(next)) return;
       value = next;
-      if (panel.parentElement !== panels.get(next)) panels.get(next)!.append(panel);
+      if (!panels.get(next)!.contains(panel)) panels.get(next)!.append(panel);
       setElementProps(root, rootProps(value));
     },
     setDisabled(next: boolean) {

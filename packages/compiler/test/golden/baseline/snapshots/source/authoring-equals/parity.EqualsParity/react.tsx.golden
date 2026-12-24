@@ -114,8 +114,8 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
     const rightNum = Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "EqualsParity.rightNum") : 0;
     const leftText = Object.hasOwn(props, "leftText") ? readText(props.leftText, "EqualsParity.leftText") : "a";
     const rightText = Object.hasOwn(props, "rightText") ? readText(props.rightText, "EqualsParity.rightText") : "a";
-    const optA = Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "EqualsParity.optA")) : omittedInput;
-    const optB = Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "EqualsParity.optB")) : omittedInput;
+    const optA = props.optA === undefined ? omittedInput : presentInput(readText(props.optA, "EqualsParity.optA"));
+    const optB = props.optB === undefined ? omittedInput : presentInput(readText(props.optB, "EqualsParity.optB"));
     const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "EqualsParity.ok") : true;
     const $owner = useRetainedInputs({
         leftNum: leftNum,

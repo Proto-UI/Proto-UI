@@ -31,13 +31,13 @@ import { transition } from '@proto.ui/prototypes-shadcn/transition';
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/transition')}
   layout="browser"
   initialHost="wc"
-  label="Transition 原型与目标代码映射"
+  label="Transition 用法示例"
 />
 
 - **端点透明度投影**：`shadcn-transition` 在 `entering` 与 `entered` 阶段输出 `opacity-100`，在 `closed`、`preparing` 与 `leaving` 阶段输出 `opacity-0`，同时保持子内容插槽透明。配合 CSS `transition-opacity` 或 `[data-transition-state]` 选择器即可实现平滑过渡。

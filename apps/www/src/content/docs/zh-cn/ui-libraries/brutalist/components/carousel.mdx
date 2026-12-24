@@ -25,13 +25,13 @@ Brutalist Carousel 将等宽滑块条、连续可滚动视口与高对比度硬�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/carousel')}
   layout="browser"
   initialHost="wc"
-  label="Carousel 原型与目标代码映射"
+  label="Carousel 用法示例"
 />
 
 - **响应式视口与布局**：通过 `slidesPerView`（默认 `1`）与 `minSlideSize`（默认 `0`）控制同时显示的等尺寸卡片数量，容器变窄时自动缩减可见项数并贴齐末端。

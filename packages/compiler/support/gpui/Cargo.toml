@@ -8,4 +8,5 @@ publish = false
 
 [dependencies]
 gpui = { version = "=0.3.0", default-features = false }
+image = { version = "0.25", default-features = false }
 svgtypes = "0.16.1"
