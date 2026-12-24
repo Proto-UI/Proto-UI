@@ -7,9 +7,13 @@
 //! scene, such as a deferred overlay, has no source and keeps its opaque background.
 //!
 //! GPUI does not draw a cached view again when the scene around it changes. Notify that view.
-use crate::{lens::rows, B, G, I};
+pub use crate::source::Source;
+use crate::{
+    source::{painted, Pixmap},
+    B, G, I,
+};
 use gpui::{accesskit as ak, *};
-use image::{Frame, RgbaImage};
+use image::RgbaImage;
 use std::{cell::RefCell, fmt, panic::Location, rc::Rc, sync::Arc};
 
 /// Opaque sRGB channels from 0 to 1.
@@ -48,81 +52,6 @@ impl fmt::Display for Refusal {
     }
 }
 impl std::error::Error for Refusal {}
-
-/// A background that the application states.
-pub struct Source(Pixmap);
-enum Pixmap {
-    Color(Rgb),
-    Image {
-        /// The image, then copies of half the size each.
-        levels: Vec<RgbaImage>,
-        painted: Arc<RenderImage>,
-    },
-}
-/// The largest side of a texture that WebGPU guarantees.
-const LARGEST: u32 = 8192;
-
-impl Source {
-    pub fn color(color: Rgb) -> Arc<Self> {
-        Arc::new(Self(Pixmap::Color(color)))
-    }
-    /// An opaque sRGB image. The scene stretches it over its box.
-    pub fn image(rgba: RgbaImage) -> Result<Arc<Self>, Refusal> {
-        if rgba.width().max(rgba.height()) > LARGEST {
-            return Err(Refusal::SourceTooLarge);
-        }
-        if rgba.is_empty() || rgba.pixels().any(|pixel| pixel[3] != 255) {
-            return Err(Refusal::SourceUnavailable);
-        }
-        let painted = painted(rgba.clone());
-        let mut levels = vec![rgba];
-        while let Some(last) = levels.last().filter(|last| last.dimensions() != (1, 1)) {
-            let [width, height] = [last.width(), last.height()].map(|length| (length / 2).max(1));
-            let place = |v: usize, length: u32| (v as f32 + 0.5) / length as f32;
-            let half = rows(width as usize, height as usize, [255; 4], |y, row| {
-                for (x, to) in row.iter_mut().enumerate() {
-                    let mean = read(last, place(x, width), place(y, height));
-                    (0..3).for_each(|c| to[c] = (mean[c] * 255.).round() as u8);
-                }
-            });
-            levels.extend(RgbaImage::from_raw(width, height, half.into_flattened()));
-        }
-        Ok(Arc::new(Self(Pixmap::Image { levels, painted })))
-    }
-    /// The mean colour of about `span` around a place in the scene. Coordinates and spans go from 0
-    /// to 1. A place outside has the colour of the nearest edge.
-    fn at(&self, x: f32, y: f32, span: [f32; 2]) -> Rgb {
-        match &self.0 {
-            Pixmap::Color(color) => *color,
-            Pixmap::Image { levels, .. } => {
-                let [width, height] = [levels[0].width(), levels[0].height()];
-                let pixels = (span[0] * width as f32).max(span[1] * height as f32);
-                let level = (pixels.max(1.) as u32).ilog2() as usize;
-                read(&levels[level.min(levels.len() - 1)], x, y)
-            }
-        }
-    }
-}
-fn read(rgba: &RgbaImage, x: f32, y: f32) -> Rgb {
-    let axis = |v: f32, length: u32| {
-        let v = (v * length as f32 - 0.5).clamp(0., length as f32 - 1.);
-        (v as u32, (v as u32 + 1).min(length - 1), v.fract())
-    };
-    let (left, right, fx) = axis(x, rgba.width());
-    let (top, bottom, fy) = axis(y, rgba.height());
-    let row = |y| {
-        let [a, b] = [left, right].map(|x| rgba.get_pixel(x, y).0.map(f32::from));
-        std::array::from_fn::<_, 3, _>(|c| a[c] + (b[c] - a[c]) * fx)
-    };
-    let (a, b) = (row(top), row(bottom));
-    std::array::from_fn(|c| (a[c] + (b[c] - a[c]) * fy) / 255.)
-}
-
-/// GPUI takes blue first and multiplies by alpha itself.
-fn painted(mut rgba: RgbaImage) -> Arc<RenderImage> {
-    rgba.pixels_mut().for_each(|pixel| pixel.0.swap(0, 2));
-    Arc::new(RenderImage::new([Frame::new(rgba)]))
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Preference {
@@ -456,7 +385,7 @@ impl<E: Element> Element for Scene<E> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        match &self.0 .0 {
+        match &self.0.pixmap {
             Pixmap::Color([r, g, b]) => {
                 window.paint_quad(fill(
                     bounds,

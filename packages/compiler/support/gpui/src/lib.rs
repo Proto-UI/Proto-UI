@@ -13,6 +13,7 @@ mod number_format;
 mod optics;
 pub mod owned_tasks;
 mod preferences;
+mod source;
 pub mod svg;
 mod transition;
 pub mod view_epoch;

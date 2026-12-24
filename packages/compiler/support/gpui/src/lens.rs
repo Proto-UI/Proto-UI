@@ -1,115 +1,60 @@
 //! Liquid Glass at rest, for one part. `internal/models/liquid-glass/optics.mjs` defines the
 //! formulas, and its README the known errors. Lengths are logical pixels.
-use crate::{glass::*, optics::*};
+use crate::{
+    glass::*,
+    optics::*,
+    source::{rows, Cell},
+};
 use image::RgbaImage;
+use std::{cell::RefCell, rc::Rc};
 
-/// Fills rows of `width` values, on several threads when that is worth it.
-pub(crate) fn rows<T: Copy + Send>(
+/// The shadow of a shape on a coarse grid, from 0 to 1.
+struct Cover {
+    margin: f32,
     width: usize,
-    height: usize,
-    empty: T,
-    fill: impl Fn(usize, &mut [T]) + Sync,
-) -> Vec<T> {
-    let mut all = vec![empty; width * height];
-    let threads = std::thread::available_parallelism().map_or(1, |count| count.get().min(8));
-    let part = if all.len() < 8192 {
-        height
-    } else {
-        height.div_ceil(threads)
-    };
-    let run = |first: usize, rows: &mut [T]| {
-        for (y, row) in rows.chunks_exact_mut(width).enumerate() {
-            fill(first + y, row);
-        }
-    };
-    std::thread::scope(|scope| {
-        let mut parts = all.chunks_mut(width * part).enumerate();
-        let own = parts.next();
-        for (index, rows) in parts {
-            scope.spawn(move || run(index * part, rows));
-        }
-        if let Some((_, rows)) = own {
-            run(0, rows);
-        }
-    });
-    all
+    cells: Vec<f32>,
 }
-
-/// Values on a grid, with straight lines between them.
-struct Field<const N: usize> {
-    first: f32,
-    step: f32,
-    size: [usize; 2],
-    cells: Vec<[f32; N]>,
-}
-impl<const N: usize> Field<N> {
-    /// Covers a box of `size` at the origin and `margin` around it.
-    fn new(
-        size: [f32; 2],
-        margin: f32,
-        step: f32,
-        value: impl Fn(f32, f32) -> [f32; N] + Sync,
-    ) -> Self {
-        let size = size.map(|length| ((length + 2. * margin) / step).ceil() as usize + 1);
-        let place = |index: usize| index as f32 * step - margin;
-        let cells = rows(size[0], size[1], [0.; N], |y, row| {
-            for (x, cell) in row.iter_mut().enumerate() {
-                *cell = value(place(x), place(y));
+impl Cover {
+    const STEP: f32 = GLASS_SHADOW_BLUR / 6.;
+    fn new(shape: &Shape, margin: f32) -> Self {
+        let [width, height] =
+            (shape.size).map(|length| ((length + 2. * margin) / Self::STEP).ceil() as usize + 2);
+        let kernel = |n: usize| (-0.5 * ((n as f32 - 21.) / 6.).powi(2)).exp();
+        let sum: f32 = (0..43).map(kernel).sum();
+        let mut cells = vec![0.; width * height];
+        for (index, cell) in cells.iter_mut().enumerate() {
+            let [x, y] = [index % width, index / width].map(|n| n as f32 * Self::STEP - margin);
+            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0;
+            *cell = (depth / Self::STEP + 0.5).clamp(0., 1.);
+        }
+        for (stride, line, count) in [(1, width, width), (width, 1, height)] {
+            let sharp = cells.clone();
+            for (index, cell) in cells.iter_mut().enumerate() {
+                let at = if stride == 1 {
+                    index % line
+                } else {
+                    index / width
+                };
+                *cell = (0..43)
+                    .filter_map(|n| {
+                        let to = (at + n).checked_sub(21).filter(|to| *to < count)?;
+                        Some(sharp[index - at * stride + to * stride] * kernel(n))
+                    })
+                    .sum::<f32>()
+                    / sum;
             }
-        });
+        }
         Self {
-            first: -margin,
-            step,
-            size,
+            margin,
+            width,
             cells,
         }
     }
-    fn blur(mut self, sigma: f32) -> Self {
-        let sigma = sigma / self.step;
-        let reach = (3. * sigma).ceil() as usize;
-        let mut kernel: Vec<f32> = (0..=2 * reach)
-            .map(|index| (-0.5 * ((index as f32 - reach as f32) / sigma).powi(2)).exp())
-            .collect();
-        let sum: f32 = kernel.iter().sum();
-        kernel.iter_mut().for_each(|weight| *weight /= sum);
-        let [width, height] = self.size;
-        let add = |row: &mut [[f32; N]], from: &[[f32; N]], weight: f32| {
-            for (to, from) in row.iter_mut().zip(from) {
-                (0..N).for_each(|n| to[n] += from[n] * weight);
-            }
-        };
-        let cells = rows(width, height, [0.; N], |y, row| {
-            for (index, weight) in kernel.iter().enumerate() {
-                let y = (y + index).saturating_sub(reach).min(height - 1);
-                add(row, &self.cells[y * width..][..width], *weight);
-            }
-        });
-        self.cells = rows(width, height, [0.; N], |y, row| {
-            let from = &cells[y * width..][..width];
-            let mut padded = vec![from[0]; reach];
-            padded.extend_from_slice(from);
-            padded.resize(width + 2 * reach, from[width - 1]);
-            for (index, weight) in kernel.iter().enumerate() {
-                add(row, &padded[index..], *weight);
-            }
-        });
-        self
-    }
-    fn at(&self, x: f32, y: f32) -> [f32; N] {
-        let axis = |v: f32, n: usize| {
-            let last = self.size[n] - 1;
-            let v = ((v - self.first) / self.step).clamp(0., last as f32);
-            let low = (v as usize).min(last.saturating_sub(1));
-            (low, (low + 1).min(last), v - low as f32)
-        };
-        let (left, right, fx) = axis(x, 0);
-        let (top, bottom, fy) = axis(y, 1);
-        let line = |y: usize| {
-            let [a, b] = [left, right].map(|x| self.cells[y * self.size[0] + x]);
-            std::array::from_fn::<_, N, _>(|n| mix(a[n], b[n], fx))
-        };
-        let (a, b) = (line(top), line(bottom));
-        std::array::from_fn(|n| mix(a[n], b[n], fy))
+    fn at(&self, x: f32, y: f32) -> f32 {
+        let [x, y] = [x, y].map(|v| (v + self.margin) / Self::STEP);
+        let index = y as usize * self.width + x as usize;
+        let line = |index| mix(self.cells[index], self.cells[index + 1], x.fract());
+        mix(line(index), line(index + self.width), y.fract())
     }
 }
 
@@ -218,7 +163,7 @@ impl Colour {
             },
         }
     }
-    fn of(&self, local: Rgb, wide: impl FnOnce() -> Rgb) -> Rgb {
+    fn of(&self, local: Rgb, wide: Rgb) -> Rgb {
         let near = luma(local);
         match *self {
             Self::Clear => local.map(|v| GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * v),
@@ -236,7 +181,6 @@ impl Colour {
                 wide_luma,
                 wide_chroma,
             } => {
-                let wide = wide();
                 let far = luma(wide);
                 let tone = lift + gain * near + bend * near * near + wide_luma * far;
                 std::array::from_fn(|n| {
@@ -248,123 +192,214 @@ impl Colour {
     }
 }
 
-/// What regular glass casts around itself.
-struct Shadow {
-    cover: Field<1>,
-    wide: Field<3>,
-    /// The share of the backdrop that a full shadow takes away.
-    most: f32,
+/// What a pixel of the shape needs besides the source. The place of the part does not matter.
+#[derive(Clone, Copy, Default)]
+struct Pixel {
+    /// From the pixel to the place in the blurred source, in logical pixels.
+    shift: [f32; 2],
+    rim: f32,
+    /// How much of the pixel the shape covers.
+    share: f32,
+}
+#[derive(Clone, Copy, PartialEq)]
+struct Kind {
+    size: [f32; 2],
+    radius: f32,
+    scale: f32,
+    variant: Variant,
+    /// The scheme does not matter for clear glass.
+    dark: bool,
+}
+/// Everything about glass of one kind that no source changes.
+struct Plan {
+    kind: Kind,
+    side: f32,
+    blur: f32,
+    /// Device pixels.
+    outset: usize,
+    size: [usize; 2],
+    pixels: Vec<Pixel>,
+    /// The opacity of the shadow in every pixel of the picture, or nothing without one.
+    cast: Vec<f32>,
     /// The colour of the shadow for each part of the wide average.
     gain: f32,
+}
+impl Plan {
+    fn new(kind: Kind) -> Self {
+        let Kind {
+            size,
+            radius,
+            scale,
+            ..
+        } = kind;
+        let shape = Shape { size, radius };
+        let side = size[0].min(size[1]);
+        let regular = kind.variant == Variant::Regular;
+        let (zone, reach, blur) = if regular {
+            let share = between(side, GLASS_BLUR_SIDE_SMALL, GLASS_BLUR_SIDE_LARGE);
+            (
+                GLASS_LENS_ZONE_REGULAR,
+                GLASS_LENS_REACH_REGULAR,
+                mix(GLASS_BLUR_REGULAR_SMALL, GLASS_BLUR_REGULAR_LARGE, share),
+            )
+        } else {
+            (
+                GLASS_LENS_ZONE_CLEAR,
+                GLASS_LENS_REACH_CLEAR,
+                GLASS_BLUR_CLEAR,
+            )
+        };
+        let zone = GLASS_LENS_ZONE_MAX.min(zone * side);
+        let reach = GLASS_LENS_REACH_MAX.min(reach * side);
+        let rim = mix(
+            GLASS_RIM_SMALL,
+            GLASS_RIM_LARGE,
+            between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE),
+        );
+        let box_size = size.map(|length| (length * scale).round() as usize);
+        let place = |pixel: usize| (pixel as f32 + 0.5) / scale;
+        let pixels = rows(box_size[0], box_size[1], Pixel::default(), |row, pixels| {
+            let y = place(row);
+            for (column, pixel) in pixels.iter_mut().enumerate() {
+                let x = place(column);
+                let (depth, inward) = shape.edge(x, y);
+                pixel.share = (depth * scale + 0.5).clamp(0., 1.);
+                let depth = depth.max(0.);
+                if depth < zone {
+                    let near = 1. - depth / zone;
+                    let shift = reach * (1. - (1. - near * near).sqrt());
+                    let way = if regular && side >= GLASS_TURN_SIDE {
+                        let pull = |v, length| GLASS_LENS_PULL * (2. * v / length - 1.);
+                        let way = [inward[0] - pull(x, size[0]), inward[1] - pull(y, size[1])];
+                        way.map(|v| v / way[0].hypot(way[1]))
+                    } else {
+                        inward
+                    };
+                    pixel.shift = way.map(|v| v * shift);
+                }
+                if depth < GLASS_RIM_WIDTH {
+                    let facing = (inward[0] + inward[1]).abs() * std::f32::consts::FRAC_1_SQRT_2;
+                    pixel.rim = rim
+                        * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
+                        * (1. - GLASS_RIM_SLOPE * depth);
+                }
+            }
+        });
+
+        let (most, added) = match kind.dark {
+            _ if side < GLASS_TURN_SIDE => (GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL),
+            false => (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
+            true => (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK),
+        };
+        let (mut outset, mut cast) = (0, Vec::new());
+        if regular {
+            let around = 3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN;
+            outset = (around * scale).ceil() as usize;
+            let cover = Cover::new(&shape, outset as f32 / scale);
+            let [width, height] = box_size.map(|length| length + 2 * outset);
+            cast = rows(width, height, 0., |row, cast| {
+                let place = |pixel: usize| (pixel as f32 + 0.5 - outset as f32) / scale;
+                let y = place(row);
+                for (column, cast) in cast.iter_mut().enumerate() {
+                    let x = place(column);
+                    let share = (shape.edge(x, y).0 * scale + 0.5).clamp(0., 1.);
+                    if share < 1. {
+                        *cast = most * cover.at(x, y) * (1. - share);
+                    }
+                }
+            });
+        }
+        Self {
+            kind,
+            side,
+            blur,
+            outset,
+            size: box_size,
+            pixels,
+            cast,
+            gain: added / most,
+        }
+    }
+    /// The plan of an earlier part of the same kind, if one of the last eight.
+    fn of(kind: Kind) -> Rc<Self> {
+        thread_local! {
+            static KEPT: RefCell<Vec<Rc<Plan>>> = const { RefCell::new(Vec::new()) };
+        }
+        KEPT.with_borrow_mut(|kept| {
+            let plan = match kept.iter().position(|plan| plan.kind == kind) {
+                Some(index) => kept.remove(index),
+                None => Rc::new(Self::new(kind)),
+            };
+            kept.truncate(7);
+            kept.insert(0, plan.clone());
+            plan
+        })
+    }
+}
+
+/// The mean luma of the source under the shape and a margin around it.
+fn average(input: &Input, side: f32) -> f32 {
+    let shape = Shape {
+        size: [input.size.width, input.size.height],
+        radius: input.radius,
+    };
+    let step = side / 32.;
+    let margin = GLASS_SMALL_MARGIN * side;
+    let count = |length: f32| ((length + 2. * margin) / step).ceil() as usize;
+    let place = |index: usize| (index as f32 + 0.5) * step - margin;
+    let (mut sum, mut inside) = (0., 0.);
+    for y in (0..count(input.size.height)).map(place) {
+        for x in (0..count(input.size.width)).map(place) {
+            if shape.edge(x, y).0 >= -margin {
+                sum += luma(input.behind(x, y, step));
+                inside += 1.;
+            }
+        }
+    }
+    sum / f32::max(inside, 1.)
 }
 
 /// Draws the glass of the provisional constants.
 pub fn lens(input: &Input) -> Picture {
-    let size = [input.size.width, input.size.height];
-    let shape = Shape {
-        size,
-        radius: input.radius,
-    };
-    let side = size[0].min(size[1]);
     let regular = input.variant == Variant::Regular;
-    let (zone, reach, blur) = if regular {
-        let share = between(side, GLASS_BLUR_SIDE_SMALL, GLASS_BLUR_SIDE_LARGE);
-        (
-            GLASS_LENS_ZONE_REGULAR,
-            GLASS_LENS_REACH_REGULAR,
-            mix(GLASS_BLUR_REGULAR_SMALL, GLASS_BLUR_REGULAR_LARGE, share),
-        )
-    } else {
-        (
-            GLASS_LENS_ZONE_CLEAR,
-            GLASS_LENS_REACH_CLEAR,
-            GLASS_BLUR_CLEAR,
-        )
-    };
-    let zone = GLASS_LENS_ZONE_MAX.min(zone * side);
-    let reach = GLASS_LENS_REACH_MAX.min(reach * side);
-
-    // Against a grid of device pixels this costs 1 level of 255, and 5 on lines of one pixel.
-    let step = (blur / 3.).max(1. / input.scale);
-    let sharp = Field::new(size, 3. * blur, step, |x, y| input.behind(x, y, step));
+    let dark = regular && input.scheme == Scheme::Dark;
+    let plan = Plan::of(Kind {
+        size: [input.size.width, input.size.height],
+        radius: input.radius,
+        scale: input.scale,
+        variant: input.variant,
+        dark,
+    });
+    let plan = &*plan;
     let colour = if !regular {
         Colour::Clear
-    } else if side >= GLASS_TURN_SIDE {
-        Colour::large(input.scheme, side)
+    } else if plan.side >= GLASS_TURN_SIDE {
+        Colour::large(input.scheme, plan.side)
     } else {
-        let step = side / 32.;
-        let margin = GLASS_SMALL_MARGIN * side;
-        let cells = Field::new(size, margin, step, |x, y| {
-            let inside = f32::from(shape.edge(x, y).0 >= -margin);
-            [luma(input.behind(x, y, step)) * inside, inside]
-        });
-        let [sum, count] =
-            (cells.cells.iter()).fold([0.; 2], |sum, cell| [sum[0] + cell[0], sum[1] + cell[1]]);
-        Colour::small(input.scheme, sum / count.max(1.))
+        Colour::small(input.scheme, average(input, plan.side))
     };
-    let local = sharp.blur(blur);
 
-    let around = if regular {
-        3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN
-    } else {
-        0.
+    let step = 1. / input.scale;
+    let origin = [input.origin.x, input.origin.y];
+    let window = |sigma: f32, around: f32| {
+        let area = [
+            origin[0] - around,
+            origin[1] - around,
+            origin[0] + input.size.width + around,
+            origin[1] + input.size.height + around,
+        ];
+        let scene = [input.scene.width, input.scene.height];
+        input.source.blurred(sigma, scene, area)
     };
-    let shadow = regular.then(|| {
-        let step = GLASS_SHADOW_BLUR / 6.;
-        let cover = Field::new(size, around, step, |x, y| {
-            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0;
-            [(depth / step + 0.5).clamp(0., 1.)]
-        });
-        let sigma = GLASS_WIDE_BLUR * side;
-        let step = sigma / 4.;
-        let wide = Field::new(size, around + 3. * sigma, step, |x, y| {
-            input.behind(x, y, step)
-        });
-        let (most, added) = match input.scheme {
-            _ if side < GLASS_TURN_SIDE => (GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL),
-            Scheme::Light => (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
-            Scheme::Dark => (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK),
-        };
-        Shadow {
-            cover: cover.blur(GLASS_SHADOW_BLUR),
-            wide: wide.blur(sigma),
-            most,
-            gain: added / most,
-        }
-    });
+    let local = window(plan.blur, 0.);
+    let outset = plan.outset as f32 * step;
+    let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset));
 
-    let rim = mix(
-        GLASS_RIM_SMALL,
-        GLASS_RIM_LARGE,
-        between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE),
-    );
-    let inside = |x: f32, y: f32, depth: f32, inward: [f32; 2]| {
-        let near = (1. - depth / zone).clamp(0., 1.);
-        let shift = reach * (1. - (1. - near * near).sqrt());
-        let wide = || {
-            shadow
-                .as_ref()
-                .map_or([0.; 3], |shadow| shadow.wide.at(x, y))
-        };
-        let way = if regular && side >= GLASS_TURN_SIDE {
-            let pull = |v: f32, length: f32| GLASS_LENS_PULL * (2. * v / length - 1.);
-            let [right, down] = [inward[0] - pull(x, size[0]), inward[1] - pull(y, size[1])];
-            let length = right.hypot(down);
-            [right / length, down / length]
-        } else {
-            inward
-        };
-        let glass = colour.of(local.at(x + shift * way[0], y + shift * way[1]), wide);
-        if depth >= GLASS_RIM_WIDTH {
-            return glass;
-        }
-        let facing = (inward[0] + inward[1]).abs() * std::f32::consts::FRAC_1_SQRT_2;
-        let strength =
-            rim * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing) * (1. - GLASS_RIM_SLOPE * depth);
+    let rim = |glass: Rgb, strength: f32| {
         let peak = glass.into_iter().fold(0., f32::max);
         let tone = luma(glass);
         glass.map(|v| {
-            let more = if regular && input.scheme == Scheme::Dark {
+            let more = if dark {
                 GLASS_RIM_DARK_LIFT
                     + GLASS_RIM_DARK_GAIN * v
                     + GLASS_RIM_DARK_PEAK * peak
@@ -376,38 +411,60 @@ pub fn lens(input: &Input) -> Picture {
             (v + strength * more).clamp(0., 1.)
         })
     };
-    let outset = (around * input.scale).ceil() as u32;
-    let pixel = |x: u32, y: u32| {
-        let [x, y] = [x, y].map(|v| (v as f32 + 0.5 - outset as f32) / input.scale);
-        let (depth, inward) = shape.edge(x, y);
-        let share = (depth * input.scale + 0.5).clamp(0., 1.);
-        let mut alpha = share;
-        let mut colour = [0.; 3];
-        if share > 0. {
-            colour = inside(x, y, depth.max(0.), inward).map(|v| v * share);
-        }
-        if let Some(shadow) = shadow.as_ref().filter(|_| share < 1.) {
-            let cast = shadow.most * shadow.cover.at(x, y)[0] * (1. - share);
-            if cast > 0.5 / 255. {
-                let wide = shadow.wide.at(x, y);
-                alpha += cast;
-                (0..3).for_each(|n| colour[n] += cast * shadow.gain * wide[n]);
+    // The cast to a byte keeps the value between 0 and 255.
+    let byte = |v: f32| (v * 255. + 0.5) as u8;
+    let shade = |cast: f32, wide: &Cell| {
+        let [r, g, b, _] = wide.map(|v| byte(v * plan.gain));
+        [r, g, b, byte(cast)]
+    };
+    let [width, height] = plan.size.map(|length| length + 2 * plan.outset);
+    let pixels = rows(width, height, [0; 4], |row, to| {
+        let y = (row as f32 + 0.5) * step - outset + origin[1];
+        let left = 0.5 * step - outset + origin[0];
+        let mut far = Vec::new();
+        let mut cast: &[f32] = &[];
+        if let Some(wide) = &wide {
+            far.resize(width, [0.; 4]);
+            wide.row(left, step, y, &mut far);
+            cast = &plan.cast[row * width..][..width];
+            for ((to, cast), wide) in to.iter_mut().zip(cast).zip(&far) {
+                *to = shade(*cast, wide);
             }
         }
-        if alpha == 0. {
-            return [0; 4];
-        }
-        let [r, g, b] = colour.map(|v| (v / alpha * 255.).round() as u8);
-        [r, g, b, (alpha * 255.).round() as u8]
-    };
-    let [width, height] = size.map(|length| (length * input.scale).round() as u32 + 2 * outset);
-    let pixels = rows(width as usize, height as usize, [0; 4], |y, row| {
-        for (x, to) in row.iter_mut().enumerate() {
-            *to = pixel(x as u32, y as u32);
+        let Some(row) = row
+            .checked_sub(plan.outset)
+            .filter(|row| *row < plan.size[1])
+        else {
+            return;
+        };
+        let pixels = &plan.pixels[row * plan.size[0]..][..plan.size[0]];
+        for (column, pixel) in pixels.iter().enumerate() {
+            if pixel.share == 0. {
+                continue;
+            }
+            let column = column + plan.outset;
+            let x = left + column as f32 * step;
+            let [r, g, b, _] = local.at(x + pixel.shift[0], y + pixel.shift[1]);
+            let far = far.get(column).copied().unwrap_or_default();
+            let mut glass = colour.of([r, g, b], [far[0], far[1], far[2]]);
+            if pixel.rim > 0. {
+                glass = rim(glass, pixel.rim);
+            }
+            let mut alpha = pixel.share;
+            if alpha < 1. {
+                let cast = cast.get(column).copied().unwrap_or_default();
+                alpha += cast;
+                glass = std::array::from_fn(|n| {
+                    (glass[n] * pixel.share + far[n] * plan.gain * cast) / alpha
+                });
+            }
+            let [r, g, b] = glass.map(byte);
+            to[column] = [r, g, b, byte(alpha)];
         }
     });
     Picture {
-        rgba: RgbaImage::from_raw(width, height, pixels.into_flattened()).unwrap_or_default(),
-        outset,
+        rgba: RgbaImage::from_raw(width as u32, height as u32, pixels.into_flattened())
+            .unwrap_or_default(),
+        outset: plan.outset as u32,
     }
 }
