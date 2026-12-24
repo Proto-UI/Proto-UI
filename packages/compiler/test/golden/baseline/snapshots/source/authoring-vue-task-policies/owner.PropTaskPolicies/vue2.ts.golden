@@ -83,8 +83,8 @@ const PropTaskPolicies = Vue.extend({
             const start = $view_2["prop:stamp"];
             const operand = id;
             const arg: string = operand;
-            return $task_2.await($signal_2 => checkTaskResult(loadItem(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text_4) => {
-                $view_2["st_parallelLog:3"] = $view_2["st_parallelLog:3"] + id + "@" + start + ">" + $view_2["prop:stamp"] + "=" + text_4 + ";";
+            return $task_2.await($signal_2 => checkTaskResult(loadItem(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text) => {
+                $view_2["st_parallelLog:3"] = $view_2["st_parallelLog:3"] + id + "@" + start + ">" + $view_2["prop:stamp"] + "=" + text + ";";
                 parallelLog.value = $view_2["st_parallelLog:3"];
                 return $task_2.complete(undefined);
             });

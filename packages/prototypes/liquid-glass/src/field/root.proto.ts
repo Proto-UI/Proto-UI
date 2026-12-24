@@ -30,7 +30,7 @@ export default definePrototype<LiquidGlassFieldRootProps, FieldRootExposes>({
     });
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     return inherited.render;
   },

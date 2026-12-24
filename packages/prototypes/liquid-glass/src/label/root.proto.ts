@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { TYPE_BODY } from '../type-scale';
 import { asLabelRoot } from '@proto.ui/prototypes-base/label/proto';
 
 export type LiquidGlassLabelTone = 'primary' | 'secondary';
@@ -17,7 +18,7 @@ export default definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'flex w-fit max-w-full items-center gap-2 font-sans text-sm font-medium leading-snug text-start break-words'
+        `flex w-fit max-w-full items-center gap-2 font-sans ${TYPE_BODY} font-normal text-start break-words`
       ),
     });
     def.rule({

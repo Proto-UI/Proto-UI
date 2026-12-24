@@ -1,8 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-function text_2(on_2: boolean): string {
-    return on_2 ? "On" : "Off";
-}
 class HostLabel extends HTMLElement {
     constructor() {
         super();
@@ -34,8 +31,8 @@ class HostLabel extends HTMLElement {
             return;
         const on: boolean = false;
         const _root = this.ownerDocument.createElement("span");
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -50,8 +47,8 @@ class HostLabel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const label = this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "HostLabel.label");
-            text_3.data = label;
-            text_4.data = text_2(on);
+            text.data = label;
+            text_2.data = on ? "On" : "Off";
         };
         this.#root = _root;
         this.append(_root);

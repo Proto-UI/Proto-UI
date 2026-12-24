@@ -31,18 +31,10 @@ class TextState extends widgets.State<Text> {
     return const <String>['shenko-status-chip'];
   }
 
-  List<String> _style() {
-    return _badgeStyle(widget.tone);
-  }
-
-  List<String> _style_2() {
-    return _style();
-  }
-
   @override
   widgets.Widget build(widgets.BuildContext context) {
     return TokenStyle(
-      tokens: _style_2(),
+      tokens: _badgeStyle(widget.tone),
       child: widgets.Row(
         mainAxisSize: widgets.MainAxisSize.min,
         children: [

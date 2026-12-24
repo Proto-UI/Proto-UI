@@ -2,9 +2,6 @@ import Vue, { type CreateElement, type VNode } from "vue";
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
 }
-function text(): string {
-    return shout("ok", 2);
-}
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
     [PKey]: {
@@ -17,7 +14,7 @@ const P = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => h("section", {}, [text(), h("svg", {
+                render: (h: CreateElement): VNode => h("section", {}, [shout("ok", 2), h("svg", {
                         attrs: {
                             viewBox: "0 0 4 4",
                             width: 4

@@ -1,12 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
-type Data0 = {
-    readonly value: number;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;
@@ -22,22 +16,16 @@ function readData2($v: unknown, $o: string): Data2 {
         }
     })(readObject($v, $o));
 }
-type Data3 = {
-    readonly outcome: Data2;
-};
 function init_outcome(): Data2 {
     return Object.freeze({ kind: "ok" as const, value: 7 });
 }
-function holder(outcome_2: Data2): Data3 {
-    return Object.freeze({ outcome: outcome_2 });
-}
 function value(outcome_2: Data2): number {
-    const snapshot = holder(outcome_2);
+    const snapshot = Object.freeze({ outcome: outcome_2 });
     return snapshot.outcome.kind === "ok" ? snapshot.outcome.value : 0;
 }
 function error(outcome_2: Data2): string {
     const current = outcome_2;
-    return !(current.kind === "ok") ? current.error : "";
+    return current.kind !== "ok" ? current.error : "";
 }
 function aliasedValue(outcome_2: Data2): number {
     const current = outcome_2;

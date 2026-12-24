@@ -124,17 +124,13 @@ class ObservedState extends State<Observed> {
     });
   }
 
-  ObservedData0 _provide_active() {
-    return ObservedData0(active: _active);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final p0 = _provide_active();
+    final p0 = ObservedData0(active: _active);
     return _contextKey0.provideValue(
       sourceToken: this,
       value: p0,
-      read: () => mounted ? _provide_active() : p0,
+      read: () => mounted ? ObservedData0(active: _active) : p0,
       child: Text('Toggle'),
     );
   }

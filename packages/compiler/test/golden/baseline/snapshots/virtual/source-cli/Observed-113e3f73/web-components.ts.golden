@@ -25,9 +25,6 @@ interface Observed {
 type Data0 = {
     readonly active: boolean;
 };
-function provide_active(active_2: boolean): Data0 {
-    return Object.freeze({ active: active_2 });
-}
 export interface ObservedProjection {
 }
 export interface ObservedHandle extends ObservedProjection {
@@ -71,11 +68,11 @@ class Observed extends HTMLElement {
                 });
             });
         }
-        this.#provide0 = () => provide_active(active);
+        this.#provide0 = () => Object.freeze({ active: active });
         let $created = false;
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -88,7 +85,7 @@ class Observed extends HTMLElement {
             });
         };
         const $render = () => {
-            text_2.data = "Toggle";
+            text.data = "Toggle";
         };
         return this.#view = {
             root: _root,

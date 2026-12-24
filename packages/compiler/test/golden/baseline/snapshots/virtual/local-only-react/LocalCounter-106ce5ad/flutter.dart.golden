@@ -16,14 +16,6 @@ class LocalCounterState extends State<LocalCounter> {
     return;
   }
 
-  String _text() {
-    return _count == 2.0
-        ? 'two'
-        : _count == 1.0
-        ? 'one'
-        : 'zero';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -31,7 +23,13 @@ class LocalCounterState extends State<LocalCounter> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _increment,
-        child: Text(_text()),
+        child: Text(
+          _count == 2.0
+              ? 'two'
+              : _count == 1.0
+              ? 'one'
+              : 'zero',
+        ),
       ),
     );
   }

@@ -1,0 +1,1 @@
+{"generated":true,"name":"move-right","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M18 8L22 12L18 16"}],["path",{"d":"M2 12H22"}]]}

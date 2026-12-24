@@ -24,9 +24,6 @@ function active(active_3: Data0, constructor_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : constructor_2;
 }
-function text(active_3: Data0, constructor_2: boolean): string {
-    return active(active_3, constructor_2) ? "On" : "Off";
-}
 export interface ToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -91,6 +88,6 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
                 return;
             observeNativeAction(activate());
         }
-    }, text($published.active, constructor)));
+    }, active($published.active, constructor) ? "On" : "Off"));
 });
 export { Toggle };

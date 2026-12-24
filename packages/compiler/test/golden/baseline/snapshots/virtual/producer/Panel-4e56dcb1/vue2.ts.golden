@@ -21,9 +21,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 export interface PanelProjection {
     readonly ma: number;
 }
@@ -63,7 +60,7 @@ const Panel = Vue.extend({
                     style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                         ma: m(a)
                     }))
-                }, [text()]),
+                }, [depthOf(3) > 2 ? "deep" : "shallow"]),
                 provide() {
                     return {
                         [FDomain]: $part_fam_0.domain

@@ -23,17 +23,11 @@ function describe(same: boolean): string {
     }
     return "different";
 }
-function label(first_2: Data0, second_2: Data0): string {
-    return describe(equalData0(first_2, second_2));
-}
-function text(first_2: Data0, second_2: Data0): string {
-    return label(first_2, second_2);
-}
 function Panel(props: PanelProps) {
     const a = Object.hasOwn(props, "a") ? readText(props.a, "Panel.a") : "x";
     const b = Object.hasOwn(props, "b") ? readText(props.b, "Panel.b") : "x";
     const [first] = useState<Data0>(() => init_first(a));
     const [second] = useState<Data0>(() => init_second(b));
-    return createElement("span", null, text(first, second));
+    return createElement("span", null, describe(equalData0(first, second)));
 }
 export { Panel };

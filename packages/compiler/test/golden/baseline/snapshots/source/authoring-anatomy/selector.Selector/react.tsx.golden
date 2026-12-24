@@ -200,9 +200,6 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
     }, props.children))));
 });
 export { Group };
-function tabIndex(label_2: string, current_choice: string): number {
-    return current_choice === label_2 ? 0 : -1;
-}
 export interface ChoiceProjection {
     readonly marks: number;
     readonly index: number;
@@ -240,10 +237,10 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     const context_current_choice = useRequiredContext(selection, "Choice.current choice");
     const context_current_choiceValue = useContextSnapshot(context_current_choice);
     const label = Object.hasOwn(props_2, "label") ? readText(props_2.label, "Choice.label") : "";
-    const disabled_2 = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Choice.disabled") : false;
+    const disabled = Object.hasOwn(props_2, "disabled") ? readBool(props_2.disabled, "Choice.disabled") : false;
     const $owner_3 = useRetainedInputs({
         label: label,
-        disabled: disabled_2,
+        disabled: disabled,
         context_current_choice: context_current_choice
     });
     const [focused, set_focused] = useState<boolean>(() => false);
@@ -256,13 +253,13 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
     const indexRef = useRef(index);
     const [$focusTarget] = useState(() => createFocusTarget());
     useInputPublication({
-        disabled: disabled_2
+        disabled: disabled
     }, ($before, $after) => observeCallback(dispatchAction($owner_3, () => {
         const previous = $before.disabled;
         const changed = !(previous === $after.disabled);
         if (changed)
             observeCallback(update());
-    })), [disabled_2]);
+    })), [disabled]);
     function reindex(): ActionDispatch<void> {
         return dispatchAction($owner_3, () => {
             let index_2: number = indexRef.current;
@@ -351,10 +348,10 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
             marks: marks,
             index: index,
             label: label,
-            disabled: disabled_2
+            disabled: disabled
         })),
-        disabled: disabled_2,
-        tabIndex: tabIndex(label, context_current_choiceValue)
+        disabled: disabled,
+        tabIndex: context_current_choiceValue === label ? 0 : -1
     }, label));
 });
 export { Choice };

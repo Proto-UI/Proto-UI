@@ -7,7 +7,7 @@ import { initSiteCopyCommands } from './site-copy-client';
 // Fail closed if any command's real loader graph evaluates the complete catalog.
 // This is deliberately not a mock of the icon Prototype, renderer or Adapter.
 const catalog = vi.hoisted(() => ({ evaluations: 0 }));
-vi.mock('../../../../packages/prototypes/lucide/src/icon/icons.generated', () => {
+vi.mock('../../../../packages/prototypes/lucide/src/generated/icon-registry', () => {
   catalog.evaluations++;
   throw new Error('Command startup must not evaluate the full Lucide catalog');
 });

@@ -22,14 +22,14 @@ Proto UI 与你现有的技术栈协作，而不是再发明一个应用框架�
 
 | 编译器目标 | 宿主语言 | `COMPILER_STATUS.targets` 层级 | 当前含义 |
 | --- | --- | --- | --- |
-| `react` | TypeScript（`.ts`） | `partial`（官方目标，锁定 ABI） | 五个官方编译器目标之一。 |
+| `react` | TypeScript（`.ts`） | `partial`（官方目标，锁定 ABI） | 六个官方编译器目标之一。 |
 | `vue3` | TypeScript（`.ts`） | `partial`（官方目标，锁定 ABI） | Vue 3 组合式 API 输出；官方目标。 |
 | `vue2` | TypeScript（`.ts`） | `partial`（官方目标，锁定 ABI） | Vue 2.6 选项式 API 输出；官方目标。 |
 | `web-components` | TypeScript（`.ts`） | `partial`（官方目标，锁定 ABI） | Custom Elements v1 输出；官方目标。 |
 | `gpui` | Rust（`.rs`） | `partial`（官方目标，锁定 ABI） | 具有锁定宿主 ABI 的官方编译器目标，但不属于 0.3 运行时承诺范围。 |
-| `flutter` | Dart（`.dart`） | `probe`（实验性探针） | 仅探针用途的发射器；缺失能力会失败关闭。Flutter 不是完整支持的第六个目标。 |
+| `flutter` | Dart（`.dart`） | `probe`（官方目标，验收前阶段） | 维护者裁定确定的第六个官方目标；`probe` 是验收前阶段标签而非实验层级。尚未通过验收；缺失能力会失败关闭。 |
 
-`partial` 表示该目标属于官方层级且公开宿主 ABI 已锁定，而超出当前部分实现范围的功能切片会以诊断拒绝，直到实现补全。关于已发布的 0.3 运行时界面与开发中的 0.4 编译器界面之间的受治理边界，请阅读 [产品边界说明](docs/product-boundaries.md)。协议语义与规范实体位于 [spec 目录](spec/README.md)：`active` 表示当前稳定保证，`draft` 表示仍在推进中的工作。
+`partial` 表示该目标属于官方层级且公开宿主 ABI 已锁定，而超出当前部分实现范围的功能切片会以诊断拒绝，直到实现补全。根据维护者裁定（2026-12-22 制定、2026-12-24 细化），`PROTO_TARGETS` 中全部六个目标均为官方目标：Flutter 是第六个官方目标，`probe` 是其验收前阶段标签（不计入已通过验收），而 Qt/C++（`qt-cpp`）是位于 `PROTO_TARGETS` 之外的非正式扩展探针。关于已发布的 0.3 运行时界面与开发中的 0.4 编译器界面之间的受治理边界，请阅读 [产品边界说明](docs/product-boundaries.md)。协议语义与规范实体位于 [spec 目录](spec/README.md)：`active` 表示当前稳定保证，`draft` 表示仍在推进中的工作。
 
 ## 30 秒安装
 
@@ -200,7 +200,7 @@ node --import tsx packages/compiler/src/cli-entry.mjs --status
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target react --name DemoButton --out dist/DemoButton.react.ts
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target web-components --name DemoButton --out dist/DemoButton.wc.ts
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target gpui --name DemoButton --out dist/DemoButton.rs
-# 实验性探针目标（probe 层级，非官方目标）：
+# 第六个官方目标的验收前阶段（`probe` 阶段标签，非实验层级）：
 node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --target flutter --name DemoButton --out dist/DemoButton.dart
 ```
 
@@ -230,15 +230,15 @@ node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --
 
 - **已发布的运行时 Adapter（`0.3.0`）：** React（`@proto.ui/adapter-react`）、Vue 3（`@proto.ui/adapter-vue`）、Vue 2.6（`@proto.ui/adapter-vue2`）与 Web Components（`@proto.ui/adapter-web-component`）。这四者在运行时线与 0.4 编译器目标列表（`react`、`vue3`、`vue2`、`web-components`）中均为官方支持。
 - **已发布的 CLI（`0.3.0`）：** `@proto.ui/cli`（`proto-ui` 可执行文件），提供 `init`、`add`、样式预设与宿主 facade 生成。其工作区清单携带未发布的草案线版本，而 npm `latest` 提供 `0.3.0`。
-- **0.4 编译器（私有）：** 官方目标 `react`、`vue3`、`vue2`、`web-components`、`gpui` 均为 `partial` 层级；实验性探针目标 `flutter` 为 `probe` 层级。尽管 `@proto.ui/adapter-gpui-peer` 为 `private: true` 且不在 0.3 运行时承诺内，GPUI 仍拥有锁定的编译器宿主 ABI（`gpui` 目标）。
+- **0.4 编译器（私有）：** 六个官方目标包括 `react`、`vue3`、`vue2`、`web-components`、`gpui`（均为 `partial` 层级）以及处于验收前阶段（`probe` 阶段标签，非实验层级）的 `flutter`。尽管 `@proto.ui/adapter-gpui-peer` 为 `private: true` 且不在 0.3 运行时承诺内，GPUI 仍拥有锁定的编译器宿主 ABI（`gpui` 目标）。
 - **共享基础设施：** `@proto.ui/core`、`@proto.ui/runtime`、`@proto.ui/types`、`@proto.ui/hooks`、`@proto.ui/adapter-base` 以及 `packages/modules/` 下的语义模块为运行时 Adapter 提供支撑。
 
 ## 限制
 
 - **两条发行线不可混用：** npm `latest` 是 `0.3.0`；工作区的 `0.4` 编译器 package 属于未发布的草案 / alpha 开发线。`@proto.ui/compiler` 为私有 package，清单中无版本号，导出的是 TypeScript 源码而非构建后的 `dist` 文件，因此目前不支持从 npm 独立安装编译器。
-- **语言与目标覆盖均为部分实现：** `COMPILER_STATUS.implementation` 为 `partial`，`frontend.analysisComplete` 为 `false`。五个官方编译器目标全部为 `partial`：超出已实现表面的切片会带定位诊断地失败关闭（`backend-missing` / `host-lowering` / `source-invalid`）。旧编译器发射器已退役（`legacyImplementation: 'retired'`），不会静默回退到旧发射器。
+- **语言与目标覆盖均为部分实现：** `COMPILER_STATUS.implementation` 为 `partial`，`frontend.analysisComplete` 为 `false`。六个官方编译器目标中五个为 `partial`、第六个（`flutter`）处于验收前阶段（`probe` 阶段标签）：超出已实现表面的切片会带定位诊断地失败关闭（`backend-missing` / `host-lowering` / `source-invalid`）。旧编译器发射器已退役（`legacyImplementation: 'retired'`），不会静默回退到旧发射器。
 - **GPUI 构建工具链与代码生成分离：** 生成 `.rs` 只需要 Node；编译这些 Rust 代码则需要 Rust 工具链与 GPUI crate（Rust edition 2021、`gpui` crate，见[编译器版本兼容与迁移](packages/compiler/docs/compatibility-and-migration.md)中的工具链矩阵）。GPUI 不属于已发布的 0.3 Web Adapter 承诺范围。
-- **实验探针不等于官方目标：** `flutter`（`--target flutter`）是 `probe` 发射器，Qt Widgets C++（`qt-cpp`）是位于 `PROTO_TARGETS` 之外的实验探针；探针产物仅供评估，缺失能力会给出诊断而非近似实现。
+- **验收前与扩展探针均不等于已通过验收：** `flutter`（`--target flutter`）是处于验收前（`probe`）阶段的第六个官方目标，Qt Widgets C++（`qt-cpp`）则是位于 `PROTO_TARGETS` 之外的非正式扩展探针。验收前与扩展探针产物均不计入已通过验收，缺失能力会给出诊断而非近似实现。
 - **未构建工作区的 `dist` 导出：** 大多数运行时与原型 package 的 `exports` 指向 `./dist/*.js`（以及 `.d.ts` 类型），在全新检出中未构建 package 之前这些文件并不存在。对源码进行类型检查可通过根目录 `tsconfig.json` 的 `paths` 完成；运行 npm 消费方则使用自带构建后 `dist` 文件的 `0.3.0` package。
 - **CLI facade 模式：** `@proto.ui/cli` 的 `init`/`add` 会安装官方原型 package 并写入本地组件 facade 与样式预设；它不会把带样式的原型源码写入你的应用供直接编辑，`proto-ui/` 下的生成文件由 CLI 管理。Shadcn 兼容是明确目标但尚不完整，模型有意不提供 Radix 风格的 `asChild`。
 - **证据仍在扩充：** SSR 覆盖、真实项目试用证据、可访问性验证与包体积分析仍在补充中，spec 目录中的大多数实体仍为 `draft` 而非 `active`。
@@ -314,7 +314,7 @@ node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --
 | [`@proto.ui/types`](packages/types) | `0.4.0-alpha.0` | Shared type definitions for Proto UI packages. | public |
 | [`@proto.ui/web-conformance`](packages/web-conformance) | — | Proto UI workspace package. | private |
 | [`apps-workspace`](apps/workspace) | `0.0.1` | Proto UI workspace package. | private |
-| [`apps-www`](apps/www) | `0.0.1` | Proto UI workspace package. | public |
+| [`apps-www`](apps/www) | `0.0.1` | Proto UI workspace package. | private |
 
 <!-- END GENERATED PACKAGE TABLE -->
 

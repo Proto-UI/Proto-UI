@@ -1,8 +1,5 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function svg_width(size_2: number): number {
-    return size_2 * 2;
-}
 const FixedKey = Symbol();
 const readFixedOwner = (vm: object) => (vm as {
     [FixedKey]: {
@@ -41,7 +38,7 @@ const Fixed = Vue.extend({
                     return h("svg", {
                         attrs: {
                             viewBox: "0 0 24 24",
-                            width: svg_width(size),
+                            width: size * 2,
                             height: size,
                             "stroke-width": strokeWidth,
                             stroke: stroke,

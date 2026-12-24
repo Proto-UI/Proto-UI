@@ -90,15 +90,6 @@ function init_indeterminate(indeterminate_3: Data0, defaultIndeterminate_2: bool
     const i = indeterminate_3;
     return i.kind === "present" ? i.value : defaultIndeterminate_2;
 }
-function checkedA11y(checked_3: boolean, indeterminate_3: boolean): string {
-    return indeterminate_3 ? "mixed" : checked_3 ? "true" : "false";
-}
-function provide_base_checkbox(checked_3: boolean, indeterminate_3: boolean, disabled_3: boolean): Data3 {
-    return Object.freeze({ checked: checked_3, indeterminate: indeterminate_3, disabled: disabled_3 });
-}
-function acc_checked(checked_3: boolean, indeterminate_3: boolean): string {
-    return checkedA11y(checked_3, indeterminate_3);
-}
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data5): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
@@ -653,7 +644,7 @@ class BaseCheckboxRoot extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#provide0 = () => provide_base_checkbox(checked, indeterminate, disabled);
+        this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -769,7 +760,7 @@ class BaseCheckboxRoot extends HTMLElement {
             this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
             this.#hostRoot.attribute("role", "checkbox");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
-            this.#hostRoot.attribute("aria-checked", acc_checked(checked, indeterminate));
+            this.#hostRoot.attribute("aria-checked", indeterminate ? "mixed" : checked ? "true" : "false");
             this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
             this.#hostRoot.attribute("aria-required", required ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");

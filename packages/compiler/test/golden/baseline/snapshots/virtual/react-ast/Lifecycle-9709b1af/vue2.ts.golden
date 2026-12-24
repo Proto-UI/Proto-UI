@@ -1,9 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import Vue, { type CreateElement, type VNode } from "vue";
-function text(closed_2: boolean): string {
-    return closed_2 ? "closed" : "open";
-}
 const LifecycleKey = Symbol();
 const readLifecycleOwner = (vm: object) => (vm as {
     [LifecycleKey]: {
@@ -31,7 +28,7 @@ const Lifecycle = Vue.extend({
         const $viewEpoch = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
         Object.defineProperty($vm, LifecycleKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [text(closed.value)]),
+                render: (h: CreateElement): VNode => h("span", {}, [closed.value ? "closed" : "open"]),
                 mounted() {
                     $viewEpoch($vm.$el);
                 },

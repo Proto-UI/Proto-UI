@@ -24,10 +24,6 @@ interface TonePicker {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 type Data0 = "warm";
-type Data1 = {
-    readonly tone: Data0;
-};
-type Data2 = {};
 type Data3 = {
     readonly kind: "flat";
     readonly tone: Data0;
@@ -123,7 +119,7 @@ class TonePicker extends HTMLElement {
         this.#provide0 = () => tone;
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
@@ -147,7 +143,7 @@ class TonePicker extends HTMLElement {
                 warm: warm(tone),
                 fixed: "warm"
             })));
-            text_2.data = tone;
+            text.data = tone;
         };
         return this.#view = {
             root: _root,
