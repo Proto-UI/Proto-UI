@@ -270,7 +270,7 @@ implementations:
   - id: control-label-acquisition-recovery
     kind: module-test
     status: passing
-    path: packages/modules/control-label/test/failure-recovery.test.ts
+    path: packages/modules/control-label/test/label-association-retry.test.ts
     required: true
     consumesCases:
       - T-CONTROL-LABEL-0001-CASE-PAIR

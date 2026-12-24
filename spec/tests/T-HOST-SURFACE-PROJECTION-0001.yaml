@@ -73,7 +73,7 @@ implementations:
   - id: split-focus-outline-s3-integration
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s3-public-browser.mjs
+    path: scripts/analysis/shadow-tabs-public-browser.mjs
     required: true
     consumesCases:
       - T-HOST-SURFACE-PROJECTION-0001-CASE-SPLIT-FOCUS-OUTLINE

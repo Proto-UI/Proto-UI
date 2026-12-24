@@ -317,7 +317,7 @@ describe('Demo Matrix read-only failure diagnostics', () => {
 
 // The S4 journal observes the existing weaker child-count gate; it does not
 // silently promote that gate to matrixHostsReady's committed projection rule.
-describe('S4 original startup predicate observation', () => {
+describe('Original startup predicate observation', () => {
   beforeEach(() => {
     delete (window as any).__puiS4Startup;
   });
@@ -434,7 +434,7 @@ function initJournalControl() {
   };
 }
 
-describe('S4 init observation retention', () => {
+describe('Init observation retention', () => {
   it('serializes without imports and binds a host through its actual previewer ancestor', () => {
     const control = initJournalControl();
     control.deliver(1);
@@ -460,7 +460,7 @@ describe('S4 init observation retention', () => {
   });
 });
 
-describe('S4 missing-host ownership observation', () => {
+describe('Missing-host ownership observation', () => {
   it('retains the failure while identifying the declared owner and adjacent pending state', () => {
     delete (window as any).__puiS4Startup;
     const { root, host } = cell('loading');

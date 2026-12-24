@@ -415,7 +415,7 @@
       "logSha256": "6e868acae95aff1f0a0cbf2acce76f865a305851a16db82b39e1621c3bdf546b"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s1.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts",
       "durationMs": 91009,
       "summary": "5 tests",
       "fileOutcome": "passed",
@@ -425,7 +425,7 @@
       "logSha256": "232caa8b58741cdaaa83f12e55e3d19946236a739c6a2abf2c1e687cc904ce16"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s2.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts",
       "durationMs": 149202,
       "summary": "4 tests",
       "fileOutcome": "passed",
@@ -435,7 +435,7 @@
       "logSha256": "a4ab83ff6665d9d24449d326054703b85000fafc2834a27349418b051b210181"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-paint-cleanup.browser.test.ts",
       "durationMs": 80064,
       "summary": "1 test",
       "fileOutcome": "passed",
@@ -665,7 +665,7 @@
       "logSha256": "6a2fc2bb1055779fde2cdf9514c2841c92a493b4bee3ba35660a5ef948acd978"
     },
     {
-      "suite": "apps/www/test/docs/site-search-recovery.browser.test.ts",
+      "suite": "apps/www/test/docs/site-search-dialog-reopen.browser.test.ts",
       "durationMs": 44649,
       "summary": "8 tests",
       "fileOutcome": "passed",

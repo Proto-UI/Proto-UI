@@ -89,7 +89,7 @@ test('live compiler PR test manifest classifies every compiler node-test and mat
   for (const coreFile of [
     'packages/compiler/test/canonical-order-property.node-test.mjs',
     'packages/compiler/test/reference-lowering.node-test.mjs',
-    'packages/compiler/test/native-no-legacy-guard.node-test.mjs',
+    'packages/compiler/test/orthogonal-emit-corpus-guard.node-test.mjs',
   ]) {
     assert.ok(selectedPresentFiles.includes(coreFile), `Missing fixed core test: ${coreFile}`);
   }

@@ -888,7 +888,7 @@ describe('reviewer claimed seed cross-document guard', () => {
   );
 });
 
-describe('preparation observer ownership regressions', () => {
+describe('preparation observer ownership behavior', () => {
   it('does not let a late callback from a retired verification subscription withdraw the sink', async () => {
     const f = fixture(),
       a = await f.show();

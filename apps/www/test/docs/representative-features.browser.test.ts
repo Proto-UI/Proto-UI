@@ -56,12 +56,12 @@ const RECORDS = {
   drawer: 'internal/records/2026-10-10-finf-b-drawer-scrollport-source.md',
 } as const;
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ??
+  process.env.PUI_FEATURE_EVIDENCE_DIR ??
   path.join(tmpdir(), 'pui-representative-feature-evidence');
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
 const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
-const requestedGroup = process.env.PUI_FINF_FEATURE_GROUP;
-const focusDiagnostics = process.env.PUI_FINF_FOCUS_DIAGNOSTICS === '1';
+const requestedGroup = process.env.PUI_FEATURE_GROUP;
+const focusDiagnostics = process.env.PUI_FOCUS_DIAGNOSTICS === '1';
 type FocusReadDiagnostic = {
   startedAt: number;
   settledAt: number | null;
@@ -1459,7 +1459,7 @@ async function runCase(testCase: Case) {
       family: testCase.family,
       component: testCase.component,
       ...(testCase.component === 'popover'
-        ? { negativeControl: process.env.PUI_FINF_POPOVER_NEGATIVE_CONTROL ?? null }
+        ? { negativeControl: process.env.PUI_POPOVER_NEGATIVE_CONTROL ?? null }
         : {}),
       route,
       viewport: page.viewportSize(),
@@ -1469,7 +1469,7 @@ async function runCase(testCase: Case) {
         testCase.component === 'runtime-tabs'
           ? Object.keys(RUNTIME_LABELS)
           : (testCase.runtime ?? 'react'),
-      presetCheck: process.env.PUI_FINF_PRESET_CHECK ?? 'unknown',
+      presetCheck: process.env.PUI_PRESET_CHECK ?? 'unknown',
       browser: browser.version(),
       references: references(testCase.family, testCase.component),
       result: failure ? 'failed' : captureErrors.length ? 'capture-failed' : 'passed',
@@ -2222,7 +2222,7 @@ async function popoverJourney({ page, previewer, family, capture }: Journey) {
   try {
     await trigger.click();
     await panel.waitFor({ state: 'visible' });
-    await installPopoverNegativeControl(panel, process.env.PUI_FINF_POPOVER_NEGATIVE_CONTROL);
+    await installPopoverNegativeControl(panel, process.env.PUI_POPOVER_NEGATIVE_CONTROL);
     await probe.evaluate((current) => current.mark('entry-settlement'));
     await captureSettledPopover(probe, panel, family, capture, 'opened');
     await probe.evaluate((current) => current.mark('exit'));
@@ -2265,7 +2265,7 @@ async function popoverJourney({ page, previewer, family, capture }: Journey) {
       revision,
       tree,
       family,
-      negativeControl: process.env.PUI_FINF_POPOVER_NEGATIVE_CONTROL ?? null,
+      negativeControl: process.env.PUI_POPOVER_NEGATIVE_CONTROL ?? null,
       ...motion,
       limitation:
         'Native frames only. Missing retained exit/intermediate/reversal motion remains visible; action labels are not proof of such motion or complete family acceptance.',

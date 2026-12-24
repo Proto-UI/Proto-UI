@@ -299,7 +299,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('documentation content-flow browser regression', () => {
+describe.sequential('documentation content-flow browser behavior', () => {
   for (const viewport of VIEWPORTS) {
     it(`keeps prose and PrototypePreviewer rhythm scoped at ${viewport.width}px`, async () => {
       for (const route of SELECT_ROUTES) {

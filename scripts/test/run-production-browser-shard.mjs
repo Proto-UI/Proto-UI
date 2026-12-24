@@ -71,13 +71,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...files],
       { env, stdio: 'inherit', shell }
     ).status ?? 1;
-  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_FINF_TOGGLE_EVIDENCE_DIR;
+  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR;
   if (!toggleEvidence || !suites.includes(TOGGLE_EVIDENCE_SUITE)) process.exit(run(suites));
 
   // The native Toggle owns its server and its evidence; don't redirect other evidence producers.
   const toggleStatus = run([TOGGLE_EVIDENCE_SUITE], {
     ...process.env,
-    PUI_FINF_FEATURE_EVIDENCE_DIR: toggleEvidence,
+    PUI_FEATURE_EVIDENCE_DIR: toggleEvidence,
   });
   const remaining = suites.filter((suite) => suite !== TOGGLE_EVIDENCE_SUITE);
   const remainingStatus = remaining.length ? run(remaining) : 0;

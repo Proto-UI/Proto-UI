@@ -513,7 +513,7 @@
       "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s1.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts",
       "summary": "5 tests",
       "durationMs": 40974,
       "fileOutcome": "passed",
@@ -523,7 +523,7 @@
       "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s2.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts",
       "summary": "4 tests",
       "durationMs": 83253,
       "fileOutcome": "passed",
@@ -533,7 +533,7 @@
       "logSha256": "1063dc6773b007d6f28f10c5c474fcad4e79fa22bea127615a79fafc11a0ffd3"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s3.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-tabs-visibility-focus.browser.test.ts",
       "summary": "6 tests",
       "durationMs": 275805,
       "fileOutcome": "passed",
@@ -543,7 +543,7 @@
       "logSha256": "e138c6673fdfe651d290be4706846e2c77b9c251914098ed3b751138a2d699eb"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-paint-cleanup.browser.test.ts",
       "summary": "1 test",
       "durationMs": 51535,
       "fileOutcome": "passed",
@@ -553,7 +553,7 @@
       "logSha256": "a9adf60e92ecf8bf948f3e6e5faca8647e7e62848f882b308bf7bbf1c6a410af"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s4.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts",
       "summary": "2 tests",
       "durationMs": 120455,
       "fileOutcome": "passed",
@@ -563,7 +563,7 @@
       "logSha256": "e7224b9da9583fafc41648a5e4c4ca887fab9f80318d3e912faa3314f1ec7bd6"
     },
     {
-      "suite": "apps/www/test/docs/demo-shadow-split-s5.browser.test.ts",
+      "suite": "apps/www/test/docs/shadow-text-input-composition.browser.test.ts",
       "summary": "2 tests",
       "durationMs": 36318,
       "fileOutcome": "passed",
@@ -833,7 +833,7 @@
       "logSha256": "2747094ce09d7eb52a4822a00865979e5bbeda383659e31e19245b8a09ef13e9"
     },
     {
-      "suite": "apps/www/test/docs/site-search-recovery.browser.test.ts",
+      "suite": "apps/www/test/docs/site-search-dialog-reopen.browser.test.ts",
       "summary": "8 tests",
       "durationMs": 61873,
       "fileOutcome": "passed",
