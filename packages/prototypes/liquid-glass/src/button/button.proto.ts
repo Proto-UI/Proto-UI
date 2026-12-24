@@ -153,6 +153,13 @@ const button = definePrototype({
         read.get(held) ? PRESS.response : RELEASE.response
       ),
       damping: def.derive('damping', (read) => (read.get(held) ? PRESS.damping : RELEASE.damping)),
+      pull: def.derive('pull', (read) => (read.get(held) ? 1 : 0)),
+      // The light makes the label paler, so it stays away when more contrast is asked for.
+      light: def.derive('light', (read) =>
+        read.get(held) && read.get(contrast) !== 'more' && read.get(forcedColors) !== 'active'
+          ? 1
+          : 0
+      ),
     });
     for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
       const variant = BUTTON_VARIANTS[i]!;

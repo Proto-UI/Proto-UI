@@ -1,0 +1,62 @@
+import type { Spring } from './spring.ts';
+
+/**
+ * How glass answers a finger. All numbers are in this table, in CSS px and seconds.
+ * Source: experiments/apple-glass-reference/controls.md. M: read from the recording. F: fitted.
+ * G: a guess that a later recording can change.
+ */
+export const TOUCH = Object.freeze({
+  /** F. Leads the body to the finger. Letting go uses the spring of the size. */
+  pullSpring: { response: 0.42, damping: 0.7 } as Spring,
+  /** F. Share of the side per px of the way, within the shape and beyond it. */
+  pullInside: 0.000094,
+  pullOutside: 0.00041,
+  /** F to 240 px, G between. Longer shapes give way less. */
+  pullSide: 80,
+  /** M. Diameter of the spot, in heights of the shape at rest. */
+  spot: 1.5,
+  /** F. Share of white across the whole shape, and in the middle of the spot. */
+  even: 0.13,
+  peak: 0.32,
+  /** F. Width of the bell curve, in radii of the spot. */
+  bell: 1.1,
+  /** M at both ends, G between. Strength of the spot by the longer side. */
+  strength: { full: 82, weak: 154, least: 0.3 },
+  /** F. The spot appears in place. */
+  appear: 0.02,
+  /** F. Beyond this way from the pressed point the spot is twice as large and half as strong. */
+  far: 68,
+  /** F. Leads strength and size of the spot. */
+  spotSpring: { response: 0.5, damping: 1 } as Spring,
+  /** F. After letting go the spot grows to this size while it fades. */
+  spread: { size: 4, time: 0.135 },
+  /** M for the end, G for the shape: the even white stays, then goes. */
+  evenStay: 0.67,
+  evenGo: 0.07,
+  /** M. Opacity of the label while held. */
+  label: 0.75,
+  /** F. White in the label under a full spot. */
+  labelWhite: 0.17,
+});
+
+/** Way of the body on one axis for a way `d` of the finger. `held` is the side while held. */
+export function touchPull(d: number, side: number, held: number, longest: number): number {
+  const way = Math.abs(d);
+  const inside = Math.min(way, held / 2);
+  const give = longest > 0 ? Math.min(1, TOUCH.pullSide / longest) : 0;
+  return (
+    Math.sign(d) * side * give * (TOUCH.pullInside * inside + TOUCH.pullOutside * (way - inside))
+  );
+}
+
+/** Strength of the spot on a shape with this longer side. */
+export function touchStrength(longest: number): number {
+  const { full, weak, least } = TOUCH.strength;
+  const share = Math.min(1, Math.max(0, (longest - full) / (weak - full)));
+  return 1 + (least - 1) * share;
+}
+
+/** Share of white at `r` radii from the middle of a spot of this strength. */
+export function touchWhite(r: number, strength: number, even: number): number {
+  return TOUCH.even * even + TOUCH.peak * strength * Math.exp(-(r * r) / (2 * TOUCH.bell ** 2));
+}

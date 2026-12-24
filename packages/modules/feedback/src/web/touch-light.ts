@@ -1,0 +1,135 @@
+import { TOUCH, advanceSpring, isAtRest, touchStrength, touchWhite } from '@proto.ui/core';
+import type { SpringState } from '@proto.ui/core';
+
+const AT_REST: SpringState = { position: 2e-3, velocity: 2e-2 };
+const FULL = { position: 1, velocity: 0 };
+
+/** The course of the light on one part. It holds no element and no clock. */
+export class TouchLight {
+  #strength: SpringState = { position: 0, velocity: 0 };
+  #size: SpringState = FULL;
+  #target = 0;
+  #far = false;
+  /** Seconds since the press and since letting go. */
+  #age = 0;
+  #gone: number | null = null;
+  /** Share of the light that was there when it began, and the size when it was let go. */
+  #from = 0;
+  #left = 1;
+  #on = false;
+
+  get on(): boolean {
+    return this.#on;
+  }
+
+  press(level: number, longest: number): void {
+    const target = level * touchStrength(longest);
+    this.#from = this.#on && target > 0 ? Math.min(1, this.strength / target) : 0;
+    this.#target = target;
+    this.#strength = { position: target, velocity: 0 };
+    this.#size = FULL;
+    this.#far = false;
+    this.#age = 0;
+    this.#gone = null;
+    this.#on = true;
+  }
+
+  /** The finger is this far from the pressed point. The change stays when it comes back. */
+  reach(way: number): boolean {
+    if (this.#far || this.#gone !== null || !this.#on || way <= TOUCH.far) return false;
+    return (this.#far = true);
+  }
+
+  release(): void {
+    if (!this.#on || this.#gone !== null) return;
+    this.#strength = { position: this.strength, velocity: 0 };
+    this.#left = this.#size.position;
+    this.#gone = 0;
+  }
+
+  clear(): void {
+    this.#on = false;
+    this.#gone = null;
+  }
+
+  /** Whether the next frame can look different. */
+  get moves(): boolean {
+    if (!this.#on) return false;
+    if (this.#gone !== null || this.#age < 6 * TOUCH.appear) return true;
+    const half = this.#far ? 0.5 : 1;
+    return !(
+      isAtRest(this.#strength, this.#target * half, AT_REST) &&
+      isAtRest(this.#size, 1 / half, AT_REST)
+    );
+  }
+
+  advance(seconds: number): void {
+    if (!this.#on) return;
+    this.#age += seconds;
+    const half = this.#far ? 0.5 : 1;
+    const aim = this.#gone === null ? this.#target * half : 0;
+    this.#strength = advanceSpring(this.#strength, aim, TOUCH.spotSpring, seconds);
+    if (this.#gone === null)
+      this.#size = advanceSpring(this.#size, 1 / half, TOUCH.spotSpring, seconds);
+    else if ((this.#gone += seconds) >= TOUCH.evenStay + TOUCH.evenGo) this.clear();
+  }
+
+  get strength(): number {
+    if (!this.#on) return 0;
+    const shown =
+      this.#gone === null ? 1 - (1 - this.#from) * Math.exp(-this.#age / TOUCH.appear) : 1;
+    return Math.max(0, this.#strength.position) * shown;
+  }
+
+  /** Label: 1 while held, then with the spring of the light to 0. */
+  get held(): number {
+    if (!this.#on || this.#target <= 0) return 0;
+    if (this.#gone === null) return 1;
+    return advanceSpring({ position: 1, velocity: 0 }, 0, TOUCH.spotSpring, this.#gone).position;
+  }
+
+  /** The white over the fill, for a spot at `x`, `y` on a shape with this height, in CSS px. */
+  paint(x: number, y: number, height: number): string {
+    const { spread, evenStay, evenGo, appear } = TOUCH;
+    let size = this.#size.position;
+    let even = 1 - (1 - this.#from) * Math.exp(-this.#age / appear);
+    if (this.#gone !== null) {
+      size = spread.size + (this.#left - spread.size) * Math.exp(-this.#gone / spread.time);
+      even = Math.min(1, Math.max(0, (evenStay + evenGo - this.#gone) / evenGo));
+    }
+    const radius = (TOUCH.spot * height * size) / 2;
+    const stops = Array.from({ length: 13 }, (_, i) => {
+      const white = touchWhite(i / 4, this.strength, even * Math.min(1, this.#target * 1e3));
+      return `rgb(255 255 255 / ${white.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
+    });
+    return `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
+  }
+}
+
+const MARK = 'data-touch-light';
+const PAINT = '--proto-ui-touch-light';
+/** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
+const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
+const sheets = new WeakMap<object, CSSStyleSheet>();
+
+/** Shows this paint on the root, or takes it away. */
+export function showTouchLight(root: HTMLElement | SVGElement, paint: string | null): void {
+  if (paint === null) {
+    root.removeAttribute(MARK);
+    root.style.removeProperty(PAINT);
+    return;
+  }
+  const Sheet = (root.ownerDocument.defaultView as (Window & typeof globalThis) | null)
+    ?.CSSStyleSheet;
+  const scope = root.getRootNode() as Partial<DocumentOrShadowRoot> & object;
+  if (!Sheet?.prototype.replaceSync || !scope.adoptedStyleSheets) return;
+  let sheet = sheets.get(scope);
+  if (!sheet) {
+    sheets.set(scope, (sheet = new Sheet()));
+    sheet.replaceSync(RULE);
+  }
+  if (!scope.adoptedStyleSheets.includes(sheet))
+    scope.adoptedStyleSheets = [...scope.adoptedStyleSheets, sheet];
+  root.style.setProperty(PAINT, paint);
+  if (!root.hasAttribute(MARK)) root.setAttribute(MARK, '');
+}
