@@ -34,6 +34,7 @@ import {
   asCalendarNext,
 } from '@proto.ui/prototypes-base/calendar';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import { setupBrutalistFlatMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/calendar';
 
 // Visual recipe: neobrutalism-components Calendar at 3306a802.
@@ -136,6 +137,7 @@ export const calendarDay = definePrototype<CalendarDayProps, CalendarDayExposes>
         'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-2 p-0 text-center text-sm font-sans font-medium select-none cursor-pointer'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) =>
         w.all(
@@ -251,6 +253,7 @@ export const calendarPrevious = definePrototype<CalendarPreviousProps, CalendarP
         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-base border-2 border-border p-0 text-sm font-sans font-medium select-none cursor-pointer'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) =>
         w.any(
@@ -307,6 +310,7 @@ export const calendarNext = definePrototype<CalendarNextProps, CalendarNextExpos
         'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-base border-2 border-border p-0 text-sm font-sans font-medium select-none cursor-pointer'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) =>
         w.any(

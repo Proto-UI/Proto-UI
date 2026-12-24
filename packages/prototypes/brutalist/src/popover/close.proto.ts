@@ -11,6 +11,7 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
 } from '../style';
+import { setupBrutalistActionMotion } from '../motion';
 
 export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
   name: 'brutalist-popover-close',
@@ -24,8 +25,10 @@ export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
       )
     );
     const state = behavior.getState!;
+    setupBrutalistActionMotion(def);
     def.rule({
-      when: (w) => w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
+      when: (w) =>
+        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
       intent: (i) => i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS)),
     });
     def.rule({

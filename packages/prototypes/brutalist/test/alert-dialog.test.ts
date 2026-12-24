@@ -181,11 +181,15 @@ describe('Neo-Brutalist AlertDialog source-aligned passive projection', () => {
     await flush();
     expect(p.trigger.getExposes().hovered.get()).toBe(true);
     expect(styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:translate-x-1')).toBe(true);
-    expect(styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:shadow-none')).toBe(true);
+    expect(
+      styleContains(p.trigger, 'data-[hovered]:not-[data-disabled]:shadow-[0_0_0_0_#000]')
+    ).toBe(true);
     p.trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(p.trigger, 'data-[pressed]:not-[data-disabled]:shadow-none')).toBe(true);
+    expect(
+      styleContains(p.trigger, 'data-[pressed]:not-[data-disabled]:shadow-[0_0_0_0_#000]')
+    ).toBe(true);
     p.trigger.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
     await flush();
     expect(p.trigger.getExposes().pressed.get()).toBe(false);

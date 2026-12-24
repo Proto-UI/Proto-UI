@@ -61,7 +61,7 @@ The full export denominator and remaining migration waves are listed in the [off
 
 React accepts `children` at the declared slot. Vue 3 and Vue 2 use the default slot. Web Components move caller nodes between light-DOM anchors and restore them on disconnect. In Chromium, a typed input keeps the same DOM node, value and change listener through a style-rule toggle and a parent update. [Browser consumers](../../packages/compiler/test/feedback-hosts.node-test.mjs)
 
-Flutter takes a `child` widget. GPUI takes a closure through `with_content` or `set_content` and calls it in each render, so the caller's elements keep their own state under the same ids. The view owns the closure and releases it when it is replaced or the view is released. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/slot_content/mod.rs)
+Flutter takes a `child` widget. GPUI takes [a closure](gpui-host.md#names-and-slots).
 
 The compiler sees only part of what the caller nests in a slot. [The GPUI host](gpui-host.md#names-and-slots) states which names come from it.
 
@@ -158,8 +158,6 @@ The Rust GPUI receiver and probes independently validate tampered preference tra
 
 The same authored ownership fixture runs in Chromium on React, Vue 3, Vue 2 and Web Components. Vue deactivation clears `pressed` while its handle stays live. A same-turn custom-element move preserves the view. [Generated Web consumer traces](../../packages/compiler/test/ownership-hosts.node-test.mjs) · [Authoring and IR cases](../../packages/compiler/test/ownership.node-test.mjs)
 
-GPUI also executes committed observers, mounted-epoch cleanup and dynamic controlled publication in its pinned native SDK consumer; unsupported capability and event slices retain located diagnostics. [GPUI observer trace](../../packages/compiler/test/consumers/gpui/tests/observer_probe/mod.rs) · [GPUI epoch trace](../../packages/compiler/test/consumers/gpui/tests/lifecycle_probe/mod.rs)
-
 The portable-traits fixture checks an outer Button and its inner Toggle against a separate Label. A keyboard press reaches both members once. Rebinding the Label moves its accessible name to another Toggle, whose next request follows its current controlled or uncontrolled owner. [Four-host consumer](../../packages/compiler/test/portable-traits-hosts.node-test.mjs)
 
 GPUI supports ordered style rules and bounded focus/accessibility capabilities. Control-label associations lower natively on GPUI and Flutter; a label whose text or press the target cannot take over is diagnosed. [IR and GPUI diagnostics](../../packages/compiler/test/portable-traits.node-test.mjs)
@@ -175,6 +173,10 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | Capability | GPUI | Flutter |
 | --- | --- | --- |
 | Accessible role | Every portable role with an AccessKit counterpart. `generic`, `none`, `presentation`, `directory`, `subscript` and `superscript` diagnose. A root with accessible facts and no role is a group, because GPUI reports no node without a role. | `button` and `group` |
+| Changing role | One of a known set, each with an AccessKit counterpart and none named by its content. Any other set diagnoses. | Diagnoses |
+| Live region, orientation | Politeness, atomicity and orientation reach the AccessKit node | Diagnoses |
+| `tree({ hidden })` | Hides the node and everything below it from assistive technology, unless it has the focus. The element stays on screen. | `ExcludeSemantics` |
+| Accessible `hidden` | Takes no space, input or focus, as the HTML attribute does | `ExcludeSemantics` alone: only the `hidden` class takes it off the screen |
 | Accessible activation | The root's click, which AccessKit also replays. A declared `press.commit` takes its place, as on the Web targets. | The `Semantics` tap action |
 | `asTrigger` | As on Flutter, also behind components that are no trigger. A trigger in the slot joins the outer one for pointer presses. | A trigger is its own anchor and surface. A component that composes another trigger diagnoses. A trigger that the caller puts in a slot does not join the outer trigger: only the inner one presses. |
 | Focus | `asFocusable` makes the root a tab stop with its own focus handle, unless `tabIndex` is negative. While disabled it is not focusable and gives up the focus it has. | `asFocusable` makes a `Focus` node with the same `disabled` rule. |

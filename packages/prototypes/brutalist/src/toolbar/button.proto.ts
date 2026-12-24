@@ -5,6 +5,7 @@ import {
   type ToolbarButtonExposes,
 } from '@proto.ui/prototypes-base/toolbar';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import { setupBrutalistFlatMotion } from '../motion';
 
 export type BrutalistToolbarButtonVariant = 'surface' | 'solid' | 'destructive';
 export type BrutalistToolbarButtonSize = 'default' | 'sm' | 'icon';
@@ -63,6 +64,7 @@ export default definePrototype<BrutalistToolbarButtonProps, ToolbarButtonExposes
       )
     );
     (Object.keys(SIZE_TOKENS) as BrutalistToolbarButtonSize[]).forEach((size) => {
+      setupBrutalistFlatMotion(def);
       def.rule({
         when: (w) => w.prop('size').eq(size),
         intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),

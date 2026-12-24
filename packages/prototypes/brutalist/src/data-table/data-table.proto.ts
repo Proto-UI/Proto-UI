@@ -32,6 +32,7 @@ import {
   asDataTablePrevious,
   asDataTableNext,
 } from '@proto.ui/prototypes-base/data-table';
+import { setupBrutalistActionMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/data-table';
 
 function setupPointerHover(def: DefHandle<any, any>) {
@@ -211,6 +212,7 @@ export const dataTablePrevious = definePrototype<DataTablePreviousProps, DataTab
     );
     const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
     if (!states) throw new Error('[brutalist-data-table] Required inherited state is unavailable.');
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.state(states.disabled).eq(false),
       intent: (i) => i.feedback.style.use(tw('cursor-pointer')),
@@ -248,6 +250,7 @@ export const dataTableNext = definePrototype<DataTableNextProps, DataTableNextEx
     );
     const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
     if (!states) throw new Error('[brutalist-data-table] Required inherited state is unavailable.');
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.state(states.disabled).eq(false),
       intent: (i) => i.feedback.style.use(tw('cursor-pointer')),

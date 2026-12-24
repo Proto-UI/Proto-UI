@@ -13,6 +13,7 @@ import {
   walkStmts,
   type CapabilityUse,
   type ComponentBody,
+  type ComponentIR,
   type EventConnection,
   type Expr,
   type SourceSpan,
@@ -29,6 +30,7 @@ import {
   isGpuiGeometrySampleRecord,
 } from './gpui-capabilities.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
+import { textChoices } from '../semantic/text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { refuseStyleVariables } from '../style-variables.ts';
 import { reject } from './validate.ts';
@@ -89,6 +91,23 @@ const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([
  * to the application that fills it. */
 export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined) =>
   role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
+
+/** The roles that a changing role can take, or `undefined` when GPUI cannot report one of them.
+ * The empty text is no role. */
+export function gpuiRoleChoices(
+  types: ComponentIR['types'],
+  body: ComponentBody,
+  fn: string
+): readonly (keyof typeof GPUI_ROLES)[] | undefined {
+  const keys = [...(textChoices(types, body)(fn) ?? ['?'])].filter((key) => key !== '');
+  return keys.every(
+    (key): key is keyof typeof GPUI_ROLES =>
+      Object.hasOwn(GPUI_ROLES, key) &&
+      !NAMED_BY_DESCENDANTS.has(GPUI_ROLES[key as keyof typeof GPUI_ROLES])
+  )
+    ? keys
+    : undefined;
+}
 
 function connectionReason(body: ComponentBody, connection: EventConnection) {
   const { scope, event, payload, response } = connection;
@@ -207,6 +226,14 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: focus-roving member status is unsupported by the native host.',
         [body.id, memberStatus.fn]
       );
+    const role = accessible?.inputs.find((input) => input.name === 'role');
+    if (role && !gpuiRoleChoices(unit.ir.types, body, role.fn))
+      reject(
+        'host-lowering',
+        role.source,
+        'GPUI: a role that changes must be one of a known set of roles that AccessKit has and that do not take their name from their content.',
+        [body.id, role.fn]
+      );
     const pressed = accessible?.inputs.find((input) => input.name === 'pressed');
     const checked = accessible?.inputs.find((input) => input.name === 'checked');
     if (pressed && checked)
@@ -216,7 +243,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: accessible pressed and checked cannot both target aria_toggled on the same root.',
         [body.id, pressed.fn, checked.fn]
       );
-    if (pressed && gpuiRole(body.view, accessible, body.connections) !== 'Button')
+    if (pressed && (role || gpuiRole(body.view, accessible, body.connections) !== 'Button'))
       reject(
         'host-lowering',
         pressed.source,

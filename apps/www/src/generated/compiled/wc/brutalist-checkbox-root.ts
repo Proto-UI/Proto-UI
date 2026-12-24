@@ -5,6 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispat
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
@@ -102,7 +103,10 @@ function acc_checked(checked_3: boolean, indeterminate_3: boolean): string {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data5): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_2(checked_3: boolean, indeterminate_3: boolean): boolean {
+function when_2(preference_reducedMotion_2: string): boolean {
+    return preference_reducedMotion_2 === "no-preference";
+}
+function when_3(checked_3: boolean, indeterminate_3: boolean): boolean {
     return checked_3 || indeterminate_3;
 }
 export interface BrutalistCheckboxRootProjection {
@@ -133,7 +137,7 @@ type BrutalistCheckboxRootView = {
 class BrutalistCheckboxRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["checked", "defaultChecked", "disabled", "readOnly", "required", "indeterminate", "defaultIndeterminate", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["checked", "defaultChecked", "disabled", "readOnly", "required", "indeterminate", "defaultIndeterminate", "puiTriggerParent", "preferenceSource", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -203,6 +207,14 @@ class BrutalistCheckboxRoot extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
     #in_styleProjection: ((projection: BrutalistCheckboxRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: BrutalistCheckboxRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -228,6 +240,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
         indeterminate: boolean | undefined;
         defaultIndeterminate: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistCheckboxRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
@@ -291,6 +304,12 @@ class BrutalistCheckboxRoot extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistCheckboxRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -323,13 +342,15 @@ class BrutalistCheckboxRoot extends HTMLElement {
             required: readFallbackBool(this.#has_required, this.#in_required, prevProp($prev, "required"), false),
             indeterminate: this.#in_indeterminate as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_indeterminate, "BrutalistCheckboxRoot.indeterminate")),
             defaultIndeterminate: readFallbackBool(this.#has_defaultIndeterminate, this.#in_defaultIndeterminate, prevProp($prev, "defaultIndeterminate"), false),
-            puiTriggerParent: this.#in_puiTriggerParent
+            puiTriggerParent: this.#in_puiTriggerParent,
+            preferenceSource: this.#in_preferenceSource
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_reducedMotion: string = "unknown";
         let checked: boolean = init_checked($initialInputs.checked, $initialInputs.defaultChecked);
         let indeterminate: boolean = init_indeterminate($initialInputs.indeterminate, $initialInputs.defaultIndeterminate);
         const initialChecked: boolean = checked;
@@ -341,6 +362,18 @@ class BrutalistCheckboxRoot extends HTMLElement {
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
+        const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -640,17 +673,29 @@ class BrutalistCheckboxRoot extends HTMLElement {
                 return;
             });
         }
-        const $labelParticipant = createLabelParticipant();
-        const $syncDeps = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
-        const $syncEffect = () => $labelParticipant.update(this.#in_instanceAssociations);
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "BrutalistCheckboxRoot.publishPreferences.value0");
+            return dispatchAction($owner, () => {
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_reducedMotion_2 = value0;
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
                 return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
+            });
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps_2 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_2 = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
         };
         this.#provide0 = () => provide_base_checkbox(checked, indeterminate, disabled);
         this.#anatomyProvide0 = () => {
@@ -659,11 +704,15 @@ class BrutalistCheckboxRoot extends HTMLElement {
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
+            $sync_2();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
             }, $triggerRoute);
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
                 const snap_2 = focused;
@@ -756,7 +805,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "h-5", "w-5", "shrink-0", "items-center", "justify-center", "rounded-none", "border-2", "border-border", "outline-none", "bg-transparent", "text-foreground", "select-none", "transition-none"]) : []), ...(when_2(checked, indeterminate) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "h-5", "w-5", "shrink-0", "items-center", "justify-center", "rounded-none", "border-2", "border-border", "outline-none", "bg-transparent", "text-foreground", "select-none", "transition-none"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3(checked, indeterminate) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,

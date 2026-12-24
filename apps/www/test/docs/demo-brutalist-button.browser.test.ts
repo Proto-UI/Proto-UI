@@ -79,7 +79,7 @@ async function settledStyleOf(
   return last;
 }
 function shadowCleared(shadow: string): boolean {
-  return shadow === 'none' || /^(?:rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?:, )?)+$/.test(shadow);
+  return shadow === 'none' || /^(?:rgba?\(0, 0, 0(?:, 0)?\) 0px 0px 0px 0px(?:, )?)+$/.test(shadow);
 }
 
 function geometryOf(style: ButtonStyle) {
@@ -216,7 +216,7 @@ describe.sequential('Brutalist Button browser regressions', () => {
         );
         expect(
           hovered.boxShadow === 'none' ||
-            /^(?:rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?:, )?)+$/.test(hovered.boxShadow)
+            /^(?:rgba?\(0, 0, 0(?:, 0)?\) 0px 0px 0px 0px(?:, )?)+$/.test(hovered.boxShadow)
         ).toBe(true);
         expect(hovered.boxShadow, `${runtime}/hover-shadow-delta`).not.toBe(resting.boxShadow);
         expect(hovered.transform, `${runtime}/hover-transform`).toBe('matrix(1, 0, 0, 1, 4, 4)');
@@ -234,7 +234,7 @@ describe.sequential('Brutalist Button browser regressions', () => {
         );
         expect(
           pressed.boxShadow === 'none' ||
-            /^(?:rgba\(0, 0, 0, 0\) 0px 0px 0px 0px(?:, )?)+$/.test(pressed.boxShadow),
+            /^(?:rgba?\(0, 0, 0(?:, 0)?\) 0px 0px 0px 0px(?:, )?)+$/.test(pressed.boxShadow),
           `${runtime}/pressed-shadow-cleared`
         ).toBe(true);
         expect(pressed.boxShadow, `${runtime}/pressed-shadow-delta`).toBe(hovered.boxShadow);

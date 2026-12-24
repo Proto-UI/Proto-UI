@@ -46,8 +46,8 @@ criteria:
 
   - id: P-BRUTALIST-CHECKBOX-CURRENT-VISUAL-SURFACE
     text:
-      en: Root projects flex size-4 shrink-0 items-center justify-center rounded-none outline-2 outline-border bg-transparent select-none transition-none. The 16px box uses an external 2px outline rather than an internal border; it has no resting main fill, outer shadow, gradient, glass or rounded-card treatment.
-      zh-CN: Root 投射 flex size-4 shrink-0 items-center justify-center rounded-none outline-2 outline-border bg-transparent select-none transition-none。16px box 使用外侧 2px outline，而非内部 border；静止态无 main fill、外侧阴影、gradient、glass 或 rounded-card。
+      en: Root projects flex size-4 shrink-0 items-center justify-center rounded-none outline-2 outline-border bg-transparent select-none, with transition-none at rest and the family flat-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION when preference.reducedMotion is no-preference. The 16px box uses an external 2px outline rather than an internal border; it has no resting main fill, outer shadow, gradient, glass or rounded-card treatment.
+      zh-CN: Root 投射 flex size-4 shrink-0 items-center justify-center rounded-none outline-2 outline-border bg-transparent select-none；默认 transition-none，preference.reducedMotion 为 no-preference 时使用 D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION 的 flat control 时序。16px box 使用外侧 2px outline，而非内部 border；静止态无 main fill、外侧阴影、gradient、glass 或 rounded-card。
 
   - id: P-BRUTALIST-CHECKBOX-STATE-PRESENTATION
     text:
@@ -88,6 +88,9 @@ inherits:
 verifies:
   tests: [T-BRUTALIST-CHECKBOX-0001]
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Box and glyph paint follow the family flat-control timing of D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Updated source-aligned presentation without changing semantic or geometry ownership.

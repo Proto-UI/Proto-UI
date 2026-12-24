@@ -1585,6 +1585,18 @@ test('malformed capability, anatomy, view and behavior shapes fail closed', () =
       /Commit fields must be an array/,
       { realized: true },
     ],
+    [
+      'both ways to hide a part',
+      (ir) => {
+        ir.behaviors.push(behavior('off', 'bool', 'pure', [returns(bool(false))]));
+        ir.capabilities.push({
+          kind: 'accessible',
+          inputs: ['hidden', 'treeHidden'].map((name) => ({ name, fn: 'off', source })),
+          source,
+        });
+      },
+      /cannot declare both state\("hidden"\) and tree\(\{ hidden \}\)/,
+    ],
   ];
   for (const [label, mutate, pattern, options] of cases) {
     const ir = fixture();

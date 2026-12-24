@@ -4,7 +4,12 @@ import {
   type ToastActionProps,
   type ToastActionExposes,
 } from '@proto.ui/prototypes-base/toast';
-import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
+import {
+  BRUTALIST_DISABLED_TOKENS,
+  BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+} from '../style';
 import { setupToastCommandPress } from './press-visual';
 
 export default definePrototype<ToastActionProps, ToastActionExposes>({
@@ -22,7 +27,8 @@ export default definePrototype<ToastActionProps, ToastActionExposes>({
     def.rule({
       when: (w) =>
         w.all(w.state(pressed).eq(true), w.state(behavior.getState!('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('translate-x-1 translate-y-1 shadow-none')),
+      intent: (i) =>
+        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
     def.rule({
       when: (w) => w.state(behavior.getState!('disabled')!).eq(true),

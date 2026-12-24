@@ -135,8 +135,13 @@ export const Popup = definePrototype({
 export const PlainPress = definePrototype({
   name: 'plain-press',
   setup(def) {
-    const props = def.props.define({ disabled: { type: 'boolean', default: false } });
-    asAccessible().state('disabled', props.disabled);
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      hidden: { type: 'boolean', default: false },
+    });
+    const accessible = asAccessible();
+    accessible.state('disabled', props.disabled);
+    accessible.state('hidden', props.hidden);
     const pressed = def.state.define('pressed', { initialize: () => 0 });
     const cancelled = def.state.define('cancelled', { initialize: () => 0 });
     def.expose.state('pressed', pressed);

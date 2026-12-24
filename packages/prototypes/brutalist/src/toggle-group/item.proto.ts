@@ -7,6 +7,7 @@ import type {
   BrutalistToggleGroupSize,
 } from './types';
 import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
+import { setupBrutalistFlatMotion } from '../motion';
 
 const SIZE_TOKENS: Record<BrutalistToggleGroupSize, string> = {
   default: 'h-10 min-w-10 px-3 text-sm',
@@ -98,6 +99,7 @@ export default definePrototype<BrutalistToggleGroupItemProps, BrutalistToggleGro
       )
     );
     (Object.keys(SIZE_TOKENS) as BrutalistToggleGroupSize[]).forEach((size) => {
+      setupBrutalistFlatMotion(def);
       def.rule({
         when: (w) => w.state(resolvedSize).eq(size),
         intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),

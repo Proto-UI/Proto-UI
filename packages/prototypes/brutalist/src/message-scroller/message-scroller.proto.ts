@@ -17,6 +17,7 @@ import {
   asMessageScrollerViewport,
   asMessageScrollerJump,
 } from '@proto.ui/prototypes-base/message-scroller';
+import { setupBrutalistActionMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/message-scroller';
 
 export const messageScrollerRoot = definePrototype<
@@ -81,6 +82,7 @@ export const messageScrollerJump = definePrototype<
     const states = behavior.getAsHookHandle?.('as-button')?.stateHandles;
     if (!states)
       throw new Error('[brutalist-message-scroller] Required inherited state is unavailable.');
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.state(states.focusVisible).eq(true),
       intent: (i) =>

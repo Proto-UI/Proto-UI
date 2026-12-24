@@ -24,6 +24,7 @@ import {
   asCarouselPrevious,
   asCarouselNext,
 } from '@proto.ui/prototypes-base/carousel';
+import { setupBrutalistActionMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/carousel';
 
 function setupCarouselLayoutState<Props extends Record<string, any>, Exposes>(
@@ -61,6 +62,7 @@ function setupNavigationControl<Props extends Record<string, any>, Exposes>(
       'absolute inline-flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-black bg-secondary-background text-foreground shadow-[4px_4px_0_0_#000] font-sans font-medium text-sm select-none cursor-pointer'
     )
   );
+  setupBrutalistActionMotion(def);
   def.rule({
     when: (w) => w.all(w.state(axis).eq('horizontal'), w.state(direction).eq('ltr')),
     intent: (i) =>
@@ -101,7 +103,7 @@ function setupNavigationControl<Props extends Record<string, any>, Exposes>(
   // Presentation consumes the existing owner; no second interaction hook.
   def.rule({
     when: (w) => w.all(w.state(states.pressed).eq(true), w.state(states.disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS)),
+    intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} hit-envelope-translate-1`)),
   });
 }
 

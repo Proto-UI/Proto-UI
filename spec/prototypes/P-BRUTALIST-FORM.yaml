@@ -17,8 +17,8 @@ criteria:
       zh-CN: Submit 与 Reset 仅投影继承的 Base Form 状态及渲染；提交、重置、激活、取消及有效禁用策略由 Base Form 唯一拥有，不增加 Button 激活 owner 或监听器。
   - id: P-BRUTALIST-FORM-ACTION-MOTION
     text:
-      en: Raised Submit and Reset retain their existing rest shadow and hover/press positive quarter-rem translation with cleared shadow. One live transition-all writer uses the Button 150ms cubic-bezier(0.4,0,0.2,1) timing only for no-preference; reduce and unknown are transition-none without freezing endpoint feedback. Preference changes apply to the mounted instance and dispose subscriptions.
-      zh-CN: 立体 Submit/Reset 保留原静止阴影、hover/press 正向四分之一 rem 位移及消影端点；仅 no-preference 使用 Button 的 transition-all、150ms cubic-bezier(0.4,0,0.2,1) 时序，reduce/unknown 使用 transition-none 但不冻结端点。偏好实时作用于同一实例，销毁时回收订阅。
+      en: Raised Submit and Reset retain their existing rest shadow and hover/press positive quarter-rem translation with cleared shadow. One live transition-all writer uses the Button timing (100ms ease-out into hover and press and 200ms cubic-bezier(0.34,1.8,0.64,1) on release) only for no-preference; reduce and unknown are transition-none without freezing endpoint feedback. Preference changes apply to the mounted instance and dispose subscriptions.
+      zh-CN: 立体 Submit/Reset 保留原静止阴影、hover/press 正向四分之一 rem 位移及消影端点；仅 no-preference 使用 Button 的 transition-all 时序（进入 hover 与 press 用 100ms ease-out，释放用 200ms cubic-bezier(0.34,1.8,0.64,1)），reduce/unknown 使用 transition-none 但不冻结端点。偏好实时作用于同一实例，销毁时回收订阅。
   - id: P-BRUTALIST-FORM-ACTION-DISABLED
     text:
       en: Parent or local disabled state clears hover/press and suppresses action; cancellation and release preserve Base semantics. Timing must not create a second submit/reset, bypass disabled state or change focus ownership.
@@ -44,6 +44,9 @@ openQuestions:
     blocks:
       - activation:P-BRUTALIST-FORM
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Split the timing into a fast engage and a rebounding release, per D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Defined bounded Form action projection ownership and live preference timing; draft admission remains blocked pending native evidence and independent review.

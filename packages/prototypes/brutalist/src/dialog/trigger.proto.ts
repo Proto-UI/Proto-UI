@@ -1,6 +1,8 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asDialogTrigger } from '@proto.ui/prototypes-base/dialog';
 import type { BrutalistDialogTriggerExposes, BrutalistDialogTriggerProps } from './types';
+import { setupBrutalistActionMotion } from '../motion';
+import { BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS } from '../style';
 
 const TRIGGER_TOKENS = [
   'group/brutalist-dialog-trigger',
@@ -36,14 +38,17 @@ const dialogTrigger = definePrototype<BrutalistDialogTriggerProps, BrutalistDial
     const { disabled, hovered, focusVisible, pressed } = state;
     // P-BRUTALIST-DIALOG-TRIGGER-VISUAL-GRAMMAR + P-BRUTALIST-DIALOG-TRIGGER-PAIR-INVARIANT: fixed bg-sky / text-sky-foreground surface, rounded, border-2 black, role-owned depth, bold.
     def.feedback.style.use(tw(TRIGGER_TOKENS));
+    setupBrutalistActionMotion(def);
     // P-BRUTALIST-DIALOG-TRIGGER-INTERACTION rules: hover feedback, press sink, focus-visible ring, disabled fade (preserves sky pair).
     def.rule({
       when: (w) => w.state(hovered).eq(true),
-      intent: (i) => i.feedback.style.use(tw('translate-x-1 translate-y-1 shadow-none')),
+      intent: (i) =>
+        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
     def.rule({
       when: (w) => w.state(pressed).eq(true),
-      intent: (i) => i.feedback.style.use(tw('translate-x-1 translate-y-1 shadow-none')),
+      intent: (i) =>
+        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

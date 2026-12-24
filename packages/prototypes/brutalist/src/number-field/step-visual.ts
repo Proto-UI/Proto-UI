@@ -4,6 +4,7 @@ import type {
   NumberFieldStepExposes,
 } from '@proto.ui/prototypes-base/number-field';
 import { BRUTALIST_FOCUS_TOKENS } from '../style';
+import { setupBrutalistFlatMotion } from '../motion';
 
 /** Paint only; the inherited Number Field owns activation and effective availability. */
 export function setupNumberFieldStepVisual(
@@ -37,6 +38,7 @@ export function setupNumberFieldStepVisual(
       'inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-[2px_2px_0_0_var(--pui-border)] p-2 font-sans text-sm font-medium text-foreground select-none cursor-pointer outline-none'
     )
   );
+  setupBrutalistFlatMotion(def);
   def.rule({
     when: (w) =>
       w.all(

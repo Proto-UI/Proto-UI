@@ -291,7 +291,9 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
           args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
         const keyValue = (key: string | { readonly fn: string }): Expr =>
           typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
-        const hidden = capInputExpr(lowered, cap, 'hidden');
+        // Validation refuses a node that asks for both.
+        const hidden =
+          capInputExpr(lowered, cap, 'hidden') ?? capInputExpr(lowered, cap, 'treeHidden');
         // The id is only worth printing when some part can refer to it.
         const ownPart = cap.meta?.parts?.[0];
         if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role)) {
@@ -375,8 +377,8 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
         if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
         if (cap.callback)
           args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
-        args.push(named('child', tree));
-        tree = call(name(fw('Semantics')), args);
+        if (args.length || !hidden)
+          tree = call(name(fw('Semantics')), [...args, named('child', tree)]);
         if (hidden)
           tree = call(name(fw('ExcludeSemantics')), [
             named('excluding', hidden),

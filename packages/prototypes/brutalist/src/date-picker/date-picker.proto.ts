@@ -26,6 +26,7 @@ import {
   asDatePickerDay,
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
+import { setupBrutalistActionMotion, setupBrutalistFlatMotion } from '../motion';
 export type * from '@proto.ui/prototypes-base/date-picker';
 
 export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRootExposes>({
@@ -66,6 +67,7 @@ export const datePickerTrigger = definePrototype<DatePickerTriggerProps, DatePic
         'min-w-0 max-w-full inline-flex h-10 items-center justify-between gap-2 px-3 py-2 text-sm text-start cursor-pointer select-none'
       )
     );
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.state(states.focusVisible).eq(true),
       intent: (i) =>
@@ -117,6 +119,7 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
         'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-base border-2 border-border bg-secondary-background p-0 text-center text-sm font-medium text-foreground select-none cursor-pointer'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) => w.all(w.state(states.today).eq(true), w.state(states.selected).eq(false)),
       intent: (i) => i.feedback.style.use(tw('font-heading font-bold')),
