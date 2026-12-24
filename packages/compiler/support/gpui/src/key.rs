@@ -35,11 +35,14 @@ pub fn portable_key(stroke: &Keystroke) -> String {
             if let Some(typed) = stroke.key_char.as_deref().filter(|c| !c.is_empty()) {
                 return typed.into();
             }
-            // A chord types nothing, and there the cap is all that GPUI tells.
-            let held = stroke.modifiers;
-            let chord = held.control || held.platform || held.function;
-            if chord && key.chars().count() == 1 {
-                return if held.shift { key.to_uppercase() } else { key.into() };
+            // When GPUI supplies no typed character (such as on key-up, parsed keystrokes,
+            // or non-text chords), a single-character key cap is the best portable key name.
+            if key.chars().count() == 1 {
+                return if stroke.modifiers.shift {
+                    key.to_uppercase()
+                } else {
+                    key.into()
+                };
             }
             "Unidentified"
         }

@@ -1,11 +1,14 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDropdownGroup, type DropdownGroupProps } from '@proto.ui/prototypes-base/dropdown';
-import { setupShadcnStyleScope, type ShadcnStyleProps } from '../style-scope';
-export default definePrototype<DropdownGroupProps & ShadcnStyleProps>({
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDropdownGroup } from '@proto.ui/prototypes-base/dropdown/group/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+
+const dropdownGroup = definePrototype({
   name: 'shadcn-dropdown-group',
-  modules: asDropdownGroup.modules,
   setup(def) {
     asDropdownGroup();
-    setupShadcnStyleScope(def);
+    setupShadcnStyleScope04(def);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownGroup;

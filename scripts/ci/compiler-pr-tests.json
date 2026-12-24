@@ -232,6 +232,11 @@
       "file": "packages/compiler/test/number-to-string.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for portable text.fromNumber: authoring/setup lowering, IR validation, canonical formatting across React, Vue 3, Vue 2, Web Components, Flutter, and GPUI, live 4-Web Progress-like execution, and fail-closed diagnostics."
+    },
+    {
+      "file": "packages/compiler/test/gpui-native-key-events.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for GPUI F1 performance-key lowering: local key.down/key.up KeyFacts, repeat and modifier mapping, preventDefault deadline ordering, boundary/scoped composition, and fail-closed diagnostics for unsupported key/press shapes."
     }
   ],
   "prGates": [
