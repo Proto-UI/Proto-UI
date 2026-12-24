@@ -2063,6 +2063,242 @@ function c59ExtFindImportSpecifier(sourceFile, localName) {
   return undefined;
 }
 
+function c59ExtUnwrapParens(node) {
+  let cur = node;
+  while (cur && ts.isParenthesizedExpression(cur)) cur = cur.expression;
+  return cur;
+}
+
+function c59ExtDefCallInfo(node, sf) {
+  if (!node || !ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
+    return null;
+  }
+  const method = node.expression.name.text;
+  const target = node.expression.expression;
+  if (ts.isIdentifier(target) && target.text === 'def') {
+    return { ns: '', method, key: method, call: node };
+  }
+  if (
+    ts.isPropertyAccessExpression(target) &&
+    ts.isIdentifier(target.expression) &&
+    target.expression.text === 'def'
+  ) {
+    const ns = target.name.text;
+    return { ns, method, key: `${ns}.${method}`, call: node };
+  }
+  return null;
+}
+
+function c59ExtAssertNoDefCallsInside(node, sf, label) {
+  c59ExtWalkNodes(node, (n) => {
+    const info = ts.isCallExpression(n) ? c59ExtDefCallInfo(n, sf) : null;
+    assert.ok(
+      !info,
+      `bounded codemod explicit rejection: nested def.${info ? info.key : ''} call inside ${label}`
+    );
+  });
+}
+
+function c59ExtIsPropsGetCall(expr, sf) {
+  const u = c59ExtUnwrapParens(expr);
+  return Boolean(
+    u &&
+    ts.isCallExpression(u) &&
+    u.arguments.length === 0 &&
+    ts.isPropertyAccessExpression(u.expression) &&
+    u.expression.name.text === 'get' &&
+    (u.expression.expression.getText(sf) === 'run.props' ||
+      u.expression.expression.getText(sf) === 'props')
+  );
+}
+
+function c59ExtPurePropsSnapshotAliasName(st, stateVarSet, sf) {
+  if (!st || !ts.isVariableStatement(st) || st.declarationList.declarations.length !== 1)
+    return null;
+  const d = st.declarationList.declarations[0];
+  if (
+    !ts.isIdentifier(d.name) ||
+    stateVarSet.has(d.name.text) ||
+    !d.initializer ||
+    !c59ExtIsPropsGetCall(d.initializer, sf)
+  ) {
+    return null;
+  }
+  return d.name.text;
+}
+
+function c59ExtIsSimpleIsProvidedCall(expr, sf) {
+  const u = c59ExtUnwrapParens(expr);
+  if (
+    u &&
+    ts.isCallExpression(u) &&
+    u.arguments.length === 1 &&
+    ts.isStringLiteral(u.arguments[0]) &&
+    ts.isPropertyAccessExpression(u.expression) &&
+    u.expression.name.text === 'isProvided' &&
+    (u.expression.expression.getText(sf) === 'run.props' ||
+      u.expression.expression.getText(sf) === 'props')
+  ) {
+    return u.arguments[0].text;
+  }
+  return null;
+}
+
+function c59ExtPropPassthroughPropName(expr, snapshotVars, props, sf) {
+  const u = expr ? c59ExtUnwrapParens(expr) : null;
+  if (!u) return null;
+  if (
+    ts.isCallExpression(u) &&
+    u.arguments.length === 1 &&
+    ts.isIdentifier(u.expression) &&
+    (u.expression.text === 'Boolean' || u.expression.text === 'Number')
+  ) {
+    const inner = c59ExtPropPassthroughPropName(u.arguments[0], snapshotVars, props, sf);
+    if (!inner) return null;
+    const spec = props.find((p) => p.name === inner);
+    if (!spec) return null;
+    if (u.expression.text === 'Boolean' && spec.typeValue !== 'boolean') return null;
+    if (u.expression.text === 'Number' && spec.typeValue !== 'number') return null;
+    return inner;
+  }
+  if (ts.isPropertyAccessExpression(u)) {
+    const propName = u.name.text;
+    if (!props.some((p) => p.name === propName)) return null;
+    const base = c59ExtUnwrapParens(u.expression);
+    const isPropsReadBase =
+      c59ExtIsPropsGetCall(base, sf) || (ts.isIdentifier(base) && snapshotVars.has(base.text));
+    return isPropsReadBase ? propName : null;
+  }
+  return null;
+}
+
+function c59ExtSetCallOfStatementItem(item, stateVarSet) {
+  if (!item) return null;
+  const call = ts.isExpressionStatement(item)
+    ? item.expression
+    : ts.isCallExpression(item)
+      ? item
+      : null;
+  if (
+    !call ||
+    !ts.isCallExpression(call) ||
+    !ts.isPropertyAccessExpression(call.expression) ||
+    call.expression.name.text !== 'set' ||
+    !ts.isIdentifier(call.expression.expression) ||
+    !stateVarSet.has(call.expression.expression.text)
+  ) {
+    return null;
+  }
+  return call;
+}
+
+function c59ExtSingleBlockSetCall(stmtNode, stateVarSet) {
+  if (ts.isBlock(stmtNode)) {
+    if (stmtNode.statements.length !== 1) return null;
+    return c59ExtSetCallOfStatementItem(stmtNode.statements[0], stateVarSet);
+  }
+  return c59ExtSetCallOfStatementItem(stmtNode, stateVarSet);
+}
+
+function c59ExtRunContextUpdateCallOfItem(item, sf) {
+  const expr = item ? (ts.isExpressionStatement(item) ? item.expression : item) : null;
+  const u = expr ? c59ExtUnwrapParens(expr) : null;
+  if (
+    u &&
+    ts.isCallExpression(u) &&
+    ts.isPropertyAccessExpression(u.expression) &&
+    u.expression.name.text === 'update' &&
+    ts.isPropertyAccessExpression(u.expression.expression) &&
+    u.expression.expression.name.text === 'context' &&
+    u.expression.expression.expression.getText(sf) === 'run'
+  ) {
+    return u;
+  }
+  return null;
+}
+
+function c59ExtValidateNullishPropExpr(expr, fieldName, props, snapshotVars, sf) {
+  const u = c59ExtUnwrapParens(expr);
+  if (!u) return false;
+  if (
+    ts.isCallExpression(u) &&
+    u.arguments.length === 1 &&
+    ts.isIdentifier(u.expression) &&
+    (u.expression.text === 'String' ||
+      u.expression.text === 'Boolean' ||
+      u.expression.text === 'Number')
+  ) {
+    return c59ExtValidateNullishPropExpr(u.arguments[0], fieldName, props, snapshotVars, sf);
+  }
+  if (ts.isBinaryExpression(u) && u.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) {
+    const leftOk = c59ExtPropPassthroughPropName(u.left, snapshotVars, props, sf) === fieldName;
+    const right = c59ExtUnwrapParens(u.right);
+    const spec = props.find((p) => p.name === fieldName);
+    const rightText =
+      right &&
+      (ts.isStringLiteral(right) ||
+        ts.isNumericLiteral(right) ||
+        right.kind === ts.SyntaxKind.TrueKeyword ||
+        right.kind === ts.SyntaxKind.FalseKeyword)
+        ? right.getText(sf)
+        : null;
+    const defaultText = spec ? spec.defaultText : null;
+    return Boolean(
+      leftOk && rightText !== null && defaultText !== null && rightText === defaultText
+    );
+  }
+  return c59ExtPropPassthroughPropName(u, snapshotVars, props, sf) === fieldName;
+}
+
+function c59ExtIsSubsumedProvideUpdateItem(item, provideCall, fieldName, props, snapshotVars, sf) {
+  const call = c59ExtRunContextUpdateCallOfItem(item, sf);
+  if (!call || call.arguments.length !== 2) return false;
+  if (call.arguments[0].getText(sf) !== provideCall.arguments[0].getText(sf)) return false;
+  const obj = call.arguments[1];
+  if (
+    !ts.isObjectLiteralExpression(obj) ||
+    obj.properties.length !== 1 ||
+    !ts.isPropertyAssignment(obj.properties[0]) ||
+    c59ExtPropKeyText(obj.properties[0].name, sf) !== fieldName
+  ) {
+    return false;
+  }
+  return c59ExtValidateNullishPropExpr(
+    obj.properties[0].initializer,
+    fieldName,
+    props,
+    snapshotVars,
+    sf
+  );
+}
+
+function c59ExtIsContextReadFieldArg(expr, subscribeCall, sf) {
+  const u = expr ? c59ExtUnwrapParens(expr) : null;
+  if (!u || !ts.isPropertyAccessExpression(u)) return false;
+  const readCall = c59ExtUnwrapParens(u.expression);
+  if (
+    !readCall ||
+    !ts.isCallExpression(readCall) ||
+    !ts.isPropertyAccessExpression(readCall.expression) ||
+    readCall.expression.name.text !== 'read' ||
+    readCall.expression.expression.getText(sf) !== 'run.context' ||
+    readCall.arguments.length !== 1 ||
+    readCall.arguments[0].getText(sf) !== subscribeCall.arguments[0].getText(sf)
+  ) {
+    return false;
+  }
+  return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(u.name.text);
+}
+
+function c59ExtProvideFieldNameOf(provideCall, props, sf) {
+  const valObj = provideCall.arguments[1];
+  if (valObj && ts.isObjectLiteralExpression(valObj) && valObj.properties[0]) {
+    return c59ExtPropKeyText(valObj.properties[0].name, sf);
+  }
+  const enumProp = props.find((p) => p.typeValue === 'enum');
+  return enumProp ? enumProp.name : (props[0]?.name ?? null);
+}
+
 function c59ExtExtractLegacyModel(sourceText, fileName) {
   const sf = ts.createSourceFile(
     fileName,
@@ -2076,14 +2312,19 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
   const defineCall = c59ExtFindDefCall(setupNode, 'props', 'define');
   const defaultsCall = c59ExtFindDefCall(setupNode, 'props', 'setDefaults');
   const defaultsMap = new Map();
-  if (
-    defaultsCall &&
-    defaultsCall.arguments[0] &&
-    ts.isObjectLiteralExpression(defaultsCall.arguments[0])
-  ) {
+  if (defaultsCall) {
+    assert.ok(
+      defaultsCall.arguments[0] && ts.isObjectLiteralExpression(defaultsCall.arguments[0]),
+      'bounded codemod explicit rejection: props.setDefaults requires an object literal argument in ' +
+        fileName
+    );
     for (const p of defaultsCall.arguments[0].properties) {
-      if (ts.isPropertyAssignment(p))
-        defaultsMap.set(c59ExtPropKeyText(p.name, sf), p.initializer.getText(sf));
+      assert.ok(
+        ts.isPropertyAssignment(p),
+        'bounded codemod explicit rejection: props.setDefaults entry must be a plain property in ' +
+          fileName
+      );
+      defaultsMap.set(c59ExtPropKeyText(p.name, sf), p.initializer.getText(sf));
     }
   }
   const props = [];
@@ -2093,7 +2334,11 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
     ts.isObjectLiteralExpression(defineCall.arguments[0])
   ) {
     for (const p of defineCall.arguments[0].properties) {
-      if (!ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) continue;
+      assert.ok(
+        ts.isPropertyAssignment(p) && ts.isObjectLiteralExpression(p.initializer),
+        'bounded codemod explicit rejection: prop spec must be a plain object property in ' +
+          fileName
+      );
       const name = c59ExtPropKeyText(p.name, sf);
       const spec = p.initializer;
       const typeProp = c59ExtFindObjectPropNode(spec, 'type');
@@ -2115,6 +2360,13 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
         hasDefault: defaultExprText !== undefined,
       });
     }
+  }
+
+  for (const defaultKey of defaultsMap.keys()) {
+    assert.ok(
+      props.some((p) => p.name === defaultKey),
+      `bounded codemod explicit rejection: props.setDefaults key ${defaultKey} is not declared in props.define (${fileName})`
+    );
   }
 
   const states = [];
@@ -2148,22 +2400,126 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
   const stateVarSet = new Set(states.map((s) => s.varName));
   const statesByVar = new Map(states.map((s) => [s.varName, s]));
 
-  const exposeStates = c59ExtFindAllDefCalls(setupNode, 'expose', 'state').map((c) => ({
-    nameLit: c.arguments[0].getText(sf),
-    handleText: c.arguments[1].getText(sf),
-  }));
-  const exposeEvents = c59ExtFindAllDefCalls(setupNode, 'expose', 'event').map((c) => ({
-    eventName: c.arguments[0].text,
-    nameLit: c.arguments[0].getText(sf),
-  }));
+  const stateTypeMethodKeys = Object.keys(C59_EXT_STATE_TYPE_MAP).map((m) => `state.${m}`);
+  const supportedDefKeys = new Set([
+    'props.define',
+    'props.setDefaults',
+    ...stateTypeMethodKeys,
+    'expose.state',
+    'expose.event',
+    'lifecycle.onCreated',
+    'props.watch',
+    'rule',
+    'event.on',
+    'context.subscribe',
+    'context.provide',
+  ]);
+  const allDefNsCalls = [];
+  c59ExtWalkNodes(setupNode, (n) => {
+    const info = ts.isCallExpression(n) ? c59ExtDefCallInfo(n, sf) : null;
+    if (info) allDefNsCalls.push(info);
+  });
+  for (const info of allDefNsCalls) {
+    assert.ok(
+      supportedDefKeys.has(info.key),
+      `bounded codemod explicit rejection: unsupported def.${info.key} in ${fileName}: ${info.call.getText(sf).slice(0, 100)}`
+    );
+  }
+  const defKeyCount = (k) => allDefNsCalls.filter((x) => x.key === k).length;
+  for (const singletonKey of [
+    'props.define',
+    'props.setDefaults',
+    'lifecycle.onCreated',
+    'context.subscribe',
+    'context.provide',
+  ]) {
+    assert.ok(
+      defKeyCount(singletonKey) <= 1,
+      `bounded codemod explicit rejection: multiple def.${singletonKey} calls in ${fileName}`
+    );
+  }
+  assert.ok(
+    defKeyCount('context.subscribe') + defKeyCount('context.provide') <= 1,
+    'bounded codemod explicit rejection: context.subscribe combined with context.provide in ' +
+      fileName
+  );
+  const totalStateDefCalls = stateTypeMethodKeys.reduce((n, k) => n + defKeyCount(k), 0);
+  assert.ok(
+    totalStateDefCalls === states.length,
+    `bounded codemod explicit rejection: every def.state call must be a top-level local state binding in ${fileName} (${totalStateDefCalls} vs ${states.length})`
+  );
+
+  for (const st of setupNode.statements) {
+    if (ts.isReturnStatement(st)) continue;
+    if (c59ExtPurePropsSnapshotAliasName(st, stateVarSet, sf)) continue;
+    if (ts.isExpressionStatement(st) && c59ExtDefCallInfo(st.expression, sf)) {
+      const info = c59ExtDefCallInfo(st.expression, sf);
+      assert.ok(
+        info.ns !== 'state',
+        'bounded codemod explicit rejection: state declaration must bind an identifier in ' +
+          fileName
+      );
+      continue;
+    }
+    if (ts.isVariableStatement(st)) {
+      const okVars = st.declarationList.declarations.every((d) => {
+        if (!ts.isIdentifier(d.name) || !d.initializer) return false;
+        const info = c59ExtDefCallInfo(d.initializer, sf);
+        return Boolean(info && info.ns === 'state' && C59_EXT_STATE_TYPE_MAP[info.method]);
+      });
+      assert.ok(
+        okVars,
+        `bounded codemod explicit rejection: unsupported top-level variable statement in ${fileName}: ${st.getText(sf).slice(0, 100)}`
+      );
+      continue;
+    }
+    assert.fail(
+      `bounded codemod explicit rejection: unsupported top-level setup statement in ${fileName}: ${st.getText(sf).slice(0, 100)}`
+    );
+  }
+
+  const exposeStates = c59ExtFindAllDefCalls(setupNode, 'expose', 'state').map((c) => {
+    assert.ok(
+      c.arguments.length >= 2 && c.arguments[1] && ts.isIdentifier(c.arguments[1]),
+      'bounded codemod explicit rejection: expose.state handle must be a local state identifier in ' +
+        fileName
+    );
+    assert.ok(
+      stateVarSet.has(c.arguments[1].text),
+      'bounded codemod explicit rejection: expose.state handle references undeclared local state in ' +
+        fileName
+    );
+    return {
+      nameLit: c.arguments[0].getText(sf),
+      handleText: c.arguments[1].getText(sf),
+    };
+  });
+  const exposeEvents = c59ExtFindAllDefCalls(setupNode, 'expose', 'event').map((c) => {
+    assert.ok(
+      c.arguments[0] && ts.isStringLiteral(c.arguments[0]),
+      'bounded codemod explicit rejection: expose.event name must be a string literal in ' +
+        fileName
+    );
+    return {
+      eventName: c.arguments[0].text,
+      nameLit: c.arguments[0].getText(sf),
+    };
+  });
 
   const rules = c59ExtFindAllDefCalls(setupNode, '', 'rule').map((c) => {
     const obj = c.arguments[0];
     assert.ok(obj && ts.isObjectLiteralExpression(obj), 'rule object literal');
     const whenProp = c59ExtFindObjectPropNode(obj, 'when');
     assert.ok(whenProp && ts.isArrowFunction(whenProp.initializer), 'rule when arrow');
+    const whenText = c59ExtTranslateWhenExpr(whenProp.initializer.body);
+    const ruleStateMatch = whenText.match(/^!?read\.get\(([A-Za-z_$][A-Za-z0-9_$]*)\)/);
+    assert.ok(
+      ruleStateMatch && stateVarSet.has(ruleStateMatch[1]),
+      'bounded codemod explicit rejection: rule when must reference a declared local state in ' +
+        fileName
+    );
     return {
-      whenText: c59ExtTranslateWhenExpr(whenProp.initializer.body),
+      whenText,
       styleText: c59ExtFindTwTokenText(obj),
     };
   });
@@ -2186,25 +2542,212 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
 
   const onCreatedCall = c59ExtFindDefCall(setupNode, 'lifecycle', 'onCreated');
   const onCreatedByState = new Map();
+  const branchProvideCall = c59ExtFindDefCall(setupNode, 'context', 'provide');
+  const branchSubscribeCall = c59ExtFindDefCall(setupNode, 'context', 'subscribe');
+  const branchMode = branchProvideCall ? 'provide' : branchSubscribeCall ? 'subscribe' : 'default';
+  const branchProvideField = branchProvideCall
+    ? c59ExtProvideFieldNameOf(branchProvideCall, props, sf)
+    : null;
+
+  let branchSubscribeStateVar = null;
+  if (branchMode === 'subscribe') {
+    const subArgs = branchSubscribeCall.arguments;
+    assert.ok(
+      subArgs.length === 2 &&
+        subArgs[1] &&
+        (ts.isArrowFunction(subArgs[1]) || ts.isFunctionExpression(subArgs[1])) &&
+        subArgs[1].parameters.length >= 2,
+      'bounded codemod explicit rejection: context.subscribe callback signature in ' + fileName
+    );
+    const subCb = subArgs[1];
+    const subItems = ts.isBlock(subCb.body) ? Array.from(subCb.body.statements) : [subCb.body];
+    assert.equal(
+      subItems.length,
+      1,
+      'bounded codemod explicit rejection: context.subscribe callback must be a single unconditional state set in ' +
+        fileName
+    );
+    const subSetCall = c59ExtSetCallOfStatementItem(subItems[0], stateVarSet);
+    assert.ok(
+      subSetCall && subSetCall.arguments.length === 1,
+      'bounded codemod explicit rejection: context.subscribe callback must set one local state directly in ' +
+        fileName
+    );
+    c59ExtAssertNoDefCallsInside(subSetCall, sf, 'context.subscribe callback');
+    const subArg = c59ExtUnwrapParens(subSetCall.arguments[0]);
+    const paramName = subCb.parameters[1].name.getText(sf);
+    assert.ok(
+      subArg &&
+        ts.isPropertyAccessExpression(subArg) &&
+        ts.isIdentifier(subArg.expression) &&
+        subArg.expression.text === paramName,
+      'bounded codemod explicit rejection: context.subscribe state set must read a direct field of the subscribed payload in ' +
+        fileName
+    );
+    branchSubscribeStateVar = subSetCall.expression.expression.text;
+  }
+
   if (onCreatedCall && onCreatedCall.arguments[0]) {
-    for (const setCall of c59ExtFindStateSetCalls(onCreatedCall.arguments[0], stateVarSet)) {
+    const ocCb = onCreatedCall.arguments[0];
+    assert.ok(
+      ts.isArrowFunction(ocCb) || ts.isFunctionExpression(ocCb),
+      'bounded codemod explicit rejection: lifecycle.onCreated callback must be a function in ' +
+        fileName
+    );
+    const ocItems = ts.isBlock(ocCb.body) ? Array.from(ocCb.body.statements) : [ocCb.body];
+    for (const st of ocItems) {
+      c59ExtAssertNoDefCallsInside(st, sf, 'lifecycle.onCreated callback');
+      if (c59ExtPurePropsSnapshotAliasName(st, stateVarSet, sf)) continue;
+      if (branchMode === 'provide') {
+        assert.ok(
+          c59ExtIsSubsumedProvideUpdateItem(
+            st,
+            branchProvideCall,
+            branchProvideField,
+            props,
+            snapshotVars,
+            sf
+          ),
+          'bounded codemod explicit rejection: unsupported onCreated statement in context.provide component ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        continue;
+      }
+      if (branchMode === 'subscribe') {
+        const setCall = c59ExtSetCallOfStatementItem(st, stateVarSet);
+        assert.ok(
+          setCall &&
+            setCall.expression.expression.text === branchSubscribeStateVar &&
+            setCall.arguments.length === 1 &&
+            c59ExtIsContextReadFieldArg(setCall.arguments[0], branchSubscribeCall, sf),
+          'bounded codemod explicit rejection: unsupported onCreated statement in context.subscribe component ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        continue;
+      }
+      const setCall = c59ExtSetCallOfStatementItem(st, stateVarSet);
+      assert.ok(
+        setCall && setCall.arguments.length === 1,
+        'bounded codemod explicit rejection: onCreated must only assign declared states at top level in ' +
+          fileName +
+          ': ' +
+          st.getText(sf)
+      );
       const sv = setCall.expression.expression.text;
-      if (!onCreatedByState.has(sv)) onCreatedByState.set(sv, setCall);
+      assert.ok(
+        !onCreatedByState.has(sv),
+        `bounded codemod explicit rejection: duplicate onCreated assignment to state ${sv} in ${fileName}`
+      );
+      const arg = c59ExtUnwrapParens(setCall.arguments[0]);
+      if (arg && ts.isConditionalExpression(arg)) {
+        const pWhen = c59ExtIsSimpleIsProvidedCall(arg.condition, sf);
+        const pTrue = c59ExtPropPassthroughPropName(arg.whenTrue, snapshotVars, props, sf);
+        const pElse = c59ExtPropPassthroughPropName(arg.whenFalse, snapshotVars, props, sf);
+        assert.ok(
+          pWhen && pTrue === pWhen && pElse,
+          'bounded codemod explicit rejection: onCreated ternary must read matching props in ' +
+            fileName +
+            ': ' +
+            arg.getText(sf)
+        );
+      } else {
+        const pDirect = c59ExtPropPassthroughPropName(arg, snapshotVars, props, sf);
+        assert.ok(
+          pDirect,
+          'bounded codemod explicit rejection: onCreated state initializer must be a direct prop passthrough in ' +
+            fileName +
+            ': ' +
+            (arg ? arg.getText(sf) : 'missing')
+        );
+      }
+      onCreatedByState.set(sv, setCall);
     }
   }
 
   const watchCalls = c59ExtFindAllDefCalls(setupNode, 'props', 'watch');
   const observeActions = [];
   for (const wc of watchCalls) {
+    assert.ok(
+      wc.arguments[0] && ts.isArrayLiteralExpression(wc.arguments[0]) && wc.arguments.length >= 2,
+      'bounded codemod explicit rejection: props.watch requires literal prop list and callback in ' +
+        fileName
+    );
+    const watchListProps = wc.arguments[0].elements.map((el) => {
+      assert.ok(
+        ts.isStringLiteral(el),
+        'bounded codemod explicit rejection: props.watch list entries must be string literals in ' +
+          fileName
+      );
+      return el.text;
+    });
+    if (branchMode === 'subscribe') {
+      assert.fail(
+        'bounded codemod explicit rejection: props.watch combined with context.subscribe is outside bounded scope in ' +
+          fileName
+      );
+    }
     const cb = wc.arguments[1];
-    if (!cb || !ts.isArrowFunction(cb) || !ts.isBlock(cb.body)) continue;
-    for (const st of cb.body.statements) {
+    assert.ok(
+      cb && (ts.isArrowFunction(cb) || ts.isFunctionExpression(cb)),
+      'bounded codemod explicit rejection: props.watch callback must be an arrow or block function in ' +
+        fileName
+    );
+    const items = ts.isBlock(cb.body) ? Array.from(cb.body.statements) : [cb.body];
+    for (const st of items) {
+      c59ExtAssertNoDefCallsInside(st, sf, 'props.watch callback');
+      if (c59ExtPurePropsSnapshotAliasName(st, stateVarSet, sf)) continue;
+      if (branchMode === 'provide') {
+        assert.ok(
+          c59ExtIsSubsumedProvideUpdateItem(
+            st,
+            branchProvideCall,
+            branchProvideField,
+            props,
+            snapshotVars,
+            sf
+          ),
+          'bounded codemod explicit rejection: unsupported props.watch statement in context.provide component ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        continue;
+      }
       if (ts.isIfStatement(st)) {
-        const sets = c59ExtFindStateSetCalls(st.thenStatement, stateVarSet);
-        if (!sets.length) continue;
-        const stateVar = sets[0].expression.expression.text;
-        const propName = c59ExtIsProvidedPropName(st.expression);
+        const guardProp = c59ExtIsSimpleIsProvidedCall(st.expression, sf);
+        const setCall = c59ExtSingleBlockSetCall(st.thenStatement, stateVarSet);
+        assert.ok(
+          guardProp && !st.elseStatement && setCall && setCall.arguments.length === 1,
+          'bounded codemod explicit rejection: props.watch if statement must be a single set without else in ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        const setArgProp = c59ExtPropPassthroughPropName(
+          setCall.arguments[0],
+          snapshotVars,
+          props,
+          sf
+        );
+        assert.ok(
+          setArgProp && setArgProp === guardProp,
+          'bounded codemod explicit rejection: props.watch guard and state set must read the same prop in ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        const stateVar = setCall.expression.expression.text;
+        const propName = guardProp;
         const actionName = `sync${stateVar.charAt(0).toUpperCase()}${stateVar.slice(1)}`;
+        assert.ok(
+          watchListProps.includes(propName),
+          'bounded codemod explicit rejection: observed prop missing from props.watch list in ' +
+            fileName
+        );
         observeActions.push(
           [
             `    def.observe(props.${propName},`,
@@ -2215,16 +2758,34 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
             '    );',
           ].join('\n')
         );
-      } else if (
-        ts.isExpressionStatement(st) &&
-        ts.isCallExpression(st.expression) &&
-        ts.isPropertyAccessExpression(st.expression.expression) &&
-        st.expression.expression.name.text === 'set' &&
-        ts.isIdentifier(st.expression.expression.expression) &&
-        stateVarSet.has(st.expression.expression.expression.text)
-      ) {
-        const stateVar = st.expression.expression.expression.text;
-        const propName = c59ExtPropsPropNameFromExpr(st.expression.arguments[0], snapshotVars);
+      } else {
+        const setCall = c59ExtSetCallOfStatementItem(st, stateVarSet);
+        assert.ok(
+          setCall && setCall.arguments.length === 1,
+          'bounded codemod explicit rejection: unsupported props.watch statement in ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        const propName = c59ExtPropPassthroughPropName(
+          setCall.arguments[0],
+          snapshotVars,
+          props,
+          sf
+        );
+        assert.ok(
+          propName && props.some((p) => p.name === propName),
+          'bounded codemod explicit rejection: props.watch state assignment must passthrough one prop in ' +
+            fileName +
+            ': ' +
+            st.getText(sf)
+        );
+        assert.ok(
+          watchListProps.includes(propName),
+          'bounded codemod explicit rejection: observed prop missing from props.watch list in ' +
+            fileName
+        );
+        const stateVar = setCall.expression.expression.text;
         const actionName = `sync${stateVar.charAt(0).toUpperCase()}${stateVar.slice(1)}`;
         observeActions.push(
           [
@@ -2298,25 +2859,44 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
       return '      return;';
     }
     if (ts.isIfStatement(st)) {
+      assert.ok(
+        !st.elseStatement,
+        'bounded codemod explicit rejection: press.commit handler if statement must not have an else branch'
+      );
       const cond = st.expression;
       let condText;
       if (ts.isPrefixUnaryExpression(cond) && cond.operator === ts.SyntaxKind.ExclamationToken) {
-        const pName = c59ExtIsProvidedPropName(cond.operand);
+        const pName = c59ExtIsSimpleIsProvidedCall(cond.operand, sf);
+        assert.ok(
+          pName,
+          'bounded codemod explicit rejection: press handler negated condition must be isProvided in ' +
+            fileName
+        );
         condText = `run.get(props.${pName}).kind === 'omitted'`;
       } else if (
         ts.isCallExpression(cond) &&
         ts.isPropertyAccessExpression(cond.expression) &&
         cond.expression.name.text === 'get' &&
-        ts.isIdentifier(cond.expression.expression)
+        ts.isIdentifier(cond.expression.expression) &&
+        stateVarSet.has(cond.expression.expression.text) &&
+        cond.arguments.length === 0
       ) {
         condText = `run.get(${cond.expression.expression.text})`;
       } else {
         throw new Error('Unsupported handler if condition in bounded codemod');
       }
       const thenNode = st.thenStatement;
-      const inner = ts.isBlock(thenNode)
-        ? thenNode.statements.map(translateStatement).join(' ')
-        : translateStatement(thenNode).trim();
+      const innerList = ts.isBlock(thenNode)
+        ? thenNode.statements.map(translateStatement)
+        : [translateStatement(thenNode).trim()];
+      assert.ok(
+        innerList.length >= 1,
+        'bounded codemod explicit rejection: press.commit if block must not be empty'
+      );
+      if (innerList.length > 1) {
+        return `      if (${condText}) { ${innerList.map((s) => s.trim()).join(' ')} }`;
+      }
+      const inner = ts.isBlock(thenNode) ? innerList.join(' ') : innerList[0].trim();
       return `      if (${condText}) ${inner}`;
     }
     if (ts.isVariableStatement(st)) {
@@ -2379,6 +2959,137 @@ function c59ExtExtractLegacyModel(sourceText, fileName) {
       }
     });
     assert.ok(consumeStateVar, 'context consumer subscribe assigns a state variable');
+  }
+
+  const eventOnCalls = c59ExtFindAllDefCalls(setupNode, 'event', 'on');
+  if (eventOnCalls[0]) {
+    assert.ok(
+      eventOnCalls[0].arguments[0] && ts.isStringLiteral(eventOnCalls[0].arguments[0]),
+      'bounded codemod explicit rejection: def.event.on event type must be a string literal in ' +
+        fileName
+    );
+  }
+  if (provideCall) {
+    const pvVal = provideCall.arguments[1];
+    const pvField = c59ExtProvideFieldNameOf(provideCall, props, sf);
+    const pvSpec = props.find((p) => p.name === pvField);
+    assert.ok(
+      pvSpec,
+      'bounded codemod explicit rejection: context.provide field is not a declared prop in ' +
+        fileName
+    );
+    assert.ok(
+      pvVal &&
+        ts.isObjectLiteralExpression(pvVal) &&
+        pvVal.properties.length === 1 &&
+        ts.isPropertyAssignment(pvVal.properties[0]) &&
+        c59ExtPropKeyText(pvVal.properties[0].name, sf) === pvField &&
+        pvSpec.defaultText !== null &&
+        pvVal.properties[0].initializer.getText(sf) === pvSpec.defaultText,
+      'bounded codemod explicit rejection: context.provide initial value must be the single matching prop default in ' +
+        fileName
+    );
+    assert.equal(
+      states.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component declares local state in ' +
+        fileName
+    );
+    assert.equal(
+      exposeStates.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component declares expose.state in ' +
+        fileName
+    );
+    assert.equal(
+      exposeEvents.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component declares expose.event in ' +
+        fileName
+    );
+    assert.equal(
+      eventOnCalls.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component declares event.on in ' +
+        fileName
+    );
+    assert.equal(
+      rules.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component declares def.rule in ' +
+        fileName
+    );
+    assert.equal(
+      observeActions.length,
+      0,
+      'bounded codemod explicit rejection: context.provide component produced extra observe actions in ' +
+        fileName
+    );
+  } else if (subscribeCall) {
+    assert.equal(
+      states.length,
+      1,
+      'bounded codemod explicit rejection: context.subscribe component must have exactly one local state in ' +
+        fileName
+    );
+    assert.equal(
+      states[0].varName,
+      consumeStateVar,
+      'bounded codemod explicit rejection: context.subscribe state mismatch in ' + fileName
+    );
+    assert.equal(
+      exposeStates.length,
+      1,
+      'bounded codemod explicit rejection: context.subscribe component must expose only the consumed state in ' +
+        fileName
+    );
+    assert.equal(
+      exposeStates[0].handleText,
+      consumeStateVar,
+      'bounded codemod explicit rejection: context.subscribe exposed handle mismatch in ' + fileName
+    );
+    assert.equal(
+      exposeEvents.length,
+      0,
+      'bounded codemod explicit rejection: context.subscribe component declares expose.event in ' +
+        fileName
+    );
+    assert.equal(
+      eventOnCalls.length,
+      0,
+      'bounded codemod explicit rejection: context.subscribe component declares event.on in ' +
+        fileName
+    );
+    assert.equal(
+      watchCalls.length,
+      0,
+      'bounded codemod explicit rejection: context.subscribe component declares props.watch in ' +
+        fileName
+    );
+  } else {
+    assert.equal(
+      eventOnCalls.length,
+      1,
+      'bounded codemod explicit rejection: default migration branch requires exactly one def.event.on handler in ' +
+        fileName
+    );
+    assert.ok(
+      eventCall && eventCall.arguments[0] && eventCall.arguments[0].text === 'press.commit',
+      'bounded codemod explicit rejection: default migration branch only supports press.commit event.on in ' +
+        fileName
+    );
+    assert.ok(
+      eventCall.arguments.length >= 2 &&
+        eventCall.arguments[1] &&
+        (ts.isArrowFunction(eventCall.arguments[1]) ||
+          ts.isFunctionExpression(eventCall.arguments[1])),
+      'bounded codemod explicit rejection: press.commit handler must be a function in ' + fileName
+    );
+    assert.ok(
+      exposeEvents.length >= 1,
+      'bounded codemod explicit rejection: press.commit component requires a declared expose.event handle in ' +
+        fileName
+    );
   }
 
   return {
@@ -2586,11 +3297,12 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
     parsedModules.set(f, { text, model: c59ExtExtractLegacyModel(text, f) });
   }
 
-  const filesMigrated = [];
-  const components = [];
-  for (const fileName of readdirSync(srcDir).sort()) {
-    if (!fileName.endsWith('.ts')) continue;
-    if (!fileName.endsWith('.proto.ts') && fileName !== 'theme-context.ts') continue;
+  // Plan and render every output file in memory first so any rejection happens before any write.
+  const targetNames = readdirSync(srcDir)
+    .filter((f) => f.endsWith('.ts') && (f.endsWith('.proto.ts') || f === 'theme-context.ts'))
+    .sort();
+  const plannedWrites = [];
+  for (const fileName of targetNames) {
     const filePath = path.join(srcDir, fileName);
     const before = parsedModules.get(fileName)?.text ?? readFileSync(filePath, 'utf8');
     assert.ok(
@@ -2615,6 +3327,10 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
             ts.isCallExpression(d.initializer) &&
             d.initializer.expression.getText(sf) === 'createContextKey'
           ) {
+            assert.ok(
+              !found,
+              'bounded codemod explicit rejection: context module declares more than one createContextKey export'
+            );
             const arg = d.initializer.arguments[0];
             assert.ok(arg && ts.isStringLiteral(arg), 'context key name must be a string literal');
             const typeArgs = d.initializer.typeArguments;
@@ -2623,12 +3339,12 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
               const tArg = typeArgs[0];
               if (
                 ts.isTypeLiteralNode(tArg) &&
-                tArg.members[0] &&
+                tArg.members.length === 1 &&
                 ts.isPropertySignature(tArg.members[0]) &&
                 tArg.members[0].type
               ) {
                 valueTypeText = tArg.members[0].type.getText(sf);
-              } else if (ts.isKeywordTypeNode(tArg)) {
+              } else {
                 valueTypeText = tArg.getText(sf);
               }
             }
@@ -2643,8 +3359,7 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
         `export const ${found.exportName} = createContextKey<${found.valueTypeText}>(${found.keyLit});`,
         '',
       ].join('\n');
-      writeFileSync(filePath, next, 'utf8');
-      filesMigrated.push(fileName);
+      plannedWrites.push({ fileName, filePath, next, isContext: true });
       continue;
     }
 
@@ -2683,17 +3398,27 @@ function c59ExtMigrateProjectOnDisk(projectDir) {
     }
 
     const next = c59ExtBuildMigratedComponentText(model, extraImports, childIdent);
-    writeFileSync(filePath, next, 'utf8');
+    plannedWrites.push({ fileName, filePath, next, isContext: false, model });
+  }
 
-    const readBack = readFileSync(filePath, 'utf8');
-    const afterMetas = c59ExtInspectPrototypeModule(readBack, fileName);
+  const filesMigrated = [];
+  const components = [];
+  for (const plan of plannedWrites) {
+    writeFileSync(plan.filePath, plan.next, 'utf8');
+    if (plan.isContext) {
+      filesMigrated.push(plan.fileName);
+      continue;
+    }
+    const model = plan.model;
+    const readBack = readFileSync(plan.filePath, 'utf8');
+    const afterMetas = c59ExtInspectPrototypeModule(readBack, plan.fileName);
     assert.equal(afterMetas.length, 1);
     assert.equal(afterMetas[0].exportName, model.exportName);
     assert.equal(afterMetas[0].protoName, model.protoName);
     assert.deepEqual(afterMetas[0].propNames, model.propNames);
-    filesMigrated.push(fileName);
+    filesMigrated.push(plan.fileName);
     components.push({
-      fileName,
+      fileName: plan.fileName,
       exportName: model.exportName,
       protoName: model.protoName,
       propNames: model.propNames,
@@ -4498,4 +5223,269 @@ test('C59 external migration derives defaults, tokens and thresholds from on-dis
   } finally {
     await toggleMounted.dispose();
   }
+});
+test('C59 concise props.watch bodies migrate with identical ABI lock and runtime trace parity', async (t) => {
+  const blockDir = c59ExtCopyFixture(t);
+  const conciseDir = c59ExtCopyFixture(t);
+
+  const legacyRuntime = await c59ExtBundleRuntime(blockDir, 'host-bootstrap.legacy.ts');
+  const legacyTrace = await c59ExtRunConsumerTrace(c59ExtMakeAdapterMounts(legacyRuntime, true));
+  assert.equal(legacyTrace.length, 8);
+
+  const counterPath = path.join(conciseDir, 'src/counter.proto.ts');
+  const counterText = readFileSync(counterPath, 'utf8');
+  const blockWatch =
+    "def.props.watch(['disabled'], (run) => {\n      disabled.set(Boolean(run.props.get().disabled));\n    });";
+  const conciseWatch =
+    "def.props.watch(['disabled'], (run) => disabled.set(Boolean(run.props.get().disabled)));";
+  assert.ok(counterText.includes(blockWatch), 'counter block watch literal located');
+  writeFileSync(counterPath, counterText.replace(blockWatch, conciseWatch), 'utf8');
+
+  c59ExtMigrateProjectOnDisk(blockDir);
+  c59ExtMigrateProjectOnDisk(conciseDir);
+  const lock = JSON.parse(readFileSync(c59ExtAbiLockPath, 'utf8'));
+  const blockComputed = c59ExtComputeAbiAndDigests(blockDir, { typecheck: true });
+  const conciseComputed = c59ExtComputeAbiAndDigests(conciseDir, { typecheck: true });
+  assert.deepEqual(blockComputed.digests, lock.digests);
+  assert.deepEqual(conciseComputed.digests, lock.digests);
+  assert.deepEqual(conciseComputed.abi, blockComputed.abi);
+  assert.deepEqual(c59ExtLockMismatches(conciseComputed, lock), []);
+
+  const conciseRuntime = await c59ExtBundleRuntime(conciseDir, 'host-bootstrap.migrated.ts', [
+    '@proto.ui/core/authoring',
+    '@proto.ui/core/internal',
+  ]);
+  const conciseTrace = await c59ExtRunConsumerTrace(c59ExtMakeAdapterMounts(conciseRuntime, false));
+  assert.deepEqual(
+    conciseTrace,
+    legacyTrace,
+    'concise watch migration drifted from 0.3 legacy trace'
+  );
+
+  const numericSource = [
+    "import { definePrototype } from '@proto.ui/core';",
+    'export const NumericWatch = definePrototype({',
+    "  name: 'numeric-watch',",
+    '  setup(def) {',
+    "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",
+    '    def.props.setDefaults({ level: 2 });',
+    "    const level = def.state.numberDiscrete('level', 0);",
+    "    def.expose.state('level', level);",
+    '    __WATCH__',
+    "    def.expose.event('levelChanged', { payload: 'json' });",
+    "    def.event.on('press.commit', (run) => { level.set(level.get() + 1); run.expose.emit('levelChanged', { level: 1 }); });",
+    '    return (r) => r.slot();',
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+  const conciseNumSrc = numericSource.replace(
+    '__WATCH__',
+    "def.props.watch(['level'], (run) => level.set(Number(run.props.get().level)));"
+  );
+  const blockNumSrc = numericSource.replace(
+    '__WATCH__',
+    "def.props.watch(['level'], (run) => { level.set(Number(run.props.get().level)); });"
+  );
+  const conciseNumModel = c59ExtExtractLegacyModel(conciseNumSrc, 'numeric-watch.proto.ts');
+  const blockNumModel = c59ExtExtractLegacyModel(blockNumSrc, 'numeric-watch.proto.ts');
+  assert.equal(conciseNumModel.observeActions.length, 1);
+  assert.deepEqual(conciseNumModel.observeActions, blockNumModel.observeActions);
+});
+
+test('C59 bounded migration explicitly rejects unsupported constructs before writing any disk file', (t) => {
+  const injectBeforeSlotReturn = (relFile, insertion) => (dir) => {
+    const p = path.join(dir, 'src', relFile);
+    const text = readFileSync(p, 'utf8');
+    const anchor = '    return (r) => r.slot();\n';
+    assert.ok(text.includes(anchor), `slot return anchor present in ${relFile}`);
+    writeFileSync(p, text.replace(anchor, `${insertion}\n${anchor}`), 'utf8');
+  };
+  const replaceOnceInFile = (relFile, from, to) => (dir) => {
+    const p = path.join(dir, 'src', relFile);
+    const text = readFileSync(p, 'utf8');
+    assert.ok(text.includes(from), `expected legacy snippet present in ${relFile}: ${from}`);
+    writeFileSync(p, text.replace(from, to), 'utf8');
+  };
+
+  const diskCases = [
+    {
+      name: 'second event.on listener alongside press.commit',
+      mutate: injectBeforeSlotReturn(
+        'counter.proto.ts',
+        "    def.event.on('focus.commit', (run) => { disabled.set(true); });"
+      ),
+    },
+    {
+      name: 'subscribe component with extra state, expose.event and press.commit',
+      mutate: injectBeforeSlotReturn(
+        'theme-badge.proto.ts',
+        [
+          "    const extra = def.state.bool('extra', false);",
+          "    def.expose.state('extra', extra);",
+          "    def.expose.event('extraPing', { payload: 'json' });",
+          "    def.event.on('press.commit', (run) => { extra.set(true); });",
+        ].join('\n')
+      ),
+    },
+    {
+      name: 'provide component with extra local state, expose.state and press.commit',
+      mutate: injectBeforeSlotReturn(
+        'theme-panel.proto.ts',
+        [
+          "    const extra = def.state.bool('extra', false);",
+          "    def.expose.state('extra', extra);",
+          "    def.event.on('press.commit', (run) => { extra.set(true); });",
+        ].join('\n')
+      ),
+    },
+    {
+      name: 'props.watch if statement with else branch',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        '      disabled.set(Boolean(run.props.get().disabled));',
+        "      if (run.props.isProvided('disabled')) disabled.set(Boolean(run.props.get().disabled)); else disabled.set(false);"
+      ),
+    },
+    {
+      name: 'props.watch non-passthrough arithmetic on prop',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        '      disabled.set(Boolean(run.props.get().disabled));',
+        '      count.set(run.props.get().step * 2);'
+      ),
+    },
+    {
+      name: 'concise props.watch body that is not a state set',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        "def.props.watch(['disabled'], (run) => {\n      disabled.set(Boolean(run.props.get().disabled));\n    });",
+        "def.props.watch(['disabled'], (run) => Number(run.props.get().disabled));"
+      ),
+    },
+    {
+      name: 'press.commit if statement with else branch',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        '      if (disabled.get()) return;',
+        '      if (disabled.get()) return; else count.set(0);'
+      ),
+    },
+    {
+      name: 'onCreated duplicate assignment to the same state',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        'def.lifecycle.onCreated((run) => {\n      disabled.set(Boolean(run.props.get().disabled));\n    });',
+        'def.lifecycle.onCreated((run) => {\n      disabled.set(Boolean(run.props.get().disabled));\n      disabled.set(false);\n    });'
+      ),
+    },
+    {
+      name: 'unsupported def.lifecycle hook not modeled by bounded codemod',
+      mutate: injectBeforeSlotReturn(
+        'counter.proto.ts',
+        '    def.lifecycle.onMounted((run) => {});'
+      ),
+    },
+    {
+      name: 'setDefaults entry for undeclared prop',
+      mutate: replaceOnceInFile(
+        'counter.proto.ts',
+        'def.props.setDefaults({ step: 1, disabled: false });',
+        'def.props.setDefaults({ step: 1, disabled: false, ghostDefault: 5 });'
+      ),
+    },
+    {
+      name: 'multiple createContextKey exports in context module',
+      mutate: (dir) => {
+        const p = path.join(dir, 'src/theme-context.ts');
+        writeFileSync(
+          p,
+          readFileSync(p, 'utf8') +
+            "\nexport const EXTRA_EXTERNAL_KEY = createContextKey<{ extra: string }>('extra-external');\n",
+          'utf8'
+        );
+      },
+    },
+    {
+      name: 'props.watch combined with context.subscribe',
+      mutate: injectBeforeSlotReturn(
+        'theme-badge.proto.ts',
+        "    def.props.watch(['tone'], (run) => {});"
+      ),
+    },
+  ];
+
+  for (const c of diskCases) {
+    const dir = c59ExtCopyFixture(t);
+    c.mutate(dir);
+    const srcDir = path.join(dir, 'src');
+    const beforeMap = {};
+    for (const f of readdirSync(srcDir).sort()) {
+      beforeMap[f] = readFileSync(path.join(srcDir, f), 'utf8');
+    }
+    assert.throws(
+      () => c59ExtMigrateProjectOnDisk(dir),
+      (err) => {
+        assert.ok(err instanceof Error, `${c.name}: throws Error`);
+        assert.match(
+          String(err.message),
+          /bounded codemod explicit rejection/,
+          `${c.name}: message must name explicit bounded rejection, got: ${String(err.message)}`
+        );
+        return true;
+      },
+      c.name
+    );
+    const afterMap = {};
+    for (const f of readdirSync(srcDir).sort()) {
+      afterMap[f] = readFileSync(path.join(srcDir, f), 'utf8');
+    }
+    assert.deepEqual(
+      afterMap,
+      beforeMap,
+      `${c.name}: no project source file may change on rejection`
+    );
+  }
+
+  const pureWatchEmitSrc = [
+    "import { definePrototype } from '@proto.ui/core';",
+    'export const PureWatchEmit = definePrototype({',
+    "  name: 'pure-watch-emit',",
+    '  setup(def) {',
+    "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",
+    '    def.props.setDefaults({ level: 2 });',
+    "    const level = def.state.numberDiscrete('level', 0);",
+    "    def.expose.state('level', level);",
+    "    def.expose.event('levelSynced', { payload: 'json' });",
+    "    def.props.watch(['level'], (run) => { level.set(Number(run.props.get().level)); run.expose.emit('levelSynced', { value: 1 }); });",
+    "    def.event.on('press.commit', (run) => { level.set(level.get() + 1); run.expose.emit('levelSynced', { value: 1 }); });",
+    '    return (r) => r.slot();',
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+  assert.throws(
+    () => c59ExtExtractLegacyModel(pureWatchEmitSrc, 'pure-watch-emit.proto.ts'),
+    /bounded codemod explicit rejection/
+  );
+
+  const purePressNoExposeSrc = [
+    "import { definePrototype } from '@proto.ui/core';",
+    'export const PureNoExpose = definePrototype({',
+    "  name: 'pure-no-expose',",
+    '  setup(def) {',
+    "    def.props.define({ level: { type: 'number', empty: 'fallback' } });",
+    '    def.props.setDefaults({ level: 2 });',
+    "    const level = def.state.numberDiscrete('level', 0);",
+    "    def.expose.state('level', level);",
+    "    def.event.on('press.commit', (run) => { level.set(level.get() + 1); });",
+    '    return (r) => r.slot();',
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+  assert.throws(
+    () => c59ExtExtractLegacyModel(purePressNoExposeSrc, 'pure-no-expose.proto.ts'),
+    /bounded codemod explicit rejection/
+  );
 });
