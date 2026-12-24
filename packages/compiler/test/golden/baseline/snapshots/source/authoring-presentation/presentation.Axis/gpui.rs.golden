@@ -102,6 +102,7 @@ mod __pui_generated {
                 disabled: props.disabled,
                 read_only: false,
                 direction_rtl: false,
+                vertical: None,
                 epoch: None,
             });
             Self {
@@ -178,6 +179,7 @@ mod __pui_generated {
                 disabled: self.props.disabled,
                 read_only: false,
                 direction_rtl: false,
+                vertical: None,
                 epoch: None,
             });
         }
@@ -217,6 +219,7 @@ mod __pui_generated {
                 disabled: self.props.disabled,
                 read_only: false,
                 direction_rtl: false,
+                vertical: None,
                 epoch: None,
             };
             self.view_axis.publish(__pui_axis_options);

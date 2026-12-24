@@ -3,10 +3,12 @@ import ts from 'typescript';
 import {
   lookupDataType,
   trivialPureValue,
+  type Behavior,
   type Expr,
   type SourceSpan,
   type Stmt,
 } from '../../ir.ts';
+import type { SharedFunctions } from '../../shared-functions.ts';
 import { pureReturnExpr } from '../../middle.ts';
 import { reject } from '../../targets/validate.ts';
 import type { NameAllocator } from '../names.ts';
@@ -30,7 +32,32 @@ import {
 import { constraintLiteral } from '../typescript-input.ts';
 import { exprStmt, functionArrow, type Environment, type LowerBodyContext } from './types.ts';
 
-function lookup(ctx: LowerBodyContext, environment: Environment, key: string): ts.Expression {
+/** Context needed to lower one self-contained pure function declaration or its call sites. */
+export type PureFunctionContext = Pick<
+  LowerBodyContext,
+  | 'ir'
+  | 'unit'
+  | 'names'
+  | 'imports'
+  | 'data'
+  | 'typeOf'
+  | 'support'
+  | 'anatomySupport'
+  | 'functions'
+  | 'fnNames'
+  | 'captured'
+  | 'fnParts'
+  | 'bodyParts'
+  | 'fields'
+  | 'publicName'
+  | 'resolved'
+> & {
+  readonly sharedFunctions?: SharedFunctions;
+  readonly info: Pick<LowerBodyContext['info'], 'inlinedPureBehaviors'>;
+  readonly host: Pick<LowerBodyContext['host'], 'notify'>;
+};
+
+function lookup(ctx: PureFunctionContext, environment: Environment, key: string): ts.Expression {
   const value = environment.get(key);
   if (!value) throw new TypeError(`Unknown local component binding ${key}.`);
   ctx.resolved.add(value);
@@ -38,7 +65,7 @@ function lookup(ctx: LowerBodyContext, environment: Environment, key: string): t
 }
 
 export function invokeBehavior(
-  ctx: LowerBodyContext,
+  ctx: PureFunctionContext,
   fn: string,
   values: readonly ts.Expression[],
   environment: Environment,
@@ -79,7 +106,7 @@ export function readBehavior(
 }
 
 export function lowerBodyExpression(
-  ctx: LowerBodyContext,
+  ctx: PureFunctionContext,
   value: Expr,
   environment: Environment,
   locals: ReadonlyMap<string, string>,
@@ -230,7 +257,7 @@ export function lowerBodyExpression(
 }
 
 export function checkFieldWrite(
-  ctx: LowerBodyContext,
+  ctx: PureFunctionContext,
   targetId: string,
   value: ts.Expression,
   source?: SourceSpan
@@ -250,7 +277,7 @@ export function checkFieldWrite(
 }
 
 export function lowerBodyStatements(
-  ctx: LowerBodyContext,
+  ctx: PureFunctionContext,
   list: readonly Stmt[],
   environment: Environment,
   locals: Map<string, string>,
@@ -309,68 +336,76 @@ export function lowerBodyStatements(
   }).nodes;
 }
 
+export function lowerPureFunctionDeclaration(
+  ctx: PureFunctionContext,
+  fn: Behavior,
+  localName: string,
+  exported = false
+): ts.FunctionDeclaration {
+  const scope = ctx.names.scope(),
+    environment = new Map<string, ts.Expression>(),
+    helperParts = new Map<string, ts.Expression>(),
+    locals = new Map<string, string>();
+  const parameters = ctx.captured(fn.binding.id).map((binding) => {
+    const name = scope.take(binding.name);
+    environment.set(binding.id, id(name));
+    return param(name, ctx.typeOf(binding.type));
+  });
+  for (const claim of ctx.fnParts(fn.binding.id)) {
+    const name = scope.take(claim.partName);
+    helperParts.set(claim.family.family.id, id(name));
+    parameters.push(
+      param(
+        name,
+        f.createTypeReferenceNode(ctx.anatomySupport('PartParticipant', true), [
+          f.createTypeReferenceNode(claim.family.table),
+          textType(claim.role),
+        ])
+      )
+    );
+  }
+  for (const binding of fn.params) {
+    const name = scope.take(binding.name);
+    locals.set(binding.id, name);
+    parameters.push(param(name, ctx.typeOf(binding.type)));
+  }
+  return withOrigin(
+    f.createFunctionDeclaration(
+      exported ? [f.createModifier(ts.SyntaxKind.ExportKeyword)] : undefined,
+      undefined,
+      localName,
+      undefined,
+      parameters,
+      ctx.typeOf(fn.binding.type),
+      block(
+        lowerBodyStatements(
+          ctx,
+          fn.body,
+          environment,
+          locals,
+          scope,
+          new Map(),
+          undefined,
+          {},
+          helperParts
+        )
+      )
+    ),
+    fn.binding.source,
+    fn.binding.name
+  );
+}
+
 export function emitPureFunctionDeclarations(ctx: LowerBodyContext): void {
   for (const fn of ctx.functions.values()) {
     if (
       fn.phase === 'action' ||
       fn.phase === 'task' ||
       trivialPureValue(fn) ||
-      ctx.info.inlinedPureBehaviors.has(fn.binding.id)
+      ctx.info.inlinedPureBehaviors.has(fn.binding.id) ||
+      ctx.sharedFunctions?.has(fn.binding.id)
     )
       continue;
-    const scope = ctx.names.scope(),
-      environment = new Map<string, ts.Expression>(),
-      helperParts = new Map<string, ts.Expression>(),
-      locals = new Map<string, string>();
-    const parameters = ctx.captured(fn.binding.id).map((binding) => {
-      const name = scope.take(binding.name);
-      environment.set(binding.id, id(name));
-      return param(name, ctx.typeOf(binding.type));
-    });
-    for (const claim of ctx.fnParts(fn.binding.id)) {
-      const name = scope.take(claim.partName);
-      helperParts.set(claim.family.family.id, id(name));
-      parameters.push(
-        param(
-          name,
-          f.createTypeReferenceNode(ctx.anatomySupport('PartParticipant', true), [
-            f.createTypeReferenceNode(claim.family.table),
-            textType(claim.role),
-          ])
-        )
-      );
-    }
-    for (const binding of fn.params) {
-      const name = scope.take(binding.name);
-      locals.set(binding.id, name);
-      parameters.push(param(name, ctx.typeOf(binding.type)));
-    }
-    ctx.declarations.push(
-      withOrigin(
-        f.createFunctionDeclaration(
-          undefined,
-          undefined,
-          ctx.fnNames.get(fn.binding.id)!,
-          undefined,
-          parameters,
-          ctx.typeOf(fn.binding.type),
-          block(
-            lowerBodyStatements(
-              ctx,
-              fn.body,
-              environment,
-              locals,
-              scope,
-              new Map(),
-              undefined,
-              {},
-              helperParts
-            )
-          )
-        ),
-        fn.binding.source,
-        fn.binding.name
-      )
-    );
+    ctx.declarations.push(lowerPureFunctionDeclaration(ctx, fn, ctx.fnNames.get(fn.binding.id)!));
   }
 }

@@ -156,7 +156,13 @@ it('places the sole two-pixel border on the column shell, not a second list pane
   for (const token of ['flex-wrap', 'gap-2', 'max-w-md']) expect(rootTokens).not.toContain(token);
   const listTokens = tokens(f.list);
   expect(listTokens).toEqual(
-    expect.arrayContaining(['min-h-0', 'max-h-[18.75rem]', 'scroll-py-1', 'overflow-y-auto'])
+    expect.arrayContaining([
+      'min-h-0',
+      'max-h-[18.75rem]',
+      'scroll-py-1.5',
+      'overflow-y-auto',
+      'p-1.5',
+    ])
   );
   expect(listTokens.some((token) => token.startsWith('border') || token.startsWith('shadow'))).toBe(
     false

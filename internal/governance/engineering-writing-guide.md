@@ -15,7 +15,7 @@ Write internal Proto UI documents for a tired engineer who has 60 seconds to dec
 | **1. Conclusion first (BLUF)** | Put the decision, root cause, or next action in the first 3 lines. | Burying the takeaway below 8 paragraphs of background and caveats. |
 | **2. Single-slot epistemic boundary** | State authority, non-goals, and evidence limits **once** in frontmatter or a single `## Scope & Limits` section. | Repeating "does not claim / prove / establish / certify" in every body paragraph. |
 | **3. Narrative–receipt split** | Keep human reasoning in `.md` (target ≤ 200 lines) and structured inventories, SHAs, or matrices in `.json`/`.yaml`. | Stuffing 60 file paths, commit SHAs, or raw JSON/test logs into Markdown paragraphs or list bullets. |
-| **4. Living docs vs. immutable snapshots** | Edit living docs in place so current guidance stays clean; store dated observations under `internal/records/`. | Appending undated addenda onto a README until it becomes a 50 KB changelog. |
+| **4. Living docs vs. immutable snapshots** | Edit living docs in place so current guidance stays clean; follow [documentation policy](documentation-policy.md#three-document-classes-and-record-intake) for dated records. | Appending undated addenda onto a README until it becomes a 50 KB changelog. |
 | **5. Visual rhythm & concrete anchors** | Keep paragraphs to 1–3 sentences (≤ 450 chars EN / ≤ 240 chars ZH). Break long sections with claim headings, tables, or code blocks. | 5+ consecutive prose paragraphs or 1,000+ char walls of text. |
 | **6. Zero binary evidence in `main`** | Put screenshots, logs, traces, and `.tar.gz` bundles in PR attachments, CI Actions artifacts, or an unmerged archive branch. | Committing `.png`, `.mp4`, `.log`, `.gz`, or multi-megabyte raw dumps into `internal/records/`. |
 
@@ -50,6 +50,5 @@ node scripts/docs/check-internal-docs.mjs --warnings --files <path>
 | --- | --- | --- |
 | Stable workflow, policy, or checklist | `internal/governance/`, `internal/compiler/` | Living doc; edit in place and refactor before exceeding 300 lines. |
 | Transitional contract prose (uncataloged semantics) | `internal/contracts/<domain>/` | Living doc; retire or narrow once the `spec/**` entity stabilizes. |
-| Design memo / ADR / active investigation | `internal/records/YYYY-MM-DD-topic.md` | Dated snapshot; promote settled rules to `spec/**` or living docs, then archive when superseded. |
-| Historical record (no longer active) | `internal/records/archive/YYYY-MM/` | Frozen history; do not rewrite past observations. |
+| Dated design memo / ADR / investigation | Classification per [documentation policy](documentation-policy.md#three-document-classes-and-record-intake) | Dated record; registry assigns category and status rather than hand-made archive folders. |
 | Screenshots, browser traces, raw test logs | GitHub PR attachments / Actions artifacts / unmerged archive branch | Ephemeral or external; never committed to `main`. |
