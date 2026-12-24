@@ -56,13 +56,23 @@ function ownerContentFlow(css: string) {
     Object.keys(declarations).every((property) => ['display', 'align-items'].includes(property))
   );
 }
-function triggerSlotWrapperContents(css: string) {
+function exposesDirectDivSrOnly(css: string) {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
-  const selector = 'site-search [data-open-modal] > div';
-  const start = code.indexOf(`${selector} {`);
+  return /site-search\s+\[data-open-modal\]\s*>\s*div\s*\{[^}]*display\s*:\s*contents/.test(code);
+}
+function collapsesSafeSlotWrapper(css: string) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
+  const selector = 'site-search [data-open-modal] > div:not(.sr-only) {';
+  const start = code.indexOf(selector);
   if (start < 0) return false;
-  const body = code.slice(start + selector.length + 2).split('}')[0];
-  return /(?:^|;)\s*display\s*:\s*contents\s*(?:;|$)/.test(body);
+  const body = code.slice(start + selector.length).split('}')[0]!;
+  const display = body
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith('display:'))
+    .map((part) => part.slice('display:'.length).trim())
+    .pop();
+  return display === 'contents';
 }
 // Static anatomy guard, not native hit-testing evidence. Only the passive,
 // hidden search glyph may suppress pointer events; controls and their wrappers may not.
@@ -155,14 +165,20 @@ describe('Search public presentation boundary', () => {
       false
     );
   });
-  it('collapses the runtime trigger Button slot wrapper so icon, label, and shortcut share its flex row', () => {
-    expect(triggerSlotWrapperContents(website)).toBe(true);
-    const mutated = website.replace(
-      /(site-search \[data-open-modal\] > div\s*\{\s*)display:\s*contents/,
+  it('collapses only the slot wrapper div while never exposing .sr-only as duplicate visible text', () => {
+    expect(collapsesSafeSlotWrapper(website)).toBe(true);
+    expect(exposesDirectDivSrOnly(website)).toBe(false);
+    const blockified = website.replace(
+      /(site-search \[data-open-modal\] > div:not\(\.sr-only\) \{\s*)display: contents/,
       '$1display: block'
     );
-    expect(mutated).not.toBe(website);
-    expect(triggerSlotWrapperContents(mutated)).toBe(false);
+    expect(blockified).not.toBe(website);
+    expect(collapsesSafeSlotWrapper(blockified)).toBe(false);
+    expect(
+      exposesDirectDivSrOnly(
+        `${website}\nsite-search [data-open-modal] > div { display: contents; }`
+      )
+    ).toBe(true);
   });
   it('keeps a transparent public semantic Mask, not no blocker or a CSS-only backdrop', () => {
     expect(publicMask(mask)).toBe(true);
