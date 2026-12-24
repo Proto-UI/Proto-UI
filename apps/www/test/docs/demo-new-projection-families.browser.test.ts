@@ -101,8 +101,8 @@ describe.sequential('draft family real Web host evidence', () => {
           });
           rows.push(facts);
           observations.push({ family, runtime, theme, facts });
-          expect(facts.fontSize).toBe('14px');
-          expect(facts.lineHeight).toBe('20px');
+          expect(facts.fontSize).toBe(family === 'duostrap' ? '14px' : '17px');
+          expect(facts.lineHeight).toBe(family === 'duostrap' ? '20px' : '22px');
           expect(facts.opacity).toBe('1');
           expect(facts.animation).toBe('none');
           if (family === 'duostrap') {
@@ -114,9 +114,11 @@ describe.sequential('draft family real Web host evidence', () => {
           } else {
             expect(facts.image).toBe('none');
             expect(facts.radius).toBe('9999px');
-            expect(facts.padding).toBe('8px 20px');
+            expect(facts.padding).toBe('6px 12px');
+            expect(facts.weight).toBe('400');
+            expect(facts.shadow).toBe('none');
             expect(facts.background).toBe(
-              theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(44, 44, 46)'
+              theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(28, 28, 30)'
             );
           }
           const disabled = host.getByRole('button', { name: 'Unavailable', exact: true });
@@ -125,7 +127,7 @@ describe.sequential('draft family real Web host evidence', () => {
             family === 'duostrap' ? '0.65' : '1'
           );
           if (family === 'liquid-glass') {
-            // This neutral opaque fixture keeps its same-state palette when disabled.
+            // The disabled control keeps its fill and gets a grey label.
             // The command contract forbids fading the whole host.
             const disabledPaint = await disabled.evaluate((el) => {
               const style = getComputedStyle(el);
@@ -138,12 +140,12 @@ describe.sequential('draft family real Web host evidence', () => {
             });
             expect(disabledPaint).toEqual({
               background: facts.background,
-              foreground: facts.color,
+              foreground: theme === 'light' ? 'rgb(196, 196, 196)' : 'rgb(68, 68, 68)',
               image: 'none',
               pointerEvents: 'none',
             });
             expect(disabledPaint.background).toBe(
-              theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(44, 44, 46)'
+              theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(28, 28, 30)'
             );
           }
           if (family === 'duostrap')
@@ -168,7 +170,9 @@ describe.sequential('draft family real Web host evidence', () => {
         const beforePress = await button.evaluate((el) => getComputedStyle(el).boxShadow);
         await page.mouse.down();
         const duringPress = await button.evaluate((el) => getComputedStyle(el).boxShadow);
-        expect(duringPress).not.toBe(beforePress);
+        // Glass draws its own response to a press, so its Button paints none.
+        if (family === 'duostrap') expect(duringPress).not.toBe(beforePress);
+        else expect(duringPress).toBe(beforePress);
         observations.push({ family, runtime, beforePress, duringPress });
         await capture(`${family}-${runtime}-pressed`);
         await page.mouse.up();

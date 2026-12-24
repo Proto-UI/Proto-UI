@@ -291,8 +291,8 @@
     "liquid-glass": {
       "light": {
         "--pui-muted-foreground": "#626267",
-        "--pui-font-sans": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-        "--pui-font-heading": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+        "--pui-font-sans": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
+        "--pui-font-heading": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
         "--pui-background": "#f2f2f7",
         "--pui-foreground": "#000000",
@@ -330,8 +330,8 @@
       },
       "dark": {
         "--pui-muted-foreground": "#aeaeb2",
-        "--pui-font-sans": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-        "--pui-font-heading": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+        "--pui-font-sans": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
+        "--pui-font-heading": "-apple-system, BlinkMacSystemFont, \"Inter\", \"Segoe UI\", sans-serif",
         "--pui-font-mono": "ui-monospace, SFMono-Regular, Menlo, monospace",
         "--pui-background": "#000000",
         "--pui-foreground": "#f3f3f3",

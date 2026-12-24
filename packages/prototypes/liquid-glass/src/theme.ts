@@ -6,14 +6,16 @@
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
 // WCAG AA for text of that size. The strong pairs are Apple's published colours
 // for increased contrast; their labels reach 4.5:1.
-// The inks are for coloured text on a page. The light ones are ours, because
-// Apple's strong blue and red reach only 4.1:1 on the grouped background.
+// primary and destructive are fills under a white label. The inks are for
+// coloured text on a page, where those fills reach only about 3:1. The light
+// inks are ours, because Apple's strong blue and red reach only 4.1:1 on the
+// grouped background.
 // So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
 export const THEME = {
   'light': {
     'muted-foreground': '#626267',
-    'font-sans': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#f2f2f7',
     'foreground': '#000000',
@@ -48,8 +50,8 @@ export const THEME = {
   },
   'dark': {
     'muted-foreground': '#aeaeb2',
-    'font-sans': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    'font-heading': 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    'font-sans': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
+    'font-heading': '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif',
     'font-mono': 'ui-monospace, SFMono-Regular, Menlo, monospace',
     'background': '#000000',
     'foreground': '#f3f3f3',
