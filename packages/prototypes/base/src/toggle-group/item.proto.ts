@@ -5,10 +5,13 @@ import {
   asTrigger,
   defineAsHook,
   definePrototype,
+  type ActionContext,
   type AsHook,
   type KeyFacts,
 } from '@proto.ui/core/authoring';
 import { TOGGLE_GROUP_CONTEXT, TOGGLE_GROUP_FAMILY } from './shared';
+
+export { TOGGLE_GROUP_FAMILY } from './shared';
 import type { ToggleGroupItemHookResult } from './types';
 
 export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
@@ -29,6 +32,7 @@ export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
       const rovingActive = def.state.define<boolean>('rovingActive', {
         initialize: () => false,
       });
+      const ownIdState = def.state.define<string>('ownId', { initialize: () => '' });
 
       const focus = asFocusable();
       focus.configure({ disabled });
@@ -36,35 +40,62 @@ export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
 
       const context = def.context.consumeOptional(TOGGLE_GROUP_CONTEXT);
 
-      const syncContext = def.action('syncContext', (run) => {
+      const applyContext = (run: ActionContext) => {
         const consumed = run.get(context);
-        const off = run.get(props.disabled) || (consumed.kind === 'some' && consumed.value.disabled);
+        const off =
+          run.get(props.disabled) || (consumed.kind === 'some' && consumed.value.disabled);
         run.set(disabled, off);
-        run.set(
-          active,
-          consumed.kind === 'some' && consumed.value.value.includes(run.get(props.value))
-        );
-        const ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
+        const itemValue = run.get(props.value);
+        let isActive = false;
+        if (consumed.kind === 'some') {
+          const selected = consumed.value.value;
+          for (let index = 0; index < selected.length; index++) {
+            if (selected[index] === itemValue) {
+              isActive = true;
+              break;
+            }
+          }
+        }
+        run.set(active, isActive);
+        const ownId = run.get(ownIdState);
         const isCurrent =
           consumed.kind === 'some' &&
           ownId !== '' &&
           consumed.value.current.kind === 'some' &&
           consumed.value.current.value === ownId;
         run.set(rovingActive, isCurrent);
-      });
+      };
+
+      const syncContext = def.action('syncContext', (run) => applyContext(run));
 
       const notifyReconcile = def.action('notifyReconcile', (run) => {
+        if (run.get(ownIdState) === '') return;
         const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
         if (roots.length > 0) roots.at(0).call('reconcileSelection');
       });
 
+      const clearOwnership = (run: ActionContext) => {
+        run.set(ownIdState, '');
+        run.set(rovingActive, false);
+      };
+      const markDetached = def.action('markDetached', (run) => clearOwnership(run));
+
       def.observe([context, props.value, props.disabled], syncContext);
       def.observe([props.value, props.disabled], notifyReconcile);
       def.lifecycle.onCreated(syncContext);
+      def.lifecycle.onUnmounted(markDetached);
+      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
+        if (parts.length === 0) {
+          clearOwnership(run);
+          return;
+        }
+        run.set(ownIdState, run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY));
+        applyContext(run);
+      });
 
       const onFocus = def.action('onFocus', (run) => {
         if (!run.get(focus.focused) || run.get(disabled)) return;
-        const ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
+        const ownId = run.get(ownIdState);
         if (ownId === '') return;
         const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
         if (roots.length > 0) roots.at(0).call('setCurrent', ownId);
@@ -74,7 +105,7 @@ export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
       const activate = def.action('activate', (run) => {
         if (run.get(disabled)) return;
         const value = run.get(props.value);
-        if (value === '') return;
+        if (value === '' || run.get(ownIdState) === '') return;
         const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
         if (roots.length === 0) return;
         roots.at(0).call('requestToggle', value);

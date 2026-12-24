@@ -41,17 +41,25 @@ export const TOGGLE_GROUP_FAMILY = createAnatomyFamily('base-toggle-group', {
   relations: [{ kind: 'contains', parent: 'root', child: 'item' }],
 });
 
-export type ToggleGroupFamily = typeof TOGGLE_GROUP_FAMILY extends AnatomyFamily<infer R>
-  ? R
-  : never;
+export type ToggleGroupFamily =
+  typeof TOGGLE_GROUP_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
 export const TOGGLE_GROUP_CONTEXT = createContextKey<ToggleGroupContext>('base-toggle-group');
 
-export function normalizeValues(value: unknown, multiple: boolean): string[] {
-  if (!Array.isArray(value)) return [];
-  const result: string[] = [];
-  for (const item of value) {
-    if (typeof item === 'string' && item !== '' && !result.includes(item)) result.push(item);
+export function containsString(values: readonly string[], target: string): boolean {
+  for (let index = 0; index < values.length; index++) {
+    if (values[index] === target) return true;
   }
-  return multiple ? result : result.slice(0, 1);
+  return false;
+}
+
+export function normalizeValues(value: readonly string[], multiple: boolean): string[] {
+  const result: string[] = [];
+  for (let index = 0; index < value.length; index++) {
+    const item = value[index];
+    if (item === '' || containsString(result, item)) continue;
+    if (!multiple && result.length >= 1) continue;
+    result[result.length] = item;
+  }
+  return result;
 }

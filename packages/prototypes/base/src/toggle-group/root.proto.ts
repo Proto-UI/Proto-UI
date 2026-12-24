@@ -7,6 +7,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import {
+  containsString,
   normalizeValues,
   TOGGLE_GROUP_CONTEXT,
   TOGGLE_GROUP_FAMILY,
@@ -31,7 +32,7 @@ function syncReconciledParts(
   let preferred = enabled.length > 0 ? enabled.at(0).id() : '';
   for (let index = 0; index < enabled.length; index++) {
     const candidate = enabled.at(index);
-    if (selected.includes(candidate.get('value'))) {
+    if (containsString(selected, candidate.get('value'))) {
       preferred = candidate.id();
       break;
     }
@@ -118,27 +119,33 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         run.set(current, enabled.length > 0 ? enabled.at(0).id() : '');
       });
 
-      const requestToggle = def.action<[string], boolean>(
-        'requestToggle',
-        (run, itemValue) => {
-          if (run.get(props.disabled) || run.get(props.readOnly)) return false;
-          if (itemValue === '') return false;
-          const matches = run.anatomy.order
-            .partsOf(TOGGLE_GROUP_FAMILY, 'item')
-            .where('value', itemValue);
-          if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
-          const previous = [...run.get(value)];
-          const next = previous.includes(itemValue)
-            ? previous.filter((entry) => entry !== itemValue)
-            : run.get(props.multiple)
-              ? [...previous, itemValue]
-              : [itemValue];
-          if (run.get(props.value).kind === 'omitted') run.set(value, next);
-          run.set(current, matches.at(0).id());
-          run.emit(valueChange, { value: next });
-          return true;
+      const valueChange = def.expose.event<{ value: readonly string[] }>('valueChange');
+      const requestToggle = def.action<[string], boolean>('requestToggle', (run, itemValue) => {
+        if (run.get(props.disabled) || run.get(props.readOnly)) return false;
+        if (itemValue === '') return false;
+        const matches = run.anatomy.order
+          .partsOf(TOGGLE_GROUP_FAMILY, 'item')
+          .where('value', itemValue);
+        if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
+        const previous = [...run.get(value)];
+        const next: string[] = [];
+        if (containsString(previous, itemValue)) {
+          for (let index = 0; index < previous.length; index++) {
+            if (previous[index] !== itemValue) next[next.length] = previous[index];
+          }
+        } else if (run.get(props.multiple)) {
+          for (let index = 0; index < previous.length; index++) {
+            next[next.length] = previous[index];
+          }
+          next[next.length] = itemValue;
+        } else {
+          next[0] = itemValue;
         }
-      );
+        if (run.get(props.value).kind === 'omitted') run.set(value, next);
+        run.set(current, matches.at(0).id());
+        run.emit(valueChange, { value: next });
+        return true;
+      });
 
       const syncValue = def.action('syncValue', (run) => {
         const controlled = run.get(props.value);
@@ -153,11 +160,13 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       const syncProps = def.action('syncProps', (run) => {
         const nextOrientation = run.get(props.orientation);
         run.set(disabled, run.get(props.disabled));
-        run.set(orientation, nextOrientation.kind === 'present' ? nextOrientation.value : 'horizontal');
+        run.set(
+          orientation,
+          nextOrientation.kind === 'present' ? nextOrientation.value : 'horizontal'
+        );
         run.set(label, run.get(props.a11yLabel));
       });
 
-      const valueChange = def.expose.event<{ value: readonly string[] }>('valueChange');
       const getValue = def.action('getValue', (run) => [...run.get(value)]);
       const focusFirst = def.action('focusFirst', () => roving.focusFirst());
       const focusLast = def.action('focusLast', () => roving.focusLast());

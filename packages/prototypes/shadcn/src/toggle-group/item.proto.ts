@@ -1,6 +1,8 @@
 import { definePrototype, tw, type ActionContext } from '@proto.ui/core/authoring';
-import { asToggleGroupItem } from '@proto.ui/prototypes-base/toggle-group/item/proto';
-import { TOGGLE_GROUP_FAMILY } from '@proto.ui/prototypes-base/toggle-group';
+import {
+  asToggleGroupItem,
+  TOGGLE_GROUP_FAMILY,
+} from '@proto.ui/prototypes-base/toggle-group/item/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
 import {
@@ -28,7 +30,7 @@ const JOINED_PADDING: Record<string, string> = {
 
 const JOINED_ENDCAP_RADIUS: Record<
   ShadcnStyleId,
-  { hFirst: string; hLast: string; vFirst: string; vLast: string } | null
+  { hFirst: string; hLast: string; vFirst: string; vLast: string }
 > = {
   vega: {
     hFirst: 'rounded-l-md',
@@ -72,8 +74,8 @@ const JOINED_ENDCAP_RADIUS: Record<
     vFirst: 'rounded-t-[var(--pui-radius-3xl)]',
     vLast: 'rounded-b-[var(--pui-radius-3xl)]',
   },
-  lyra: null,
-  sera: null,
+  lyra: { hFirst: '', hLast: '', vFirst: '', vLast: '' },
+  sera: { hFirst: '', hLast: '', vFirst: '', vLast: '' },
 };
 
 /** Upstream ToggleGroupItem reuses toggleVariants; only that paint is shared.
@@ -124,39 +126,42 @@ const toggleGroupItem = definePrototype({
       const ownVariant = run.get(props.variant);
       run.set(
         resolvedVariant,
-        ownVariant.kind === 'present' ? ownVariant.value : ctx?.variant ?? 'default'
+        ownVariant.kind === 'present' ? ownVariant.value : (ctx?.variant ?? 'default')
       );
       const ownSize = run.get(props.size);
-      run.set(
-        resolvedSize,
-        ownSize.kind === 'present' ? ownSize.value : ctx?.size ?? 'default'
-      );
+      run.set(resolvedSize, ownSize.kind === 'present' ? ownSize.value : (ctx?.size ?? 'default'));
       const spacing = ctx?.spacing ?? (run.get(style) === 'new-york-v4' ? 0 : 2);
       run.set(joined, spacing === 0);
     };
 
     const syncVisual = def.action('syncVisual', (run) => applyVisual(run));
-    const syncOrder = def.action('syncOrder', (run) => {
-      const parts = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
-      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY);
-      run.set(first, index === 0);
-      run.set(last, index >= 0 && index === parts.length - 1);
-      run.set(hasPrevious, index > 0);
-      applyVisual(run);
-    });
-    const withdrawEdges = def.action('withdrawEdges', (run) => {
+    const clearEdges = (run: ActionContext) => {
       run.set(first, false);
       run.set(last, false);
       run.set(hasPrevious, false);
-    });
+    };
+    const syncOrder = (run: ActionContext, count: number) => {
+      const index = run.anatomy.order.indexOfSelf(TOGGLE_GROUP_FAMILY);
+      run.set(first, index === 0);
+      run.set(last, index >= 0 && index === count - 1);
+      run.set(hasPrevious, index > 0);
+      applyVisual(run);
+    };
+    const withdrawEdges = def.action('withdrawEdges', (run) => clearEdges(run));
     const clearPointer = def.action('clearPointer', (run) => {
       run.set(hovered, false);
     });
 
-    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', syncOrder);
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, parts) => {
+      if (parts.length === 0) {
+        clearEdges(run);
+        applyVisual(run);
+        return;
+      }
+      syncOrder(run, parts.length);
+    });
     def.observe([visual, props.variant, props.size, style], syncVisual);
-    def.observe([props.variant, props.size], syncOrder);
-    def.lifecycle.onCreated(syncOrder);
+    def.lifecycle.onCreated(syncVisual);
     def.lifecycle.onUnmounted(withdrawEdges);
     def.lifecycle.onUnmounted(clearPointer);
 
@@ -206,8 +211,7 @@ const toggleGroupItem = definePrototype({
       for (let j = 0; j < TOGGLE_SIZES.length; j++) {
         const size = TOGGLE_SIZES[j]!;
         def.rule({
-          when: (read) =>
-            read.get(style) === profile && read.get(resolvedSize) === size,
+          when: (read) => read.get(style) === profile && read.get(resolvedSize) === size,
           // Keep the finite size recipes visible to source token collection.
           style: tw(
             profile === 'new-york-v4' && size === 'default'
@@ -268,7 +272,7 @@ const toggleGroupItem = definePrototype({
         });
       }
       const endcaps = JOINED_ENDCAP_RADIUS[profile];
-      if (endcaps !== null) {
+      if (endcaps.hFirst !== '') {
         def.rule({
           when: (read) =>
             read.get(style) === profile &&
@@ -325,8 +329,7 @@ const toggleGroupItem = definePrototype({
     });
     def.rule({
       when: (read) =>
-        read.get(joined) &&
-        (read.get(active) || (read.get(hovered) && !read.get(disabled))),
+        read.get(joined) && (read.get(active) || (read.get(hovered) && !read.get(disabled))),
       style: tw('z-10'),
     });
     def.rule({

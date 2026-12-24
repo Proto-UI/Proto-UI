@@ -971,6 +971,7 @@ function createAuthoringOwner(
       }
       if (
         Array.isArray(inferred.value) &&
+        inferred.value.length > 0 &&
         inferred.value.every((v) => typeof v === 'number') &&
         typeof def.state.numberList === 'function'
       ) {
