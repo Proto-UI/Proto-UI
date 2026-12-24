@@ -706,14 +706,20 @@ function defViewCapability(
     host.lowerCap(comp, method, site, o, named && { regions: named as { family: string } });
   } else if (method === 'material') {
     const material = Object.fromEntries(
-        ['source', 'paintReservation'].map((k) => [k, val(k)]).filter((e) => e[1] !== undefined)
+        ['source', 'content', 'paintReservation']
+          .map((k) => [k, val(k)])
+          .filter((e) => e[1] !== undefined)
       ) as IR.MaterialSlot,
       why = materialError('slot', material);
+    // The one field whose absence makes the slot valid; anything else is about the source.
+    const culprit = (['content', 'paintReservation'] as const).find(
+      (k) => material[k] !== undefined && !materialError('slot', { ...material, [k]: undefined })
+    );
     if (why)
       rejectSource(
         DIAGNOSTIC_CODES.materialSlot,
         'material-slot',
-        host.at(o, pick(o, 'source') !== undefined ? 'source' : 'paintReservation', site),
+        host.at(o, culprit ?? 'source', site),
         `${why}.`
       );
     host.lowerCap(comp, 'material', site, o, { material });
