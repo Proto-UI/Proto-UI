@@ -67,7 +67,7 @@ const Parity = defineComponent({
     setup(props) {
         const s1: number = 0;
         const s2: number = 0;
-        return () => (() => {
+        return () => {
             const a = props.a as unknown === undefined ? missingInput("Parity.a") : readNumber(props.a, "Parity.a");
             const b = props.b as unknown === undefined ? missingInput("Parity.b") : readNumber(props.b, "Parity.b");
             const key_same_true = props.key_same_true as unknown === undefined ? missingInput("Parity.key_same_true") : readBool(props.key_same_true, "Parity.key_same_true");
@@ -84,7 +84,7 @@ const Parity = defineComponent({
             const opaque_same_true = props.opaque_same_true as unknown === undefined ? missingInput("Parity.opaque_same_true") : readBool(props.opaque_same_true, "Parity.opaque_same_true");
             const opaque_distinct_false = props.opaque_distinct_false as unknown === undefined ? missingInput("Parity.opaque_distinct_false") : readBool(props.opaque_distinct_false, "Parity.opaque_distinct_false");
             return h("div", null, []);
-        })();
+        };
     }
 });
 export { Parity };

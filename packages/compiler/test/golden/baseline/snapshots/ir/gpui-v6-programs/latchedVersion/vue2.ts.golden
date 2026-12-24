@@ -52,14 +52,14 @@ const LatchedVersion = Vue.extend({
         }
         Object.defineProperty($vm, LatchedVersionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "LatchedVersion.styleProjection")?.(Object.freeze({
                             count: count
                         }))
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

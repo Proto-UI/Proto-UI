@@ -36,7 +36,7 @@ export interface queueMicrotaskHandle extends queueMicrotaskProjection {
 }
 const queueMicrotask = forwardRef<queueMicrotaskHandle, queueMicrotaskProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "queueMicrotask.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "queueMicrotask.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "queueMicrotask.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "queueMicrotask.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "queueMicrotask.onActiveChange"),

@@ -6,43 +6,13 @@ export type CodeExampleFile = Readonly<{
   lang: CodeLang;
   code: string;
   highlightLines?: HighlightLinesInput;
-  /** Short role note shown with this file in the source-to-target mapping. */
-  hint?: string;
+  /** Optional direct repository source URL shown cleanly in the code header bar. */
+  sourceHref?: string;
 }>;
 
 export type CodeExampleHostId = PublicRuntimeId | 'gpui' | 'flutter';
 
 export type CodeExamplesByHost = Partial<Record<CodeExampleHostId, readonly CodeExampleFile[]>>;
-
-export type CodeExampleConceptTerm = Readonly<{
-  slug: 'prototype' | 'adapter' | 'host';
-  label: string;
-  summary?: string;
-}>;
-
-export type CodeExampleMappingStep = Readonly<{
-  label: string;
-  value: string;
-  /** Name of a file in this target's `files` list; renders a link selecting that file tab. */
-  fileName?: string;
-  /** When this target has a terminal command, renders a link jumping to that command. */
-  commandAnchor?: boolean;
-}>;
-
-/** Additional file link (for example a part prototype source) in the mapping card. */
-export type CodeExampleSourceLink = Readonly<{
-  label: string;
-  fileName: string;
-}>;
-
-export type CodeExampleTargetMapping = Readonly<{
-  title: string;
-  summary: string;
-  steps: readonly CodeExampleMappingStep[];
-  sourceFiles?: readonly CodeExampleSourceLink[];
-  concepts?: readonly CodeExampleConceptTerm[];
-  sourceHref?: string;
-}>;
 
 export type PrototypeUsageMode = 'cli' | 'workspace-source' | 'package';
 
@@ -73,7 +43,7 @@ export interface PrototypeUsagePageItem {
   reactExport: string;
   /** Component binding rendered in Vue app code. */
   vueExport: string;
-  /** Facade symbol name exported for the WC host (used in mapping descriptions). */
+  /** Facade symbol name exported for the WC host. */
   wcExport: string;
   /** Custom-element tag used on the WC host. */
   elementName: string;
@@ -81,7 +51,7 @@ export interface PrototypeUsagePageItem {
   prototypeId: string;
 }
 
-/** Locale-neutral per-page usage mapping descriptor generated from repo and CLI facts. */
+/** Locale-neutral per-page usage descriptor generated from repo and CLI facts. */
 export interface PrototypeUsagePageSpec {
   key: string;
   title: string;
@@ -112,7 +82,7 @@ export interface PrototypeUsageHostSource {
   appFiles: readonly CodeExampleFile[];
 }
 
-/** Locale-neutral source-to-target usage input shared by localized MDX pages. */
+/** Locale-neutral usage input shared by localized MDX pages. */
 export interface PrototypeUsageDefinition {
   /** Acquisition path: published `proto-ui add`, workspace-source codegen, or direct package + Adapter. */
   mode?: PrototypeUsageMode;
@@ -136,17 +106,15 @@ export interface PrototypeUsageDefinition {
 
 export interface CodeExampleProps {
   files?: CodeExamplesByHost;
-  /** Supplies files, CLI commands, target mappings, guidance and WIP hosts from one prototype spec. */
+  /** Supplies files, CLI/compiler commands, and host notes from one prototype spec. */
   usage?: PrototypeUsageDefinition;
-  /** Per-target source-to-target mapping chains shown beside that target's files. */
-  mappings?: Partial<Record<CodeExampleHostId, CodeExampleTargetMapping>>;
   /** Commands run in a terminal, never filenames or generated shell scripts. */
   commands?: Partial<
     Record<CodeExampleHostId, Readonly<{ label: string; code: string; heading?: string }>>
   >;
   /** Explicit non-runnable entries when a custom CodeExample opts into WIP targets. */
   pendingHosts?: readonly Readonly<{ id: CodeExampleHostId; label: string; message: string }>[];
-  /** Host-specific integration guidance, shown beside that host’s usage. */
+  /** Concise host-specific note shown subtly below the code block. */
   guidance?: Partial<Record<CodeExampleHostId, string>>;
   labels?: Readonly<{
     install?: string;
@@ -155,9 +123,7 @@ export interface CodeExampleProps {
     copy?: string;
     pending?: string;
     files?: string;
-    mapping?: string;
     sourceLink?: string;
-    partSources?: string;
   }>;
   initialHost?: CodeExampleHostId;
   label?: string;

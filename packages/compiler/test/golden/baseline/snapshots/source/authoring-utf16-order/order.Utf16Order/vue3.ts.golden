@@ -46,7 +46,7 @@ const Utf16Order = defineComponent({
             left: publishedProps.value!.left as unknown === undefined ? "a" : readText(publishedProps.value!.left, "Utf16Order.left"),
             right: publishedProps.value!.right as unknown === undefined ? "a" : readText(publishedProps.value!.right, "Utf16Order.right")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         onBeforeUnmount(() => {
             $owner.release();
         });
@@ -60,7 +60,7 @@ const Utf16Order = defineComponent({
                 return fixed();
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 style: readCallback(publishedProps.value!.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
@@ -68,7 +68,7 @@ const Utf16Order = defineComponent({
                     fixed: fixed()
                 }))
             }, [text($renderInputs.left, $renderInputs.right), text_2()]);
-        })();
+        };
     }
 });
 export { Utf16Order };

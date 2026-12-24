@@ -60,7 +60,7 @@ class Input extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Input.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let count: number = 0;
         function inc(): ActionDispatch<void> {
             if (!$owner.active())

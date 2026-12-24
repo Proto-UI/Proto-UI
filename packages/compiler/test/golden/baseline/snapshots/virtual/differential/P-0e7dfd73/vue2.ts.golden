@@ -34,7 +34,7 @@ const P = Vue.extend({
         const n: number = init_n(size);
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "hi" : readText($vm.label, "P.label");
                     const size = $vm.size as unknown === undefined ? 1 : readNumber($vm.size, "P.size");
                     return h("div", {
@@ -42,7 +42,7 @@ const P = Vue.extend({
                             tabindex: String(0)
                         }
                     }, [text(label, n), h("span", {}, [label])]);
-                })()
+                }
             }
         });
         return {};

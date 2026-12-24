@@ -1,15 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastDescription,
-  type ToastDescriptionProps,
-  type ToastDescriptionExposes,
-} from '@proto.ui/prototypes-base/toast';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastDescription } from '@proto.ui/prototypes-base/toast/description/proto';
 
-export default definePrototype<ToastDescriptionProps, ToastDescriptionExposes>({
+const toastDescription = definePrototype({
   name: 'liquid-glass-toast-description',
   setup(def) {
-    const behavior = asToastDescription();
-    def.feedback.style.use(tw('font-sans text-sm leading-5 text-muted-foreground'));
-    return behavior.render;
+    asToastDescription();
+    def.rule({ when: () => true, style: tw('font-sans text-sm leading-5 text-muted-foreground') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastDescription;

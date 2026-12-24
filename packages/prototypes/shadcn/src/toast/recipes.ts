@@ -30,30 +30,6 @@ export const TOAST_ROOT_RECIPES = {
   'new-york-v4': tw('text-[13px]'),
 } as const satisfies OverlayRecipes;
 
-export const TOAST_TITLE_RECIPES = {
-  vega: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  nova: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  maia: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  lyra: tw('text-xs font-medium leading-4 tracking-tight'),
-  mira: tw('text-xs font-medium leading-4 tracking-tight'),
-  luma: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  sera: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  rhea: tw('text-[13px] font-medium leading-5 tracking-tight'),
-  'new-york-v4': tw('text-[13px] font-medium leading-5 tracking-tight'),
-} as const satisfies OverlayRecipes;
-
-export const TOAST_DESCRIPTION_RECIPES = {
-  vega: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  nova: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  maia: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  lyra: tw('text-xs leading-4 text-muted-foreground'),
-  mira: tw('text-xs leading-4 text-muted-foreground'),
-  luma: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  sera: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  rhea: tw('text-[13px] leading-[1.4] text-muted-foreground'),
-  'new-york-v4': tw('text-[13px] leading-[1.4] text-muted-foreground'),
-} as const satisfies OverlayRecipes;
-
 export const TOAST_ACTION_RECIPES = {
   vega: tw(
     'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent'

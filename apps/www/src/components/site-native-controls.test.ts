@@ -157,10 +157,10 @@ describe('website native anchor composition', () => {
     expect(link.hasAttribute('data-slot')).toBe(false);
     link.dispatchEvent(new Event('pointerenter'));
     await settle();
-    expect(surface.className.split(/\s+/)).toContain('translate-x-1');
+    expect(surface.className.split(/\s+/)).toContain('translate-x-0.5');
     link.dispatchEvent(new Event('pointerleave'));
     await settle();
-    expect(surface.className.split(/\s+/)).not.toContain('translate-x-1');
+    expect(surface.className.split(/\s+/)).not.toContain('translate-x-0.5');
     link.focus();
     document.documentElement.dataset.siteLibraryFamily = 'shadcn';
     await new Promise((resolve) => setTimeout(resolve, 0));

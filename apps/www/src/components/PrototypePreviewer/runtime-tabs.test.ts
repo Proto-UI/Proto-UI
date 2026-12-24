@@ -62,8 +62,11 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
       const tablist = p.shell.querySelector<HTMLElement>('[role=tablist]')!;
       expect(tablist.style.maxWidth).toBe('100%');
       expect(tablist.style.overflowX).toBe('auto');
+      expect(tablist.style.overflowY).toBe('hidden');
+      expect(styleContains(tablist, 'bg-transparent')).toBe(true);
       if (family === 'shadcn') {
-        expect(styleContains(tablist, 'bg-transparent')).toBe(true);
+        expect(tablist.style.height).toBe('auto');
+        expect(tablist.style.paddingBottom).toBe('0.5rem');
         expect(styleContains(triggers[1]!, 'bg-transparent')).toBe(true);
         expect(styleContains(triggers[1]!, 'text-foreground')).toBe(true);
         const decoration = triggers[1]!.querySelector<HTMLElement>('[data-pui-owned-decoration]');
@@ -71,17 +74,17 @@ for (const family of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as cons
         expect(styleContains(decoration!, 'opacity-100')).toBe(true);
         expect(styleContains(decoration!, 'bg-foreground')).toBe(true);
       } else if (family === 'brutalist') {
+        expect(styleContains(tablist, 'border-b-2')).toBe(true);
         expect(styleContains(tablist, 'border-black')).toBe(true);
-        expect(styleContains(triggers[1]!, 'bg-main')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-black')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-foreground')).toBe(true);
       } else if (family === 'duostrap') {
-        expect(styleContains(tablist, 'border-[#ddd]')).toBe(true);
-        expect(styleContains(triggers[1]!, 'bg-white')).toBe(true);
-        expect(styleContains(triggers[1]!, 'border-[#ddd]')).toBe(true);
+        expect(styleContains(tablist, 'border-b')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-primary')).toBe(true);
       } else {
-        expect(styleContains(tablist, 'rounded-full')).toBe(true);
-        expect(styleContains(triggers[1]!, 'bg-background')).toBe(true);
-        expect(styleContains(triggers[1]!, 'rounded-full')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-b-2')).toBe(true);
+        expect(styleContains(triggers[1]!, 'border-primary')).toBe(true);
       }
       p.tabs.dispose();
       triggers[2]!.click();

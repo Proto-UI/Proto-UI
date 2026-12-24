@@ -220,7 +220,6 @@ class BaseSurfaceRoot extends HTMLElement {
             pressed: readFallbackBool(this.#has_pressed, this.#in_pressed, prevProp($prev, "pressed"), false),
             current: readFallbackBool(this.#has_current, this.#in_current, prevProp($prev, "current"), false)
         })));
-        const $initialInputs = $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -234,7 +233,6 @@ class BaseSurfaceRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
             this.#hostRoot.classes("");
         };
         return this.#view = {

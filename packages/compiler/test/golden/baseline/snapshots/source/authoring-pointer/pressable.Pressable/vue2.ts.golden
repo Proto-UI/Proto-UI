@@ -57,7 +57,7 @@ const Pressable = Vue.extend({
         const $owner = new LiveInputs(() => ({
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Pressable.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const hovered: boolean = false;
         const pressed: boolean = false;
         const moves = Vue.observable({
@@ -185,8 +185,8 @@ const Pressable = Vue.extend({
         });
         Object.defineProperty($vm, PressableKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("button", {
                         class: "pressable",
                         style: readCallback($vm.styleProjection, "Pressable.styleProjection")?.(Object.freeze({
@@ -200,7 +200,7 @@ const Pressable = Vue.extend({
                             type: "button"
                         }
                     }, [text(stateCell.value["st_hovered:1"], stateCell.value["st_pressed:3"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get hovered(): boolean {
                         $owner.read();

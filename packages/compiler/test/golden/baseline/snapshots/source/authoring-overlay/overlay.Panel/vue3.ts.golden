@@ -206,27 +206,25 @@ const Panel = defineComponent({
         return () => {
             void $refreshTick.value;
             $needsNativeCommit = true;
-            return (() => {
-                const $renderInputs = $owner.read();
-                $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
-                $geometry.land();
-                return h("span", {
-                    ref: $portalOwner,
-                    style: {
-                        display: "contents"
-                    }
-                }, $portalOwner.value ? [(() => {
-                        const $portalTarget = $overlay.target($portalOwner.value);
-                        if (!$portalTarget.parentNode)
-                            $portalOwner.value.append($portalTarget);
-                        return h(Teleport, {
-                            to: $portalTarget
-                        }, [h("section", {
-                                ref: $bindView,
-                                class: "layer"
-                            }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
-                    })()] : []);
-            })();
+            const $renderInputs = $owner.read();
+            $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            $geometry.land();
+            return h("span", {
+                ref: $portalOwner,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner.value ? [(() => {
+                    const $portalTarget = $overlay.target($portalOwner.value);
+                    if (!$portalTarget.parentNode)
+                        $portalOwner.value.append($portalTarget);
+                    return h(Teleport, {
+                        to: $portalTarget
+                    }, [h("section", {
+                            ref: $bindView,
+                            class: "layer"
+                        }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots.default?.() ?? []] : [])])]);
+                })()] : []);
         };
     }
 });

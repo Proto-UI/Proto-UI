@@ -33,7 +33,7 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => ({
             base: $vm.base as unknown === undefined ? 1 : readNumber($vm.base, "Panel.base")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const first: number = 0;
         const second: number = 0;
         const stateCell = Vue.observable({
@@ -55,15 +55,15 @@ const Panel = Vue.extend({
         }
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                             first: stateCell.value["st_first:1"],
                             second: stateCell.value["st_second:3"]
                         }))
                     }, ["ok"]);
-                })(),
+                },
                 handle: Object.freeze({
                     get first(): number {
                         $owner.read();

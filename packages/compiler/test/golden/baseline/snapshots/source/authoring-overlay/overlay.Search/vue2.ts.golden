@@ -32,13 +32,13 @@ const Search = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, SearchKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const item = $vm.item as unknown === undefined ? "" : readText($vm.item, "Search.item");
                     const query = $vm.query as unknown === undefined ? "" : readText($vm.query, "Search.query");
                     return h("span", {
                         class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
                     }, [text(item, query)]);
-                })()
+                }
             }
         });
         return {};

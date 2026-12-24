@@ -111,7 +111,7 @@ class Picture extends HTMLElement {
             fit: this.#in_fit as unknown === undefined ? "contain" : readEnum(this.#in_fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createImageView();
         const $syncDeps = () => [$renderInputs.uri, $renderInputs.description, $renderInputs.decorative, $renderInputs.fit];
         const $syncEffect = () => {

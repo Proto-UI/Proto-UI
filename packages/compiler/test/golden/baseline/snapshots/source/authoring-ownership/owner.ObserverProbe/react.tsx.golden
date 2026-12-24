@@ -92,7 +92,7 @@ const ObserverProbe = forwardRef<ObserverProbeHandle, ObserverProbeProps>((props
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ObserverProbe.active")),
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "ObserverProbe.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ObserverProbe.disabled") : false,
-        fixed: Object.hasOwn(props, "fixed") ? presentInput(readBool(props.fixed, "ObserverProbe.fixed")) : omittedInput,
+        fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "ObserverProbe.fixed")),
         $signal_request: readCallback(props.onRequest, "ObserverProbe.onRequest"),
         $signal_entry: readCallback(props.onEntry, "ObserverProbe.onEntry"),
         $signal_sample: readCallback(props.onSample, "ObserverProbe.onSample"),

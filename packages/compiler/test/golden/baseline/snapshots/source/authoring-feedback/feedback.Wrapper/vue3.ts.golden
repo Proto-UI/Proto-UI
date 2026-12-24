@@ -19,7 +19,7 @@ const Wrapper = defineComponent({
         const $owner = new LiveInputs(() => ({
             label: props.label as unknown === undefined ? "before" : readText(props.label, "Wrapper.label")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const active = shallowRef<boolean>(false);
         function toggle(): ActionDispatch<void> {
             if (!$owner.active())
@@ -38,12 +38,12 @@ const Wrapper = defineComponent({
         $expose({
             toggle: toggle
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("section", {
                 class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
             }, [$renderInputs.label, h("div", null, [...$slots.default?.() ?? []]), "after"]);
-        })();
+        };
     }
 });
 export { Wrapper };

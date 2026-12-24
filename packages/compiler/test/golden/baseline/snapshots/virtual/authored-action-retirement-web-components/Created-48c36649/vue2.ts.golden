@@ -82,14 +82,14 @@ const Created = Vue.extend({
         }
         Object.defineProperty($vm, CreatedKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         style: readCallback($vm.styleProjection, "Created.styleProjection")?.(Object.freeze({
                             phase: phase.value
                         }))
                     }, [phase.value]);
-                })(),
+                },
                 handle: Object.freeze({
                     get phase(): string {
                         $owner.read();

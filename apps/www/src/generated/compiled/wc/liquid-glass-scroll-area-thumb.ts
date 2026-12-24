@@ -115,7 +115,7 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             materialProvider: this.#in_materialProvider
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedTransparency: string = "unknown";
         let preference_forcedColors: string = "unknown";
         let preference_contrast: string = "unknown";

@@ -1,14 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerTitle,
-  type DrawerTitleProps,
-  type DrawerTitleExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerTitle } from '@proto.ui/prototypes-base/drawer/title/proto';
 
-export default definePrototype<DrawerTitleProps, DrawerTitleExposes>({
+const drawerTitle = definePrototype({
   name: 'liquid-glass-drawer-title',
   setup(def) {
-    const behavior = asDrawerTitle();
-    def.feedback.style.use(tw('text-lg font-semibold'));
+    asDrawerTitle();
+    def.rule({ when: () => true, style: tw('text-lg font-semibold') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTitle;

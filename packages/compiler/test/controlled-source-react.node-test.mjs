@@ -218,7 +218,7 @@ for (const trustedHostTypes of [false, true])
         await publish(page, {
           input: 'explicit-undefined',
           disabled: true,
-          channel: 'invalid bool',
+          channel: 'withdrawn bool',
           width: 9,
         });
         await expectRejection(page, 3, activeInput.source);
@@ -246,10 +246,12 @@ for (const trustedHostTypes of [false, true])
         await button.click();
         events.push(request('local', false, false));
         assert.deepEqual((await visibleState(page, false, false, 5)).requests, events);
-        // An explicitly present undefined must also fail on an omitted-mode owner,
-        // where incorrectly treating it as omission would otherwise accept the update.
+        // undefined omits the input, so an omitted-mode owner accepts the update. null does not.
+        await publish(page, { input: 'explicit-undefined', disabled: true, width: 7 });
+        assert.deepEqual((await visibleState(page, false, true, 7)).requests, events);
+        await publish(page, { disabled: false, width: 5 });
         await publish(page, {
-          input: 'explicit-undefined',
+          input: 'null',
           disabled: true,
           channel: 'invalid local bool',
           width: 8,

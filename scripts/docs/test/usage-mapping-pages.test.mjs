@@ -159,7 +159,7 @@ test('every Usage page in every locale and library uses the mapped Usage compone
   assert.deepEqual(diskKeySets.en, catalogKeys);
 });
 
-test('every discovered Usage page builds localized mappings linked to real displayed files in both locales', async () => {
+test('every discovered Usage page builds real files, GitHub source links, and concise localized guidance without legacy mapping cards', async () => {
   const { buildPagePrototypeUsage, buildPrototypeUsage } = await tsImport(
     '../../../apps/www/src/components/prototype-usage-model.ts',
     import.meta.url
@@ -179,6 +179,7 @@ test('every discovered Usage page builds localized mappings linked to real displ
       const zh = locale === 'zh-cn';
       const built = buildPrototypeUsage(def, locale);
       assert.equal(built.layout, 'browser');
+      assert.equal('mappings' in built, false, `${key} omits legacy file-mapping cards`);
       assert.deepEqual(built.pendingHosts, [], `${key} has no WIP hosts`);
       assert.equal('qt' in built.files, false, `${key} omits qt`);
 
@@ -187,11 +188,17 @@ test('every discovered Usage page builds localized mappings linked to real displ
         const targetFiles = built.files[target] || [];
         assert.equal(targetFiles.length, 1 + spec.extraSources.length, `${label} source files`);
         assert.equal(targetFiles[0].code, sourceCodeByPath[spec.primarySource.sourcePath]);
+        assert.equal(
+          targetFiles[0].sourceHref,
+          `https://github.com/Proto-UI/Proto-UI/blob/main/${spec.primarySource.sourcePath}`
+        );
         const cmd = built.commands[target];
         assert.ok(cmd && cmd.code.includes(`--target ${target}`), `${label} compile command`);
-        assert.ok(cmd.code.includes(spec.primarySource.sourcePath), `${label} source path in command`);
+        assert.ok(
+          cmd.code.includes(spec.primarySource.sourcePath),
+          `${label} source path in command`
+        );
         assert.equal(hasCjk(built.guidance[target]), zh, `${label} guidance locale`);
-        assert.equal(hasCjk(built.mappings[target].summary), zh, `${label} mapping summary locale`);
       }
 
       const expectedFactory = {
@@ -215,12 +222,7 @@ test('every discovered Usage page builds localized mappings linked to real displ
         assert.equal(names.size, files.length, `${label} unique file names`);
         for (const f of files) {
           assert.ok(f.code.trim().length > 0, `${label} non-empty code in ${f.name}`);
-          assert.ok(f.hint && f.hint.length > 10, `${label} missing hint on ${f.name}`);
-          assert.equal(
-            hasCjk(f.hint),
-            zh,
-            `${label} untranslated or wrong-locale hint on ${f.name}`
-          );
+          assert.equal('hint' in f, false, `${label} omits legacy hint banner on ${f.name}`);
         }
         const primaryFile = files.find((f) => f.name === spec.primarySource.fileName);
         assert.ok(primaryFile, `${label} displays primary source file`);
@@ -228,6 +230,10 @@ test('every discovered Usage page builds localized mappings linked to real displ
           primaryFile.code,
           sourceCodeByPath[spec.primarySource.sourcePath],
           `${label} exact source`
+        );
+        assert.equal(
+          primaryFile.sourceHref,
+          `https://github.com/Proto-UI/Proto-UI/blob/main/${spec.primarySource.sourcePath}`
         );
         for (const extra of spec.extraSources) {
           const ef = files.find((f) => f.name === extra.fileName);
@@ -237,37 +243,17 @@ test('every discovered Usage page builds localized mappings linked to real displ
             sourceCodeByPath[extra.sourcePath],
             `${label} exact part source ${extra.fileName}`
           );
-        }
-
-        const mapping = built.mappings[host];
-        assert.ok(mapping && mapping.title && mapping.summary, `${label} mapping title/summary`);
-        assert.ok(mapping.title.length > 5, `${label} mapping title non-empty`);
-        assert.equal(hasCjk(mapping.summary), zh, `${label} mapping summary locale`);
-        assert.ok(mapping.steps.length >= 3, `${label} mapping steps`);
-        let linkedSteps = 0;
-        for (const step of mapping.steps) {
-          assert.ok(step.label && step.value, `${label} step label/value`);
-          if (step.fileName) {
-            linkedSteps += 1;
-            assert.ok(
-              names.has(step.fileName),
-              `${label} step link ${step.fileName} targets displayed file`
-            );
-          }
-        }
-        assert.ok(linkedSteps >= 2, `${label} at least two file-level mapping links`);
-        for (const sf of mapping.sourceFiles || []) {
-          assert.ok(sf.label && sf.label.length > 0, `${label} source link label`);
-          assert.ok(
-            names.has(sf.fileName),
-            `${label} source chip ${sf.fileName} targets displayed file`
+          assert.equal(
+            ef.sourceHref,
+            `https://github.com/Proto-UI/Proto-UI/blob/main/${extra.sourcePath}`
           );
         }
 
         assert.ok(
-          built.guidance[host] && built.guidance[host].length > 20,
+          built.guidance[host] && built.guidance[host].length > 15,
           `${label} host guidance`
         );
+        assert.equal(hasCjk(built.guidance[host]), zh, `${label} guidance locale`);
         if (spec.mode === 'package') {
           const appCode = (hostDef.appFiles || []).map((f) => f.code).join('\n');
           assert.ok(

@@ -77,10 +77,10 @@ const Panel = Vue.extend({
         const empty: Data2 = init_empty();
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const pick = $vm.pick as unknown === undefined ? "" : readText($vm.pick, "Panel.pick");
                     return h("span", {}, [text(selected, empty)]);
-                })()
+                }
             }
         });
         return {};

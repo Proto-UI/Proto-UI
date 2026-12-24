@@ -22,10 +22,8 @@ const ContextProvider = Vue.extend({
         Object.defineProperty($vm, ContextProviderKey, {
             value: {
                 render: (h: CreateElement): VNode => {
-                    const children = (() => {
-                        const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
-                        return $vm.$slots.default ?? [];
-                    })();
+                    const value = $vm.value as unknown === undefined ? missingInput("ContextProvider.value") : readText($vm.value, "ContextProvider.value");
+                    const children = $vm.$slots.default ?? [];
                     return children.length === 1 ? children[0]! : h("span", {
                         style: {
                             display: "contents"

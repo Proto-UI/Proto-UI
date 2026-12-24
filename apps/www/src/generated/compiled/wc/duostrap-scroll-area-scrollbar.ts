@@ -132,7 +132,7 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "select-none", "p-px", "rounded-[4px]", "border", "border-[#ccc]", "bg-[#eee]", "shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]"]) : []), ...(when_2(orientation) ? Object.freeze(["top-0", "right-0", "w-[12px]", "h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]"]) : []), ...(when_3(orientation) ? Object.freeze(["bottom-0", "left-0", "h-[12px]", "w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "flex-col"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation

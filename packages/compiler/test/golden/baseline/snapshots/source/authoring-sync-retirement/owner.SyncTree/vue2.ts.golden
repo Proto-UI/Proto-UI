@@ -28,7 +28,7 @@ const SyncTree = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, SyncTreeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const first = $vm.first as unknown === undefined ? "A" : readText($vm.first, "SyncTree.first");
                     const second = $vm.second as unknown === undefined ? "B" : readText($vm.second, "SyncTree.second");
                     return h("div", {}, [h(SyncBranch, { key: ":" + first, props: {
@@ -36,7 +36,7 @@ const SyncTree = Vue.extend({
                             } }), h(SyncBranch, { key: ":" + second, props: {
                                 id: second
                             } })]);
-                })()
+                }
             }
         });
         return {};
@@ -95,10 +95,10 @@ const SyncLeaf = (Vue as VueConstructor<Vue & {
             context_tone: context_tone,
             context_branch_choice: context_branch_choice
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         Object.defineProperty($vm_2, SyncLeafKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("span", {
                         class: "sync-leaf",
@@ -108,7 +108,7 @@ const SyncLeaf = (Vue as VueConstructor<Vue & {
                             choice: context_branch_choice()
                         }))
                     }, [$renderInputs_2.id, ":", context_tone(), "/", context_branch_choice()]);
-                })(),
+                },
                 handle: Object.freeze({
                     get id(): string {
                         const $inputs_2 = $owner_2.read();
@@ -202,7 +202,7 @@ const SyncBranch = (Vue as VueConstructor<Vue & {
         }
         Object.defineProperty($vm_3, SyncBranchKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {
                         style: readCallback($vm_3.styleProjection, "SyncBranch.styleProjection")?.(Object.freeze({
@@ -213,7 +213,7 @@ const SyncBranch = (Vue as VueConstructor<Vue & {
                     }, [h_3(SyncLeaf, { key: ":detail", props: {
                                 id: $renderInputs_3.id
                             } })]);
-                })(),
+                },
                 provide() {
                     return {
                         [BRANCH_CHOICE]: () => choice.value

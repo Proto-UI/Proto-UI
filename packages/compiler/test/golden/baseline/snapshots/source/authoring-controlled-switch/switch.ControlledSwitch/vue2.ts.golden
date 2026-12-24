@@ -103,7 +103,7 @@ const ControlledSwitch = Vue.extend({
         }
         Object.defineProperty($vm, ControlledSwitchKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: "controlled-switch",
@@ -128,7 +128,7 @@ const ControlledSwitch = Vue.extend({
                             disabled: $renderInputs.disabled
                         }
                     }, [text($renderInputs.active, localActive.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         const $inputs = $owner.read();

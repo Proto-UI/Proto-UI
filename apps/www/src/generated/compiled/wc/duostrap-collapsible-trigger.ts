@@ -204,7 +204,6 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -481,7 +480,6 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             $syncEffect_2();
         };
         this.#sync = () => {
-            $renderInputs = $owner.read();
             $sync();
             $sync_2();
         };
@@ -576,7 +574,7 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "w-full", "min-w-0", "max-w-full", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "px-[15px]", "py-[8px]", "text-[14px]", "leading-[20px]", "font-normal"]) : []), ...(when_2(preference_colorScheme, hovered, pressed) ? Object.freeze(["text-[#08c]"]) : []), ...(when_3(preference_colorScheme, hovered, pressed) ? Object.freeze(["text-ring"]) : []), ...(when_4(preference_colorScheme, disabled, hovered, pressed) ? Object.freeze(["text-[#005580]", "underline"]) : []), ...(when_5(preference_colorScheme, disabled, hovered, pressed) ? Object.freeze(["text-foreground", "underline"]) : []), ...(when_6(disabled, pressed) ? Object.freeze(["bg-muted/50"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleTrigger.styleProjection")?.(Object.freeze({

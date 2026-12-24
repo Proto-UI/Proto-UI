@@ -63,8 +63,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             a: this.#in_a as unknown === undefined ? "x" : readText(this.#in_a, "Panel.a")
         }));
-        let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         const n: number = 0;
@@ -97,10 +96,7 @@ class Panel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
             $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false });
@@ -120,7 +116,7 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             _root.setAttribute("tabindex", String(0));
             text_2.data = text(n);

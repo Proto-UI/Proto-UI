@@ -259,10 +259,10 @@ describe('prototypes/shadcn: radio group', () => {
       'justify-center',
       'opacity-0',
       'text-primary-foreground',
-      'data-[checked]:opacity-100',
     ]) {
       expect(styleContains(firstIndicator, token), token).toBe(true);
     }
+    expect(styleContains(firstIndicator, 'opacity-100')).toBe(false);
     expect(firstIndicator.querySelectorAll('svg')).toHaveLength(1);
     expect(firstIndicator.querySelectorAll('svg circle')).toHaveLength(1);
     expect(firstIndicator.querySelector('svg circle')?.getAttribute('r')).toBe('12');

@@ -12,7 +12,7 @@ type ImmutableBooleanRequest = Assert<SameType<Request, { readonly active: boole
 
 interface Offer {
   key: string;
-  input: boolean | 'omitted' | 'explicit-undefined';
+  input: boolean | 'omitted' | 'explicit-undefined' | 'null';
   defaultActive: boolean;
   disabled: boolean;
   channel: string;
@@ -82,9 +82,10 @@ function propsFor(candidate: Offer): ControlledToggleProps {
     styleProjection: () => ({ borderLeftStyle: 'solid', borderLeftWidth: candidate.width }),
   };
   if (candidate.input === 'omitted') return props;
-  if (candidate.input === 'explicit-undefined') {
-    // A JavaScript caller can supply an own property whose value violates the bool boundary.
-    Object.defineProperty(props, 'active', { enumerable: true, value: undefined });
+  if (candidate.input === 'explicit-undefined') return { ...props, active: undefined };
+  if (candidate.input === 'null') {
+    // A JavaScript caller can supply a value that violates the bool boundary.
+    Object.defineProperty(props, 'active', { enumerable: true, value: null });
     return props;
   }
   return { ...props, active: candidate.input };
@@ -126,7 +127,7 @@ const toggleTrace = {
   recordNextRejectionInState() { recordNextErrorInState = true; },
   feedbackState() { return committedFeedback === null ? null : describeError(committedFeedback); },
   mountInvalidFirst() {
-    const props = propsFor({ ...offer, input: 'explicit-undefined' });
+    const props = propsFor({ ...offer, input: 'null' });
     flushSync(() => root.render(
       <StrictMode>
         <InputRejectionContext.Provider value={onRejection}>

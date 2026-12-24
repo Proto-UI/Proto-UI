@@ -9,7 +9,7 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const kind = props.kind as unknown === undefined ? "first" : readEnum(props.kind, ["first", "second"], "Panel.kind");
             return h("div", null, [...((geometry: string) => {
                     switch (geometry) {
@@ -24,7 +24,7 @@ const Panel = defineComponent({
                         default: return [];
                     }
                 })(kind)]);
-        })();
+        };
     }
 });
 export { Panel };

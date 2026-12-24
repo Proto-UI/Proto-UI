@@ -28,13 +28,13 @@ Liquid Glass Textarea 遵循 Apple Liquid Glass 人机界面指南中的层次�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/textarea')}
   layout="browser"
   initialHost="wc"
-  label="Liquid Glass Textarea 原型与目标代码映射"
+  label="Liquid Glass Textarea 用法示例"
 />
 
 - **内容层与材质层级**：文本编辑区始终保持不透明可读表面，避免玻璃叠玻璃或背景透出干扰阅读；将其置于外层 `rounded-3xl` 容器内时，`rounded-2xl` 内圆角保持同心圆角过渡。

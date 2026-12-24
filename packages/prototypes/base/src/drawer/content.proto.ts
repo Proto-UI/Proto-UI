@@ -64,15 +64,17 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   const modal = def.state.bool('drawerModal', true);
   const contentId = def.state.string('drawerContentId', '');
   const accessibleLabel = def.state.string('drawerAccessibleLabel', '');
-  const labelledBy = def.state.string('drawerLabelledBy', '');
-  const describedBy = def.state.string('drawerDescribedBy', '');
 
   accessible.id(contentId);
   accessible.role(role);
   accessible.name(accessibleLabel);
   accessible.state('modal', modal);
-  accessible.relation('labelledBy', { target: labelledBy });
-  accessible.relation('describedBy', { target: describedBy });
+  accessible.relation('labelledBy', {
+    target: { kind: 'part', family: DRAWER_FAMILY, role: 'title', key: 'title' },
+  });
+  accessible.relation('describedBy', {
+    target: { kind: 'part', family: DRAWER_FAMILY, role: 'description', key: 'description' },
+  });
 
   const overlay = asOverlay<DrawerContentProps>();
   overlay.configure({
@@ -148,17 +150,9 @@ function setupDrawerContent(def: DefHandle<DrawerContentProps, DrawerContentExpo
   const syncA11yRelations = (run: RunHandle<DrawerContentProps>, ctx: DrawerContextValue) => {
     const hasTitle = hasLivePart(run, 'title');
     const hasDescription = hasLivePart(run, 'description');
-    labelledBy.set(
-      hasTitle ? createDrawerPartId(ctx.rootId, 'title') : '',
-      'reason: drawer live title relation sync'
-    );
     accessibleLabel.set(
       hasTitle ? '' : ctx.a11yLabel,
       'reason: drawer accessible label fallback sync'
-    );
-    describedBy.set(
-      hasDescription ? createDrawerPartId(ctx.rootId, 'description') : '',
-      'reason: drawer live description relation sync'
     );
 
     if (!mountedRun || !ctx.alert || hasDescription) {

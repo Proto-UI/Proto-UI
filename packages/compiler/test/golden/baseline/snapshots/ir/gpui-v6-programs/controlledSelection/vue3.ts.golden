@@ -136,7 +136,7 @@ const SelectionControl = defineComponent({
             choose: activate,
             discard: rejectSegment
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 type: "button",
@@ -156,7 +156,7 @@ const SelectionControl = defineComponent({
                     observeNativeAction(activate());
                 }
             }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
-        })();
+        };
     }
 });
 export { SelectionControl };

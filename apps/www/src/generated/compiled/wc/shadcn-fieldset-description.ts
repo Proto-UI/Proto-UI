@@ -141,7 +141,7 @@ class ShadcnFieldsetDescription extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_fieldsetValue: context_base_fieldset() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let disabled: boolean = init_disabled(context_base_fieldset());
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
         const $captureObserved = (): (() => void) | undefined => {

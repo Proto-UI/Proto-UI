@@ -312,7 +312,7 @@ class ShadcnTextRoot extends HTMLElement {
             decoration: readFallbackEnum(this.#has_decoration, this.#in_decoration, prevProp($prev, "decoration"), "none", ["none", "underline", "line-through"]),
             actionProfile: readFallbackEnum(this.#has_actionProfile, this.#in_actionProfile, prevProp($prev, "actionProfile"), "none", ["none", "vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

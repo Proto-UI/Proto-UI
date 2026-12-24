@@ -1,7 +1,19 @@
+import type { Prototype } from '@proto.ui/core';
+import type {
+  ToastDescriptionExposes,
+  ToastDescriptionProps,
+  ToastTitleExposes,
+  ToastTitleProps,
+} from '@proto.ui/prototypes-base/toast';
+import toastTitleProto from './title.proto';
+import toastDescriptionProto from './description.proto';
+
 export { default as toastRoot } from './root.proto';
 export { default as toastViewport } from './viewport.proto';
-export { default as toastTitle } from './title.proto';
-export { default as toastDescription } from './description.proto';
+export const toastTitle: Prototype<ToastTitleProps, ToastTitleExposes> =
+  toastTitleProto as Prototype<ToastTitleProps, ToastTitleExposes>;
+export const toastDescription: Prototype<ToastDescriptionProps, ToastDescriptionExposes> =
+  toastDescriptionProto as Prototype<ToastDescriptionProps, ToastDescriptionExposes>;
 export { default as toastAction } from './action.proto';
 export { default as toastClose } from './close.proto';
 export { default } from './root.proto';
