@@ -35,6 +35,7 @@ export * from './context-menu-input';
 export * from './native-link';
 export * from './resident-motion';
 export * from './spring';
+export * from './touch';
 
 export * from './presence-presentation';
 export * from './shader-presentation';

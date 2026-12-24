@@ -128,7 +128,7 @@ Both movements are springs, written as in SwiftUI:
 | Movement | Response | Damping ratio | Wide button |
 | -------- | -------- | ------------- | ----------- |
 | Press    | 0.26 s   | 0.62          | 0.30, 0.64  |
-| Release  | 0.40 s   | 0.36          | 0.36, 0.60  |
+| Release  | 0.42 s   | 0.36          | 0.38, 0.60  |
 
 A press goes 1.2 to 2 pt too far. After a release the button is 4 to 5 pt narrower than at rest for a moment, 0.26 to 0.28 s after the finger has left. The wide button only goes 1.5 pt below.
 
@@ -160,6 +160,33 @@ Apple describes three effects of light that our model does not have yet ([Meet L
 - The shadow is stronger over text and weaker over a solid light background. Not measured yet.
 
 The glow starts where the finger is, not in the middle of the control. It follows the finger, in most gestures 32 to 56 ms behind, and stops at the edge of the control when the finger leaves it. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
+
+Later recordings give a rule for the light. It mixes the fill with white. `r` is the distance from the middle of the light and `R` half of its diameter:
+
+```
+white = even + spot * strength * exp(-(r / R)^2 / (2 * 1.1^2))
+spot  = 0.37 - 0.15 * (base / 255)^2
+```
+
+`base` is one channel of the glass at rest, so each channel gets its own share. All values were measured over grey.
+
+| Glass          | even  | Base to colour at the finger         | Error, of 255 |
+| -------------- | ----- | ------------------------------------ | ------------- |
+| Regular, light | 0.265 | 202 to 230                           | 0.6           |
+| Regular, dark  | 0.085 | 87 to 160                            | 0.6           |
+| Clear          | 0.13  | 151 to 199                           | 0.6           |
+| Blue, red      | 0     | blue (0, 137, 254) to (95, 180, 253) | 1.0           |
+
+- The errors are those of the fit for each glass. The one rule for `spot` gives 175.5 instead of 180 for the green of the blue button.
+- `even` does not depend on the width of the shape, only the spot gets weaker.
+- The diameter is 1.5 times the shorter side at rest, at most 160 pt, and grows with the button.
+- A tinted button also changes its fill while held, in the light look from (0, 120, 232) to (0, 137, 254). We do not do this yet.
+- The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
+- The strength follows the longer side: 1 up to 82 pt, 0.30 at 154 pt, 0.295 at 240 pt. Between them we interpolate, which is a guess.
+- Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
+- In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+
+`packages/core/src/touch.ts` holds all of these numbers and marks each as measured, fitted or guessed.
 
 A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
 
@@ -199,7 +226,24 @@ While a button is held and the finger moves 100 pt away, the button follows a li
 | Medium | Up    | 1.6 pt       | +1.6 pt        | −2.5 pt |
 | Round  | Up    | 1.4 pt       | +1.4 pt        | −1.8 pt |
 
-Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards. How the pull grows with the distance is not fitted yet.
+Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards.
+
+The pull fits this rule, per axis. `d` is the way of the finger since the press, `side` the side at rest, `edge` the way from the pressed point to the edge of the held shape:
+
+```
+pull = side * give * (0.000094 * min(d, edge) + 0.00041 * max(d - edge, 0))
+```
+
+Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That the slope changes at the edge, and not after half the side, was seen on a menu pressed 20 pt from its right edge and pulled by 80: 2.66 pt measured, 2.12 with the edge, 0.60 with half the side.
+
+| Shape at rest    | `give`, x / y | Way back, response / damping |
+| ---------------- | ------------- | ---------------------------- |
+| 74 x 50, 82 x 50 | 0.98 to 1.06  | 0.42 s / 0.36                |
+| Circle of 56     | 0.92 / 0.94   | 0.42 s / 0.36                |
+| 240 x 50         | 0.34 / 0.33   | 0.38 s / 0.60                |
+| 44 x 160         | 0.36 / 0.38   | 0.38 s / 0.60                |
+
+66 of the 133 drags were kept out of the fit and agree with it. Between 82 and 160 pt nothing is settled. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. The body keeps its speed when the finger lets go, so after a flick the pull still grows for a moment. Size and place come back together. Our Button does not know its width, so on a wide Button only the pull uses the calmer spring, not the size.
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 

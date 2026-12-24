@@ -88,6 +88,7 @@ const gpui = [
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
+  'base/native-file-input/root',
   'base/separator/root',
   'base/switch/thumb',
   'base/tabs/indicator',

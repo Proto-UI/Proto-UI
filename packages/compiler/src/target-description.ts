@@ -155,7 +155,7 @@ const gpui = {
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),
   'file-picker': missing('There is no native file selection binding.'),
-  focus: { ...native, inputs: ['disabled'], metadata: ['publish', 'command'] },
+  focus: { ...native, inputs: ['disabled'], metadata: ['publish', 'command', 'blurCommand'] },
   focusRoving: missing('There is no ordered focus-roving group runtime.'),
   focusEntry: missing('There is no descendant-first focus entry binding.'),
   accessible: {
