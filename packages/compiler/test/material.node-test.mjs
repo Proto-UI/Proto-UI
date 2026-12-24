@@ -15,6 +15,7 @@ import {
   preferenceSnapshot,
 } from '../src/support/preferences.ts';
 import { parseOpaqueCssColor, resolveMaterialPolicy } from '../src/support/material.ts';
+import { officialPart } from './fixtures/authoring-source.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const fixtureUrl = new URL('./fixtures/authoring-material/material.proto.ts.txt', import.meta.url);
@@ -437,8 +438,7 @@ test('native targets diagnose unsupported material slices and preserve supported
     }
   );
   // GPUI paints glass from a stated scene. It has no blur and no window to show through.
-  const glassOnly = structuredClone(glassResult.component);
-  delete glassOnly.capabilities.find((cap) => cap.kind === 'material').callback;
+  const glassOnly = officialPart('liquid-glass/progress/track').component;
   assert.match(emitGpui(glassOnly), /p::glass::glass\(/);
   for (const [kind, change, pattern] of [
     ['material-rule', (cap) => (cap.meta.candidate = { intent: 'adaptive-blur' }), /blur/],
