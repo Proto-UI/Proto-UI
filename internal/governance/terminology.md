@@ -12,7 +12,7 @@ Upstream project names, license attributions, and frozen files under `internal/r
 
 | Current name (当前名称) | Human-readable name (人类可理解名称) | Public (是否公开) | Retain (是否保留) | Replacement scope (替换范围) | Migration deadline (迁移截止时间) |
 | --- | --- | --- | --- | --- | --- |
-| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; leaks into CLI registry source and test filenames. | Retire codename in current docs, code, flags, and test names; keep in dated records. | [development-budget-exception.md](development-budget-exception.md), `--finf-development` in 4 files, `FINF_*` constants, 3 CLI files, 24 `apps/www` `finf-*` files. See Finf section below. | 2026-12-30 (Phase 2) |
+| `Finf`, `finf`, `FINF_*` | Development budget exception, rapid-development budget policy, and delivery quality entries | No. Internal policy and campaign label; already removed from CLI registry source, README files, non-record filenames, and active budget flags. | Retire codename in current docs, code, flags, and test names; keep in dated records and explicit guard-test fixtures. | CLI registry constants/filenames, policy doc, budget flag cutover, and non-record `finf-*` filenames are already landed (see mapping below). Remaining: `PUI_FINF_*` browser-test env vars and legacy matrix/fixture text. | 2026-12-30 (Phase 2) |
 | `Poppy` | External community edge service (proper noun); intranet preview service for `scripts/preview/` | Only the external edge/community service is an external proper name. The preview service here is intranet infrastructure. | Keep external proper noun when naming that external service; retire as a synonym for `scripts/preview`. | [preview README](../../scripts/preview/README.md), [ci-cd.md](ci-cd.md), `ci-cd.zh-CN.md`, [collaboration-model.md](collaboration-model.md). No path renames. | Inventory 2026-12-23; wording check by 2026-12-30 |
 | `Rhea` (`rhea`) | Shadcn upstream `rhea` visual style preset (one of eight upstream presets) | Yes. Exposed as a style preset value, demo prop, and recipe documentation. | Yes. Upstream preset identifier; add `rhea` to naming-check allowlist. | No rename. Keep `style-rhea.css`, `preset-rhea` demos, `shadcn-rhea-demo-policy.test.ts`, and recipe values unchanged. | Permanent allowlist entry |
 | `asHook` (`as-hook`) | Subjectless composable prototype form attached to a caller prototype | Yes. Spec family C-AS-HOOK-0001 to 0009 (draft, since 0.1.0), `defineAsHook` in `@proto.ui/core`, and public wiki pages. | Yes. Protocol contract and API name, not a battle label. | Keep spelling and hyphenated `as-hook` paths. Link [as-hook.v0.md](../contracts/as-hook/as-hook.v0.md) as background; authority stays in spec. | Permanent contract name; review if spec status changes |
@@ -25,7 +25,7 @@ Upstream project names, license attributions, and frozen files under `internal/r
 
 ## Finf replacement mapping
 
-Finf names the 68-item delivery-plan campaign and its temporary package-size advisory policy. Current code and policies express both directly:
+Finf names the 68-item delivery-plan campaign and its temporary package-size advisory policy. Current code and policies express both directly. Status on main (verified 2026-12-24): the policy document, budget flag, CLI registry filenames/constants, delivery quality test filename, and all non-record `finf-*` file names are already migrated. The table below records the canonical replacements:
 
 | Current token or label | Replacement |
 | --- | --- |
@@ -35,9 +35,21 @@ Finf names the 68-item delivery-plan campaign and its temporary package-size adv
 | `FINF_BUDGET_ENTRIES`, `FINF_WORKSPACE_COMPONENT_ENTRIES`, `finf-components.ts` | `DEVELOPMENT_BUDGET_ENTRIES`, `WORKSPACE_DELIVERY_COMPONENT_ENTRIES`, `workspace-delivery-entries.ts` |
 | 24 `apps/www` `finf-*` test and helper files | Behavior names describing the component or recipe under test (for example, `dropdown-recipe-projection.test.ts` instead of `finf-dropdown-recipe-evidence.test.ts`) |
 
-The CLI package exports only its root entry point, so `src/registry/finf-components.ts` is internal to `@proto.ui/cli`. `packages/cli/src/registry/components.ts` imports `FINF_WORKSPACE_COMPONENT_ENTRIES` directly and is updated in the same commit.
+Verified landed state (enforced by `scripts/docs/test/terminology-ledger.test.mjs`): retired paths are absent and replacements are in place and referenced:
 
-Rename `--finf-development` together with all four files that reference it (`package.json`, `package-budget-policy.mjs`, its policy test, and the governance policy document). Land a clean cutover with no long-lived compatibility flag alias. Once all 68 delivery ledger items are complete, the budget script already enforces strict budgets automatically.
+- Policy doc: `development-budget-exception.md` replaces `finf-package-budgets.md`.
+- CLI registry: `workspace-delivery-entries.ts` (imported via `packages/cli/src/registry/components.ts`) replaces `src/registry/finf-components.ts`.
+- Quality test: `delivery-quality-entries.test.ts` replaces `test/finf-quality-entries.test.ts`. Zero non-record filenames contain that codename.
+
+The `--finf-development` flag already moved to `--development-budget-exception` with no compatibility alias: `package-budget-policy.mjs` rejects it and `package-budget-policy.test.mjs` pins that rejection.
+
+Code identifiers follow the same clean-cutover rule: `scripts/docs/repo-hygiene.mjs` exports `checkPublicDocCodenameLeaks` with no old-name re-export. Once all 68 delivery ledger items complete, the budget script enforces strict budgets automatically.
+
+Remaining scheduled scope and intentional exceptions:
+
+- Env handoff: `PUI_FINF_*` and `PROTO_UI_PRODUCTION_FINF_*` names move with browser tests and workflows in one Phase 2 change.
+- Guard fixtures: negative leak-detector, retired-flag rejection, and filename-blacklist test inputs keep the codename literal to prove detection, not as labels or aliases.
+- Provenance: dated files under `internal/records/`, cost snapshots in `scripts/test/fixtures/`, and `internal/baselines/` keep original wording.
 
 ## Shadow and HIR scope notes
 

@@ -152,6 +152,9 @@ jobs:
       - name: Check root README contract, executable examples, and bilingual consistency
         run: node --test scripts/docs/test/root-readme-contract.test.mjs
 
+      - name: Check terminology ledger and Finf cutover
+        run: node --test scripts/docs/test/terminology-ledger.test.mjs
+
   public_package_plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5

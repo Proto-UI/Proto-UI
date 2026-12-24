@@ -5,7 +5,7 @@ import {
   checkAgentTraceLeaks,
   checkContentDocsTests,
   checkInternalPathLeaks,
-  checkPublicDocFinfLeaks,
+  checkPublicDocCodenameLeaks,
   checkTsSuppressions,
   runRepoHygieneCheck,
 } from '../repo-hygiene.mjs';
@@ -156,7 +156,7 @@ test('Rule C: catches Agent: dot and ModelTrace: leaks outside internal/ while s
   assert.ok(errors.some((e) => e.includes('scripts/custom-tool.mjs:1:')));
 });
 
-test('Rule D: catches internal codename Finf in packages/**/*.md and root public docs', () => {
+test('Rule D: catches internal campaign codename in packages/**/*.md and root public docs', () => {
   const files = [
     'README.md',
     'README.zh-CN.md',
@@ -173,7 +173,7 @@ test('Rule D: catches internal codename Finf in packages/**/*.md and root public
     'packages/core/docs/guide.md': 'Clean guide.\n',
     'internal/records/note.md': 'Finf is allowed in internal/.\n',
   };
-  const { errors } = checkPublicDocFinfLeaks({ files, readText: makeReader(map) });
+  const { errors } = checkPublicDocCodenameLeaks({ files, readText: makeReader(map) });
   assert.equal(errors.length, 2);
   assert.ok(errors.some((e) => e.includes('README.zh-CN.md:1:')));
   assert.ok(errors.some((e) => e.includes('packages/core/README.md:1:')));
@@ -227,6 +227,6 @@ test('runRepoHygieneCheck passes with zero violations on the live repository', (
   assert.ok(result.stats.tsSourceFiles > 0);
   assert.ok(result.stats.contentDocsFiles > 0);
   assert.ok(result.stats.agentTraceScannedFiles > 0);
-  assert.ok(result.stats.publicDocFinfFiles > 0);
+  assert.ok(result.stats.publicDocCodenameFiles > 0);
   assert.ok(result.stats.internalPathLeakFiles > 0);
 });
