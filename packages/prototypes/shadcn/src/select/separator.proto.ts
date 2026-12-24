@@ -1,24 +1,28 @@
-import type { ShadcnSelectSeparatorProps } from './types';
-import { setupSelectStyle } from './style';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectSeparator } from '@proto.ui/prototypes-base/select';
-import { SELECT_SEPARATOR_STYLE, SELECT_TRANSLUCENT_STYLES } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectSeparator } from '@proto.ui/prototypes-base/select/separator/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SELECT_SEPARATOR_RECIPES } from './visual-authoring';
 
-export default definePrototype<ShadcnSelectSeparatorProps>({
+const selectSeparator = definePrototype({
   name: 'shadcn-select-separator',
   setup(def) {
-    const inherited = asSelectSeparator();
-    const style = setupSelectStyle(def);
-    for (const profile of SELECT_TRANSLUCENT_STYLES)
+    asSelectSeparator();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    for (let i = 0; i < SELECT_SEPARATOR_RECIPES.length; i++) {
+      const profile = SELECT_SEPARATOR_RECIPES[i]![0];
+      const tokens = SELECT_SEPARATOR_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(SELECT_SEPARATOR_STYLE[profile])),
+        when: (read) => read.get(style) === profile,
+        style: tw(tokens),
       });
+    }
     def.rule({
-      when: (w) => w.state(style).eq('new-york-v4'),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none -mx-1 my-1 h-px bg-border')),
+      when: (read) => read.get(style) === 'new-york-v4',
+      style: tw('pointer-events-none -mx-1 my-1 h-px bg-border'),
     });
     // The caller owns rendering; hooks inherit declarations, not their renderer.
-    return inherited.render;
+    return () => null;
   },
 });
+
+export default selectSeparator;

@@ -94,6 +94,7 @@ export type AnatomyFamilySpec<R extends PartRoles> = Readonly<{
   roles: R;
   cardinality?: Partial<Record<keyof R & string, Partial<AnatomyCardinality>>>;
   relations?: readonly AnatomyRelation[];
+  profiles?: CoreAnatomyFamily['decl']['profiles'];
 }>;
 type RoleStates<R extends PartRole> = R['states'] & {};
 type RoleActions<R extends PartRole> = R['actions'] & {};

@@ -694,9 +694,9 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     align-content: start;
     cursor: pointer;
     transition:
-      border-color 150ms ease,
-      background-color 150ms ease,
-      transform 150ms ease;
+      border-color var(--site-motion-feedback) var(--site-motion-ease),
+      background-color var(--site-motion-feedback) var(--site-motion-ease),
+      transform var(--site-motion-feedback) var(--site-motion-ease);
   }
 
   .lucide-card:hover {
@@ -846,8 +846,8 @@ const serializedIconIndex = JSON.stringify(iconIndex).replaceAll('<', '\\u003c')
     padding: 0.5rem 0.6rem;
     cursor: pointer;
     transition:
-      border-color 160ms ease,
-      background-color 160ms ease;
+      border-color var(--site-motion-feedback) var(--site-motion-ease),
+      background-color var(--site-motion-feedback) var(--site-motion-ease);
   }
 
   .lucide-modal__actions button:hover {

@@ -460,6 +460,7 @@
     "src/select/types.ts",
     "src/select/value.proto.ts",
     "src/select/viewport.proto.ts",
+    "src/select/visual-authoring.ts",
     "src/select/visual.ts",
     "src/separator/index.ts",
     "src/separator/root.proto.ts",

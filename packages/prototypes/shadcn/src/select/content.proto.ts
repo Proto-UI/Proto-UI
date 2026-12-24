@@ -1,6 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asSelectContent, SELECT_CONTEXT } from '@proto.ui/prototypes-base/select';
 import { SELECT_VISUAL } from './visual';
+import { SELECT_VISUAL_04 } from './visual-authoring';
 import { setupSelectStyle } from './style';
 import { SHADCN_STYLE_SCOPE } from '../style-scope';
 import type { ShadcnSelectContentExposes, ShadcnSelectContentProps } from './types';
@@ -25,18 +26,22 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
     const { open, alignmentFull } = select.stateHandles;
     const { transitionState } = select.asTransition;
 
-    def.context.provide(SELECT_VISUAL, {
+    const initialVisual = {
       phase: 'closed',
       side: 'bottom',
       position: 'item-aligned',
-    });
+    };
+    def.context.provide(SELECT_VISUAL, initialVisual);
+    def.context.provide(SELECT_VISUAL_04, { value: initialVisual });
     const syncVisual = (run: import('@proto.ui/core').RunHandle<ShadcnSelectContentProps>) => {
       const props = run.props.get();
-      run.context.update(SELECT_VISUAL, {
+      const nextVisual = {
         phase: transitionState.get(),
         side: props.position === 'popper' ? (props.side ?? 'bottom') : '',
         position: props.position ?? 'item-aligned',
-      });
+      };
+      run.context.update(SELECT_VISUAL, nextVisual);
+      run.context.update(SELECT_VISUAL_04, { value: nextVisual });
     };
     transitionState.watch((run, event) => {
       if (event.type === 'next') syncVisual(run);

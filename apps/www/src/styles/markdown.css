@@ -99,8 +99,8 @@
     color: var(--color-muted-foreground);
     opacity: 0;
     transition:
-      opacity 140ms ease,
-      color 140ms ease;
+      opacity var(--site-motion-feedback) var(--site-motion-ease),
+      color var(--site-motion-feedback) var(--site-motion-ease);
   }
 
   main[data-pagefind-body] .sl-heading-wrapper:hover a,
@@ -446,8 +446,8 @@
     color: var(--color-foreground);
     /* 确保 SVG 能够响应主题变化 */
     transition:
-      color 0.3s ease,
-      filter 0.3s ease;
+      color var(--site-motion-enter) var(--site-motion-ease),
+      filter var(--site-motion-enter) var(--site-motion-ease);
   }
 
   /* SVG 在暗色模式下的特殊处理 */
@@ -503,7 +503,7 @@
   /* 确保图片加载时的平滑过渡 */
   main[data-pagefind-body] .enhanced-image {
     opacity: 1;
-    transition: opacity 0.3s ease-in-out;
+    transition: opacity var(--site-motion-enter) var(--site-motion-ease);
   }
 
   /* 图片加载失败时的样式 */

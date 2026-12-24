@@ -1,14 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectItemText } from '@proto.ui/prototypes-base/select';
-import type { DuostrapSelectItemTextProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectItemText } from '@proto.ui/prototypes-base/select/item-text/proto';
 
 // Long/translated option text keeps wrapping inside the Item row; the
 // selection indicator stays on Item.
-export default definePrototype<DuostrapSelectItemTextProps>({
+const selectItemText = definePrototype({
   name: 'duostrap-select-item-text',
   setup(def) {
-    const inherited = asSelectItemText();
-    def.feedback.style.use(tw('min-w-0 whitespace-normal wrap-anywhere'));
-    return inherited.render;
+    asSelectItemText();
+    def.rule({
+      when: () => true,
+      style: tw('min-w-0 whitespace-normal wrap-anywhere'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default selectItemText;

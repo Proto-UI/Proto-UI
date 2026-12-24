@@ -146,15 +146,10 @@ sl-toc {
   pointer-events: none;
   visibility: hidden;
   transition:
-    transform 300ms ease-out,
-    width 300ms ease-out,
-    height 300ms ease-out;
+    transform var(--site-motion-move) var(--site-motion-ease),
+    width var(--site-motion-move) var(--site-motion-ease),
+    height var(--site-motion-move) var(--site-motion-ease);
 }
 [data-site-toc-highlight][data-toc-range-ready][data-toc-range-visible] {
   visibility: visible;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-site-toc-highlight] {
-    transition: none;
-  }
 }

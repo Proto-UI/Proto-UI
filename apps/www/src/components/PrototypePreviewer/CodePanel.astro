@@ -226,6 +226,9 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     overscroll-behavior-x: contain;
     overscroll-behavior-y: auto;
   }
+  [data-code-scroll-ready] [data-code-scroll-viewport] {
+    transition: max-height var(--site-motion-move) var(--site-motion-ease);
+  }
   [data-code-scroll-ready][data-code-scroll-limit='preview'] [data-code-scroll-viewport] {
     max-height: min(36rem, 65svh);
   }
@@ -273,7 +276,7 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     user-select: none;
     border-radius: var(--docs-code-radius, 0.5rem);
     background: transparent;
-    transition: background-color 150ms ease;
+    transition: background-color var(--site-motion-feedback) var(--site-motion-ease);
   }
   .code-panel__collapsed-guard:hover {
     background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
