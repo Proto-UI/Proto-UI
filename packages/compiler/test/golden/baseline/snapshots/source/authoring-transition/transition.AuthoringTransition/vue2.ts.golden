@@ -211,8 +211,8 @@ const AuthoringTransition = Vue.extend({
         }
         Object.defineProperty($vm, AuthoringTransitionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         class: style(stateCell.value["st_phase:1"]).join(" "),
                         style: readCallback($vm.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
@@ -221,7 +221,7 @@ const AuthoringTransition = Vue.extend({
                             generation: stateCell.value["st_generation:3"]
                         }))
                     }, [stateCell.value["st_phase:1"]]);
-                })(),
+                },
                 handle: Object.freeze({
                     get phase(): string {
                         $owner.read();

@@ -87,7 +87,7 @@ describe('actual Copy family paint evidence', () => {
     expect(copyPaintIssues('shadcn', idle, focus.shadcn, 'focus')).toEqual([]);
     expect(focus.shadcn.tokens.split(' ').includes('ring-3')).toBe(false);
   });
-  it('accepts Brutalist hover +4/+4 and cleared elevation with the same background', () => {
+  it('accepts Brutalist hover +2/+2 and a 2px elevation with the same background', () => {
     expect(
       copyPaintIssues(
         'brutalist',
@@ -95,8 +95,8 @@ describe('actual Copy family paint evidence', () => {
         {
           ...brute,
           hovered: true,
-          transform: 'matrix(1,0,0,1,4,4)',
-          shadow: 'none',
+          transform: 'matrix(1,0,0,1,2,2)',
+          shadow: 'rgb(0, 0, 0) 2px 2px 0px 0px',
         },
         'hover'
       )
@@ -154,7 +154,7 @@ describe('actual Copy family paint evidence', () => {
         { ...brute, hovered: true, translate: '-1px -1px' },
         'hover'
       )
-    ).toContain('Brutalist hover elevation did not clear');
+    ).toContain('Brutalist hover elevation is not 2px');
   });
   it.each(['shadcn', 'brutalist'] as const)(
     '%s pressed needs state, applied translation and the recipe',
@@ -177,17 +177,25 @@ describe('actual Copy family paint evidence', () => {
         ).toBeGreaterThan(0);
     }
   );
-  it('keeps Brutalist press at its hovered endpoint and rejects old lift or a doubled press offset', () => {
+  it('takes Brutalist press past its hovered endpoint and rejects old lift or a doubled press offset', () => {
     const hovered = {
       ...brute,
       hovered: true,
+      transform: 'matrix(1, 0, 0, 1, 2, 2)',
+      shadow: 'rgb(0, 0, 0) 2px 2px 0px 0px',
+      tokens: 'translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000]',
+    };
+    const pressed = {
+      ...hovered,
+      pressed: true,
       transform: 'matrix(1, 0, 0, 1, 4, 4)',
       shadow: 'none',
       tokens: 'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000]',
     };
-    expect(copyPaintIssues('brutalist', hovered, { ...hovered, pressed: true }, 'pressed')).toEqual(
-      []
-    );
+    expect(copyPaintIssues('brutalist', hovered, pressed, 'pressed')).toEqual([]);
+    expect(
+      copyPaintIssues('brutalist', hovered, { ...hovered, pressed: true }, 'pressed')
+    ).toContain('Brutalist press is not +4px/+4px');
     for (const offset of [-1, 1, 8]) {
       const changed = {
         ...hovered,
@@ -195,20 +203,13 @@ describe('actual Copy family paint evidence', () => {
         transform: `matrix(1, 0, 0, 1, ${offset}, ${offset})`,
       };
       expect(copyPaintIssues('brutalist', brute, changed, 'hover')).toContain(
-        'Brutalist hover is not +4px/+4px'
+        'Brutalist hover is not +2px/+2px'
       );
       expect(copyPaintIssues('brutalist', hovered, changed, 'pressed')).toContain(
         'Brutalist press is not +4px/+4px'
       );
     }
-    expect(
-      copyPaintIssues(
-        'brutalist',
-        brute,
-        { ...hovered, shadow: 'rgba(0, 0, 0, 0) 0px 0px 0px 0px' },
-        'hover'
-      )
-    ).toEqual([]);
+    expect(copyPaintIssues('brutalist', brute, hovered, 'hover')).toEqual([]);
   });
 });
 describe('computed ring-layer evidence', () => {

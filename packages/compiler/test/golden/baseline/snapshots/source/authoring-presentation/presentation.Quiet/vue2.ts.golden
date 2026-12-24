@@ -53,12 +53,12 @@ const Quiet = Vue.extend({
         });
         Object.defineProperty($vm, QuietKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     $rendered = [$renderInputs.shown, $renderInputs.ms];
                     $geometry.land();
                     return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("i", {}, [])] : [])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm.$el);
                     $commitView();

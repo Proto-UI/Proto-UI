@@ -61,7 +61,7 @@ const Parity = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const zero_true = props.zero_true as unknown === undefined ? missingInput("Parity.zero_true") : readBool(props.zero_true, "Parity.zero_true");
             const nan_false = props.nan_false as unknown === undefined ? missingInput("Parity.nan_false") : readBool(props.nan_false, "Parity.nan_false");
             const number_false = props.number_false as unknown === undefined ? missingInput("Parity.number_false") : readBool(props.number_false, "Parity.number_false");
@@ -77,7 +77,7 @@ const Parity = defineComponent({
             const nan_list_false = props.nan_list_false as unknown === undefined ? missingInput("Parity.nan_list_false") : readBool(props.nan_list_false, "Parity.nan_list_false");
             const null_proto_true = props.null_proto_true as unknown === undefined ? missingInput("Parity.null_proto_true") : readBool(props.null_proto_true, "Parity.null_proto_true");
             return h("div", null, []);
-        })();
+        };
     }
 });
 export { Parity };

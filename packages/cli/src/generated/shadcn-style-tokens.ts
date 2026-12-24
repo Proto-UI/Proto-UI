@@ -183,7 +183,6 @@ export const SHADCN_STYLE_TOKENS: string[] = [
   'dark:ring-destructive/40',
   'dark:ring-foreground/10',
   'dark:shadow-md',
-  'dark:size-2.5',
   'dark:text-accent-foreground',
   'dark:text-foreground',
   'data-[active]:bg-accent',

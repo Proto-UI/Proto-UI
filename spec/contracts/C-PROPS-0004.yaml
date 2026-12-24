@@ -10,8 +10,8 @@ statement:
 criteria:
   - id: C-PROPS-0004-A
     text:
-      zh-CN: 当 raw props 中不存在某个已声明 key 的 own property 时，该 key 的状态为 `missing`。
-      en: When raw props do not contain an own property for a declared key, that key is `missing`.
+      zh-CN: 当 raw props 中不存在某个已声明 key 的 own property 时，该 key 的状态为 `missing`。声明了 `omitUndefined` 的 key，其 `undefined` 输入同样为 `missing`。
+      en: When raw props do not contain an own property for a declared key, that key is `missing`. For a key declared with `omitUndefined`, an `undefined` input is `missing` too.
   - id: C-PROPS-0004-B
     text:
       zh-CN: 当 raw props 中存在某个 key，且其输入值为空值表示时，该 key 的状态为 `provided-empty`。
@@ -45,6 +45,9 @@ revisions:
   - version: 0.1.0
     change: introduced
     summary: Captured per-key prop state classification as a fallback and watch prerequisite.
+  - version: 0.4.0
+    change: revised
+    summary: Let a declaration read host `undefined` as `missing` with `omitUndefined`. Optional 0.4 fields use it; other declarations keep `undefined` as an empty value.
 tags:
   - props
   - state

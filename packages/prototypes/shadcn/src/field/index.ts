@@ -1,10 +1,14 @@
+import type { Prototype } from '@proto.ui/core';
+import type { FieldDescriptionExposes } from '@proto.ui/prototypes-base/field';
+import fieldDescriptionProto from './description.proto';
+import type { ShadcnFieldDescriptionProps } from './types';
+
 export { default as fieldRoot, default as shadcnFieldRoot } from './root.proto';
 export { default as fieldLabel, default as shadcnFieldLabel } from './label.proto';
 export { default as fieldControl, default as shadcnFieldControl } from './control.proto';
-export {
-  default as fieldDescription,
-  default as shadcnFieldDescription,
-} from './description.proto';
+export const fieldDescription: Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes> =
+  fieldDescriptionProto as Prototype<ShadcnFieldDescriptionProps, FieldDescriptionExposes>;
+export { fieldDescription as shadcnFieldDescription };
 export { default as fieldError, default as shadcnFieldError } from './error.proto';
 export { default as fieldValidity, default as shadcnFieldValidity } from './validity.proto';
 export type {

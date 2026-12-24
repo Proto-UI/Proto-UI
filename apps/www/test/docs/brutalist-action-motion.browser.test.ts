@@ -196,7 +196,7 @@ for (const subject of ['community-anchor', 'elevated-select'] as const) {
       } else expect(native.role).toBe('combobox');
       const expectedEnds = new Map<string, string>();
       const step = await page.evaluate(
-        () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 4
+        () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 8
       );
       try {
         for (const preference of ['no-preference', 'reduce', 'no-preference'] as const) {
@@ -329,8 +329,8 @@ for (const subject of ['community-anchor', 'elevated-select'] as const) {
             const last = frames.at(-1)!;
             const endpoint = `${last.translate}|${last.transform}|${last.shadow}`;
             if (phase === 'entry') {
-              // The hard shadow stays black and shortens until the body covers it.
-              expect(last.shadow).toMatch(/rgb\(0, 0, 0\) 0px 0px 0px 0px$/);
+              // The hard shadow stays black and shortens to half its length.
+              expect(last.shadow).toMatch(/rgb\(0, 0, 0\) 2px 2px 0px 0px$/);
             } else expect(last.shadow).toBe(rest.shadow);
             const offset = phase === 'entry' ? step : 0;
             expect(last.x).toBeCloseTo(rest.x + offset, 1);

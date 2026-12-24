@@ -1,13 +1,15 @@
-import { definePrototype } from '@proto.ui/core';
-import { asDrawerTitle, type DrawerTitleExposes } from '@proto.ui/prototypes-base/drawer';
-import type { DrawerTitleProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
-import { DRAWER_TITLE } from './recipes';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDrawerTitle } from '@proto.ui/prototypes-base/drawer/title/proto';
+import { setupShadcnProfilePaint04 } from '../style-scope/authoring';
+import { DRAWER_TITLE } from './visual-authoring';
 
-export default definePrototype<DrawerTitleProps, DrawerTitleExposes>({
+const drawerTitle = definePrototype({
   name: 'shadcn-drawer-title',
   setup(def) {
     asDrawerTitle();
-    setupOverlayPaint(def, DRAWER_TITLE);
+    setupShadcnProfilePaint04(def, DRAWER_TITLE, 'new-york-v4');
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerTitle;

@@ -70,7 +70,7 @@ const Parity = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, ParityKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const zero_true = $vm.zero_true as unknown === undefined ? missingInput("Parity.zero_true") : readBool($vm.zero_true, "Parity.zero_true");
                     const nan_false = $vm.nan_false as unknown === undefined ? missingInput("Parity.nan_false") : readBool($vm.nan_false, "Parity.nan_false");
                     const number_false = $vm.number_false as unknown === undefined ? missingInput("Parity.number_false") : readBool($vm.number_false, "Parity.number_false");
@@ -86,7 +86,7 @@ const Parity = Vue.extend({
                     const nan_list_false = $vm.nan_list_false as unknown === undefined ? missingInput("Parity.nan_list_false") : readBool($vm.nan_list_false, "Parity.nan_list_false");
                     const null_proto_true = $vm.null_proto_true as unknown === undefined ? missingInput("Parity.null_proto_true") : readBool($vm.null_proto_true, "Parity.null_proto_true");
                     return h("div", {}, []);
-                })()
+                }
             }
         });
         return {};

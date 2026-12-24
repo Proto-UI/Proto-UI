@@ -206,7 +206,7 @@ class GlassButton extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";

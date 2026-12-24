@@ -42,7 +42,7 @@ const Picker = defineComponent({
             multiple: props.multiple as unknown === undefined ? false : readBool(props.multiple, "Picker.multiple"),
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Picker.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createFilePicker(true);
         watch(() => [$owner.read()], () => {
             const $inputs = $owner.read();
@@ -87,13 +87,13 @@ const Picker = defineComponent({
                 $nativeControl.reset();
             }
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("input", {
                 ref: $bindView,
                 type: "file"
             }, []);
-        })();
+        };
     }
 });
 export { Picker };

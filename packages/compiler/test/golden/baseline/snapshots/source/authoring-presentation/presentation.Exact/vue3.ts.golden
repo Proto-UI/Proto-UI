@@ -96,13 +96,13 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => (() => {
+        return () => {
             $revision = revision.value;
             $geometry.publish(revision.value);
             return h("section", {
                 ref: $bindView
             }, [text(revision.value)]);
-        })();
+        };
     }
 });
 export { Exact };

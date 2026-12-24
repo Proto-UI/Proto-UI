@@ -2,7 +2,11 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asDialogTrigger } from '@proto.ui/prototypes-base/dialog';
 import type { BrutalistDialogTriggerExposes, BrutalistDialogTriggerProps } from './types';
 import { setupBrutalistActionMotion } from '../motion';
-import { BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS } from '../style';
+import {
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
+} from '../style';
 
 const TRIGGER_TOKENS = [
   'group/brutalist-dialog-trigger',
@@ -43,7 +47,7 @@ const dialogTrigger = definePrototype<BrutalistDialogTriggerProps, BrutalistDial
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
     def.rule({
       when: (w) => w.state(pressed).eq(true),

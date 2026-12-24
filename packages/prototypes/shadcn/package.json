@@ -419,6 +419,7 @@
     "src/drawer/title.proto.ts",
     "src/drawer/trigger.proto.ts",
     "src/drawer/types.ts",
+    "src/drawer/visual-authoring.ts",
     "src/field/visual.ts",
     "src/input/index.ts",
     "src/input/root.proto.ts",

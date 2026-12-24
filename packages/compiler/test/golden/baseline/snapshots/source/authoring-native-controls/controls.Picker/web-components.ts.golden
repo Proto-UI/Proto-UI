@@ -110,7 +110,7 @@ class Picker extends HTMLElement {
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Picker.disabled")
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createFilePicker(true);
         const $syncDeps = () => [$renderInputs.accept, $renderInputs.multiple, $renderInputs.disabled];
         const $syncEffect = () => {

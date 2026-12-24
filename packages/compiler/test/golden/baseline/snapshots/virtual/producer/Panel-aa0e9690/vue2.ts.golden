@@ -54,7 +54,7 @@ const Panel = Vue.extend({
             label: $vm.label as unknown === undefined ? "a" : readText($vm.label, "Panel.label"),
             size: $vm.size as unknown === undefined ? 2 : readNumber($vm.size, "Panel.size")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const n: number = 0;
         const a: number = 0;
         const $geometry = new ViewGeometry();
@@ -79,8 +79,8 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                             bagged: a
@@ -101,7 +101,7 @@ const Panel = Vue.extend({
                                 tabindex: String(1)
                             }
                         }, [text_2()])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get bagged(): number {
                         $owner.read();

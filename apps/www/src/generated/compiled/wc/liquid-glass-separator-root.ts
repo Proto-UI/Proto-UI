@@ -148,7 +148,7 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";

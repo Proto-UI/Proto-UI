@@ -172,7 +172,6 @@ class BaseCollapsibleTrigger extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -423,10 +422,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
@@ -515,7 +511,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCollapsibleTrigger.styleProjection")?.(Object.freeze({

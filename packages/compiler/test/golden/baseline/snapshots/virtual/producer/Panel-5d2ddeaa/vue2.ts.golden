@@ -24,7 +24,7 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => ({
             locked: $vm.locked as unknown === undefined ? false : readBool($vm.locked, "Panel.locked")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const shown = Vue.observable({
             value: "idle" as string
         });
@@ -46,8 +46,8 @@ const Panel = Vue.extend({
         }
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("button", {
                         class: "go",
                         on: {
@@ -63,7 +63,7 @@ const Panel = Vue.extend({
                             type: "button"
                         }
                     }, [shown.value]);
-                })(),
+                },
                 activated() {
                     $viewActive = true;
                 },

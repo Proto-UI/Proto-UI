@@ -63,14 +63,12 @@ const Quiet = defineComponent({
         });
         return () => {
             void $refreshTick.value;
-            return (() => {
-                const $renderInputs = $owner.read();
-                $rendered = [$renderInputs.shown, $renderInputs.ms];
-                $geometry.land();
-                return h("section", {
-                    ref: $bindView
-                }, [...($presence.keepsContent($renderInputs.shown) ? [h("i", null, [])] : [])]);
-            })();
+            const $renderInputs = $owner.read();
+            $rendered = [$renderInputs.shown, $renderInputs.ms];
+            $geometry.land();
+            return h("section", {
+                ref: $bindView
+            }, [...($presence.keepsContent($renderInputs.shown) ? [h("i", null, [])] : [])]);
         };
     }
 });

@@ -95,7 +95,7 @@ class PassiveSelection extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             text.data = accepted;
         };
         return this.#view = {

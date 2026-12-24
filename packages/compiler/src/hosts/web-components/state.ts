@@ -76,11 +76,6 @@ export interface WcAnatomyProvider {
   domain: ts.Expression;
 }
 
-export interface WcHoistedRenderInput {
-  name: string;
-  init: ts.Expression;
-}
-
 export interface WcHostState {
   readonly names: LocalHostContext['names'];
   readonly imports: LocalHostContext['imports'];
@@ -127,12 +122,14 @@ export interface WcHostState {
   readonly liveViewPublishes: ts.Statement[];
   readonly retireExtras: ts.Statement[];
   readonly windowResets: ts.Statement[];
-  // Live reads used by sync effects and patched views are bound in the open scope.
-  readonly hoistedRenderInputs: WcHoistedRenderInput[];
   readonly syncs: ts.Identifier[];
   invalidates: boolean;
   capturesHost: boolean;
   syncOnRender: boolean;
+  /** Native controls sync inside a render, after it has read the inputs. */
+  syncAfterInputs: boolean;
+  /** The render's input record, bound in the open scope when the sync reads it too. */
+  syncedInputs: { readonly name: string; readonly read: ts.Expression } | undefined;
   inputObserver: WcInputObserver | undefined;
 }
 
@@ -198,11 +195,12 @@ export function createWcHostState(
     liveViewPublishes: [],
     retireExtras: [],
     windowResets: [],
-    hoistedRenderInputs: [],
     syncs: [],
     invalidates: false,
     capturesHost: false,
     syncOnRender: false,
+    syncAfterInputs: false,
+    syncedInputs: undefined,
     inputObserver: undefined,
   };
 }

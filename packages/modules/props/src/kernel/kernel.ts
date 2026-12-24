@@ -369,9 +369,11 @@ export class PropsKernel<P extends PropsBaseType> {
   }
 
   private normalizeRawInput(input: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const specs = this.specs as Readonly<Record<string, PropSpec | undefined>>;
     const out: Record<string, unknown> = Object.create(null);
     for (const k of Object.keys(input)) {
       const v = input[k];
+      if (v === undefined && hasOwn(specs, k) && specs[k]!.omitUndefined) continue;
       out[k] = v === undefined ? null : v;
     }
     return out;

@@ -182,7 +182,7 @@ const Ledger = Vue.extend({
         }
         Object.defineProperty($vm, LedgerKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: tone.value.join(" "),
@@ -207,7 +207,7 @@ const Ledger = Vue.extend({
                             disabled: $renderInputs.locked
                         }
                     }, [stateCell.value.value]);
-                })(),
+                },
                 handle: Object.freeze({
                     get value(): string {
                         $owner.read();

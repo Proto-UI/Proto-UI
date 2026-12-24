@@ -98,11 +98,11 @@ const Exact = Vue.extend({
         });
         Object.defineProperty($vm, ExactKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     $revision = revision.value.value;
                     $geometry.publish(revision.value.value);
                     return h("section", {}, [text(revision.value.value)]);
-                })(),
+                },
                 handle: Object.freeze({
                     advance: advance
                 }),

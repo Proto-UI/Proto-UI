@@ -36,7 +36,7 @@ export interface CustomEventHandle extends CustomEventProjection {
 }
 const CustomEvent = forwardRef<CustomEventHandle, CustomEventProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "CustomEvent.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "CustomEvent.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "CustomEvent.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "CustomEvent.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "CustomEvent.onActiveChange"),

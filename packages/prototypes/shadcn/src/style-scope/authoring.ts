@@ -1,4 +1,9 @@
-import { createContextKey, type Definition, type DerivedHandle } from '@proto.ui/core/authoring';
+import {
+  createContextKey,
+  tw,
+  type Definition,
+  type DerivedHandle,
+} from '@proto.ui/core/authoring';
 import { type ShadcnStyleId } from './ids';
 
 export type ShadcnStyleScopeValue04 = ShadcnStyleId | 'inherit';
@@ -42,6 +47,21 @@ export function setupShadcnStyleSelection04(
     if (scope.kind === 'some' && scope.value !== 'inherit') return scope.value;
     return compatibilityStyle;
   });
+}
+
+/** One paint rule per profile, after the caller's shared rules. Returns the selected profile. */
+export function setupShadcnProfilePaint04(
+  def: Definition,
+  recipes: readonly (readonly [ShadcnStyleId, string])[],
+  compatibilityStyle: ShadcnStyleId
+): DerivedHandle<ShadcnStyleId> {
+  const style = setupShadcnStyleSelection04(def, compatibilityStyle);
+  for (let i = 0; i < recipes.length; i++) {
+    const profile = recipes[i]![0];
+    const tokens = recipes[i]![1];
+    def.rule({ when: (read) => read.get(style) === profile, style: tw(tokens) });
+  }
+  return style;
 }
 
 /** Portable 0.4 style scope provider: explicit prop -> nearest ancestor scope -> 'inherit'. */

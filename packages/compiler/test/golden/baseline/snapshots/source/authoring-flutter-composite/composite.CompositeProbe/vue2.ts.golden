@@ -259,7 +259,7 @@ const CompositeProbe = Vue.extend({
             if ($before.gate.kind !== $after.gate.kind)
                 throw new HostValueError("the same input presence for this instance", "CompositeProbe.gate");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const current: Data5 = init_current();
         const lastOutcome: Data8 = init_lastOutcome();
         const stateCell = Vue.observable({
@@ -305,7 +305,7 @@ const CompositeProbe = Vue.extend({
         }
         Object.defineProperty($vm, CompositeProbeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: $renderInputs.styleProjection?.(Object.freeze({
@@ -317,7 +317,7 @@ const CompositeProbe = Vue.extend({
                             sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
                         }))
                     }, [text($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get summary(): Data12 {
                         const $inputs = $owner.read();

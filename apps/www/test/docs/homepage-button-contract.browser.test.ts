@@ -592,8 +592,8 @@ describe.sequential('Base Button selection and family-owned homepage geometry', 
                   // Preserve the actual trace and screenshot even if a curve assertion fails.
                   await capture(`motion-${font}-${reduced ? 'reduce' : 'normal'}-${direction}`);
                   expect(error).toBeNull();
-                  expect(buttonMotionIssues(frames, direction, font / 4, reduced)).toEqual([]);
-                  expect(frames.at(-1)!.pressed).toBe(direction === 'enter');
+                  expect(buttonMotionIssues(frames, direction, font / 8, reduced)).toEqual([]);
+                  expect(frames.at(-1)!.hovered).toBe(direction === 'enter');
                 }
               }
               await page.emulateMedia({ reducedMotion: 'no-preference' });

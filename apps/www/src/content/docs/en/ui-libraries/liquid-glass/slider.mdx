@@ -25,13 +25,13 @@ Available from workspace source only (not published on npm). Import scalar slide
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/slider')}
   layout="browser"
   initialHost="wc"
-  label="Slider prototype-to-target code mapping"
+  label="Slider usage example"
 />
 
 - **Material layering**: Scalar `Thumb` and `FieldThumb` stay crisp opaque capsules at rest and request transient `liquid-glass` material only during active press/drag. Set `material="opaque"` when embedding a slider inside an already-glass toolbar or sheet to avoid stacking glass on glass, and disabled or reduced-transparency states keep a readable opaque fallback.

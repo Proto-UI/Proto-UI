@@ -197,13 +197,13 @@ export interface CompositeProbeHandle extends CompositeProbeProjection {
 }
 const CompositeProbe = forwardRef<CompositeProbeHandle, CompositeProbeProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        gate: Object.hasOwn(props, "gate") ? presentInput(readText(props.gate, "CompositeProbe.gate")) : omittedInput,
+        gate: props.gate === undefined ? omittedInput : presentInput(readText(props.gate, "CompositeProbe.gate")),
         leftNum: Object.hasOwn(props, "leftNum") ? readNumber(props.leftNum, "CompositeProbe.leftNum") : 0,
         rightNum: Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "CompositeProbe.rightNum") : 0,
         leftText: Object.hasOwn(props, "leftText") ? readText(props.leftText, "CompositeProbe.leftText") : "a",
         rightText: Object.hasOwn(props, "rightText") ? readText(props.rightText, "CompositeProbe.rightText") : "a",
-        optA: Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "CompositeProbe.optA")) : omittedInput,
-        optB: Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "CompositeProbe.optB")) : omittedInput,
+        optA: props.optA === undefined ? omittedInput : presentInput(readText(props.optA, "CompositeProbe.optA")),
+        optB: props.optB === undefined ? omittedInput : presentInput(readText(props.optB, "CompositeProbe.optB")),
         ok: Object.hasOwn(props, "ok") ? readBool(props.ok, "CompositeProbe.ok") : true,
         $signal_changed: readCallback(props.onChanged, "CompositeProbe.onChanged"),
         styleProjection: readCallback(props.styleProjection, "CompositeProbe.styleProjection")

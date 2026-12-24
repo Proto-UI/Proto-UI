@@ -1,16 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastTitle,
-  type ToastTitleProps,
-  type ToastTitleExposes,
-} from '@proto.ui/prototypes-base/toast';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastTitle } from '@proto.ui/prototypes-base/toast/title/proto';
 
-export default definePrototype<ToastTitleProps, ToastTitleExposes>({
+const toastTitle = definePrototype({
   name: 'brutalist-toast-title',
-  modules: asToastTitle.modules,
   setup(def) {
-    const behavior = asToastTitle();
-    def.feedback.style.use(tw('font-heading font-bold text-sm leading-5 tracking-tight'));
-    return behavior.render;
+    asToastTitle();
+    def.rule({
+      when: () => true,
+      style: tw('font-heading font-bold text-sm leading-5 tracking-tight'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastTitle;

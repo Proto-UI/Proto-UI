@@ -1,14 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerDescription,
-  type DrawerDescriptionProps,
-  type DrawerDescriptionExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerDescription } from '@proto.ui/prototypes-base/drawer/description/proto';
 
-export default definePrototype<DrawerDescriptionProps, DrawerDescriptionExposes>({
+const drawerDescription = definePrototype({
   name: 'brutalist-drawer-description',
   setup(def) {
     asDrawerDescription();
-    def.feedback.style.use(tw('font-sans text-sm font-medium text-muted-foreground'));
+    def.rule({
+      when: () => true,
+      style: tw('font-sans text-sm font-medium text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerDescription;

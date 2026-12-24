@@ -135,7 +135,7 @@ const SelectionControl = Vue.extend({
         }
         Object.defineProperty($vm, SelectionControlKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         style: readCallback(publishedProps.value.styleProjection, "SelectionControl.styleProjection")?.(Object.freeze({
@@ -159,7 +159,7 @@ const SelectionControl = Vue.extend({
                             disabled: $renderInputs.disabled
                         }
                     }, [label($renderInputs.controlled, $renderInputs.accepted, stateCell.value.chosen, capturedPrefix)]);
-                })(),
+                },
                 handle: Object.freeze({
                     get selection(): string {
                         const $inputs = $owner.read();

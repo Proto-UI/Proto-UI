@@ -346,7 +346,6 @@ class BrutalistCheckboxRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -702,7 +701,6 @@ class BrutalistCheckboxRoot extends HTMLElement {
             return $part_fam_0.domain!;
         };
         this.#sync = () => {
-            $renderInputs = $owner.read();
             $sync();
             $sync_2();
         };
@@ -803,7 +801,7 @@ class BrutalistCheckboxRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "h-5", "w-5", "shrink-0", "items-center", "justify-center", "rounded-none", "border-2", "border-border", "outline-none", "bg-transparent", "text-foreground", "select-none", "transition-none"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3(checked, indeterminate) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCheckboxRoot.styleProjection")?.(Object.freeze({

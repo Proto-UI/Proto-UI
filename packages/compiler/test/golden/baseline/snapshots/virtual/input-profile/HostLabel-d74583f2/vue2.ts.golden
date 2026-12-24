@@ -22,10 +22,10 @@ const HostLabel = Vue.extend({
         const on: boolean = false;
         Object.defineProperty($vm, HostLabelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "HostLabel.label");
                     return h("span", {}, [label, text_2(on)]);
-                })()
+                }
             }
         });
         return {};

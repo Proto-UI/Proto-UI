@@ -152,7 +152,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnSeparatorRoot.styleProfile"),
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

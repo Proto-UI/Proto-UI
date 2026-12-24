@@ -198,6 +198,47 @@ describe('shared material policy (eligibility, never paint evidence)', () => {
       diagnostics: ['transparency-or-contrast-override'],
     });
   });
+  it('admits legible glass only where the host states that it cannot report transparency', () => {
+    const data = input();
+    const outcome = (preferences: object, provider: object = { meetsLegibility: true }) => {
+      const { decision, diagnostics } = resolveMaterialPolicy({
+        ...data,
+        preferences: { ...data.preferences, reducedTransparency: 'unknown', ...preferences },
+        provider: { ...data.provider!, ...provider },
+      });
+      return [decision, ...diagnostics];
+    };
+    const blocked = ['opaque-fallback', 'transparency-or-contrast-override'];
+    const unreportable = { transparencyUnreportable: true };
+    expect(outcome(unreportable)).toEqual(['eligible', 'transparency-preference-unknown']);
+    expect(outcome(unreportable, {})).toEqual(['opaque-fallback', 'legibility-unproven']);
+    // Pending: the host can report the preference and has no answer yet.
+    expect(outcome({})).toEqual(blocked);
+    for (const stated of [
+      { reducedTransparency: 'reduce' },
+      { forcedColors: 'active' },
+      { contrast: 'more' },
+      { contrast: 'unknown' },
+    ])
+      expect(outcome({ ...unreportable, ...stated })).toEqual(blocked);
+    // GPUI can report neither preference and states both facts.
+    const neither = { ...unreportable, contrastUnreportable: true };
+    const reports = ['transparency-preference-unknown', 'contrast-preference-unknown'];
+    expect(outcome({ ...neither, contrast: 'unknown' })).toEqual(['eligible', ...reports]);
+    expect(outcome({ ...neither, contrast: 'unknown' }, {})).toEqual([
+      'opaque-fallback',
+      'legibility-unproven',
+    ]);
+    for (const stated of [
+      { contrast: 'more' },
+      { contrast: 'unknown', reducedTransparency: 'reduce' },
+      { contrast: 'unknown', forcedColors: 'active' },
+    ])
+      expect(outcome({ ...neither, ...stated })).toEqual(blocked);
+    expect(outcome({ ...unreportable, reducedTransparency: 'no-preference' }, {})).toEqual([
+      'eligible',
+    ]);
+  });
   it.each(['current', 'sameScope', 'excludesOwnOutput'] as const)(
     'refuses a source without %s',
     (key) => {

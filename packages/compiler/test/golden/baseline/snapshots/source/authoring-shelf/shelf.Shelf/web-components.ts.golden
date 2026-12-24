@@ -75,7 +75,7 @@ class Shelf extends HTMLElement {
             first: this.#in_first as unknown === undefined ? "a" : readText(this.#in_first, "Shelf.first"),
             second: this.#in_second as unknown === undefined ? "b" : readText(this.#in_second, "Shelf.second")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let pressed: boolean = false;
         function press(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
@@ -234,7 +234,7 @@ class Tally extends HTMLElement {
         const $owner_2 = new LiveInputs(() => ({
             label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Tally.label")
         }));
-        const $initialInputs_2 = $owner_2.read();
+        $owner_2.read();
         let on: boolean = false;
         function flip(): ActionDispatch<void> {
             if (!$owner_2.active())

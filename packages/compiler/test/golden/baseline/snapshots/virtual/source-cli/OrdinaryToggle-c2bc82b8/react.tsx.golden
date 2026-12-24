@@ -36,7 +36,7 @@ export interface OrdinaryToggleHandle extends OrdinaryToggleProjection {
 }
 const OrdinaryToggle = forwardRef<OrdinaryToggleHandle, OrdinaryToggleProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "OrdinaryToggle.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "OrdinaryToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "OrdinaryToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "OrdinaryToggle.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "OrdinaryToggle.onActiveChange"),

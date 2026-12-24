@@ -132,7 +132,7 @@ class BlurPanel extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
