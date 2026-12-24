@@ -2,14 +2,15 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet, -speed 0.1 (every window ten times slower),
-// -hold SECONDS (how long a popover, alert or sheet stays open and closed).
+// Launch arguments: -page controls|menu|popover|alert|sheet|more|wheels|detents, -speed 0.1 (every window ten times slower),
+// -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
+// where the knob is in every frame: middle x, middle y, width, height, opacity).
 //
 // The 20 squares at the top state the time of each frame in milliseconds, highest bit first, black for
 // 0. They run in a window of their own, which keeps its speed. Documents/motion.txt has one line per
 // touch and per change of state: milliseconds on the same clock, name, value.
 
-@MainActor private enum Log {
+@MainActor enum Log {
   static let start = CACurrentMediaTime()
   static let file: FileHandle? = {
     let place = URL.documentsDirectory.appending(path: "motion.txt")
@@ -88,8 +89,46 @@ extension UIApplication {
     Log.add("window", "\(type(of: other)) speed \(speed)")
   }
 
+  private var seen: [String: String] = [:]
+
+  /// Writes a value when it differs from the frame before.
+  private func note(_ name: String, _ value: String) {
+    if seen[name] != value {
+      seen[name] = value
+      Log.add(name, value)
+    }
+  }
+
+  /// Where the moving parts of the controls are on the screen in this frame, and what the slider says.
+  private func parts(below view: UIView, of control: String?) {
+    var control = control
+    if let slider = view as? UISlider {
+      control = "slider"
+      note("slider state", "\(slider.value) tracking \(slider.isTracking)")
+    } else if view is UISwitch {
+      control = "switch"
+    } else if view is UISegmentedControl {
+      control = "segments"
+    }
+    if let control, let shown = view.layer.presentation(), let root = view.window?.layer.presentation() {
+      let box = shown.convert(shown.bounds, to: root)
+      if (30...140).contains(box.width), (18...60).contains(box.height) {
+        let frame = [box.midX, box.midY, box.width, box.height].map { String(format: "%.3f", $0) }
+        note(
+          "part \(control) \(type(of: view)) \(ObjectIdentifier(view).hashValue & 0xffffff)",
+          (frame + [String(format: "%.3f", shown.opacity)]).joined(separator: " "))
+      }
+    }
+    for child in view.subviews { parts(below: child, of: control) }
+  }
+
   @objc private func tick(_ link: CADisplayLink) {
     slowAll()
+    if UserDefaults.standard.bool(forKey: "parts") {
+      for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+        for other in scene.windows where other !== window { parts(below: other, of: nil) }
+      }
+    }
     let time = Int((link.targetTimestamp - Log.start) * 1000)
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -140,6 +179,33 @@ private struct Controls: View {
   }
 }
 
+/// Controls that may ask for haptics, beside those of the first page.
+private struct More: View {
+  let wheels: Bool
+  @State private var step = 0.5
+  @State private var count = 0
+  @State private var wheel = 5
+  @State private var date = Date(timeIntervalSince1970: 1_700_000_000)
+
+  var body: some View {
+    if wheels {
+      Picker("", selection: $wheel) { ForEach(0..<20) { Text("Row \($0)").tag($0) } }
+        .pickerStyle(.wheel).frame(width: 300, height: 200).onChange(of: wheel) { Log.add("wheel", "\(wheel)") }
+      DatePicker("", selection: $date).datePickerStyle(.wheel).labelsHidden()
+        .onChange(of: date) { Log.add("date", "\(date)") }
+    } else {
+      Slider(value: $step, in: 0...1, step: 0.1).frame(width: 300)
+        .onChange(of: step) { Log.add("step slider", "\(step)") }
+      Stepper("", value: $count, in: 0...3).labelsHidden().onChange(of: count) { Log.add("stepper", "\(count)") }
+      Text("Hold me").padding(20).background(.gray.opacity(0.2)).contextMenu {
+        Button("First") { Log.add("context", "First") }
+        Button("Second") { Log.add("context", "Second") }
+      }
+      Text("Long press").padding(20).background(.gray.opacity(0.2)).onLongPressGesture { Log.add("long press", "done") }
+    }
+  }
+}
+
 private struct Page: View {
   let name: String
   @State private var open = false
@@ -170,6 +236,12 @@ private struct Page: View {
         Color.clear.frame(height: 1).sheet(isPresented: $open) {
           Text("Sheet").presentationDetents([.medium])
         }
+      case "detents":
+        Button("Open") { open = true }.sheet(isPresented: $open) {
+          Text("Sheet").presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+        }
+      case "more": More(wheels: false)
+      case "wheels": More(wheels: true)
       default:
         Controls()
       }
@@ -177,6 +249,10 @@ private struct Page: View {
     .padding(.top, 70)
     .task {
       Log.add("page", name)
+      if UserDefaults.standard.bool(forKey: "haptics") {
+        Haptics.watch()
+        Haptics.control()
+      }
       guard ["popover", "alert", "sheet"].contains(name) else { return }
       for _ in 0..<2 {
         for next in [true, false] {
