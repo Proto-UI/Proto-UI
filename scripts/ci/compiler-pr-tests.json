@@ -131,7 +131,7 @@
     {
       "file": "packages/compiler/test/lucide-authoring-parity.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for PU-2 Lucide 0.4 migration: official measureEntry across all 7 SVG tags and dynamic 1,695-case lucide-icon, strict 4-Web typecheck, and live Adapter vs compiled React/WC parity."
+      "reason": "A fixed and the dynamic Lucide icon render like the React and Web Components Adapters."
     },
     {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
@@ -237,6 +237,11 @@
       "file": "packages/compiler/test/gpui-native-key-events.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for GPUI F1 performance-key lowering: local key.down/key.up KeyFacts, repeat and modifier mapping, preventDefault deadline ordering, boundary/scoped composition, and fail-closed diagnostics for unsupported key/press shapes."
+    },
+    {
+      "file": "packages/compiler/test/gpui-native-axis.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for GPUI F2 def.view.axis lowering: horizontal/vertical/both modes, directional activation, cancel-on-extent-change, rtl/epoch inputs, scoped disposal, rustfmt hygiene, and fail-closed diagnostics for unsupported regions and callbacks."
     }
   ],
   "prGates": [
@@ -1099,7 +1104,7 @@
     },
     {
       "file": "packages/compiler/test/lucide-full-inventory.node-test.mjs",
-      "reason": "Full 1,696-identity Lucide official export verification across source analysis, IR production, upstream geometry parity, and all 5 official targets plus Flutter; runs in full compiler lanes while PR CI runs lucide-authoring-parity."
+      "reason": "Produces all 1,696 Lucide icons. The pull request job runs lucide-authoring-parity."
     },
     {
       "file": "packages/compiler/test/wc-native-slot.node-test.mjs",

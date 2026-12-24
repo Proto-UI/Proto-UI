@@ -345,6 +345,13 @@ macro_rules! forward {
         fn write_a11y_info(&self, node: &mut ak::Node) {
             self.$field.write_a11y_info(node);
         }
+        fn a11y_synthetic_children(
+            &mut self,
+            state: &mut Prepaint<E>,
+            builder: &mut A11ySubtreeBuilder,
+        ) {
+            self.$field.a11y_synthetic_children(state, builder);
+        }
         fn request_layout(
             &mut self,
             id: G,
