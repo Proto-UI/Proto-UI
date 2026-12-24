@@ -845,3 +845,102 @@ test('CLI examples execute for real in temp directories with matching flags, out
     )
   );
 });
+
+test('root READMEs and product-boundaries doc reflect six official targets with Flutter pre-acceptance', () => {
+  const statusRun = spawnSync(process.execPath, [COMPILER_CLI_PATH, '--status'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.equal(statusRun.status, 0, statusRun.stderr);
+  const liveStatus = JSON.parse(statusRun.stdout);
+  const officialTargets = Object.keys(liveStatus.targets).sort();
+  assert.equal(officialTargets.length, 6, 'COMPILER_STATUS.targets must list six official targets');
+
+  for (const [file, partialToken, officialWord, banned] of [
+    [
+      'README.md',
+      '`partial`',
+      'official',
+      ['five official compiler targets', 'Flutter is not a fully supported sixth target'],
+    ],
+    [
+      'README.zh-CN.md',
+      '`partial`',
+      '官方',
+      ['五个官方编译器目标', 'Flutter 不是完整支持的第六个目标'],
+    ],
+  ]) {
+    const text = readReadme(file);
+    for (const phrase of banned) {
+      assert.ok(
+        !text.includes(phrase),
+        `${file} must not retain stale target-count phrase ${phrase}`
+      );
+    }
+    const sectionOne = parseSections(text).bodies[0];
+    const rows = sectionOne
+      .split('\n')
+      .filter((line) => /^\| `[a-z0-9-]+` \|/.test(line))
+      .map((row) =>
+        row
+          .split('|')
+          .slice(1, -1)
+          .map((c) => c.trim())
+      );
+    assert.deepEqual(
+      rows.map((cells) => cells[0].replace(/`/g, '')).sort(),
+      officialTargets,
+      `${file} section 1 must list every COMPILER_STATUS target`
+    );
+    for (const cells of rows) {
+      const target = cells[0].replace(/`/g, '');
+      const tierCell = cells[2];
+      assert.ok(
+        tierCell.toLowerCase().includes(officialWord.toLowerCase()),
+        `${file} target ${target} must be labeled official in its tier cell`
+      );
+      if (target === 'flutter') {
+        assert.ok(
+          tierCell.includes('`probe`'),
+          `${file} flutter tier must retain COMPILER_STATUS probe label`
+        );
+        assert.ok(
+          !/experimental|实验/i.test(tierCell),
+          `${file} flutter tier must not call the probe stage label experimental`
+        );
+        assert.ok(
+          /pre-acceptance|验收前/.test(`${tierCell} ${cells[3]}`),
+          `${file} flutter row must explain probe as pre-acceptance`
+        );
+      } else {
+        assert.ok(tierCell.includes(partialToken), `${file} ${target} tier must be partial`);
+      }
+    }
+  }
+
+  const pb = fs.readFileSync(path.join(ROOT, 'docs/product-boundaries.md'), 'utf8');
+  for (const question of [
+    'What is 0.3?',
+    'What is 0.3 not?',
+    'Is the 0.4 compiler for end users?',
+    'Can the compiler be installed standalone?',
+    'May the compiler change the 0.3 runtime?',
+    'Is GPUI officially supported or experimental?',
+    'Is Vue 2 officially supported or compatibility-only?',
+  ]) {
+    assert.ok(pb.includes(`| ${question} |`), `product-boundaries.md must answer: ${question}`);
+  }
+  for (const stale of [
+    'five official targets',
+    'Experimental probe (`probe`)',
+    'Only `flutter` (`probe`) and `qt-cpp` are experimental probes today',
+  ]) {
+    assert.ok(!pb.includes(stale), `product-boundaries.md must not retain stale claim: ${stale}`);
+  }
+  const flutterRow = pb.split('\n').find((l) => l.startsWith('| Flutter |'));
+  assert.ok(flutterRow, 'product-boundaries.md must have a Flutter matrix row');
+  assert.ok(
+    flutterRow.includes('Official') && flutterRow.includes('pre-acceptance'),
+    'product-boundaries.md Flutter row must be Official pre-acceptance'
+  );
+});
