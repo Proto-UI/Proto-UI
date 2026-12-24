@@ -149,4 +149,4 @@ The main Proto UI repository and `dcbot` do not currently have the same governan
 
 Apply the same principles to `dcbot`, but describe its actual controls honestly. Until equivalent repository rules exist, compensate with independent review, exact-target writes, and explicit validation rather than claiming that the main repository's controls cover it.
 
-Current observations and known control gaps belong in dated records under `internal/records/**`. Stable guidance must not hard-code current counts, versions, or temporary workflow health.
+Placement of observations and historical records follows [documentation policy](documentation-policy.md#three-document-classes-and-record-intake). Stable guidance must not hard-code current counts, versions, or temporary workflow health.

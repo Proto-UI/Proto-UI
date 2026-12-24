@@ -45,6 +45,12 @@ import {
   collectUndrawnInputs,
   selectBodyCapabilities,
 } from './middle/body-selection.ts';
+import {
+  analyzeBodyStyleRules,
+  collectInlinedPureBehaviors,
+  pureReturnExpr,
+  type StyleRulePlan,
+} from './middle/style-rules.ts';
 import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import {
@@ -56,6 +62,13 @@ import {
 
 export { TARGET_DESCRIPTIONS } from './target-description.ts';
 export type { TargetDescription } from './target-description.ts';
+export { pureReturnExpr };
+export type {
+  StyleExclusiveBranch,
+  StylePlanNode,
+  StyleRulePlan,
+  StyleSwitchTable,
+} from './middle/style-rules.ts';
 
 /** Host-independent decisions consumed by printers; they do not infer transaction rules. */
 export interface ExecutionPlan {
@@ -284,6 +297,10 @@ export interface BodyAnalysis {
   partRelations: readonly PartRelation[];
   /** The target's own component element is this root, so the view draws no element for it. */
   hostRoot: boolean;
+  /** Target-independent compiled style-rule plan for the root view, when present. */
+  styleRulePlan?: StyleRulePlan;
+  /** Nullary pure behaviors whose single-return expression inlines directly at call sites. */
+  inlinedPureBehaviors: ReadonlySet<string>;
 }
 /** A context key a mounted body needs from its scope: its own read, or one of a composed
  * descendant's reads that the body does not provide itself. */
@@ -740,7 +757,8 @@ function selectBody(
   body: ComponentBody,
   description: TargetDescription,
   hasChildren: boolean,
-  forwardsWindow: boolean
+  forwardsWindow: boolean,
+  expressionTypes: ReadonlyMap<Expr, ValueType>
 ): BodyAnalysis {
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const { realizations, reservedProps, needsCapabilityRecord } = selectBodyCapabilities(
@@ -811,6 +829,14 @@ function selectBody(
         (byId.get(id)!.phase !== 'action' || byId.get(id)!.params.length === 0)
     );
 
+  const styleRulePlan = analyzeBodyStyleRules(body, byId, expressionTypes);
+  const inlinedPureBehaviors = collectInlinedPureBehaviors(
+    body,
+    reachedBehaviors,
+    byId,
+    styleRulePlan
+  );
+
   return {
     realizations,
     reservedProps,
@@ -840,6 +866,8 @@ function selectBody(
     controlLabel: controlLabelFact(body),
     partRelations: partRelations(body),
     hostRoot: description.hostRoot === true && standsForHost(body),
+    ...(styleRulePlan ? { styleRulePlan } : {}),
+    inlinedPureBehaviors,
   };
 }
 
@@ -1165,7 +1193,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
       id: 'host-selection',
       requires: ['segments'],
       produces: 'host-analysis',
-      run: ({ ir }) => {
+      run: ({ ir, expressionTypes }) => {
         const all = componentBodies(ir);
         const children = new Map<string, string[]>();
         const windows = new Set<string>();
@@ -1190,7 +1218,8 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
             body,
             description,
             children.get(body.id)!.length > 0,
-            windows.has(body.id)
+            windows.has(body.id),
+            expressionTypes
           );
           bodies.set(body.id, analysis);
           if (!body.tasks.length) return body;

@@ -30,17 +30,11 @@ function nestedEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string,
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 }), count: 1 });
     return equalData1(a, b) ? "1" : "0";
 }
-function text(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return tagEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
-function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
 function Panel(props: PanelProps) {
     const leftBrand = Object.hasOwn(props, "leftBrand") ? readText(props.leftBrand, "Panel.leftBrand") : "ContextKey";
     const rightBrand = Object.hasOwn(props, "rightBrand") ? readText(props.rightBrand, "Panel.rightBrand") : "ContextKey";
     const leftName = Object.hasOwn(props, "leftName") ? readText(props.leftName, "Panel.leftName") : "same";
     const rightName = Object.hasOwn(props, "rightName") ? readText(props.rightName, "Panel.rightName") : "same";
-    return createElement("span", null, text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName));
+    return createElement("span", null, tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName));
 }
 export { Panel };

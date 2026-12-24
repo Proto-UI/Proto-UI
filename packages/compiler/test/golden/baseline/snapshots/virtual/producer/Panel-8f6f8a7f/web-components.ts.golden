@@ -143,9 +143,9 @@ class Inner extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root_2 = this.ownerDocument.createElement("i");
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         const $render_2 = () => {
-            text_2.data = "inner";
+            text.data = "inner";
         };
         this.#root = _root_2;
         this.append(_root_2);

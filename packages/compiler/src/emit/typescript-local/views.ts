@@ -30,10 +30,15 @@ import {
 
 /** Declares the first input record for its readers, and returns the one of each render. */
 function declareInputRecords(ctx: LowerBodyContext): RenderInputs | undefined {
-  const { ir, info, publicOwner, joined, fixed, initial, initialRead } = ctx;
-  if (!initialRead || !publicOwner) return undefined;
+  const { ir, info, publicOwner, admitReader, joined, fixed, initial, initialRead } = ctx;
+  if (!publicOwner) return undefined;
   const reads = (environment: Environment) =>
     ir.props.some((input) => ctx.resolved.has(environment.get(input.id)!));
+  if (admitReader) {
+    const read = call(admitReader);
+    return reads(ctx.rendered) ? { name: ctx.renderInputs, read } : { read };
+  }
+  if (!initialRead) return undefined;
   // A read reports a rejected input and lets a reactive host track the inputs. It does nothing
   // when no input can be rejected and no behavior reads one.
   const readsMatter =
@@ -427,6 +432,7 @@ export function assembleComponentModule(
     claims,
     declarations,
     body,
+    renderPreamble,
     lifecycle,
     accepted,
     publicHandle,
@@ -498,7 +504,9 @@ export function assembleComponentModule(
     ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
       ? [exprStmt(publicAppearance)]
       : []),
+    ...(host.render ? renderPreamble : []),
   ];
+  if (!host.render && renderPreamble.length) body.push(...renderPreamble);
   if (windowCap && windowName && windowRequestName)
     body.push(
       variable(

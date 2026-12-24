@@ -1,7 +1,4 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-function text(n_2: number): string {
-    return n_2 > 1 ? "big" : "small";
-}
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
     [PKey]: {
@@ -15,7 +12,7 @@ const P = Vue.extend({
         const n: number = 2;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => h("i", {}, [text(n)])
+                render: (h: CreateElement): VNode => h("i", {}, [n > 1 ? "big" : "small"])
             }
         });
         return {};

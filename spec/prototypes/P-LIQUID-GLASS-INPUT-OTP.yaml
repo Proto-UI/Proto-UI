@@ -13,7 +13,7 @@ criteria:
       en: Invoke asInputOtp* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-INPUT-OTP-VISUAL
     text:
-      en: 'Root/Input/Control/Slot/Separator preserve the single visible Base editor, filtering, completion and optional Field binding; no part owns an optical surface. The paint is flat: a muted fill without outline, material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
+      en: 'Root/Input/Control/Slot/Separator preserve the single visible Base editor, filtering, completion and optional Field binding; no part owns an optical surface. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
   - id: P-LIQUID-GLASS-INPUT-OTP-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply paint.

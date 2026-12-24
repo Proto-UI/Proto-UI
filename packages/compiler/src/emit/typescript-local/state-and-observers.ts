@@ -40,6 +40,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
     localName,
     host,
     isPublicModule,
+    hasOwnerLease,
     names,
     publicOwner,
     captureInRender,
@@ -80,11 +81,12 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
     (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
   )
     body.push(...inputs);
-  const initial = liveHostInputs ? names.take('$initialInputs') : '';
+  const initial = liveHostInputs && hasOwnerLease ? names.take('$initialInputs') : '';
   const reader =
-    joined || (publicOwner?.observe && inputObservers.length)
+    hasOwnerLease && (joined || (publicOwner?.observe && inputObservers.length))
       ? id(names.take('$readInputs'))
       : undefined;
+  let admitReader: ts.Identifier | undefined;
   if (publicOwner) {
     const prevParam = hasFallback
       ? f.createParameterDeclaration(
@@ -122,7 +124,12 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
       : undefined;
     if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
     let base: ts.Identifier | undefined;
-    if (reader) {
+    if (!hasOwnerLease) {
+      if (liveHostInputs) {
+        admitReader = id(names.take('$admitInputs'));
+        body.push(variable(admitReader, admitted ?? read));
+      }
+    } else if (reader) {
       // Only the watch samples an observed Context value: owner reads stay
       // lazy, and a rejected fixed candidate does not delay it.
       base = watching.length ? id(names.take('$accepted')) : undefined;
@@ -146,7 +153,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
           : (published ?? ownerInputs(inputPlaces));
       body.push(...publicOwner.initialize(snapshot, admitted ?? read));
     }
-    if (liveHostInputs)
+    if (liveHostInputs && hasOwnerLease)
       ctx.initialRead = {
         at: body.length,
         read: call(
@@ -157,7 +164,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
       };
     if (liveHostInputs || admitted) {
       for (const input of ir.props) {
-        live.set(input.id, member(published ?? id(initial), input.name));
+        if (published || initial) live.set(input.id, member(published ?? id(initial), input.name));
         rendered.set(input.id, member(published ?? id(renderInputs), input.name));
       }
     }
@@ -260,6 +267,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
 
   ctx.initial = initial;
   ctx.reader = reader;
+  ctx.admitReader = admitReader;
   ctx.cells = cells;
   ctx.inputKey = inputKey;
   ctx.record = record;

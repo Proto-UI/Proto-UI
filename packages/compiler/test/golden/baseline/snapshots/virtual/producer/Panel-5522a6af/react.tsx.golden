@@ -1,16 +1,7 @@
 import { createElement } from "react";
 export interface PanelProps {
 }
-function total(): number {
-    return 2 + 2;
-}
-function label(): string {
-    return total() === 4 && 2 === 2 ? "shared" : "wrong";
-}
-function text(): string {
-    return label();
-}
 function Panel(_props: PanelProps) {
-    return createElement("div", null, text());
+    return createElement("div", null, 2 + 2 === 4 && 2 === 2 ? "shared" : "wrong");
 }
 export { Panel };

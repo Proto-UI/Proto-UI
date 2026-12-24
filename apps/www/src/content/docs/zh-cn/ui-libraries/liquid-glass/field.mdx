@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Field 由标签、控件、说明与错误提示组成。控件是没有玻璃的平面灰色填充；说明文字为 13px 灰色，与 Apple 的分组表单一致。
+Liquid Glass Field 由标签、控件、说明与错误提示组成。控件是带细边框、没有玻璃的方框；说明文字为 13px 灰色，与 Apple 的分组表单一致。
 
 ## 预览
 
@@ -50,7 +50,7 @@ import {
 
 ### 外观与层次说明
 
-- **平面控件**：`Control` 与 `FieldTextarea` 使用 `bg-muted`，没有描边。禁用时保留填充并改用次级文字颜色。
+- **平面控件**：`Control` 与 `FieldTextarea` 带细边框，没有玻璃。禁用时填充变浅灰，文字颜色不变。
 - **语义层次**：帮助说明与校验状态使用次级文字层次（`text-muted-foreground`），校验错误统一使用 `text-destructive` 与 `border-destructive`。
 - **自动无障碍关联**：自动维护 `aria-labelledby`、`aria-describedby` 与（仅在 `invalid` 时）`aria-errormessage`，卸载时自动清理。配合 [Fieldset](../fieldset/) 与 [Form](../form/) 实现整组禁用与表单提交。
 

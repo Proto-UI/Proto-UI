@@ -27,19 +27,11 @@ class Utf16OrderState extends State<Utf16Order> {
         ('𐀀'.compareTo('') < 0 ? 'lt' : 'ge');
   }
 
-  String _text() {
-    return _order();
-  }
-
-  String _text_2() {
-    return _fixed();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(_text()), Text(_text_2())],
+      children: [Text(_order()), Text(_fixed())],
     );
   }
 }

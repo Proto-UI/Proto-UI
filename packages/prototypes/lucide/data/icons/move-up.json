@@ -1,0 +1,1 @@
+{"generated":true,"name":"move-up","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M8 6L12 2L16 6"}],["path",{"d":"M12 2V22"}]]}

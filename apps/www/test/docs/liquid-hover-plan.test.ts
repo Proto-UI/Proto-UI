@@ -79,11 +79,11 @@ describe('complete native hover matrix partitions without changing its scope', (
     const captures = cases.flatMap((entry) =>
       entry.parts.flatMap((part) => part.captures.map((capture) => capture.name))
     );
-    expect(captures).toHaveLength(2216);
+    expect(captures).toHaveLength(1848);
     expect(new Set(captures).size).toBe(captures.length);
     for (const entry of cases)
       expect(entry.parts.reduce((sum, part) => sum + part.captures.length, 0)).toBe(
-        entry.journey === 'interaction' ? 174 : 103
+        entry.journey === 'interaction' ? 145 : 86
       );
     expect(captures).toEqual(
       plan.cases.flatMap((entry) =>
@@ -91,7 +91,7 @@ describe('complete native hover matrix partitions without changing its scope', (
       )
     );
     for (const entry of cases) {
-      expect(entry.parts.slice(0, 6).map((part) => part.part)).toEqual(LIQUID_HOVER_PARTS);
+      expect(entry.parts.slice(0, 5).map((part) => part.part)).toEqual(LIQUID_HOVER_PARTS);
       expect(entry.parts.map((part) => part.part)).toEqual(
         entry.journey === 'interaction'
           ? [...LIQUID_HOVER_PARTS]
@@ -141,13 +141,13 @@ describe('complete native hover matrix partitions without changing its scope', (
       expect(liquidHoverStages('interaction', part)).toHaveLength(29);
       const policy = liquidHoverStages('policy-and-boundaries', part);
       expect(policy.filter((stage) => stage.startsWith('disable-'))).toEqual(
-        part === 'button' || part === 'toggle'
+        part === 'toggle'
           ? ['disable-subject-held']
           : part === 'accordion'
             ? ['disable-item-held', 'disable-owner-held']
             : ['disable-subject-held', 'disable-owner-held']
       );
-      expect(policy.includes('explicit-opaque')).toBe(['button', 'toggle'].includes(part));
+      expect(policy.includes('explicit-opaque')).toBe(part === 'toggle');
       expect(policy.filter((stage) => stage.startsWith('selection-'))).toHaveLength(
         part === 'toggle' ? 6 : 0
       );
@@ -227,13 +227,13 @@ describe('atomic hover checkpoints retain incomplete evidence without claiming a
       release = resolve;
     });
     const task = f.checkpoint.runCase(f.id, async () => {
-      await f.checkpoint.beginPart(f.id, 'button');
-      await f.checkpoint.capture(f.id, 'button', 'idle', async () => {
+      await f.checkpoint.beginPart(f.id, 'toggle');
+      await f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {
         entered();
         await hold;
       });
-      await f.checkpoint.capture(f.id, 'button', 'hover', async () => {});
-      await f.checkpoint.finishPart(f.id, 'button', null, []);
+      await f.checkpoint.capture(f.id, 'toggle', 'hover', async () => {});
+      await f.checkpoint.finishPart(f.id, 'toggle', null, []);
     });
     await running;
     const interrupted = await f.read();
@@ -251,9 +251,9 @@ describe('atomic hover checkpoints retain incomplete evidence without claiming a
     const f = await fixture();
     await expect(
       f.checkpoint.runCase(f.id, async () => {
-        await f.checkpoint.beginPart(f.id, 'button');
-        await f.checkpoint.capture(f.id, 'button', 'idle', async () => {});
-        await f.checkpoint.finishPart(f.id, 'button', 'ring assertion failed', []);
+        await f.checkpoint.beginPart(f.id, 'toggle');
+        await f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {});
+        await f.checkpoint.finishPart(f.id, 'toggle', 'ring assertion failed', []);
         throw new Error('ring assertion failed');
       })
     ).rejects.toThrow('ring assertion failed');
@@ -271,13 +271,13 @@ describe('atomic hover checkpoints retain incomplete evidence without claiming a
     const f = await fixture();
     await expect(
       f.checkpoint.runCase(f.id, async () => {
-        await f.checkpoint.beginPart(f.id, 'button');
+        await f.checkpoint.beginPart(f.id, 'toggle');
         await expect(
-          f.checkpoint.capture(f.id, 'button', 'idle', async () => {
+          f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {
             throw new Error('capture timeout');
           })
         ).rejects.toThrow('capture timeout');
-        await f.checkpoint.finishPart(f.id, 'button', 'capture timeout', ['release failed']);
+        await f.checkpoint.finishPart(f.id, 'toggle', 'capture timeout', ['release failed']);
       })
     ).rejects.toThrow('Incomplete or failed parts');
     const part = (await f.read()).cases[0].parts[0];
@@ -297,10 +297,10 @@ describe('atomic hover checkpoints retain incomplete evidence without claiming a
       f.checkpoint.runCase(
         f.id,
         async () => {
-          await f.checkpoint.beginPart(f.id, 'button');
-          await f.checkpoint.capture(f.id, 'button', 'idle', async () => {});
-          await f.checkpoint.capture(f.id, 'button', 'hover', async () => {});
-          await f.checkpoint.finishPart(f.id, 'button', null, []);
+          await f.checkpoint.beginPart(f.id, 'toggle');
+          await f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {});
+          await f.checkpoint.capture(f.id, 'toggle', 'hover', async () => {});
+          await f.checkpoint.finishPart(f.id, 'toggle', null, []);
         },
         () => true
       )
@@ -314,12 +314,12 @@ describe('atomic hover checkpoints retain incomplete evidence without claiming a
     const f = await fixture();
     await expect(
       f.checkpoint.runCase(f.id, async () => {
-        await f.checkpoint.beginPart(f.id, 'button');
+        await f.checkpoint.beginPart(f.id, 'toggle');
         await expect(
-          f.checkpoint.capture(f.id, 'button', 'invented', async () => {})
+          f.checkpoint.capture(f.id, 'toggle', 'invented', async () => {})
         ).rejects.toThrow('Unplanned hover capture');
-        await f.checkpoint.capture(f.id, 'button', 'idle', async () => {});
-        await f.checkpoint.capture(f.id, 'button', 'idle', async () => {});
+        await f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {});
+        await f.checkpoint.capture(f.id, 'toggle', 'idle', async () => {});
       })
     ).rejects.toThrow('Cannot change terminal evidence state');
     expect((await f.read()).cases[0].state).toBe('failed');

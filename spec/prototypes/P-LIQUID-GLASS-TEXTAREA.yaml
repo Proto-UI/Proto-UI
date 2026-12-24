@@ -13,7 +13,7 @@ criteria:
       en: Invoke asTextareaRoot() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-TEXTAREA-VISUAL
     text:
-      en: 'Shares the Input-family field recipe with multiline geometry; no second editor or material owner. The paint is flat: a muted fill without outline, material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
+      en: 'Shares the Input-family field recipe with multiline geometry; no second editor or material owner. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
   - id: P-LIQUID-GLASS-TEXTAREA-FIELD-COMPOSITION
     text:
       en: The public fieldTextarea entry composes asFieldTextarea once with the same editor and family paint; the optional Field binding remains sole owner of invalid, pending, policy and relationships, and ordinary Root retains independent explicit-label semantics.

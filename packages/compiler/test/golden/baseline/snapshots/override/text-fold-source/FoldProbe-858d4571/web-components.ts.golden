@@ -1,11 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-function folded(value_2: string): string {
-    return value_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-}
-function text_3(value_2: string): string {
-    return folded(value_2);
-}
 class FoldProbe extends HTMLElement {
     constructor() {
         super();
@@ -36,9 +30,9 @@ class FoldProbe extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -53,9 +47,9 @@ class FoldProbe extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const value = this.#in_value as unknown === undefined ? "A\u093E|B\u20DD|\u00C9\u0130|\uFB03 \uFF21|\u039F\u03A3" : readText(this.#in_value, "FoldProbe.value");
-            text_4.data = "a|b|ei|ffi a|\u03BF\u03C2";
-            text_5.data = " / ";
-            text_6.data = text_3(value);
+            text.data = "a|b|ei|ffi a|\u03BF\u03C2";
+            text_2.data = " / ";
+            text_3.data = value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
         };
         this.#root = _root;
         this.append(_root);

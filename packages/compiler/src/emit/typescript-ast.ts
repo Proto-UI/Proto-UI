@@ -435,9 +435,13 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
         right = lower(expr.right);
       if (expr.op === 'eq' || expr.op === 'neq') {
         const equal = ops.equal(expr, left, right);
-        return expr.op === 'neq'
-          ? f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal)
-          : equal;
+        if (expr.op !== 'neq') return equal;
+        if (
+          ts.isBinaryExpression(equal) &&
+          equal.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+        )
+          return f.createStrictInequality(equal.left, equal.right);
+        return f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal);
       }
       return f.createBinaryExpression(left, operators[expr.op], right);
     }

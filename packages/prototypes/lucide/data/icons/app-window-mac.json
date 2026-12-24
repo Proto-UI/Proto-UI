@@ -1,0 +1,1 @@
+{"generated":true,"name":"app-window-mac","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["rect",{"width":"20","height":"16","x":"2","y":"4","rx":"2"}],["path",{"d":"M6 8h.01"}],["path",{"d":"M10 8h.01"}],["path",{"d":"M14 8h.01"}]]}

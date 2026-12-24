@@ -13,22 +13,22 @@ export interface PairHandle extends PairProjection {
 }
 const Pair = forwardRef<PairHandle, PairProps>((_props, ref) => {
     const $owner = useRetainedInputs(undefined);
-    const [left_2] = useState<boolean>(() => false);
-    const [right_2] = useState<boolean>(() => true);
+    const [left] = useState<boolean>(() => false);
+    const [right] = useState<boolean>(() => true);
     const $handle = useRef<PairHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get left(): boolean {
             $owner.read();
-            return left_2;
+            return left;
         },
         get right(): boolean {
             $owner.read();
-            return right_2;
+            return right;
         }
     }), [$owner], createElement("div", {
         style: readCallback(_props.styleProjection, "Pair.styleProjection")?.(Object.freeze({
-            left: left_2,
-            right: right_2
+            left: left,
+            right: right
         }))
     }));
 });

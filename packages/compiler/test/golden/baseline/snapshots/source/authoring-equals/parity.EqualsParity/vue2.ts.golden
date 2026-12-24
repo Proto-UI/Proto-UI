@@ -17,18 +17,6 @@ type Data1 = {
 function equalData1(a: Data1, b: Data1): boolean {
     return a.label === b.label && a.score === b.score;
 }
-type Data2 = {
-    readonly value: number;
-};
-function equalData2(a: Data2, b: Data2): boolean {
-    return a.value === b.value;
-}
-type Data3 = {
-    readonly error: string;
-};
-function equalData3(a: Data3, b: Data3): boolean {
-    return a.error === b.error;
-}
 type Data4 = {
     readonly kind: "err";
     readonly error: string;
@@ -77,18 +65,6 @@ function branded(leftText_2: string, rightText_2: string): string {
     const a = Object.freeze({ tag: Object.freeze({ __brand: leftText_2, debugName: "same" }), count: 1 });
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightText_2, debugName: "same" }), count: 1 });
     return equalData6(a, b) ? "1" : "0";
-}
-function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
-    return records(leftNum_2, rightNum_2, leftText_2, rightText_2);
-}
-function text_2(optA_2: Data0, optB_2: Data0): string {
-    return presence(optA_2, optB_2);
-}
-function text_3(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
-    return outcome(leftNum_2, rightNum_2, leftText_2, ok_2);
-}
-function text_4(leftText_2: string, rightText_2: string): string {
-    return branded(leftText_2, rightText_2);
 }
 export interface EqualsParityProjection {
     readonly records: string;
@@ -179,7 +155,7 @@ const EqualsParity = Vue.extend({
                             outcome: outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok),
                             branded: branded($renderInputs.leftText, $renderInputs.rightText)
                         }))
-                    }, [text($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), text_2($renderInputs.optA, $renderInputs.optB), text_3($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), text_4($renderInputs.leftText, $renderInputs.rightText)]);
+                    }, [records($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.rightText), presence($renderInputs.optA, $renderInputs.optB), outcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok), branded($renderInputs.leftText, $renderInputs.rightText)]);
                 },
                 handle: Object.freeze({
                     get records(): string {

@@ -1,7 +1,4 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-function text(): string {
-    return 1 === 1 ? "first" : "second";
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -14,7 +11,7 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [text()])
+                render: (h: CreateElement): VNode => h("span", {}, [1 === 1 ? "first" : "second"])
             }
         });
         return {};

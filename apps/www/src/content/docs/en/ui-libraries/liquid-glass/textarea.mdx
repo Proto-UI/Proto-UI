@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Textarea is a flat gray fill on the content layer. Apple keeps Liquid Glass for floating controls, so editable text carries no glass and no outline.
+Liquid Glass Textarea is a bordered box on the content layer. Apple keeps Liquid Glass for floating controls, so editable text carries no glass.
 
 ## Preview
 
@@ -37,7 +37,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Textarea usage example"
 />
 
-- **Paint**: 17px body text on a `bg-muted` fill with a 12px radius, the same as `Input`.
+- **Paint**: 17px body text, a hairline border and a 5px radius, the same as `Input`.
 - **State**: keyboard focus shows a 2px accent ring. `disabled` keeps the fill and uses secondary ink. `FieldTextarea` marks an invalid value with a destructive border.
 - **Inherited semantics**: Controlled/uncontrolled values, IME composition events, `resetValue()`, `focusSelf()`, and `blurSelf()` are owned by [Base Textarea](/en/ui-libraries/base/textarea/).
 
@@ -55,7 +55,7 @@ Compose `Field`, `FieldLabel`, `FieldDescription`, and `FieldTextarea` for acces
 
 ### Disabled
 
-Disabled editors switch to a muted background and foreground pair while preserving contrast without opacity drop.
+A disabled editor gets a tinted fill and keeps its ink, without an opacity drop.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-textarea-disabled"

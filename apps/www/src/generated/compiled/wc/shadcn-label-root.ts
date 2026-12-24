@@ -4,58 +4,33 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: string;
 };
-function when(activation_2: boolean, selection_2: string): boolean {
-    return selection_2 === "policy" && activation_2;
-}
-function when_2(selection_2: string): boolean {
-    return selection_2 === "auto";
-}
-function when_3(selection_2: string): boolean {
-    return selection_2 === "text";
-}
-function when_4(selection_2: string): boolean {
-    return selection_2 === "none";
-}
 function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Data2): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
 }
-function when_6(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
+function when(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
     const s = shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04);
-    return !(s === "lyra") && !(s === "mira") && !(s === "sera");
-}
-function when_7(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_9(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
+    return s !== "lyra" && s !== "mira" && s !== "sera";
 }
 type ShadcnLabelRootView = {
     readonly root: HTMLElement;
@@ -168,7 +143,7 @@ class ShadcnLabelRoot extends HTMLElement {
     #view: ShadcnLabelRootView | undefined;
     #open(): ShadcnLabelRootView {
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             naming: readFallbackBool(this.#has_naming, this.#in_naming, prevProp($prev, "naming"), true),
@@ -224,8 +199,26 @@ class ShadcnLabelRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            if ($renderInputs.selection === "policy" && $renderInputs.activation)
+                $t.push("select-none");
+            else if ($renderInputs.selection === "auto")
+                $t.push("select-auto");
+            else if ($renderInputs.selection === "text")
+                $t.push("select-text");
+            else if ($renderInputs.selection === "none")
+                $t.push("select-none");
+            $t.push(..."flex w-fit max-w-full items-center gap-2 text-start break-words text-foreground".split(" "));
+            if (when($renderInputs.styleProfile, context_shadcn_style_scope_04()))
+                $t.push("text-sm", "font-medium", "leading-none");
+            if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "lyra")
+                $t.push("text-xs", "leading-none");
+            else if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "mira")
+                $t.push("text-xs", "font-medium", "leading-none");
+            else if (shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "sera")
+                $t.push(..."text-xs font-semibold leading-relaxed uppercase tracking-wide".split(" "));
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.activation, $renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.selection) ? Object.freeze(["select-auto"]) : []), ...(when_3($renderInputs.selection) ? Object.freeze(["select-text"]) : []), ...(when_4($renderInputs.selection) ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["flex", "w-fit", "max-w-full", "items-center", "gap-2", "text-start", "break-words", "text-foreground"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "font-medium", "leading-none"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-none"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-medium", "leading-none"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "leading-relaxed", "uppercase", "tracking-wide"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
         };
         return this.#view = {
             root: this,
@@ -238,36 +231,13 @@ class ShadcnLabelRoot extends HTMLElement {
             }
         };
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -289,7 +259,7 @@ class ShadcnLabelRoot extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -297,8 +267,7 @@ class ShadcnLabelRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#sync = undefined;
             this.#root = undefined;
             view.retire();

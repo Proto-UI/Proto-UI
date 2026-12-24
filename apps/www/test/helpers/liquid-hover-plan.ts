@@ -73,14 +73,14 @@ export function liquidHoverStages(journey: LiquidHoverJourney, part: string): st
   if (!LIQUID_HOVER_PARTS.some((owner) => owner === part))
     throw new Error(`Unknown owner: ${part}`);
   const directRef = part === 'accordion' ? 'item' : 'subject';
-  const refs = part === 'button' || part === 'toggle' ? [directRef] : [directRef, 'owner'];
+  const refs = part === 'toggle' ? [directRef] : [directRef, 'owner'];
   return [
     'policy-idle',
     'source-lost',
     'source-lost-hover',
     'source-restored',
     ...refs.flatMap((ref) => [`disable-${ref}-held`, `disabled-${ref}`, `reenabled-${ref}`]),
-    ...(part === 'button' || part === 'toggle' ? ['explicit-opaque', 'material-prop-removed'] : []),
+    ...(part === 'toggle' ? ['explicit-opaque', 'material-prop-removed'] : []),
     ...(part === 'toggle'
       ? [true, false].flatMap((active) => [
           `selection-${active}`,

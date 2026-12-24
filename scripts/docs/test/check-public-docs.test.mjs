@@ -616,7 +616,7 @@ test('checkUiLibraryProse flags zh-cn ui-libraries frontmatter descriptions with
   assert.match(errors[0], /zh-cn\/ui-libraries\/base\/field\.mdx:3:.*must contain Chinese text/);
 });
 
-test('checkPublicDocsLeakProse flags Finf, socket EPERM, synthetic-DOM, and local paths across all docs while permitting blog prose quotes', () => {
+test('checkPublicDocsLeakProse flags campaign codenames, socket EPERM, synthetic-DOM, and local paths across all docs while permitting blog prose quotes', () => {
   const errors = checkPublicDocsLeakProse({
     documents: [
       {

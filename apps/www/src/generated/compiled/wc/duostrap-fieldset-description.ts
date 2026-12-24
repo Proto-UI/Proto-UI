@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -79,7 +78,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
     #open(): DuostrapFieldsetDescriptionView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "description">("description", false);
         const context_base_fieldset = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             context_base_fieldset: context_base_fieldset
@@ -153,7 +152,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "mb-[10px]", "text-[14px]", "font-normal", "leading-[20px]", "text-muted-foreground", "break-words"]) : []), ...(disabled ? Object.freeze(["opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["block mb-[10px] text-[14px] font-normal leading-[20px] text-muted-foreground break-words", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
@@ -175,9 +174,9 @@ class DuostrapFieldsetDescription extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_fieldsetDomain, read => {
                     $part_fam_0.bind(read());
@@ -204,24 +203,13 @@ class DuostrapFieldsetDescription extends HTMLElement {
     get disabled() {
         return (this.#view ?? this.#open()).handle.disabled;
     }
-    #context0: () => Data0 = missingProvider("base-fieldset", "DuostrapFieldsetDescription.base-fieldset");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-fieldset", "DuostrapFieldsetDescription.base-fieldset"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, FIELDSET_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, FIELDSET_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -229,16 +217,8 @@ class DuostrapFieldsetDescription extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-fieldset", "DuostrapFieldsetDescription.base-fieldset");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -265,7 +245,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -274,8 +254,7 @@ class DuostrapFieldsetDescription extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#sync = undefined;

@@ -352,3 +352,113 @@ jobs: {}
     )
   );
 });
+
+const RELEASE_AND_HEAVY_JOBS = [
+  'public_package_build',
+  'production-suites',
+  'type-check',
+  'rust',
+  'rust-macos',
+  'rust-interop',
+  'test-governance',
+  'test-general',
+  'test-browser',
+  'test',
+  'release-scan',
+  'release-stage',
+  'release-consumer-react',
+  'cli-smoke',
+];
+
+function findPrReleaseLaneIsolationViolations(jobs) {
+  const violations = [];
+  const needsOf = (job) => {
+    const n = job?.needs;
+    if (n == null) return [];
+    return Array.isArray(n) ? n : [n];
+  };
+  const isPrOnly = (job) => {
+    if (typeof job?.if !== 'string') return false;
+    return job.if.includes("'pull_request'") && !job.if.includes("!= 'pull_request'");
+  };
+  const hasNonPrGuard = (job) =>
+    typeof job?.if === 'string' &&
+    job.if.includes("event_name != 'pull_request'") &&
+    !isPrOnly(job);
+
+  for (const name of RELEASE_AND_HEAVY_JOBS) {
+    const job = jobs[name];
+    if (!job) {
+      violations.push({ job: name, rule: 'missing-release-or-heavy-job' });
+      continue;
+    }
+    if (!hasNonPrGuard(job)) {
+      violations.push({ job: name, rule: 'release-or-heavy-job-admits-pull-request' });
+    }
+    const seen = new Set();
+    const queue = [...needsOf(job)];
+    while (queue.length) {
+      const dep = queue.shift();
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      const depJob = jobs[dep];
+      if (!depJob) {
+        violations.push({ job: name, rule: 'unknown-needs-target', dependency: dep });
+        continue;
+      }
+      if (isPrOnly(depJob)) {
+        violations.push({
+          job: name,
+          rule: 'release-or-heavy-depends-on-pr-only-job',
+          dependency: dep,
+        });
+      }
+      queue.push(...needsOf(depJob));
+    }
+  }
+  return violations;
+}
+
+test('release and heavy CI lanes exclude pull_request and never depend on PR-only lanes', () => {
+  const ciPath = path.join(repoRoot, '.github/workflows/ci.yml');
+  const doc = parse(readFileSync(ciPath, 'utf8'));
+  const jobs = doc.jobs;
+  assert.deepEqual(findPrReleaseLaneIsolationViolations(jobs), []);
+  assert.match(
+    jobs['pr-typecheck'].if,
+    /github\.event_name == 'pull_request'/,
+    'pr-typecheck must stay PR-only on live workflow'
+  );
+
+  // Negative control 1: a release lane directly needing a PR-only lane is caught.
+  const depMutation = structuredClone(jobs);
+  depMutation['release-stage'].needs = ['pr-typecheck'];
+  const depViolations = findPrReleaseLaneIsolationViolations(depMutation);
+  assert.ok(
+    depViolations.some(
+      (v) =>
+        v.job === 'release-stage' &&
+        v.rule === 'release-or-heavy-depends-on-pr-only-job' &&
+        v.dependency === 'pr-typecheck'
+    )
+  );
+
+  // Negative control 2: transitive dependency through an aggregator is caught.
+  const transMutation = structuredClone(jobs);
+  transMutation['public_package_plan'].needs = ['pr-typecheck'];
+  const transViolations = findPrReleaseLaneIsolationViolations(transMutation);
+  assert.ok(
+    transViolations.some(
+      (v) => v.rule === 'release-or-heavy-depends-on-pr-only-job' && v.dependency === 'pr-typecheck'
+    )
+  );
+
+  // Negative control 3: dropping the non-PR guard on a release lane is caught.
+  const guardMutation = structuredClone(jobs);
+  guardMutation['release-stage'].if = '${{ always() }}';
+  assert.ok(
+    findPrReleaseLaneIsolationViolations(guardMutation).some(
+      (v) => v.job === 'release-stage' && v.rule === 'release-or-heavy-job-admits-pull-request'
+    )
+  );
+});

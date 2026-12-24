@@ -1,11 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readBool } from "@proto.ui/compiler/support/values";
-type Data0 = {
-    readonly value: string;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;
@@ -39,12 +33,6 @@ function describe(first_2: Data2, second_2: Data2): string {
         }
     }
     return first_2.value;
-}
-function label(first_2: Data2, second_2: Data2): string {
-    return describe(first_2, second_2);
-}
-function text(first_2: Data2, second_2: Data2): string {
-    return label(first_2, second_2);
 }
 class Panel extends HTMLElement {
     constructor() {
@@ -95,7 +83,7 @@ class Panel extends HTMLElement {
         const first: Data2 = init_first(left);
         const second: Data2 = init_second(right);
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -111,7 +99,7 @@ class Panel extends HTMLElement {
         const $render = () => {
             const left = this.#in_left as unknown === undefined ? false : readBool(this.#in_left, "Panel.left");
             const right = this.#in_right as unknown === undefined ? false : readBool(this.#in_right, "Panel.right");
-            text_2.data = text(first, second);
+            text.data = describe(first, second);
         };
         this.#root = _root;
         this.append(_root);

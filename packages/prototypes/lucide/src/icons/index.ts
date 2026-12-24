@@ -1,1 +1,1 @@
-export * from './index.generated';
+export * from '../generated/icon-exports';

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
@@ -50,10 +50,6 @@ type Data2 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data3 = {};
-type Data4 = {
-    readonly value: string;
-};
 type Data5 = {
     readonly kind: "none";
 } | {
@@ -72,197 +68,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
-}
-function when_2(variant_2: string): boolean {
-    return variant_2 === "default";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega";
-}
-function when_4(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && variant_2 === "outline";
-}
-function when_5(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "default";
-}
-function when_6(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "sm";
-}
-function when_7(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "lg";
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_9(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && variant_2 === "outline";
-}
-function when_10(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "default";
-}
-function when_11(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "sm";
-}
-function when_12(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "lg";
-}
-function when_13(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_14(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && variant_2 === "outline";
-}
-function when_15(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "default";
-}
-function when_16(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "sm";
-}
-function when_17(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "lg";
-}
-function when_18(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_19(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && variant_2 === "outline";
-}
-function when_20(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "default";
-}
-function when_21(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "sm";
-}
-function when_22(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "lg";
-}
-function when_23(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_24(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && variant_2 === "outline";
-}
-function when_25(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "default";
-}
-function when_26(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "sm";
-}
-function when_27(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "lg";
-}
-function when_28(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma";
-}
-function when_29(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && variant_2 === "outline";
-}
-function when_30(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "default";
-}
-function when_31(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "sm";
-}
-function when_32(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "lg";
-}
-function when_33(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_34(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && variant_2 === "outline";
-}
-function when_35(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "default";
-}
-function when_36(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "sm";
-}
-function when_37(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "lg";
-}
-function when_38(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_39(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && variant_2 === "outline";
-}
-function when_40(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "default";
-}
-function when_41(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "sm";
-}
-function when_42(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "lg";
-}
-function when_43(styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_44(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "outline";
-}
-function when_45(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "default";
-}
-function when_46(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "sm";
-}
-function when_47(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "lg";
-}
-function when_48(styleProfile_2: string, active_3: boolean, shadcn_style_scope_04: Data5): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && active_3;
-}
-function when_49(styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2;
-}
-function when_50(styleProfile_2: string, active_3: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && active_3;
-}
-function when_51(variant_2: string, styleProfile_2: string, active_3: boolean, hovered_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "default" && hovered_2 && !active_3;
-}
-function when_52(variant_2: string, styleProfile_2: string, active_3: boolean, hovered_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "outline" && hovered_2 && !active_3;
-}
-function when_53(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && focusVisible_2;
-}
-function when_54(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && focusVisible_2;
-}
-function when_55(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && focusVisible_2;
-}
-function when_56(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && focusVisible_2;
-}
-function when_57(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && focusVisible_2;
-}
-function when_58(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && focusVisible_2;
-}
-function when_59(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && focusVisible_2;
-}
-function when_60(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && focusVisible_2;
-}
-function when_61(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data5): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && focusVisible_2;
-}
-function when_63(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
 }
 export interface ShadcnToggleProjection {
     readonly active: boolean;
@@ -275,6 +88,7 @@ export interface ShadcnToggleProjection {
 export interface ShadcnToggleHandle extends ShadcnToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tw = new Map<string, string>([["vega", "border-ring ring-3 ring-ring/50"], ["nova", "border-ring ring-3 ring-ring/50"], ["maia", "border-ring ring-3 ring-ring/50"], ["lyra", "border-ring ring-3 ring-ring/50"], ["mira", "border-ring ring-3 ring-ring/50"], ["luma", "border-ring ring-3 ring-ring/30"], ["sera", "border-ring ring-3 ring-ring/30"], ["rhea", "border-ring ring-3 ring-ring/30"], ["new-york-v4", "border-ring ring-3 ring-ring/50"]]);
 type ShadcnToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -463,7 +277,7 @@ class ShadcnToggle extends HTMLElement {
     #open(): ShadcnToggleView {
         const $host = this;
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = () => ({
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "ShadcnToggle.active")),
@@ -778,8 +592,140 @@ class ShadcnToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $t: string[] = [];
+            $t.push(..."inline-flex shrink-0 items-center justify-center whitespace-nowrap select-none outline-none".split(" "));
+            if ($renderInputs.variant === "default")
+                $t.push("bg-transparent");
+            if ($s === "vega") {
+                $t.push(..."gap-1 rounded-md text-sm font-medium transition-[color,box-shadow]".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push(..."border border-input bg-transparent shadow-xs".split(" "));
+                if ($renderInputs.size === "default")
+                    $t.push("h-9", "min-w-9", "px-2.5");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-8", "min-w-8", "px-2.5");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-10", "min-w-10", "px-2.5");
+            }
+            else if ($s === "nova") {
+                $t.push(..."gap-1 rounded-lg text-sm font-medium transition-all".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-8", "min-w-8", "px-2.5");
+                else if ($renderInputs.size === "sm")
+                    $t.push(..."h-7 min-w-7 rounded-[min(var(--pui-radius-md),12px)] px-2.5 text-[0.8rem]".split(" "));
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-9", "min-w-9", "px-2.5");
+            }
+            else if ($s === "maia") {
+                $t.push(..."gap-1 rounded-[var(--pui-radius-4xl)] text-sm font-medium transition-colors".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-9", "min-w-9", "px-3");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-8", "min-w-8", "px-3");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-10", "min-w-10", "px-4");
+            }
+            else if ($s === "lyra") {
+                $t.push(..."gap-1 rounded-none text-xs font-medium transition-all".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-8", "min-w-8", "px-2.5");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-7", "min-w-7", "px-2.5");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-9", "min-w-9", "px-2.5");
+            }
+            else if ($s === "mira") {
+                $t.push(..."gap-1 rounded-md text-xs font-medium transition-all".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-7", "min-w-7", "px-2");
+                else if ($renderInputs.size === "sm")
+                    $t.push(..."h-6 min-w-6 rounded-[min(var(--pui-radius-md),8px)] px-2 text-[0.625rem]".split(" "));
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-8", "min-w-8", "px-2.5");
+            }
+            else if ($s === "luma") {
+                $t.push(..."gap-1 rounded-[var(--pui-radius-3xl)] text-sm font-medium transition-colors".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-9", "min-w-9", "px-3");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-8", "min-w-8", "px-3");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-10", "min-w-10", "px-4");
+            }
+            else if ($s === "sera") {
+                $t.push(..."gap-1.5 rounded-none text-xs font-semibold uppercase tracking-widest transition-colors".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-10", "min-w-10", "px-6");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-9", "min-w-9", "px-4");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-11", "min-w-11", "px-8");
+            }
+            else if ($s === "rhea") {
+                $t.push(..."gap-1 rounded-[var(--pui-radius-2xl)] text-sm font-medium transition-colors".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push("border", "border-input", "bg-transparent");
+                if ($renderInputs.size === "default")
+                    $t.push("h-8", "min-w-8", "px-2.5");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-7", "min-w-7", "px-2.5");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-9", "min-w-9", "px-2.5");
+            }
+            else if ($s === "new-york-v4") {
+                $t.push(..."gap-2 rounded-md text-sm font-medium transition-[color,box-shadow]".split(" "));
+                if ($renderInputs.variant === "outline")
+                    $t.push(..."border border-input bg-transparent shadow-xs".split(" "));
+                if ($renderInputs.size === "default")
+                    $t.push("h-9", "min-w-9", "px-2");
+                else if ($renderInputs.size === "sm")
+                    $t.push("h-8", "min-w-8", "px-1.5");
+                else if ($renderInputs.size === "lg")
+                    $t.push("h-10", "min-w-10", "px-2.5");
+            }
+            if ($s !== "new-york-v4") {
+                if (active)
+                    $t.push("bg-muted");
+                if (hovered)
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else {
+                if (active)
+                    $t.push("bg-accent", "text-accent-foreground");
+                if (hovered) {
+                    if (!active) {
+                        if ($renderInputs.variant === "default")
+                            $t.push("bg-muted", "text-muted-foreground");
+                        else if ($renderInputs.variant === "outline")
+                            $t.push("bg-accent", "text-accent-foreground");
+                    }
+                }
+            }
+            if (focusVisible) {
+                const $m = $tw.get($s);
+                if ($m)
+                    $t.push(...$m.split(" "));
+                $t.push("forced-colors-focus-outline");
+            }
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (disabled)
+                $t.push("pointer-events-none", "opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "whitespace-nowrap", "select-none", "outline-none"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["bg-transparent"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_4($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_5($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_6($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_7($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-lg", "text-sm", "font-medium", "transition-all"]) : []), ...(when_9($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_10($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_11($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "rounded-[min(var(--pui-radius-md),12px)]", "px-2.5", "text-[0.8rem]"]) : []), ...(when_12($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_13($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-4xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_14($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_15($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_16($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_17($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_18($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-none", "text-xs", "font-medium", "transition-all"]) : []), ...(when_19($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_20($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_21($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_22($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_23($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-xs", "font-medium", "transition-all"]) : []), ...(when_24($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_25($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2"]) : []), ...(when_26($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "min-w-6", "rounded-[min(var(--pui-radius-md),8px)]", "px-2", "text-[0.625rem]"]) : []), ...(when_27($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_28($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-3xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_29($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_30($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_31($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_32($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_33($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1.5", "rounded-none", "text-xs", "font-semibold", "uppercase", "tracking-widest", "transition-colors"]) : []), ...(when_34($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_35($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-6"]) : []), ...(when_36($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-4"]) : []), ...(when_37($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-11", "min-w-11", "px-8"]) : []), ...(when_38($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-2xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_39($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_40($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_41($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_42($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_43($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-2", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_44($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_45($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2"]) : []), ...(when_46($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-1.5"]) : []), ...(when_47($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_48($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted"]) : []), ...(when_49($renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_50($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_51($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-muted-foreground"]) : []), ...(when_52($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_53($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_54($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_55($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_56($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_57($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_58($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_59($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_60($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_61($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(focusVisible ? Object.freeze(["forced-colors-focus-outline"]) : []), ...(when_63(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
@@ -858,23 +804,12 @@ class ShadcnToggle extends HTMLElement {
     focusSelf(...args: Parameters<ShadcnToggleHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -882,24 +817,8 @@ class ShadcnToggle extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -921,7 +840,7 @@ class ShadcnToggle extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -934,8 +853,7 @@ class ShadcnToggle extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

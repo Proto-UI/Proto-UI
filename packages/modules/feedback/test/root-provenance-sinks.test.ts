@@ -56,7 +56,7 @@ function fixture(kind: 'effects' | 'final' | 'visual') {
   };
 }
 
-describe('main Root provenance and Finf final visual sinks', () => {
+describe('main Root provenance and final visual sinks', () => {
   it('projects presence with opaque style when material has no combined sink', () => {
     const f = fixture('visual');
     const sink = { commit: vi.fn(), release: vi.fn(), cancel: vi.fn(), settle: vi.fn() };

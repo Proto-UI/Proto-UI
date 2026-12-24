@@ -229,16 +229,16 @@
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
       "@proto.ui/prototypes-lucide": ["packages/prototypes/lucide/src/index.ts"],
       "@proto.ui/prototypes-lucide/manifest": [
-        "packages/prototypes/lucide/src/manifest.generated.ts"
+        "packages/prototypes/lucide/src/generated/manifest.ts"
       ],
       "@proto.ui/prototypes-lucide/snippets": [
-        "packages/prototypes/lucide/src/snippets.generated.ts"
+        "packages/prototypes/lucide/src/generated/snippets.ts"
       ],
       "@proto.ui/prototypes-lucide/loaders": [
-        "packages/prototypes/lucide/src/loaders.generated.ts"
+        "packages/prototypes/lucide/src/generated/loader.ts"
       ],
       "@proto.ui/prototypes-lucide/all": [
-        "packages/prototypes/lucide/src/icons/index.generated.ts"
+        "packages/prototypes/lucide/src/generated/icon-exports.ts"
       ],
       "@proto.ui/prototypes-lucide/icons/*": ["packages/prototypes/lucide/src/icons/*.ts"],
       "@proto.ui/prototypes-lucide/*": ["packages/prototypes/lucide/src/*"],

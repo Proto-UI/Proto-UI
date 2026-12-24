@@ -28,9 +28,8 @@ function walk(
   ];
 }
 describe('Liquid hover first-party fixture composition (source only)', () => {
-  it('keeps the six-part slice and explicit carrier-negative controls', () => {
+  it('keeps the five-part slice and explicit carrier-negative controls', () => {
     expect(LIQUID_HOVER_PARTS).toEqual([
-      'button',
       'toggle',
       'accordion',
       'collapsible',
@@ -44,7 +43,7 @@ describe('Liquid hover first-party fixture composition (source only)', () => {
       'clipped-source',
     ]);
   });
-  for (const part of LIQUID_HOVER_PARTS)
+  for (const part of ['button', ...LIQUID_HOVER_PARTS] as const)
     it(`${part}: one real subject with required ancestry and outward requests only`, () => {
       const capture = vi.fn();
       const setProps = vi.fn();

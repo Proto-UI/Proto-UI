@@ -56,6 +56,25 @@ describe('Text public compiler consumption', () => {
         familyRequired['leading-[1.1]'] = 'line-height: 1.1;';
         familyRequired['tracking-tighter'] = 'letter-spacing: -0.05em;';
       }
+      if (family === 'liquid-glass') {
+        // The iOS text styles, each with its own line height for leading=size.
+        for (const size of ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl'])
+          delete familyRequired[`text-${size}`];
+        for (const [font, line] of [
+          ['0.75rem', '1rem'],
+          ['0.9375rem', '1.25rem'],
+          ['1.0625rem', '1.375rem'],
+          ['1.25rem', '1.5625rem'],
+          ['1.375rem', '1.75rem'],
+          ['1.75rem', '2.125rem'],
+          ['2.125rem', '2.5625rem'],
+          ['2.5rem', '3rem'],
+          ['3rem', '3.5rem'],
+        ]) {
+          familyRequired[`text-[${font}]`] = `font-size: ${font};`;
+          familyRequired[`leading-[${line}]`] = `line-height: ${line};`;
+        }
+      }
       if (family === 'duostrap') {
         delete familyRequired['leading-normal'];
         // P-DUOSTRAP-TEXT-PROJECTION requires rem scaling, the
@@ -95,7 +114,9 @@ describe('Text public compiler consumption', () => {
         css.indexOf(
           family === 'duostrap'
             ? 'data-pui-style~="text-[1.53125rem]"'
-            : 'data-pui-style~="text-5xl"'
+            : family === 'liquid-glass'
+              ? 'data-pui-style~="text-[3rem]"'
+              : 'data-pui-style~="text-5xl"'
         )
       );
       expect(css).not.toMatch(/(?:^|\n)\s*(?:body|h1|h2|p|label|a)\s*\{/);

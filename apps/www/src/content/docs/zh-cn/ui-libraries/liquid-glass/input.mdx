@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Input 基于 [Base Input](../../base/input/) 构建。Apple 只把 Liquid Glass 用在浮于内容之上的控件，所以文本框是平面灰色填充，没有玻璃，也没有描边。
+Liquid Glass Input 基于 [Base Input](../../base/input/) 构建。Apple 只把 Liquid Glass 用在浮于内容之上的控件，所以文本框是带细边框的普通方框，没有玻璃。
 
 ## 预览
 
@@ -38,7 +38,7 @@ Liquid Glass Input 基于 [Base Input](../../base/input/) 构建。Apple 只把 
   label="Liquid Glass Input 用法示例"
 />
 
-- **外观**：高 44px，17px 正文字号，`bg-muted` 填充，圆角 12px。键盘聚焦时显示 2px 强调色焦点环；强制色彩模式下用边框标出边缘。
+- **外观**：高 34px，17px 正文字号，文字距边缘 7px，细边框，圆角 5px，与 iOS 26 文本框的实测值一致。键盘聚焦时显示 2px 强调色焦点环。
 - **状态**：`disabled` 保留填充并改用次级文字颜色。`readOnly` 与可编辑状态外观相同，请在标签或说明中写明不可修改。
 - **组合**：与 `Label`、`Field` 或 `Fieldset` 一起放在卡片上。
 

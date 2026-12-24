@@ -21,8 +21,8 @@ criteria:
       en: Uses family-owned layout, wrapping, focus-visible, disabled and invalid presentation derived from canonical Base state. Invalidity includes a textual Error; color is never the only explanation. Native layout, text scaling and visual parity require source-bound browser evidence.
   - id: P-LIQUID-GLASS-FIELD-CONTROL-MATERIAL
     text:
-      zh-CN: 平面填充，没有描边，不声明 material slot、候选或 material 属性：Apple 只把玻璃用于浮在内容之上的控件。
-      en: A flat fill without outline that declares no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.
+      zh-CN: 带细边框的方框，不声明 material slot、候选或 material 属性：Apple 只把玻璃用于浮在内容之上的控件。
+      en: A box with a hairline border that declares no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.
 inherits:
   prototypes:
     - P-BASE-FIELD-CONTROL

@@ -319,4 +319,34 @@
     :is(.site-copy-floating-overlay, [data-code-toggle][data-site-control-family='shadcn']):hover {
     background-color: var(--pui-muted);
   }
+  /* CodeExample file tree rows: chevron/icon slot and label share one
+     vertically centered flex line. The :not() guards keep the Tree prototype's
+     own hidden state authoritative over this later cascade layer. */
+  [data-code-example-tree] [data-code-tree-path]:not(.hidden):not([hidden]) {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  [data-code-tree-chevron],
+  [data-code-tree-chevron-spacer],
+  [data-code-tree-icon] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    line-height: 0;
+  }
+  [data-code-tree-chevron][hidden] {
+    display: none;
+  }
+  [data-code-tree-chevron] > svg,
+  [data-code-tree-icon] > svg {
+    display: block;
+    flex: none;
+    transform-origin: center;
+  }
+  [data-code-tree-label] {
+    align-self: center;
+  }
 }

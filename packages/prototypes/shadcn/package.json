@@ -2,6 +2,9 @@
   "name": "@proto.ui/prototypes-shadcn",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-family",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
@@ -9,7 +12,13 @@
       "thirdPartyNotices": [
         "THIRD_PARTY_NOTICES.md"
       ]
-    }
+    },
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Shadcn styled prototype family published independently as the primary styled component distribution for CLI scaffolding."
   },
   "dependencies": {
     "@proto.ui/core": "workspace:*",

@@ -4,12 +4,6 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function same(n_2: number): string {
-    return n_2 === 0 ? "own" : "n";
-}
-function text(n_2: number): string {
-    return same(n_2);
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -74,7 +68,7 @@ const Panel = Vue.extend({
                         attrs: {
                             tabindex: String(0)
                         }
-                    }, [text(n)]);
+                    }, [n === 0 ? "own" : "n"]);
                 },
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {

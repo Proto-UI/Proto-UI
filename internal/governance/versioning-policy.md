@@ -66,7 +66,7 @@ During `v0`:
 - every public `@proto.ui/*` package must use the exact same version, including patch and prerelease suffixes
 - package-local fixes wait in the current release train instead of creating autonomous patch versions
 - published internal `@proto.ui/*` dependencies use exact versions rather than ranges that automatically mix patches
-- apps, private spec implementation packages, and repository-only fixtures are outside the npm lockstep publish set
+- apps, private spec implementation packages, and repository-only fixtures are outside the npm lockstep publish set (explicit per-package `versionPolicy` metadata and non-silent `versionExceptions` reporting are governed by [package identity and version policy](package-identity-and-versions.md))
 
 Equal versions are a necessary compatibility precondition, not sufficient proof of complete Prototype and Adapter compatibility; conformance evidence is still required.
 
