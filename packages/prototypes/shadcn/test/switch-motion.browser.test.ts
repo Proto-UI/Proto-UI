@@ -19,7 +19,7 @@ import {
   measureNativeButtonControl,
 } from './switch-native-input-evidence';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-switch-consumer-evidence');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-switch-consumer-evidence');
 let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string, tokens: string[];
 beforeAll(async () => {
   await mkdir(output, { recursive: true });

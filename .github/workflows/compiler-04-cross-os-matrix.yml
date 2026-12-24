@@ -86,7 +86,7 @@ jobs:
               packages/compiler/test/canonical-order-property.node-test.mjs \
               packages/compiler/test/reference-lowering.node-test.mjs \
               packages/compiler/test/fresh-process-order-independence.node-test.mjs \
-              packages/compiler/test/native-no-legacy-guard.node-test.mjs
+              packages/compiler/test/orthogonal-emit-corpus-guard.node-test.mjs
 
       - name: Run official React current (19.x) matrix cell
         shell: bash
@@ -201,7 +201,7 @@ jobs:
           set -euo pipefail
           TESTS=(
             packages/compiler/test/wc-native-preferences-focus-scroll.node-test.mjs
-            packages/compiler/test/wc-native-no-legacy.node-test.mjs
+            packages/compiler/test/wc-native-local-counter.node-test.mjs
           )
           if [ -n "${PUI_CHROMIUM_EXECUTABLE:-}" ]; then
             TESTS+=(packages/compiler/test/host-state-web-components.node-test.mjs)

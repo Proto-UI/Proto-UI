@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const el of owned.splice(0)) el.remove();
   await flush();
 });
-describe('Independent shared Button migration regression review', () => {
+describe('Shared Button migration behavior review', () => {
   it('applies the intended sm gap while size and wrapping props change', async () => {
     // Happy DOM cannot evaluate this stylesheet's @layer. Keep the actual gap
     // selector blocks in their emitted order to test the cascade, without

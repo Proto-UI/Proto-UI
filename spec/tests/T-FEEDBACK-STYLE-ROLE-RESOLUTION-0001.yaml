@@ -193,7 +193,7 @@ implementations:
   - id: k1-public-dialog-motion
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s4-admission-browser.mjs
+    path: scripts/analysis/shadow-dialog-admission-browser.mjs
     required: true
     consumesCases: [T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-K1]
     notes:
@@ -237,7 +237,7 @@ implementations:
   - id: s3-complete-tabs-admission-browser
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s3-admission-browser.mjs
+    path: scripts/analysis/shadow-tabs-admission-browser.mjs
     required: true
     consumesCases:
       - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-I1-TABS
@@ -252,7 +252,7 @@ implementations:
   - id: h1-geometry-hit-animation-browser
     kind: workspace-check
     status: passing
-    path: scripts/analysis/shadow-s2-motion-browser.mjs
+    path: scripts/analysis/shadow-motion-browser.mjs
     required: true
     consumesCases:
       - T-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-CASE-H1-GEOMETRY

@@ -30,7 +30,7 @@ import { mountPopoverNova, type PopoverNovaFixtureHandle } from '../fixtures/pop
 const route = '/en/ui-libraries/shadcn/popover/';
 const demoId = 'demo-shadcn-popover';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-command-density');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-popover-command-density');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const references = {

@@ -10,7 +10,7 @@ import {
   renderProtoShadowSplitStyleArtifact,
 } from '../../../cli/src/services/proto-style-css';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-resident-motion-evidence');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-resident-motion-evidence');
 import { RESIDENT_FIXTURE_TOKENS as tokens } from './fixtures/resident-motion';
 
 let browser: Awaited<ReturnType<typeof launchBrowser>>, script: string;

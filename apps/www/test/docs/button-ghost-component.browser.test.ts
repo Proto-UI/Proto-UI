@@ -29,7 +29,7 @@ const routeBase = '/en/test/button-ghost/';
 const evidenceScope = 'independent-component';
 const demoId = 'demo-button-ghost';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost-component');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-button-ghost-component');
 const candidate = readCheckoutEvidenceCandidate();
 const { revision, tree } = candidate;
 const legacyReferences = {

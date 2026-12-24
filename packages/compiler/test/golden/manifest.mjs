@@ -1090,9 +1090,9 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'override/wave5-middle-producer-regressions/default-029006ca',
+    id: 'override/producer-context-read-order/default-029006ca',
     kind: 'source',
-    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    origin: 'producer-context-read-order.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
     source:
@@ -1101,9 +1101,9 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'override/wave5-middle-producer-regressions/default-7ee39965',
+    id: 'override/producer-context-read-order/default-7ee39965',
     kind: 'source',
-    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    origin: 'producer-context-read-order.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
     source:
@@ -1112,9 +1112,9 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'override/wave5-middle-producer-regressions/default-9f654c05',
+    id: 'override/producer-context-read-order/default-9f654c05',
     kind: 'source',
-    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    origin: 'producer-context-read-order.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
     source:
@@ -1123,9 +1123,9 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'override/wave5-middle-producer-regressions/default-e8589f55',
+    id: 'override/producer-context-read-order/default-e8589f55',
     kind: 'source',
-    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    origin: 'producer-context-read-order.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
     source:
@@ -1134,9 +1134,9 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'override/wave5-middle-producer-regressions/default-f1b56837',
+    id: 'override/producer-context-read-order/default-f1b56837',
     kind: 'source',
-    origin: 'wave5-middle-producer-regressions.node-test.mjs',
+    origin: 'producer-context-read-order.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-input/input.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-input/tsconfig.json',
     source:
@@ -1193,7 +1193,7 @@ export const MANIFEST = [
     id: 'source/authoring-context-task/owner.LevelTaskOwner',
     kind: 'source',
     origin:
-      'context-task.node-test.mjs, emit-data-dependencies.node-test.mjs, wave4-ts-target-regressions.node-test.mjs',
+      'context-task.node-test.mjs, emit-data-dependencies.node-test.mjs, context-helper-task-emission.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-context-task/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-context-task/tsconfig.json',
     publicName: 'LevelTaskOwner',
@@ -3946,10 +3946,10 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/wave9-probes-regressions/default-16689d96',
+    id: 'virtual/flutter-capability-probes/default-16689d96',
     kind: 'virtual',
-    origin: 'wave9-probes-regressions.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/16689d96',
+    origin: 'flutter-capability-probes.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/flutter-capability-probes/16689d96',
     rootNames: ['sample.proto.ts'],
     files: {
       'sample.proto.ts':
@@ -3959,10 +3959,10 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/wave9-probes-regressions/default-8bc3152b',
+    id: 'virtual/flutter-capability-probes/default-8bc3152b',
     kind: 'virtual',
-    origin: 'wave9-probes-regressions.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/8bc3152b',
+    origin: 'flutter-capability-probes.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/flutter-capability-probes/8bc3152b',
     rootNames: ['sample.proto.ts'],
     files: {
       'sample.proto.ts':
@@ -3972,10 +3972,10 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
-    id: 'virtual/wave9-probes-regressions/default-dcb92a65',
+    id: 'virtual/flutter-capability-probes/default-dcb92a65',
     kind: 'virtual',
-    origin: 'wave9-probes-regressions.node-test.mjs',
-    dir: 'packages/compiler/test/golden/virtual/wave9-probes-regressions/dcb92a65',
+    origin: 'flutter-capability-probes.node-test.mjs',
+    dir: 'packages/compiler/test/golden/virtual/flutter-capability-probes/dcb92a65',
     rootNames: ['sample.proto.ts'],
     files: {
       'sample.proto.ts':

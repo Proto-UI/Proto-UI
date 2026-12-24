@@ -40,7 +40,7 @@ import {
 
 const ROUTE = '/en/ui-libraries/shadcn/dropdown-menu/';
 const output =
-  process.env.PUI_FINF_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-dropdown-recipes-evidence');
+  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-dropdown-recipes-evidence');
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
 const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}']).toString().trim();
 const references = {

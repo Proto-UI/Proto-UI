@@ -94,7 +94,7 @@ afterAll(async () => {
   await stopServer();
 });
 
-describe.sequential('ring offset browser regressions', () => {
+describe.sequential('ring offset browser behavior', () => {
   it('uses the dark control surface when the prototype omits an offset colour', async () => {
     const { context, page, previewer } = await openRoute(browser, baseUrl, DROPDOWN_ROUTE, {
       width: 1440,
