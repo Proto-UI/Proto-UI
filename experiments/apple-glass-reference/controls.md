@@ -41,6 +41,8 @@ Change a number only with a new capture, and write down which one.
 | Red     | `#ff383c` | `#ff4245` | `#e9152d`, dark `#ff6165`   |
 | Green   | `#34c759` | `#30d158` |                             |
 
+The red text of a menu row is not this red. In the recording it is about `#f8252e` in light, while our `#ff383c`, coded as a video in the same way, comes out as about `#fd363e`. The exact value waits for a lossless picture. The red of a filled button is `#ff383c`, measured without loss.
+
 White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
 
 ## Text
@@ -88,6 +90,25 @@ Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings
 | Width, spring         | 106.33 | 90.67 | 86.98 | 91.80 | 91.50 | 90.25 | 90.42 | 90.83 |
 
 The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
+
+### Dragged knob
+
+The glass knob of a slider changes its shape while it moves. It becomes longer and flatter with speed. When it stops, it swings to the other side, shorter and taller, and then returns. Width times height stays the same within 1 %.
+
+|                       | Width | Height |
+| --------------------- | ----- | ------ |
+| Held, not moving      | 1     | 1      |
+| Dragged at 250 pt/s   | 1.05  | 0.95   |
+| 0.13 s after the stop | 0.95  | 1.06   |
+| 0.35 s after the stop | 1     | 1      |
+
+These are shares of the held size of 58 × 38. A spring driven by the speed alone does not reproduce them (error 0.011 against a change of 0.05), so the formula is open. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
+
+In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
+
+### Every control has these states
+
+Compare all of them, light and dark: at rest, under the pointer, held, dragged, just released, selected, focused by the keyboard, disabled. The held and dragged states need the complex background too.
 
 ### Seen, but not fitted
 
