@@ -1,4 +1,5 @@
 /** CLI entry point for `proto-compiler lint`. */
+import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
@@ -94,7 +95,7 @@ function targetDiagnosticOf(error, target, program, cwd, ComponentIRDiagnostic) 
     ruleId: 'proto/target-lowering',
     criterion: ['C-COMPILER-FOUNDATION-0001-LANGUAGE', 'C-COMPILER-FOUNDATION-0001-DIAGNOSTICS'],
     category,
-    severity: structured?.severity === 'warning' ? 'warning' : 'info',
+    severity: structured?.category === HOST_UNEXPRESSED.category ? 'warning' : 'info',
     message,
     ...(location ? { location } : {}),
     ...(structured?.bindings?.length ? { callChain: [...structured.bindings] } : {}),
@@ -168,7 +169,7 @@ function analyzeTargetAdmission(program, base, target, rootNames) {
     }
     for (const t of PROTO_TARGETS) {
       try {
-        emitters[t](produced.component, {
+        emitTargetSync(t, produced.component, {
           onWarning: (warning) =>
             targetDiagnostics
               .get(t)

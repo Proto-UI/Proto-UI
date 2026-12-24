@@ -5,7 +5,7 @@ const Views = defineComponent({
         const orientation: string = "vertical";
         return () => h("div", {
             role: "tablist",
-            "aria-orientation": ((v: string) => v !== "" ? v : undefined)(orientation)
+            "aria-orientation": orientation || undefined
         }, [...$slots.default?.() ?? []]);
     }
 });

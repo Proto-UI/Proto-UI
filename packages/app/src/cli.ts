@@ -125,7 +125,7 @@ function diagnosticLine(project: Project, diagnostic: UnitDiagnostic): string {
   const location = at ? `${projectPath(project.root, at.file)}:${at.line}:${at.column}: ` : '';
   const capability = diagnostic.capabilityKey ? ` [${diagnostic.capabilityKey}]` : '';
   const chain = diagnostic.callChain?.length ? `\n    ${diagnostic.callChain.join(' -> ')}` : '';
-  const severity = diagnostic.severity ? `${diagnostic.severity} ` : '';
+  const severity = diagnostic.severity === 'warning' ? 'warning ' : '';
   return `  ${location}${severity}[${diagnostic.code}] (${diagnostic.category})${capability} ${diagnostic.message}${chain}\n`;
 }
 

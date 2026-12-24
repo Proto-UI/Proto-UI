@@ -91,7 +91,9 @@ const targets = {
         (library) => `${library}/tabs/content`
       ),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
-      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/tabs/trigger`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/tabs/trigger`
+      ),
     ],
     warns: [
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(

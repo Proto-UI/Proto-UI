@@ -21,6 +21,8 @@ const CATEGORY_POLICY = Object.freeze({
   'backend-missing': Object.freeze({ severity: 'info', exitCode: 2 }),
   'extern-unbound': Object.freeze({ severity: 'info', exitCode: 2 }),
   'host-unavailable': Object.freeze({ severity: 'info', exitCode: 2 }),
+  // The component still compiles.
+  'host-limit': Object.freeze({ severity: 'warning', exitCode: 0 }),
   'internal': Object.freeze({ severity: 'error', exitCode: 1 }),
 });
 
@@ -268,7 +270,10 @@ export async function runCompileCli(args, io = process) {
 
     const isTsTarget = TARGET_DESCRIPTIONS[options.target].language === 'typescript';
     const warnings = [];
-    const onWarning = (warning) => warnings.push(targetDiagnostic(warning, program, cwd));
+    const onWarning = (warning) =>
+      warnings.push(
+        componentIRDiagnosticReport(warning, { target: options.target, program, cwd }).diagnostic
+      );
     let code;
     let artifact;
     if (options.sourcemap) {
@@ -373,7 +378,11 @@ export async function runCompileCli(args, io = process) {
       return policy.exitCode;
     }
     if (err instanceof ComponentIRDiagnostic) {
-      const diagnostic = targetDiagnostic(err, program, cwd);
+      const { diagnostic, exitCode } = componentIRDiagnosticReport(err, {
+        target: options.target,
+        program,
+        cwd,
+      });
       if (options.json) {
         io.stderr.write(
           `${JSON.stringify({ status: 'error', diagnostics: [diagnostic] }, null, 2)}\n`
@@ -397,29 +406,6 @@ export async function runCompileCli(args, io = process) {
     }
     return policy.exitCode;
   }
-}
-
-function targetDiagnostic(err, program, cwd) {
-  const span = err.source;
-  const sourceFile = span && program ? findSpanSourceFile(program, cwd, span.file) : undefined;
-  const located =
-    span && sourceFile ? locationOf(sourceFile, span.start, span.end - span.start) : undefined;
-  const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
-  return {
-    code: err.code,
-    category: err.category,
-    severity:
-      err.severity === 'warning'
-        ? 'warning'
-        : err.category === 'source-invalid' || err.category === 'invalid-ir'
-          ? 'error'
-          : 'info',
-    message:
-      located && err.message.startsWith(prefix) ? err.message.slice(prefix.length) : err.message,
-    ...(located ? { location: located } : {}),
-    ...(span ? { span } : {}),
-    ...(err.bindings.length ? { callChain: [...err.bindings] } : {}),
-  };
 }
 
 function diagnosticLine({ code, category, severity, message, location: at }) {

@@ -46,7 +46,8 @@ export function categoryToFailureKind(category: string): FailureKind {
   }
 }
 
-function categorySeverity(category: string): 'error' | 'info' {
+function categorySeverity(category: string): 'error' | 'info' | 'warning' {
+  if (category === 'host-limit') return 'warning';
   return categoryToFailureKind(category) === 'unavailable' ? 'info' : 'error';
 }
 
@@ -58,10 +59,8 @@ const TARGET_DIAGNOSTIC_CRITERION = [
 export interface UnitDiagnostic {
   code: string;
   category: string;
-  /** Set on a diagnostic that does not stop the unit. */
-  severity?: 'warning';
   message: string;
-  severity?: 'error' | 'info';
+  severity?: 'error' | 'info' | 'warning';
   ruleId?: string;
   criterion?: string[];
   trackingRef?: string | null;
@@ -176,6 +175,7 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
 /** Locate a target's diagnostic in the project's sources. */
 function fromTarget(
   project: Project,
+  target: ProtoTarget,
   program: ReturnType<typeof createProtoProgram> | undefined,
   error: ComponentIRDiagnostic
 ): UnitDiagnostic {
@@ -200,10 +200,14 @@ function fromTarget(
   // The class prefixes its message with the span in offsets. Replace it only when the
   // span belongs to one resolved source file; an ambiguous basename keeps the raw span.
   const prefix = span ? `${span.file}:${span.start}-${span.end}: ` : '';
+  const missingCapability =
+    error.category === 'compiler-missing' || error.category === 'backend-missing';
   return {
     code: error.code,
     category: error.category,
-    ...(error.severity === 'warning' ? { severity: error.severity } : {}),
+    severity: categorySeverity(error.category),
+    ruleId: 'proto/target-lowering',
+    criterion: error.criterion ? [...error.criterion] : [...TARGET_DIAGNOSTIC_CRITERION],
     message:
       located && error.message.startsWith(prefix)
         ? error.message.slice(prefix.length)
@@ -212,6 +216,12 @@ function fromTarget(
       ? { location: { file: located.file, line: located.line, column: located.column } }
       : {}),
     ...(error.bindings.length ? { callChain: [...error.bindings] } : {}),
+    ...(missingCapability || error.capabilityKey !== undefined
+      ? {
+          capabilityKey: error.capabilityKey ?? `target/${target}/${error.code}`,
+          trackingRef: error.trackingRef ?? null,
+        }
+      : {}),
   };
 }
 
@@ -293,7 +303,7 @@ export async function compileUnit(
       bindings: project.bindings,
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
-      onWarning: (warning) => warnings.push(fromTarget(project, program, warning)),
+      onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
       shared: new Map(
         [...shared].map(([id, { name }]) => [
           id,
@@ -344,15 +354,11 @@ export async function compileUnit(
       };
     }
     if (error instanceof ComponentIRDiagnostic) {
-      const unavailable =
-        error.category === 'compiler-missing' ||
-        error.category === 'extern-unbound' ||
-        error.category === 'backend-missing';
       return {
         ...paths,
         ok: false,
-        failure: unavailable ? 'unavailable' : 'compile',
-        diagnostics: [fromTarget(project, program, error)],
+        failure: categoryToFailureKind(error.category),
+        diagnostics: [fromTarget(project, unit.target, program, error)],
       };
     }
     return {

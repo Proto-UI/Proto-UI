@@ -15,7 +15,7 @@ const Views = Vue.extend({
                 render: (h: CreateElement): VNode => h("div", {
                     attrs: {
                         role: "tablist",
-                        "aria-orientation": ((v: string) => v !== "" ? v : undefined)(orientation)
+                        "aria-orientation": orientation || undefined
                     }
                 }, [...$vm.$slots.default ?? []])
             }

@@ -47,6 +47,9 @@ interface TargetEmitBinding {
 // below is a literal per-target closure so module graphs stay statically enumerable.
 const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
   react: {
+    emitName: 'emitReact',
+    sourceMapEmitName: 'emitReactWithSourceMap',
+    loadSync: () => require('./targets/react.ts'),
     emit: async (component, { bindings, minimumReact, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/react.ts')).emitReact(component, {
         bindings: bindings.react,
@@ -58,6 +61,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
   },
   gpui: {
+    emitName: 'emitGpui',
+    sourceMapEmitName: 'emitGpuiWithSourceMap',
+    loadSync: () => require('./targets/gpui.ts'),
     emit: async (component, { bindings, onWarning }) =>
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
@@ -65,6 +71,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       }),
   },
   vue2: {
+    emitName: 'emitVue2',
+    sourceMapEmitName: 'emitVue2WithSourceMap',
+    loadSync: () => require('./targets/vue2.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue2.ts')).emitVue2(component, {
         bindings: bindings.vue2,
@@ -75,6 +84,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
   },
   vue3: {
+    emitName: 'emitVue3',
+    sourceMapEmitName: 'emitVue3WithSourceMap',
+    loadSync: () => require('./targets/vue3.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue3.ts')).emitVue3(component, {
         bindings: bindings.vue3,
@@ -85,6 +97,9 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
   },
   'web-components': {
+    emitName: 'emitWebComponents',
+    sourceMapEmitName: 'emitWebComponentsWithSourceMap',
+    loadSync: () => require('./targets/web-components.ts'),
     emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
       (await import('./targets/web-components.ts')).emitWebComponents(component, {
         bindings: bindings['web-components'],
@@ -96,6 +111,8 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
       (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
   },
   flutter: {
+    emitName: 'emitFlutter',
+    loadSync: () => require('./targets/flutter.ts'),
     emit: async (component, { bindings, shared, onWarning }) =>
       (await import('./targets/flutter.ts')).emitFlutter(component, {
         bindings: bindings.flutter,

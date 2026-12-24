@@ -12,7 +12,7 @@ class Views extends HTMLElement {
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            const $aria = ((v: string) => v !== "" ? v : undefined)(orientation);
+            const $aria = orientation || undefined;
             if ($aria === undefined)
                 _root.removeAttribute("aria-orientation");
             else

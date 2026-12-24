@@ -1,7 +1,7 @@
 import { validateBehaviors } from './validation/behavior.ts';
 import { literalType, validSequence } from './validation/literal.ts';
 import { isScalarText } from '../support/value-domain.ts';
-import { HOST_UNEXPRESSED } from '../diagnostic-catalog.ts';
+import { HOST_UNEXPRESSED, type ProtoDiagnosticCategory } from '../diagnostic-catalog.ts';
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import {
   AUTHORING_ACCESSIBLE_ROLES,
@@ -45,13 +45,7 @@ import {
   type ViewNode,
 } from '../ir.ts';
 
-export type DiagnosticCategory =
-  | 'extern-unbound'
-  | 'invalid-ir'
-  | 'source-invalid'
-  | 'backend-missing'
-  | 'host-limit'
-  | 'compiler-missing';
+export type DiagnosticCategory = ProtoDiagnosticCategory | 'invalid-ir';
 export type DiagnosticCode = string;
 export interface ValidateOptions {
   /** Lexical scope/exit nodes are introduced by action-helper expansion. */
@@ -87,7 +81,9 @@ export class ComponentIRDiagnostic extends Error {
   readonly category: DiagnosticCategory;
   readonly source?: SourceSpan;
   readonly bindings: readonly string[];
-  readonly severity: 'error' | 'warning';
+  readonly criterion?: readonly string[];
+  readonly capabilityKey?: string;
+  readonly trackingRef?: string | null;
 
   constructor(
     code: DiagnosticCode,
@@ -103,7 +99,9 @@ export class ComponentIRDiagnostic extends Error {
     this.category = category;
     this.source = source;
     this.bindings = bindings;
-    this.severity = code === HOST_UNEXPRESSED.code ? HOST_UNEXPRESSED.severity : 'error';
+    if (identity.criterion !== undefined) this.criterion = [...identity.criterion];
+    if (identity.capabilityKey !== undefined) this.capabilityKey = identity.capabilityKey;
+    if (identity.trackingRef !== undefined) this.trackingRef = identity.trackingRef;
   }
 }
 

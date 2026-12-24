@@ -145,3 +145,196 @@ export default definePrototype({ name: 'views', setup(def) {
     [['host-unexpressed', 'host-limit', 'warning', 6]]
   );
 });
+
+function writeBadTsconfigProject(t) {
+  const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'f04-bad-tsconfig-'));
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    assert.equal(existsSync(root), false, 'temp root must be removed');
+  });
+  const entry = path.join(root, 'entry.proto.ts');
+  const tsconfig = path.join(root, 'tsconfig.json');
+  writeFileSync(
+    entry,
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'cfg', setup() {\n  return v => v.el('div');\n} });\n"
+  );
+  writeFileSync(tsconfig, '{ "compilerOptions": { "target": ');
+  return { root, entry, tsconfig };
+}
+
+test('F-04: bad tsconfig JSON reports configuration category and exit 64 in CLI and app', async (t) => {
+  const { root, entry, tsconfig } = writeBadTsconfigProject(t);
+  const { exitCode, stdout, stderr } = await invokeCompileCli([
+    entry,
+    '--project',
+    tsconfig,
+    '--target',
+    'react',
+    '--json',
+  ]);
+  assert.equal(stdout, '', stderr);
+  assert.equal(exitCode, 64, stderr);
+  const body = JSON.parse(stderr);
+  assert.equal(body.status, 'error');
+  assert.equal(body.diagnostics.length, 1);
+  const [diag] = body.diagnostics;
+  assert.equal(diag.code, 'PUI_PROJECT_ERROR');
+  assert.equal(diag.category, 'configuration');
+  assert.notEqual(diag.category, 'source-invalid');
+  assert.equal(diag.severity, 'error');
+
+  const compiled = await compileUnit(
+    { root, tsconfig, bindings: {} },
+    { source: entry, target: 'react' }
+  );
+  assert.equal(compiled.ok, false);
+  assert.equal(compiled.failure, 'configuration');
+  assert.equal(compiled.diagnostics[0].category, 'configuration');
+  assert.equal(exitStatus([compiled.failure]), 64);
+});
+
+test('F-04: CLI usage errors report configuration category and exit 64 in JSON', async () => {
+  for (const args of [
+    ['--json', '--bogus-flag'],
+    ['entry.proto.ts', '--target', 'not-a-real-target', '--json'],
+  ]) {
+    const { exitCode, stdout, stderr } = await invokeCompileCli(args);
+    assert.equal(stdout, '', stderr);
+    assert.equal(exitCode, 64, stderr);
+    const [diag] = JSON.parse(stderr).diagnostics;
+    assert.equal(diag.code, 'PUI_CLI_USAGE');
+    assert.equal(diag.category, 'configuration');
+    assert.notEqual(diag.category, 'source-invalid');
+    assert.equal(diag.severity, 'error');
+  }
+});
+
+test('F-04: EISDIR --out reports internal error and restores pre-existing directory cleanly', async (t) => {
+  const tempRoot = mkdtempSync(path.join(tmpdir(), 'f04-eisdir-'));
+  t.after(() => {
+    rmSync(tempRoot, { recursive: true, force: true });
+    assert.equal(existsSync(tempRoot), false, 'temp root must be removed');
+  });
+  const srcDir = path.join(tempRoot, 'src');
+  mkdirSync(srcDir);
+  writeFileSync(
+    path.join(srcDir, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  writeFileSync(
+    path.join(srcDir, 'entry.proto.ts'),
+    "import { definePrototype } from '@proto.ui/core/authoring';\nexport default definePrototype({ name: 'io-probe', setup() {\n  return v => v.el('div');\n} });\n"
+  );
+  const outdir = path.join(tempRoot, 'outdir');
+  mkdirSync(outdir);
+  writeFileSync(path.join(outdir, 'sentinel.txt'), 'keep me');
+  const beforeEntries = readdirSync(tempRoot).sort();
+
+  const { exitCode, stdout, stderr } = await invokeCompileCli([
+    path.join(srcDir, 'entry.proto.ts'),
+    '--project',
+    path.join(srcDir, 'tsconfig.json'),
+    '--target',
+    'react',
+    '--out',
+    outdir,
+    '--json',
+  ]);
+  assert.equal(stdout, '', stderr);
+  assert.equal(exitCode, 1, stderr);
+  const body = JSON.parse(stderr);
+  assert.equal(body.status, 'error');
+  assert.equal(body.diagnostics.length, 1);
+  const [diag] = body.diagnostics;
+  assert.equal(diag.code, 'PUI_COMPILE_ERROR');
+  assert.equal(diag.category, 'internal');
+  assert.notEqual(diag.category, 'compiler-missing');
+  assert.equal(diag.severity, 'error');
+
+  assert.equal(statSync(outdir).isDirectory(), true);
+  assert.equal(readFileSync(path.join(outdir, 'sentinel.txt'), 'utf8'), 'keep me');
+  assert.deepEqual(readdirSync(outdir), ['sentinel.txt']);
+  assert.deepEqual(readdirSync(tempRoot).sort(), beforeEntries);
+  assert.ok(!readdirSync(tempRoot).some((name) => name.startsWith('.proto-')));
+});
+
+test('F-04: single category policy table matches every branch category and exit code', () => {
+  const expected = {
+    'source-invalid': { severity: 'error', exitCode: 1 },
+    'invalid-ir': { severity: 'error', exitCode: 1 },
+    'configuration': { severity: 'error', exitCode: 64 },
+    'compiler-missing': { severity: 'info', exitCode: 2 },
+    'backend-missing': { severity: 'info', exitCode: 2 },
+    'extern-unbound': { severity: 'info', exitCode: 2 },
+    'host-unavailable': { severity: 'info', exitCode: 2 },
+    'host-limit': { severity: 'warning', exitCode: 0 },
+    'internal': { severity: 'error', exitCode: 1 },
+  };
+  assert.equal(typeof compileCli.diagnosticPolicyFor, 'function');
+  for (const [category, policy] of Object.entries(expected)) {
+    assert.deepEqual({ ...compileCli.diagnosticPolicyFor(category) }, policy, category);
+  }
+});
+
+test('F-04: ComponentIRDiagnostic expresses host-unavailable and maps to exit 2 info', () => {
+  const err = new ComponentIRDiagnostic(
+    'some-host-unavail-code',
+    undefined,
+    'host unavailable',
+    [],
+    'host-unavailable'
+  );
+  assert.equal(err.category, 'host-unavailable');
+  assert.equal(typeof compileCli.componentIRDiagnosticReport, 'function');
+  const report = compileCli.componentIRDiagnosticReport(err, { target: 'react' });
+  assert.equal(report.exitCode, 2);
+  assert.equal(report.diagnostic.code, 'some-host-unavail-code');
+  assert.equal(report.diagnostic.category, 'host-unavailable');
+  assert.equal(report.diagnostic.severity, 'info');
+  assert.equal(report.diagnostic.message, 'host unavailable');
+});
+
+test('F-04: backend-missing host-name CLI JSON carries capabilityKey, criterion and trackingRef', async (t) => {
+  const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'f04-wc-host-name-'));
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    assert.equal(existsSync(root), false);
+  });
+  writeFileSync(
+    path.join(root, 'tsconfig.json'),
+    JSON.stringify({ compilerOptions: { paths: { '@proto.ui/core/authoring': [authoring] } } })
+  );
+  const entry = path.join(root, 'entry.proto.ts');
+  writeFileSync(
+    entry,
+    `import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({ name: 'panel', setup(def) {
+  const act = def.action('constructor', () => undefined);
+  def.expose.action('constructor', act);
+  return view => view.el('div');
+}});
+`
+  );
+  const { exitCode, stdout, stderr } = await invokeCompileCli([
+    entry,
+    '--target',
+    'web-components',
+    '--json',
+  ]);
+  assert.equal(stdout, '', stderr);
+  assert.equal(exitCode, 2, stderr);
+  const [diag] = JSON.parse(stderr).diagnostics;
+  assert.equal(diag.code, 'host-name');
+  assert.equal(diag.category, 'backend-missing');
+  assert.equal(diag.severity, 'info');
+  assert.equal(typeof diag.capabilityKey, 'string');
+  assert.ok(diag.capabilityKey.length > 0, JSON.stringify(diag));
+  assert.equal(diag.capabilityKey, 'target/web-components/host-name');
+  assert.ok('trackingRef' in diag, JSON.stringify(diag));
+  assert.ok(diag.trackingRef === null || typeof diag.trackingRef === 'string');
+  assert.ok(Array.isArray(diag.criterion) && diag.criterion.length > 0, JSON.stringify(diag));
+  assert.equal(diag.ruleId, 'proto/target-lowering');
+  assert.equal(diag.location.file, entry);
+  assert.ok(diag.location.line > 0 && diag.location.length > 0);
+  assert.ok(Array.isArray(diag.callChain) && diag.callChain.length > 0);
+});

@@ -89,7 +89,6 @@ export type ProtoDiagnosticCode = (typeof DIAGNOSTIC_CODES)[keyof typeof DIAGNOS
 export const HOST_UNEXPRESSED = {
   code: 'host-unexpressed',
   category: 'host-limit',
-  severity: 'warning',
 } as const;
 
 export const DIAGNOSTIC_RULES = {
