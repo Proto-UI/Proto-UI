@@ -7,8 +7,8 @@
 | File | For |
 | --- | --- |
 | `generated/optics.ts` | The Adapters: constants, output ranges, and colour matrices for an SVG filter |
-| `generated/optics.glsl` | WebGL2 and Flutter; the tables are functions, because a Flutter shader has no array to index |
-| `generated/optics.wgsl` | Native targets with shaders |
+| `generated/optics.glsl` | WebGL2 and Flutter, which compiles it to SkSL; constants, and functions for the tables and the rim. The tables are functions, because a Flutter shader has no array to index |
+| `generated/optics.wgsl` | Native targets with shaders; the same functions |
 | `packages/compiler/support/gpui/src/optics.rs` | The GPUI support crate, which draws on the CPU |
 
 Change `optics.json`, then run `pnpm liquid-glass:optics`. `pnpm check:liquid-glass-optics` compares the generated files and tests the formulas against measured colours.
@@ -20,9 +20,27 @@ Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, witho
 1. Take the depth below the edge and the direction inward. Circular corners, such as those of CSS, give both. The continuous corner of Apple takes the depth from its own outline, but the direction from a box with a radius 1.528 times as large.
 2. Blur the backdrop, then read it at the place moved by `shift(depth)` along `direction`. The blur has the same width at every depth. The direction is straight inward, except for regular glass from `turn-side` up, which also pulls towards the centre of the shape.
 3. For regular glass from `turn-side` up, also read the wide average: a very soft blur of the backdrop, which reaches beyond the shape. Small regular glass uses one number instead: the mean luma under the shape, widened on all sides by `small-margin`.
-4. Apply `colour`, then the rim. Outside the shape, regular glass casts a shadow, which also mixes in the wide average.
+4. Apply `colour`, then the rim, below. Outside the shape, regular glass casts a shadow, which also mixes in the wide average.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
+
+**Keeping the appearance.** Small glass may turn to the look of the other scheme. An executor that does not turn uses the table, the rim and the shadow of its own look over every backdrop.
+
+## Rim
+
+One line of light inside the edge, 1 pt wide, by one rule for every glass, fill and size. `rim` gives its strength, `withRim` lays it over the colour. It keeps the hue: where a plain blend to white makes a blue Button pale, the system makes its edge a purer blue.
+
+| Over | Takes the light from | Reads of the backdrop |
+| --- | --- | --- |
+| Clear glass | the blurred backdrop that the pixel already has | none more |
+| An opaque fill: a tinted or prominent Button, also without glass | the fill; in the light look by the rule of clear glass | none |
+| Regular glass | its own colour, and the blurred backdrop `outsideShift` outside the edge | one more, in the outermost point only |
+
+The light may fall below 0. Clamp the result, not the light: a clamped light makes the dark edge of a green fill up to 28 levels too bright.
+
+**Direction of the light.** `rim-angle` is the axis of the light. The strongest lines are where the edge faces it, on both sides: top left and bottom right. The generated functions take the angle as an input, so that a host with a motion sensor can turn it; without one, pass `rim-angle`. Only the rim depends on it. Shadows point straight down in every frame. How the system maps the tilt of a device to the angle is unknown, because the simulator has no sensor.
+
+There is no glow outside regular glass or tinted fills: next to them, a black page stays at 0 in all eight directions.
 
 ## Output range
 
@@ -42,18 +60,19 @@ Root mean square difference to the simulator in levels of 255:
 
 | Frame                           | Inside | Edge band, 1.5 to 20 pt | Outer 1.5 pt |
 | ------------------------------- | ------ | ----------------------- | ------------ |
-| Clear 240 × 120, checks         | 3.5    | 8.8                     | 10           |
-| Clear 56 × 56, waves            | 0.9    | 0.9                     | 7            |
-| Regular light 240 × 120, checks | 3.0    | 2.3                     | 11           |
-| Regular light 56 × 56, checks   | 3.0    | 2.2                     | 13           |
-| Regular light 240 × 260, waves  | 4.1    | 3.9                     | 11           |
-| Regular dark 240 × 120, checks  | 2.5    | 2.6                     | 17           |
-| Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 18           |
+| Clear 240 × 120, checks         | 3.5    | 7.6                     | 7.4          |
+| Clear 56 × 56, waves            | 0.9    | 0.9                     | 5.5          |
+| Regular light 240 × 120, checks | 3.0    | 2.2                     | 6.9          |
+| Regular light 56 × 56, checks   | 3.0    | 2.2                     | 8.1          |
+| Regular light 240 × 260, waves  | 4.1    | 3.9                     | 10.1         |
+| Regular dark 240 × 120, checks  | 2.5    | 2.6                     | 12.5         |
+| Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 11.1         |
 
 These shapes were not used to fit a number; only `lens-pull` was also tried on 240 × 260 before it was chosen. The fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame.
 
-- **Rim:** up to about 20 levels off in its outermost pixel row over strong colours, more on dark glass.
+- **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
+- **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The dark numbers of the fit without green gave 2.9 on green, at most 5.0; the light rule was not fitted to any fill.
 - **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
 - **Shorter side 80:** the colour is 5 to 6 levels off; the sizes between 56 and 120 are not measured well enough.
 - **Shadow of small glass:** 3 to 5 levels off.
-- **Not measured:** press, motion, tint, merging shapes, label colour, and small dark glass over most averages.
+- **Not measured:** press, motion, how the fill of tinted glass follows the backdrop, merging shapes, label colour, and small dark glass over most averages.

@@ -50,19 +50,25 @@ const float GLASS_LARGE_WIDE_LUMA_DARK_A = 0.0922; // gain of the wide luma
 const float GLASS_LARGE_WIDE_LUMA_DARK_B = 0.1039; // gain of the wide luma
 const float GLASS_LARGE_WIDE_CHROMA_DARK = 0.17; // gain of the wide chroma
 const float GLASS_RIM_WIDTH = 1.0; // pt
-const float GLASS_RIM_SLOPE = 0.72; // loss of strength per pt of depth
-const float GLASS_RIM_SMALL = 0.97; // strength up to rim-side-small
-const float GLASS_RIM_LARGE = 1.28; // strength from rim-side-large
-const float GLASS_RIM_SIDE_SMALL = 160.0; // pt, shorter side
-const float GLASS_RIM_SIDE_LARGE = 210.0; // pt, shorter side
-const float GLASS_RIM_ACROSS = 0.157; // share where the edge faces away from the light axis
-const float GLASS_RIM_ALONG = 0.74; // added share where it faces the axis, which runs from top left to bottom right
-const float GLASS_RIM_LIGHT_PEAK = 0.24; // weight of the brightest channel in what light glass has already reached
-const float GLASS_RIM_LIGHT_LUMA = 1.15; // weight of the luma in it; the channel itself takes the rest of 1
-const float GLASS_RIM_DARK_LIFT = 0.1843; // level added at full strength on dark glass
-const float GLASS_RIM_DARK_GAIN = 1.32; // share of each channel added at full strength on dark glass
-const float GLASS_RIM_DARK_PEAK = -0.1; // share of the brightest channel added at full strength on dark glass
-const float GLASS_RIM_DARK_LUMA = -0.86; // share of the luma added at full strength on dark glass
+const float GLASS_RIM_ANGLE = 45.0; // degrees of the light axis, clockwise from the horizontal: top left and bottom right
+const float GLASS_RIM_ACROSS = 0.09; // strength where the edge faces away from the light axis
+const float GLASS_RIM_ALONG = 0.905; // added strength where it faces the axis
+const float GLASS_RIM_SLOPE = 0.74; // loss of strength per pt of depth
+const float GLASS_RIM_CLEAR_LIFT = 0.8824; // level of the light on clear glass and on light tinted fills
+const float GLASS_RIM_CLEAR_GAIN = 1.53; // gain of the backdrop that clear glass reads there, or of the fill
+const float GLASS_RIM_CLEAR_LUMA = -1.38; // gain of its luma
+const float GLASS_RIM_LIGHT_LIFT = 1.0; // level of the light on light glass
+const float GLASS_RIM_LIGHT_CHROMA = 0.92; // gain of the chroma of the glass
+const float GLASS_RIM_LIGHT_OUTSIDE = 0.33; // gain of the chroma outside
+const float GLASS_RIM_DARK_LIFT = 0.1608; // level of the light on dark glass
+const float GLASS_RIM_DARK_CHROMA = 1.86; // gain of the chroma of the glass
+const float GLASS_RIM_DARK_LUMA = 1.354; // gain of the luma of the glass
+const float GLASS_RIM_DARK_OUTSIDE = 0.527; // gain of the chroma outside
+const float GLASS_RIM_TINT_DARK_LIFT = 0.1498; // level of the light on dark tinted fills
+const float GLASS_RIM_TINT_DARK_GAIN = 3.0; // gain of the fill
+const float GLASS_RIM_TINT_DARK_LUMA = -1.65; // gain of its luma
+const float GLASS_RIM_OUTSIDE_SMALL = 0.14; // of the shorter side: how far outside small regular glass reflects the backdrop
+const float GLASS_RIM_OUTSIDE_LARGE = 18.0; // pt, the same for large regular glass
 const float GLASS_SHADOW_BLUR = 18.0; // pt, sigma; regular glass only
 const float GLASS_SHADOW_DOWN = 8.0; // pt
 const float GLASS_SHADOW_COVER_SMALL = 0.164; // as the two below, for small glass in both schemes
@@ -112,4 +118,31 @@ float glassSmallToneDark(float x) {
     + 0.0118 * clamp(x * 16.0 - 13.0, 0.0, 1.0)
     + 0.0078 * clamp(x * 16.0 - 14.0, 0.0, 1.0)
     + 0.0039 * clamp(x * 16.0 - 15.0, 0.0, 1.0);
+}
+
+// Strength of the rim. normal is the unit direction out of the shape, angle the light axis in degrees.
+float glassRim(float depth, vec2 normal, float angle) {
+  vec2 axis = vec2(cos(radians(angle)), sin(radians(angle)));
+  float strength = (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * abs(dot(normal, axis))) * (1.0 - GLASS_RIM_SLOPE * depth);
+  return depth < 0.0 || depth >= GLASS_RIM_WIDTH ? 0.0 : strength;
+}
+
+// Light over clear glass, from the backdrop that it reads there, and over an opaque fill in the light look.
+vec3 glassRimClear(vec3 source) {
+  return min(vec3(GLASS_RIM_CLEAR_LIFT + GLASS_RIM_CLEAR_LUMA * dot(source, vec3(0.2126, 0.7152, 0.0722))) + GLASS_RIM_CLEAR_GAIN * source, vec3(1.0));
+}
+
+// Light over an opaque fill in the dark look.
+vec3 glassRimTintDark(vec3 fill) {
+  return min(vec3(GLASS_RIM_TINT_DARK_LIFT + GLASS_RIM_TINT_DARK_LUMA * dot(fill, vec3(0.2126, 0.7152, 0.0722))) + GLASS_RIM_TINT_DARK_GAIN * fill, vec3(1.0));
+}
+
+// Light over regular glass. outside is the blurred backdrop GLASS_RIM_OUTSIDE_SMALL or _LARGE outside the pixel.
+vec3 glassRimLight(vec3 glass, vec3 outside) {
+  return min(GLASS_RIM_LIGHT_LIFT + GLASS_RIM_LIGHT_CHROMA * (glass - dot(glass, vec3(0.2126, 0.7152, 0.0722))) + GLASS_RIM_LIGHT_OUTSIDE * (outside - dot(outside, vec3(0.2126, 0.7152, 0.0722))), vec3(1.0));
+}
+
+vec3 glassRimDark(vec3 glass, vec3 outside) {
+  float near = dot(glass, vec3(0.2126, 0.7152, 0.0722));
+  return min(GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_LUMA * near + GLASS_RIM_DARK_CHROMA * (glass - near) + GLASS_RIM_DARK_OUTSIDE * (outside - dot(outside, vec3(0.2126, 0.7152, 0.0722))), vec3(1.0));
 }
