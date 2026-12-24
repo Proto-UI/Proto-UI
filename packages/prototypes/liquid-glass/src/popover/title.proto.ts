@@ -1,16 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asPopoverTitle,
-  type PopoverTitleProps,
-  type PopoverTitleExposes,
-} from '@proto.ui/prototypes-base/popover';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverTitle } from '@proto.ui/prototypes-base/popover/title/proto';
 
-export default definePrototype<PopoverTitleProps, PopoverTitleExposes>({
+const popoverTitle = definePrototype({
   name: 'liquid-glass-popover-title',
-  modules: asPopoverTitle.modules,
   setup(def) {
-    const behavior = asPopoverTitle();
-    def.feedback.style.use(tw('font-sans text-base font-semibold leading-snug text-secondary-foreground'));
-    return behavior.render;
+    asPopoverTitle();
+    def.rule({
+      when: () => true,
+      style: tw('font-sans text-base font-semibold leading-snug text-secondary-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverTitle;

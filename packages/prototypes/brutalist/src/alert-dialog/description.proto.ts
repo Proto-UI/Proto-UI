@@ -1,14 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogDescription,
-  type AlertDialogDescriptionProps,
-  type AlertDialogDescriptionExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogDescription } from '@proto.ui/prototypes-base/alert-dialog/description/proto';
 
-export default definePrototype<AlertDialogDescriptionProps, AlertDialogDescriptionExposes>({
+const alertDialogDescription = definePrototype({
   name: 'brutalist-alert-dialog-description',
   setup(def) {
-    const behavior = asAlertDialogDescription();
-    def.feedback.style.use(tw('font-sans font-medium text-sm text-foreground'));
+    asAlertDialogDescription();
+    def.rule({
+      when: () => true,
+      style: tw('font-sans font-medium text-sm text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogDescription;

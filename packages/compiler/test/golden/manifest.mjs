@@ -1203,7 +1203,7 @@ export const MANIFEST = [
     id: 'source/authoring-context/owner.LevelOwner',
     kind: 'source',
     origin:
-      'context-source-react.node-test.mjs, context-vue.node-test.mjs, context-web-components.node-test.mjs, gpui-target.node-test.mjs, support-capability-closure.node-test.mjs',
+      'context-source-react.node-test.mjs, context-vue.node-test.mjs, context-web-components.node-test.mjs, gpui-target.node-test.mjs, support-footprint.node-test.mjs',
     entry: 'packages/compiler/test/fixtures/authoring-context/owner.proto.ts.txt',
     project: 'packages/compiler/test/fixtures/authoring-context/tsconfig.json',
     publicName: 'LevelOwner',
@@ -1861,7 +1861,7 @@ export const MANIFEST = [
   {
     id: 'source/examples/context-owned-async-tabs.TabsOwner',
     kind: 'source',
-    origin: 'support-capability-closure.node-test.mjs',
+    origin: 'support-footprint.node-test.mjs',
     entry: 'internal/compiler/examples/context-owned-async-tabs.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'TabsOwner',
@@ -1871,7 +1871,7 @@ export const MANIFEST = [
     id: 'source/examples/controlled-toggle.ControlledToggle',
     kind: 'source',
     origin:
-      'controlled-source-react.node-test.mjs, generated-verification.node-test.mjs, gpui-target.node-test.mjs, handwritten-cost.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs, segment-reentry.node-test.mjs, segment-size.node-test.mjs, support-capability-closure.node-test.mjs',
+      'controlled-source-react.node-test.mjs, generated-verification.node-test.mjs, gpui-target.node-test.mjs, handwritten-cost.node-test.mjs, host-state-vue2.node-test.mjs, host-state-vue3.node-test.mjs, host-state-web-components.node-test.mjs, segment-reentry.node-test.mjs, segment-size.node-test.mjs, support-footprint.node-test.mjs',
     entry: 'internal/compiler/examples/controlled-toggle.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'ControlledToggle',
@@ -1899,7 +1899,7 @@ export const MANIFEST = [
   {
     id: 'source/examples/readonly-badge.RenamedStatusChip',
     kind: 'source',
-    origin: 'support-capability-closure.node-test.mjs',
+    origin: 'support-footprint.node-test.mjs',
     entry: 'internal/compiler/examples/readonly-badge.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'RenamedStatusChip',
@@ -1908,7 +1908,7 @@ export const MANIFEST = [
   {
     id: 'source/examples/readonly-badge.StatusBadge',
     kind: 'source',
-    origin: 'support-capability-closure.node-test.mjs',
+    origin: 'support-footprint.node-test.mjs',
     entry: 'internal/compiler/examples/readonly-badge.proto.ts.txt',
     project: 'internal/compiler/examples/tsconfig.json',
     publicName: 'StatusBadge',

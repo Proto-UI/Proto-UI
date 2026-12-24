@@ -1,20 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asPopoverTitle,
-  type PopoverTitleProps,
-  type PopoverTitleExposes,
-} from '@proto.ui/prototypes-base/popover';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverTitle } from '@proto.ui/prototypes-base/popover/title/proto';
 
-export default definePrototype<PopoverTitleProps, PopoverTitleExposes>({
+const popoverTitle = definePrototype({
   name: 'duostrap-popover-title',
-  modules: asPopoverTitle.modules,
   setup(def) {
-    const behavior = asPopoverTitle();
-    def.feedback.style.use(
-      tw(
+    asPopoverTitle();
+    def.rule({
+      when: () => true,
+      style: tw(
         'm-0 px-[14px] py-[8px] text-[14px] font-normal leading-[18px] bg-secondary text-secondary-foreground border-b border-[#ebebeb] rounded-t-[5px]'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverTitle;

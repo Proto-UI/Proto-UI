@@ -419,9 +419,13 @@ describe('prototypes/brutalist: dialog', () => {
     expect(close.tabIndex).toBe(-1);
     expect(button.getAttribute('role')).toBe('button');
     expect(button.tabIndex).toBe(0);
-    for (const token of ['border-2', 'shadow-[4px_4px_0_0_#000]', 'data-[focus-visible]:ring-2']) {
+    for (const token of ['border-2', 'shadow-[4px_4px_0_0_#000]']) {
       expect(styleContains(button, token)).toBe(true);
     }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    button.focus();
+    await flush();
+    expect(styleContains(button, 'ring-2')).toBe(true);
 
     expect(root.getExposes().open.get()).toBe(true);
     button.click();
