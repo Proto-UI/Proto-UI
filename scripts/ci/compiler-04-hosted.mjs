@@ -38,6 +38,7 @@ const requiredConsumers = [
   'flutter-segments',
   'flutter-anatomy',
   'flutter-checkbox',
+  'flutter-glass',
   'flutter-images',
   'flutter-transition',
   'host-values',

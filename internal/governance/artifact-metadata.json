@@ -120,6 +120,8 @@
       "paths": [
         "packages/adapters/base/src/material/liquid-glass-optics.generated.ts",
         "packages/adapters/base/src/material/liquid-glass-shader.generated.ts",
+        "packages/compiler/support/flutter/proto_optics.dart",
+        "packages/compiler/support/flutter/proto_optics.glsl",
         "packages/compiler/support/gpui/src/optics.rs"
       ],
       "command": "node internal/models/liquid-glass/generate.mjs",

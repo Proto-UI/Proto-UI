@@ -445,7 +445,9 @@ function createScene(
         observed.add(element);
         resize?.observe(element);
       }
-      scheduleLayout();
+      // Before the overlay is painted: one frame later it would open beyond the end of the scene.
+      layout();
+      refresh();
     });
     releases.push(() => {
       overlayChanges.disconnect();
@@ -458,10 +460,14 @@ function createScene(
       attributeFilter: ['style', 'class', 'hidden'],
     });
     const visibility = win.IntersectionObserver
-      ? new win.IntersectionObserver((entries) => {
-          intersecting = entries.at(-1)?.isIntersecting ?? false;
-          refresh();
-        })
+      ? new win.IntersectionObserver(
+          (entries) => {
+            intersecting = entries.at(-1)?.isIntersecting ?? false;
+            refresh();
+          },
+          // The scene follows a new theme or size while it is still out of sight.
+          { rootMargin: '50% 0px' }
+        )
       : null;
     releases.push(() => visibility?.disconnect());
     visibility?.observe(scope);

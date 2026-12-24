@@ -147,6 +147,38 @@ void main() {
     }
   });
 
+  testWidgets('a shared backdrop fits only parts that lie apart', skip: !impeller, (tester) async {
+    final program = await load(tester);
+    const small = Rect.fromLTWH(40, 40, 100, 60);
+    Widget one(Rect part, bool grouped) =>
+        Glass(program, part: part, outset: 20, texture: part, grouped: grouped);
+    final line = Positioned.fromRect(
+      rect: const Rect.fromLTWH(0, 150, 400, 20),
+      child: const ColoredBox(color: Color(0xFF00FF00)),
+    );
+    for (final (name, by, between, same) in [
+      ('apart', const Offset(200, 100), const SizedBox(), true),
+      ('overlapping', const Offset(60, 40), const SizedBox(), false),
+      ('content-between', const Offset(200, 100), line, false),
+    ]) {
+      final shots = [
+        for (final grouped in [false, true])
+          await shoot(tester, '$name-${grouped ? 'shared' : 'own'}', [
+            Positioned.fill(
+              child: BackdropGroup(
+                child: Stack(
+                  children: [one(small, grouped), between, one(small.shift(by), grouped)],
+                ),
+              ),
+            ),
+          ]),
+      ];
+      final count = different(shots.first, shots.last);
+      debugPrint('$name: $count of 120000 pixels differ');
+      expect(count, same ? 0 : greaterThan(1000), reason: name);
+    }
+  });
+
   testWidgets('a captured background gives the same picture', (tester) async {
     final program = await load(tester);
     final back = GlobalKey();

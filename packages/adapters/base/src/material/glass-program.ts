@@ -17,7 +17,12 @@ export type GlassFrame = Readonly<{
   /** Tinted glass has this fill, channels from 0 to 1, and does not show the backdrop. */
   tint?: readonly [number, number, number];
 }>;
-export type GlassPaint = Readonly<{ image: string; shadow: string | null }>;
+export type GlassPaint = Readonly<{
+  image: string;
+  shadow: string | null;
+  /** The mean colour of the picture, for a browser that shows the box before the picture. */
+  color: string;
+}>;
 
 const VERTEX = `#version 300 es
 void main() {
@@ -299,7 +304,17 @@ function createRenderer(canvas: HTMLCanvasElement) {
   function blur(sigma: number): Picture {
     const key = sigma.toFixed(2);
     const known = blurs.get(key);
-    if (known) return known;
+    if (known) {
+      blurs.delete(key);
+      blurs.set(key, known);
+      return known;
+    }
+    // A part that grows asks for another width in every frame.
+    if (blurs.size >= 8) {
+      const [oldest, { texture }] = blurs.entries().next().value!;
+      gl!.deleteTexture(texture);
+      blurs.delete(oldest);
+    }
     const level = Math.max(0, Math.floor(Math.log2(sigma / 4)));
     const step = 2 ** level;
     // The smaller level and its interpolation already blur by this much.
@@ -391,9 +406,21 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
-      return { image: canvas.toDataURL('image/png'), shadow };
+      return { image: canvas.toDataURL('image/png'), shadow, color: meanColor() };
     },
   };
+
+  /** The mean of nine points well inside the shape that was just drawn. */
+  function meanColor() {
+    const [sum, pixel] = [[0, 0, 0], new Uint8Array(4)];
+    for (const x of [0.3, 0.5, 0.7])
+      for (const y of [0.3, 0.5, 0.7]) {
+        const at = [Math.floor(x * canvas.width), Math.floor(y * canvas.height)] as const;
+        gl!.readPixels(...at, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, pixel);
+        for (let i = 0; i < 3; i++) sum[i]! += pixel[i]! / 9;
+      }
+    return `rgb(${sum.map(Math.round).join(', ')})`;
+  }
 
   /** The colour at the centre of the shape, from 0 to 255. */
   function readCentre(from: Picture, bounds: GlassFrame['bounds']): number[] {
