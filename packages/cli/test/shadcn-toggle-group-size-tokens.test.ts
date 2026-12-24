@@ -59,8 +59,11 @@ function tokenExpression(text: string): string {
       const config = node.arguments[0];
       const properties = config.properties.filter(ts.isPropertyAssignment);
       const when = properties.find((property) => property.name.getText(source) === 'when');
-      const intent = properties.find((property) => property.name.getText(source) === 'intent');
-      if (when?.initializer.getText(source).includes('w.state(resolvedSize).eq(size)') && intent) {
+      const style = properties.find((property) => property.name.getText(source) === 'style');
+      if (
+        when?.initializer.getText(source).includes('read.get(resolvedSize) === size') &&
+        style
+      ) {
         const findToken = (part: ts.Node): void => {
           if (
             ts.isCallExpression(part) &&
@@ -71,7 +74,7 @@ function tokenExpression(text: string): string {
             expressions.push(part.arguments[0].getText(source));
           ts.forEachChild(part, findToken);
         };
-        findToken(intent.initializer);
+        findToken(style.initializer);
       }
     }
     ts.forEachChild(node, visit);

@@ -579,6 +579,18 @@
       "import": "./dist/toggle-group/index.js",
       "default": "./dist/toggle-group/index.js"
     },
+    "./toggle-group/root/proto": {
+      "proto": "./src/toggle-group/root.proto.ts",
+      "types": "./dist/toggle-group/root.proto.d.ts",
+      "import": "./dist/toggle-group/root.proto.js",
+      "default": "./dist/toggle-group/root.proto.js"
+    },
+    "./toggle-group/item/proto": {
+      "proto": "./src/toggle-group/item.proto.ts",
+      "types": "./dist/toggle-group/item.proto.d.ts",
+      "import": "./dist/toggle-group/item.proto.js",
+      "default": "./dist/toggle-group/item.proto.js"
+    },
     "./toolbar": {
       "proto": "./src/toolbar/index.ts",
       "types": "./dist/toolbar/index.d.ts",

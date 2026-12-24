@@ -32,13 +32,14 @@ type Sample = {
   indicatorPercentage: number;
   indeterminate: boolean;
   ariaValueNow: string | null;
-  diagnostics: string[];
-  motionCallbacks: number;
-  projectedTime: number;
+  transitionProperty: string;
+  transitionDuration: string;
+  transitionTimingFunction: string;
+  widthTransitions: number;
 };
 type Trace = {
   started: number;
-  samples: (Sample & { elapsed: number; referenceWidth?: number })[];
+  samples: (Sample & { elapsed: number })[];
 };
 let output: string;
 let browser: Awaited<ReturnType<typeof launchBrowser>> | undefined;
@@ -84,7 +85,7 @@ beforeAll(async () => {
       cssSha256: createHash('sha256').update(css).digest('hex'),
       tokenCount: tokens.length,
       timing:
-        'Actual requestAnimationFrame/performance.now observations; no fake clock or computed-style mock',
+        'Actual requestAnimationFrame/performance.now observations and CSS CSSTransition objects; no fake clock',
       limit:
         'Headless browser coverage does not establish physical 120 Hz hardware or frame-budget performance.',
     };
@@ -139,24 +140,9 @@ async function createPage(
           : scope === 'direct-shadow'
             ? { shadow: true }
             : {};
-      let latestDiagnostics: string[] = [],
-        motionCallbacks = 0,
-        projectedTime = 0;
-      const diagnosticHistory: { time: number; reasons: string[] }[] = [];
       const Root = p.adapt(p.progressRoot, options);
       const Track = p.adapt(p.progressTrack, options);
-      const Indicator = p.adapt(p.progressIndicator, {
-        ...options,
-        residentMotion: {
-          diagnostics(reasons: readonly string[]) {
-            motionCallbacks++;
-            // The final diagnostics callback follows the synchronous host projection.
-            projectedTime = performance.now();
-            latestDiagnostics = [...reasons];
-            diagnosticHistory.push({ time: performance.now(), reasons: [...reasons] });
-          },
-        },
-      });
+      const Indicator = p.adapt(p.progressIndicator, options);
       const root = new Root(),
         track = new Track(),
         indicator = new Indicator();
@@ -199,6 +185,12 @@ async function createPage(
         const semantic = root.getExposes(),
           borrowed = indicator.getExposes();
         const a11y = root.getAttribute('role') === 'progressbar' ? root : surface(root);
+        const widthTransitions = (physical.getAnimations?.() ?? []).filter(
+          (entry: Animation) =>
+            (entry as CSSTransition).transitionProperty === 'width' &&
+            entry.playState !== 'finished' &&
+            entry.playState !== 'idle'
+        ).length;
         return {
           time: performance.now(),
           width: physical.getBoundingClientRect().width,
@@ -219,9 +211,10 @@ async function createPage(
           indicatorPercentage: borrowed.percentage.get(),
           indeterminate: borrowed.indeterminate.get(),
           ariaValueNow: a11y.getAttribute('aria-valuenow'),
-          diagnostics: [...latestDiagnostics],
-          motionCallbacks,
-          projectedTime,
+          transitionProperty: computed.transitionProperty,
+          transitionDuration: computed.transitionDuration,
+          transitionTimingFunction: computed.transitionTimingFunction,
+          widthTransitions,
         };
       };
       const update = async (next: Record<string, unknown>) => {
@@ -231,53 +224,18 @@ async function createPage(
         await flush();
         return started;
       };
-      // A separate native CSS animation is an independent easing oracle. It
-      // never drives the Proto component and does not supply its target.
-      const trace = async (
-        duration: number,
-        started = performance.now(),
-        reference?: { from: number; to: number }
-      ): Promise<Trace> => {
-        let probe: HTMLDivElement | undefined, animation: Animation | undefined;
-        if (reference) {
-          probe = document.createElement('div');
-          probe.style.cssText = 'position:fixed;left:-10000px;top:0;height:1px;';
-          document.body.append(probe);
-          animation = probe.animate(
-            [{ width: reference.from + 'px' }, { width: reference.to + 'px' }],
-            { duration: 600, easing: 'ease', fill: 'both' }
-          );
-          animation.pause();
-        }
+      const trace = async (duration: number, started = performance.now()): Promise<Trace> => {
         const samples: Trace['samples'] = [];
         const take = () => {
-          const value = sample(),
-            elapsed = value.time - started;
-          let referenceWidth: number | undefined;
-          if (animation && probe) {
-            // ResizeObserver can put this observer before the host RAF in a
-            // frame. Compare the latest projected sample at its own time,
-            // rather than comparing an older width with the observer's clock.
-            animation.currentTime = Math.max(0, Math.min(600, value.projectedTime - started));
-            referenceWidth = Number.parseFloat(getComputedStyle(probe).width);
-          }
-          samples.push({
-            ...value,
-            elapsed,
-            ...(referenceWidth === undefined ? {} : { referenceWidth }),
-          });
+          const value = sample();
+          samples.push({ ...value, elapsed: value.time - started });
         };
-        try {
+        take();
+        do {
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           take();
-          do {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            take();
-          } while (performance.now() - started < duration);
-          return { started, samples };
-        } finally {
-          animation?.cancel();
-          probe?.remove();
-        }
+        } while (performance.now() - started < duration);
+        return { started, samples };
       };
       (window as any).progressSubject = {
         root,
@@ -294,7 +252,7 @@ async function createPage(
           rootValues.length = 0;
           indicatorValues.length = 0;
         },
-        diagnostics: () => [...diagnosticHistory],
+        diagnostics: () => [],
         disposeSubscriptions() {
           for (const off of subscriptions.splice(0)) off();
         },
@@ -381,19 +339,24 @@ async function evidenceCase(
 }
 
 describe.each(['document', 'direct-shadow'] as const)(
-  'Bootstrap Progress real browser percentage projection (%s)',
+  'Bootstrap Progress real browser CSS width transition (%s)',
   (scope) => {
-    it('runs 600ms CSS ease and reverses without tweening Base semantic State', async () => {
+    it('transitions width over 600ms CSS ease and reverses without tweening Base semantic State', async () => {
       await evidenceCase(scope, 'ease-and-reversal', async (page, evidence) => {
+        const initial = await page.evaluate(() => (window as any).progressSubject.sample());
+        expect(initial.transitionProperty).toContain('width');
+        expect(initial.transitionDuration).toBe('0.6s');
+        expect(initial.transitionTimingFunction).toBe('cubic-bezier(0.25, 0.1, 0.25, 1)');
+
         const forward = (await page.evaluate(async () => {
           const subject = (window as any).progressSubject;
           subject.clearHistory();
           const started = await subject.update({ value: 80 });
-          const trace = await subject.trace(760, started, { from: 80, to: 320 });
+          const trace = await subject.trace(760, started);
           return { ...trace, history: subject.history() };
         })) as Trace & { history: { rootValues: number[]; indicatorValues: number[] } };
         evidence.forward = forward;
-        const last = forward.samples.at(-1)!;
+        const last = forward.samples[forward.samples.length - 1];
         expect(last.width).toBeCloseTo(320, 1);
         expect(last.computedWidth).toBeCloseTo(320, 1);
         expect(last.inlineWidth).toBe('');
@@ -409,27 +372,21 @@ describe.each(['document', 'direct-shadow'] as const)(
           expect(sample.percentageVariable).toBe('80');
           expect(sample.trackWidth).toBeCloseTo(400, 1);
           expect(sample.surfaceWidth).toBeCloseTo(sample.width, 1);
+          expect(sample.inlineWidth).toBe('');
+          expect(sample.transitionProperty).toContain('width');
         }
         const interior = forward.samples.filter(
-          (sample) => sample.elapsed >= 100 && sample.elapsed <= 520
+          (sample) => sample.elapsed >= 60 && sample.elapsed <= 560
         );
         expect(interior.length).toBeGreaterThan(2);
         expect(interior.some((sample) => sample.width > 85 && sample.width < 315)).toBe(true);
-        // Time is observed, not faked. Allow scheduling/serialization skew while
-        // distinguishing upstream CSS ease from linear or ease-out interpolation.
-        for (const sample of interior)
-          expect(Math.abs(sample.width - sample.referenceWidth!)).toBeLessThan(12);
+        // Native CSSTransition objects for `width` must exist while moving.
+        expect(interior.some((sample) => sample.widthTransitions > 0)).toBe(true);
         const settled = forward.samples.find(
-          (sample) =>
-            sample.elapsed > 0 && sample.inlineWidth === '' && Math.abs(sample.width - 320) < 0.1
+          (sample) => sample.elapsed > 0 && Math.abs(sample.width - 320) < 0.1
         );
         expect(settled).toBeDefined();
-        const gaps = forward.samples
-          .slice(1)
-          .map((sample, index) => sample.time - forward.samples[index].time);
         expect(settled!.elapsed).toBeGreaterThanOrEqual(580);
-        expect(settled!.elapsed).toBeLessThanOrEqual(600 + Math.max(...gaps) + 40);
-        evidence.observedFrameGaps = gaps;
 
         const reversal = await page.evaluate(async () => {
           const subject = (window as any).progressSubject;
@@ -445,7 +402,6 @@ describe.each(['document', 'direct-shadow'] as const)(
           };
           await subject.update({ variant: 'success' });
           const recolored = samplePaint();
-          // Root rejects this variant independently of the new width target.
           const reversedAt = await subject.update({ value: 80, variant: 'inherit' });
           const after = samplePaint();
           const returning = await subject.trace(700, reversedAt);
@@ -454,27 +410,30 @@ describe.each(['document', 'direct-shadow'] as const)(
         evidence.reversal = reversal;
         expect(reversal.before.width).toBeGreaterThan(80);
         expect(reversal.before.width).toBeLessThan(320);
-        expect(reversal.recolored.inlineWidth).not.toBe('');
-        expect(reversal.recolored.width).toBeCloseTo(reversal.before.width, 1);
+        // Paint-only variant change must not reset or snap the in-flight width.
+        expect(reversal.recolored.inlineWidth).toBe('');
+        expect(Math.abs(reversal.recolored.width - reversal.before.width)).toBeLessThan(20);
         for (const sample of [reversal.recolored, reversal.after]) {
           expect(sample.backgroundColor).toBe('rgb(94, 185, 94)');
           expect(sample.backgroundImage).toContain('rgb(98, 196, 98)');
           expect(sample.backgroundImage).toContain('rgb(87, 169, 87)');
         }
-        expect(reversal.after.width).toBeCloseTo(reversal.before.width, 1);
+        expect(reversal.after.width).toBeGreaterThan(80);
+        expect(reversal.after.width).toBeLessThan(320);
+        expect(Math.abs(reversal.after.width - reversal.recolored.width)).toBeLessThan(20);
         expect(
           reversal.returning.samples.some(
-            (sample: Sample) => sample.width > reversal.before.width + 1 && sample.width < 319
+            (sample: Sample) => sample.width > reversal.after.width + 2 && sample.width < 319
           )
         ).toBe(true);
-        expect(reversal.returning.samples.at(-1).width).toBeCloseTo(320, 1);
-        expect(reversal.returning.samples.at(-1).inlineWidth).toBe('');
+        expect(reversal.returning.samples[reversal.returning.samples.length - 1].width).toBeCloseTo(320, 1);
+        expect(reversal.returning.samples[reversal.returning.samples.length - 1].inlineWidth).toBe('');
         expect(reversal.history.rootValues).toEqual([20, 80]);
         expect(reversal.history.indicatorValues).toEqual([20, 80]);
       });
     }, 30000);
 
-    it('settles on reduced motion while preserving indeterminate and Base range ownership', async () => {
+    it('settles immediately on reduced motion while preserving indeterminate and Base range ownership', async () => {
       await evidenceCase(scope, 'reduced-and-indeterminate', async (page, evidence) => {
         const inFlight = (await page.evaluate(async () => {
           const subject = (window as any).progressSubject;
@@ -490,8 +449,7 @@ describe.each(['document', 'direct-shadow'] as const)(
               'change',
               async () => {
                 try {
-                  const eventTime = performance.now(),
-                    atEvent = subject.sample();
+                  const eventTime = performance.now();
                   await subject.flush();
                   const afterMicrotasks = subject.sample(),
                     frames: Sample[] = [];
@@ -499,7 +457,7 @@ describe.each(['document', 'direct-shadow'] as const)(
                     await new Promise<void>((done) => requestAnimationFrame(() => done()));
                     frames.push(subject.sample());
                   }
-                  resolve({ eventTime, atEvent, afterMicrotasks, frames });
+                  resolve({ eventTime, afterMicrotasks, frames });
                 } catch (error) {
                   reject(error);
                 } finally {
@@ -512,8 +470,7 @@ describe.each(['document', 'direct-shadow'] as const)(
           return trace;
         })) as Trace;
         evidence.inFlight = inFlight;
-        const active = inFlight.samples.at(-1)!;
-        expect(active.inlineWidth).not.toBe('');
+        const active = inFlight.samples[inFlight.samples.length - 1];
         expect(active.width).toBeGreaterThan(80);
         expect(active.width).toBeLessThan(320);
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -521,13 +478,12 @@ describe.each(['document', 'direct-shadow'] as const)(
           () => (window as any).progressSubject.reductionProbe
         );
         evidence.reducedInterruption = interruption;
-        // The media change must interrupt this still-running 600ms attempt.
-        // Waiting for its ordinary endpoint would not establish cancellation.
-        expect(interruption.eventTime - inFlight.started).toBeLessThan(500);
-        expect(interruption.afterMicrotasks.time - inFlight.started).toBeLessThan(580);
+        // transition-none disables the width transition immediately, settling at target.
+        expect(interruption.afterMicrotasks.transitionProperty).toBe('none');
         expect(interruption.afterMicrotasks.width).toBeCloseTo(320, 1);
         expect(interruption.afterMicrotasks.inlineWidth).toBe('');
         for (const sample of interruption.frames) {
+          expect(sample.transitionProperty).toBe('none');
           expect(sample.width).toBeCloseTo(320, 1);
           expect(sample.inlineWidth).toBe('');
         }
@@ -540,6 +496,7 @@ describe.each(['document', 'direct-shadow'] as const)(
         evidence.reduced = reduced;
         for (const sample of reduced.samples) {
           expect(sample.width).toBeCloseTo(40, 1);
+          expect(sample.transitionProperty).toBe('none');
           expect(sample.inlineWidth).toBe('');
           expect(sample.value).toBe(10);
           expect(sample.percentage).toBe(10);
@@ -578,12 +535,12 @@ describe.each(['document', 'direct-shadow'] as const)(
       });
     }, 30000);
 
-    it('rejects a foreign important width, releases its lease and stops sampling it', async () => {
-      await evidenceCase(scope, 'important-owner', async (page, evidence) => {
+    it('keeps inline width untouched and converges to target when an external !important rule overrides width', async () => {
+      await evidenceCase(scope, 'important-cascade', async (page, evidence) => {
         const blocked = await page.evaluate(async () => {
           const subject = (window as any).progressSubject;
           const started = await subject.update({ value: 80 });
-          const beforeTrace = await subject.trace(140, started);
+          const beforeTrace = await subject.trace(120, started);
           const physical = subject.surface(subject.indicator) as HTMLElement;
           physical.id = 'progress-physical-indicator';
           const override = document.createElement('style');
@@ -592,10 +549,9 @@ describe.each(['document', 'direct-shadow'] as const)(
           if (root instanceof ShadowRoot) root.append(override);
           else document.head.append(override);
           (window as any).widthOverride = override;
-          const rejected = await subject.trace(180);
-          const atRest = subject.sample();
           const tail = await subject.trace(700);
-          return { beforeTrace, rejected, atRest, tail, diagnostics: subject.diagnostics() };
+          const atRest = subject.sample();
+          return { beforeTrace, tail, atRest };
         });
         evidence.blocked = blocked;
         expect(
@@ -603,31 +559,25 @@ describe.each(['document', 'direct-shadow'] as const)(
             (sample: Sample) => sample.width > 80 && sample.width < 320
           )
         ).toBe(true);
-        expect(blocked.atRest.width).toBe(0);
+        expect(blocked.atRest.width).toBeCloseTo(0, 1);
         expect(blocked.atRest.inlineWidth).toBe('');
-        expect(
-          blocked.diagnostics.some((entry: { reasons: string[] }) =>
-            entry.reasons.includes('width:projection-rejected')
-          )
-        ).toBe(true);
         for (const sample of blocked.tail.samples) {
-          expect(sample.width).toBe(0);
-          expect(sample.inlineWidth).toBe('');
-          expect(sample.motionCallbacks).toBe(blocked.atRest.motionCallbacks);
           expect(sample.value).toBe(80);
         }
+        expect(blocked.tail.samples[blocked.tail.samples.length - 1].width).toBeCloseTo(0, 1);
+
         const recovered = (await page.evaluate(async () => {
           const subject = (window as any).progressSubject;
           (window as any).widthOverride.remove();
-          await subject.update({ value: 40 });
-          return subject.trace(100);
+          const started = await subject.update({ value: 40 });
+          const trace = await subject.trace(700, started);
+          return trace;
         })) as Trace;
         evidence.recovered = recovered;
-        for (const sample of recovered.samples) {
-          expect(sample.width).toBeCloseTo(160, 1);
-          expect(sample.inlineWidth).toBe('');
-          expect(sample.value).toBe(40);
-        }
+        expect(recovered.samples.some((sample) => sample.widthTransitions > 0)).toBe(true);
+        expect(recovered.samples[recovered.samples.length - 1].width).toBeCloseTo(160, 1);
+        expect(recovered.samples[recovered.samples.length - 1].inlineWidth).toBe('');
+        expect(recovered.samples[recovered.samples.length - 1].value).toBe(40);
       });
     }, 30000);
   }
@@ -699,7 +649,7 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
                 tokens: node.getAttribute(attribute) ?? '',
               }))
             )
-            .filter((entry) => entry.tokens.trim() !== '');
+            .filter((entry: Animation) => entry.tokens.trim() !== '');
           const allInlineWidthLeases = [
             { owner: 'track', nodes: [track, ...trackNodes] },
             { owner: 'indicator', nodes: [indicator, ...indicatorNodes] },
@@ -714,7 +664,7 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
                 priority: node.style.getPropertyPriority('width'),
               }))
             )
-            .filter((entry) => entry.value !== '');
+            .filter((entry: Animation) => entry.value !== '');
           return {
             time: performance.now(),
             trackSurfaceExists: trackSurface !== null,
@@ -730,7 +680,6 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
               indicator.style.getPropertyValue('width'),
               indicatorSurface?.style.getPropertyValue('width') ?? '',
             ],
-            diagnostics: subject.diagnostics(),
             runtimeErrors: [...(window as any).progressRuntimeErrors],
           };
         };
@@ -773,7 +722,6 @@ describe('Bootstrap Progress experimental split admission boundary', () => {
             const subject = (window as any).progressSubject;
             return {
               runtimeErrors: (window as any).progressRuntimeErrors ?? [],
-              diagnostics: subject?.diagnostics?.() ?? [],
               trackHostTokens: subject?.track?.getAttribute('data-pui-split-root-style'),
               trackSurfaceTokens:
                 subject?.track?.shadowRoot

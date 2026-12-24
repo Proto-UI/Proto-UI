@@ -1,115 +1,126 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import {
   asAccessible,
-  asCollectionItem,
   asControlLabel,
   asFocusable,
   asTrigger,
-} from '@proto.ui/hooks';
-import {
-  TOGGLE_GROUP_CONTEXT,
-  TOGGLE_GROUP_FAMILY,
-  createToggleGroupItemId,
-  groupCommand,
-  type ToggleGroupContext,
-} from './shared';
-import type {
-  ToggleGroupItemProps,
-  ToggleGroupItemExposes,
-  ToggleGroupItemAsHookContract,
-} from './types';
-function setup(def: DefHandle<ToggleGroupItemProps, ToggleGroupItemExposes>) {
-  const id = createToggleGroupItemId();
-  asCollectionItem().configure({
-    family: TOGGLE_GROUP_FAMILY,
-    role: 'item',
-    getMeta: (run) => ({
-      id,
-      value: run.props.get().value ?? '',
-      disabled: !!run.props.get().disabled,
-    }),
-  });
-  def.props.define({
-    value: { type: 'string', empty: 'fallback' },
-    disabled: { type: 'boolean', empty: 'fallback' },
-  });
-  def.props.setDefaults({ value: '', disabled: false });
-  asTrigger();
-  const focus = asFocusable<ToggleGroupItemProps>();
-  focus.configure({ disabled: false });
-  const active = def.state.bool('active', false),
-    disabled = def.state.bool('disabled', false);
-  def.expose.state('active', active);
-  def.expose.state('disabled', disabled);
-  def.expose.state('focused', focus.focused);
-  def.expose.state('focusVisible', focus.focusVisible);
-  const a11y = asAccessible();
-  a11y.role('button');
-  a11y.nameFromContent();
-  a11y.state('pressed', active);
-  a11y.action('activate');
-  a11y.state('disabled', disabled);
-  let mounted = false;
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focus.focusSelf(options);
-  });
-  const activate = (
-    run: RunHandle<ToggleGroupItemProps>,
-    isCurrent: () => boolean = () => true
-  ) => {
-    if (!disabled.get() && mounted && isCurrent())
-      groupCommand(run, 'requestToggle', run.props.get().value);
-  };
-  asControlLabel().target<ToggleGroupItemProps>((run, request) => {
-    const isCurrent = () => !disabled.get() && mounted && request.isCurrent();
-    if (!isCurrent()) return;
-    focus.focusSelf({ reason: request.source === 'pointer' ? 'pointer' : 'programmatic' });
-    if (isCurrent()) activate(run, isCurrent);
-  });
-  const sync = (run: RunHandle<ToggleGroupItemProps>, ctx: ToggleGroupContext) => {
-    const off = ctx.disabled || !!run.props.get().disabled;
-    disabled.set(off, 'reason: toggle group item disabled');
-    active.set(ctx.value.includes(run.props.get().value), 'reason: toggle group item selected');
-    focus.setDisabled(off);
-    focus.setNavParticipation(!off && ctx.current === id ? 'auto' : 'none');
-    focus.setRovingStatus({ active: ctx.current === id, selected: active.get() });
-  };
-  def.context.subscribe(TOGGLE_GROUP_CONTEXT, sync);
-  def.lifecycle.onCreated((run) => {
-    sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
-  });
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
-    groupCommand(run, 'setCurrent', '');
-  });
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    mounted = false;
-  });
-  def.props.watchAll((run) => {
-    sync(run, run.context.read(TOGGLE_GROUP_CONTEXT));
-    groupCommand(run, 'setCurrent', '');
-  });
-  focus.focused.watch((run, e) => {
-    if (e.type === 'next' && e.next && !disabled.get()) groupCommand(run, 'setCurrent', id);
-  });
-  def.event.onGlobal('key.down', (_run, e) => {
-    if (focus.focused.get() && !disabled.get() && e.key === ' ')
-      e.control.requestDefaultActionPrevention({
-        reason: 'toggle-group.space',
-        source: 'base-toggle-group-item',
+  defineAsHook,
+  definePrototype,
+  type AsHook,
+  type KeyFacts,
+} from '@proto.ui/core/authoring';
+import { TOGGLE_GROUP_CONTEXT, TOGGLE_GROUP_FAMILY } from './shared';
+import type { ToggleGroupItemHookResult } from './types';
+
+export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
+  defineAsHook<ToggleGroupItemHookResult>({
+    name: 'as-toggle-group-item',
+    setup(def) {
+      def.anatomy.claim(TOGGLE_GROUP_FAMILY, { role: 'item' });
+      asTrigger();
+      const props = def.props.define({
+        value: { type: 'string', default: '', empty: 'fallback' },
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
       });
+
+      const disabled = def.state.define<boolean>('disabled', {
+        initialize: (read) => read.get(props.disabled),
+      });
+      const active = def.state.define<boolean>('active', { initialize: () => false });
+      const rovingActive = def.state.define<boolean>('rovingActive', {
+        initialize: () => false,
+      });
+
+      const focus = asFocusable();
+      focus.configure({ disabled });
+      focus.roving({ active: rovingActive, selected: active });
+
+      const context = def.context.consumeOptional(TOGGLE_GROUP_CONTEXT);
+
+      const syncContext = def.action('syncContext', (run) => {
+        const consumed = run.get(context);
+        const off = run.get(props.disabled) || (consumed.kind === 'some' && consumed.value.disabled);
+        run.set(disabled, off);
+        run.set(
+          active,
+          consumed.kind === 'some' && consumed.value.value.includes(run.get(props.value))
+        );
+        const ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
+        const isCurrent =
+          consumed.kind === 'some' &&
+          ownId !== '' &&
+          consumed.value.current.kind === 'some' &&
+          consumed.value.current.value === ownId;
+        run.set(rovingActive, isCurrent);
+      });
+
+      const notifyReconcile = def.action('notifyReconcile', (run) => {
+        const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
+        if (roots.length > 0) roots.at(0).call('reconcileSelection');
+      });
+
+      def.observe([context, props.value, props.disabled], syncContext);
+      def.observe([props.value, props.disabled], notifyReconcile);
+      def.lifecycle.onCreated(syncContext);
+
+      const onFocus = def.action('onFocus', (run) => {
+        if (!run.get(focus.focused) || run.get(disabled)) return;
+        const ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
+        if (ownId === '') return;
+        const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
+        if (roots.length > 0) roots.at(0).call('setCurrent', ownId);
+      });
+      def.observe(focus.focused, onFocus);
+
+      const activate = def.action('activate', (run) => {
+        if (run.get(disabled)) return;
+        const value = run.get(props.value);
+        if (value === '') return;
+        const roots = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'root');
+        if (roots.length === 0) return;
+        roots.at(0).call('requestToggle', value);
+      });
+
+      const accessible = asAccessible();
+      accessible.role('button');
+      accessible.nameFromContent();
+      accessible.state('pressed', active);
+      accessible.state('disabled', disabled);
+      accessible.action('activate', activate);
+      asControlLabel().target(activate);
+
+      def.event.onGlobal(
+        'key.down',
+        def.action<[KeyFacts], void>('onKeyDown', () => {}),
+        {
+          preventDefault: (read, event) =>
+            !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
+        }
+      );
+      def.event.on('press.commit', activate);
+
+      def.expose.state('active', active);
+      def.expose.state('disabled', disabled);
+      def.expose.state('value', props.value);
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      def.expose.method('focusSelf', focus.focusSelf);
+
+      return {
+        active,
+        disabled,
+        focused: focus.focused,
+        focusVisible: focus.focusVisible,
+        focusSelf: focus.focusSelf,
+      };
+    },
   });
-  def.event.on('press.commit', (run) => {
-    activate(run);
-  });
-}
-export const asToggleGroupItem = defineAsHook<
-  ToggleGroupItemProps,
-  ToggleGroupItemExposes,
-  ToggleGroupItemAsHookContract
->({ name: 'as-toggle-group-item', setup });
-export default definePrototype({ name: 'base-toggle-group-item', setup });
+
+const toggleGroupItem = definePrototype({
+  name: 'base-toggle-group-item',
+  setup() {
+    asToggleGroupItem();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default toggleGroupItem;

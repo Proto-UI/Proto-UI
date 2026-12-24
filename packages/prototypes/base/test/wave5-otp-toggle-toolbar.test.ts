@@ -106,7 +106,7 @@ describe('prototypes/base wave-5: input-otp, toggle-group & toolbar regressions'
     }
   });
 
-  it('toggleGroupRoot drains nested reentrant valueChange before outer emission and clones emitted values', async () => {
+  it('toggleGroupRoot publishes outer valueChange atomically before queued nested reentry and clones emitted values', async () => {
     const root = document.createElement('base-toggle-group-root') as any;
     const itemA = document.createElement('base-toggle-group-item') as any;
     const itemB = document.createElement('base-toggle-group-item') as any;
@@ -133,11 +133,11 @@ describe('prototypes/base wave-5: input-otp, toggle-group & toolbar regressions'
     });
 
     try {
-      root.getExposes().requestToggle('a');
+      expect(root.getExposes().requestToggle('a')).toBe(true);
       await flush();
-      // Matches notification-retirement-lifecycle.test.ts: accepted nested notifications
-      // drain before the outer valueChange while preserving cloned payloads.
-      expect(payloads).toEqual([['a', 'b'], ['a']]);
+      // Pure 0.4 atomic contract: outer 'a' publishes its valueChange before the
+      // reentrant requestToggle('b') queued during context notification runs.
+      expect(payloads).toEqual([['a'], ['a', 'b']]);
       expect(root.getExposes().getValue()).toEqual(['a', 'b']);
     } finally {
       unsub?.();

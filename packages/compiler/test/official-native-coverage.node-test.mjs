@@ -279,9 +279,16 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 334;
-/** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
-const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
+const partCount = 335;
+/** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
+const withoutIR = [
+  'base/button/focus-retained-visibility',
+  'base/toggle-group/item',
+  'base/toggle-group/root',
+  'liquid-glass/surface/root',
+  'shadcn/toggle-group/item',
+  'shadcn/toggle-group/root',
+];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/collapsible/content.proto.ts',
