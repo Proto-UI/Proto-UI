@@ -13,6 +13,7 @@
 - web mapping strategy
 - name → attr/var rules
 - lifecycle synchronization
+- profile boundary — sections 1–3 describe the adapter-mounted `expose-state-web` Module profile (criteria B–F); compiler-emitted parts follow criterion G's compiled part profile instead, without `data-*` state mirror attributes and with `--pui-*` custom properties only for style-read exposed numbers plus public handle and `styleProjection` (`publicAppearance`) state access
 
 Not included:
 
@@ -22,6 +23,8 @@ Not included:
 ---
 
 ## 1. Default Mapping
+
+These default mappings apply to the adapter-mounted Module profile; compiler-emitted parts follow criterion `M-EXPOSE-STATE-WEB-0001-G` (style-read `--pui-*` variables only, no `data-*` state mirrors, state also exposed via public handle projections and `styleProjection` / `publicAppearance`).
 
 ### 1.1 Semantic name → DOM names
 

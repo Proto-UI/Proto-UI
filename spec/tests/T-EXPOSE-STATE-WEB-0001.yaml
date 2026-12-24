@@ -57,6 +57,11 @@ cases:
       - M-EXPOSE-STATE-WEB-0001-E
       - HC-EXPOSE-STATE-WEB-TARGETS-0001-B
     expectation: equivalent-surface-state
+  - id: T-EXPOSE-STATE-WEB-0001-CASE-COMPILED-PROFILE
+    title: Compiled part expose-state profile boundary
+    covers:
+      - M-EXPOSE-STATE-WEB-0001-G
+    expectation: compiled-expose-state-profile
 implementations:
   - id: module
     kind: module-test
@@ -119,6 +124,16 @@ implementations:
       - T-EXPOSE-STATE-WEB-0001-CASE-SURFACE
     notes:
       - Real framework owner; default and mode override mapping, State transitions without Proto structural render and fresh-owner baseline. Runtime separately verifies retained-instance view epochs.
+  - id: compiler-profile
+    kind: module-test
+    status: passing
+    path: packages/compiler/test/style-variables.node-test.mjs
+    required: true
+    consumesCases:
+      - T-EXPOSE-STATE-WEB-0001-CASE-COMPILED-PROFILE
+    notes:
+      - Pins the compiler-emitted part profile of M-EXPOSE-STATE-WEB-0001-G on React, Vue 3, Vue 2 and Web Components — only style-read exposed number custom properties are written, no data-* state mirrors or boolean presence mirrors are emitted while data-pui-a11y-actions is preserved, and state is read through public handle getters and the styleProjection (publicAppearance) snapshot callback.
+      - The test file is selected with required true in scripts/ci/compiler-pr-tests.json and executed by the pr-typecheck job through scripts/ci/compiler-pr-tests.mjs; it also matches the packages/compiler/test/*.node-test.mjs glob in test:compiler-analysis. It does not certify the Module adapter data-* mirror mapping, which is covered by the adapter implementations above.
 verifies:
   modules:
     - id: M-EXPOSE-STATE-WEB-0001
@@ -129,6 +144,7 @@ verifies:
         - M-EXPOSE-STATE-WEB-0001-D
         - M-EXPOSE-STATE-WEB-0001-E
         - M-EXPOSE-STATE-WEB-0001-F
+        - M-EXPOSE-STATE-WEB-0001-G
   hostCaps:
     - HC-EXPOSE-STATE-WEB-TARGETS-0001
   adapters:
@@ -150,3 +166,6 @@ revisions:
   - version: 0.3.0-alpha.0
     change: introduced
     summary: Linked bounded Web projection mapping and resource-lifetime evidence.
+  - version: 0.4.0
+    change: extended
+    summary: Added compiled part profile case and compiler conformance implementation for criterion G.
