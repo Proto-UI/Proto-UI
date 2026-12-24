@@ -5,7 +5,7 @@ const boundary =
   /\.site-header\[data-docs-site-header\]:not\(\[data-site-menu-ready\]\) \[data-site-menu-button\] \{[^}]+\}/;
 afterEach(() => document.body.replaceChildren());
 function fixture(styles = css, docs = true, ready = false) {
-  document.body.innerHTML = `<style>${styles}</style><div class="site-header" ${docs ? 'data-docs-site-header' : ''} ${ready ? 'data-site-menu-ready' : ''}><details class="site-header-panel"><summary data-site-header-fallback-summary>Native menu</summary></details><div class="site-header-menu"><wc-shadcn-button data-site-menu-button style="display:inline-flex;transition:all 150ms">Future menu</wc-shadcn-button></div></div>`;
+  document.body.innerHTML = `<style>${styles}</style><div class="site-header" ${docs ? 'data-docs-site-header' : ''} ${ready ? 'data-site-menu-ready' : ''}><details class="site-header-panel"><summary data-site-header-fallback-summary>Native menu</summary></details><div class="site-header-menu"><wc-site-shadcn-button data-site-menu-button style="display:inline-flex;transition:all 150ms">Future menu</wc-site-shadcn-button></div></div>`;
   const root = document.querySelector<HTMLElement>('.site-header')!;
   return {
     root,

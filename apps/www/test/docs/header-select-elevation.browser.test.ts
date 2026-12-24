@@ -1194,10 +1194,13 @@ export function registerHeaderSelectElevationSuite(options: {
                   path: path.join(output, `docs-${theme}-${width}-domcontentloaded.png`),
                 });
               await page.waitForFunction(() => {
-                const button = document.querySelector('[data-theme-toggle]') as
-                  | (HTMLElement & { getExposes?: () => { focusSelf?: unknown } })
-                  | null;
-                return typeof button?.getExposes?.().focusSelf === 'function';
+                const button = document.querySelector<HTMLElement>('[data-theme-toggle]');
+                return (
+                  !!button &&
+                  button.localName.startsWith('wc-site-') &&
+                  button.getAttribute('role') === 'button' &&
+                  button.getAttribute('aria-disabled') === 'false'
+                );
               });
               // Prove the mounted public Button accepts native keyboard input;
               // SSR markers alone are not runtime readiness or first feedback.

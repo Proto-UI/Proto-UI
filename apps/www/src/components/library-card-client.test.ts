@@ -3,6 +3,23 @@ import { describe, it, expect } from 'vitest';
 import { initLibraryCards } from './library-card-client';
 import { snapshotLibraryPart } from './library-card-snapshot';
 import { renderSnapshotTokenCss } from './snapshot-prototype-style';
+import { BaseSurfaceRoot } from '../generated/compiled/wc/base-surface-root';
+import { BaseTextRoot } from '../generated/compiled/wc/base-text-root';
+import { BrutalistCardContent } from '../generated/compiled/wc/brutalist-card-content';
+import { BrutalistCardFooter } from '../generated/compiled/wc/brutalist-card-footer';
+import { BrutalistCardHeader } from '../generated/compiled/wc/brutalist-card-header';
+import { BrutalistCardRoot } from '../generated/compiled/wc/brutalist-card-root';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapTextRoot } from '../generated/compiled/wc/duostrap-text-root';
+import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
+import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
+import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
+import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCardRoot } from '../generated/compiled/wc/shadcn-card-root';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import {
   libraryCardPrototypes,
   libraryActionAppearanceForFamily,
@@ -152,6 +169,26 @@ describe('real library card enhancement', () => {
     const release = initLibraryCards(document.createElement('div'));
     const parts = Object.keys(libraryCardPrototypes) as LibraryPart[];
     expect(parts).toHaveLength(18);
+    const compiledParts: Partial<Record<LibraryPart, CustomElementConstructor>> = {
+      'base-surface': BaseSurfaceRoot,
+      'base-text': BaseTextRoot,
+      'shadcn-card': ShadcnCardRoot,
+      'shadcn-header': ShadcnCardHeader,
+      'shadcn-content': ShadcnCardContent,
+      'shadcn-footer': ShadcnCardFooter,
+      'shadcn-surface': ShadcnSurfaceRoot,
+      'shadcn-text': ShadcnTextRoot,
+      'brutalist-surface': BrutalistSurfaceRoot,
+      'brutalist-text': BrutalistTextRoot,
+      'brutalist-card': BrutalistCardRoot,
+      'brutalist-header': BrutalistCardHeader,
+      'brutalist-content': BrutalistCardContent,
+      'brutalist-footer': BrutalistCardFooter,
+      'duostrap-surface': DuostrapSurfaceRoot,
+      'duostrap-text': DuostrapTextRoot,
+      'liquid-glass-text': LiquidGlassTextRoot,
+    };
+    expect(Object.keys(compiledParts)).toHaveLength(17);
     for (const part of parts) {
       const tag = `wc-library-${part}`;
       await customElements.whenDefined(tag);
@@ -165,11 +202,17 @@ describe('real library card enhancement', () => {
       await flush();
       const info = `${part} ctor=${ctor.name} instanceCtor=${element.constructor.name}`;
       if (part === 'liquid-glass-surface') {
+        expect(compiledParts[part], info).toBeUndefined();
         expect(typeof element.getExposes, info).toBe('function');
       } else {
-        expect(element instanceof ctor, info).toBe(true);
-        expect(typeof element.setProps, info).toBe('function');
+        const compiled = compiledParts[part]!;
+        expect(element instanceof compiled, info).toBe(true);
         expect(element.getExposes, info).toBeUndefined();
+        // A compiled part declares setProps only when its source has props;
+        // brutalist-card-content is a pure context-driven slot with none.
+        if (typeof (compiled.prototype as { setProps?: unknown }).setProps === 'function') {
+          expect(typeof element.setProps, info).toBe('function');
+        }
       }
       element.remove();
     }

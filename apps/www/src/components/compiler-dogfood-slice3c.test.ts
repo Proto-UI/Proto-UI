@@ -8,6 +8,7 @@ import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
 import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
 import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { initSiteControls, registerSiteControls } from './site-shadcn-controls';
+import { mapSiteButtonProps } from './site-button-props';
 import { isCompiledPreviewWc } from './PrototypePreviewer/wc-registry';
 
 const settle = async () => {
@@ -77,7 +78,13 @@ describe('apps/www compiler dogfood Slice 3C', () => {
     expect(glassBtn).toBeInstanceOf(LiquidGlassButton);
     expect(shadcnBtn.variant).toBe('secondary');
     expect(brutalistBtn.variant).toBe('surface');
-    expect(duostrapBtn.size).toBe('small');
+    // Header recipe normalizes Bootstrap commands to the public default size;
+    // its raw `sm` mapping still exists for non-header consumers.
+    expect(duostrapBtn.size).toBe('default');
+    expect(mapSiteButtonProps('duostrap', 'ghost', 'sm')).toEqual({
+      variant: 'default',
+      size: 'small',
+    });
     expect(glassBtn.material).toBe('opaque');
     for (const btn of [shadcnBtn, brutalistBtn, duostrapBtn, glassBtn]) {
       expect(btn.getAttribute('role')).toBe('button');
