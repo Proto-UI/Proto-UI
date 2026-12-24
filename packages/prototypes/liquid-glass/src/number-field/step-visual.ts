@@ -51,6 +51,6 @@ export function setupNumberFieldStepVisual(
   });
   def.rule({
     when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw('text-muted-foreground cursor-not-allowed')),
+    intent: (i) => i.feedback.style.use(tw('text-disabled-fill-foreground cursor-not-allowed')),
   });
 }

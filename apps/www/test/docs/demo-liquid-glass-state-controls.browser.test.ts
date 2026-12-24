@@ -628,15 +628,15 @@ describe
           expect(toggle.lineHeight).toBe('20px');
           expect(toggle.weight).toBe('500');
           for (const value of [input, textarea]) {
-            expect(value.radius).toBe('16px');
-            expect(value.fontSize).toBe('16px');
-            expect(value.lineHeight).toBe('24px');
-            expect(value.background).toBe(paletteColor(theme, 'background'));
+            expect(value.radius).toBe('5px');
+            expect(value.fontSize).toBe('17px');
+            expect(value.lineHeight).toBe('22px');
+            expect(value.background).toBe(paletteColor(theme, 'field'));
             expect(value.color).toBe(paletteColor(theme, 'foreground'));
           }
-          expect(input.padding).toBe('8px 16px');
-          expect(input.height).toBe('44px');
-          expect(textarea.padding).toBe('12px 16px');
+          expect(input.padding).toBe('5px 7px');
+          expect(input.height).toBe('34px');
+          expect(textarea.padding).toBe('5px 7px');
           expect(Number.parseFloat(textarea.height)).toBeGreaterThanOrEqual(96);
           expect(separator.height).toBe('1px');
           const separatorAutoColor = await paletteColorWithAlpha(theme, 'foreground', 20);

@@ -144,6 +144,7 @@ export function createStaticUtilities({
     'text-black': ['color: #000;'],
     'box-content': ['box-sizing: content-box;'],
     'float-left': ['float: left;'],
+    'border-[0.33px]': ['border-width: 0.33px;', 'border-style: solid;'],
     'border-[3px]': ['border-width: 3px;', 'border-style: solid;'],
     'border-[rgb(82_168_236/80%)]': ['border-color: rgb(82 168 236 / 0.8);'],
     'border-[#953b39]': ['border-color: #953b39;'],

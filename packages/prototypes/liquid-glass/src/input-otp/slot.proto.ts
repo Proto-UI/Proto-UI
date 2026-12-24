@@ -8,6 +8,7 @@ import {
   FIELD_FOCUS,
   FIELD_INVALID,
   FIELD_INVALID_FOCUS,
+  FIELD_STRONG,
 } from '../content-surface';
 import { LIQUID_GLASS_INPUT_OTP_VISUAL, type LiquidGlassInputOtpSlotProps } from './visual';
 
@@ -49,6 +50,10 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
         FIELD
       )
     );
+    def.rule({
+      when: (w) => w.meta('preference.contrast').eq('more'),
+      intent: (i) => i.feedback.style.use(tw(FIELD_STRONG)),
+    });
     def.rule({
       when: (w) => w.all(w.state(active).eq(true), w.state(invalid).eq(false)),
       intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS)),
