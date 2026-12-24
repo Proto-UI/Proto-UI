@@ -98,7 +98,7 @@ Unknown prop schema kinds, lifecycle methods and expose/context operations are d
 
 Every legal `await` commits and resumes in a fresh scheduled segment, even for an already-ready value. `task.await` is the examples' explicit operation form; it is not a new ban on other valid owned await expressions. The task capability follows the current segment internally; it never exposes a writable transaction reference that can be held across suspension.
 
-- `Presence<T>` is `omitted` or `present(value)`, separate from a business `Option<T>`, which is `none` or `some(value)`. `null` and `undefined` are not Proto values.
+- `Presence<T>` is `omitted` or `present(value)`, separate from a business `Option<T>`, which is `none` or `some(value)`. `null` and `undefined` are not Proto values. Host undefined omits an optional prop.
 - `Result<T, E>` is the typed `ok(value)` / `err(error)` result. Discriminated records carry `kind` and either `value` or `error`; a handled error is data.
 - Explicit cancellation, latest supersession and owner termination are distinct scheduler outcomes, not fabricated business failures or successes.
 - `==` and `!=` are valid between two operands of one scalar type, where they mean `===` and `!==`. Between operands whose types can differ they are source-invalid.

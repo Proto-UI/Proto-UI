@@ -36,7 +36,7 @@ export interface HTMLElementHandle extends HTMLElementProjection {
 }
 const HTMLElement_2 = forwardRef<HTMLElementHandle, HTMLElementProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "HTMLElement.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLElement.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLElement.onActiveChange"),

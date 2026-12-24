@@ -92,7 +92,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "LifecycleProbe.active")),
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "LifecycleProbe.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "LifecycleProbe.disabled") : false,
-        fixed: Object.hasOwn(props, "fixed") ? presentInput(readBool(props.fixed, "LifecycleProbe.fixed")) : omittedInput,
+        fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "LifecycleProbe.fixed")),
         $signal_request: readCallback(props.onRequest, "LifecycleProbe.onRequest"),
         $signal_entry: readCallback(props.onEntry, "LifecycleProbe.onEntry"),
         $signal_sample: readCallback(props.onSample, "LifecycleProbe.onSample"),
