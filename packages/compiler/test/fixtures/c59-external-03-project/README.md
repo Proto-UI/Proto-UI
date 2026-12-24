@@ -39,6 +39,28 @@ The codemod parses each disk file with `ts.createSourceFile` and builds a semant
 
 Only idiomatic 0.4 wiring skeletons are fixed (for example `def.state.define` initializer shape, `def.observe` action wrapper, `Presence` `'present'`/`'omitted'` branches, and host wrapper tags for slot or text rendering). Export names, prototype `name` strings, and declared prop key sets are checked equal before and after writing disk files.
 
+### Bounded input scope and explicit rejection rules
+
+Every target component and context module is parsed, validated, and rendered in memory before the first write. If any module falls outside the bounded scope, migration throws an `AssertionError` (`bounded codemod explicit rejection`) and leaves every project source file byte-identical on disk. Unmodeled calls or statements are never skipped silently.
+
+Supported `props.watch` inputs:
+
+- Block or concise arrow bodies. A concise body is one direct `<state>.set(<propPassthrough>)` call.
+- Pure local snapshot aliases (`const p = run.props.get()`), which have no side effects and are subsumed by direct `run.get(props.<prop>)` reads.
+- Unguarded `<state>.set(...)` where the argument is a direct read of a declared prop (or its `Boolean` / `Number` wrapper for matching prop types) and listed in the watch prop array.
+- Single-statement `if (isProvided('<p>'))` guards without `else`, whose `then` performs one `<state>.set(...)` reading that same prop `<p>` and lists `<p>` in the watch prop array.
+
+Context-only branches and default press branch:
+
+- `context.provide`: one provide key with a single-field initial value equal to the matching declared prop default; no local state, expose, rule, or event registrations.
+- In a `context.provide` component, `onCreated` and `props.watch` run only `run.context.update` to that same key and field from that prop (plus pure prop snapshot aliases), subsumed by reactive `def.context.provide`.
+- `context.subscribe`: binds one local state variable via one unconditional `<state>.set(next.<field>)` callback and exposes only that state handle. `onCreated` runs only optional initial context reads of that state.
+- In a `context.subscribe` component, combining with `props.watch`, `expose.event`, `event.on`, `provide`, or extra local states is outside scope and rejected explicitly.
+- Default component branch: requires one `def.event.on('press.commit', ...)` and at least one `def.expose.event` handle; extra listeners such as `focus.commit` are rejected explicitly.
+- `press.commit` bodies support `return`, `const` bindings, `.set`, `run.expose.emit`, and simple `if` guards without `else`. `else` branches are rejected explicitly.
+
+All out-of-scope constructs throw before any write: unmodeled `def.*` methods, duplicate registration calls, provide and subscribe together, non-object or spread prop specs, undeclared `setDefaults` keys, multiple `createContextKey` exports, duplicate `onCreated` writes to one state, non-passthrough `props.watch` transforms, or a press handler without `expose.event`.
+
 ## ABI content lock and canonical sha256 algorithm
 
 `expected-abi-lock.json` stores `schema`, `canonicalization`, `manifestExpectation`, a human-readable `abi` manifest, and `digests`. The `manifestExpectation` object holds package name, version (`0.3.0`), and core dependency range (`0.3.0`); those version facts are checked against `package.json` separately from content hashing.
