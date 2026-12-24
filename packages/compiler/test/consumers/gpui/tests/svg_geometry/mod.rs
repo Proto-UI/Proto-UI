@@ -1,9 +1,9 @@
 use super::support::ObservedText;
 use generated_gpui_consumer::svg::{dynamic_svg, static_svg};
 use gpui::{
-    AppContext, Context, DevicePixels, HeadlessAppContext, HeadlessAtlas, IntoElement, PathPaint,
-    PlatformAtlas, PlatformHeadlessRenderer, Render, Scene, Size, TestAppContext, TestDispatcher,
-    Window, px, size,
+    px, size, AppContext, Context, DevicePixels, HeadlessAppContext, HeadlessAtlas, IntoElement,
+    PathPaint, PlatformAtlas, PlatformHeadlessRenderer, Render, Scene, Size, TestAppContext,
+    TestDispatcher, Window,
 };
 use proto_ui_gpui_support::svg::{PathCommand, SvgBuilder};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
@@ -23,7 +23,11 @@ fn assert_point_near(actual: (f32, f32), expected: (f32, f32), tol: f32, label: 
 }
 
 fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f32) {
-    assert_eq!(actual.len(), expected.len(), "command count mismatch: {actual:?}");
+    assert_eq!(
+        actual.len(),
+        expected.len(),
+        "command count mismatch: {actual:?}"
+    );
     for (idx, (a, e)) in actual.iter().zip(expected.iter()).enumerate() {
         match (a, e) {
             (PathCommand::MoveTo { to: a }, PathCommand::MoveTo { to: e }) => {
@@ -33,8 +37,14 @@ fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f
                 assert_point_near(*a, *e, tol, &format!("cmd[{idx}].LineTo.to"));
             }
             (
-                PathCommand::CurveTo { to: a_to, ctrl: a_ctrl },
-                PathCommand::CurveTo { to: e_to, ctrl: e_ctrl },
+                PathCommand::CurveTo {
+                    to: a_to,
+                    ctrl: a_ctrl,
+                },
+                PathCommand::CurveTo {
+                    to: e_to,
+                    ctrl: e_ctrl,
+                },
             ) => {
                 assert_point_near(*a_to, *e_to, tol, &format!("cmd[{idx}].CurveTo.to"));
                 assert_point_near(*a_ctrl, *e_ctrl, tol, &format!("cmd[{idx}].CurveTo.ctrl"));
@@ -204,7 +214,10 @@ impl PlatformHeadlessRenderer for PaintedPaths {
             path.append_to(&mut paths, &mut Vec::new(), &mut Vec::new());
         }
         self.paths.replace(paths);
-        Ok(image::RgbaImage::new(size.width.0 as u32, size.height.0 as u32))
+        Ok(image::RgbaImage::new(
+            size.width.0 as u32,
+            size.height.0 as u32,
+        ))
     }
 
     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
@@ -220,7 +233,9 @@ impl Render for Drawing {
         let (tag, attributes) = &self.0;
         let shape = attributes
             .iter()
-            .fold(SvgBuilder::new(tag), |shape, (name, value)| shape.attr(name, value));
+            .fold(SvgBuilder::new(tag), |shape, (name, value)| {
+                shape.attr(name, value)
+            });
         SvgBuilder::new("svg")
             .attr("width", 80)
             .attr("height", 80)
@@ -245,21 +260,34 @@ fn painted(shape: Shape) -> ([f32; 4], bool) {
         .unwrap();
     cx.run_until_parked();
     cx.capture_screenshot(window.into()).unwrap();
-    let scale = cx.update_window(window.into(), |_, window, _| window.scale_factor()).unwrap();
+    let scale = cx
+        .update_window(window.into(), |_, window, _| window.scale_factor())
+        .unwrap();
     let paths = renderer.paths.borrow();
     let [path] = paths.as_slice() else {
         panic!("expected one painted path, got {}", paths.len());
     };
     let bounds = path.bounds;
-    let extent = [bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height];
-    (extent.map(|value| value.as_f32() / scale), path.even_odd.as_bool())
+    let extent = [
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.width,
+        bounds.size.height,
+    ];
+    (
+        extent.map(|value| value.as_f32() / scale),
+        path.even_odd.as_bool(),
+    )
 }
 
 #[test]
 fn gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule() {
     let path = |d| ("path", vec![("d", d)]);
     let circle = |name, value| {
-        ("circle", vec![("cx", "10"), ("cy", "20"), ("r", "8"), (name, value)])
+        (
+            "circle",
+            vec![("cx", "10"), ("cy", "20"), ("r", "8"), (name, value)],
+        )
     };
     let rect = vec![
         ("x", "10"),
@@ -278,8 +306,16 @@ fn gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule() {
     let cases = [
         (circle("fill-rule", "nonzero"), [4., 24., 32., 32.], false),
         (circle("fill-rule", "evenodd"), [4., 24., 32., 32.], true),
-        (circle("transform", "translate(1 2)"), [6., 28., 32., 32.], false),
-        (circle("transform", "scale(0.5)"), [2., 12., 16., 16.], false),
+        (
+            circle("transform", "translate(1 2)"),
+            [6., 28., 32., 32.],
+            false,
+        ),
+        (
+            circle("transform", "scale(0.5)"),
+            [2., 12., 16., 16.],
+            false,
+        ),
         (("rect", rect), [20., 40., 40., 20.], false),
         (path("M 0 0 C 0 10 10 10 10 0 Z"), [0., 0., 20., 15.], false),
         (path("M 0 0 Q 5 10 10 0 Z"), [0., 0., 20., 10.], false),
@@ -315,8 +351,12 @@ fn generated_static_and_dynamic_svg_components_render_in_headless_gpui() {
         })
     });
     cx.run_until_parked();
-    static_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
-    dynamic_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
+    static_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
+    dynamic_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
     cx.run_until_parked();
     let static_root = static_window.root(&mut cx).expect("static svg root");
     let dynamic_root = dynamic_window.root(&mut cx).expect("dynamic svg root");
@@ -330,7 +370,9 @@ fn generated_static_and_dynamic_svg_components_render_in_headless_gpui() {
             cx,
         );
     });
-    dynamic_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
+    dynamic_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
     cx.run_until_parked();
     drop((static_root, dynamic_root));
     cx.quit();

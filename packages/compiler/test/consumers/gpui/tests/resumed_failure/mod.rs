@@ -73,7 +73,7 @@ fn open_reader(cx: &mut TestAppContext, scope: &ContextScope) -> ObservedReader 
         style.text.font_size = Some(px(FONT_SIZE).into());
         style.text.underline = Some(underline());
     }, cx));
-    let window = open_window(&reader, &mut cx);
+    let window = open_window(&reader, cx);
     let publications = Rc::new(RefCell::new(vec![reader.read_with(cx, |reader, _| state(reader))]));
     let observed = publications.clone();
     let _observation = cx.update(|app| app.observe(&reader, move |entity, app| {

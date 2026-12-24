@@ -1,6 +1,6 @@
 use gpui::{
-    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, LineCap, LineJoin, Path, PathBuilder,
-    PathStyle, Pixels, StrokeOptions, Styled, Window,
+    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, LineCap, LineJoin, Path,
+    PathBuilder, PathStyle, Pixels, StrokeOptions, Styled, Window,
 };
 use std::fmt::Display;
 use svgtypes::{PathParser, PathSegment, TransformListParser, TransformListToken};
@@ -62,7 +62,11 @@ impl PathSink for PathBuilder {
     }
 
     fn curve_to(&mut self, to: (f32, f32), ctrl: (f32, f32)) {
-        PathBuilder::curve_to(self, point(px(to.0), px(to.1)), point(px(ctrl.0), px(ctrl.1)));
+        PathBuilder::curve_to(
+            self,
+            point(px(to.0), px(to.1)),
+            point(px(ctrl.0), px(ctrl.1)),
+        );
     }
 
     fn cubic_bezier_to(&mut self, to: (f32, f32), control_a: (f32, f32), control_b: (f32, f32)) {
@@ -276,8 +280,10 @@ fn viewport_for(bounds: Bounds<Pixels>, view_box: Option<[f32; 4]>) -> Viewport 
         b: 0.0,
         c: 0.0,
         d: scale,
-        e: bounds.origin.x.as_f32() + (bounds.size.width.as_f32() - width * scale) / 2.0 - min_x * scale,
-        f: bounds.origin.y.as_f32() + (bounds.size.height.as_f32() - height * scale) / 2.0 - min_y * scale,
+        e: bounds.origin.x.as_f32() + (bounds.size.width.as_f32() - width * scale) / 2.0
+            - min_x * scale,
+        f: bounds.origin.y.as_f32() + (bounds.size.height.as_f32() - height * scale) / 2.0
+            - min_y * scale,
     }
 }
 
@@ -356,14 +362,8 @@ fn geometry_path(node: &SvgNode) -> Option<PathData> {
         "path" => attr(node, "d").map(|value| PathData::Svg(value.to_string())),
         "line" => Some(PathData::Points {
             points: vec![
-                (
-                    number_attr(node, "x1")?,
-                    number_attr(node, "y1")?,
-                ),
-                (
-                    number_attr(node, "x2")?,
-                    number_attr(node, "y2")?,
-                ),
+                (number_attr(node, "x1")?, number_attr(node, "y1")?),
+                (number_attr(node, "x2")?, number_attr(node, "y2")?),
             ],
             closed: false,
         }),
@@ -420,7 +420,12 @@ enum PathData {
         rx: f32,
         ry: f32,
     },
-    Ellipse { cx: f32, cy: f32, rx: f32, ry: f32 },
+    Ellipse {
+        cx: f32,
+        cy: f32,
+        rx: f32,
+        ry: f32,
+    },
 }
 
 fn collect_recorded_geometry(node: &SvgNode, out: &mut Vec<Vec<PathCommand>>) {
@@ -486,7 +491,9 @@ fn build_path(
         PathBuilder::fill().with_style(PathStyle::Fill(options))
     };
     emit_path_data(&mut builder, data);
-    builder.transform(gpui::Transform::new(view.a, view.b, view.c, view.d, view.e, view.f));
+    builder.transform(gpui::Transform::new(
+        view.a, view.b, view.c, view.d, view.e, view.f,
+    ));
     builder.build()
 }
 
@@ -518,16 +525,32 @@ fn build_svg_path(sink: &mut impl PathSink, data: &str) {
                 (p, None, None)
             }
             PathSegment::HorizontalLineTo { abs, x } => {
-                let p = if abs { (x, current.1) } else { (current.0 + x, current.1) };
+                let p = if abs {
+                    (x, current.1)
+                } else {
+                    (current.0 + x, current.1)
+                };
                 sink.line_to((p.0 as f32, p.1 as f32));
                 (p, None, None)
             }
             PathSegment::VerticalLineTo { abs, y } => {
-                let p = if abs { (current.0, y) } else { (current.0, current.1 + y) };
+                let p = if abs {
+                    (current.0, y)
+                } else {
+                    (current.0, current.1 + y)
+                };
                 sink.line_to((p.0 as f32, p.1 as f32));
                 (p, None, None)
             }
-            PathSegment::CurveTo { abs, x1, y1, x2, y2, x, y } => {
+            PathSegment::CurveTo {
+                abs,
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
                 let a = target(current, abs, x1, y1);
                 let b = target(current, abs, x2, y2);
                 let p = target(current, abs, x, y);
@@ -597,18 +620,14 @@ fn build_svg_path(sink: &mut impl PathSink, data: &str) {
 }
 
 fn target(current: (f64, f64), abs: bool, x: f64, y: f64) -> (f64, f64) {
-    if abs { (x, y) } else { (current.0 + x, current.1 + y) }
+    if abs {
+        (x, y)
+    } else {
+        (current.0 + x, current.1 + y)
+    }
 }
 
-fn build_rect(
-    sink: &mut impl PathSink,
-    x: f32,
-    y: f32,
-    width: f32,
-    height: f32,
-    rx: f32,
-    ry: f32,
-) {
+fn build_rect(sink: &mut impl PathSink, x: f32, y: f32, width: f32, height: f32, rx: f32, ry: f32) {
     if width <= 0.0 || height <= 0.0 {
         return;
     }
@@ -642,9 +661,17 @@ fn build_rounded_rect(
     sink.line_to((right - rx, y));
     sink.cubic_bezier_to((right, y + ry), (right - rx + kx, y), (right, y + ry - ky));
     sink.line_to((right, bottom - ry));
-    sink.cubic_bezier_to((right - rx, bottom), (right, bottom - ry + ky), (right - rx + kx, bottom));
+    sink.cubic_bezier_to(
+        (right - rx, bottom),
+        (right, bottom - ry + ky),
+        (right - rx + kx, bottom),
+    );
     sink.line_to((x + rx, bottom));
-    sink.cubic_bezier_to((x, bottom - ry), (x + rx - kx, bottom), (x, bottom - ry + ky));
+    sink.cubic_bezier_to(
+        (x, bottom - ry),
+        (x + rx - kx, bottom),
+        (x, bottom - ry + ky),
+    );
     sink.line_to((x, y + ry));
     sink.cubic_bezier_to((x + rx, y), (x, y + ry - ky), (x + rx - kx, y));
     sink.close();
@@ -756,12 +783,18 @@ fn parse_points(value: &str) -> Vec<(f32, f32)> {
 }
 
 fn parse_view_box(value: &str) -> Option<[f32; 4]> {
-    let values = parse_points(value).into_iter().flat_map(|(a, b)| [a, b]).collect::<Vec<_>>();
+    let values = parse_points(value)
+        .into_iter()
+        .flat_map(|(a, b)| [a, b])
+        .collect::<Vec<_>>();
     (values.len() == 4).then(|| [values[0], values[1], values[2], values[3]])
 }
 
 fn attr<'a>(node: &'a SvgNode, name: &str) -> Option<&'a str> {
-    node.attrs.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str())
+    node.attrs
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.as_str())
 }
 
 fn number_attr(node: &SvgNode, name: &str) -> Option<f32> {
@@ -831,35 +864,45 @@ mod tests {
 
     #[test]
     fn stroke_scale_tracks_uniform_and_non_uniform_area_scale() {
-        assert!((stroke_scale(Viewport {
-            a: 2.0,
-            b: 0.0,
-            c: 0.0,
-            d: 2.0,
-            e: 0.0,
-            f: 0.0,
-        }) - 2.0)
-            .abs()
-            < f32::EPSILON);
-        assert!((stroke_scale(Viewport {
-            a: 2.0,
-            b: 0.0,
-            c: 0.0,
-            d: 4.0,
-            e: 0.0,
-            f: 0.0,
-        }) - 2.828427)
-            .abs()
-            < 0.00001);
+        assert!(
+            (stroke_scale(Viewport {
+                a: 2.0,
+                b: 0.0,
+                c: 0.0,
+                d: 2.0,
+                e: 0.0,
+                f: 0.0,
+            }) - 2.0)
+                .abs()
+                < f32::EPSILON
+        );
+        assert!(
+            (stroke_scale(Viewport {
+                a: 2.0,
+                b: 0.0,
+                c: 0.0,
+                d: 4.0,
+                e: 0.0,
+                f: 0.0,
+            }) - 2.828427)
+                .abs()
+                < 0.00001
+        );
     }
 
     #[test]
     fn current_color_and_opacity_are_structured_paint_values() {
         let color = rgb(0x336699).into();
-        assert_eq!(parse_color("currentColor", None, color).unwrap().to_rgb(), color.to_rgb());
+        assert_eq!(
+            parse_color("currentColor", None, color).unwrap().to_rgb(),
+            color.to_rgb()
+        );
         let node = SvgNode {
             tag: "path".into(),
-            attrs: vec![("opacity".into(), "0.5".into()), ("fill-rule".into(), "evenodd".into())],
+            attrs: vec![
+                ("opacity".into(), "0.5".into()),
+                ("fill-rule".into(), "evenodd".into()),
+            ],
             children: Vec::new(),
         };
         let paint = paint_for(&node, Paint::default());
@@ -880,7 +923,11 @@ mod tests {
     }
 
     fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f32) {
-        assert_eq!(actual.len(), expected.len(), "command count mismatch: {actual:?}");
+        assert_eq!(
+            actual.len(),
+            expected.len(),
+            "command count mismatch: {actual:?}"
+        );
         for (idx, (a, e)) in actual.iter().zip(expected.iter()).enumerate() {
             match (a, e) {
                 (PathCommand::MoveTo { to: a }, PathCommand::MoveTo { to: e }) => {
@@ -890,8 +937,14 @@ mod tests {
                     assert_point_near(*a, *e, tol, &format!("cmd[{idx}].LineTo.to"));
                 }
                 (
-                    PathCommand::CurveTo { to: a_to, ctrl: a_ctrl },
-                    PathCommand::CurveTo { to: e_to, ctrl: e_ctrl },
+                    PathCommand::CurveTo {
+                        to: a_to,
+                        ctrl: a_ctrl,
+                    },
+                    PathCommand::CurveTo {
+                        to: e_to,
+                        ctrl: e_ctrl,
+                    },
                 ) => {
                     assert_point_near(*a_to, *e_to, tol, &format!("cmd[{idx}].CurveTo.to"));
                     assert_point_near(*a_ctrl, *e_ctrl, tol, &format!("cmd[{idx}].CurveTo.ctrl"));
@@ -1072,7 +1125,6 @@ mod tests {
             1e-5,
         );
 
-
         // SVG spec: when only rx is specified on <rect>, ry defaults to rx (common in Lucide).
         let rx_only = SvgBuilder::new("svg").child(
             SvgBuilder::new("rect")
@@ -1121,10 +1173,10 @@ mod tests {
 
     #[test]
     fn svg_path_cubic_and_quadratic_commands_preserve_gpui_argument_order() {
-        let svg = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path")
-                .attr("d", "M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0 Q 25 10 30 0 T 40 0 Z"),
-        );
+        let svg = SvgBuilder::new("svg").child(SvgBuilder::new("path").attr(
+            "d",
+            "M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0 Q 25 10 30 0 T 40 0 Z",
+        ));
         let recorded = svg.record_geometry();
         assert_eq!(recorded.len(), 1);
         assert_commands_near(
