@@ -2,9 +2,9 @@
  * selection run first, so only the combinations these printers lack are decided here. */
 import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
 import { hasTsOperation } from '../emit/typescript-ast.ts';
-import { inputShape } from '../emit/typescript-input.ts';
 import {
   hasSlot,
+  inputShape,
   lookupDataType,
   viewNodes,
   type CapabilityUse,

@@ -223,6 +223,15 @@ export type Field =
       type: 'enum';
       options: readonly [string, ...string[]];
       default?: string;
+      optional?: false;
+      controlMode?: never;
+    } & AuthoringFieldOptions)
+  | ({
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      optional: true;
+      controlMode?: 'fixed-instance' | 'dynamic';
+      default?: never;
     } & AuthoringFieldOptions)
   | ({
       type: 'number';
@@ -245,6 +254,12 @@ export type Field =
     }[Exclude<PartScalar, 'number'>] &
       AuthoringFieldOptions);
 
+/** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */
+type OptionalPropPolicy = { optional: true; default?: never } & (
+  | { controlMode?: 'fixed-instance' | 'dynamic'; empty?: never }
+  | { controlMode?: 'dynamic'; empty: 'fallback' }
+);
+
 type AuthoringPropField =
   | {
       type: 'string-list';
@@ -260,13 +275,7 @@ type AuthoringPropField =
       controlMode?: never;
       empty: 'fallback';
     }
-  | {
-      type: 'string-list';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      empty?: never;
-    }
+  | ({ type: 'string-list' } & OptionalPropPolicy)
   | {
       type: 'number-list';
       default?: readonly number[];
@@ -283,14 +292,7 @@ type AuthoringPropField =
       constraints?: NumberListConstraints;
       empty: 'fallback';
     }
-  | {
-      type: 'number-list';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      constraints?: NumberListConstraints;
-      empty?: never;
-    }
+  | ({ type: 'number-list'; constraints?: NumberListConstraints } & OptionalPropPolicy)
   | {
       type: 'number';
       default?: number;
@@ -307,14 +309,7 @@ type AuthoringPropField =
       constraints?: NumberConstraints;
       empty: 'fallback';
     }
-  | {
-      type: 'number';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      constraints?: NumberConstraints;
-      empty?: never;
-    }
+  | ({ type: 'number'; constraints?: NumberConstraints } & OptionalPropPolicy)
   | {
       [K in Exclude<PartScalar, 'number'>]:
         | { type: K; default?: Scalar[K]; optional?: false; controlMode?: never; empty?: never }
@@ -325,25 +320,29 @@ type AuthoringPropField =
             controlMode?: never;
             empty: 'fallback';
           }
-        | {
-            type: K;
-            optional: true;
-            controlMode?: 'fixed-instance' | 'dynamic';
-            default?: never;
-            empty?: never;
-          };
+        | ({ type: K } & OptionalPropPolicy);
     }[Exclude<PartScalar, 'number'>]
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default?: string;
+      optional?: false;
+      controlMode?: never;
+      empty?: never;
+    }
   | {
       type: 'enum';
       options: readonly [string, ...string[]];
       default: string;
+      optional?: false;
+      controlMode?: never;
       empty: 'fallback';
-    };
+    }
+  | ({ type: 'enum'; options: readonly [string, ...string[]] } & OptionalPropPolicy);
 
 type NullableFieldValue<T, F extends Field> = F extends { empty: 'accept' }
   ? T | null
-  : F extends { empty: 'fallback' }
+  : F extends { empty: 'fallback'; optional?: false }
     ? F extends { type: 'boolean'; default: boolean }
       ? T
       : F extends { type: 'string'; default: string }
@@ -374,7 +373,9 @@ type Input<F extends Field> = F extends { type: 'string-list'; optional: true }
       : F extends { type: 'number-list' }
         ? NullableFieldValue<readonly number[], F>
         : F extends { type: 'enum'; options: readonly (infer V extends string)[] }
-          ? NullableFieldValue<V, F>
+          ? F extends { optional: true }
+            ? Presence<NullableFieldValue<V, F>>
+            : NullableFieldValue<V, F>
           : F extends { type: PartScalar; optional: true }
             ? Presence<NullableFieldValue<Scalar[F['type']], F>>
             : F extends { type: PartScalar }

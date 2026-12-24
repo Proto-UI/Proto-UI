@@ -142,6 +142,9 @@ export function inputValue(
   };
 
   const fallback = (missing: boolean): unknown => {
+    // The kernel does not know constraints or list items, so its last value may be one that this
+    // field refused. The published value is the last one that the field accepted.
+    if (optional && spec.empty === 'fallback') return missing ? omitted : (previous ?? omitted);
     if (hasResolved && resolvedValue !== undefined) {
       if (resolvedValue !== null || acceptsNull) return decode(resolvedValue, true);
     }

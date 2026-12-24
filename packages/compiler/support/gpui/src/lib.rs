@@ -12,6 +12,7 @@ pub mod owned_tasks;
 mod preferences;
 pub mod svg;
 mod transition;
+pub mod view_axis;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};

@@ -35,13 +35,14 @@ export const readNumber = (v: unknown, o: string): number =>
 
 declare const fallbackInvalidBrand: unique symbol;
 const FALLBACK_INVALID = {} as { readonly [fallbackInvalidBrand]: true };
-const tryFallback = <T>(
+/** An optional input has no default, so its fallback is undefined. */
+const tryFallback = <T, F extends T | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: T,
+  fallback: F,
   parse: (value: unknown) => T | typeof FALLBACK_INVALID
-): T => {
+): T | F => {
   if (!present) return fallback;
   const retained = prev !== undefined ? (prev as T) : fallback;
   if (raw === null || raw === undefined) return retained;
@@ -59,53 +60,53 @@ export const hasVueProp = (raw: unknown, name: string, camel: string, kebab: str
     (kebab !== camel && Object.hasOwn(raw, kebab)) ||
     (name !== camel && name !== kebab && Object.hasOwn(raw, name)));
 
-export const readFallbackBool = (
+export const readFallbackBool = <F extends boolean | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: boolean
-): boolean =>
+  fallback: F
+): boolean | F =>
   tryFallback(present, raw, prev, fallback, (v) => (typeof v === 'boolean' ? v : FALLBACK_INVALID));
 
-export const readFallbackText = (
+export const readFallbackText = <F extends string | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: string
-): string =>
+  fallback: F
+): string | F =>
   tryFallback(present, raw, prev, fallback, (v) => (isScalarText(v) ? v : FALLBACK_INVALID));
 
-export const readFallbackEnum = <const K extends string>(
+export const readFallbackEnum = <const K extends string, F extends K | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: NoInfer<K>,
+  fallback: F,
   opts: readonly K[]
-): K =>
+): K | F =>
   tryFallback(present, raw, prev, fallback, (v) =>
     isScalarText(v) && opts.includes(v as K) ? (v as K) : FALLBACK_INVALID
   );
 
-export const readFallbackNumber = (
+export const readFallbackNumber = <F extends number | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: number,
+  fallback: F,
   spec?: RuntimeNumberConstraints
-): number =>
+): number | F =>
   tryFallback(present, raw, prev, fallback, (v) =>
     typeof v === 'number' && Number.isFinite(v) && (!spec || !numberViolation(v, spec))
       ? v
       : FALLBACK_INVALID
   );
 
-export const readFallbackNumberList = (
+export const readFallbackNumberList = <F extends readonly number[] | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: readonly number[],
+  fallback: F,
   spec?: RuntimeNumberListConstraints
-): readonly number[] =>
+): readonly number[] | F =>
   tryFallback(present, raw, prev, fallback, (v) => {
     if (!Array.isArray(v)) return FALLBACK_INVALID;
     if (spec) {
@@ -121,12 +122,12 @@ export const readFallbackNumberList = (
     return Object.freeze(out);
   });
 
-export const readFallbackTextList = (
+export const readFallbackTextList = <F extends readonly string[] | undefined>(
   present: boolean,
   raw: unknown,
   prev: unknown,
-  fallback: readonly string[]
-): readonly string[] =>
+  fallback: F
+): readonly string[] | F =>
   tryFallback(present, raw, prev, fallback, (v) => {
     if (!Array.isArray(v)) return FALLBACK_INVALID;
     const out: string[] = [];
@@ -295,6 +296,10 @@ export const readCallback = <T extends (...args: never[]) => unknown>(
   cb === undefined || typeof cb === 'function' ? cb : fail('a callback or undefined', o);
 export const omittedInput = /* @__PURE__ */ Object.freeze({ kind: 'omitted' } as const);
 export const presentInput = <T>(value: T) => Object.freeze({ kind: 'present' as const, value });
+/** The value of the last optional input, or undefined when it was omitted. */
+export const acceptedInput = (input: unknown): unknown => prevProp(input, 'value');
+export const recoveredInput = <T>(value: T | undefined) =>
+  value === undefined ? omittedInput : presentInput(value);
 
 export function acceptedInputs<I>(
   read: () => I,
