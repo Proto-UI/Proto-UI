@@ -370,8 +370,8 @@ function environment(root, evidence) {
     previousReact: previous,
     chromium: { path: browser, version: browserVersion, sha256: hash(readFileSync(browser)) },
     playwright: compilerRequire('playwright-core/package.json').version,
-    rustc: execFileSync('rustc', ['--version', '--verbose'], { encoding: 'utf8' }),
-    cargo: execFileSync('cargo', ['--version'], { encoding: 'utf8' }).trim(),
+    rustc: execFileSync('rustc', ['--version', '--verbose'], { cwd: root, encoding: 'utf8' }),
+    cargo: execFileSync('cargo', ['--version'], { cwd: root, encoding: 'utf8' }).trim(),
     cargoTarget: process.env.CARGO_TARGET_DIR,
     flutter: execFileSync(process.env.PUI_FLUTTER, ['--version', '--machine'], {
       encoding: 'utf8',
