@@ -6,7 +6,13 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { RULE_IDS, collectWorkspaceInputs, evaluatePackageHygiene } from '../package-hygiene.mjs';
+import {
+  PACKAGE_STATUSES,
+  RULE_IDS,
+  VERSION_POLICIES,
+  collectWorkspaceInputs,
+  evaluatePackageHygiene,
+} from '../package-hygiene.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../package-hygiene.mjs', import.meta.url));
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -19,6 +25,18 @@ function basePackages() {
         name: '@proto.ui/pub-a',
         private: false,
         version: '0.4.0-alpha.0',
+        status: 'public',
+        release: true,
+        role: 'test-public-module',
+        protoUi: {
+          versionPolicy: {
+            policy: 'lockstep-public',
+            publish: true,
+            reason: 'Synthetic public lockstep fixture package for hygiene unit tests',
+          },
+          publicRationale:
+            'Synthetic public rationale sentence explaining why this test package exists.',
+        },
         dependencies: { '@proto.ui/pub-b': 'workspace:*' },
       },
       files: ['package.json', 'README.md', 'src/index.ts'],
@@ -29,6 +47,18 @@ function basePackages() {
         name: '@proto.ui/pub-b',
         private: false,
         version: '0.4.0-alpha.0',
+        status: 'public',
+        release: true,
+        role: 'test-public-module',
+        protoUi: {
+          versionPolicy: {
+            policy: 'lockstep-public',
+            publish: true,
+            reason: 'Synthetic public lockstep fixture package for hygiene unit tests',
+          },
+          publicRationale:
+            'Second synthetic public rationale sentence distinct from package A for uniqueness checks.',
+        },
         exports: {
           '.': { types: './dist/index.d.ts', import: './dist/index.js' },
           './widgets/*': './dist/widgets/*.js',
@@ -41,7 +71,16 @@ function basePackages() {
       manifest: {
         name: '@proto.ui/priv-c',
         private: true,
-        version: '0.4.0-alpha.0',
+        status: 'private',
+        release: false,
+        role: 'test-private-helper',
+        protoUi: {
+          versionPolicy: {
+            policy: 'private-unversioned',
+            publish: false,
+            reason: 'Synthetic private helper without version field for version policy unit tests',
+          },
+        },
       },
       files: ['package.json'],
     },
@@ -62,7 +101,7 @@ function evaluate(packages = basePackages(), governance = baseGovernance()) {
   return evaluatePackageHygiene({ packages, governance, fileLists });
 }
 
-test('healthy synthetic workspace passes all six package rules', () => {
+test('healthy synthetic workspace passes package hygiene and metadata rules', () => {
   const result = evaluate();
   assert.equal(result.ok, true, JSON.stringify(result.violations));
   assert.equal(result.packageCount, 3);
@@ -131,12 +170,22 @@ test('rule 3 private-not-in-release-closure catches transitive dependency on pri
   );
 });
 
-test('rule 4 experimental rule uses explicit markers only and checks transitive stable dependencies', () => {
+test('rule 4 experimental rule uses explicit markers (status/protoUi/keyword) only and checks transitive stable dependencies', () => {
   const mkChain = () => {
     const pkgs = basePackages();
     pkgs[1].manifest.dependencies = { '@proto.ui/priv-c': 'workspace:*' }; // pub-a -> pub-b -> priv-c
     pkgs[2].manifest.private = false;
     pkgs[2].manifest.version = '0.4.0-alpha.0';
+    pkgs[2].manifest.status = 'public';
+    pkgs[2].manifest.release = true;
+    pkgs[2].manifest.protoUi = {
+      versionPolicy: {
+        policy: 'lockstep-public',
+        publish: true,
+        reason: 'Synthetic promoted public package for dependency closure chain tests',
+      },
+      publicRationale: 'Promoted synthetic public rationale sentence for chain tests in rule four.',
+    };
     pkgs[2].manifest.description = 'Experimental module description prose without explicit marker';
     pkgs[2].files.push('README.md');
     return pkgs;
@@ -176,7 +225,7 @@ test('rule 4 experimental rule uses explicit markers only and checks transitive 
   );
 
   const protoMarked = mkChain();
-  protoMarked[2].manifest.protoUi = { experimental: true };
+  protoMarked[2].manifest.protoUi = { ...protoMarked[2].manifest.protoUi, experimental: true };
   assert.equal(evaluate(protoMarked, cleanGov).ruleCounts[RULE_IDS.experimentalDeps], 2);
 });
 
@@ -206,7 +255,7 @@ test('rule 6 public-has-readme requires README.md only for public packages', () 
   assert.equal(r.violations[0].package, '@proto.ui/pub-b');
 });
 
-test('real repository packages pass all six package rules with zero violations', () => {
+test('real repository packages pass package hygiene and metadata rules with zero violations', () => {
   const result = evaluatePackageHygiene(collectWorkspaceInputs(REPO_ROOT));
   assert.equal(result.ok, true, JSON.stringify(result.violations.slice(0, 10), null, 2));
   assert.ok(result.packageCount >= 50, `expected library packages, got ${result.packageCount}`);
@@ -226,6 +275,17 @@ test('CLI --help exits 0 and --root on a fixture repo writes JSON and returns pr
       name: '@proto.ui/a',
       private: false,
       version: '0.4.0-alpha.0',
+      status: 'public',
+      release: true,
+      role: 'fixture-library',
+      protoUi: {
+        versionPolicy: {
+          policy: 'lockstep-public',
+          publish: true,
+          reason: 'Fixture package for CLI hygiene integration test coverage',
+        },
+        publicRationale: 'Fixture public rationale sentence for CLI integration test verification.',
+      },
       exports: { '.': './src/index.ts' },
     }),
     'utf8'
@@ -266,4 +326,187 @@ test('CLI --help exits 0 and --root on a fixture repo writes JSON and returns pr
 
   const usageErr = spawnSync(process.execPath, [SCRIPT, '--unknown-flag'], { encoding: 'utf8' });
   assert.equal(usageErr.status, 64);
+});
+
+test('status vocabularies export the six statuses and four version policies', () => {
+  assert.deepEqual(
+    [...PACKAGE_STATUSES],
+    ['public', 'private', 'experimental', 'generated', 'fixture-only', 'deprecated']
+  );
+  assert.deepEqual(
+    [...VERSION_POLICIES],
+    ['lockstep-public', 'private-fixed', 'private-unversioned', 'app-local']
+  );
+});
+
+test('status-metadata-complete catches missing or invalid status, release, role, and versionPolicy fields', () => {
+  const mutations = [
+    (m) => delete m.status,
+    (m) => (m.status = 'guessed-status'),
+    (m) => delete m.release,
+    (m) => (m.role = 'x'),
+    (m) => delete m.protoUi.versionPolicy,
+    (m) => (m.protoUi.versionPolicy.reason = 'too short'),
+    (m) => (m.protoUi.versionPolicy.policy = 'guess-from-dir'),
+    (m) => delete m.protoUi.versionPolicy.publish,
+  ];
+  for (const mutate of mutations) {
+    const pkgs = basePackages();
+    mutate(pkgs[2].manifest);
+    const r = evaluate(pkgs);
+    assert.equal(r.ok, false);
+    assert.equal(r.ruleCounts[RULE_IDS.statusMetadata], 1, JSON.stringify(r.violations));
+  }
+
+  const ws = [
+    ...basePackages(),
+    {
+      dirRel: 'apps/demo',
+      manifest: { name: 'demo-app' },
+    },
+  ];
+  const r = evaluatePackageHygiene({
+    packages: basePackages(),
+    workspaceProjects: ws,
+    governance: baseGovernance(),
+    fileLists: {},
+  });
+  assert.ok(
+    r.violations.some((v) => v.rule === RULE_IDS.statusMetadata && v.package === 'demo-app')
+  );
+  assert.ok(
+    r.violations.some(
+      (v) => v.rule === RULE_IDS.statusComplete && v.message.includes('every workspace project')
+    )
+  );
+});
+
+test('status-release-consistency enforces private, status, release, publish, and version policy coherence', () => {
+  const cases = [
+    (p) => {
+      p[2].manifest.release = true;
+      p[2].manifest.protoUi.versionPolicy.publish = true;
+    },
+    (p) => {
+      p[0].manifest.status = 'experimental';
+    },
+    (p) => {
+      p[0].manifest.version = '0.3.0';
+    },
+    (p) => {
+      p[2].manifest.version = '0.1.0';
+    },
+    (p) => {
+      p[2].manifest.version = 'not-semver';
+      p[2].manifest.protoUi.versionPolicy.policy = 'private-fixed';
+    },
+    (p) => {
+      p[2].manifest.protoUi.versionPolicy.publish = true;
+    },
+    (p) => {
+      p[2].manifest.status = 'public';
+    },
+  ];
+  for (const mutate of cases) {
+    const pkgs = basePackages();
+    mutate(pkgs);
+    const r = evaluatePackageHygiene({
+      packages: pkgs,
+      governance: baseGovernance(),
+      fileLists: Object.fromEntries(pkgs.map((p) => [p.dirRel, p.files])),
+      releaseVersion: '0.4.0-alpha.0',
+    });
+    assert.equal(r.ok, false);
+    assert.ok(r.ruleCounts[RULE_IDS.metadataConsistency] >= 1, JSON.stringify(r.violations));
+  }
+});
+
+test('public-rationale-present requires a substantive one-sentence rationale on public packages only', () => {
+  const pkgs = basePackages();
+  pkgs[1].manifest.protoUi.publicRationale = 'short';
+  const r = evaluate(pkgs);
+  assert.equal(r.ruleCounts[RULE_IDS.publicRationale], 1);
+  assert.equal(
+    r.violations.find((v) => v.rule === RULE_IDS.publicRationale).package,
+    '@proto.ui/pub-b'
+  );
+  assert.equal(evaluate().ok, true);
+});
+
+test('status experimental participates in rule 4 experimental dependency protection', () => {
+  const pkgs = basePackages();
+  pkgs[2].manifest.status = 'experimental';
+  pkgs[1].manifest.dependencies = { '@proto.ui/priv-c': 'workspace:*' };
+  const r = evaluate(pkgs);
+  assert.equal(r.ruleCounts[RULE_IDS.experimentalDeps], 2, JSON.stringify(r.violations));
+});
+
+test('versionExceptions explicitly lists sanctioned non-lockstep versions and fails unsanctioned ones', () => {
+  const sanctioned = basePackages();
+  sanctioned[2].manifest.version = '0.1.0';
+  sanctioned[2].manifest.protoUi.versionPolicy = {
+    policy: 'private-fixed',
+    publish: false,
+    reason:
+      'Pinned 0.1.0 internal tool version retained for workspace consumers and never published',
+  };
+  const sancWs = [
+    ...sanctioned,
+    {
+      dirRel: '.',
+      manifest: {
+        name: 'proto-ui-root',
+        private: true,
+        status: 'private',
+        release: false,
+        role: 'workspace-root',
+        protoUi: {
+          versionPolicy: {
+            policy: 'private-unversioned',
+            publish: false,
+            reason: 'Root workspace manifest intentionally unversioned and unpublished',
+          },
+        },
+      },
+    },
+  ];
+  const r1 = evaluatePackageHygiene({
+    packages: sanctioned,
+    workspaceProjects: sancWs,
+    governance: baseGovernance(),
+    fileLists: Object.fromEntries(sanctioned.map((p) => [p.dirRel, p.files])),
+    releaseVersion: '0.4.0-alpha.0',
+  });
+  assert.equal(r1.ok, true, JSON.stringify(r1.violations));
+  assert.equal(r1.versionExceptionCount, 2);
+  const byName = Object.fromEntries(r1.versionExceptions.map((e) => [e.name, e]));
+  assert.equal(byName['@proto.ui/priv-c'].version, '0.1.0');
+  assert.equal(byName['@proto.ui/priv-c'].policy, 'private-fixed');
+  assert.ok(byName['proto-ui-root'] && byName['proto-ui-root'].version === null);
+  assert.ok(r1.versionExceptions.every((e) => e.reason.length >= 16 && e.publish === false));
+
+  const unsanctioned = basePackages();
+  unsanctioned[2].manifest.version = '0.1.0';
+  const r2 = evaluatePackageHygiene({
+    packages: unsanctioned,
+    governance: baseGovernance(),
+    fileLists: Object.fromEntries(unsanctioned.map((p) => [p.dirRel, p.files])),
+    releaseVersion: '0.4.0-alpha.0',
+  });
+  assert.equal(r2.ok, false);
+  assert.ok(r2.ruleCounts[RULE_IDS.metadataConsistency] >= 1);
+});
+
+test('live workspaceProjects covers root and apps with explicit private flag and policy-backed exceptions', () => {
+  const inputs = collectWorkspaceInputs(REPO_ROOT);
+  const byDir = Object.fromEntries(inputs.workspaceProjects.map((e) => [e.dirRel, e.manifest]));
+  assert.equal(byDir['.'].private, true);
+  assert.equal(byDir['apps/www'].private, true);
+  assert.equal(byDir['apps/workspace'].private, true);
+  assert.equal(inputs.releaseVersion, inputs.packages[0].manifest.version);
+  const result = evaluatePackageHygiene(inputs);
+  assert.equal(result.ok, true, JSON.stringify(result.violations.slice(0, 10)));
+  assert.ok(result.workspaceProjectCount >= 63);
+  assert.ok(result.versionExceptionCount >= 16);
+  assert.ok(result.versionExceptions.every((e) => e.publish === false));
 });

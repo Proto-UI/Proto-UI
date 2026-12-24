@@ -314,7 +314,7 @@ node --import tsx packages/compiler/src/cli-entry.mjs compile button.proto.ts --
 | [`@proto.ui/types`](packages/types) | `0.4.0-alpha.0` | Shared type definitions for Proto UI packages. | public |
 | [`@proto.ui/web-conformance`](packages/web-conformance) | — | Proto UI workspace package. | private |
 | [`apps-workspace`](apps/workspace) | `0.0.1` | Proto UI workspace package. | private |
-| [`apps-www`](apps/www) | `0.0.1` | Proto UI workspace package. | public |
+| [`apps-www`](apps/www) | `0.0.1` | Proto UI workspace package. | private |
 
 <!-- END GENERATED PACKAGE TABLE -->
 

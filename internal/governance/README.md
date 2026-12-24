@@ -10,6 +10,7 @@ These maintained documents describe contribution and delivery procedures. They d
 - [Versioning policy](versioning-policy.md) / [中文](versioning-policy.zh-CN.md): version meaning and compatibility boundaries.
 - [Launch package policy](launch-package-policy.md) / [中文](launch-package-policy.zh-CN.md): public package commitment and machine-readable release policy.
 - [Package surface map](package-surface-map.md) / [中文](package-surface-map.zh-CN.md): current package roles and delivery boundaries.
+- [Package identity and version policy](package-identity-and-versions.md): explicit workspace status/role/release fields, non-lockstep version policies, and per-public-package existence review.
 - [Development budget exception](development-budget-exception.md): the scoped development policy and strict restoration boundary.
 
 ## Contribution and operation

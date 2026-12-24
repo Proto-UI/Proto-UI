@@ -2,6 +2,9 @@
   "name": "@proto.ui/adapter-base",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "adapter-foundation",
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
@@ -71,5 +74,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/adapter-base",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Base runtime adapter foundation shared by framework adapters; published as an explicit peer-layer dependency for custom adapter authors."
   }
 }
