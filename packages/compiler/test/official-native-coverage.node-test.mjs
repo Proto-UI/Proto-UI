@@ -108,6 +108,21 @@ const gpui = [
   'shadcn/scroll-area/thumb',
   'shadcn/separator/root',
   'shadcn/tabs/indicator',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/description`,
+    `${library}/dialog/description`,
+    `${library}/drawer/description`,
+    `${library}/dropdown/label`,
+    `${library}/field/description`,
+    `${library}/fieldset/description`,
+    `${library}/fieldset/legend`,
+    `${library}/meter/label`,
+    `${library}/popover/description`,
+    `${library}/progress/label`,
+    `${library}/toast/description`,
+    `${library}/toast/title`,
+  ]),
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
 const targets = {
   gpui: {
@@ -132,9 +147,14 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toolbar/separator`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/dropdown/group`,
+        `${library}/fieldset/root`,
+        `${library}/meter/root`,
+        `${library}/progress/root`,
+        `${library}/toolbar/separator`,
+      ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
     ],
   },
   flutter: {

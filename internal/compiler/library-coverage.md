@@ -187,8 +187,9 @@ A hidden part sets the `hidden` attribute with `aria-hidden`, so it needs no sty
 | `def.meta.preference` | `reducedMotion` is GPUI's own switch. `colorScheme` is the window's appearance. The others stay `unknown`. | `reducedMotion`, `contrast` and `colorScheme` from `MediaQuery`. The others stay `unknown`. |
 | Accessible `controls` between parts | Diagnoses | `Semantics.controlsNodes` names each target while exactly one part shows with its key. |
 | Accessible `busy` | AccessKit's busy flag | Diagnoses: Flutter `Semantics` has no busy property. |
-| Accessible `orientation` | Diagnoses | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
-| `labelledBy` relation | Diagnoses | A `tabpanel` compiles without it and warns; any other role diagnoses. |
+| Accessible `orientation` | AccessKit's orientation | A `tablist` compiles without it and [warns](flutter-host.md#facts-that-only-warn); any other role diagnoses. |
+| `labelledBy`, `describedBy` | [Read from the parts](gpui-host.md#names-from-other-parts) inside a family's root | A `tabpanel` compiles without it and warns; any other role diagnoses. |
+| Range value and text | AccessKit's numeric values and value. A value that is not finite sets none. | The text alone, as `Semantics.value` |
 | `focusRoving` | Diagnoses | A focus node holds the group and finds its items in the focus tree. The item that `focus.roving({ selected, active })` marks is the tab stop. |
 | `focusEntry` | Diagnoses | A focus node that is a tab stop only while no descendant is one. It does not join `asFocusable` on one root. |
 

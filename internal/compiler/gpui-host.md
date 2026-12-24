@@ -58,6 +58,14 @@ The compiler cannot see text that the caller nests in other elements. A plain st
 
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
+## Names from other parts
+
+A root takes the name of its `labelledBy` parts and the description of its `describedBy` parts from what is drawn inside it. As on the Web, a key that two parts have names nothing. The name covers all text in the part. The description covers the part's own text and a bare string in its slot, because AccessKit hands on a description only as text. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/accessible_parts/mod.rs)
+
+A part names nothing in a frame that reuses its cached view, because GPUI leaves that view out of the accessibility tree. The same holds for a part in deferred content, which is drawn after its root. The root then keeps its own name.
+
+GPUI diagnoses any other relation, a target that is not a part, and a relation on a component that is not the root of the family.
+
 ## Types with one text value
 
 A type such as `'warm'` is a unit struct on GPUI, so it costs nothing to store or copy. Expressions read it as its text, and callers use `as_str()`. Flutter prints a `String`. [Authored fixture](../../packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt) · [GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/literal_values/mod.rs)

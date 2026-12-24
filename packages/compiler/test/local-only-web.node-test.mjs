@@ -465,7 +465,9 @@ import {NativeReadonly} from 'generated:NativeReadonly';
           absent,
           'updated:on:b:seen:public',
           absent,
-          ...(target === 'react' ? [bad, bad] : [absent, absent]),
+          // Vue cannot tell undefined from omitted. React rejects it unless the input is optional.
+          target === 'react' ? bad : absent,
+          absent,
           bad,
           bad,
           bad,

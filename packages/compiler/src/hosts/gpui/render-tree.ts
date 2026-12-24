@@ -61,6 +61,7 @@ import {
   cxType,
   elementId,
   fn,
+  mutBorrow,
   node,
   param,
   returnStmt,
@@ -175,9 +176,19 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       : []),
   ];
 
+  // The text of an accessible part, which names or describes its root.
+  const partText = rPath('part_text');
+  const holdsText = anatomy.accessibleParts.length > 0;
   const slotCall = rCall('content', [rPath('window'), cx]);
   const content = rMethod(rMethod(rField(selfPath, 'content'), 'as_ref'), 'map', [
-    closure(['content'], slotNames ? rCall('p::slot_text', [slotCall]) : slotCall),
+    closure(
+      ['content'],
+      holdsText
+        ? rCall('ap::slot_text', [slotCall, mutBorrow(partText)])
+        : slotNames
+          ? rCall('p::slot_text', [slotCall])
+          : slotCall
+    ),
   ]);
 
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
@@ -214,8 +225,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const singleText = namedByContent || inButton || labelRoot;
     const named = labels.length;
     const children = geometryView
-      ? [{ multi: false, expr: svgElement(ctx, geometryView) }]
-      : el.children.map((child): { multi: boolean; expr: Expr } => {
+      ? [{ multi: false, expr: svgElement(ctx, geometryView), text: undefined }]
+      : el.children.map((child): { multi: boolean; expr: Expr; text?: string } => {
           if (child.kind === 'child') {
             seq++;
             const ci = childSeq++;
@@ -241,11 +252,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             });
             if (singleText) {
               labels.push(name);
-              return { multi: false, expr: rPath(name) };
+              return { multi: false, expr: rPath(name), text: name };
             }
             return {
               multi: false,
               expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+              text: name,
             };
           }
           return {
@@ -440,7 +452,12 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
       );
     if (association) lines.push(...association.stmts);
     for (const child of children)
-      lines.push(setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])));
+      lines.push(
+        ...(holdsText && child.text
+          ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
+          : []),
+        setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr]))
+      );
     const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
@@ -652,6 +669,15 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             ...anatomy.drawn,
             ...renderGeometryStmts,
             ...texts,
+            ...(holdsText
+              ? [
+                  {
+                    kind: 'let' as const,
+                    pat: rIdent('part_text', true),
+                    init: rCall('String::new'),
+                  },
+                ]
+              : []),
             ...root.stmts,
           ],
           // View geometry binds layout bounds to revisions; view epoch reports window departure;

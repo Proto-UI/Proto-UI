@@ -153,22 +153,18 @@ test('default selection equals the exact test:compiler-analysis shell glob', () 
   assert.ok(!selection.files.some((file) => file.startsWith('packages/compiler/test/consumers/')));
 });
 
-test('report runner self-tests are governed by PR CI on Linux without root test chain or self-recursion', () => {
+test('report runner self-tests are governed by scheduled CI on Linux without root test chain or self-recursion', () => {
   const manifest = JSON.parse(readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const specBase = '0'.repeat(40);
 
   const ci = parseYaml(readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8'));
-  const prJob = ci.jobs['pr-typecheck'];
-  assert.ok(prJob, 'ci.yml must define pr-typecheck');
-  assert.match(String(prJob['runs-on']), /ubuntu/, 'pr-typecheck must run on Linux');
-  const prSteps = prJob.steps ?? [];
+  const job = ci.jobs['test-governance'];
+  assert.match(String(job['runs-on']), /ubuntu/, 'the report runner needs Linux');
   assert.ok(
-    prSteps.some((step) =>
-      String(step.run ?? '').includes(
-        'corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests'
-      )
+    job.steps.some(
+      (step) => step.run === 'corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests'
     ),
-    'pr-typecheck must run the standalone report runner self-test script'
+    'test-governance must run the report runner self-test script'
   );
 
   const governancePlan = generalJobPlan(manifest, 'governance', specBase);

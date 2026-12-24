@@ -11,6 +11,7 @@
 //!   part it drew is known, in the old order and inside its old bounds. Otherwise the next frame
 //!   draws all parts, and until then the old order stands.
 //! - Each window has its own places. Windows follow in the order in which they first drew a part.
+use crate::accessible_parts::Drawn;
 use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -43,6 +44,7 @@ struct Trace {
 pub struct Tree {
     traces: Rc<RefCell<HashMap<WindowId, Trace>>>,
     held: Rc<Cell<usize>>,
+    drawn: Drawn,
 }
 
 /// Subscribers hear of a change when no part below the root holds it.
@@ -62,6 +64,10 @@ pub fn hold<P: 'static>(parts: &Entity<Parts<P>>, app: &App) -> Hold {
 }
 
 impl Tree {
+    pub(crate) fn drawn(&self) -> Drawn {
+        self.drawn.clone()
+    }
+
     fn record(&self, window: WindowId, step: Step) {
         let mut traces = self.traces.borrow_mut();
         let trace = traces.entry(window).or_default();
@@ -179,6 +185,10 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
             list: OnceCell::new(),
             settling: false,
         }
+    }
+
+    pub(crate) fn tree(&self) -> &Tree {
+        &self.tree
     }
 
     /// The current parts. The list keeps its values when parts change later.
@@ -461,6 +471,7 @@ struct Root(Tree);
 
 impl Watch for Root {
     fn laid(&self, window: &Window, _: &App) {
+        self.0.drawn.clear();
         self.0
             .traces
             .borrow_mut()
@@ -537,6 +548,13 @@ impl<E: Element, W: Watch> Element for Watched<E, W> {
     }
     fn write_a11y_info(&self, node: &mut ak::Node) {
         self.element.write_a11y_info(node);
+    }
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.element.a11y_synthetic_children(prepaint, builder);
     }
 
     fn request_layout(
