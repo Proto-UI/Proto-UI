@@ -28,7 +28,7 @@ const NativeTaskResult = defineComponent({
         let $viewActive = true;
         const $owner = new LiveInputs(() => undefined);
         const status = shallowRef<string>("idle");
-        function load($view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
+        function load(_$view: loadView, $task: TaskControl<loadView, number>, amount: number): TaskExit<loadView, number> {
             const arg: number = 0;
             return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
                 $view.status = "done";

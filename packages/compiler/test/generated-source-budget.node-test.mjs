@@ -22,7 +22,8 @@ const targets = {
 // (`get label(): AuthoringBadgeHandle["label"]`; type-only, erased before bundling), then all
 // Web Components entries for #2901's generated setProps withdrawal path, and finally re-measured
 // for the Wave 0D synthesized host callback rename (`appearance` -> `styleProjection`, +5 bytes
-// per emitted occurrence). Generated source is the artifact consumers receive before bundling;
+// per emitted occurrence), and the React Toggle for undefined read as an omitted input (+1 gzip byte).
+// Generated source is the artifact consumers receive before bundling;
 // minified retained bundle budgets remain in segment-size.node-test.mjs.
 const budgets = {
   Badge: {
@@ -44,7 +45,7 @@ const budgets = {
     'web-components': { bytes: 5346, gzipBytes: 1341, brotliBytes: 1171 },
   },
   Toggle: {
-    react: { bytes: 4425, gzipBytes: 1285, brotliBytes: 1130 },
+    react: { bytes: 4425, gzipBytes: 1286, brotliBytes: 1130 },
     vue3: { bytes: 5296, gzipBytes: 1385, brotliBytes: 1195 },
     vue2: { bytes: 7119, gzipBytes: 1646, brotliBytes: 1433 },
     'web-components': { bytes: 11351, gzipBytes: 2309, brotliBytes: 2019 },

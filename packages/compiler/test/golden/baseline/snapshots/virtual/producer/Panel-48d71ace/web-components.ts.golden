@@ -67,7 +67,6 @@ class Panel extends HTMLElement {
     #epoch = 0;
     #view: PanelView | undefined;
     #open(): PanelView {
-        const $host = this;
         const $owner = new LiveInputs(() => undefined);
         let focused: boolean = false;
         let focusVisible: boolean = false;

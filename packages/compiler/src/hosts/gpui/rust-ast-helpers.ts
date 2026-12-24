@@ -81,9 +81,10 @@ export const keyType = (k: number) => rType(`__PuiContextKey${k}`);
 export const provType = (k: number) => rType('Prov', [keyType(k)]);
 export const SHARED_KEY = 'Key';
 
-export const repaintStmts = (publishes: boolean, geometry = false): Stmt[] => [
+export const repaintStmts = (publishes: boolean, geometry = false, axis = false): Stmt[] => [
   ...(publishes ? [stmt(rMethod(rPath('self'), '__pui_refresh', [cx]))] : []),
   ...(geometry ? [stmt(rMethod(rPath('self'), '__pui_publish_geometry'))] : []),
+  ...(axis ? [stmt(rMethod(rPath('self'), '__pui_publish_axis'))] : []),
   notify,
 ];
 
@@ -145,10 +146,7 @@ export function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[]
     ) {
       const first = value.segments[0];
       if (first && typeof first === 'object' && 'name' in first && typeof first.name === 'string') {
-        if (
-          value.segments.length > 1 &&
-          (first.name === 'p' || first.name === 'pc' || first.name === 'ot' || first.name === 'an')
-        )
+        if (value.segments.length > 1 && ['p', 'pc', 'ot', 'an', 'ap'].includes(first.name))
           hits.add(first.name);
         if (first.name === 'ActionOutcome') hits.add('ActionOutcome');
       }
@@ -159,6 +157,7 @@ export function gpuiSupportUse(items: readonly Item[], hasKeys: boolean): Item[]
   // rustfmt order: `self`, then lower-case names, then types.
   const group: { path: string[]; alias?: string }[] = [
     ...(hits.has('p') ? [{ path: ['self'], alias: 'p' }] : []),
+    ...(hits.has('ap') ? [{ path: ['accessible_parts'], alias: 'ap' }] : []),
     ...(hits.has('an') ? [{ path: ['anatomy'], alias: 'an' }] : []),
     ...(hits.has('pc') ? [{ path: ['context'], alias: 'pc' }] : []),
     ...(hits.has('ot') ? [{ path: ['owned_tasks'], alias: 'ot' }] : []),

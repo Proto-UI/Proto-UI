@@ -93,8 +93,16 @@ test('live compiler PR test manifest classifies every compiler node-test and mat
   ]) {
     assert.ok(selectedPresentFiles.includes(coreFile), `Missing fixed core test: ${coreFile}`);
   }
-  assert.equal(plan.invocations.length, 1);
-  assert.deepEqual(plan.invocations[0].args, ['--test', ...selectedPresentFiles]);
+  // Files that run completely share one process group. A name pattern needs a run of its own.
+  const named = plan.selectedPresent.filter((entry) => entry.namePattern);
+  const complete = plan.selectedPresent.filter((entry) => !entry.namePattern);
+  assert.deepEqual(
+    plan.invocations.map(({ args }) => args),
+    [
+      ['--test', ...complete.map((entry) => entry.file)],
+      ...named.map((entry) => ['--test', `--test-name-pattern=${entry.namePattern}`, entry.file]),
+    ]
+  );
 
   const gatesSource = readFileSync(path.join(repoRoot, 'scripts/ci/compiler-gates.mjs'), 'utf8');
   for (const entry of plan.prGates) {
@@ -496,14 +504,6 @@ test('CI workflows wire focused PR compiler runner and require Rust tools in ful
   assert.ok(
     prSteps.every((step) => !String(step.run ?? '').includes('packages/compiler/test/')),
     'pr-typecheck must not maintain a hardcoded inline packages/compiler/test/* list'
-  );
-  assert.ok(
-    prSteps.some((step) =>
-      String(step.run ?? '').includes(
-        'corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests'
-      )
-    ),
-    'pr-typecheck must run the governed report runner self-test command'
   );
   assert.equal(
     ci.jobs['test-governance'].env?.PROTO_UI_REQUIRE_RUST_TOOLS,

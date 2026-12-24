@@ -89,7 +89,6 @@ class Panel extends HTMLElement {
     #epoch = 0;
     #view: PanelView | undefined;
     #open(): PanelView {
-        const $host = this;
         const $owner = new LiveInputs(() => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "Panel.value")),
             fallback: this.#in_fallback as unknown === undefined ? "init" : readText(this.#in_fallback, "Panel.fallback")

@@ -385,7 +385,7 @@ function Anchored(props_4: AnchoredProps) {
         }, undefined);
     }));
     useInsertionEffect(() => () => $bindView_5(null), [$bindView_5]);
-    const $owner_6 = useRetainedInputs(undefined);
+    useRetainedInputs(undefined);
     const [$geometry_5] = useState(() => new ViewGeometry());
     const $rendered_3: readonly unknown[] = [true];
     useInsertionEffect(() => {

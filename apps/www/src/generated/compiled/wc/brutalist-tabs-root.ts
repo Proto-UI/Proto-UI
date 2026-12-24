@@ -132,6 +132,16 @@ type BrutalistTabsRootView = {
 class BrutalistTabsRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, BRUTALIST_TABS_LIST_VARIANT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide1!();
+        });
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["value", "defaultValue", "orientation", "activationMode", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -570,11 +580,6 @@ class BrutalistTabsRoot extends HTMLElement {
         return (this.#view ?? this.#open()).handle.requestValue(...args);
     }
     #provide1: (() => Data5) | undefined;
-    readonly #provider1 = new ElementProvider(this, BRUTALIST_TABS_LIST_VARIANT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide1!();
-    });
     #provide0: (() => Data2) | undefined;
     readonly #provider0 = new ElementProvider(this, TABS_AUTHORING_CONTEXT, () => {
         if (!this.#view)
@@ -582,11 +587,6 @@ class BrutalistTabsRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_tabsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_tabsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

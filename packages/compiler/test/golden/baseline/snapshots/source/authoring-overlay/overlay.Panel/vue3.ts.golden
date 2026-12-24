@@ -77,7 +77,7 @@ const Panel = defineComponent({
             if (!$owner.active())
                 return disposed;
             readText(reason, "Panel.dismiss.reason");
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 const operand_2 = reason;
                 return sendSignals($owner, () => {

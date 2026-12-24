@@ -505,7 +505,11 @@ function lowerBody(ir, types, keys, component, root) {
     dynamic,
     optional,
     props: ir.props.map((prop) => {
-      const dt = prop.type.startsWith('data:') ? types[Number(prop.type.slice(5))] : undefined;
+      const dataOf = (type) =>
+        type.startsWith('data:') ? types[Number(type.slice(5))] : undefined;
+      const outer = dataOf(prop.type);
+      const type = outer?.kind === 'presence' ? outer.value : prop.type;
+      const dt = dataOf(type);
       return {
         id: prop.id,
         name: prop.name,
@@ -513,11 +517,8 @@ function lowerBody(ir, types, keys, component, root) {
         ...(prop.empty
           ? {
               empty: prop.empty,
-              kind: prop.options
-                ? 'enum'
-                : dt?.kind === 'number-list'
-                  ? 'number-list'
-                  : prop.type,
+              kind: prop.options ? 'enum' : (dt?.kind ?? type),
+              optional: outer?.kind === 'presence',
               options: prop.options ? [...prop.options] : undefined,
               constraints: prop.constraints,
             }
