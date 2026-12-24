@@ -114,6 +114,7 @@ const gpui = [
     `${library}/dialog/description`,
     `${library}/dialog/title`,
     `${library}/drawer/description`,
+    `${library}/drawer/title`,
     `${library}/dropdown/label`,
     `${library}/field/description`,
     `${library}/fieldset/description`,
