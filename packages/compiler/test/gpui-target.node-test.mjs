@@ -1044,6 +1044,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['FieldsetDescription', officialPart('base/fieldset/description')],
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
+    ['DialogTitle', officialPart('base/dialog/title')],
   ]) {
     assert.deepEqual(diagnostics, [], name);
     const shared = new Map();
@@ -1234,6 +1235,7 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_fieldset_takes_its_name_and_description_from_its_parts',
       'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
       'a_root_points_at_the_accessible_text_inside_its_part',
+      'a_title_shows_its_text_and_has_no_name_of_its_own',
     ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,

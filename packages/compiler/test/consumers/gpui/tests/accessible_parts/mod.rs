@@ -1,7 +1,7 @@
 //! Official roots and the parts that name and describe them, each from its own file, in the
 //! accessibility tree that GPUI builds for a screen reader.
 use generated_gpui_consumer::separate_modules::{
-    FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot,
+    DialogTitle, FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot,
 };
 use gpui::{
     accesskit, div, prelude::*, A11ySubtreeBuilder, AnyElement, AnyView, App, Bounds, ElementId,
@@ -135,6 +135,18 @@ fn a_progress_bar_reports_its_range_and_takes_the_name_of_its_label(cx: &mut Tes
     let _ = root.update(&mut ui, |root, cx| root.set_props(props(None.into(), ""), cx));
     let (node, _) = frame(&mut ui, &root, "ProgressIndicator");
     assert_eq!(json!(range(&node)), json!([0., 40., null, null]), "it has no value yet");
+}
+
+#[gpui::test]
+fn a_title_shows_its_text_and_has_no_name_of_its_own(cx: &mut TestAppContext) {
+    let scope = DialogTitle::ContextScope::default();
+    let title = cx.update(|app| DialogTitle::Part::mount(DialogTitle::PartProps::new(), &scope, app)).ok().unwrap();
+    title.update(cx, |view, cx| view.set_content(|_, _| "Details".into_any_element(), cx));
+    let window = cx.add_window(|_, _| Page(title.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    let (node, texts) = frame(&mut ui, &title, "GenericContainer");
+    assert_eq!((&node["label"], texts), (&Value::Null, vec!["Details".to_owned()]));
 }
 
 /// Reads the relation that GPUI's debug tree leaves out.
