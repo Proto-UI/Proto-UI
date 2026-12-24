@@ -7,7 +7,7 @@ use gpui::{
     Size, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
-use proto_ui_gpui_support::glass::*;
+use proto_ui_gpui_support::{glass::*, lens::lens};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 const PLATE: u32 = 0x336699;
@@ -65,10 +65,12 @@ impl PlatformHeadlessRenderer for Painted {
 }
 
 struct Page {
-    source: Option<Rc<Source>>,
+    source: Option<Arc<Source>>,
     variant: Variant,
-    pressed: bool,
+    tint: bool,
     deferred: bool,
+    /// Gives the scene no height.
+    flat: bool,
     style: fn(Div) -> Div,
     kept: Kept,
     outcomes: Rc<RefCell<Vec<Report>>>,
@@ -80,8 +82,7 @@ impl Render for Page {
             source: Scope::InAppBackdrop,
             follows_glass: true,
             variant: self.variant,
-            tint: false,
-            pressed: self.pressed,
+            tint: self.tint,
         };
         let outcomes = self.outcomes.clone();
         let part = glass(
@@ -96,7 +97,11 @@ impl Render for Page {
         } else {
             part.into_any_element()
         };
-        let room = div().size(px(100.)).pt(px(30.)).pl(px(50.)).child(part);
+        let room = if self.flat {
+            div().w(px(100.)).h(px(0.)).child(part)
+        } else {
+            div().size(px(100.)).pt(px(30.)).pl(px(50.)).child(part)
+        };
         div().p(px(10.)).child(match &self.source {
             Some(source) => scene(source.clone(), room).into_any_element(),
             None => room.into_any_element(),
@@ -125,8 +130,9 @@ impl Stage {
         let mut page = Page {
             source: Some(Source::color([0.5; 3])),
             variant: Variant::Regular,
-            pressed: false,
+            tint: false,
             deferred: false,
+            flat: false,
             style: |part| part,
             kept: Kept::default(),
             outcomes: Rc::default(),
@@ -207,14 +213,11 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
         (input.origin, input.scene),
         (point(50., 30.), size(100., 100.))
     );
-    assert_eq!(
-        (input.scheme, input.tint, input.pressed),
-        (Scheme::Dark, None, false)
-    );
+    assert_eq!(input.scheme, Scheme::Dark);
     let level = |rgb: Rgb| rgb.map(|v| (v * 255. * 100.).round() / 100.);
-    assert_eq!(level(input.behind(0.5, 0.5)), [50., 30., 0.]);
-    assert_eq!(level(input.behind(8., 4.)), [57.5, 33.5, 0.]);
-    assert_eq!(level(input.behind(500., -500.)), [99., 0., 0.]);
+    assert_eq!(level(input.behind(0.5, 0.5, 1.)), [50., 30., 0.]);
+    assert_eq!(level(input.behind(8., 4., 1.)), [57.5, 33.5, 0.]);
+    assert_eq!(level(input.behind(500., -500., 1.)), [99., 0., 0.]);
 
     // The picture lies around the box of the part, in place of its background.
     let edge = |v: f32| px(v).scale(scale);
@@ -226,12 +229,11 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
 
     stage.show(|_| {});
     assert_eq!(DRAWN.take().len(), 0, "nothing changed");
-    stage.show(|page| page.pressed = true);
-    assert_eq!(DRAWN.take().len(), 1);
     stage.show(|page| page.source = Some(Source::color([0.; 3])));
-    assert_eq!(DRAWN.take()[0].behind(3., 3.), [0.; 3]);
+    assert_eq!(DRAWN.take()[0].behind(3., 3., 1.), [0.; 3]);
     assert_eq!(stage.outcomes(), [shown(true)], "reported once");
     stage.show(|page| page.variant = Variant::Clear);
+    assert_eq!(DRAWN.take().len(), 1);
     assert_eq!(stage.outcomes(), [shown(true), shown(false)]);
 }
 
@@ -243,7 +245,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 8] = [
+    let cases: [(Option<Preferences>, Change, Refusal); 10] = [
         (None, |_| {}, Refusal::Preference("reduced-transparency")),
         (
             state(|stated| stated.transparency = Preference::Restricted),
@@ -270,6 +272,12 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             |page| page.deferred = true,
             Refusal::SourceUnavailable,
         ),
+        (
+            allowed(),
+            |page| page.flat = true,
+            Refusal::SourceUnavailable,
+        ),
+        (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
         (
             allowed(),
             |page| page.style = |part| part.rounded_tl_none(),
@@ -306,4 +314,79 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
     assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
+}
+
+#[test]
+fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
+    let draw = |variant, scheme, side: f32, source| {
+        lens(&Input {
+            size: size(240., side),
+            radius: 24.,
+            scale: 1.,
+            variant,
+            scheme,
+            source,
+            origin: point(0., 0.),
+            scene: size(240., side),
+        })
+    };
+    // The values of internal/models/liquid-glass/optics.test.mjs, without glass that turns.
+    use {Scheme::*, Variant::*};
+    for (variant, scheme, side, backdrop, expected) in [
+        (Clear, Light, 120., 0x000000, [19, 19, 19]),
+        (Clear, Dark, 120., 0x808080, [152, 152, 152]),
+        (Regular, Light, 120., 0xc08080, [254, 211, 214]),
+        (Regular, Light, 120., 0x408040, [183, 222, 184]),
+        (Regular, Dark, 120., 0x8080c0, [59, 57, 97]),
+        (Regular, Light, 56., 0x80c080, [202, 239, 202]),
+        (Regular, Dark, 56., 0x804040, [86, 46, 46]),
+    ] {
+        let color = rgb(backdrop);
+        let picture = draw(
+            variant,
+            scheme,
+            side,
+            Source::color([color.r, color.g, color.b]),
+        );
+        let (width, height) = picture.rgba.dimensions();
+        let shown = picture.rgba.get_pixel(width / 2, height / 2);
+        assert_eq!(shown[3], 255);
+        for channel in 0..3 {
+            let error = i32::from(shown[channel]) - expected[channel];
+            assert!(error.abs() <= 5, "{side} over {backdrop:06x}: {shown:?}");
+        }
+        // Only regular glass casts a shadow. It ends inside the picture.
+        assert_eq!(picture.outset > 0, variant == Regular);
+        if variant == Regular {
+            let shadow = picture
+                .rgba
+                .get_pixel(width / 2, height - picture.outset + 4)[3];
+            assert!(shadow > 3 && shadow < 50, "{shadow}");
+            assert_eq!(picture.rgba.get_pixel(0, height / 2)[3], 0);
+        }
+    }
+    // One level for each pixel, so that a colour names the place that it comes from.
+    let ramp = RgbaImage::from_fn(240, 1, |x, _| Pixel([x as u8, x as u8, x as u8, 255]));
+    let ramp = Source::image(ramp).unwrap();
+    // A part that opens from nothing.
+    for variant in [Clear, Regular] {
+        let picture = lens(&Input {
+            size: size(0.2, 40.),
+            radius: 0.1,
+            scale: 2.,
+            variant,
+            scheme: Light,
+            source: ramp.clone(),
+            origin: point(100., 0.),
+            scene: size(240., 56.),
+        });
+        assert_eq!(picture.rgba.width(), 1 + 2 * picture.outset);
+    }
+    for (side, x, shift) in [(56., 8, 11.3), (120., 4, 24.)] {
+        let picture = draw(Clear, Light, side, ramp.clone());
+        let level = f32::from(picture.rgba.get_pixel(x, side as u32 / 2)[0]);
+        let place = (level - 0.0741 * 255.) / 1.0405;
+        let error = place - x as f32 - shift;
+        assert!(error.abs() <= 2.5, "{side} at {x}: {error}");
+    }
 }
