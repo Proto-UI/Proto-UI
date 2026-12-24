@@ -80,24 +80,27 @@ The constants were fitted on these scenes. The table shows that the formulas des
 
 ### Button
 
-Held, the whole button is 1.176 times as large: 90.7 × 50.4 becomes 106.6 × 59.3. The label grows with it.
+Held, a button grows by about 16 pt in width, for all four measured widths, and its height grows in the same proportion. The factor is therefore `1 + 16 / width`. The label grows with it.
 
-Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings through its size once by 3.5 pt before it rests. In SwiftUI terms this is `spring(response: 0.37, dampingFraction: 0.34)`.
+| Button | At rest      | Held         | Factor |
+| ------ | ------------ | ------------ | ------ |
+| Round  | 60.7 × 47.3  | 76.6 × 59.7  | 1.26   |
+| Small  | 73.7 × 50.3  | 89.6 × 61.2  | 1.22   |
+| Medium | 82.0 × 50.3  | 98.0 × 60.1  | 1.20   |
+| Wide   | 240.0 × 50.3 | 255.4 × 53.5 | 1.06   |
 
-| Seconds after release | 0.01   | 0.12  | 0.25  | 0.35  | 0.46  | 0.55  | 0.67  | 0.78  |
-| --------------------- | ------ | ----- | ----- | ----- | ----- | ----- | ----- | ----- |
-| Width, Apple          | 106.36 | 90.61 | 87.15 | 91.94 | 91.94 | 90.60 | 90.59 | 90.78 |
-| Width, spring         | 106.33 | 90.67 | 86.98 | 91.80 | 91.50 | 90.25 | 90.42 | 90.83 |
+All of these are wider than high. For a control that is higher than wide, the longer side is an assumption.
 
-The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
+Both movements are springs, written as in SwiftUI:
 
-The library uses a later fit to the frames of the layer itself, made twice independently with the same result:
+| Movement | Response | Damping ratio | Wide button |
+| -------- | -------- | ------------- | ----------- |
+| Press    | 0.26 s   | 0.62          | 0.30, 0.64  |
+| Release  | 0.40 s   | 0.36          | 0.36, 0.60  |
 
-- The width grows by 16 pt whatever it is (buttons of 61, 74, 82 and 240 pt), the height by the same factor. The factor 1.176 above is this growth on a 90.7 pt wide button.
-- Press: response 0.26 s, damping ratio 0.62. Release: 0.40 s and 0.36.
-- A 240 pt wide button is a little calmer: press 0.30 s and 0.64, release 0.36 s and 0.60. The library does not follow this.
+A press goes 1.2 to 2 pt too far. After a release the button is 4 to 5 pt narrower than at rest for a moment, 0.26 to 0.28 s after the finger has left. The wide button only goes 1.5 pt below.
 
-The overshoots read from a recording (3.5 pt after the release, 1.3 pt on the press) are sizes in recorded frames, not peaks.
+The size comes from the layers of the simulator's own process, about every 16 ms, over 24 gestures. Two fits made separately agree. One press fits badly, because its frames have a gap. The simulator drops frames, so each gesture has gaps. An earlier film with about 10 different frames a second had given 0.37 s and 0.34 for the release, which these values replace.
 
 ### Dragged knob
 
@@ -124,7 +127,7 @@ Apple describes three effects of light that our model does not have yet ([Meet L
 - On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." First numbers follow below.
 - The shadow is stronger over text and weaker over a solid light background. Not measured yet.
 
-The glow starts where the finger is, not in the middle of the control. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
+The glow starts where the finger is, not in the middle of the control. It follows the finger, in most gestures 32 to 56 ms behind, and stops at the edge of the control when the finger leaves it. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
 
 A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
 
@@ -154,7 +157,19 @@ Proto UI has no haptic feedback yet. If it gets one, these rules hold:
 
 ### Pull towards the finger
 
-While a control is held and the finger moves away, the control stretches towards it, and each kind of control does so differently. This is not measured yet. A recording of each kind of control is planned.
+While a button is held and the finger moves 100 pt away, the button follows a little. It becomes longer along the pull and thinner across it.
+
+| Button | Pull  | Middle moves | Along the pull | Across  |
+| ------ | ----- | ------------ | -------------- | ------- |
+| Small  | Right | 1.9 pt       | +1.9 pt        | −1.3 pt |
+| Round  | Right | 1.6 pt       | +1.6 pt        | −1.3 pt |
+| Small  | Up    | 1.5 pt       | +1.5 pt        | −2.2 pt |
+| Medium | Up    | 1.6 pt       | +1.6 pt        | −2.5 pt |
+| Round  | Up    | 1.4 pt       | +1.4 pt        | −1.8 pt |
+
+Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards. How the pull grows with the distance is not fitted yet.
+
+Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
@@ -166,13 +181,11 @@ Compare all of them, light and dark: at rest, under the pointer, held, dragged, 
 
 The recording has only about ten different frames per second during these movements.
 
-- **Press**: a button reaches its full size in about 0.1 s and goes 1.3 pt too far.
 - **Switch, released**: the glass knob turns white, slides and shrinks at the same time, and the track changes colour. All of it takes about 0.25 s.
 - **Slider, pressed**: the knob turns from white to glass and grows from 37 × 24 to 58 × 38 in less than 0.1 s.
 - **Segmented control**: the selected part turns to glass and grows from 28 to 44 high. Released, it turns white within about 0.2 s.
 
 ## Still missing
 
-- Motion slowed ten times, for the press, switch, slider, segmented control, menu, popover, alert and sheet.
-- The real controls over a complex background, at rest and held, light and dark.
+- Fits for the switch, slider, segmented control, menu, popover, alert and sheet. The gestures are recorded.
 - A menu in dark, text fields, lists, calendar and progress.

@@ -82,24 +82,22 @@ fn active_and_pressed_become(fixture: &mut Fixture, value: bool) {
             {
                 active_seen.set(true);
             }
-            PeerToHostMessage::A11ySnapshot(update) => {
+            PeerToHostMessage::A11ySnapshot(update)
                 if update
                     .snapshot
                     .as_ref()
-                    .is_some_and(|snapshot| says(&snapshot.states))
-                {
-                    pressed_seen.set(true);
-                }
+                    .is_some_and(|snapshot| says(&snapshot.states)) =>
+            {
+                pressed_seen.set(true);
             }
-            PeerToHostMessage::ProjectionInstall(install) => {
+            PeerToHostMessage::ProjectionInstall(install)
                 if install
                     .transaction
                     .a11y
                     .as_ref()
-                    .is_some_and(|snapshot| says(&snapshot.states))
-                {
-                    pressed_seen.set(true);
-                }
+                    .is_some_and(|snapshot| says(&snapshot.states)) =>
+            {
+                pressed_seen.set(true);
             }
             _ => {}
         }

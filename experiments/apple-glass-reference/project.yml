@@ -1,0 +1,83 @@
+name: Touch
+options:
+  bundleIdPrefix: ui.proto.apple-glass-touch
+  deploymentTarget:
+    iOS: '26.0'
+settings:
+  SWIFT_VERSION: '5.0'
+  SWIFT_OPTIMIZATION_LEVEL: '-O'
+  GENERATE_INFOPLIST_FILE: YES
+  CODE_SIGNING_ALLOWED: NO
+targets:
+  Reference: &app
+    type: application
+    platform: iOS
+    sources: [Reference.swift, { path: refraction.png, buildPhase: resources }]
+    settings:
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+  Controls:
+    <<: *app
+    sources: [Controls.swift, { path: refraction.png, buildPhase: resources }]
+  Stills:
+    <<: *app
+    sources: [Stills.swift, { path: refraction.png, buildPhase: resources }]
+  Motion:
+    <<: *app
+    sources: [Motion.swift, { path: refraction.png, buildPhase: resources }]
+  ReferenceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Press.swift]
+    dependencies: [target: Reference]
+    settings:
+      TEST_TARGET_NAME: Reference
+  ControlsTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ControlsTouch.swift]
+    dependencies: [target: Controls]
+    settings:
+      TEST_TARGET_NAME: Controls
+  StillsTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [StillsTouch.swift]
+    dependencies: [target: Stills]
+    settings:
+      TEST_TARGET_NAME: Stills
+  MotionTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MotionTouch.swift, MagnetTouch.swift, PointerTouch.swift]
+    dependencies: [target: Motion]
+    settings:
+      TEST_TARGET_NAME: Motion
+schemes:
+  Reference:
+    build:
+      targets:
+        Reference: all
+        ReferenceTests: [test]
+    test:
+      targets: [ReferenceTests]
+  Controls:
+    build:
+      targets:
+        Controls: all
+        ControlsTests: [test]
+    test:
+      targets: [ControlsTests]
+  Stills:
+    build:
+      targets:
+        Stills: all
+        StillsTests: [test]
+    test:
+      targets: [StillsTests]
+  Motion:
+    build:
+      targets:
+        Motion: all
+        MotionTests: [test]
+    test:
+      targets: [MotionTests]

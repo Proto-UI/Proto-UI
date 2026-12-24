@@ -2139,7 +2139,9 @@ function createAuthoringOwner(
         claimSingletonCap('axis');
         if (
           !options ||
-          !['horizontal', 'vertical', 'both'].includes(options.mode) ||
+          (typeof options.mode === 'string'
+            ? !['horizontal', 'vertical', 'both'].includes(options.mode)
+            : !options.mode) ||
           options.onSample === undefined
         )
           throw new TypeError('[Authoring] view.axis requires mode and onSample');
@@ -2156,7 +2158,8 @@ function createAuthoringOwner(
             ...(options.travelRole !== undefined ? { travelRole: options.travelRole } : {}),
           });
         }
-        const horizontal = options.mode !== 'vertical';
+        // The axis of the configuration in force, which is also the axis of its samples.
+        let horizontal = options.mode !== 'vertical';
         const normalizeSample = (sample: AxisInputSample): AxisSample => {
           if (sample.phase === 'cancel') {
             return Object.freeze({
@@ -2202,7 +2205,7 @@ function createAuthoringOwner(
         let lastEpoch: number | undefined;
         addSync(
           (read) => ({
-            axis: (options.mode === 'vertical' ? 'vertical' : 'horizontal') as
+            axis: (resolveInput(read, options.mode) === 'vertical' ? 'vertical' : 'horizontal') as
               | 'horizontal'
               | 'vertical',
             direction: (options.direction === undefined
@@ -2236,6 +2239,12 @@ function createAuthoringOwner(
             const epochChanged = lastEpoch !== undefined && cfg.epoch !== lastEpoch;
             lastEpoch = cfg.epoch;
             if (epochChanged) axis.sync({ disabled: true });
+            const nextHorizontal = cfg.axis === 'horizontal';
+            if (nextHorizontal !== horizontal) {
+              // A gesture on the old axis ends before samples describe the new one.
+              axis.sync({ disabled: true });
+              horizontal = nextHorizontal;
+            }
             axis.sync({
               axis: cfg.axis,
               direction: cfg.direction,

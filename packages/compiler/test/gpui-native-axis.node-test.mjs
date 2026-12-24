@@ -203,6 +203,42 @@ test('GPUI lowers horizontal/vertical directional axis, contactBasis, rtl direct
   checkRustfmt(scopedRust, 'AxisHost');
 });
 
+test('an axis mode may follow a handle of one axis, and no other handle', () => {
+  const source = (options) => `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'turning-axis',
+      setup(def) {
+        const props = def.props.define({
+          mode: { type: 'enum', options: ${options}, default: 'horizontal' },
+        });
+        def.view.axis({
+          mode: props.mode,
+          activation: 'directional',
+          onSample: def.action<[AxisSample], void>('drag', () => {}),
+        });
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const ir = produceInline('TurningAxis', source("['horizontal', 'vertical']"));
+  const rust = emitGpui(ir);
+  assert.match(rust, /vertical: Some\([\s\S]*?"vertical"\)/);
+  checkRustfmt(rust, 'TurningAxis');
+  // Neither a mode nor its input, and both at once, are malformed IR.
+  const axisOf = (component) => component.capabilities.find(({ kind }) => kind === 'axis');
+  const both = structuredClone(ir);
+  axisOf(both).mode = 'vertical';
+  const none = structuredClone(ir);
+  axisOf(none).inputs = [];
+  for (const broken of [both, none])
+    assert.throws(() => emitGpui(broken), /axis requires either a mode or a mode input/);
+  assert.throws(
+    () => produceInline('WideAxis', source("['horizontal', 'both']")),
+    /PUI_TYPESCRIPT_2322[\s\S]*both[\s\S]*is not assignable/
+  );
+});
+
 test('GPUI admission fails closed on unsupported axis regions, directional both-axis, and malformed callbacks', () => {
   // Region-bound axis (family / inputRole / geometryRole / travelRole) stays fail-closed.
   const withRegions = produceInline(
