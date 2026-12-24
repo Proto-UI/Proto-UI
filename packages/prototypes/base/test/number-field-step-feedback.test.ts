@@ -107,6 +107,7 @@ for (const [family, hover, pressed] of recipes) {
       await flush();
       expect(tokens(control)).not.toContain(pressed);
       expect(tokens(control)).toContain(hover);
+      expect(proposals).toHaveLength(2);
       pointer(control, 'pointerleave');
       await flush();
       expect(tokens(control)).not.toContain(hover);
@@ -120,7 +121,7 @@ for (const [family, hover, pressed] of recipes) {
       await flush();
       expect(tokens(control)).not.toContain(hover);
       expect(tokens(control)).not.toContain(pressed);
-      expect(proposals).toHaveLength(1);
+      expect(proposals).toHaveLength(2);
     });
   }
 }
