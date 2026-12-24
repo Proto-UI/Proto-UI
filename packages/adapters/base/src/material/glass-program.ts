@@ -416,7 +416,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
     for (const x of [0.3, 0.5, 0.7])
       for (const y of [0.3, 0.5, 0.7]) {
         const at = [Math.floor(x * canvas.width), Math.floor(y * canvas.height)] as const;
-        gl.readPixels(...at, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        gl!.readPixels(...at, 1, 1, gl!.RGBA, gl!.UNSIGNED_BYTE, pixel);
         for (let i = 0; i < 3; i++) sum[i]! += pixel[i]! / 9;
       }
     return `rgb(${sum.map(Math.round).join(', ')})`;
