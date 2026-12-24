@@ -62,6 +62,8 @@ export type MaterialPolicyInput = Readonly<{
     forcedColors: 'none' | 'active' | 'unknown';
     /** Stated by a host that cannot report the transparency preference; never inferred from `unknown`. */
     transparencyUnreportable?: boolean;
+    /** The same statement for contrast. Only GPUI makes it; every engine of the Web reports contrast. */
+    contrastUnreportable?: boolean;
   }>;
   source: MaterialSourceFacts | null;
   provider: MaterialProviderFacts | null;
@@ -195,10 +197,12 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
   const preferences = input.preferences;
   const transparencyUnreportable =
     preferences.reducedTransparency === 'unknown' && preferences.transparencyUnreportable === true;
+  const contrastUnreportable =
+    preferences.contrast === 'unknown' && preferences.contrastUnreportable === true;
   if (
     (preferences.reducedTransparency !== 'no-preference' && !transparencyUnreportable) ||
     preferences.forcedColors !== 'none' ||
-    preferences.contrast !== 'no-preference'
+    (preferences.contrast !== 'no-preference' && !contrastUnreportable)
   ) {
     result.diagnostics.push('transparency-or-contrast-override');
     return finish();
@@ -286,12 +290,13 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     result.diagnostics.push('style-tint-unavailable');
     return finish();
   }
-  if (transparencyUnreportable) {
+  if (transparencyUnreportable || contrastUnreportable) {
     if (provider.meetsLegibility !== true) {
       result.diagnostics.push('legibility-unproven');
       return finish();
     }
-    result.diagnostics.push('transparency-preference-unknown');
+    if (transparencyUnreportable) result.diagnostics.push('transparency-preference-unknown');
+    if (contrastUnreportable) result.diagnostics.push('contrast-preference-unknown');
   }
   if (
     slot.content === 'follows-glass' &&

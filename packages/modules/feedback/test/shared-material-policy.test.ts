@@ -221,6 +221,20 @@ describe('shared material policy (eligibility, never paint evidence)', () => {
       { contrast: 'unknown' },
     ])
       expect(outcome({ ...unreportable, ...stated })).toEqual(blocked);
+    // GPUI can report neither preference and states both facts.
+    const neither = { ...unreportable, contrastUnreportable: true };
+    const reports = ['transparency-preference-unknown', 'contrast-preference-unknown'];
+    expect(outcome({ ...neither, contrast: 'unknown' })).toEqual(['eligible', ...reports]);
+    expect(outcome({ ...neither, contrast: 'unknown' }, {})).toEqual([
+      'opaque-fallback',
+      'legibility-unproven',
+    ]);
+    for (const stated of [
+      { contrast: 'more' },
+      { contrast: 'unknown', reducedTransparency: 'reduce' },
+      { contrast: 'unknown', forcedColors: 'active' },
+    ])
+      expect(outcome({ ...neither, ...stated })).toEqual(blocked);
     expect(outcome({ ...unreportable, reducedTransparency: 'no-preference' }, {})).toEqual([
       'eligible',
     ]);
