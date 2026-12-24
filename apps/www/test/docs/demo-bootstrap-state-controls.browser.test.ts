@@ -7,7 +7,11 @@ import path from 'node:path';
 import type { Browser, BrowserContext, CDPSession, Locator, Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser, startServer, stopServer, RUNTIMES } from '../helpers/browser-harness';
-import { assertNativeValueChangeSequence, type NativeEditorInput } from './native-editor-evidence';
+import {
+  assertNativeValueChangeSequence,
+  optionOf,
+  type NativeEditorInput,
+} from './native-editor-evidence';
 import { isUnpaintedBootstrapBoxShadow } from './bootstrap-disabled-paint';
 import {
   assertNativeCompositionSequence,
@@ -1011,8 +1015,8 @@ describe.skipIf(!enabled).sequential('Bootstrap state-controls exact-head browse
         expect(emitted[0].detail).toEqual({
           value: 'Requested',
           composing: false,
-          data: 'Requested',
-          inputType: 'insertText',
+          data: { kind: 'some', value: 'Requested' },
+          inputType: { kind: 'some', value: 'insertText' },
         });
         assertNativeValueChangeSequence(await controlledNativeInputs(), emitted);
         await setProps(runtime, controlledRef, { value: 'Accepted' });
@@ -1154,7 +1158,7 @@ describe.skipIf(!enabled).sequential('Bootstrap state-controls exact-head browse
               const expected = nativeComposition.filter((event) => event.type === nativeType);
               expect(expected.length).toBeGreaterThan(0);
               expect((await requests(runtime, ref, exposed)).map((event) => event.detail)).toEqual(
-                expected.map(({ value, data }) => ({ value, data }))
+                expected.map(({ value, data }) => ({ value, data: optionOf(data) }))
               );
             }
             if (controlled) {

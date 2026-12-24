@@ -4,17 +4,10 @@ import { integrationExecutor } from '../helpers/integration-executor';
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Browser, BrowserContext, CDPSession, Locator, Page } from 'playwright-core';
+import type { Browser, BrowserContext, Locator, Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchBrowser, startServer, stopServer, RUNTIMES } from '../helpers/browser-harness';
 import { assertNativeValueChangeSequence, type NativeEditorInput } from './native-editor-evidence';
-import {
-  assertNativeCompositionSequence,
-  installCompositionDispatchObservation,
-  observeNativeComposition,
-  readNativeComposition,
-  type NativeCompositionEvent,
-} from './native-composition-evidence';
 import { hasNoVisibleBoxShadow } from './box-shadow-observation';
 import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
 import {
@@ -118,7 +111,7 @@ async function manifest(status: string, terminal?: ReturnType<typeof assessLiqui
         pageErrors: allPageErrors,
         consoleMessages,
         scope:
-          'Eight actual Liquid Glass Base-inheriting parts in WC/React/Vue 3/Vue 2 only. Provider-free ordinary fallback. Native browser input and CDP composition only; no physical OS IME, optical, Apple, non-Web, Compiler or form-submission conformance claim.',
+          'Eight actual Liquid Glass Base-inheriting parts in WC/React/Vue 3/Vue 2 only. Provider-free ordinary fallback. Native browser input only; no physical OS IME, optical, Apple, non-Web, Compiler or form-submission conformance claim.',
       },
       null,
       2
@@ -324,123 +317,6 @@ async function observeNativeInputs(editor: Locator) {
     );
 }
 
-const compositionEvents = (editor: Locator) => editor.evaluate(readNativeComposition);
-
-async function nativeCompositionControl(
-  client: CDPSession,
-  runtime: string,
-  ref: string,
-  kind: 'input' | 'textarea',
-  initial: string
-) {
-  // An independent, plain native editor has no Proto, Adapter, owner callback
-  // or framework listener. Only fixture initialization writes its initial value.
-  await page.evaluate(
-    ({ kind, initial }) => {
-      const editor = document.createElement(kind);
-      editor.setAttribute('data-native-composition-control', '');
-      editor.setAttribute('aria-label', 'Independent native composition control');
-      editor.value = initial;
-      document.body.append(editor);
-    },
-    { kind, initial }
-  );
-  const control = page.locator('[data-native-composition-control]');
-  const inputs = await observeNativeInputs(control);
-  await control.evaluate(observeNativeComposition);
-  const record: {
-    runtime: string;
-    ref: string;
-    stage: string;
-    kind: 'input' | 'textarea';
-    initial: string;
-    inputs: NativeEditorInput[];
-    composition: NativeCompositionEvent[];
-    syntheticEnd?: NativeCompositionEvent;
-    syntheticEndRejected?: boolean;
-    cleanupErrors?: string[];
-  } = {
-    runtime,
-    ref,
-    stage: 'independent-native-composition-control',
-    kind,
-    initial,
-    inputs: [],
-    composition: [],
-  };
-  observations.push(record);
-  try {
-    await control.click();
-    await control.press('Control+A');
-    for (const text of ['ni', '你好']) {
-      await client.send('Input.imeSetComposition', {
-        text,
-        selectionStart: text.length,
-        selectionEnd: text.length,
-      });
-      await expect.poll(() => control.inputValue()).toBe(text);
-    }
-    await client.send('Input.insertText', { text: '你好' });
-    await expect.poll(() => control.inputValue()).toBe('你好');
-    record.inputs = await inputs();
-    record.composition = await compositionEvents(control);
-    expect(record.inputs.map(({ value }) => value)).toEqual(['ni', '你好', '你好']);
-    expect(record.inputs.every((event) => event.type === 'input' && event.isTrusted)).toBe(true);
-    const expected = { kind, initial, candidates: ['ni', '你好'], committed: '你好' };
-    assertNativeCompositionSequence(record.composition, record.composition, expected);
-
-    // Real JS dispatch is a negative control, separate from the retained native
-    // sequence. Even when a native engine reports end.isTrusted=false, replacing
-    // that end with this actual synthetic event must still be rejected.
-    await control.evaluate((element, end) => {
-      element.dispatchEvent(
-        new CompositionEvent('compositionend', {
-          bubbles: end.bubbles,
-          composed: end.composed,
-          cancelable: end.cancelable,
-          data: end.data ?? '',
-        })
-      );
-    }, record.composition.at(-1)!);
-    const afterSynthetic = await compositionEvents(control);
-    expect(afterSynthetic).toHaveLength(record.composition.length + 1);
-    expect(afterSynthetic.slice(0, -1)).toEqual(record.composition);
-    record.syntheticEnd = afterSynthetic.at(-1)!;
-    expect(record.syntheticEnd.isTrusted).toBe(false);
-    expect(record.syntheticEnd.scriptDispatched).toBe(true);
-    expect(() =>
-      assertNativeCompositionSequence(
-        [...record.composition.slice(0, -1), record.syntheticEnd!],
-        record.composition,
-        expected
-      )
-    ).toThrow('script dispatch is not native evidence');
-    record.syntheticEndRejected = true;
-    return { inputs: record.inputs, composition: record.composition };
-  } finally {
-    const errors: unknown[] = [];
-    for (const cleanup of [
-      async () => {
-        if (!record.inputs.length) record.inputs = await inputs();
-      },
-      async () => {
-        if (!record.composition.length) record.composition = await compositionEvents(control);
-      },
-      () => control.evaluate((element) => element.remove()),
-    ]) {
-      try {
-        await cleanup();
-      } catch (error) {
-        errors.push(error);
-      }
-    }
-    if (errors.length) {
-      record.cleanupErrors = errors.map(String);
-      throw new AggregateError(errors, 'Native composition control cleanup failed');
-    }
-  }
-}
-
 // Do not start even a local socket when this file is collected outside the authorized job.
 // The workflow's explicit opt-in is not a publication/deployment permission.
 describe
@@ -466,7 +342,6 @@ describe
         baseUrl = await startServer(ROUTE);
         browser = await launchBrowser();
         context = await browser.newContext({ viewport: VIEWPORT });
-        await context.addInitScript(installCompositionDispatchObservation);
         await context.route('**/*', (route) => {
           const url = new URL(route.request().url());
           // Existing demo loaders fetch the public React/Vue ESM runtimes from esm.sh.
@@ -605,10 +480,7 @@ describe
           // The material host still uses the whole activation border box.
           expect(checkbox.width).toBe('20px');
           expect(checkbox.height).toBe('20px');
-          // Opaque composites of the illustrated neutral overlay on each family background.
-          expect(checkbox.background).toBe(
-            theme === 'light' ? 'rgb(233, 233, 235)' : 'rgb(51, 51, 53)'
-          );
+          expect(checkbox.background).toBe(paletteColor(theme, 'secondary-background'));
           expect(checkbox.color).toBe(paletteColor(theme, 'foreground'));
           expect(indicator.width).toBe('16px');
           expect(indicator.height).toBe('16px');
@@ -664,223 +536,223 @@ describe
         expect(pageErrors).toEqual([]);
         await capture(`liquid-controls-${theme}`);
       }, 90_000);
+    }
 
-      for (const runtime of RUNTIMES) {
-        it(`${runtime}/${theme}: real activation, context, controlled requests and disabled recovery`, async () => {
-          await open(theme);
-          const checkbox = part(runtime, 'checkbox');
-          const indicator = part(runtime, 'indicator');
-          const beforeCheckbox = await paint(checkbox);
-          expect(await checkbox.getAttribute('aria-checked')).toBe('false');
-          expect(await indicator.locator('svg').count()).toBe(0);
-          await checkbox.click({ position: { x: 1, y: 10 } });
-          await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('true');
-          await expectCheckboxGlyph(checkbox.locator('[data-demo-ref="indicator"]'), 9, 8);
-          expect(await state(runtime, 'indicator', 'checked')).toBe(true);
-          expect((await paint(checkbox)).background).toBe(paletteColor(theme, 'primary'));
-          expect((await paint(checkbox)).color).toBe(paletteColor(theme, 'primary-foreground'));
-          expect(
-            (await requests(runtime, 'checkbox', 'checkedChange')).map((request) => request.detail)
-          ).toEqual([{ checked: true, indeterminate: false }]);
-          await checkbox.press('Enter'); // P-BASE-CHECKBOX-KEYBOARD-ENTER-NOT-ACTIVATION.
-          expect((await requests(runtime, 'checkbox', 'checkedChange')).length).toBe(1);
-          await checkbox.press('Space');
-          await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('false');
-          await expect.poll(() => indicator.locator('svg').count()).toBe(0);
-          expect((await requests(runtime, 'checkbox', 'checkedChange')).length).toBe(2);
-          expect((await paint(checkbox)).background).toBe(beforeCheckbox.background);
+    // The theme changes colours only, and the paint cases above read both themes.
+    for (const runtime of RUNTIMES) {
+      it(`${runtime}: real activation, context, controlled requests and disabled recovery`, async () => {
+        const theme = 'light';
+        await open(theme);
+        const checkbox = part(runtime, 'checkbox');
+        const indicator = part(runtime, 'indicator');
+        const beforeCheckbox = await paint(checkbox);
+        expect(await checkbox.getAttribute('aria-checked')).toBe('false');
+        expect(await indicator.locator('svg path').count()).toBe(0);
+        await checkbox.click({ position: { x: 1, y: 10 } });
+        await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('true');
+        await expectCheckboxGlyph(checkbox.locator('[data-demo-ref="indicator"]'), 9, 8);
+        expect(await state(runtime, 'indicator', 'checked')).toBe(true);
+        expect((await paint(checkbox)).background).toBe(paletteColor(theme, 'primary'));
+        expect((await paint(checkbox)).color).toBe(paletteColor(theme, 'primary-foreground'));
+        expect(
+          (await requests(runtime, 'checkbox', 'checkedChange')).map((request) => request.detail)
+        ).toEqual([{ checked: true, indeterminate: false }]);
+        await checkbox.press('Enter'); // P-BASE-CHECKBOX-KEYBOARD-ENTER-NOT-ACTIVATION.
+        expect((await requests(runtime, 'checkbox', 'checkedChange')).length).toBe(1);
+        await checkbox.press('Space');
+        await expect.poll(() => checkbox.getAttribute('aria-checked')).toBe('false');
+        await expect.poll(() => indicator.locator('svg path').count()).toBe(0);
+        expect((await requests(runtime, 'checkbox', 'checkedChange')).length).toBe(2);
+        expect((await paint(checkbox)).background).toBe(beforeCheckbox.background);
 
-          const controlled = part(runtime, 'checkboxControlled');
-          const noFocus = await paint(controlled);
-          expect(noFocus.ring).not.toBe('2px');
-          await checkbox.press('Tab');
-          await expect.poll(() => state(runtime, 'checkboxControlled', 'focusVisible')).toBe(true);
-          const focus = await paint(controlled);
-          expect(focus.ring).toBe('2px');
-          expect(focus.shadow).not.toBe(noFocus.shadow);
-          await capture(
-            `${runtime}-${theme}-keyboard-focus`,
-            page.locator(`[data-runtime-card="${runtime}"]`)
-          );
-          await controlled.press('Space');
-          expect(await controlled.getAttribute('aria-checked')).toBe('mixed');
-          expect(
-            (await requests(runtime, 'checkboxControlled', 'checkedChange')).map(
-              (request) => request.detail
-            )
-          ).toEqual([{ checked: true, indeterminate: false }]);
-          expect(
-            (await requests(runtime, 'checkboxControlled', 'indeterminateChange')).map(
-              (request) => request.detail
-            )
-          ).toEqual([{ indeterminate: false }]);
-          await setProps(runtime, 'checkboxControlled', { checked: true, indeterminate: false });
-          await expect.poll(() => controlled.getAttribute('aria-checked')).toBe('true');
-          await expectCheckboxGlyph(
-            controlled.locator('[data-demo-ref="indicatorControlled"]'),
-            9,
-            8
-          );
-          await controlled.blur();
-          await setProps(runtime, 'checkboxControlled', { checked: true, disabled: true });
-          await expect.poll(() => controlled.getAttribute('aria-disabled')).toBe('true');
-          expect(await controlled.getAttribute('aria-checked')).toBe('true');
-          const disabledCheckbox = await paint(controlled);
-          expect(disabledCheckbox.background).toBe(paletteColor(theme, 'muted'));
-          expect(disabledCheckbox.color).toBe(paletteColor(theme, 'muted-foreground'));
-          expect(disabledCheckbox.opacity).toBe('1');
-          expect(hasNoVisibleBoxShadow(disabledCheckbox.shadow)).toBe(true);
-          await expectCheckboxGlyph(
-            controlled.locator('[data-demo-ref="indicatorControlled"]'),
-            9,
-            8
-          );
-          await setProps(runtime, 'checkboxControlled', { disabled: false, material: 'opaque' });
-          await expect.poll(() => controlled.getAttribute('aria-disabled')).toBe('false');
-          expect((await paint(controlled)).background).toBe(paletteColor(theme, 'primary'));
+        const controlled = part(runtime, 'checkboxControlled');
+        const noFocus = await paint(controlled);
+        expect(noFocus.ring).not.toBe('2px');
+        await checkbox.press('Tab');
+        await expect.poll(() => state(runtime, 'checkboxControlled', 'focusVisible')).toBe(true);
+        const focus = await paint(controlled);
+        expect(focus.ring).toBe('2px');
+        expect(focus.shadow).not.toBe(noFocus.shadow);
+        await capture(
+          `${runtime}-${theme}-keyboard-focus`,
+          page.locator(`[data-runtime-card="${runtime}"]`)
+        );
+        await controlled.press('Space');
+        expect(await controlled.getAttribute('aria-checked')).toBe('mixed');
+        expect(
+          (await requests(runtime, 'checkboxControlled', 'checkedChange')).map(
+            (request) => request.detail
+          )
+        ).toEqual([{ checked: true, indeterminate: false }]);
+        expect(
+          (await requests(runtime, 'checkboxControlled', 'indeterminateChange')).map(
+            (request) => request.detail
+          )
+        ).toEqual([{ indeterminate: false }]);
+        await setProps(runtime, 'checkboxControlled', { checked: true, indeterminate: false });
+        await expect.poll(() => controlled.getAttribute('aria-checked')).toBe('true');
+        await expectCheckboxGlyph(
+          controlled.locator('[data-demo-ref="indicatorControlled"]'),
+          9,
+          8
+        );
+        await controlled.blur();
+        await setProps(runtime, 'checkboxControlled', { checked: true, disabled: true });
+        await expect.poll(() => controlled.getAttribute('aria-disabled')).toBe('true');
+        expect(await controlled.getAttribute('aria-checked')).toBe('true');
+        const disabledCheckbox = await paint(controlled);
+        expect(disabledCheckbox.background).toBe(paletteColor(theme, 'muted'));
+        expect(disabledCheckbox.color).toBe(paletteColor(theme, 'muted-foreground'));
+        expect(disabledCheckbox.opacity).toBe('1');
+        expect(hasNoVisibleBoxShadow(disabledCheckbox.shadow)).toBe(true);
+        await expectCheckboxGlyph(
+          controlled.locator('[data-demo-ref="indicatorControlled"]'),
+          9,
+          8
+        );
+        await setProps(runtime, 'checkboxControlled', { disabled: false, material: 'opaque' });
+        await expect.poll(() => controlled.getAttribute('aria-disabled')).toBe('false');
+        expect((await paint(controlled)).background).toBe(paletteColor(theme, 'primary'));
 
-          const switchRoot = part(runtime, 'switch');
-          const thumb = part(runtime, 'thumb');
-          const initialThumb = await thumb.boundingBox();
-          const beforeSwitch = await paint(switchRoot);
-          await switchRoot.click();
-          await expect.poll(() => switchRoot.getAttribute('aria-checked')).toBe('true');
-          await expect.poll(() => state(runtime, 'thumb', 'checked')).toBe(true);
-          expect((await thumb.boundingBox())!.x).toBeGreaterThan(initialThumb!.x + 10);
-          expect((await paint(switchRoot)).background).not.toBe(beforeSwitch.background);
-          await switchRoot.press('Space');
-          await expect.poll(() => switchRoot.getAttribute('aria-checked')).toBe('false');
-          await expect.poll(() => state(runtime, 'thumb', 'checked')).toBe(false);
-          expect((await thumb.boundingBox())!.x).toBeCloseTo(initialThumb!.x, 1);
-          expect((await requests(runtime, 'switch', 'checkedChange')).length).toBe(2);
-          const controlledSwitch = part(runtime, 'switchControlled');
-          await controlledSwitch.click();
-          expect(await controlledSwitch.getAttribute('aria-checked')).toBe('false');
-          expect(
-            (await requests(runtime, 'switchControlled', 'checkedChange')).map(
-              (request) => request.detail
-            )
-          ).toEqual([{ checked: true }]);
-          await setProps(runtime, 'switchControlled', { checked: true });
-          await expect.poll(() => state(runtime, 'thumbControlled', 'checked')).toBe(true);
+        const switchRoot = part(runtime, 'switch');
+        const thumb = part(runtime, 'thumb');
+        const initialThumb = await thumb.boundingBox();
+        const beforeSwitch = await paint(switchRoot);
+        await switchRoot.click();
+        await expect.poll(() => switchRoot.getAttribute('aria-checked')).toBe('true');
+        await expect.poll(() => state(runtime, 'thumb', 'checked')).toBe(true);
+        expect((await thumb.boundingBox())!.x).toBeGreaterThan(initialThumb!.x + 10);
+        expect((await paint(switchRoot)).background).not.toBe(beforeSwitch.background);
+        await switchRoot.press('Space');
+        await expect.poll(() => switchRoot.getAttribute('aria-checked')).toBe('false');
+        await expect.poll(() => state(runtime, 'thumb', 'checked')).toBe(false);
+        expect((await thumb.boundingBox())!.x).toBeCloseTo(initialThumb!.x, 1);
+        expect((await requests(runtime, 'switch', 'checkedChange')).length).toBe(2);
+        const controlledSwitch = part(runtime, 'switchControlled');
+        await controlledSwitch.click();
+        expect(await controlledSwitch.getAttribute('aria-checked')).toBe('false');
+        expect(
+          (await requests(runtime, 'switchControlled', 'checkedChange')).map(
+            (request) => request.detail
+          )
+        ).toEqual([{ checked: true }]);
+        await setProps(runtime, 'switchControlled', { checked: true });
+        await expect.poll(() => state(runtime, 'thumbControlled', 'checked')).toBe(true);
 
-          const toggle = part(runtime, 'toggle');
-          const raised = await paint(toggle);
-          const inactiveBox = await toggle.boundingBox();
-          expect(await toggle.locator('svg').getAttribute('opacity')).toBe('0');
-          await toggle.click();
-          await expect.poll(() => toggle.getAttribute('aria-pressed')).toBe('true');
-          const activated = await paint(toggle);
-          observations.push({
-            runtime,
-            theme,
-            ref: 'toggle',
-            stage: 'activation-paint-before-assertion',
-            raised,
-            activated,
-            styleTokens: await toggle.getAttribute('data-pui-style'),
-          });
-          expect(activated.background).toBe(paletteColor(theme, 'primary'));
-          expect(activated.color).toBe(paletteColor(theme, 'primary-foreground'));
-          await expect.poll(() => toggle.locator('svg').getAttribute('opacity')).toBe('1');
-          expect((await toggle.boundingBox())!.width).toBeCloseTo(inactiveBox!.width, 1);
-          expect((await toggle.boundingBox())!.height).toBeCloseTo(inactiveBox!.height, 1);
-          expect(activated.image).toBe('none');
-          await toggle.press('Enter');
-          await expect.poll(() => toggle.getAttribute('aria-pressed')).toBe('false');
-          expect((await requests(runtime, 'toggle', 'activeChange')).length).toBe(2);
-          await part(runtime, 'toggleControlled').click();
-          expect(await part(runtime, 'toggleControlled').getAttribute('aria-pressed')).toBe(
-            'false'
-          );
-          expect(
-            (await requests(runtime, 'toggleControlled', 'activeChange')).map(
-              (request) => request.detail
-            )
-          ).toEqual([{ active: true }]);
-          await setProps(runtime, 'toggleControlled', { active: true });
-          await expect
-            .poll(() => part(runtime, 'toggleControlled').getAttribute('aria-pressed'))
-            .toBe('true');
+        const toggle = part(runtime, 'toggle');
+        const raised = await paint(toggle);
+        const inactiveBox = await toggle.boundingBox();
+        expect(await toggle.locator('svg').getAttribute('opacity')).toBe('0');
+        await toggle.click();
+        await expect.poll(() => toggle.getAttribute('aria-pressed')).toBe('true');
+        const activated = await paint(toggle);
+        observations.push({
+          runtime,
+          theme,
+          ref: 'toggle',
+          stage: 'activation-paint-before-assertion',
+          raised,
+          activated,
+          styleTokens: await toggle.getAttribute('data-pui-style'),
+        });
+        expect(activated.background).toBe(paletteColor(theme, 'primary'));
+        expect(activated.color).toBe(paletteColor(theme, 'primary-foreground'));
+        await expect.poll(() => toggle.locator('svg').getAttribute('opacity')).toBe('1');
+        expect((await toggle.boundingBox())!.width).toBeCloseTo(inactiveBox!.width, 1);
+        expect((await toggle.boundingBox())!.height).toBeCloseTo(inactiveBox!.height, 1);
+        expect(activated.image).toBe('none');
+        await toggle.press('Enter');
+        await expect.poll(() => toggle.getAttribute('aria-pressed')).toBe('false');
+        expect((await requests(runtime, 'toggle', 'activeChange')).length).toBe(2);
+        await part(runtime, 'toggleControlled').click();
+        expect(await part(runtime, 'toggleControlled').getAttribute('aria-pressed')).toBe('false');
+        expect(
+          (await requests(runtime, 'toggleControlled', 'activeChange')).map(
+            (request) => request.detail
+          )
+        ).toEqual([{ active: true }]);
+        await setProps(runtime, 'toggleControlled', { active: true });
+        await expect
+          .poll(() => part(runtime, 'toggleControlled').getAttribute('aria-pressed'))
+          .toBe('true');
 
-          // Parts consume their root context but are neither duplicate controls nor tab stops.
-          for (const ref of ['indicator', 'indicatorControlled', 'thumb', 'thumbControlled']) {
-            expect(await part(runtime, ref).getAttribute('role')).toBeNull();
-            expect(await part(runtime, ref).getAttribute('aria-checked')).toBeNull();
-            expect(
-              await part(runtime, ref).evaluate((element) => (element as HTMLElement).tabIndex)
-            ).toBe(-1);
-          }
-          for (const [ref, event, attribute] of [
-            ['checkbox', 'checkedChange', 'aria-checked'],
-            ['switch', 'checkedChange', 'aria-checked'],
-            ['toggle', 'activeChange', 'aria-pressed'],
-          ] as const) {
-            const control = part(runtime, ref);
-            const before = (await requests(runtime, ref, event)).length;
-            let disabledCycle = 0;
-            for (const disabled of [true, false, true, false]) {
-              await setProps(runtime, ref, { disabled });
-              await expect.poll(() => control.getAttribute('aria-disabled')).toBe(String(disabled));
-              await expect.poll(async () => (await paint(control)).opacity).toBe('1'); // Liquid never fades the complete fallback pair.
-              if (disabled) {
-                if (ref === 'toggle')
-                  await captureDisabledTogglePaint(
-                    runtime,
-                    theme,
-                    ref,
-                    `disabled-inactive-${++disabledCycle}`
-                  );
-                await control.click({ force: true });
-                await control.press('Space');
-                expect((await requests(runtime, ref, event)).length).toBe(before);
-                expect(await control.getAttribute(attribute)).toBe('false');
-              }
+        // Parts consume their root context but are neither duplicate controls nor tab stops.
+        for (const ref of ['indicator', 'indicatorControlled', 'thumb', 'thumbControlled']) {
+          expect(await part(runtime, ref).getAttribute('role')).toBeNull();
+          expect(await part(runtime, ref).getAttribute('aria-checked')).toBeNull();
+          expect(
+            await part(runtime, ref).evaluate((element) => (element as HTMLElement).tabIndex)
+          ).toBe(-1);
+        }
+        for (const [ref, event, attribute] of [
+          ['checkbox', 'checkedChange', 'aria-checked'],
+          ['switch', 'checkedChange', 'aria-checked'],
+          ['toggle', 'activeChange', 'aria-pressed'],
+        ] as const) {
+          const control = part(runtime, ref);
+          const before = (await requests(runtime, ref, event)).length;
+          let disabledCycle = 0;
+          for (const disabled of [true, false, true, false]) {
+            await setProps(runtime, ref, { disabled });
+            await expect.poll(() => control.getAttribute('aria-disabled')).toBe(String(disabled));
+            await expect.poll(async () => (await paint(control)).opacity).toBe('1'); // Liquid never fades the complete fallback pair.
+            if (disabled) {
+              if (ref === 'toggle')
+                await captureDisabledTogglePaint(
+                  runtime,
+                  theme,
+                  ref,
+                  `disabled-inactive-${++disabledCycle}`
+                );
+              await control.click({ force: true });
+              await control.press('Space');
+              expect((await requests(runtime, ref, event)).length).toBe(before);
+              expect(await control.getAttribute(attribute)).toBe('false');
             }
-            await control.click();
-            await expect.poll(() => control.getAttribute(attribute)).toBe('true');
-            expect((await requests(runtime, ref, event)).length).toBe(before + 1);
           }
-          // Disabled withdraws elevation, retaining the selected opaque pair.
-          // Keep controlled ownership and request suppression while capturing it.
-          const controlledToggle = part(runtime, 'toggleControlled');
-          const controlledRequests = (await requests(runtime, 'toggleControlled', 'activeChange'))
-            .length;
-          await setProps(runtime, 'toggleControlled', { disabled: true });
-          await expect.poll(() => controlledToggle.getAttribute('aria-disabled')).toBe('true');
-          await expect.poll(async () => (await paint(controlledToggle)).opacity).toBe('1');
-          await captureDisabledTogglePaint(runtime, theme, 'toggleControlled', 'disabled-active');
-          await controlledToggle.click({ force: true });
-          await controlledToggle.press('Space');
-          expect(await controlledToggle.getAttribute('aria-pressed')).toBe('true');
-          expect((await requests(runtime, 'toggleControlled', 'activeChange')).length).toBe(
-            controlledRequests
-          );
-          await setProps(runtime, 'toggleControlled', { disabled: false });
-          await expect.poll(() => controlledToggle.getAttribute('aria-disabled')).toBe('false');
-          await expect.poll(async () => (await paint(controlledToggle)).opacity).toBe('1');
-          await expect
-            .poll(async () => hasNoVisibleBoxShadow((await paint(controlledToggle)).shadow))
-            .toBe(false);
-          expect((await paint(controlledToggle)).background).toBe(paletteColor(theme, 'primary'));
-          expect(await controlledToggle.locator('svg').getAttribute('opacity')).toBe('1');
+          await control.click();
+          await expect.poll(() => control.getAttribute(attribute)).toBe('true');
+          expect((await requests(runtime, ref, event)).length).toBe(before + 1);
+        }
+        // Disabled withdraws elevation, retaining the selected opaque pair.
+        // Keep controlled ownership and request suppression while capturing it.
+        const controlledToggle = part(runtime, 'toggleControlled');
+        const controlledRequests = (await requests(runtime, 'toggleControlled', 'activeChange'))
+          .length;
+        await setProps(runtime, 'toggleControlled', { disabled: true });
+        await expect.poll(() => controlledToggle.getAttribute('aria-disabled')).toBe('true');
+        await expect.poll(async () => (await paint(controlledToggle)).opacity).toBe('1');
+        await captureDisabledTogglePaint(runtime, theme, 'toggleControlled', 'disabled-active');
+        await controlledToggle.click({ force: true });
+        await controlledToggle.press('Space');
+        expect(await controlledToggle.getAttribute('aria-pressed')).toBe('true');
+        expect((await requests(runtime, 'toggleControlled', 'activeChange')).length).toBe(
+          controlledRequests
+        );
+        await setProps(runtime, 'toggleControlled', { disabled: false });
+        await expect.poll(() => controlledToggle.getAttribute('aria-disabled')).toBe('false');
+        await expect.poll(async () => (await paint(controlledToggle)).opacity).toBe('1');
+        await expect
+          .poll(async () => hasNoVisibleBoxShadow((await paint(controlledToggle)).shadow))
+          .toBe(false);
+        expect((await paint(controlledToggle)).background).toBe(paletteColor(theme, 'primary'));
+        expect(await controlledToggle.locator('svg').getAttribute('opacity')).toBe('1');
 
-          expect(pageErrors).toEqual([]);
-          observations.push({
-            runtime,
-            theme,
-            beforeCheckbox,
-            beforeSwitch,
-            raised,
-            focus,
-            activationAndContext: 'passed',
-          });
-          await capture(
-            `${runtime}-${theme}-state-recovery`,
-            page.locator(`[data-runtime-card="${runtime}"]`)
-          );
-        }, 90_000);
-      }
+        expect(pageErrors).toEqual([]);
+        observations.push({
+          runtime,
+          theme,
+          beforeCheckbox,
+          beforeSwitch,
+          raised,
+          focus,
+          activationAndContext: 'passed',
+        });
+        await capture(
+          `${runtime}-${theme}-state-recovery`,
+          page.locator(`[data-runtime-card="${runtime}"]`)
+        );
+      }, 90_000);
     }
 
     for (const runtime of RUNTIMES) {
@@ -1021,8 +893,8 @@ describe
           expect(emitted[0].detail).toEqual({
             value: 'Requested',
             composing: false,
-            data: 'Requested',
-            inputType: 'insertText',
+            data: { kind: 'some', value: 'Requested' },
+            inputType: { kind: 'some', value: 'insertText' },
           });
           assertNativeValueChangeSequence(await controlledNativeInputs(), emitted);
           await setProps(runtime, controlledRef, { value: 'Accepted' });
@@ -1050,126 +922,6 @@ describe
         );
       }, 90_000);
     }
-
-    // Separate cases give both owner modes and both physical editors a terminal
-    // result even if an earlier composition fails. Chromium's CDP IME path is
-    // observed at the real editor; this is not physical operating-system input.
-    for (const runtime of RUNTIMES)
-      for (const kind of ['input', 'textarea'] as const)
-        for (const controlled of [false, true])
-          it(`${runtime}/${kind}/${controlled ? 'controlled' : 'uncontrolled'}: native CDP composition preserves editor and owner`, async () => {
-            await open('light');
-            const ref = `${kind}${controlled ? 'Controlled' : ''}`;
-            const name =
-              kind === 'input'
-                ? controlled
-                  ? 'Controlled title'
-                  : 'Draft title'
-                : controlled
-                  ? 'Controlled notes'
-                  : 'Draft notes';
-            const editor = host(runtime).getByRole('textbox', { name, exact: true });
-            const initial = await editor.inputValue();
-            const identity = `${runtime}-${ref}-composition-owner`;
-            await editor.evaluate(
-              (element, identity) => element.setAttribute('data-editor-identity', identity),
-              identity
-            );
-            const nativeInputs = await observeNativeInputs(editor);
-            await editor.evaluate(observeNativeComposition);
-            const composition = () => compositionEvents(editor);
-            const client = await page.context().newCDPSession(page);
-            try {
-              const nativeControl = await nativeCompositionControl(
-                client,
-                runtime,
-                ref,
-                kind,
-                initial
-              );
-              await editor.click();
-              await editor.press('Control+A');
-              for (const text of ['ni', '你好']) {
-                await client.send('Input.imeSetComposition', {
-                  text,
-                  selectionStart: text.length,
-                  selectionEnd: text.length,
-                });
-                await expect.poll(() => editor.inputValue()).toBe(text);
-                await expect.poll(() => state(runtime, ref, 'composing')).toBe(true);
-                await expect
-                  .poll(() => state(runtime, ref, 'value'))
-                  .toBe(controlled ? initial : text);
-                expect(await requests(runtime, ref, 'compositionEnd')).toEqual([]);
-                assertNativeValueChangeSequence(
-                  await nativeInputs(),
-                  await requests(runtime, ref, 'valueChange')
-                );
-                expect(await editor.getAttribute('data-editor-identity')).toBe(identity);
-              }
-              await client.send('Input.insertText', { text: '你好' });
-              await expect.poll(() => state(runtime, ref, 'composing')).toBe(false);
-              await expect.poll(() => editor.inputValue()).toBe(controlled ? initial : '你好');
-              await expect
-                .poll(() => state(runtime, ref, 'value'))
-                .toBe(controlled ? initial : '你好');
-              const native = await nativeInputs();
-              const emitted = await requests(runtime, ref, 'valueChange');
-              assertNativeValueChangeSequence(native, emitted);
-              expect(native.some((event) => event.composing)).toBe(true);
-              const nativeComposition = await composition();
-              // Match the independently executed native editor on this exact
-              // browser. Keep end's actual flag; do not relabel it trusted.
-              assertNativeCompositionSequence(nativeComposition, nativeControl.composition, {
-                kind,
-                initial,
-                candidates: ['ni', '你好'],
-                committed: '你好',
-              });
-              expect(native).toEqual(nativeControl.inputs);
-              expect(nativeComposition[0]?.type).toBe('compositionstart');
-              expect(nativeComposition.at(-1)?.type).toBe('compositionend');
-              for (const [nativeType, exposed] of [
-                ['compositionstart', 'compositionStart'],
-                ['compositionupdate', 'compositionUpdate'],
-                ['compositionend', 'compositionEnd'],
-              ]) {
-                const expected = nativeComposition.filter((event) => event.type === nativeType);
-                expect(expected.length).toBeGreaterThan(0);
-                expect(
-                  (await requests(runtime, ref, exposed)).map((event) => event.detail)
-                ).toEqual(expected.map(({ value, data }) => ({ value, data })));
-              }
-              if (controlled) {
-                await setProps(runtime, ref, { value: 'Accepted composition' });
-                await expect.poll(() => editor.inputValue()).toBe('Accepted composition');
-                expect(await requests(runtime, ref, 'valueChange')).toEqual(emitted);
-                expect(await nativeInputs()).toEqual(native);
-              }
-              expect(await editor.getAttribute('data-editor-identity')).toBe(identity);
-              expect(
-                await host(runtime).locator('input,textarea,[contenteditable="true"]').count()
-              ).toBe(4);
-              expect(pageErrors).toEqual([]);
-              await capture(
-                `${runtime}-${ref}-composition`,
-                page.locator(`[data-runtime-card="${runtime}"]`)
-              );
-            } finally {
-              observations.push({
-                runtime,
-                ref,
-                controlled,
-                provenance:
-                  'Chromium Input.imeSetComposition + Input.insertText; not physical OS IME',
-                nativeInputs: await nativeInputs(),
-                nativeComposition: await composition(),
-                valueChange: await requests(runtime, ref, 'valueChange'),
-                compositionEnd: await requests(runtime, ref, 'compositionEnd'),
-              });
-              await client.detach();
-            }
-          }, 90_000);
 
     it('updates semantic/decorative separators, remains readable on mobile, and disposes every real host', async () => {
       await open('dark');

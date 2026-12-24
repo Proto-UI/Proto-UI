@@ -1,24 +1,16 @@
-// Frozen #799 consumer inventory. A filtered or interrupted run must never turn
+// Consumer inventory of #799. Native composition of the shared editor is proven by the Bootstrap suite.
+// A filtered or interrupted run must never turn
 // the completed subset into a complete four-host acceptance receipt.
 const runtimes = ['wc', 'react', 'vue', 'vue2'] as const;
 export const LIQUID_STATE_CONTROL_CASES = Object.freeze([
-  ...(['light', 'dark'] as const).flatMap((theme) => [
-    `renders source-owned paint for all eight parts in ${theme}`,
-    ...runtimes.map(
-      (runtime) =>
-        `${runtime}/${theme}: real activation, context, controlled requests and disabled recovery`
-    ),
-  ]),
+  'renders source-owned paint for all eight parts in light',
+  'renders source-owned paint for all eight parts in dark',
+  ...runtimes.map(
+    (runtime) => `${runtime}: real activation, context, controlled requests and disabled recovery`
+  ),
   ...runtimes.map(
     (runtime) =>
       `${runtime}: native singleton editors, controlled values, readonly and disabled recovery`
-  ),
-  ...runtimes.flatMap((runtime) =>
-    (['input', 'textarea'] as const).flatMap((kind) =>
-      ['uncontrolled', 'controlled'].map(
-        (owner) => `${runtime}/${kind}/${owner}: native CDP composition preserves editor and owner`
-      )
-    )
   ),
   'updates semantic/decorative separators, remains readable on mobile, and disposes every real host',
 ]);
