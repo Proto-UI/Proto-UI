@@ -438,25 +438,6 @@ test('GPUI admission fails closed for unsupported key and press response options
       `,
       /A press\.cancel has no default to prevent/,
     ],
-    [
-      'PressCommitFactsRejected',
-      `
-        import { definePrototype, type PressCommitFacts } from '@proto.ui/core/authoring';
-        export default definePrototype({
-          name: 'press-commit-facts',
-          setup(def) {
-            const last = def.state.define<string>('last', { initialize: () => '' });
-            def.event.on(
-              'press.commit',
-              def.action('commit', (run, facts: PressCommitFacts) => run.set(last, facts.key))
-            );
-            def.expose.state('last', last);
-            return (view) => view.el('button', {}, ['Press']);
-          },
-        });
-      `,
-      /GPUI does not expose portable press\.commit key and modifier facts/,
-    ],
   ];
 
   for (const [name, source, pattern] of cases) {
@@ -476,5 +457,38 @@ test('GPUI admission fails closed for unsupported key and press response options
       },
       name
     );
+  }
+});
+
+test('GPUI click commits pass empty-key pointer press facts in plain and scoped layouts', (t) => {
+  for (const [label, created] of [
+    ['plain', ''],
+    ['scoped', "def.lifecycle.onCreated(def.action('created', (run) => run.set(last, '')));"],
+  ]) {
+    const ir = produce(
+      `PressCommitFacts_${label}`,
+      `
+        import { definePrototype, type PressCommitFacts } from '@proto.ui/core/authoring';
+        export default definePrototype({
+          name: 'press-commit-facts-${label}',
+          setup(def) {
+            const last = def.state.define<string>('last', { initialize: () => '' });
+            ${created}
+            def.event.on(
+              'press.commit',
+              def.action('commit', (run, facts: PressCommitFacts) =>
+                run.set(last, facts.key + (facts.altKey ? 'a' : ''))
+              )
+            );
+            def.expose.state('last', last);
+            return (view) => view.el('button', {}, ['Press']);
+          },
+        });
+      `
+    );
+    const rust = emitGpui(ir);
+    assert.match(rust, /key: ""/);
+    assert.match(rust, /altKey: false/);
+    checkRustfmt(t, `press-commit-facts-${label}`, rust, false);
   }
 });

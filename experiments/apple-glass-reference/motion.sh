@@ -2,12 +2,6 @@
 # Films of the controls in motion, sourced by capture.sh: "flick" lets go of a moving knob, "motion" is
 # everything else. Each at normal speed and ten times slower. motion-*.log holds the touches, the changes
 # and the place of the knob in every frame, on the clock of the page.
-record_motion() {
-  local notes
-  record_touch Motion "motion-$1" "$2" "$3"
-  notes=$(xcrun simctl get_app_container "$device" ui.proto.apple-glass-touch.Motion data)/Documents/motion.txt
-  mv "$notes" "$out/motion-$1.log" || echo "motion-$1: no log" >> "$out/environment.txt"
-}
 if [ "$set" = magnet ]; then
   # What a held part does when the finger pulls it away.
   for part in Buttons Controls Menu Alert Bars; do

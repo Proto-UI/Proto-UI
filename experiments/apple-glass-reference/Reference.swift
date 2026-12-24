@@ -1,11 +1,15 @@
 import ImageIO
 import SwiftUI
+import UIKit
 
 // Draws the system's own Liquid Glass over a scene that any renderer can repeat.
 // Launch arguments pick the frame: -variant regular|clear -offset <points> -scheme light|dark -glass 0|1
 // With -items "scene,width,height,radius ..." the page holds one shape per item; see README.md.
 // -tint, -label, -interactive and -spacing change the glass, and -film moves something over time.
 // -control slider:<value>[:bare]|switch:0|switch:1|glass|prominent puts a control of the system in its place.
+// The scene image:NAME shows NAME.png of the bundle, moved up by -scroll <points>. An item can name its own place
+// (x=, y=), look (variant=, tint=) and words (text=zh/17/600: language, size, weight).
+// -late 1 adds the glass half a second after the scene, so that it never sees the launch screen.
 // -mark <number> writes the number below the items, so that a picture says which page it shows.
 
 private let size = CGSize(width: 390, height: 600)
@@ -47,6 +51,8 @@ private struct Item {
   let shift: Double
   /// How far the shape lies to the right of the middle of the page.
   let move: CGFloat
+  /// The other fields of the entry by name.
+  let own: [String: String]
   let top: CGFloat
 
   static func parse(_ text: String) -> [Item] {
@@ -55,16 +61,26 @@ private struct Item {
       let field = entry.split(separator: ",").map(String.init)
       let number = field[1...3].map { CGFloat(Double($0)!) }
       defer { top += number[1] + 60 }
+      var own: [String: String] = [:]
+      for part in field where part.contains("=") {
+        let pair = part.split(separator: "=").map(String.init)
+        own[pair[0]] = pair[1]
+      }
       return Item(
         scene: field[0], size: CGSize(width: number[0], height: number[1]), radius: number[2],
         circular: field.contains("circular"),
         gap: field.first { $0.hasPrefix("gap=") }.map { CGFloat(Double($0.dropFirst(4))!) },
         shift: field.first { $0.hasPrefix("at=") }.map { Double($0.dropFirst(3))! } ?? 0,
-        move: field.first { $0.hasPrefix("move=") }.map { CGFloat(Double($0.dropFirst(5))!) } ?? 0, top: top)
+        move: field.first { $0.hasPrefix("move=") }.map { CGFloat(Double($0.dropFirst(5))!) } ?? 0,
+        own: own, top: top)
     }
   }
 
-  var origin: CGPoint { CGPoint(x: (390 - size.width) / 2 + move, y: top + 30) }
+  var origin: CGPoint {
+    CGPoint(
+      x: own["x"].map { CGFloat(Double($0)!) } ?? (390 - size.width) / 2 + move,
+      y: own["y"].map { CGFloat(Double($0)!) } ?? top + 30)
+  }
   var shape: AnyShape {
     if radius * 2 == size.height && !circular {
       return size.width == size.height ? AnyShape(Circle()) : AnyShape(Capsule())
@@ -115,6 +131,16 @@ private struct Item {
         let x = u - (u / 8).rounded() * 8, y = v - (v / 8).rounded() * 8
         return gray(x * x + y * y < 2.25 ? 0 : 255)
       }
+    // Lines of a width at twice that distance, and one edge at a distance inside the left rim.
+    case _ where part[0] == "bars-x" || part[0] == "bars-y":
+      let line = Double(part[1])!, across = part[0] == "bars-x"
+      return { u, v in
+        let at = (across ? u : v) / (2 * line)
+        return gray(at - at.rounded(.down) < 0.5 ? 0 : 255)
+      }
+    case _ where part[0] == "near":
+      let reach = Double(part[1])!
+      return { u, _ in gray(u + width / 2 < reach ? 0 : 255) }
     case "demo:light", "demo:dark":
       let page = demo(dark: scene == "demo:dark"), middle = Double(origin.y) + height / 2
       return { u, v in page(u + 195, v + middle) }
@@ -176,17 +202,11 @@ private func demo(dark: Bool) -> (Double, Double) -> SIMD3<Double> {
   }
 }
 
-/// refraction.png, the background that every target shares, pixel for pixel.
-private func refraction() -> Image {
-  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
-  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
-  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
-}
-
 /// Draws the bands pixel by pixel. A level between two bytes becomes a fixed pattern of both.
-private func picture(_ items: [Item]) -> Image {
-  if items.first?.scene == "refraction" { return refraction() }
-  let width = 1170, height = 2532
+@MainActor private func picture(_ items: [Item]) -> Image {
+  if items.first?.scene == "refraction" { return stored("refraction")! }
+  if let name = items.first?.scene, name.hasPrefix("image:") { return stored(String(name.dropFirst(6)))! }
+  let wide = UserDefaults.standard.bool(forKey: "wide"), width = wide ? 2532 : 1170, height = wide ? 1170 : 2532
   var bytes = [UInt8](repeating: 255, count: width * height * 4)
   let bands = items.map { (item: $0, levels: $0.levels()) }
   for row in 0..<height {
@@ -218,15 +238,18 @@ private struct Look {
   let spacing: CGFloat
   let control: [String]
 
+  static func glass(_ variant: String?, _ tint: String?) -> Glass {
+    let glass: Glass = variant == "clear" ? .clear : .regular
+    guard let tint else { return glass }
+    let value = Int(tint, radix: 16)!
+    return glass.tint(
+      Color(
+        .sRGB, red: Double(value >> 16) / 255, green: Double(value >> 8 & 255) / 255,
+        blue: Double(value & 255) / 255))
+  }
+
   init(_ options: UserDefaults) {
-    var glass: Glass = options.string(forKey: "variant") == "clear" ? .clear : .regular
-    if let hex = options.string(forKey: "tint") {
-      let value = Int(hex, radix: 16)!
-      glass = glass.tint(
-        Color(
-          .sRGB, red: Double(value >> 16) / 255, green: Double(value >> 8 & 255) / 255,
-          blue: Double(value & 255) / 255))
-    }
+    var glass = Look.glass(options.string(forKey: "variant"), options.string(forKey: "tint"))
     if options.bool(forKey: "interactive") { glass = glass.interactive() }
     let shows = options.object(forKey: "glass") == nil || options.bool(forKey: "glass")
     self.glass = shows ? glass : nil
@@ -280,7 +303,9 @@ private struct Pane: View {
   var body: some View {
     if !look.control.isEmpty {
       Control(look.control).frame(width: item.size.width, height: item.size.height)
-    } else if let glass = look.glass {
+    } else if let common = look.glass {
+      let own = item.own["variant"] != nil || item.own["tint"] != nil
+      let glass = own ? Look.glass(item.own["variant"], item.own["tint"]) : common
       if let gap = gap ?? item.gap {
         GlassEffectContainer(spacing: look.spacing) {
           ZStack {
@@ -294,11 +319,20 @@ private struct Pane: View {
     }
   }
 
+  private static let weights: [String: Font.Weight] = [
+    "100": .ultraLight, "200": .thin, "300": .light, "400": .regular, "500": .medium, "600": .semibold, "700": .bold,
+  ]
+
   private func piece(_ glass: Glass) -> some View {
     HStack(spacing: 8) {
       if look.label {
         Text("Label")
         Image(systemName: "heart.fill")
+      }
+      if let text = item.own["text"]?.split(separator: "/").map(String.init) {
+        // One line, also on a button.
+        Text(item.size.width < 120 ? (text[0] == "zh" ? "玻璃" : "Glass") : text[0] == "zh" ? "液态玻璃 设置" : "Liquid Glass")
+          .font(.system(size: Double(text[1])!, weight: Self.weights[text[2]]!))
       }
     }
     .font(.system(size: 17, weight: .semibold)).foregroundStyle(.primary)
@@ -312,24 +346,31 @@ private struct Page: View {
   let items: [Item]
   let image: Image
   let look: Look
-  var body: some View {
-    ZStack(alignment: .topLeading) {
-      image
-      ForEach(items.indices, id: \.self) { index in
-        Pane(item: items[index], look: look).offset(x: items[index].origin.x, y: items[index].origin.y)
-      }
+  @State private var shows = !UserDefaults.standard.bool(forKey: "late")
+  private let wide = UserDefaults.standard.bool(forKey: "wide")
+  /// A panel of the older blurred material between the page and the glass.
+  private var below: Material? {
+    switch UserDefaults.standard.string(forKey: "below") {
+    case "thin": .ultraThinMaterial
+    case "regular": .regularMaterial
+    case "thick": .ultraThickMaterial
+    default: nil
     }
   }
-}
-
-/// A number as 14 squares from the highest bit on, black for 0 and white for 1. A clock counts 1/60 s.
-private struct Bits: View {
-  let ticks: Int
   var body: some View {
-    HStack(spacing: 0) {
-      ForEach(0..<14, id: \.self) { bit in
-        Rectangle().fill(ticks >> (13 - bit) & 1 == 1 ? Color.white : .black).frame(width: 20, height: 20)
+    ZStack(alignment: .topLeading) {
+      image.offset(y: -UserDefaults.standard.double(forKey: "scroll"))
+      if let below { RoundedRectangle(cornerRadius: 30).fill(below).frame(width: 360, height: 760).offset(x: 15, y: 20) }
+      if shows {
+        ForEach(items.indices, id: \.self) { index in
+          Pane(item: items[index], look: look).offset(x: items[index].origin.x, y: items[index].origin.y)
+        }
       }
+    }
+    .frame(width: wide ? 844 : 390, height: wide ? 390 : 844, alignment: .topLeading)
+    .task {
+      try? await Task.sleep(for: .milliseconds(wide ? 2500 : 500))
+      shows = true
     }
   }
 }
@@ -346,7 +387,7 @@ private struct Film: View {
   var body: some View {
     ZStack(alignment: .topLeading) {
       // Glass that is built anew for every frame does not answer a touch, so only moving films do that.
-      if name == "merge" || name.hasPrefix("levels") {
+      if name == "merge" || name.hasPrefix("levels") || name.hasPrefix("jump") {
         TimelineView(.animation) { context in page(context.date.timeIntervalSince(start)) }
       } else {
         page(0)
@@ -365,9 +406,24 @@ private struct Film: View {
     }
   }
 
+  /// The pictures drift-0 to drift-23 of scenes.py, 12 a second.
+  private static let drift: [Image] = (0..<24).compactMap { stored("drift-\($0)") }
+
   private func page(_ time: Double) -> some View {
     ZStack(alignment: .topLeading) {
-      if name.hasPrefix("levels") { Color(.sRGB, white: level(time) / 255) } else { image }
+      if name.hasPrefix("levels") || name.hasPrefix("jump") {
+        Color(.sRGB, white: level(time) / 255)
+      } else if name.hasPrefix("scroll") {
+        // Only the page moves, so the glass keeps its state from frame to frame.
+        TimelineView(.animation) { context in image.offset(y: -scrolled(context.date.timeIntervalSince(start))) }
+          .frame(width: 390, height: 844, alignment: .topLeading).clipped()
+      } else if name == "drift" {
+        TimelineView(.animation) { context in
+          Self.drift[Int(max(context.date.timeIntervalSince(start), 0) * 12) % Self.drift.count]
+        }
+      } else {
+        image
+      }
       ForEach(items.indices, id: \.self) { index in
         let item = items[index]
         ZStack {
@@ -384,8 +440,16 @@ private struct Film: View {
   /// "levels:LOW:HIGH": 2 s for every fourth level, up and down again.
   private func level(_ time: Double) -> Double {
     let bound = name.split(separator: ":").dropFirst().map { Double(Int($0, radix: 16)!) }
+    // "jump:LOW:HIGH": from one to the other every 3 s.
+    if name.hasPrefix("jump") { return bound[Int(time / 3) % 2] }
     let count = Int((bound[1] - bound[0]) / 4), step = Int(time / 2) % (2 * count)
     return bound[0] + 4 * Double(step <= count ? step : 2 * count - step)
+  }
+
+  /// "scroll:SPEED": points per second, 800 points down and up again.
+  private func scrolled(_ time: Double) -> CGFloat {
+    let way = (time * Double(name.dropFirst(7))!).truncatingRemainder(dividingBy: 1600)
+    return CGFloat(way < 800 ? way : 1600 - way)
   }
 
   /// From 60 points to 0 in 10 s and back.
@@ -421,7 +485,7 @@ private struct Film: View {
           Color.clear.frame(width: 56, height: 56).glassEffect(glass, in: .circle).offset(x: 75, y: 390)
         }
       }
-      .onAppear { try? Data().write(to: URL.temporaryDirectory.appending(path: "ready")) }
+      .onAppear { announce() }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(.black)
       .ignoresSafeArea()

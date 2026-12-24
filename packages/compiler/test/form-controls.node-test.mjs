@@ -205,7 +205,7 @@ test('the native targets compile a form control or refuse it as not lowered', ()
       name
     );
   for (const name of ['single', 'multiline', 'relation']) refuses(emitFlutter, name);
-  for (const name of ['single', 'multiline', 'press']) refuses(emitGpui, name);
+  for (const name of ['single', 'multiline']) refuses(emitGpui, name);
   assert.ok(emitFlutter(irs.list));
   // No key reaches a part that takes no focus. The modifiers are those held at the press.
   const press = emitFlutter(irs.press);
@@ -217,6 +217,11 @@ test('the native targets compile a form control or refuse it as not lowered', ()
     ['shiftKey', 'Shift'],
   ])
     assert.ok(press.includes(`${fact}: HardwareKeyboard.instance.is${key}Pressed`), fact);
+  // GPUI activation is a pointer click: the empty key and no modifiers.
+  const gpuiPress = emitGpui(irs.press);
+  assert.match(gpuiPress, /key: ""/);
+  for (const fact of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])
+    assert.match(gpuiPress, new RegExp(`${fact}: false`), fact);
 });
 
 test('a single-line control rejects the options of a multiline one', () => {

@@ -72,6 +72,8 @@ The set `parts` holds what a renderer of these controls needs:
 
 For a small lens there are more scenes, by the distance from its centre: `steep-x`, `steep-y` and `hues` rise by 3 or 4 levels per point, `cut-x` and `cut-y` are edges that lean by 1 in 5, `lines-x`, `lines-y` and `dots` repeat every 8 points. `demo:light` and `demo:dark` are the scene of the website. The slider appears with its track and without it, because the glass may treat the track differently from the page.
 
+The set `matrix` holds the many scenes that a copy of the effect is judged by. [matrix.md](matrix.md) lists them, with the frames that stay blind.
+
 ## Fit
 
 The set `magnet` pulls the finger away from a held part, and its log holds the place, size and transform of every layer for each display frame. `fit/layers.py` turns that log into one table per gesture. `flick` lets go of a moving knob and films the light under a finger. `pointer` moves the pointer of an iPad over the controls and has not run yet.

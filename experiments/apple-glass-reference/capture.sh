@@ -8,18 +8,31 @@
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix]}
 set=${2:-rest}
+# The set "matrix" is large: this run takes the frames of one part.
+part=${3:-0}
 mkdir -p "$out"
 
-family=iPhone
+if [ "$set" = matrix ]; then
+  # A screen with 2 pixels per point.
+  if python3 "$here/matrix.py" "$part" | grep "$(printf '\t')2x$(printf '\t')" > /dev/null; then
+    xcrun simctl create glass-2x "iPhone 11" com.apple.CoreSimulator.SimRuntime.iOS-26-2 > /dev/null
+  fi
+fi
+
+# Every image has this one, but not as the last of its list.
+family="iPhone 16e"
 if [ "$set" = pointer ]; then family=iPad; fi
 device=$(xcrun simctl list devices available --json |
-  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith($family))][-1].udid')
+  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | endswith("iOS-26-2")) | .value[] | select(.name | startswith($family))][-1].udid')
+if xcrun simctl list devices available | grep glass-2x > /dev/null; then
+  device=$(xcrun simctl list devices available --json | jq -r '.devices[][] | select(.name == "glass-2x") | .udid')
+fi
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 
-{ sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
+{ echo "pool ${POOL:-local} $(uname -m) image ${ImageVersion:-none}"; sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices booted; } > "$out/environment.txt"
 
 # A set runs to its end, so that one failure does not lose the other frames. Then it fails, with the crash reports.
 finish() {
@@ -40,17 +53,28 @@ build() {
   local app
   app=$(mktemp -d)/$1.app
   mkdir -p "$app"
+  local common="$here/Common.swift"
+  if [ "$1" = Motion ]; then common=; fi
   xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
-    "$here/$1.swift" -o "$app/$1"
+    "$here/$1.swift" ${common:+"$common"} -o "$app/$1"
   plutil -create xml1 "$app/Info.plist"
   local entry
   for entry in "CFBundleIdentifier $id" "CFBundleExecutable $1" "CFBundleName $1" \
     "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
     plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
   done
+  plutil -insert UISupportedInterfaceOrientations \
+    -json '["UIInterfaceOrientationPortrait","UIInterfaceOrientationLandscapeRight"]' "$app/Info.plist"
   plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
   cp "$here/refraction.png" "$app"
+  if [ -n "${scenes:-}" ]; then cp "$scenes"/*.png "$app"; fi
   xcrun simctl install "$device" "$app"
+  use "$id"
+}
+
+# use IDENTIFIER makes an installed app the app of the next frames.
+use() {
+  id=$1
   data=$(xcrun simctl get_app_container "$device" "$id" data)
   # The app writes this file when its page appears. Without it, a slow start gives a white frame.
   ready="$data/tmp/ready"
@@ -94,6 +118,7 @@ case $set in
   stills) source "$here/stills.sh"; exit ;;
   motion | flick | magnet | pointer) source "$here/motion.sh"; exit ;;
   refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
+  matrix) source "$here/matrix.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac
 build Reference ui.proto.apple-glass-reference

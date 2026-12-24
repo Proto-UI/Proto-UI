@@ -167,12 +167,12 @@ for (const scheme of ['light', 'dark'])
       side: read(`large-side-${size}`),
       local: matrix(
         read(`large-luma-${scheme}-${size}`),
-        read(`large-chroma-${scheme}`),
+        read(`large-chroma-${scheme}-${size}`),
         read(`large-lift-${scheme}-${size}`)
       ),
       wide: matrix(
         read(`large-wide-luma-${scheme}-${size}`),
-        read(`large-wide-chroma-${scheme}`),
+        read(`large-wide-chroma-${scheme}-${size}`),
         0
       ),
       bend: read(`large-bend-${scheme}-${size}`),
