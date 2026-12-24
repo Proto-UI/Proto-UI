@@ -86,9 +86,28 @@ export function analyzeProtoProgram(
   }
   const closure = getProtoSourceClosure(program),
     checker = program.getTypeChecker();
-  const diagnostics: ProtoDiagnostic[] = [],
-    handledAccess = new Set<ts.Node>();
+  const diagnostics: ProtoDiagnostic[] = [];
+  const reporter = createAnalysisReporter(checker, diagnostics);
+  const domains = createDomainHelpers(checker, reporter);
+  const handledAccess = lintAuthoringSources(program, checker, reporter, domains);
+  collectTypescriptDiagnostics(program, checker, reporter, handledAccess);
+  collectSourceClosureDiagnostics(program, closure, diagnostics);
+  const base = summarizeAnalysis(closure, diagnostics);
+  analysisCache.set(program, base);
+  return {
+    ...base,
+    analysisConfigurationHash:
+      input.target === undefined
+        ? closure.configurationHash
+        : sha256(canonicalJson({ ...closure.configuration, selectedTarget: input.target })),
+    ...(input.target ? { selectedTarget: input.target } : {}),
+  };
+}
 
+type AnalysisReporter = ReturnType<typeof createAnalysisReporter>;
+type DomainHelpers = ReturnType<typeof createDomainHelpers>;
+
+function createAnalysisReporter(checker: ts.TypeChecker, diagnostics: ProtoDiagnostic[]) {
   const contextOf = (node?: ts.Node): Pick<ProtoDiagnostic, 'relatedLocations' | 'callChain'> => {
     if (!node) return {};
     const subj = ts.isCallExpression(node) ? node.expression : node;
@@ -160,6 +179,11 @@ export function analyzeProtoProgram(
       trackingRef: null,
     });
   };
+  return { diagnostics, contextOf, reportInvalid, reportMissing };
+}
+
+function createDomainHelpers(checker: ts.TypeChecker, reporter: AnalysisReporter) {
+  const { reportInvalid, reportMissing } = reporter;
   const typeAt = (node: ts.Node) => checker.getTypeAtLocation(node);
   const typeText = (node: ts.Node) => checker.typeToString(typeAt(node));
   const domsOf = (node: ts.Node) => typeDomains(typeAt(node), checker);
@@ -184,204 +208,259 @@ export function analyzeProtoProgram(
       );
     }
   };
-  const setups = collectSetupFunctions(program, getAuthoringExports(program));
+  return { typeAt, typeText, domsOf, requireScalar };
+}
 
-  const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node)) {
-      const decl = sourceBinding(checker, node.expression);
-      if (
-        decl &&
-        isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
-        ts.isMethodSignature(decl) &&
-        ts.isInterfaceDeclaration(decl.parent)
-      ) {
-        const iface = decl.parent.name.text,
-          method = decl.name.getText();
-        if (iface === 'EventDefinition' && node.arguments.length === 3) {
-          const response = node.arguments[2]!;
-          if (typeAt(response).getProperty('preventDefault'))
-            checkPureCallable(
-              checker,
-              sourceBinding(checker, response, 'preventDefault'),
-              response,
-              true,
-              (site, msg, chain, sites) =>
-                reportInvalid('resp', msg, site, { callChain: chain, relatedNodes: sites })
-            );
-        } else if (
-          ((iface === 'Definition' && method === 'derive') ||
-            (iface === 'ContextDefinition' && method === 'provide')) &&
-          node.arguments[1]
-        ) {
-          const callback = node.arguments[1];
+interface AuthoringLintEnv {
+  checker: ts.TypeChecker;
+  setups: ReturnType<typeof collectSetupFunctions>;
+  reportInvalid: AnalysisReporter['reportInvalid'];
+  reportMissing: AnalysisReporter['reportMissing'];
+  typeAt: DomainHelpers['typeAt'];
+  typeText: DomainHelpers['typeText'];
+  domsOf: DomainHelpers['domsOf'];
+  requireScalar: DomainHelpers['requireScalar'];
+  handledAccess: Set<ts.Node>;
+}
+
+function checkAuthoringCallbacks(node: ts.Node, env: AuthoringLintEnv): void {
+  const { checker, reportInvalid, typeAt } = env;
+  if (ts.isCallExpression(node)) {
+    const decl = sourceBinding(checker, node.expression);
+    if (
+      decl &&
+      isCanonicalTsPath(decl.getSourceFile().fileName, AUTHORING_DECLARATIONS) &&
+      ts.isMethodSignature(decl) &&
+      ts.isInterfaceDeclaration(decl.parent)
+    ) {
+      const iface = decl.parent.name.text,
+        method = decl.name.getText();
+      if (iface === 'EventDefinition' && node.arguments.length === 3) {
+        const response = node.arguments[2]!;
+        if (typeAt(response).getProperty('preventDefault'))
           checkPureCallable(
             checker,
-            sourceBinding(checker, callback),
-            callback,
-            false,
+            sourceBinding(checker, response, 'preventDefault'),
+            response,
+            true,
             (site, msg, chain, sites) =>
-              reportInvalid('pure', msg, site, { callChain: chain, relatedNodes: sites })
+              reportInvalid('resp', msg, site, { callChain: chain, relatedNodes: sites })
           );
-        }
-      }
-    }
-    if (
-      (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
-      isAuthHandle(typeAt(node), checker) &&
-      !checker.isTypeAssignableTo(typeAt(node.expression), typeAt(node))
-    ) {
-      reportInvalid('cap', `Cannot assert to capability ${typeText(node)}.`, node);
-    }
-    if (mutatedMember(node)) reportInvalid('mut', 'Composite values are immutable.', node);
-    if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Let) {
-      const owner = enclosingFunction(node),
-        scope = owner === undefined ? node.getSourceFile() : setups.has(owner) ? owner : undefined;
-      const capture = scope && findPersistentCapture(checker, node, scope);
-      if (capture) reportInvalid('pc', persistentCaptureMessage(checker, capture), capture.write);
-    }
-    if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node))
-      requireScalar(node.expression, 'boolean');
-    else if (ts.isForStatement(node) && node.condition) requireScalar(node.condition, 'boolean');
-    else if (ts.isConditionalExpression(node)) requireScalar(node.condition, 'boolean');
-    else if (ts.isPrefixUnaryExpression(node)) {
-      if (node.operator === SK.ExclamationToken) requireScalar(node.operand, 'boolean');
-      else if (
-        [SK.PlusToken, SK.MinusToken, SK.TildeToken, SK.PlusPlusToken, SK.MinusMinusToken].includes(
-          node.operator
-        )
-      )
-        requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
-    } else if (ts.isPostfixUnaryExpression(node))
-      requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
-
-    if (ts.isBinaryExpression(node)) {
-      const op = node.operatorToken.kind,
-        leftDom = domsOf(node.left),
-        rightDom = domsOf(node.right),
-        vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
-      if (op === SK.AmpersandAmpersandToken || op === SK.BarBarToken) {
-        requireScalar(node.left, 'boolean');
-        if (!isOnly(rightDom, 'boolean'))
-          reportMissing(
-            'frontend/short-circuit-value-semantics',
-            'Short-circuit value unresolved.',
-            node
-          );
-      } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
-        if (vague)
-          reportMissing(
-            'frontend/addition-domains',
-            'Addition domains unresolved.',
-            node,
-            'proto/no-implicit-coercion',
-            [fnd('VALUES')]
-          );
-        else if (
-          !(
-            (isOnly(leftDom, 'number') && isOnly(rightDom, 'number')) ||
-            (isOnly(leftDom, 'string') && isOnly(rightDom, 'string'))
-          )
-        )
-          reportInvalid(
-            'coer',
-            `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`,
-            node
-          );
-      } else if (NUMERIC_OPS.has(op)) {
-        const label = ts.tokenToString(op) ?? 'op';
-        requireScalar(node.left, 'number', label);
-        requireScalar(node.right, 'number', label);
-      } else if (COMPARE_OPS.has(op)) {
-        if (vague)
-          reportMissing(
-            'frontend/comparison-domains',
-            'Comparison domains unresolved.',
-            node,
-            'proto/no-implicit-coercion',
-            [fnd('VALUES')]
-          );
-        else if (isOnly(leftDom, 'string') && isOnly(rightDom, 'string'))
-          reportMissing(
-            'frontend/text-ordering',
-            'Text ordering unadmitted.',
-            node,
-            'proto/text-api',
-            [fnd('TEXT')]
-          );
-        else if (!(isOnly(leftDom, 'number') && isOnly(rightDom, 'number')))
-          reportInvalid(
-            'coer',
-            `Cannot compare ${typeText(node.left)} and ${typeText(node.right)}.`,
-            node
-          );
-      } else if (EQUALITY_OPS.has(op)) {
-        if (
-          isCompositeOperand(typeAt(node.left), checker) &&
-          isCompositeOperand(typeAt(node.right), checker)
-        )
-          reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
-        else if (
-          !(
-            leftDom.size === 1 &&
-            rightDom.size === 1 &&
-            [...leftDom][0] === [...rightDom][0] &&
-            !isUnknown(leftDom) &&
-            !leftDom.has('object')
-          )
-        ) {
-          if (
-            (op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) &&
-            !isUnknown(leftDom) &&
-            !isUnknown(rightDom) &&
-            !leftDom.has('object') &&
-            !rightDom.has('object')
-          )
-            reportInvalid('coer', `${ts.tokenToString(op)} requires one common scalar type.`, node);
-          else
-            reportMissing(
-              'frontend/equality-domain-compatibility',
-              'Equality domains unresolved.',
-              node,
-              'proto/no-implicit-coercion',
-              [fnd('VALUES'), fnd('EQUALITY')]
-            );
-        }
-      }
-    }
-    if (
-      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-      isStringType(typeAt(node.expression), checker)
-    ) {
-      const member = ts.isPropertyAccessExpression(node)
-        ? node.name.text
-        : ts.isStringLiteralLike(node.argumentExpression)
-          ? node.argumentExpression.text
-          : undefined;
-      const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
-      if (
-        member === 'length' ||
-        member === 'charAt' ||
-        (arg &&
-          (isOnly(domsOf(arg), 'number') ||
-            (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))
+      } else if (
+        ((iface === 'Definition' && method === 'derive') ||
+          (iface === 'ContextDefinition' && method === 'provide')) &&
+        node.arguments[1]
       ) {
-        handledAccess.add(node);
-        reportInvalid('text', `String ${member ?? 'index'} uses UTF-16 code units.`, node);
+        const callback = node.arguments[1];
+        checkPureCallable(
+          checker,
+          sourceBinding(checker, callback),
+          callback,
+          false,
+          (site, msg, chain, sites) =>
+            reportInvalid('pure', msg, site, { callChain: chain, relatedNodes: sites })
+        );
       }
     }
-    if (
-      (ts.isStringLiteralLike(node) ||
-        ts.isTemplateHead(node) ||
-        ts.isTemplateMiddle(node) ||
-        ts.isTemplateTail(node)) &&
-      !node.text.isWellFormed()
+  }
+}
+
+function checkCapturesAndScalarDomains(node: ts.Node, env: AuthoringLintEnv): void {
+  const { checker, setups, reportInvalid, typeAt, typeText, requireScalar } = env;
+  if (
+    (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+    isAuthHandle(typeAt(node), checker) &&
+    !checker.isTypeAssignableTo(typeAt(node.expression), typeAt(node))
+  ) {
+    reportInvalid('cap', `Cannot assert to capability ${typeText(node)}.`, node);
+  }
+  if (mutatedMember(node)) reportInvalid('mut', 'Composite values are immutable.', node);
+  if (ts.isVariableDeclarationList(node) && node.flags & ts.NodeFlags.Let) {
+    const owner = enclosingFunction(node),
+      scope = owner === undefined ? node.getSourceFile() : setups.has(owner) ? owner : undefined;
+    const capture = scope && findPersistentCapture(checker, node, scope);
+    if (capture) reportInvalid('pc', persistentCaptureMessage(checker, capture), capture.write);
+  }
+  if (ts.isIfStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node))
+    requireScalar(node.expression, 'boolean');
+  else if (ts.isForStatement(node) && node.condition) requireScalar(node.condition, 'boolean');
+  else if (ts.isConditionalExpression(node)) requireScalar(node.condition, 'boolean');
+  else if (ts.isPrefixUnaryExpression(node)) {
+    if (node.operator === SK.ExclamationToken) requireScalar(node.operand, 'boolean');
+    else if (
+      [SK.PlusToken, SK.MinusToken, SK.TildeToken, SK.PlusPlusToken, SK.MinusMinusToken].includes(
+        node.operator
+      )
     )
-      reportInvalid('uni', 'Unpaired surrogate.', node);
+      requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
+  } else if (ts.isPostfixUnaryExpression(node))
+    requireScalar(node.operand, 'number', ts.tokenToString(node.operator) ?? 'op');
+}
+
+function checkBinaryOperatorDomains(node: ts.BinaryExpression, env: AuthoringLintEnv): void {
+  const { checker, reportInvalid, reportMissing, typeAt, typeText, domsOf, requireScalar } = env;
+  const op = node.operatorToken.kind,
+    leftDom = domsOf(node.left),
+    rightDom = domsOf(node.right),
+    vague = isUnknown(leftDom) || isUnknown(rightDom) || leftDom.size > 1 || rightDom.size > 1;
+  if (op === SK.AmpersandAmpersandToken || op === SK.BarBarToken) {
+    requireScalar(node.left, 'boolean');
+    if (!isOnly(rightDom, 'boolean'))
+      reportMissing(
+        'frontend/short-circuit-value-semantics',
+        'Short-circuit value unresolved.',
+        node
+      );
+  } else if (op === SK.PlusToken || op === SK.PlusEqualsToken) {
+    if (vague)
+      reportMissing(
+        'frontend/addition-domains',
+        'Addition domains unresolved.',
+        node,
+        'proto/no-implicit-coercion',
+        [fnd('VALUES')]
+      );
+    else if (
+      !(
+        (isOnly(leftDom, 'number') && isOnly(rightDom, 'number')) ||
+        (isOnly(leftDom, 'string') && isOnly(rightDom, 'string'))
+      )
+    )
+      reportInvalid(
+        'coer',
+        `Cannot convert ${typeText(node.left)} and ${typeText(node.right)}.`,
+        node
+      );
+  } else if (NUMERIC_OPS.has(op)) {
+    const label = ts.tokenToString(op) ?? 'op';
+    requireScalar(node.left, 'number', label);
+    requireScalar(node.right, 'number', label);
+  } else if (COMPARE_OPS.has(op)) {
+    if (vague)
+      reportMissing(
+        'frontend/comparison-domains',
+        'Comparison domains unresolved.',
+        node,
+        'proto/no-implicit-coercion',
+        [fnd('VALUES')]
+      );
+    else if (isOnly(leftDom, 'string') && isOnly(rightDom, 'string'))
+      reportMissing('frontend/text-ordering', 'Text ordering unadmitted.', node, 'proto/text-api', [
+        fnd('TEXT'),
+      ]);
+    else if (!(isOnly(leftDom, 'number') && isOnly(rightDom, 'number')))
+      reportInvalid(
+        'coer',
+        `Cannot compare ${typeText(node.left)} and ${typeText(node.right)}.`,
+        node
+      );
+  } else if (EQUALITY_OPS.has(op)) {
+    if (
+      isCompositeOperand(typeAt(node.left), checker) &&
+      isCompositeOperand(typeAt(node.right), checker)
+    )
+      reportInvalid('eq', 'Use equals(left, right) for composite values.', node);
+    else if (
+      !(
+        leftDom.size === 1 &&
+        rightDom.size === 1 &&
+        [...leftDom][0] === [...rightDom][0] &&
+        !isUnknown(leftDom) &&
+        !leftDom.has('object')
+      )
+    ) {
+      if (
+        (op === SK.EqualsEqualsToken || op === SK.ExclamationEqualsToken) &&
+        !isUnknown(leftDom) &&
+        !isUnknown(rightDom) &&
+        !leftDom.has('object') &&
+        !rightDom.has('object')
+      )
+        reportInvalid('coer', `${ts.tokenToString(op)} requires one common scalar type.`, node);
+      else
+        reportMissing(
+          'frontend/equality-domain-compatibility',
+          'Equality domains unresolved.',
+          node,
+          'proto/no-implicit-coercion',
+          [fnd('VALUES'), fnd('EQUALITY')]
+        );
+    }
+  }
+}
+
+function checkStringAndUnicodeLint(node: ts.Node, env: AuthoringLintEnv): void {
+  const { checker, reportInvalid, typeAt, domsOf, handledAccess } = env;
+  if (
+    (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+    isStringType(typeAt(node.expression), checker)
+  ) {
+    const member = ts.isPropertyAccessExpression(node)
+      ? node.name.text
+      : ts.isStringLiteralLike(node.argumentExpression)
+        ? node.argumentExpression.text
+        : undefined;
+    const arg = ts.isElementAccessExpression(node) ? node.argumentExpression : undefined;
+    if (
+      member === 'length' ||
+      member === 'charAt' ||
+      (arg &&
+        (isOnly(domsOf(arg), 'number') || (ts.isStringLiteralLike(arg) && /^\d+$/.test(arg.text))))
+    ) {
+      handledAccess.add(node);
+      reportInvalid('text', `String ${member ?? 'index'} uses UTF-16 code units.`, node);
+    }
+  }
+  if (
+    (ts.isStringLiteralLike(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)) &&
+    !node.text.isWellFormed()
+  )
+    reportInvalid('uni', 'Unpaired surrogate.', node);
+}
+
+function lintAuthoringSources(
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  reporter: AnalysisReporter,
+  domains: DomainHelpers
+): Set<ts.Node> {
+  const { reportInvalid, reportMissing } = reporter;
+  const { typeAt, typeText, domsOf, requireScalar } = domains;
+  const setups = collectSetupFunctions(program, getAuthoringExports(program));
+  const handledAccess = new Set<ts.Node>();
+  const env: AuthoringLintEnv = {
+    checker,
+    setups,
+    reportInvalid,
+    reportMissing,
+    typeAt,
+    typeText,
+    domsOf,
+    requireScalar,
+    handledAccess,
+  };
+  const visit = (node: ts.Node) => {
+    checkAuthoringCallbacks(node, env);
+    checkCapturesAndScalarDomains(node, env);
+    if (ts.isBinaryExpression(node)) checkBinaryOperatorDomains(node, env);
+    checkStringAndUnicodeLint(node, env);
     node.forEachChild(visit);
   };
   for (const file of program.getSourceFiles())
     if (!isCanonicalTsPath(file.fileName, PRELUDE_PATH) && !file.isDeclarationFile) visit(file);
+  return handledAccess;
+}
 
+function collectTypescriptDiagnostics(
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  reporter: AnalysisReporter,
+  handledAccess: Set<ts.Node>
+): void {
+  const { diagnostics, contextOf } = reporter;
   const syntactic = new Set<ts.Diagnostic>(program.getSyntacticDiagnostics());
   for (const diag of [
     ...syntactic,
@@ -432,6 +511,13 @@ export function analyzeProtoProgram(
       ...(!isErr ? { capabilityKey: `frontend/typescript-${diag.code}`, trackingRef: null } : {}),
     });
   }
+}
+
+function collectSourceClosureDiagnostics(
+  program: ts.Program,
+  closure: ReturnType<typeof getProtoSourceClosure>,
+  diagnostics: ProtoDiagnostic[]
+): void {
   const programRecord = programRecords.get(program);
   for (const miss of closure.missing) {
     const loc = programRecord?.missingLocations.get(
@@ -449,7 +535,12 @@ export function analyzeProtoProgram(
       trackingRef: null,
     });
   }
+}
 
+function summarizeAnalysis(
+  closure: ReturnType<typeof getProtoSourceClosure>,
+  diagnostics: ProtoDiagnostic[]
+): Omit<ProtoAnalysis, 'analysisConfigurationHash' | 'selectedTarget'> {
   const unique = [...new Map(diagnostics.map((d) => [JSON.stringify(d), d])).values()].sort(
     (a, b) =>
       (a.location?.file ?? '\uffff').localeCompare(b.location?.file ?? '\uffff') ||
@@ -481,13 +572,5 @@ export function analyzeProtoProgram(
     sourceClosure: closure,
     targets,
   };
-  analysisCache.set(program, base);
-  return {
-    ...base,
-    analysisConfigurationHash:
-      input.target === undefined
-        ? closure.configurationHash
-        : sha256(canonicalJson({ ...closure.configuration, selectedTarget: input.target })),
-    ...(input.target ? { selectedTarget: input.target } : {}),
-  };
+  return base;
 }

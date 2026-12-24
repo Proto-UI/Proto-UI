@@ -60,6 +60,13 @@ const both = [
     `${library}/dropdown/shortcut`,
     `${library}/input-otp/separator`,
   ]),
+  ...['brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/footer`,
+    `${library}/dialog/footer`,
+    `${library}/dialog/header`,
+  ]),
+  'brutalist/alert-dialog/header',
+  'shadcn/alert-dialog/header',
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
     `${library}/button/button`,
     `${library}/toggle/toggle`,
@@ -165,9 +172,15 @@ const targets = {
         (library) => `${library}/tabs/root`
       ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/dropdown/label`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/alert-dialog/description`,
+        `${library}/alert-dialog/title`,
+        `${library}/dialog/description`,
+        `${library}/dialog/title`,
+        `${library}/dropdown/label`,
+        `${library}/popover/description`,
+        `${library}/popover/title`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
@@ -233,7 +246,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 263;
+const partCount = 304;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

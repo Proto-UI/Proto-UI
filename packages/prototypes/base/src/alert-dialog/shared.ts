@@ -1,4 +1,5 @@
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core';
+import { ALERT_DIALOG_FAMILY } from './authoring';
 
 export type AlertDialogOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -61,30 +62,6 @@ export function requestAlertDialogOpen(
   }
 }
 
-export const ALERT_DIALOG_FAMILY = createAnatomyFamily('base-alert-dialog', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 100 } },
-    mask: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    title: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
-    header: { cardinality: { min: 0, max: 1 } },
-    footer: { cardinality: { min: 0, max: 1 } },
-    action: { cardinality: { min: 0, max: 100 } },
-    cancel: { cardinality: { min: 0, max: 100 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'mask' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'title' },
-    { kind: 'contains', parent: 'content', child: 'description' },
-    { kind: 'contains', parent: 'content', child: 'header' },
-    { kind: 'contains', parent: 'content', child: 'footer' },
-    { kind: 'contains', parent: 'content', child: 'cancel' },
-    { kind: 'contains', parent: 'content', child: 'action' },
-  ],
-});
+export { ALERT_DIALOG_FAMILY };
 
 export const ALERT_DIALOG_CONTEXT = createContextKey<AlertDialogContextValue>('base-alert-dialog');

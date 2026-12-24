@@ -1,16 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogDescription,
-  type AlertDialogDescriptionProps,
-  type AlertDialogDescriptionExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogDescription } from '@proto.ui/prototypes-base/alert-dialog/description/proto';
 
-export default definePrototype<AlertDialogDescriptionProps, AlertDialogDescriptionExposes>({
+const alertDialogDescription = definePrototype({
   name: 'liquid-glass-alert-dialog-description',
-  modules: asAlertDialogDescription.modules,
   setup(def) {
-    const behavior = asAlertDialogDescription();
-    def.feedback.style.use(tw('text-sm leading-relaxed text-muted-foreground'));
-    return behavior.render;
+    asAlertDialogDescription();
+    def.rule({
+      when: () => true,
+      style: tw('text-sm leading-relaxed text-muted-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogDescription;

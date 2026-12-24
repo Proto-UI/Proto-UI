@@ -1,22 +1,20 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogTitle,
-  type AlertDialogTitleProps,
-  type AlertDialogTitleExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogTitle } from '@proto.ui/prototypes-base/alert-dialog/title/proto';
 
-export default definePrototype<AlertDialogTitleProps, AlertDialogTitleExposes>({
+const alertDialogTitle = definePrototype({
   name: 'duostrap-alert-dialog-title',
-  modules: asAlertDialogTitle.modules,
   setup(def) {
-    const behavior = asAlertDialogTitle();
+    asAlertDialogTitle();
     // Project .modal-header and its h3 onto the existing heading owner. No
     // extra Header semantic part or descendant selector is introduced.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'block min-w-0 m-0 px-[15px] py-[9px] border-b border-border text-foreground text-[24.5px] font-bold leading-[30px]'
-      )
-    );
-    return behavior.render;
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogTitle;

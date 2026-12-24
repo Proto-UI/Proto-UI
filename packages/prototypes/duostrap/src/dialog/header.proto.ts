@@ -1,13 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { DIALOG_FAMILY } from '@proto.ui/prototypes-base/dialog/authoring';
 
 /** Passive Bootstrap modal-header wrapper; title content remains authored. */
 const dialogHeader = definePrototype({
   name: 'duostrap-dialog-header',
   setup(def) {
     def.anatomy.claim(DIALOG_FAMILY, { role: 'header' });
-    def.feedback.style.use(tw('block min-w-0 pr-[48px] border-b border-border pl-[15px] py-[9px]'));
-    return (renderer) => renderer.r.slot();
+    def.rule({
+      when: () => true,
+      style: tw('block min-w-0 pr-[48px] border-b border-border pl-[15px] py-[9px]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

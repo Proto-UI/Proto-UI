@@ -168,6 +168,20 @@
     "entry": ["all"]
   },
   {
+    "id": "check:liquid-glass-optics",
+    "command": "corepack",
+    "args": ["pnpm@10.32.1", "-s", "check:liquid-glass-optics"],
+    "shell": false,
+    "layers": [],
+    "estimatedDurationMs": 600,
+    "network": false,
+    "browser": false,
+    "prAllowed": true,
+    "dependsOn": [],
+    "timeoutMs": 300000,
+    "entry": ["all", "default"]
+  },
+  {
     "id": "check:gpui-style-fixture",
     "command": "corepack",
     "args": ["pnpm@10.32.1", "-s", "check:gpui-style-fixture"],

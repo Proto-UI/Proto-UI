@@ -1,17 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asPopoverDescription,
-  type PopoverDescriptionProps,
-  type PopoverDescriptionExposes,
-} from '@proto.ui/prototypes-base/popover';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverDescription } from '@proto.ui/prototypes-base/popover/description/proto';
 
-export default definePrototype<PopoverDescriptionProps, PopoverDescriptionExposes>({
+const popoverDescription = definePrototype({
   name: 'duostrap-popover-description',
-  modules: asPopoverDescription.modules,
   setup(def) {
-    const behavior = asPopoverDescription();
+    asPopoverDescription();
     // Body copy maps to .popover-content; Title keeps its independent inset.
-    def.feedback.style.use(tw('px-[14px] py-[9px] text-[14px] leading-[20px] text-foreground'));
-    return behavior.render;
+    def.rule({
+      when: () => true,
+      style: tw('px-[14px] py-[9px] text-[14px] leading-[20px] text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverDescription;
