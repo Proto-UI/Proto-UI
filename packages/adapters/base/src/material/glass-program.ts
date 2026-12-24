@@ -14,6 +14,8 @@ export type GlassFrame = Readonly<{
   variant: 'regular' | 'clear';
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
+  /** Tinted glass has this fill, channels from 0 to 1, and does not show the backdrop. */
+  tint?: readonly [number, number, number];
 }>;
 export type GlassPaint = Readonly<{ image: string; shadow: string | null }>;
 
@@ -61,6 +63,8 @@ uniform float dpr;
 uniform float average;
 uniform bool dark;
 uniform bool clear;
+uniform bool tinted;
+uniform vec3 tint;
 out vec4 color;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
@@ -98,7 +102,9 @@ void main() {
   float luma = dot(local, LUMA);
 
   vec3 glass;
-  if (clear) {
+  if (tinted) {
+    glass = tint;
+  } else if (clear) {
     glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * local;
   } else if (side < GLASS_TURN_SIDE) {
     float tone = dark
@@ -130,7 +136,12 @@ void main() {
       * (1.0 - GLASS_RIM_SLOPE * below);
     float peak = max(glass.r, max(glass.g, glass.b));
     float tone = dot(glass, LUMA);
-    vec3 added = dark && !clear
+    float reached = dot(tint, vec3(GLASS_TINT_RIM_RED, GLASS_TINT_RIM_GREEN, GLASS_TINT_RIM_BLUE));
+    vec3 added = tinted
+      ? dark
+        ? GLASS_TINT_RIM_DARK_LIFT + GLASS_TINT_RIM_DARK_GAIN * tint + GLASS_TINT_RIM_DARK_TONE * reached
+        : 1.0 + GLASS_TINT_RIM_LIGHT_GAIN * tint - (1.0 + GLASS_TINT_RIM_LIGHT_GAIN) * reached
+      : dark && !clear
       ? GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_GAIN * glass + GLASS_RIM_DARK_PEAK * peak + GLASS_RIM_DARK_LUMA * tone
       : 1.0 - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone
           - (1.0 - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA) * glass;
@@ -175,6 +186,15 @@ function meanLuma({ source, bounds, width, height, radius }: GlassFrame): number
       count++;
     }
   return count ? total / count / 255 : 0;
+}
+
+/** How much black small glass lays over the backdrop under full shadow. */
+function smallShadow(scheme: 'light' | 'dark', average: number): number {
+  if (scheme === 'dark') return K.shadowSmallDark;
+  const [from, to] = [K.shadowSmallLightFrom, K.shadowSmallLightTo];
+  return average < to
+    ? mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to))
+    : mix(K.shadowSmallLightHigh, K.shadowSmallLightWhite, between(average, to, 1));
 }
 
 type Picture = { texture: WebGLTexture; width: number; height: number };
@@ -326,24 +346,29 @@ function createRenderer(canvas: HTMLCanvasElement) {
                 between(side, K.blurSideSmall, K.blurSideLarge)
               ))
       );
-      const wide = clearGlass ? local : blur(dpr * K.wideBlur * side);
+      const small = side < K.turnSide;
+      const wide = clearGlass || small ? local : blur(dpr * K.wideBlur * side);
+      const average = small && !clearGlass ? meanLuma(frame) : 0;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
 
       let shadow: string | null = null;
       if (!clearGlass) {
-        const [cover, share] =
-          side < K.turnSide
-            ? [K.shadowCoverSmall, K.shadowWideSmall]
-            : scheme === 'light'
+        // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
+        const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
+        if (small) shadow = `${shape} rgba(0, 0, 0, ${smallShadow(scheme, average).toFixed(4)})`;
+        else {
+          const [cover, share] =
+            scheme === 'light'
               ? [K.shadowCoverLight, K.shadowWideLight]
               : [K.shadowCoverDark, K.shadowWideDark];
-        // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop, and the blur
-        // of a box shadow is twice a sigma. The colour is the wide average at the centre.
-        const tint = readCentre(wide, bounds).map((channel) =>
-          ((channel * share) / cover).toFixed(1)
-        );
-        shadow = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px rgba(${tint.join(', ')}, ${cover})`;
+          // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour
+          // is the wide average at the centre of the shape.
+          const over = readCentre(wide, bounds).map((channel) =>
+            ((channel * share) / cover).toFixed(1)
+          );
+          shadow = `${shape} rgba(${over.join(', ')}, ${cover})`;
+        }
       }
 
       canvas.width = Math.max(1, Math.round(width * dpr));
@@ -363,7 +388,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform2f(glassing.at('scene'), sceneWidth, sceneHeight);
       gl.uniform1f(glassing.at('radius'), Math.min(frame.radius, side / 2));
       gl.uniform1f(glassing.at('dpr'), dpr);
-      gl.uniform1f(glassing.at('average'), !clearGlass && side < K.turnSide ? meanLuma(frame) : 0);
+      gl.uniform1f(glassing.at('average'), average);
+      gl.uniform1i(glassing.at('tinted'), frame.tint ? 1 : 0);
+      gl.uniform3f(glassing.at('tint'), ...(frame.tint ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

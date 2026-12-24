@@ -41,9 +41,9 @@ export function measures(variant, side) {
       variant === 'clear'
         ? { top: 0, side: 0, bottom: 0 }
         : {
-            top: 3 * k['shadow-blur'] - k['shadow-down'],
-            side: 3 * k['shadow-blur'],
-            bottom: 3 * k['shadow-blur'] + k['shadow-down'],
+            top: k['shadow-grow'] + 3 * k['shadow-blur'] - k['shadow-down'],
+            side: k['shadow-grow'] + 3 * k['shadow-blur'],
+            bottom: k['shadow-grow'] + 3 * k['shadow-blur'] + k['shadow-down'],
           },
   };
 }
@@ -132,13 +132,49 @@ export function withRim(look, colour, strength) {
   );
 }
 
-/** Backdrop outside the shape. `cover` is the shape, moved down and blurred, from 0 to 1. */
-export function shadow({ look, side }, backdrop, wide, cover) {
-  const kind = side < k['turn-side'] ? 'small' : look;
+/**
+ * Rim of tinted glass. At rest its fill is the tint itself, without a look at the backdrop; the
+ * page moves it by 1 or 2 levels in light and up to 11 in dark, which is left out.
+ */
+export function withTintRim(look, tint, strength) {
+  const tone =
+    k['tint-rim-red'] * tint[0] + k['tint-rim-green'] * tint[1] + k['tint-rim-blue'] * tint[2];
+  const gain = k['tint-rim-light-gain'];
+  return tint.map((channel) =>
+    clamp(
+      channel +
+        strength *
+          (look === 'dark'
+            ? k['tint-rim-dark-lift'] +
+              k['tint-rim-dark-gain'] * channel +
+              k['tint-rim-dark-tone'] * tone
+            : 1 + gain * channel - (1 + gain) * tone)
+    )
+  );
+}
+
+/** How much black small glass lays over the backdrop under full shadow. */
+export function smallShadow(look, average) {
+  if (look === 'dark') return k['shadow-small-dark'];
+  const [from, to] = [k['shadow-small-light-from'], k['shadow-small-light-to']];
+  return average < to
+    ? mix(k['shadow-small-light'], k['shadow-small-light-high'], between(average, from, to))
+    : mix(k['shadow-small-light-high'], k['shadow-small-light-white'], between(average, to, 1));
+}
+
+/**
+ * Backdrop outside the shape, tinted glass included. `cover` is the shape with `shadow-grow` added
+ * on every side, moved down and blurred, from 0 to 1. Small glass needs no `wide`.
+ */
+export function shadow({ look, side, average }, backdrop, wide, cover) {
+  if (side < k['turn-side']) {
+    const black = smallShadow(look, average) * cover;
+    return backdrop.map((channel) => channel * (1 - black));
+  }
   return backdrop.map((channel, index) =>
     clamp(
-      channel * (1 - k[`shadow-cover-${kind}`] * cover) +
-        k[`shadow-wide-${kind}`] * cover * wide[index]
+      channel * (1 - k[`shadow-cover-${look}`] * cover) +
+        k[`shadow-wide-${look}`] * cover * wide[index]
     )
   );
 }

@@ -125,22 +125,46 @@ export const LIQUID_GLASS_OPTICS = {
   rimDarkPeak: -0.1,
   /** share of the luma added at full strength on dark glass */
   rimDarkLuma: -0.86,
-  /** pt, sigma; regular glass only */
-  shadowBlur: 18,
+  /** weight of red in the tone that the rim of tinted glass has already reached; from blue and red only */
+  tintRimRed: 0.233,
+  /** weight of green in it */
+  tintRimGreen: 0.569,
+  /** weight of blue in it */
+  tintRimBlue: 0.198,
+  /** share of each channel added; the tone takes 1 plus this away */
+  tintRimLightGain: 0.42,
+  /** level added at full strength on dark tinted glass */
+  tintRimDarkLift: 0.1843,
+  /** share of each channel added at full strength on dark tinted glass */
+  tintRimDarkGain: 2.23,
+  /** share of the tone added at full strength on dark tinted glass */
+  tintRimDarkTone: -1.87,
+  /** pt, added to the shape and its radius on every side; regular glass only */
+  shadowGrow: 10,
+  /** pt, sigma */
+  shadowBlur: 12,
   /** pt */
   shadowDown: 8,
-  /** as the two below, for small glass in both schemes */
-  shadowCoverSmall: 0.164,
-  /** as the two below, for small glass in both schemes */
-  shadowWideSmall: 0.067,
+  /** black over the backdrop under full shadow, small light glass */
+  shadowSmallLight: 0.125,
+  /** luma of the average from which it gets weaker */
+  shadowSmallLightFrom: 0.4078,
+  /** the same at shadow-small-light-to */
+  shadowSmallLightHigh: 0.0877,
+  /** luma of the average */
+  shadowSmallLightTo: 0.9412,
+  /** the same over plain white */
+  shadowSmallLightWhite: 0.0452,
+  /** the same for small dark glass */
+  shadowSmallDark: 0.0236,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverLight: 0.246,
+  shadowCoverLight: 0.124,
   /** share of the wide average added under full shadow */
-  shadowWideLight: 0.143,
+  shadowWideLight: 0.067,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverDark: 0.204,
+  shadowCoverDark: 0.163,
   /** share of the wide average added under full shadow */
-  shadowWideDark: 0.068,
+  shadowWideDark: 0.083,
   /** luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation */
   smallToneLight: [
     0.651, 0.651, 0.6588, 0.6667, 0.6784, 0.7137, 0.7373, 0.7647, 0.8, 0.8431, 0.8745, 0.898,

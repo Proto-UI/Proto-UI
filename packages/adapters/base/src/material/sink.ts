@@ -220,7 +220,10 @@ function bindDocument(
     revisions.palette = palette.revision;
     if (painterChanged()) return { kind: 'ordinary', reason: 'external-paint-conflict' };
     const { tokens } = frame.style;
-    const resolved = resolveMaterialStyle(tokens, palette.colors);
+    const candidate = frame.material.candidates.length === 1 ? frame.material.candidates[0]! : null;
+    const tinted = candidate?.intent === 'liquid-glass' && candidate.tint === 'style-fill';
+    // The fill of tinted glass equals its opaque fallback, so refusing it would not help the label.
+    const resolved = resolveMaterialStyle(tokens, palette.colors, tinted ? 3 : 4.5);
     const { fill, foreground } = resolved;
     if (
       resolved.provenance !== 'post-patch-complete' ||
@@ -261,7 +264,6 @@ function bindDocument(
     );
     const rect = host.getBoundingClientRect();
     const dpr = window!.devicePixelRatio;
-    const candidate = frame.material.candidates.length === 1 ? frame.material.candidates[0]! : null;
     const reservation =
       frame.material.slot.paintReservation === 'required'
         ? updateWebMaterialPaintReservation(
@@ -305,9 +307,10 @@ function bindDocument(
         ...(refusal ? { refusal } : {}),
         sourceKind: 'in-app-backdrop',
         staticSupported: true,
-        // Neither pressed nor tinted glass has been measured yet.
+        // Pressed glass has not been measured yet.
         pressDeformationSupported: false,
         variants: ['regular', 'clear'],
+        styleTintVariants: ['regular'],
         tones: [],
         maxSurfacePixels: 1048576,
       },
@@ -335,6 +338,7 @@ function bindDocument(
       dpr,
       variant: glass.variant ?? 'regular',
       scheme: palette.scheme,
+      ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
     // Lets a picture outlive a move, a resize or a new source, but not a change of its appearance.
     const look = JSON.stringify([frame.view, palette.revision, optical.variant, fill, foreground]);
