@@ -87,7 +87,10 @@ export function buildScopedSyncAndChildrenMethods(
       throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
     }
     const owned = x.own(b.value(sup.fn, 'self'), cp.type);
-    return cp.empty === 'fallback' ? rCall('Some', [rCall('Some', [owned])]) : owned;
+    if (cp.empty !== 'fallback') return owned;
+    return types.data(cp.type)?.kind === 'presence'
+      ? rMethod(owned, 'map', [rPath('Some')])
+      : rCall('Some', [rCall('Some', [owned])]);
   };
 
   const syncChangedThen: Block = changed
