@@ -1,8 +1,8 @@
 /** CLI entry point for `proto-compiler lint`. */
-import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import ts from 'typescript';
+import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import {
   analyzeProtoProgram,
   AUTHORING_DECLARATIONS,
