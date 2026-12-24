@@ -121,18 +121,27 @@ export async function recordButtonMotion(
   }
 }
 
-function cubic(progress: number): number {
-  // CSS cubic-bezier(.4,0,.2,1): solve x(t), then evaluate y(t).
+/** The family timing of a raised control: a quick engage and a release that overshoots once. */
+export const BUTTON_MOTION = {
+  enter: { duration: 100, curve: [0, 0, 0.2, 1] },
+  release: { duration: 200, curve: [0.34, 1.8, 0.64, 1] },
+} as const;
+
+function cubic(
+  [x1, y1, x2, y2]: readonly [number, number, number, number],
+  progress: number
+): number {
+  // CSS cubic-bezier: solve x(t), then evaluate y(t).
   let lo = 0,
     hi = 1;
   for (let index = 0; index < 30; index++) {
     const t = (lo + hi) / 2;
-    const x = 3 * (1 - t) ** 2 * t * 0.4 + 3 * (1 - t) * t ** 2 * 0.2 + t ** 3;
+    const x = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t ** 2 * x2 + t ** 3;
     if (x < progress) lo = t;
     else hi = t;
   }
   const t = (lo + hi) / 2;
-  return 3 * (1 - t) * t ** 2 + t ** 3;
+  return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
 }
 
 export function buttonMotionIssues(
@@ -142,6 +151,7 @@ export function buttonMotionIssues(
   reduced: boolean
 ): string[] {
   const issues: string[] = [];
+  const { duration, curve } = BUTTON_MOTION[direction];
   if (
     frames.some(
       (frame) =>
@@ -165,7 +175,9 @@ export function buttonMotionIssues(
     Math.abs(actual - expected) <= tolerance;
   const progress = (frame: ButtonMotionFrame) =>
     direction === 'enter' ? frame.x / distance : 1 - frame.x / distance;
-  const middle = frames.filter((frame) => progress(frame) > 0.02 && progress(frame) < 0.98);
+  // The release overshoots its endpoint, so a frame beyond it is still in motion.
+  const between = (value: number) => value > 0.02 && !near(value, 1, 0.02);
+  const middle = frames.filter((frame) => between(progress(frame)));
   if (!near(progress(frames[0]!), 0) || !near(progress(frames.at(-1)!), 1))
     issues.push('incorrect transform endpoints');
   const shadowProgress = (frame: ButtonMotionFrame) =>
@@ -178,7 +190,7 @@ export function buttonMotionIssues(
     !reduced &&
     new Set(
       frames
-        .filter((frame) => shadowProgress(frame) > 0.02 && shadowProgress(frame) < 0.98)
+        .filter((frame) => between(shadowProgress(frame)))
         .map((frame) => frame.shadowX.toFixed(3))
     ).size < 2
   )
@@ -190,10 +202,10 @@ export function buttonMotionIssues(
     if (!frame.connected) issues.push('subject replaced during motion');
     if (!near(frame.x, frame.y) || !near(frame.shadowX, frame.shadowY))
       issues.push('unequal axis motion');
-    if (progress(frame) + 0.01 < previous) issues.push('non-monotonic transform');
+    if (direction === 'enter' && progress(frame) + 0.01 < previous)
+      issues.push('non-monotonic transform');
     previous = progress(frame);
-    if (!near(frame.shadowAlpha, frame.shadowX / 4, 0.035))
-      issues.push('shadow alpha does not interpolate with offset');
+    if (!near(frame.shadowAlpha, 1)) issues.push('shadow fades instead of shortening');
     if (reduced) {
       if (frame.property !== 'none' || frame.transformTime !== null || frame.shadowTime !== null)
         issues.push('reduced motion has an active timing writer');
@@ -204,23 +216,26 @@ export function buttonMotionIssues(
         issues.push('reduced motion interpolates');
       continue;
     }
+    // A frame that has not left its starting endpoint still carries the other direction's timing.
+    const moving = progress(frame) > 0.02;
     if (
       frame.property !== 'all' ||
-      frame.duration !== '0.15s' ||
-      frame.easing !== 'cubic-bezier(0.4, 0, 0.2, 1)'
+      (moving &&
+        (frame.duration !== `${duration / 1000}s` ||
+          frame.easing !== `cubic-bezier(${curve.join(', ')})`))
     )
       issues.push('incorrect CSS timing contract');
-    if (progress(frame) > 0.02 && progress(frame) < 0.98) {
+    if (between(progress(frame))) {
       if (
         frame.transformTime === null ||
-        !near(progress(frame), cubic(frame.transformTime / 150), 0.035)
+        !near(progress(frame), cubic(curve, frame.transformTime / duration), 0.035)
       )
         issues.push('transform differs from declared easing');
     }
-    if (shadowProgress(frame) > 0.02 && shadowProgress(frame) < 0.98) {
+    if (between(shadowProgress(frame))) {
       if (
         frame.shadowTime === null ||
-        !near(shadowProgress(frame), cubic(frame.shadowTime / 150), 0.035)
+        !near(shadowProgress(frame), cubic(curve, frame.shadowTime / duration), 0.035)
       )
         issues.push('shadow differs from declared easing');
     }

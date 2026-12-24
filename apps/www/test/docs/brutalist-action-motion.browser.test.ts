@@ -207,7 +207,7 @@ for (const subject of ['community-anchor', 'elevated-select'] as const) {
           expect(await control.evaluate((node, first) => node === first, original)).toBe(true);
           await expect
             .poll(() => paint.evaluate((node) => getComputedStyle(node).transitionDuration))
-            .toBe(preference === 'reduce' ? '0s' : '0.15s');
+            .toBe(preference === 'reduce' ? '0s' : '0.2s');
           if (subject === 'community-anchor') {
             const menu = page.locator('[data-docs-site-header] [data-site-menu-button]');
             let placement: unknown = null;
@@ -331,15 +331,8 @@ for (const subject of ['community-anchor', 'elevated-select'] as const) {
             const last = frames.at(-1)!;
             const endpoint = `${last.translate}|${last.transform}|${last.shadow}`;
             if (phase === 'entry') {
-              const colors = last.shadow.match(/rgba?\([^)]+\)/g) ?? [];
-              expect(
-                last.shadow === 'none' ||
-                  (colors.length > 0 &&
-                    colors.every(
-                      (color) =>
-                        color.startsWith('rgba(') && parseFloat(color.split(',').at(-1)!) === 0
-                    ))
-              ).toBe(true);
+              // The hard shadow stays black and shortens until the body covers it.
+              expect(last.shadow).toMatch(/rgb\(0, 0, 0\) 0px 0px 0px 0px$/);
             } else expect(last.shadow).toBe(rest.shadow);
             const offset = phase === 'entry' ? step : 0;
             expect(last.x).toBeCloseTo(rest.x + offset, 1);
@@ -825,7 +818,7 @@ it('records community and Header anchor geometry through the unchanged native mo
         await mark(`after-preference:${preference}`);
         await expect
           .poll(() => paint.evaluate((node) => getComputedStyle(node).transitionDuration))
-          .toBe(preference === 'reduce' ? '0s' : '0.15s');
+          .toBe(preference === 'reduce' ? '0s' : '0.2s');
         const box = await control.boundingBox();
         if (!box) throw new Error('Missing diagnostic hit box');
         for (const phase of ['entry', 'exit', 'interrupted'] as const) {
