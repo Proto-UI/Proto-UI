@@ -112,6 +112,7 @@ export class RootMotion {
     if (first || !this.#moves()) return this.#settle();
     if (this.#frame === null && isAtRest(this.#state, target, AT_REST)) return;
     this.#run();
+    this.#time = this.#window!.performance.now();
   }
 
   #run(): void {

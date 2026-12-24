@@ -579,7 +579,7 @@ export interface ViewDefinition {
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
   motion(
-    options: { response: NumIn; damping: NumIn } & (
+    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn } & (
       | { scale: NumIn; grow?: undefined }
       | { grow: NumIn; scale?: undefined }
     )
