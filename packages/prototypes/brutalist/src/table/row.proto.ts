@@ -1,6 +1,7 @@
 import { defineAsHook, definePrototype, tw } from '@proto.ui/core';
 import { tableRow as baseTableRow } from '@proto.ui/prototypes-base/table';
 import type { BrutalistTableRowExposes, BrutalistTableRowProps } from './types';
+import { setupBrutalistFlatMotion } from '../motion';
 
 const asTableRow = defineAsHook({ ...baseTableRow, name: 'as-brutalist-table-row' });
 
@@ -20,6 +21,7 @@ export const tableRow = definePrototype<BrutalistTableRowProps, BrutalistTableRo
     // bottom border while the section-final row lets the Root's 2px frame
     // close the table.
     def.feedback.style.use(tw('table-row'));
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) =>
         w.not(

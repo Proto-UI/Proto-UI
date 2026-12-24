@@ -8,6 +8,7 @@ import {
 import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown';
 import { BRUTALIST_MOTION_HIT_TOKENS } from '../style';
 import type { BrutalistDropdownTriggerExposes, BrutalistDropdownTriggerProps } from './types';
+import { setupBrutalistActionMotion } from '../motion';
 
 const TRIGGER_BASE_TOKENS = [
   'inline-flex',
@@ -108,12 +109,15 @@ const dropdownTrigger = definePrototype<
     // P-BRUTALIST-DROPDOWN-MENU-TRIGGER-VISUAL-GRAMMAR
     def.feedback.style.use(tw(TRIGGER_BASE_TOKENS));
 
+    setupBrutalistActionMotion(def);
     // P-BRUTALIST-DROPDOWN-MENU-TRIGGER-INTERACTION
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
         i.feedback.style.use(
-          tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)
+          tw(
+            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
+          )
         ),
     });
 
@@ -121,7 +125,9 @@ const dropdownTrigger = definePrototype<
       when: (w) => w.state(pressed).eq(true),
       intent: (i) =>
         i.feedback.style.use(
-          tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)
+          tw(
+            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
+          )
         ),
     });
 

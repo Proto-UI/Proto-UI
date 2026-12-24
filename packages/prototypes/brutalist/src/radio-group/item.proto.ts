@@ -2,6 +2,7 @@ import { definePrototype, tw } from '@proto.ui/core';
 import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 import type { BrutalistRadioGroupItemExposes, BrutalistRadioGroupItemProps } from './types';
+import { setupBrutalistFlatMotion } from '../motion';
 
 // Source: neobrutalism-components radio-group.tsx@3306a802 RadioPrimitive.Root.
 // The pinned item is a 16px circular 2px-bordered control; checked changes only
@@ -43,6 +44,7 @@ const radioGroupItem = definePrototype<
 
     def.feedback.style.use(tw(ITEM_SURFACE_TOKENS));
 
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (when) => when.meta('colorScheme').eq('dark'),
       intent: (intent) => intent.feedback.style.use(tw('border-foreground text-foreground')),

@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCollapsibleTrigger } from '@proto.ui/prototypes-base/collapsible';
+import { BRUTALIST_ACTION_MOTION_TOKENS } from '../style';
 
 const VARIANT_OPTIONS = ['default', 'neutral', 'noShadow'] as const;
 
@@ -17,6 +18,7 @@ const collapsibleTrigger = definePrototype({
         default: 'default',
       },
     });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
     const colorScheme = def.meta.preference('preference.colorScheme');
 
     // P-BRUTALIST-COLLAPSIBLE-TRIGGER-VISUAL-SAFETY: no fixed width/height or clipped long label.
@@ -26,6 +28,10 @@ const collapsibleTrigger = definePrototype({
       style: tw(
         'min-w-0 max-w-full text-main-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-base border-2 border-border bg-main px-4 py-2 text-sm font-sans font-medium relative hit-envelope-translate-1'
       ),
+    });
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
     def.rule({
       when: (read) => read.get(colorScheme) === 'dark',
@@ -57,7 +63,7 @@ const collapsibleTrigger = definePrototype({
       when: (read) =>
         read.get(pressed) &&
         (read.get(props.variant) === 'default' || read.get(props.variant) === 'neutral'),
-      style: tw('translate-x-1 translate-y-1 shadow-none'),
+      style: tw('translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out'),
     });
     def.rule({
       when: (read) => read.get(focusVisible),

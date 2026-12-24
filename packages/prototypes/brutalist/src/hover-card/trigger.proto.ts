@@ -6,6 +6,7 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
 } from '../style';
 import type { BrutalistHoverCardTriggerExposes, BrutalistHoverCardTriggerProps } from './types';
+import { setupBrutalistActionMotion } from '../motion';
 
 const TRIGGER_BASE_TOKENS = [
   'inline-flex',
@@ -44,13 +45,16 @@ const hoverCardTrigger = definePrototype<
     // P-BRUTALIST-HOVER-CARD-TRIGGER-VISUAL-GRAMMAR
     def.feedback.style.use(tw(TRIGGER_BASE_TOKENS));
 
+    setupBrutalistActionMotion(def);
     // P-BRUTALIST-HOVER-CARD-TRIGGER-INTERACTION
     // Retain the original pointer hit envelope while settled into the 4px hard shadow.
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
         i.feedback.style.use(
-          tw(`translate-x-1 translate-y-1 shadow-none ${BRUTALIST_MOTION_HIT_TOKENS}`)
+          tw(
+            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
+          )
         ),
     });
 

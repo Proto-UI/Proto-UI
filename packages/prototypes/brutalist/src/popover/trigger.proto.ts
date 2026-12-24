@@ -8,6 +8,7 @@ import {
   BRUTALIST_MOTION_HIT_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
 } from '../style';
+import { setupBrutalistActionMotion } from '../motion';
 
 export default definePrototype<PopoverTriggerProps, PopoverTriggerExposes>({
   name: 'brutalist-popover-trigger',
@@ -21,6 +22,7 @@ export default definePrototype<PopoverTriggerProps, PopoverTriggerExposes>({
     // Raised Brutalist control grammar: 5px rounded-base, 2px black border,
     // 4px hard shadow, DM Sans medium, instant press-only snap (no hover lift).
     def.feedback.style.use(tw('transition-none'));
+    setupBrutalistActionMotion(def);
     def.rule({
       when: (w) => w.prop('presentation').eq('default'),
       intent: (i) =>
@@ -43,7 +45,8 @@ export default definePrototype<PopoverTriggerProps, PopoverTriggerExposes>({
     });
     const state = behavior.getState!;
     def.rule({
-      when: (w) => w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
+      when: (w) =>
+        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
       intent: (i) => i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS)),
     });
     def.rule({
