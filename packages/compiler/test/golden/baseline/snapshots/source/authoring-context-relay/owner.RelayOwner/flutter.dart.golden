@@ -117,17 +117,13 @@ class LevelRelayState extends State<LevelRelay> {
     _ctx_level = LEVEL.depend(context, 'LevelRelay.level');
   }
 
-  String _provide_label() {
-    return '[' + _ctx_level.read() + ']';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final p0 = _provide_label();
+    final p0 = '[' + _ctx_level.read() + ']';
     return LABEL.provideValue(
       sourceToken: this,
       value: p0,
-      read: () => mounted ? _provide_label() : p0,
+      read: () => mounted ? '[' + _ctx_level.read() + ']' : p0,
       child: LabelReader(key: ValueKey<String>('stable')),
     );
   }

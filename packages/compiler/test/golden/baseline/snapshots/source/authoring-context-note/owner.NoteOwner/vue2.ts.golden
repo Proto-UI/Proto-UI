@@ -4,9 +4,6 @@ import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const SPAN = Symbol("span");
 export { SPAN as SPAN };
-function provide_span(from_2: string, to_2: string): string {
-    return from_2 + ".." + to_2;
-}
 export interface NoteOwnerProjection {
 }
 export interface NoteOwnerHandle extends NoteOwnerProjection {
@@ -52,7 +49,7 @@ const NoteOwner = Vue.extend({
                 render: (h: CreateElement): VNode => h("div", {}, [h(NoteReader, { key: ":reader" })]),
                 provide() {
                     return {
-                        [SPAN]: () => provide_span(stateCell.value["st_from:1"], stateCell.value["st_to:3"])
+                        [SPAN]: () => stateCell.value["st_from:1"] + ".." + stateCell.value["st_to:3"]
                     };
                 },
                 handle: Object.freeze({

@@ -1,0 +1,1 @@
+{"generated":true,"name":"align-vertical-space-around","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["rect",{"width":"10","height":"6","x":"7","y":"9","rx":"2"}],["path",{"d":"M22 20H2"}],["path",{"d":"M22 4H2"}]]}

@@ -35,18 +35,10 @@ class BadgeState extends State<Badge> {
     return tone;
   }
 
-  List<String> _style() {
-    return _badgeStyle(_labelTone(widget.tone));
-  }
-
-  List<String> _style_2() {
-    return _style();
-  }
-
   @override
   Widget build(BuildContext context) {
     return TokenStyle(
-      tokens: _style_2(),
+      tokens: _badgeStyle(_labelTone(widget.tone)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

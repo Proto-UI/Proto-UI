@@ -24,12 +24,6 @@ function nestedEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string,
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 }), count: 1 });
     return equalData1(a, b) ? "1" : "0";
 }
-function text(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return tagEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
-function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
 class Panel extends HTMLElement {
     constructor() {
         super();
@@ -105,9 +99,9 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -125,9 +119,9 @@ class Panel extends HTMLElement {
             const rightBrand = this.#in_rightBrand as unknown === undefined ? "ContextKey" : readText(this.#in_rightBrand, "Panel.rightBrand");
             const leftName = this.#in_leftName as unknown === undefined ? "same" : readText(this.#in_leftName, "Panel.leftName");
             const rightName = this.#in_rightName as unknown === undefined ? "same" : readText(this.#in_rightName, "Panel.rightName");
-            text_4.data = text(leftBrand, rightBrand, leftName, rightName);
-            text_5.data = ",";
-            text_6.data = text_3(leftBrand, rightBrand, leftName, rightName);
+            text.data = tagEq(leftBrand, rightBrand, leftName, rightName);
+            text_2.data = ",";
+            text_3.data = nestedEq(leftBrand, rightBrand, leftName, rightName);
         };
         this.#root = _root;
         this.append(_root);

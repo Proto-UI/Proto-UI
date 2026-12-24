@@ -1,12 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
-function readBoth(count_2: number): number {
-    return count_2 + count_2;
-}
-function readBoth_2(count_2: number): number {
-    return count_2 + count_2;
-}
 export interface ProbeProjection {
     readonly count: number;
 }
@@ -55,10 +49,10 @@ class Probe extends HTMLElement {
                 return disposed;
             readNumber(extra, "Probe.exercise.extra");
             const $run = (): ActionResult<number> => {
-                const value = readBoth(count) + extra;
+                const value = count + count + extra;
                 if (!Object.is(count, count = value))
                     $invalidate();
-                const operand = readBoth_2(count);
+                const operand = count + count;
                 return actionValue(committed, operand);
             };
             if (deferAction)

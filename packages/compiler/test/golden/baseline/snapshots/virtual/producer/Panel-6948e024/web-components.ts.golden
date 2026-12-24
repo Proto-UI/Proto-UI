@@ -58,7 +58,7 @@ class Panel extends HTMLElement {
             return $run();
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -76,7 +76,7 @@ class Panel extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 value: value
             })));
-            text_2.data = "visible";
+            text.data = "visible";
         };
         return this.#view = {
             root: _root,

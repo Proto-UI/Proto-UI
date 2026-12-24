@@ -10,13 +10,9 @@ class BidiText extends StatefulWidget {
 class BidiTextState extends State<BidiText> {
   late final BidiTextHandle handle = BidiTextHandle._(this);
 
-  String _text() {
-    return 'a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('a\u202A\u202B\u202C\u202D\u202Eb\u2066\u2067\u2068\u2069c');
   }
 }
 

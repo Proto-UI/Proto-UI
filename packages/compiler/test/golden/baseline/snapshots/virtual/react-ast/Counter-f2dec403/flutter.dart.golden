@@ -52,14 +52,6 @@ class CounterState extends State<Counter> {
     return 'four';
   }
 
-  String _text() {
-    return _label(__props);
-  }
-
-  String _text_2() {
-    return _reached ? ':yes' : ':no';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -69,7 +61,7 @@ class CounterState extends State<Counter> {
         onTap: _increment,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [Text(_text()), Text(_text_2())],
+          children: [Text(_label(__props)), Text(_reached ? ':yes' : ':no')],
         ),
       ),
     );

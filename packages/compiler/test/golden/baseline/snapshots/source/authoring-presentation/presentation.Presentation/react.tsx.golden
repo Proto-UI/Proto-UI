@@ -109,9 +109,6 @@ function Presentation(props: PresentationProps) {
     return createElement("div", null, createElement(Exact, { key: "e" }), createElement(Later, { key: "l" }), createElement(Axis, { key: "a" }), createElement(Rows, { key: "r", items: items, renderItem: props.renderItem }), createElement(Anchored, { key: "s" }), createElement(Fade, { key: "f" }), createElement(Quiet, { key: "q" }));
 }
 export { Presentation };
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -175,12 +172,9 @@ const Exact = forwardRef<ExactHandle, ExactProps>((_props, ref) => {
         advance: advance
     }), [$owner_2], createElement("section", {
         ref: $bindView
-    }, text(revision)));
+    }, revision === 1 ? "one" : "other"));
 });
 export { Exact };
-function text_2(revision_3: number): string {
-    return revision_3 === 1 ? "one" : "other";
-}
 export interface LaterProjection {
 }
 export interface LaterHandle extends LaterProjection {
@@ -244,7 +238,7 @@ const Later = forwardRef<LaterHandle, LaterProps>((_props_2, ref_2) => {
         advance: advance_2
     }), [$owner_3], createElement("section", {
         ref: $bindView_2
-    }, text_2(revision_2)));
+    }, revision_2 === 1 ? "one" : "other"));
 });
 export { Later };
 function Axis(props_2: AxisProps) {

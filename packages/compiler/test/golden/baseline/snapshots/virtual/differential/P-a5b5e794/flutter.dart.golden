@@ -8,12 +8,8 @@ class P extends StatefulWidget {
 }
 
 class PState extends State<P> {
-  String _text() {
-    return 'ok';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('ok');
   }
 }

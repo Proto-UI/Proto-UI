@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { TYPE_FOOTNOTE } from '../type-scale';
 import {
   asFieldValidity,
   type FieldValidityProps,
@@ -10,7 +11,7 @@ export default definePrototype<FieldValidityProps, FieldValidityExposes>({
   modules: asFieldValidity.modules,
   setup(def) {
     const inherited = asFieldValidity();
-    def.feedback.style.use(tw('block px-1 text-sm text-muted-foreground'));
+    def.feedback.style.use(tw(`block px-1 ${TYPE_FOOTNOTE} text-muted-foreground`));
     return inherited.render;
   },
 });

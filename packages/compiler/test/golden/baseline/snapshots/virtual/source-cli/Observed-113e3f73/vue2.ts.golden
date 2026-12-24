@@ -1,12 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import Vue, { type CreateElement, type VNode } from "vue";
 const ACTIVE = Symbol("active");
-type Data0 = {
-    readonly active: boolean;
-};
-function provide_active(active_2: boolean): Data0 {
-    return Object.freeze({ active: active_2 });
-}
 export interface ObservedProjection {
 }
 export interface ObservedHandle extends ObservedProjection {
@@ -56,7 +50,7 @@ const Observed = Vue.extend({
                 }, ["Toggle"]),
                 provide() {
                     return {
-                        [ACTIVE]: () => provide_active(active.value)
+                        [ACTIVE]: () => Object.freeze({ active: active.value })
                     };
                 },
                 handle: Object.freeze({

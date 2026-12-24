@@ -500,13 +500,9 @@ class CompositeProbeState extends State<CompositeProbe> {
     });
   }
 
-  String _text() {
-    return _banner();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_banner());
   }
 }
 

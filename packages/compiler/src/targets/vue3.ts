@@ -1,8 +1,10 @@
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact } from '../sourcemap.ts';
+import type { SharedPureModuleItem } from '../shared-functions.ts';
 import {
   emitVue,
   emitVueDeclaration,
+  emitVueSharedPureFunctions,
   emitVueWithSourceMap,
   type EmitVueOptions,
   type EmitVueSourceMapOptions,
@@ -14,6 +16,11 @@ export type { EmitVueOptions, EmitVueSourceMapOptions };
 /** Emit an ordinary TypeScript module of Vue 3 components from Structured HIR (IR_VERSION). */
 export function emitVue3(authored: ComponentIR, options: EmitVueOptions = {}): string {
   return emitVue(authored, vue3LocalBinding, options);
+}
+
+/** Emit the shared module that exports hoisted pure functions for Vue3 consumers. */
+export function emitVue3SharedPureFunctions(items: readonly SharedPureModuleItem[]): string {
+  return emitVueSharedPureFunctions(items);
 }
 
 /** Emit the module that declares one Context key or anatomy family of `authored`. */

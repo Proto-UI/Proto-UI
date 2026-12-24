@@ -6,7 +6,6 @@ export interface SwitchProbeProps {
     readonly styleProjection?: (projection: SwitchProbeProjection) => CSSProperties;
     readonly ref?: Ref<SwitchProbeHandle>;
 }
-type Data0 = {};
 type Data1 = {
     readonly kind: "a";
 } | {

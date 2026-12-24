@@ -4,7 +4,7 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex flex-wrap items-center justify-center gap-4',
+    className: 'flex flex-wrap items-center justify-center gap-4 liquid-functional-demo',
     children: [
       {
         kind: 'proto',
@@ -22,13 +22,13 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-button',
-        props: { size: 'icon' },
+        props: { size: 'icon-lg' },
         children: [
           {
             kind: 'proto',
             prototypeId: 'lucide-arrow-right-icon',
-            className: 'inline-flex size-4 shrink-0 pointer-events-none',
-            props: { size: 16 },
+            className: 'inline-flex size-5 shrink-0 pointer-events-none',
+            props: { size: 20 },
           },
           { kind: 'box', tag: 'span', className: 'sr-only', children: ['Continue'] },
         ],

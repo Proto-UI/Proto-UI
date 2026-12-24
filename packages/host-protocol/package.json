@@ -1,11 +1,19 @@
 {
   "name": "@proto.ui/host-protocol",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "host-protocol-internal",
   "type": "module",
   "sideEffects": false,
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-unversioned",
+      "publish": false,
+      "reason": "Internal host-peer protocol envelope library consumed only by private GPUI peer adapter; version omitted because never published"
     }
   },
   "exports": {

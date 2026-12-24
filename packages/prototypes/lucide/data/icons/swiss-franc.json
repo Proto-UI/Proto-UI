@@ -1,0 +1,1 @@
+{"generated":true,"name":"swiss-franc","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M10 21V3h8"}],["path",{"d":"M6 16h9"}],["path",{"d":"M10 9.5h7"}]]}

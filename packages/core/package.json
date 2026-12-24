@@ -2,11 +2,20 @@
   "name": "@proto.ui/core",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "authoring-and-protocol-core",
   "type": "module",
   "protoUi": {
     "buildDependencies": [
       "@proto.ui/types"
-    ]
+    ],
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Shared authoring facade, protocol types, and runtime core imported by every prototype library and external adapter author."
   },
   "devDependencies": {
     "@proto.ui/types": "workspace:*"

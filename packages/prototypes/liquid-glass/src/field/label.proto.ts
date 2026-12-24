@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { TYPE_BODY } from '../type-scale';
 import {
   asFieldLabel,
   type FieldLabelProps,
@@ -11,7 +12,7 @@ export default definePrototype<FieldLabelProps, FieldLabelExposes>({
   setup(def) {
     const inherited = asFieldLabel();
     def.feedback.style.use(
-      tw('block px-1 text-base font-medium leading-normal select-none break-words')
+      tw(`block px-1 ${TYPE_BODY} font-normal select-none break-words`)
     );
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),

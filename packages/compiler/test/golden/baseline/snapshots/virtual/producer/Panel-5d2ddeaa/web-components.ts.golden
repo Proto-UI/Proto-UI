@@ -66,7 +66,7 @@ class Panel extends HTMLElement {
                 return;
             observeNativeAction(press());
         });
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -82,7 +82,7 @@ class Panel extends HTMLElement {
         const $render = () => {
             $owner.read();
             _root.className = "go";
-            text_2.data = shown;
+            text.data = shown;
         };
         return this.#view = {
             root: _root,

@@ -393,6 +393,8 @@ test('TypeScript 校验每个演示能力声明，GPUI 拒绝尚未降低的能�
           /p::view_geometry::ViewGeometry::new\(p::view_geometry::GeometryMode::Exact\)/
         );
         assert.match(rust, /p::view_geometry::view_geometry\(/);
+      } else if (name === 'Axis') {
+        assert.match(emitGpui(unit), /p::view_axis::view_axis\(/);
       } else {
         const unsupported = list.find((c) => c.kind !== 'geometry') ?? list[0];
         assert.throws(

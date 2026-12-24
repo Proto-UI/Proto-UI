@@ -1,9 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function text(count_2: number): string {
-    return count_2 > 0 ? "Positive" : "Zero";
-}
 export interface PanelProjection {
     readonly count: number;
 }
@@ -51,7 +48,7 @@ const Panel = Vue.extend({
                     attrs: {
                         type: "button"
                     }
-                }, [text(count.value.value)]),
+                }, [count.value.value > 0 ? "Positive" : "Zero"]),
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

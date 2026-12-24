@@ -132,14 +132,6 @@ class PressableState extends State<Pressable> {
     return 'resting';
   }
 
-  String _shown() {
-    return _label(_hovered, _pressed);
-  }
-
-  String _text() {
-    return _shown();
-  }
-
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
@@ -173,7 +165,7 @@ class PressableState extends State<Pressable> {
             onTap: _commit,
             child: TokenStyle(
               tokens: const <String>['pressable'],
-              child: Text(_text()),
+              child: Text(_label(_hovered, _pressed)),
             ),
           ),
         ),

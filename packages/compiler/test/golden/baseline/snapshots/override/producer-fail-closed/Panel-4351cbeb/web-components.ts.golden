@@ -7,14 +7,14 @@ class Panel extends HTMLElement {
         const _root = this.ownerDocument.createElement("section");
         const node = this.ownerDocument.createElement("button");
         node.type = "button";
-        const text_3 = node.appendChild(this.ownerDocument.createTextNode(""));
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node);
         const node_2 = this.ownerDocument.createElement("span");
-        const text_4 = node_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = node_2.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node_2);
         const $render = () => {
-            text_3.data = "a";
-            text_4.data = "b";
+            text.data = "a";
+            text_2.data = "b";
         };
         this.#root = _root;
         this.append(_root);

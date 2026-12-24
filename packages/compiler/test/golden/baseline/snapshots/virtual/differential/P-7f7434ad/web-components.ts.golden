@@ -3,12 +3,6 @@ import { readNumber } from "@proto.ui/compiler/support/values";
 function add(a: number, b: number): number {
     return a + b;
 }
-function d(n_2: number): string {
-    return add(n_2, 10) === 11 ? "y" : "n";
-}
-function text(n_2: number): string {
-    return d(n_2);
-}
 class P extends HTMLElement {
     constructor() {
         super();
@@ -39,7 +33,7 @@ class P extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -54,7 +48,7 @@ class P extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const n = this.#in_n as unknown === undefined ? 1 : readNumber(this.#in_n, "P.n");
-            text_2.data = text(n);
+            text.data = add(n, 10) === 11 ? "y" : "n";
         };
         this.#root = _root;
         this.append(_root);

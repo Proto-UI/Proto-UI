@@ -1,21 +1,3 @@
-function text(): string {
-    return -1 + -1 === -2 ? "matched" : "wrong";
-}
-function text_2(): string {
-    return true ? "on" : "off";
-}
-function text_3(): string {
-    return false ? "on" : "off";
-}
-function text_4(): string {
-    return true ? "on" : "off";
-}
-function text_5(): string {
-    return true ? "on" : "off";
-}
-function text_6(): string {
-    return true ? "on" : "off";
-}
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -23,19 +5,19 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_7 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_8 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_9 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_10 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_11 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_12 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_7.data = text();
-            text_8.data = text_2();
-            text_9.data = text_3();
-            text_10.data = text_4();
-            text_11.data = text_5();
-            text_12.data = text_6();
+            text.data = -1 + -1 === -2 ? "matched" : "wrong";
+            text_2.data = true ? "on" : "off";
+            text_3.data = false ? "on" : "off";
+            text_4.data = true ? "on" : "off";
+            text_5.data = true ? "on" : "off";
+            text_6.data = true ? "on" : "off";
         };
         this.#root = _root;
         this.append(_root);
