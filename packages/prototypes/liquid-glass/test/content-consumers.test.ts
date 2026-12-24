@@ -738,6 +738,65 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(meterTrack).material.candidates).toEqual([]);
   });
 
+  it('hands the Progress prominence to the Track and Indicator that do not choose their own', async () => {
+    const root = make(progress.progressRoot, { value: 50, prominence: 'prominent' });
+    const track = make(progress.progressTrack);
+    const indicator = make(progress.progressIndicator);
+    track.append(indicator);
+    root.append(track);
+    document.body.append(root);
+    await flush();
+    const tokens = (element: HTMLElement) =>
+      (element.getAttribute('data-pui-style') ?? '').split(/\s+/);
+    expect(tokens(track)).toEqual(expect.arrayContaining(['h-2.5', 'ring-primary/25']));
+    expect(tokens(indicator)).toEqual(expect.arrayContaining(['bg-primary', 'shadow-xs']));
+
+    setElementProps(root, { value: 50, prominence: 'destructive' });
+    await flush();
+    expect(tokens(track)).toEqual(expect.arrayContaining(['h-2', 'ring-destructive/25']));
+    expect(tokens(track)).not.toContain('h-2.5');
+    expect(tokens(indicator)).toContain('bg-destructive');
+
+    setElementProps(track, { prominence: 'regular' });
+    setElementProps(indicator, { prominence: 'prominent' });
+    await flush();
+    expect(tokens(track)).toEqual(expect.arrayContaining(['h-2', 'ring-foreground/10']));
+    expect(tokens(indicator)).toEqual(expect.arrayContaining(['bg-primary', 'shadow-xs']));
+
+    setElementProps(track, { prominence: 'inherit' });
+    setElementProps(indicator, { prominence: 'glowing' });
+    await flush();
+    expect(tokens(track)).toContain('ring-destructive/25');
+    expect(tokens(indicator)).toContain('bg-destructive');
+
+    // C-PROPS-0009: an invalid value keeps the last accepted one, a withdrawn value does not.
+    setElementProps(root, { value: 50, prominence: 'glowing' });
+    await flush();
+    expect(tokens(track)).toContain('ring-destructive/25');
+    setElementProps(root, { value: 50 });
+    await flush();
+    expect(tokens(track)).toContain('ring-foreground/10');
+    expect(tokens(indicator)).toContain('bg-primary');
+  });
+
+  it('sets a text direction on the Progress Root only when the caller gives one', async () => {
+    const root = make(progress.progressRoot, { value: 50 });
+    document.body.append(root);
+    await flush();
+    const directions = () =>
+      latest(root).style.tokens.filter((token) => token.startsWith('direction-'));
+    expect(directions()).toEqual([]);
+    setElementProps(root, { value: 50, dir: 'rtl' });
+    await flush();
+    expect(directions()).toEqual(['direction-rtl']);
+    setElementProps(root, { value: 50, dir: 'ltr' });
+    await flush();
+    expect(directions()).toEqual(['direction-ltr']);
+    setElementProps(root, { value: 50 });
+    await flush();
+    expect(directions()).toEqual([]);
+  });
+
   it('preserves Calendar computed days, heading and controlled refusal without a nested material owner', async () => {
     const props = { month: '2026-10', value: '2026-10-09', locale: 'en-US', direction: 'rtl' };
     const root = make(calendar.calendarRoot, props);

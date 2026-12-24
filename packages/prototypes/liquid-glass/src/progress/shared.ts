@@ -1,10 +1,15 @@
-import { createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core/authoring';
 import type { ProgressPartProps, ProgressRootProps } from '@proto.ui/prototypes-base/progress';
 
 export const LIQUID_GLASS_PROGRESS_PROMINENCES = ['regular', 'prominent', 'destructive'] as const;
+export const LIQUID_GLASS_PROGRESS_PROMINENCE_CHOICES = [
+  ...LIQUID_GLASS_PROGRESS_PROMINENCES,
+  'inherit',
+] as const;
 
 export type LiquidGlassProgressProminence = (typeof LIQUID_GLASS_PROGRESS_PROMINENCES)[number];
-export type LiquidGlassProgressProminenceChoice = LiquidGlassProgressProminence | 'inherit';
+export type LiquidGlassProgressProminenceChoice =
+  (typeof LIQUID_GLASS_PROGRESS_PROMINENCE_CHOICES)[number];
 export type LiquidGlassProgressDirection = 'ltr' | 'rtl';
 
 export type LiquidGlassProgressRootProps = ProgressRootProps & {
