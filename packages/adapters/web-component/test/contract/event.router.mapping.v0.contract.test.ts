@@ -90,7 +90,7 @@ describe('contract: adapter-web-component / event router mapping (v0)', () => {
   });
 
   it.each(['Enter', ' '])(
-    'keyboard commit %j followed by zero-detail synthetic click -> emits press.commit once',
+    'keyboard activation %j commits once and suppresses follow-up zero-detail click',
     (key) => {
       const el = document.createElement('div');
       const button = document.createElement('button');
@@ -103,16 +103,34 @@ describe('contract: adapter-web-component / event router mapping (v0)', () => {
         isEnabled: () => true,
       });
 
+      const phases: string[] = [];
       const calls: Event[] = [];
-      r.rootTarget.addEventListener('press.commit', (ev) => calls.push(ev));
+      for (const type of ['press.start', 'press.end', 'press.cancel', 'press.commit'])
+        r.rootTarget.addEventListener(type, (ev) => {
+          phases.push(type);
+          if (type === 'press.commit') calls.push((ev as CustomEvent).detail.nativeEvent);
+        });
 
       button.focus();
       button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      expect(phases).toEqual(
+        key === 'Enter' ? ['press.start', 'press.end', 'press.commit'] : ['press.start']
+      );
       button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      expect(calls).toHaveLength(key === 'Enter' ? 1 : 0);
+
+      if (key === ' ') {
+        const keyup = new KeyboardEvent('keyup', { key, bubbles: true });
+        button.dispatchEvent(keyup);
+        expect(phases).toEqual(['press.start', 'press.end', 'press.commit']);
+        expect(calls).toHaveLength(1);
+        expect(calls[0]).toBe(keyup);
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      }
 
       expect(calls).toHaveLength(1);
-      expect((calls[0] as CustomEvent).detail.nativeEvent).toBeInstanceOf(KeyboardEvent);
-      expect((calls[0] as CustomEvent).detail.key).toBe(key);
+      expect(calls[0]).toBeInstanceOf(KeyboardEvent);
+      expect(phases).toEqual(['press.start', 'press.end', 'press.commit']);
 
       r.dispose();
       el.remove();
@@ -223,7 +241,7 @@ describe('contract: adapter-web-component / event router mapping (v0)', () => {
     parentRouter.rootTarget.addEventListener('press.commit', () => parentCalls++);
     childRouter.rootTarget.addEventListener('press.commit', () => childCalls++);
 
-    child.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+    child.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 0 }));
 
     expect(parentCalls).toBe(0);
     expect(childCalls).toBe(1);
@@ -259,10 +277,10 @@ describe('contract: adapter-web-component / event router mapping (v0)', () => {
     let childCalls = 0;
     childRouter.rootTarget.addEventListener('press.commit', () => childCalls++);
 
-    parent.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+    parent.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 0 }));
     expect(childCalls).toBe(0);
 
-    child.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+    child.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 0 }));
     expect(childCalls).toBe(1);
 
     childRouter.dispose();

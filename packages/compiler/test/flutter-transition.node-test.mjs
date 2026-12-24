@@ -1,0 +1,117 @@
+// The timing that style tokens declare reaches a Flutter theme, which animates with it.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
+
+test('the official Brutalist Button moves to its pressed style in the SDK', async (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const { createProtoProgram } = await import('../src/frontend.ts');
+  const { produceComponentIR } = await import('../src/producer.ts');
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const fileName = path.join(root, 'packages/prototypes/brutalist/src/button/button.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(root, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Button' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  writeFileSync(path.join(env.dir, 'lib/button.dart'), emitFlutter(produced.component));
+  writeFileSync(
+    path.join(env.dir, 'test/transition_test.dart'),
+    `import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/button.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+void main() {
+  test('a later token replaces an earlier one', () {
+    (int, String) timing(String tokens) {
+      final value = TokenTransition.of(tokens.split(' '));
+      return (value.duration.inMilliseconds, '\${value.curve}');
+    }
+
+    const raised = 'transition-all duration-200 ease-[cubic-bezier(0.34,1.8,0.64,1)]';
+    expect(timing(raised), (200, '\${const Cubic(0.34, 1.8, 0.64, 1)}'));
+    expect(timing('\$raised duration-100 ease-out'), (100, '\${const Cubic(0, 0, 0.2, 1)}'));
+    expect(timing('transition-[color,box-shadow] duration-[90ms]').\$1, 90);
+    expect(timing('\$raised transition-none').\$1, 0);
+    // A presence state is no transition.
+    expect(timing('transition-present duration-200').\$1, 0);
+  });
+
+  Widget app({bool still = false}) => MediaQuery(
+    data: MediaQueryData(disableAnimations: still),
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        // The theme knows only the press travel.
+        child: TokenTheme.animated(
+          animated: (tokens, transition, child) => AnimatedContainer(
+            duration: transition.duration,
+            curve: transition.curve,
+            width: 80,
+            height: 40,
+            transform: Matrix4.translationValues(
+              tokens.contains('translate-x-1') ? 4 : 0,
+              0,
+              0,
+            ),
+            child: child,
+          ),
+          child: const Button(),
+        ),
+      ),
+    ),
+  );
+  double travel(WidgetTester tester) => tester
+      .widget<Transform>(
+        find.descendant(
+          of: find.byType(AnimatedContainer),
+          matching: find.byType(Transform),
+        ).first,
+      )
+      .transform
+      .getTranslation()
+      .x;
+
+  testWidgets('a press sinks and a release passes the rest position', (tester) async {
+    await tester.pumpWidget(app());
+    final press = await tester.startGesture(tester.getCenter(find.byType(Button)));
+    await tester.pump();
+    expect(travel(tester), 0);
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(travel(tester), inExclusiveRange(0, 4));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(travel(tester), 4);
+
+    await press.up();
+    await tester.pump();
+    var lowest = travel(tester);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      final now = travel(tester);
+      if (now < lowest) lowest = now;
+    }
+    expect(lowest, lessThan(0));
+    await tester.pumpAndSettle();
+    expect(travel(tester), 0);
+  });
+
+  testWidgets('a press is immediate when animations are off', (tester) async {
+    await tester.pumpWidget(app(still: true));
+    final press = await tester.startGesture(tester.getCenter(find.byType(Button)));
+    await tester.pump();
+    expect(travel(tester), 4);
+    await press.up();
+    await tester.pumpAndSettle();
+  });
+}
+`
+  );
+  env.ok(env.dart, ['analyze', '--fatal-infos']);
+  env.ok(flutter, ['--suppress-analytics', 'test', '--no-pub', 'test/transition_test.dart']);
+});

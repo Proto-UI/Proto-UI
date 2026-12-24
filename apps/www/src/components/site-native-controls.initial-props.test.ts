@@ -356,9 +356,9 @@ it.each(['new facts', 'new family', 'release'])(
     if (reentry === 'new facts') expect(text.className.split(/\s+/)).not.toContain('underline');
     else if (reentry === 'new family') {
       expect(surface.isConnected).toBe(false);
-      expect(
-        link.querySelector('wc-site-brutalist-text')!.firstElementChild!.className.split(/\s+/)
-      ).toContain('underline');
+      expect(link.querySelector('wc-site-brutalist-text')!.className.split(/\s+/)).toContain(
+        'underline'
+      );
     } else {
       expect(visuals()).toHaveLength(0);
       expect(link.firstChild).toBe(source);

@@ -1,31 +1,31 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownLabel,
-  type DropdownLabelProps as BaseDropdownLabelProps,
-} from '@proto.ui/prototypes-base/dropdown';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
 
-export interface DropdownLabelProps extends BaseDropdownLabelProps {
+export interface DropdownLabelProps {
   inset?: boolean;
 }
 
-export default definePrototype<DropdownLabelProps>({
+const dropdownLabel = definePrototype({
   name: 'liquid-glass-dropdown-label',
-  modules: asDropdownLabel.modules,
   setup(def) {
-    def.props.define({
-      inset: { type: 'boolean', empty: 'fallback' },
+    const props = def.props.define({
+      inset: { type: 'boolean', default: false, empty: 'fallback' },
     });
-    def.props.setDefaults({ inset: false });
-    const behavior = asDropdownLabel();
-    def.feedback.style.use(tw('pr-3 py-1 text-xs font-medium text-muted-foreground'));
+    asDropdownLabel();
     def.rule({
-      when: (w) => w.prop('inset').eq(false),
-      intent: (i) => i.feedback.style.use(tw('pl-3')),
+      when: () => true,
+      style: tw('pr-3 py-1 text-xs font-medium text-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw('pl-9')),
+      when: (read) => !read.get(props.inset),
+      style: tw('pl-3'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(props.inset),
+      style: tw('pl-9'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownLabel;

@@ -35,6 +35,11 @@
       "import": "./dist/material/shared-policy.js",
       "default": "./dist/material/shared-policy.js"
     },
+    "./web/host-display": {
+      "types": "./dist/web/host-display.d.ts",
+      "import": "./dist/web/host-display.js",
+      "default": "./dist/web/host-display.js"
+    },
     "./web": {
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js",

@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/live-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(politeness_2: string): string {
     return politeness_2 === "assertive" ? "alert" : "status";
@@ -63,6 +63,11 @@ class DuostrapLiveRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "role", "aria-live", "aria-atomic"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapLiveRegionRootView | undefined;
     #open(): DuostrapLiveRegionRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -84,13 +89,10 @@ class DuostrapLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $aria = acc_role($renderInputs.politeness) || undefined;
-            if ($aria === undefined)
-                this.removeAttribute("role");
-            else
-                this.setAttribute("role", String($aria));
-            this.setAttribute("aria-live", $renderInputs.politeness);
-            this.setAttribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("role", acc_role($renderInputs.politeness) || undefined);
+            this.#hostRoot.attribute("aria-live", $renderInputs.politeness);
+            this.#hostRoot.attribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
         };
         return this.#view = {
             root: this,
@@ -98,9 +100,7 @@ class DuostrapLiveRegionRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.removeAttribute("role");
-                this.removeAttribute("aria-live");
-                this.removeAttribute("aria-atomic");
+                this.#hostRoot.release();
             }
         };
     }
@@ -111,7 +111,13 @@ class DuostrapLiveRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

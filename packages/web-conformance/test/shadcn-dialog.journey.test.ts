@@ -106,8 +106,12 @@ function dialogIsClosed(): boolean {
 }
 
 async function click(target: HTMLElement): Promise<void> {
-  target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+  target.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+  );
+  target.dispatchEvent(
+    new PointerEvent('pointerup', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+  );
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   await settle();
 }

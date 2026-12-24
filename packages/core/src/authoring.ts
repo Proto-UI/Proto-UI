@@ -3119,6 +3119,10 @@ function createAuthoringOwner(
       observeDelivery(deliver(effects));
     });
   }
+  function isHostedNativeControl(node: unknown) {
+    const type = (node as { type?: { kind?: unknown } } | null | undefined)?.type;
+    return type?.kind === 'native-control';
+  }
   function renderWith(render: ReturnType<Declaration['setup']>) {
     return <P extends PropsBaseType>(renderer: RendererHandle<P>) => {
       let rendering = true;
@@ -3177,28 +3181,24 @@ function createAuthoringOwner(
         if (
           (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
           nativeControlHosted &&
-          typeof result === 'object' &&
-          'type' in result &&
-          typeof result.type === 'object' &&
-          result.type !== null &&
-          (result.type as { kind?: unknown }).kind === 'native-control'
+          isHostedNativeControl(result)
         ) {
           return null;
         }
-        // Unwrap a plain unstyled multi-child div root in the Adapter bridge so
-        // direct-child host geometry matches compiled targets without affecting
-        // single-slot, empty, or styled/attributed element roots.
+        // Every Adapter draws one host root and puts the part's rules on it, so a plain root
+        // element stands for that host root: drawing it again would keep flex, grid and gap from
+        // reaching the children. A root with its own style, disabled or tabIndex is drawn. So is a
+        // root around a hosted native control, which an Adapter accepts only as the whole view.
         if (
-          result &&
           typeof result === 'object' &&
           'type' in result &&
-          result.type === 'div' &&
+          (result.type === 'div' || result.type === 'span') &&
           result.style === undefined &&
           result.disabled === undefined &&
           result.tabIndex === undefined &&
-          Array.isArray(result.children)
+          !isHostedNativeControl(result.children)
         ) {
-          return result.children;
+          return result.children ?? null;
         }
         return result;
       } finally {

@@ -881,7 +881,10 @@ const compositions = {
 
 const words = (value) => (value ?? '').split(/\s+/).filter(Boolean).sort();
 const tokens = (el) =>
-  words(el.getAttribute(el.hasAttribute('data-pui-style') ? 'data-pui-style' : 'class'));
+  words(el.getAttribute(el.hasAttribute('data-pui-style') ? 'data-pui-style' : 'class')).filter(
+    // The default display of a custom element, which the Adapter keeps out of its style tokens.
+    (token) => token !== 'pui-host-root'
+  );
 
 /** The exposed states: all of the Adapter's, or those of a compiled part under the same names. */
 function readStates(handle, target, names) {
@@ -899,10 +902,10 @@ const strays = (root) =>
     .map((el) => el.tagName);
 
 /** What a user of the part can observe on its root element. */
-function snapshot(root, nameOfId) {
+function snapshot(root, nameOfId, tagOf) {
   const isDisabled = root.getAttribute('aria-disabled') === 'true';
   return {
-    tag: root.tagName,
+    tag: tagOf(root),
     tokens: tokens(root),
     attributes: Object.fromEntries(
       root
@@ -925,14 +928,26 @@ function snapshot(root, nameOfId) {
     ),
     text: root.textContent,
     // Without the plain span that the Adapter puts inside a span root.
-    decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [
-      el.tagName.toLowerCase(),
-      tokens(el),
-      el.getAttribute('opacity'),
-      el.getAttribute('aria-hidden'),
-    ]),
+    decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')]
+      // The default display alone is no decoration.
+      .filter((el) => el.className !== 'pui-host-root')
+      .map((el) => [
+        tagOf(el).toLowerCase(),
+        tokens(el),
+        el.getAttribute('opacity'),
+        el.getAttribute('aria-hidden'),
+      ]),
   };
 }
+
+/**
+ * The parts whose compiled custom element draws a root of its own: an image, nodes beside the
+ * content, and content that a presence or overlay withholds. Every other element is the root.
+ */
+const drawsRoot =
+  /\/(image\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
+/** The tag that the Adapter gives to the root. The custom element has its own name instead. */
+const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
 /** Runs the steps of a tree on one host. Returns what each named node shows after each step. */
 async function trace(target, { tree, steps, find = {} }, components, stateNames = {}) {
@@ -943,21 +958,26 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
   const named = [];
   const resolve = (node) => {
     if (typeof node === 'string') return node;
-    const { ir, [target]: use } = components[node.part ?? node.name] ?? {};
+    const { id, ir, [target]: use } = components[node.part ?? node.name] ?? {};
     if (ir)
-      named.push({ name: node.name, text: node.children?.[0], slot: ir.view.kind === 'slot' });
+      named.push({
+        name: node.name,
+        text: node.children?.[0],
+        slot: ir.view.kind === 'slot',
+        tag: target === 'web-components' && !drawsRoot.test(id) ? rootTag(id) : undefined,
+      });
     return { ...node, use: use ?? node.use, children: node.children?.map(resolve) };
   };
   const mounted = await mount(target, resolve(tree), log);
   const { host } = mounted;
   const roots = new Map();
-  for (const { name, text, slot } of named) {
+  for (const { name, text, slot, tag } of named) {
     if (find[name] === false) continue;
     const own = name === tree.name ? host.firstElementChild : undefined;
     const styled = [...host.querySelectorAll('[class], [data-pui-style]')];
     const el = target === 'web-components' ? mounted.handle(name) : undefined;
     const root = el
-      ? slot
+      ? slot || tag
         ? el
         : (el.shadowRoot ?? el).firstElementChild
       : (own ??
@@ -965,7 +985,7 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
           ? host.querySelector(find[name])
           : styled.findLast((e) => e.textContent === text)));
     assert.ok(root, `${name} is in the document`);
-    roots.set(name, { root, slot });
+    roots.set(name, { root, slot, tag });
   }
   try {
     const seen = [];
@@ -979,11 +999,16 @@ async function trace(target, { tree, steps, find = {} }, components, stateNames 
       // Hosts generate different ids. Compare the part that a reference names.
       const nameOfId = (id) =>
         [...roots].find(([, { root }]) => root.id && root.id === id)?.[0] ?? id;
+      const tagOf = (el) => [...roots.values()].find(({ root }) => root === el)?.tag ?? el.tagName;
       for (const [name, { root, slot }] of roots) {
         // Only the Adapter adds plain elements of its own.
         if (target !== 'adapter') assert.deepEqual(strays(root), [], `${target} ${name}`);
         const states = readStates(mounted.handle(name), target, stateNames[name]);
-        nodes[name] = { ...snapshot(root, nameOfId), states, ...(slot && { tag: 'host' }) };
+        nodes[name] = {
+          ...snapshot(root, nameOfId, tagOf),
+          states,
+          ...(slot && { tag: 'host' }),
+        };
       }
       seen.push({ nodes, events: log.splice(0) });
     }
@@ -1054,7 +1079,10 @@ const adapted = await adaptParts([...irs.keys()], (id) => {
 /** Checks a case on the Adapter, then compares every compiled target with it. */
 async function compare({ targets = all, ...spec }, uses, ir) {
   const components = Object.fromEntries(
-    Object.entries(uses).map(([name, id]) => [name, { ir: irs.get(id), adapter: adapted.get(id) }])
+    Object.entries(uses).map(([name, id]) => [
+      name,
+      { id, ir: irs.get(id), adapter: adapted.get(id) },
+    ])
   );
   const expected = await trace('adapter', spec, components);
   for (const [index, step] of spec.steps.entries())
@@ -1130,7 +1158,8 @@ test('a label names and activates its control', async () => {
       const props = { instanceAssociations };
       const mounted = await mount(target, { name: 'part', use: part, props, children: ['Text'] });
       try {
-        const label = mounted.host.querySelector('span');
+        const label =
+          target === 'web-components' ? mounted.handle('part') : mounted.host.querySelector('span');
         const isNamed = () => label.id && control.getAttribute('aria-labelledby') === label.id;
         assert.ok(isNamed(), `${at} names the control`);
         await mounted.run(() => dispatchPressCommit(label));

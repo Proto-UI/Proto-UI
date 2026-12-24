@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readFallbackBool, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
@@ -123,8 +123,6 @@ type BaseCheckboxRootView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: BaseCheckboxRootHandle;
@@ -305,6 +303,11 @@ class BaseCheckboxRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-checked", "aria-readonly", "aria-required", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseCheckboxRootView | undefined;
     #open(): BaseCheckboxRootView {
         const $host = this;
@@ -673,19 +676,39 @@ class BaseCheckboxRoot extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerLeave());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerLeave());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [sample => {
@@ -715,20 +738,14 @@ class BaseCheckboxRoot extends HTMLElement {
             }, $triggerRoute);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "checkbox");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -736,8 +753,8 @@ class BaseCheckboxRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseCheckboxRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
                 readOnly: readOnly,
@@ -748,14 +765,16 @@ class BaseCheckboxRoot extends HTMLElement {
                 focused: focused,
                 focusVisible: focusVisible
             })));
-            _root.setAttribute("tabindex", String(disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            _root.setAttribute("aria-checked", acc_checked(checked, indeterminate));
-            _root.setAttribute("aria-readonly", readOnly ? "true" : "false");
-            _root.setAttribute("aria-required", required ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "checkbox");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("aria-checked", acc_checked(checked, indeterminate));
+            this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
+            this.#hostRoot.attribute("aria-required", required ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -769,15 +788,9 @@ class BaseCheckboxRoot extends HTMLElement {
                 observeNativeAction(syncProps());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -880,12 +893,16 @@ class BaseCheckboxRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -901,10 +918,8 @@ class BaseCheckboxRoot extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -16,15 +16,19 @@ const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaP
 type BaseScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
 };
 class BaseScrollAreaThumb extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseScrollAreaThumbView | undefined;
     #open(): BaseScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
@@ -32,21 +36,14 @@ class BaseScrollAreaThumb extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const $render = () => {
+            this.#hostRoot.classes("");
+        };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
+            render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -62,6 +59,7 @@ class BaseScrollAreaThumb extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             }
         };
     }
@@ -78,10 +76,15 @@ class BaseScrollAreaThumb extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.rebindAnatomy();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.bind(view.root);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -97,9 +100,7 @@ class BaseScrollAreaThumb extends HTMLElement {
             const view = this.#view!;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

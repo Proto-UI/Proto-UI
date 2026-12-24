@@ -98,7 +98,7 @@ const checkboxRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw(COMMAND_BLOCKED, 'border-border bg-muted text-muted-foreground'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export default checkboxRoot;

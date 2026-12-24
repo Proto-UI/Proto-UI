@@ -11,6 +11,6 @@ export default definePrototype({
     asAsyncRegionRoot();
     // Restrained ordinary content treatment: block layout bounds and neutral ink only, no glass material.
     def.rule({ when: () => true, style: tw('block min-w-0 max-w-full text-foreground') });
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });

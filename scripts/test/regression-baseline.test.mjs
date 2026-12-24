@@ -231,7 +231,7 @@ test('the complete browser cost floor cannot fit nineteen workers with the origi
 test('general planning preserves every root gate and separates controls from runtime execution', () => {
   const manifest = JSON.parse(readFileSync(path.join(runtimeRoot, 'package.json'), 'utf8'));
   const plan = generalCheckPlan(manifest, sha);
-  const rootScripts = manifest.scripts.test
+  const rootScripts = manifest.scripts['test:governance']
     .split(' && ')
     .map((command) => command.split(' ').at(-1));
   assert.deepEqual(
@@ -252,7 +252,11 @@ test('general planning preserves every root gate and separates controls from run
   assert.equal(plan.filter((step) => step.id === 'test:public-docs').length, 1);
   assert.throws(() => generalCheckPlan(manifest, 'HEAD'), /Exact/);
   assert.throws(
-    () => generalCheckPlan({ scripts: { ...manifest.scripts, test: 'echo success' } }, sha),
+    () =>
+      generalCheckPlan(
+        { scripts: { ...manifest.scripts, 'test:governance': 'echo success' } },
+        sha
+      ),
     /Unrecognized/
   );
 });
@@ -478,7 +482,7 @@ test('governance and general runtime have separate execution budgets and both bl
   assert.match(runtime, /'--minWorkers=1'/);
   assert.match(runtime, /'--maxWorkers=2'/);
   assert.throws(
-    () => generalJobPlan({ scripts: { test: 'echo pass' } }, 'general'),
+    () => generalJobPlan({ scripts: { 'test:governance': 'echo pass' } }, 'general'),
     /Unrecognized/
   );
 });

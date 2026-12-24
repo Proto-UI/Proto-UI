@@ -288,6 +288,36 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectViewport and asSelectViewport used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './dropdown/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownGroup and asDropdownGroup used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownLabel and asDropdownLabel used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownSeparator and asDropdownSeparator used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/shortcut/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownShortcut and asDropdownShortcut used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './input-otp/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base InputOtpSeparator and asInputOtpSeparator used by closed-world compiler consumers; the component family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './drawer/footer/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerFooter and asDrawerFooter used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
       },
     },
     {

@@ -351,7 +351,7 @@ export const DuostrapSurfaceRoot = definePrototype({
         'forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background'
       ),
     });
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 export default DuostrapSurfaceRoot;

@@ -93,10 +93,13 @@ describe('bounded router-owned visual contact; not activation or GPU evidence', 
     expect(commit).not.toHaveBeenCalled();
     f.pointer('pointerup');
     expect(commit).not.toHaveBeenCalled();
-    // Injected host-unit evidence: native browser trust is verified separately.
+    // Canceled pointer press never commits from its trailing mouse click; independent AT activation still does.
     f.host.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerId: 1, detail: 1 }));
-    expect(commit).toHaveBeenCalledOnce();
+    expect(commit).not.toHaveBeenCalled();
     f.host.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+    expect(commit).not.toHaveBeenCalled();
+    expect(f.contact.current()).toBe(cancelled);
+    f.host.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerId: 1, detail: 0 }));
     expect(commit).toHaveBeenCalledOnce();
     expect(f.contact.current()).toBe(cancelled);
   });

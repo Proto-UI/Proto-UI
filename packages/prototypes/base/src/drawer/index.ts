@@ -1,4 +1,7 @@
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
 import drawerRoot from './root.proto';
+import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
+import type { DrawerFooterAsHookContract, DrawerFooterExposes, DrawerFooterProps } from './types';
 
 export type {
   DrawerHandleProps,
@@ -46,7 +49,17 @@ export default drawerRoot;
 export { asDrawerHeader, default as drawerHeader } from './header.proto';
 export type { DrawerHeaderProps, DrawerHeaderExposes, DrawerHeaderAsHookContract } from './types';
 
-export { asDrawerFooter, default as drawerFooter } from './footer.proto';
+export const asDrawerFooter: AsHookCaller<
+  DrawerFooterProps,
+  DrawerFooterExposes,
+  DrawerFooterAsHookContract
+> = asDrawerFooterProto as unknown as AsHookCaller<
+  DrawerFooterProps,
+  DrawerFooterExposes,
+  DrawerFooterAsHookContract
+>;
+export const drawerFooter: Prototype<DrawerFooterProps, DrawerFooterExposes> =
+  drawerFooterProto as Prototype<DrawerFooterProps, DrawerFooterExposes>;
 export type { DrawerFooterProps, DrawerFooterExposes, DrawerFooterAsHookContract } from './types';
 
 export { asDrawerAcceptedSide } from './accepted-side.proto';

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -120,8 +120,6 @@ type BrutalistTabsListView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -242,6 +240,11 @@ class BrutalistTabsList extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistTabsListView | undefined;
     #open(): BrutalistTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -356,44 +359,31 @@ class BrutalistTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tablist");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["inline-flex", "max-w-full", "overflow-x-auto", "rounded-base", "border-2", "border-black", "bg-background", "p-1", "text-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-12", "items-center"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-fit", "shrink-0", "flex-col", "items-stretch", "gap-1"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "border-b-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "border-l-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistTabsList.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["inline-flex", "max-w-full", "overflow-x-auto", "rounded-base", "border-2", "border-black", "bg-background", "p-1", "text-foreground"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-12", "items-center"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["h-fit", "shrink-0", "flex-col", "items-stretch", "gap-1"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "border-b-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "border-l-2", "border-black", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));
-            const $aria = a11yLabel || undefined;
-            if ($aria === undefined)
-                _root.removeAttribute("aria-label");
-            else
-                _root.setAttribute("aria-label", String($aria));
-            const $aria_2 = orientation || undefined;
-            if ($aria_2 === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria_2));
+            this.#hostRoot.attribute("role", "tablist");
+            this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
+            this.#hostRoot.attribute("aria-orientation", orientation || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -407,13 +397,6 @@ class BrutalistTabsList extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -429,6 +412,7 @@ class BrutalistTabsList extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -531,12 +515,16 @@ class BrutalistTabsList extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -555,9 +543,7 @@ class BrutalistTabsList extends HTMLElement {
             this.#off0 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

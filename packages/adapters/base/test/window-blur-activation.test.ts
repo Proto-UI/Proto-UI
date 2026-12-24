@@ -86,10 +86,15 @@ describe('C-EVENT-TYPE-0002-D/E: window blur cancels the pending pointer activat
     const f = fixture();
     f.pointer('pointerdown');
     window.dispatchEvent(new Event('blur'));
+    // Another pointer's full tap activates once; the canceled pointer's late release/click never does.
+    f.pointer('pointerdown', 2);
+    f.pointer('click', 2);
+    expect(f.commit).not.toHaveBeenCalled();
+    f.pointer('pointerup', 2);
     f.pointer('click', 2);
     expect(f.commit).toHaveBeenCalledOnce();
-    f.pointer('pointerup');
-    f.pointer('click');
+    f.pointer('pointerup', 1);
+    f.pointer('click', 1);
     expect(f.commit).toHaveBeenCalledOnce();
   });
 
@@ -104,9 +109,13 @@ describe('C-EVENT-TYPE-0002-D/E: window blur cancels the pending pointer activat
       },
     });
     expect(() => f.target.dispatchEvent(event)).not.toThrow();
-    expect(f.commit).toHaveBeenCalledOnce();
+    // Canceled pointer's trailing detail:1 click never commits even with unreadable pointerType.
+    expect(f.commit).not.toHaveBeenCalled();
     f.pointer('pointerup');
     f.pointer('click');
+    expect(f.commit).not.toHaveBeenCalled();
+    f.pointer('pointerdown');
+    f.pointer('pointerup');
     expect(f.commit).toHaveBeenCalledOnce();
   });
 
@@ -137,6 +146,13 @@ describe('C-EVENT-TYPE-0002-D/E: window blur cancels the pending pointer activat
     f.pointer('pointerdown');
     window.dispatchEvent(new Event('blur'));
     f.root.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    // Enter commits on keydown; Space commits on keyup (native_split).
+    expect(f.commit).toHaveBeenCalledTimes(key === 'Enter' ? 1 : 0);
+    if (key === ' ') {
+      f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      expect(f.commit).not.toHaveBeenCalled();
+      f.root.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    }
     expect(f.commit).toHaveBeenCalledOnce();
     f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
     expect(f.commit).toHaveBeenCalledOnce();
@@ -148,7 +164,9 @@ describe('C-EVENT-TYPE-0002-D/E: window blur cancels the pending pointer activat
   it('does not suppress click-only input when blur had no pending pointer', () => {
     const f = fixture();
     window.dispatchEvent(new Event('blur'));
-    f.pointer('click');
+    // Preserved idle blur transient cancel emits no commit and leaves AT zero-detail click working.
+    expect(f.cancel).toHaveBeenCalledOnce();
+    f.pointer('click', 1, 0);
     expect(f.commit).toHaveBeenCalledOnce();
   });
 });

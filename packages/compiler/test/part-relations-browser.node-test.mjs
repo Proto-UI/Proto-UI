@@ -102,20 +102,19 @@ test('a relation survives a move and gives way to a script that keeps changing i
     document.body.append(create(Root, watcher, create(First, panel), second));
     const read = async () => {
       await new Promise((resolve) => setTimeout(resolve));
-      const id = watcher.querySelector('[aria-describedby]')?.getAttribute('aria-describedby');
-      return Boolean(id) && document.getElementById(id) === panel.firstElementChild;
+      const id = watcher.getAttribute('aria-describedby');
+      return Boolean(id) && document.getElementById(id) === panel;
     };
     const before = await read();
-    second.firstElementChild.append(panel);
+    second.append(panel);
     const after = await read();
-    const follower = watcher.querySelector('[aria-describedby]');
     let resets = 0;
     new MutationObserver(() => {
-      if (follower.getAttribute('aria-describedby') === 'script' || resets === 1000) return;
+      if (watcher.getAttribute('aria-describedby') === 'script' || resets === 1000) return;
       resets++;
-      follower.setAttribute('aria-describedby', 'script');
-    }).observe(follower, { attributes: true });
-    follower.setAttribute('aria-describedby', 'script');
+      watcher.setAttribute('aria-describedby', 'script');
+    }).observe(watcher, { attributes: true });
+    watcher.setAttribute('aria-describedby', 'script');
     await read();
     return { before, after, gaveWay: resets < 1000 };
   });

@@ -3,6 +3,7 @@ import { asCollection } from '@proto.ui/hooks';
 import { useOpenState } from '../tools';
 import {
   createDropdownRootId,
+  DROPDOWN_AUTHORING_CONTEXT,
   DROPDOWN_CONTEXT,
   DROPDOWN_FAMILY,
   type DropdownContextValue,
@@ -54,6 +55,12 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   };
   // P-BASE-DROPDOWN-MENU-CONTEXT
   def.context.provide(DROPDOWN_CONTEXT, initialContext);
+  def.context.provide(DROPDOWN_AUTHORING_CONTEXT, {
+    value: {
+      open: initialContext.open,
+      disabled: initialContext.disabled,
+    },
+  });
 
   // P-BASE-DROPDOWN-MENU-REQUESTS
   let submitRequest = (_run: any, _request: DropdownOpenRequest): boolean => false;
@@ -81,6 +88,14 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
     if (sameContext(published, next)) return;
     published = next;
     run.context.update(DROPDOWN_CONTEXT, next);
+    if (currentRun) {
+      run.context.update(DROPDOWN_AUTHORING_CONTEXT, {
+        value: {
+          open: next.open,
+          disabled: next.disabled,
+        },
+      });
+    }
   };
 
   def.context.subscribe(DROPDOWN_CONTEXT, (run, next) => {

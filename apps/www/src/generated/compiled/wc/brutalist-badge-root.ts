@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/badge/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when_2(tone_2: string): boolean {
@@ -18,8 +18,6 @@ type BrutalistBadgeRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BrutalistBadgeRoot extends HTMLElement {
@@ -51,45 +49,40 @@ class BrutalistBadgeRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistBadgeRootView | undefined;
     #open(): BrutalistBadgeRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             tone: readFallbackEnum(this.#has_tone, this.#in_tone, prevProp($prev, "tone"), "accent", ["accent", "info", "danger"])
         })));
         const $initialInputs = $owner.read();
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "w-fit", "shrink-0", "items-center", "justify-center", "gap-1", "whitespace-nowrap", "rounded-base", "border-2", "border-black", "px-2.5", "py-0.5", "font-sans", "font-medium", "text-xs"]) : []), ...(when_2($renderInputs.tone) ? Object.freeze(["bg-canary", "text-canary-foreground"]) : []), ...(when_3($renderInputs.tone) ? Object.freeze(["bg-sky", "text-sky-foreground"]) : []), ...(when_4($renderInputs.tone) ? Object.freeze(["bg-coral", "text-coral-foreground"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "w-fit", "shrink-0", "items-center", "justify-center", "gap-1", "whitespace-nowrap", "rounded-base", "border-2", "border-black", "px-2.5", "py-0.5", "font-sans", "font-medium", "text-xs"]) : []), ...(when_2($renderInputs.tone) ? Object.freeze(["bg-canary", "text-canary-foreground"]) : []), ...(when_3($renderInputs.tone) ? Object.freeze(["bg-sky", "text-sky-foreground"]) : []), ...(when_4($renderInputs.tone) ? Object.freeze(["bg-coral", "text-coral-foreground"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -99,10 +92,14 @@ class BrutalistBadgeRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
+        this.#root = this;
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -113,9 +110,7 @@ class BrutalistBadgeRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

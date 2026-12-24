@@ -103,6 +103,8 @@ Every legal `await` commits and resumes in a fresh scheduled segment, even for a
 - Explicit cancellation, latest supersession and owner termination are distinct scheduler outcomes, not fabricated business failures or successes.
 - `==` and `!=` are valid between two operands of one scalar type, where they mean `===` and `!==`. Between operands whose types can differ they are source-invalid.
 
+A part with a style rule or an accessible role returns the element that carries it, such as `renderer.el('div', {}, [renderer.slot()])`. A bare `renderer.slot()` fits a part that only passes content through. [Where each target puts the root](host-root.md)
+
 The table is not a complete implementation inventory. The foundation also requires checked integers, Unicode scalar operations, typed conversion failure, all effect classes, real view-commit acknowledgements and the remaining independent traces. A frontend can report those missing capabilities without inventing source restrictions. Neither `as` nor `==` is rejected just for its spelling; actual types, origins and defined operations govern admission.
 
 ## Complete input 1: readonly Badge

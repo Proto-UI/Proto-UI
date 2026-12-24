@@ -39,6 +39,6 @@ export default definePrototype({
     });
     // Naming and activation remain independently configured by Base. In
     // particular, passive naming-only labels retain selectable authored text.
-    return (r) => r.slot();
+    return (r) => r.el('span', {}, [r.slot()]);
   },
 });
