@@ -161,6 +161,27 @@ Apple describes three effects of light that our model does not have yet ([Meet L
 
 The glow starts where the finger is, not in the middle of the control. It follows the finger, in most gestures 32 to 56 ms behind, and stops at the edge of the control when the finger leaves it. Our recording touches the middle of a blue button. There the fill is mixed with white, 40 % at the finger and 30 % near the ends, within the first 0.1 s. After the release it becomes even and fades: 21 % after 0.11 s, 13 % after 0.24 s, 6 % after 0.5 s, gone after 0.66 s. The recording has only about 10 frames a second here, so these are first values. The blue also turns slightly to cyan, which a mix with white does not reproduce.
 
+Later recordings give a rule for the light. It mixes the fill with white. `r` is the distance from the middle of the light and `R` half of its diameter:
+
+```
+white = even + spot * strength * exp(-(r / R)^2 / (2 * 1.1^2))
+```
+
+| Glass                 | even | spot | Error                      |
+| --------------------- | ---- | ---- | -------------------------- |
+| Without colour, light | 0.27 | 0.26 | 0.6 of 255                 |
+| Without colour, dark  | 0.07 | 0.37 | 0.6 of 255                 |
+| Blue, light           | 0.13 | 0.32 | rough, from the older film |
+| Coloured, dark        | -    | -    | not measured               |
+
+- `even` and `spot` rest on one size, 82 x 50 pt. The diameter is 1.5 times the height and grows with the button.
+- The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
+- The strength is 1 up to 82 pt of width and 0.3 from 154 pt. Between them we interpolate, which is a guess.
+- Once the finger is about 68 pt from the pressed point, the diameter doubles and the strength halves. They do not go back when the finger returns.
+- In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
+
+`packages/core/src/touch.ts` holds all of these numbers and marks each as measured, fitted or guessed.
+
 A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
 
 |       | Rim colour                 | Error, rms / max |
@@ -199,7 +220,15 @@ While a button is held and the finger moves 100 pt away, the button follows a li
 | Medium | Up    | 1.6 pt       | +1.6 pt        | −2.5 pt |
 | Round  | Up    | 1.4 pt       | +1.4 pt        | −1.8 pt |
 
-Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards. How the pull grows with the distance is not fitted yet.
+Both ends move: with a pull to the right the near edge goes 2.9 pt and the far edge 1.0 pt. The wide button moves by 0.8 pt to the right and 0.5 pt upwards.
+
+The pull fits this rule, per axis. `d` is the way of the finger since the press, `side` the side at rest, `half` half of the side while held:
+
+```
+pull = side * min(1, 80 / longest side) * (0.000094 * min(d, half) + 0.00041 * max(d - half, 0))
+```
+
+Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. The factor for longer sides is weak: it rests on one button of 240 pt. The body moves by the pull and stretches along it, and its area stays the same. The spring is response 0.42 s, damping 0.7. After the release it is the spring of the size.
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 
