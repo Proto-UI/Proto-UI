@@ -14,17 +14,8 @@ import {
 const flush = async () => {
   for (let i = 0; i < 8; i++) await Promise.resolve();
 };
-const ELEM_ROOT_PARTS = new Set<LibraryPart>([
-  'brutalist-text',
-  'brutalist-card',
-  'brutalist-header',
-  'brutalist-content',
-  'brutalist-footer',
-]);
-const paintedClasses = (element: Element, part: LibraryPart): string[] => {
-  const target = ELEM_ROOT_PARTS.has(part) ? (element.firstElementChild ?? element) : element;
-  return target.className.split(/\s+/).filter(Boolean);
-};
+const paintedClasses = (element: Element): string[] =>
+  element.className.split(/\s+/).filter((token) => Boolean(token) && token !== 'pui-host-root');
 
 it('hands the serialized Library style contribution to the live Surface before native state changes', async () => {
   const owner = document.createElement('article');
@@ -145,7 +136,7 @@ describe('real library card enhancement', () => {
         ).toEqual([...tokens].sort());
         expect(element.hasAttribute('data-pui-style')).toBe(tokens.length > 0);
       } else {
-        expect(paintedClasses(element, part).sort()).toEqual([...tokens].sort());
+        expect(paintedClasses(element).sort()).toEqual([...tokens].sort());
         expect(element.hasAttribute('data-pui-style')).toBe(false);
         expect(element.hasAttribute('data-pui-root')).toBe(false);
       }
@@ -248,7 +239,7 @@ it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
     const release = initLibraryCards(owner);
     await flush();
     for (const element of owner.children) {
-      const tokens = paintedClasses(element, `${family}-text` as LibraryPart);
+      const tokens = paintedClasses(element);
       expect(tokens.filter((token) => /^font-(normal|medium|semibold|bold)$/.test(token))).toEqual([
         family === 'brutalist' ? 'font-medium' : 'font-normal',
       ]);

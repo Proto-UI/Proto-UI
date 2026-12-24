@@ -493,8 +493,7 @@ it.each(
       expect(paint).toContain(family === 'shadcn' ? 'bg-accent' : 'bg-canary');
       if (family === 'brutalist') expect(paint).toContain('text-canary-foreground');
       expect(paint).toContain(family === 'shadcn' ? 'rounded-md' : 'rounded-base');
-      const textClasses = (family === 'brutalist' ? leafText.firstElementChild! : leafText)
-        .className;
+      const textClasses = leafText.className;
       expect(textClasses.split(/\s+/)).toContain(
         family === 'shadcn' ? 'font-medium' : 'font-semibold'
       );
