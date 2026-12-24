@@ -79,6 +79,7 @@ const gpui = [
   ...both,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
+    `${library}/checkbox/root`,
     `${library}/checkbox/indicator`,
     `${library}/dropdown/separator`,
     `${library}/live-region/root`,
