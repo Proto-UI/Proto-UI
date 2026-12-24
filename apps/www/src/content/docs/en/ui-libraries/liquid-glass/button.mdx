@@ -53,7 +53,8 @@ Design choices follow Apple's [Materials](https://developer.apple.com/design/hum
 - **Prominence hierarchy**: Reserve `variant="prominent"` for one primary action per group and keep remaining controls `regular`. Never stack glass buttons directly on top of another glass surface.
 - **Glass and opaque**: `material="auto"` asks for glass where the host has a backdrop for it. `material="opaque"` always uses the solid fill.
 - **Contrast**: By default, prominent and destructive buttons use Apple's own colours. Their white label has a contrast of about 3.5:1, which does not reach WCAG AA for text of this size. When the reader asks for more contrast, the buttons use Apple's stronger colours, whose labels reach 4.5:1, and get an outline.
-- **Reduced motion and transparency**: Reduced motion keeps the glass still. Reduced transparency, increased contrast and forced colours use the solid fill.
+- **Press**: A held button grows by 16 px in width and in proportion in height, and springs back when released. Its place in the layout does not change. On GPUI and Flutter it does not grow yet.
+- **Reduced motion and transparency**: Reduced motion keeps the glass and the size still; a held button shows a stronger fill instead. Reduced transparency, increased contrast and forced colours use the solid fill.
 - **Touch size**: Apple recommends a target of at least 44 px. `lg` is 50 px high; `sm` and `default` are 28 and 34 px and suit a pointer, or a dense row with space around it.
 
 ## Examples

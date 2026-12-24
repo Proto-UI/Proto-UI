@@ -17,7 +17,12 @@ import type {
   FocusScopeHandle,
 } from './focus';
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
-import type { HitParticipationHandle } from './hit-participation';
+import {
+  declareMotion,
+  type HitParticipationRuntimeFacade,
+  type ImageViewRuntimeFacade,
+  type TextControlRuntimeFacade,
+} from './authoring-motion';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
 import {
@@ -41,10 +46,6 @@ import {
   AUTHORING_ACCESSIBLE_ROLES,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   AUTHORING_HIT_PARTICIPATION_MODES,
-  AUTHORING_MOTION_INPUTS,
-  motionInputError,
-  motionSizeError,
-  type AuthoringMotionInput,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_PROP_EMPTY_MODES,
   type AuthoringAccessibleRoleValue,
@@ -721,20 +722,6 @@ type BoundaryRuntimeFacade = {
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
 type ScrollRuntimeFacade = {
   getSurface<P extends PropsBaseType = PropsBaseType>(): ScrollSurfaceHandle<P>;
-};
-type TextControlRuntimeFacade = {
-  declare<P extends PropsBaseType = PropsBaseType>(): TextControlHandle<P>;
-};
-type ImageViewRuntimeFacade = {
-  declare<P extends PropsBaseType = PropsBaseType>(): ImageViewHandle<P>;
-};
-type HitParticipationRuntimeFacade = {
-  getHitParticipation<P extends PropsBaseType = PropsBaseType>(): HitParticipationHandle<P>;
-};
-type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
-  Record<'response' | 'damping', number>;
-type MotionRuntimeFacade = {
-  motion?: { declareRoot(): (values: MotionValues) => void };
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -2335,23 +2322,7 @@ function createAuthoringOwner(
       },
       motion(options) {
         claimSingletonCap('motion');
-        for (const name of AUTHORING_MOTION_INPUTS) {
-          const error = motionInputError(name, options?.[name]);
-          if (error) throw new TypeError(`[Authoring] view.motion ${name} ${error}`);
-        }
-        const error = motionSizeError(options);
-        if (error) throw new TypeError(`[Authoring] view.motion ${error}`);
-        const commit = (facades.feedback as MotionRuntimeFacade | undefined)?.motion?.declareRoot();
-        addSync(
-          (read) =>
-            Object.fromEntries(
-              AUTHORING_MOTION_INPUTS.map((name) => [
-                name,
-                options[name] === undefined ? undefined : resolveInput(read, options[name]),
-              ])
-            ),
-          (values) => commit?.(values as MotionValues)
-        );
+        declareMotion(options, facades.feedback, resolveInput, addSync);
       },
     },
     native: {

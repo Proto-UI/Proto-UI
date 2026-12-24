@@ -91,6 +91,14 @@ Released, it returns as a spring: response 0.37 s, damping ratio 0.34. It swings
 
 The largest difference is 0.44 pt. The height, fitted by itself, gives 0.40 s and 0.36. The start of the release was fitted too, because the recording holds no touch times.
 
+The library uses a later fit to the frames of the layer itself, made twice independently with the same result:
+
+- The width grows by 16 pt whatever it is (buttons of 61, 74, 82 and 240 pt), the height by the same factor. The factor 1.176 above is this growth on a 90.7 pt wide button.
+- Press: response 0.26 s, damping ratio 0.62. Release: 0.40 s and 0.36.
+- A 240 pt wide button is a little calmer: press 0.30 s and 0.64, release 0.36 s and 0.60. The library does not follow this.
+
+The overshoots read from a recording (3.5 pt after the release, 1.3 pt on the press) are sizes in recorded frames, not peaks.
+
 ### Dragged knob
 
 The glass knob of a slider changes its shape while it moves. It becomes longer and flatter with speed. When it stops, it swings to the other side, shorter and taller, and then returns. Width times height stays the same within 1 %.
