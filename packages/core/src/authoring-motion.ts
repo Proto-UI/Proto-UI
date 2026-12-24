@@ -7,7 +7,7 @@ import {
 import type { ReadContext, ReadHandle, ViewDefinition } from './authoring-types.ts';
 import type { HitParticipationHandle } from './hit-participation';
 import type { ImageViewHandle } from './image-view';
-import type { PropsBaseType } from './props';
+import type { PropsBaseType } from '@proto.ui/types';
 import type { TextControlHandle } from './text-control';
 
 export type ImageViewRuntimeFacade = {
