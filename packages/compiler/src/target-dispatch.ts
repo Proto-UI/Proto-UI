@@ -1,8 +1,12 @@
 /** Compiler-owned target emission dispatch and generic target error descriptors. */
+import { createRequire } from 'node:module';
 import type { ComponentIR, ProtoTarget } from './ir.ts';
+import type { EmittedArtifact } from './sourcemap.ts';
 import type { ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
 import type { EmitWarningOptions } from './targets/validate.ts';
+
+const require = createRequire(import.meta.url);
 
 /** Per-target inputs needed to print one checked component. */
 export interface TargetEmitOptions extends EmitWarningOptions {
@@ -23,18 +27,24 @@ export interface TargetErrorDescriptor {
   readonly message: string;
 }
 
+interface TargetModuleExports {
+  readonly [exportName: string]: (component: ComponentIR, options?: unknown) => unknown;
+}
+
 interface TargetEmitBinding {
+  readonly emitName: string;
+  readonly sourceMapEmitName?: string;
+  readonly loadSync: () => TargetModuleExports;
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
   /** Loads the target's declaration-module printer, when the target prints declaration modules. */
   readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
-  /** Descriptor for an external generator executable missing at launch (`ENOENT`). */
-  readonly missingGenerator?: TargetErrorDescriptor;
 }
 
 // Static imports cannot be used here: per-target lazy-load timing is a preserved contract.
 // Loading this module (or the app compile path) must load zero target printers, and emitting
 // one target must load only that target's printer. The runtime-selected key indexes this
-// single target binding table rather than component or prototype names.
+// single target binding table rather than component or prototype names. Every specifier
+// below is a literal per-target closure so module graphs stay statically enumerable.
 const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
   react: {
     emit: async (component, { bindings, minimumReact, shared, trustedHostTypes, onWarning }) =>
@@ -53,12 +63,6 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
         bindings: bindings.gpui,
         onWarning,
       }),
-    missingGenerator: Object.freeze({
-      code: 'generator',
-      category: 'host-unavailable',
-      message:
-        'The gpui target runs the Rust generator. Install Cargo or set PROTO_UI_GPUI_GENERATOR to a built generator.',
-    }),
   },
   vue2: {
     emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
@@ -118,14 +122,36 @@ export async function loadTargetDeclarationEmitter(
   return TARGET_EMIT_BINDINGS[target].loadDeclaration?.();
 }
 
-/** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */
-export function targetErrorDescriptor(target: ProtoTarget, error: unknown): TargetErrorDescriptor {
-  const missingGenerator = TARGET_EMIT_BINDINGS[target].missingGenerator;
-  const enoent =
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
-  if (missingGenerator && enoent) {
-    return { ...missingGenerator };
+/** Emit one checked component synchronously through `target`'s own code emitter. */
+export function emitTargetSync(
+  target: ProtoTarget,
+  component: ComponentIR,
+  options: Readonly<Record<string, unknown>>
+): string {
+  const entry = TARGET_EMIT_BINDINGS[target];
+  return entry.loadSync()[entry.emitName](component, options) as string;
+}
+
+/** Return true when `target` provides a sourcemap emitter. */
+export function hasTargetSourceMap(target: ProtoTarget): boolean {
+  return TARGET_EMIT_BINDINGS[target].sourceMapEmitName !== undefined;
+}
+
+/** Emit one checked component with Source Map v3 and origin metadata synchronously. */
+export function emitTargetWithSourceMap(
+  target: ProtoTarget,
+  component: ComponentIR,
+  options: Readonly<Record<string, unknown>>
+): EmittedArtifact {
+  const entry = TARGET_EMIT_BINDINGS[target];
+  if (!entry.sourceMapEmitName) {
+    throw new Error(`--sourcemap is not supported for target ${target}.`);
   }
+  return entry.loadSync()[entry.sourceMapEmitName](component, options) as EmittedArtifact;
+}
+
+/** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */
+export function targetErrorDescriptor(_target: ProtoTarget, error: unknown): TargetErrorDescriptor {
   return {
     code: 'internal',
     category: 'internal',

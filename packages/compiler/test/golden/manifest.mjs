@@ -1563,6 +1563,15 @@ export const MANIFEST = [
     exportName: 'default',
   },
   {
+    id: 'source/authoring-literal/tone.TonePicker',
+    kind: 'source',
+    origin: 'gpui-target.node-test.mjs',
+    entry: 'packages/compiler/test/fixtures/authoring-literal/tone.proto.ts.txt',
+    project: 'packages/compiler/test/fixtures/authoring-literal/tsconfig.json',
+    publicName: 'TonePicker',
+    exportName: 'default',
+  },
+  {
     id: 'source/authoring-pair/owner.PairReader',
     kind: 'source',
     origin: 'gpui-target.node-test.mjs, keyed-task-lifetime-react.node-test.mjs',

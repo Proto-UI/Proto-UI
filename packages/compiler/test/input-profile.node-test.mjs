@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { analyzeProtoProgram, createProtoProgram } from '@proto.ui/compiler/frontend';
+import { analyzeProtoProgram, createProtoProgram, PRELUDE_PATH } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { createElement } from 'react';
@@ -302,6 +302,96 @@ test('exact and wildcard project mappings retain their declaration identity acro
     const rejected = invoke(cwd, ['compile', entry, '--target', 'react', '--project', project], 2);
     assert.equal(rejected.stdout, '');
     assert.match(rejected.stderr, /producer\/authoring-origin/);
+  }
+});
+
+test('authoring declarations serve type checking via module resolution without forced closure roots', (t) => {
+  const cwd = fixture(t);
+  const typedEntry = 'typed.proto.ts';
+  writeFileSync(
+    path.join(cwd, typedEntry),
+    `import { definePrototype, StateHandle } from '${authoring}';
+export default definePrototype({ name: 'typed-label', setup(owner) {
+  const props = owner.props.define({ label: { type: 'string', default: '' } });
+  const on: StateHandle<boolean> = owner.state.define<boolean>('on', { initialize: (read) => false });
+  return view => view.el('span', {}, [view.get(props.label), view.get(on) ? 'On' : 'Off']);
+} });
+`
+  );
+  const typedFile = path.join(cwd, typedEntry);
+  const rootPaths = (program) =>
+    program
+      .getRootFileNames()
+      .map((file) => path.resolve(file))
+      .sort();
+
+  // Normal projects resolve @proto.ui/core/authoring through the compiler paths fallback:
+  // authoring.d.ts is loaded for type checking as a resolved dependency, never as an authored root.
+  const resolvedProgram = createProtoProgram({
+    rootNames: [typedFile],
+    currentDirectory: cwd,
+    project: 'app/tsconfig.json',
+  });
+  assert.deepEqual(rootPaths(resolvedProgram), [PRELUDE_PATH, typedFile].sort());
+  assert.ok(resolvedProgram.getSourceFile(declarations));
+  const resolved = analyzeProtoProgram(resolvedProgram, { target: 'react' });
+  assert.deepEqual(resolved.diagnostics, []);
+  assert.equal(resolved.analysisComplete, true);
+  assert.equal(resolved.sourceValid, true);
+  assert.deepEqual(resolved.sourceClosure.rootNames, [typedFile]);
+  assert.deepEqual(
+    resolved.sourceClosure.files.map((file) => [file.path, file.role]).sort(),
+    [
+      [typedFile, 'source'],
+      [declarations, 'source'],
+      [targetIds, 'source'],
+      [PRELUDE_PATH, 'prelude'],
+    ].sort()
+  );
+  assertDiskFile(resolved.sourceClosure.files, declarations);
+
+  // Explicit project .d.ts mappings own the specifier: their declaration supplies authoring types
+  // for type checking, while the compiler's authoring.d.ts stays outside the source closure entirely.
+  const shadow = path.join(cwd, 'compiler/prelude/shadow.d.ts');
+  const shadowTargetIds = path.join(cwd, 'core/src/target-ids.ts');
+  for (const project of ['tsconfig.json', 'wildcard.json', 'namespace.json']) {
+    const program = createProtoProgram({
+      rootNames: [typedFile],
+      currentDirectory: cwd,
+      project,
+    });
+    assert.deepEqual(rootPaths(program), [PRELUDE_PATH, typedFile].sort());
+    assert.equal(program.getSourceFile(declarations), undefined);
+    const analysis = analyzeProtoProgram(program, { target: 'react' });
+    assert.deepEqual(analysis.diagnostics, []);
+    assert.equal(analysis.analysisComplete, true);
+    assert.equal(analysis.sourceValid, true);
+    assert.equal(analysis.sourceClosure.complete, true);
+    assert.deepEqual(analysis.sourceClosure.rootNames, [typedFile]);
+    assert.deepEqual(
+      analysis.sourceClosure.files.map((file) => [file.path, file.role]).sort(),
+      [
+        [typedFile, 'source'],
+        [shadow, 'source'],
+        [shadowTargetIds, 'source'],
+        [PRELUDE_PATH, 'prelude'],
+      ].sort()
+    );
+    assertResolution(analysis.sourceClosure, typedFile, authoring, shadow);
+    assert.ok(!analysis.sourceClosure.files.some((file) => file.path === declarations));
+    assert.ok(!analysis.sourceClosure.resolutionFiles.some((file) => file.path === declarations));
+
+    const overridden = analyzeProtoProgram(
+      createProtoProgram({
+        rootNames: [typedFile],
+        currentDirectory: cwd,
+        project,
+        sourceOverrides: { [declarations]: 'export declare const unrelated: unique symbol;\n' },
+      }),
+      { target: 'react' }
+    );
+    assert.deepEqual(overridden.sourceClosure, analysis.sourceClosure);
+    assert.deepEqual(overridden.diagnostics, analysis.diagnostics);
   }
 });
 

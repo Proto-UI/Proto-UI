@@ -17,49 +17,106 @@ const assertOptionalDivider = (implementation, part) => {
     ts.ScriptTarget.Latest,
     true
   );
-  const borderCalls = [];
+  const propDefinitions = [];
+  const rules = [];
   const visit = (node) => {
     if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      ts.isCallExpression(node.initializer) &&
+      node.initializer.expression.getText(source) === 'def.props.define' &&
+      node.initializer.arguments[0] &&
+      ts.isObjectLiteralExpression(node.initializer.arguments[0])
+    ) {
+      propDefinitions.push({
+        propsVar: node.name.text,
+        object: node.initializer.arguments[0],
+      });
+    }
+    if (
       ts.isCallExpression(node) &&
-      node.expression.getText(source).endsWith('.feedback.style.use') &&
-      node.arguments.some((argument) => /\bborder(?:-|\b)/.test(argument.getText(source)))
-    )
-      borderCalls.push(node);
+      node.expression.getText(source) === 'def.rule' &&
+      node.arguments[0] &&
+      ts.isObjectLiteralExpression(node.arguments[0])
+    ) {
+      rules.push(node.arguments[0]);
+    }
     ts.forEachChild(node, visit);
   };
   visit(source);
-  assert.match(implementation, /def\.props\.setDefaults\(\{\s*divider:\s*false\s*\}\)/);
-  assert.ok(borderCalls.length > 0, `${part} retains its explicit divider style`);
-  for (const call of borderCalls) {
-    const rule = ts.findAncestor(
-      call,
-      (node) => ts.isCallExpression(node) && node.expression.getText(source) === 'def.rule'
+
+  const propertyNamed = (object, name) =>
+    object.properties.find(
+      (prop) =>
+        ts.isPropertyAssignment(prop) &&
+        (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) &&
+        prop.name.text === name
     );
-    assert.ok(rule, `${part} has no unconditional border`);
-    const object = rule.arguments[0];
-    assert.ok(ts.isObjectLiteralExpression(object));
-    const when = object.properties.find(
-      (node) => ts.isPropertyAssignment(node) && node.name.getText(source) === 'when'
-    )?.initializer;
-    assert.ok(when && ts.isArrowFunction(when) && when.parameters.length === 1);
-    const receiver = when.parameters[0].name.getText(source);
-    const requiresDivider = (condition) => {
-      if (!ts.isCallExpression(condition) || !ts.isPropertyAccessExpression(condition.expression))
+
+  const dividerProps = propDefinitions.filter((entry) => propertyNamed(entry.object, 'divider'));
+  assert.ok(dividerProps.length > 0, `${part} defines divider via def.props.define`);
+  for (const { object } of dividerProps) {
+    const dividerInit = propertyNamed(object, 'divider').initializer;
+    assert.ok(
+      ts.isObjectLiteralExpression(dividerInit),
+      `${part} divider prop is declared with an options object`
+    );
+    const defaultProp = propertyNamed(dividerInit, 'default');
+    assert.ok(
+      defaultProp && defaultProp.initializer.kind === ts.SyntaxKind.FalseKeyword,
+      `${part} divider defaults to false`
+    );
+  }
+  const propsVars = new Set(dividerProps.map((entry) => entry.propsVar));
+
+  const borderTokenPattern = /\bborder-(?:t|b|l|r|x|y)(?:-|\b)|\bborder-\d/;
+  const borderRules = rules.filter((object) => {
+    const style = propertyNamed(object, 'style');
+    return style && borderTokenPattern.test(style.initializer.getText(source));
+  });
+  assert.ok(borderRules.length > 0, `${part} retains its explicit divider style`);
+
+  for (const object of borderRules) {
+    const when = propertyNamed(object, 'when')?.initializer;
+    assert.ok(
+      when &&
+        ts.isArrowFunction(when) &&
+        when.parameters.length === 1 &&
+        ts.isIdentifier(when.parameters[0].name),
+      `${part} divider border rule uses an arrow guard with one reader parameter`
+    );
+    const readParam = when.parameters[0].name.text;
+    const isDividerRead = (expr) => {
+      if (
+        !ts.isCallExpression(expr) ||
+        !ts.isPropertyAccessExpression(expr.expression) ||
+        expr.expression.getText(source) !== `${readParam}.get` ||
+        expr.arguments.length !== 1
+      )
         return false;
-      const target = condition.expression;
-      if (target.getText(source) === `${receiver}.all`)
-        return condition.arguments.some(requiresDivider);
-      const prop = target.expression;
+      const target = expr.arguments[0];
       return (
-        target.name.text === 'eq' &&
-        condition.arguments.length === 1 &&
-        condition.arguments[0].kind === ts.SyntaxKind.TrueKeyword &&
-        ts.isCallExpression(prop) &&
-        prop.expression.getText(source) === `${receiver}.prop` &&
-        prop.arguments.length === 1 &&
-        ts.isStringLiteral(prop.arguments[0]) &&
-        prop.arguments[0].text === 'divider'
+        ts.isPropertyAccessExpression(target) &&
+        target.name.text === 'divider' &&
+        propsVars.has(target.expression.getText(source))
       );
+    };
+    const requiresDivider = (condition) => {
+      if (ts.isParenthesizedExpression(condition)) return requiresDivider(condition.expression);
+      if (ts.isBinaryExpression(condition)) {
+        if (condition.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+          return requiresDivider(condition.left) || requiresDivider(condition.right);
+        if (condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken) {
+          const leftTrue = condition.left.kind === ts.SyntaxKind.TrueKeyword;
+          const rightTrue = condition.right.kind === ts.SyntaxKind.TrueKeyword;
+          return (
+            (isDividerRead(condition.left) && rightTrue) ||
+            (leftTrue && isDividerRead(condition.right))
+          );
+        }
+      }
+      return false;
     };
     assert.ok(requiresDivider(when.body), `${part} border requires divider=true`);
   }
@@ -141,3 +198,89 @@ for (const locale of ['en', 'zh-cn']) {
     // cover the Root frame and both section dividers before, during, and after opt-in.
   });
 }
+
+test('optional divider guard rejects unconditional, default-on, or OR-guarded borders', () => {
+  const guardedRule = `def.rule({
+    when: (read) => read.get(props.divider) === true,
+    style: tw('border-b-2 border-foreground'),
+  });`;
+  const layoutRule = `def.rule({
+    when: () => true,
+    style: tw('flex items-start justify-between gap-4'),
+  });`;
+  const sourceWith = (dividerDefault, ...rules) => `
+    setup(def) {
+      const props = def.props.define({
+        divider: { type: 'boolean', default: ${dividerDefault}, empty: 'fallback' },
+      });
+      ${rules.join('\n')}
+    }
+  `;
+
+  assert.doesNotThrow(() =>
+    assertOptionalDivider(
+      sourceWith(
+        'false',
+        layoutRule,
+        guardedRule,
+        `def.rule({
+          when: (read) => read.get(props.divider) === true && read.get(size) === 'sm',
+          style: tw('border-b-2'),
+        });`
+      ),
+      'synthetic'
+    )
+  );
+
+  assert.throws(
+    () =>
+      assertOptionalDivider(
+        sourceWith(
+          'false',
+          layoutRule,
+          `def.rule({
+            when: () => true,
+            style: tw('border-b-2 border-foreground'),
+          });`
+        ),
+        'synthetic'
+      ),
+    /divider/
+  );
+
+  assert.throws(
+    () => assertOptionalDivider(sourceWith('true', guardedRule), 'synthetic'),
+    /divider/
+  );
+
+  assert.throws(
+    () =>
+      assertOptionalDivider(
+        sourceWith(
+          'false',
+          `def.rule({
+            when: (read) => read.get(props.divider) === true || read.get(size) === 'sm',
+            style: tw('border-b-2 border-foreground'),
+          });`
+        ),
+        'synthetic'
+      ),
+    /divider/
+  );
+
+  assert.throws(
+    () =>
+      assertOptionalDivider(
+        sourceWith(
+          'false',
+          guardedRule,
+          `def.rule({
+            when: () => true,
+            style: tw('border-t border-black'),
+          });`
+        ),
+        'synthetic'
+      ),
+    /divider/
+  );
+});

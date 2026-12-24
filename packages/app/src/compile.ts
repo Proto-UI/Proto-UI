@@ -32,14 +32,41 @@ export function exitStatus(kinds: Iterable<FailureKind | undefined>): 0 | 1 | 2 
   return failures.has('unavailable') ? 2 : 0;
 }
 
+export function categoryToFailureKind(category: string): FailureKind {
+  switch (category) {
+    case 'configuration':
+      return 'configuration';
+    case 'compiler-missing':
+    case 'backend-missing':
+    case 'extern-unbound':
+    case 'host-unavailable':
+      return 'unavailable';
+    default:
+      return 'compile';
+  }
+}
+
+function categorySeverity(category: string): 'error' | 'info' {
+  return categoryToFailureKind(category) === 'unavailable' ? 'info' : 'error';
+}
+
+const TARGET_DIAGNOSTIC_CRITERION = [
+  'C-COMPILER-FOUNDATION-0001-LANGUAGE',
+  'C-COMPILER-FOUNDATION-0001-DIAGNOSTICS',
+];
+
 export interface UnitDiagnostic {
   code: string;
   category: string;
   /** Set on a diagnostic that does not stop the unit. */
   severity?: 'warning';
   message: string;
+  severity?: 'error' | 'info';
+  ruleId?: string;
+  criterion?: string[];
+  trackingRef?: string | null;
   /** One-based position in an absolute source file. */
-  location?: { file: string; line: number; column: number };
+  location?: { file: string; line: number; column: number; length?: number };
   callChain?: string[];
   capabilityKey?: string;
 }
@@ -127,7 +154,20 @@ function fromFrontend(diagnostic: ProtoDiagnostic): UnitDiagnostic {
     code: diagnostic.code,
     category: diagnostic.category,
     message: diagnostic.message,
-    ...(at ? { location: { file: at.file, line: at.line, column: at.column } } : {}),
+    severity: diagnostic.severity,
+    ruleId: diagnostic.ruleId,
+    criterion: [...diagnostic.criterion],
+    ...(diagnostic.trackingRef !== undefined ? { trackingRef: diagnostic.trackingRef } : {}),
+    ...(at
+      ? {
+          location: {
+            file: at.file,
+            line: at.line,
+            column: at.column,
+            ...(at.length !== undefined ? { length: at.length } : {}),
+          },
+        }
+      : {}),
     ...(diagnostic.callChain?.length ? { callChain: [...diagnostic.callChain] } : {}),
     ...(diagnostic.capabilityKey ? { capabilityKey: diagnostic.capabilityKey } : {}),
   };
@@ -234,11 +274,17 @@ export async function compileUnit(
         diagnostics.push({
           code: 'PUI_COMPILER_MISSING',
           category: 'compiler-missing',
+          severity: categorySeverity('compiler-missing'),
           message: `The source closure is incomplete. ${result.sourceClosure.missing.map((item) => item.reason).join(' ')}`,
         });
       }
-      const invalid = diagnostics.some((item) => item.category === 'source-invalid');
-      return { ...paths, ok: false, failure: invalid ? 'compile' : 'unavailable', diagnostics };
+      const kinds = new Set(diagnostics.map((item) => categoryToFailureKind(item.category)));
+      const failure: FailureKind = kinds.has('configuration')
+        ? 'configuration'
+        : kinds.has('compile')
+          ? 'compile'
+          : 'unavailable';
+      return { ...paths, ok: false, failure, diagnostics };
     }
     const component = result.component;
     const shared = await sharedModules(project, unit.target, component, result.declarations);
@@ -287,7 +333,14 @@ export async function compileUnit(
         }),
         ok: false,
         failure: 'configuration',
-        diagnostics: [{ code: 'project', category: 'configuration', message: error.message }],
+        diagnostics: [
+          {
+            code: 'project',
+            category: 'configuration',
+            severity: categorySeverity('configuration'),
+            message: error.message,
+          },
+        ],
       };
     }
     if (error instanceof ComponentIRDiagnostic) {
@@ -302,12 +355,11 @@ export async function compileUnit(
         diagnostics: [fromTarget(project, program, error)],
       };
     }
-    const diagnostic = targetErrorDescriptor(unit.target, error);
     return {
       ...paths,
       ok: false,
-      failure: diagnostic.category === 'host-unavailable' ? 'unavailable' : 'compile',
-      diagnostics: [diagnostic],
+      failure: 'compile',
+      diagnostics: [targetErrorDescriptor(unit.target, error)],
     };
   }
 }

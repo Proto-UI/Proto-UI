@@ -76,6 +76,12 @@ const DIAGNOSTIC_CATEGORIES: Readonly<Record<string, DiagnosticCategory>> = {
   [HOST_UNEXPRESSED.code]: HOST_UNEXPRESSED.category,
 };
 
+export interface ComponentIRDiagnosticIdentity {
+  readonly criterion?: readonly string[];
+  readonly capabilityKey?: string;
+  readonly trackingRef?: string | null;
+}
+
 export class ComponentIRDiagnostic extends Error {
   readonly code: DiagnosticCode;
   readonly category: DiagnosticCategory;
@@ -88,7 +94,8 @@ export class ComponentIRDiagnostic extends Error {
     source: SourceSpan | undefined,
     detail: string,
     bindings: readonly string[] = [],
-    category: DiagnosticCategory = DIAGNOSTIC_CATEGORIES[code] ?? 'invalid-ir'
+    category: DiagnosticCategory = DIAGNOSTIC_CATEGORIES[code] ?? 'invalid-ir',
+    identity: ComponentIRDiagnosticIdentity = {}
   ) {
     super(source ? `${source.file}:${source.start}-${source.end}: ${detail}` : detail);
     this.name = 'ComponentIRDiagnostic';
@@ -127,10 +134,14 @@ export function unsupportedHostName(
   );
 }
 
-/** Tells for each value whether it came before. */
-function repeats(): (value: unknown) => boolean {
+/** A question to ask of each value in turn: was it asked about before? */
+function repeatCheck(): (value: unknown) => boolean {
   const seen = new Set<unknown>();
-  return (value) => seen.size === seen.add(value).size;
+  return (value) => {
+    const repeated = seen.has(value);
+    seen.add(value);
+    return repeated;
+  };
 }
 const isRole = (value: string): boolean =>
   (AUTHORING_ACCESSIBLE_ROLES as readonly string[]).includes(value);
@@ -340,7 +351,7 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
       requireStrings(action, 'params', actionAt);
     }
   }
-  const relations = repeats();
+  const isRepeatedRelation = repeatCheck();
   for (const [relation, relationAt] of requireRecords(family, 'relations', at, true)) {
     const { kind, parent, child } = relation;
     if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string')
@@ -352,7 +363,8 @@ function validateFamilyShape(family: Raw, at: SourceSpan | undefined): void {
     if (!roleNames.has(parent) || !roleNames.has(child))
       reject('ir-shape', relationAt, 'Anatomy relation endpoints must reference declared roles.');
     const key = `${kind}:${parent}:${child}`;
-    if (relations(key)) reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
+    if (isRepeatedRelation(key))
+      reject('ir-shape', relationAt, `Duplicate anatomy relation ${key}.`);
   }
 }
 
@@ -378,18 +390,19 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       requireBindingRecord(parameter, parameterAt, 'Extern parameter');
     requireStrings(extern, 'targets', at);
   }
-  const bodyIds = repeats();
+  const isRepeatedBody = repeatCheck();
   for (const [body, at] of [
     [raw, rootSource],
     ...requireRecords(raw, 'components', rootSource),
   ] as const) {
     validateBodyShape(body, at);
-    if (bodyIds(body.id)) reject('ir-shape', at, `Duplicate component id ${body.id}.`);
+    if (isRepeatedBody(body.id)) reject('ir-shape', at, `Duplicate component id ${body.id}.`);
   }
-  const seenFamilies = repeats();
+  const isRepeatedFamily = repeatCheck();
   for (const [family, at] of requireRecords(raw, 'families', rootSource, true)) {
     requireText(family, 'id', at, 'Anatomy family requires a nonempty id.');
-    if (seenFamilies(family.id)) reject('ir-shape', at, `Duplicate anatomy family ${family.id}.`);
+    if (isRepeatedFamily(family.id))
+      reject('ir-shape', at, `Duplicate anatomy family ${family.id}.`);
     validateFamilyShape(family, at);
   }
   const families = new Map((ir.families ?? []).map((f) => [f.id, f]));
@@ -443,10 +456,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       reject('ir-shape', dt.source, 'Invalid text literal type.');
     if (dt.kind === 'presence') checkPrior(dt.value, i, dt.source);
     else if (dt.kind === 'record') {
-      const seen = repeats();
+      const isRepeatedField = repeatCheck();
       for (const f of dt.fields) {
         if (!isScalarText(f.name)) reject('ir-shape', f.source, 'Invalid record field name.');
-        if (seen(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
+        if (isRepeatedField(f.name)) reject('ir-shape', dt.source, `Duplicate field ${f.name}.`);
         checkPrior(f.type, i, f.source);
       }
     } else if (dt.kind === 'tagged') {
@@ -456,10 +469,10 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           dt.source,
           'A tagged type requires a discriminant and at least one case.'
         );
-      const tags = repeats();
+      const isRepeatedTag = repeatCheck();
       for (const arm of dt.cases) {
         if (!isScalarText(arm.tag)) reject('ir-shape', arm.source, 'Invalid tag text.');
-        if (tags(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
+        if (isRepeatedTag(arm.tag)) reject('ir-shape', arm.source, `Duplicate tag ${arm.tag}.`);
         checkPrior(arm.payload, i, arm.source);
         const payload = lookupDataType(ir.types, arm.payload, i);
         if (payload?.kind !== 'record')
@@ -602,11 +615,11 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     };
     validateViewTraversal(body.view, bodySource);
     const domainBindings: Binding[] = [];
-    const domainKinds = repeats();
+    const isRepeatedDomain = repeatCheck();
     for (const domain of body.domains ?? []) {
       if (options.realized)
         fail('ir-shape', domain.source, 'Domain declarations must be lowered before realization.');
-      if (domainKinds(domain.kind))
+      if (isRepeatedDomain(domain.kind))
         fail('ir-shape', domain.source, `Duplicate domain ${domain.kind}.`);
       const capabilities = body.capabilities.filter(
         (capability) => capability.kind === domain.kind
@@ -630,13 +643,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           domainBindings.push(binding);
         }
       } else {
-        const keys = repeats();
+        const isRepeatedKey = repeatCheck();
         if (!domain.entries.length)
           fail('ir-shape', domain.source, 'Preferences domain requires at least one entry.');
         for (const entry of domain.entries) {
           if (!PREFERENCE_KEYS.includes(entry.key as (typeof PREFERENCE_KEYS)[number]))
             fail('ir-shape', entry.binding.source, `Unknown preference ${entry.key}.`);
-          if (keys(entry.key))
+          if (isRepeatedKey(entry.key))
             fail('ir-shape', entry.binding.source, `Duplicate preference ${entry.key}.`);
           if (entry.binding.type !== 'text')
             fail('type-mismatch', entry.binding.source, `Preference ${entry.key} must be text.`);
@@ -858,7 +871,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       if (partTypes.has(s.type))
         fail('type-mismatch', s.source, `Public signal ${s.name} cannot expose part.`);
     // One runtime expose registry holds every public name: projections, actions, events and handle commands.
-    const exposed = repeats();
+    const isRepeatedName = repeatCheck();
     const commands = body.capabilities.flatMap(({ kind, meta, source }) =>
       (kind === 'focus'
         ? ['command', 'blurCommand']
@@ -875,7 +888,7 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       ...body.signals,
       ...commands,
     ]) {
-      if (typeof name !== 'string' || !name || exposed(name))
+      if (typeof name !== 'string' || !name || isRepeatedName(name))
         fail('ir-shape', source, `Exposed name ${JSON.stringify(name)} is empty or not unique.`);
     }
     for (const obs of body.observers ?? []) {
@@ -974,6 +987,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           (reg.anchor !== undefined && !hasRole(reg.family, reg.anchor))
         )
           shapeFail('Invalid overlay region declaration.');
+      }
+      if (cap.kind === 'axis' && cap.meta?.regions !== undefined) {
+        const { regions } = cap.meta;
+        if (!families.has(regions.family)) shapeFail('Axis regions require a declared family.');
+        for (const name of ['inputRole', 'geometryRole', 'travelRole'] as const)
+          if (regions[name] !== undefined && !hasRole(regions.family, regions[name]))
+            shapeFail(`Axis ${name} must name a declared role of its family.`);
       }
       const materialWhy =
         cap.kind === 'material-rule'
@@ -1124,12 +1144,12 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
         const items = cap.meta.items;
         if (!Array.isArray(items) || !items.length)
           shapeFail('Preferences publisher requires declared preference keys.');
-        const keys = repeats();
+        const isRepeatedKey = repeatCheck();
         for (const item of items) {
           if (!isObjectRecord(item)) shapeFail('Invalid preference entry.');
           if (!PREFERENCE_KEYS.includes(item.key as (typeof PREFERENCE_KEYS)[number]))
             shapeFail(`Unknown preference ${item.key}.`);
-          if (keys(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
+          if (isRepeatedKey(item.key)) shapeFail(`Duplicate preference ${item.key}.`);
         }
         if (pub.params.length !== items.length)
           fail('wrong-arity', cap.source, 'Preferences publisher params must match declared keys.');
@@ -1217,8 +1237,20 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
       return undefined;
     };
     // Geometry selectors and child enum inputs need a finite range for every returned value.
+    // A behavior without parameters has one range: every cycle through it was rejected above.
+    const ranges = new Map<string, ReadonlySet<string> | undefined>();
     const choiceKeys = (id: string): ReadonlySet<string> | undefined => {
       function keysOfBehavior(
+        fnId: string,
+        params: ReadonlyMap<string, ReadonlySet<string>>,
+        active: ReadonlySet<string>
+      ): ReadonlySet<string> | undefined {
+        if (fns.get(fnId)?.params.length) return readRange(fnId, params, active);
+        if (!ranges.has(fnId)) ranges.set(fnId, readRange(fnId, params, active));
+        return ranges.get(fnId);
+      }
+
+      function readRange(
         fnId: string,
         params: ReadonlyMap<string, ReadonlySet<string>>,
         active: ReadonlySet<string>
@@ -1247,9 +1279,14 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
             else if (stmt.kind === 'if' || stmt.kind === 'match') {
               const arms =
                 stmt.kind === 'if' ? [stmt.then, stmt.else] : stmt.cases.map((arm) => arm.body);
-              const ends = arms.map((arm) => keysOfStmts(arm, current));
-              if (!ends.length || ends.includes(undefined)) return undefined;
-              if (!ends.includes(true)) return false;
+              if (!arms.length) return undefined;
+              let completes = false;
+              for (const arm of arms) {
+                const armCompletes = keysOfStmts(arm, current);
+                if (armCompletes === undefined) return undefined;
+                completes ||= armCompletes;
+              }
+              if (!completes) return false;
             } else return undefined;
           }
           return true;
@@ -1415,13 +1452,13 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
           bodies.find((component) => component.id === node.component) ??
           fail('unknown-binding', nodeSource, `Unknown component ${node.component}.`);
         pureRef(node.key, nodeSource, 'text');
-        const seen = repeats();
+        const isRepeatedProp = repeatCheck();
         for (const input of node.props) {
           const inputSource = input.source ?? nodeSource;
           const prop =
             child.props.find((prop) => prop.name === input.name) ??
             fail('unknown-binding', inputSource, `Unknown child prop ${input.name}.`);
-          if (seen(input.name))
+          if (isRepeatedProp(input.name))
             fail('ir-shape', inputSource, `Duplicate child prop ${input.name}.`);
           pureRef(input.fn, inputSource, prop.type);
           const allowed = prop.options;

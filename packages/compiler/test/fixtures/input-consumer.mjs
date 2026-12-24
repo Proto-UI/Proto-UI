@@ -88,6 +88,7 @@ export async function bundleInputConsumer(directory, host, ir, client, shared) {
 const sdk = {
   react: [
     ['react', 'createElement'],
+    ['react', 'StrictMode'],
     ['react-dom/client', 'createRoot'],
     ['react-dom', 'flushSync'],
   ],

@@ -162,15 +162,13 @@ test('one manifest builds React, Web Components and GPUI units to the bytes the 
     }`,
     { 'src/prototypes/badge.proto.ts': badge, 'src/prototypes/toggle.proto.ts': toggle }
   );
-  const generator = process.env.PROTO_UI_GPUI_GENERATOR;
   const expected = {
     'Badge.ts': emitReact(produce(root, 'src/prototypes/badge.proto.ts')),
     'AppToggle.ts': emitWebComponents(
       produce(root, 'src/prototypes/toggle.proto.ts', { publicName: 'AppToggle' })
     ),
-    'StatusBadge.rs': await emitGpui(
-      produce(root, 'src/prototypes/badge.proto.ts', { publicName: 'StatusBadge' }),
-      generator ? { generator } : undefined
+    'StatusBadge.rs': emitGpui(
+      produce(root, 'src/prototypes/badge.proto.ts', { publicName: 'StatusBadge' })
     ),
   };
 
@@ -1018,7 +1016,7 @@ test('check --audit measures the emitted module, its runtime support and reached
   assert.match(measured.diagnostics[0].message, /Could not resolve.*compiler\/support/);
 });
 
-test('trustedHostTypes validates boolean overrides and rejects GPUI before running its generator', async (t) => {
+test('trustedHostTypes validates boolean overrides and rejects GPUI before emission', async (t) => {
   const source = 'src/badge.proto.ts';
   const { root, at, configure } = createProject(t, `{ target: 'gpui' }`, { [source]: badge });
   for (const [config, diagnostic] of [

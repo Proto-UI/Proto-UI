@@ -31,7 +31,7 @@ const AsyncRegion = Vue.extend({
                     return h("div", {
                         attrs: {
                             role: "region",
-                            "aria-label": label,
+                            "aria-label": label || undefined,
                             "aria-busy": loading ? "true" : "false"
                         }
                     }, [text(loading)]);

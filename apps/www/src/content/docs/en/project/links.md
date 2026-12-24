@@ -7,7 +7,7 @@ description: 'Official entry points, community channels, and contribution links 
 
 - Homepage: https://www.proto-ui.com
 - GitHub Repository: https://github.com/Proto-UI/Proto-UI
-- Current Release: [Proto UI 0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0)
+- Current Train: [Proto UI 0.4.0-alpha.0](https://github.com/Proto-UI/Proto-UI/blob/main/spec/versions/V-PROTO-UI-0016.yaml) (previous stable: [0.3.0](https://github.com/Proto-UI/Proto-UI/releases/tag/v0.3.0))
 
 ## Community & Contact
 

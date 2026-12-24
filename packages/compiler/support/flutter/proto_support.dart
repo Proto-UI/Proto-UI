@@ -94,6 +94,15 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
+String protoFormatNumber(double value) {
+  if (value.isNaN) return 'NaN';
+  if (value.isInfinite) return value.isNegative ? '-Infinity' : 'Infinity';
+  if (value == 0.0) return '0';
+  final s = value.toString();
+  if (s.endsWith('.0')) return s.substring(0, s.length - 2);
+  return s.replaceFirst('.0e', 'e');
+}
+
 bool protoStepInvalid(double value, double base, double step) {
   final nearest = ((value - base) / step).roundToDouble();
   final aligned = base + nearest * step;

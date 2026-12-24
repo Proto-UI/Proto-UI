@@ -138,8 +138,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -368,8 +374,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -548,8 +560,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -695,6 +713,13 @@
         }
       },
       {
+        "kind": "expose.state",
+        "sessionId": "checkbox-checked-indicator",
+        "revision": 1,
+        "name": "checked",
+        "value": true
+      },
+      {
         "kind": "lifecycle",
         "sessionId": "checkbox-checked-indicator",
         "event": {
@@ -739,7 +764,7 @@
         "sessionId": "checkbox-checked-indicator",
         "revision": 2,
         "states": {
-          "checked": false,
+          "checked": true,
           "indeterminate": false
         },
         "methods": [
@@ -767,13 +792,6 @@
         }
       },
       {
-        "kind": "expose.state",
-        "sessionId": "checkbox-checked-indicator",
-        "revision": 2,
-        "name": "checked",
-        "value": true
-      },
-      {
         "kind": "projection.install",
         "transaction": {
           "protocolVersion": 0,
@@ -785,8 +803,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -965,8 +989,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },
@@ -1112,6 +1142,13 @@
         }
       },
       {
+        "kind": "expose.state",
+        "sessionId": "checkbox-mixed-indicator",
+        "revision": 1,
+        "name": "indeterminate",
+        "value": true
+      },
+      {
         "kind": "lifecycle",
         "sessionId": "checkbox-mixed-indicator",
         "event": {
@@ -1157,7 +1194,7 @@
         "revision": 2,
         "states": {
           "checked": false,
-          "indeterminate": false
+          "indeterminate": true
         },
         "methods": [
           "isChecked",
@@ -1184,13 +1221,6 @@
         }
       },
       {
-        "kind": "expose.state",
-        "sessionId": "checkbox-mixed-indicator",
-        "revision": 2,
-        "name": "indeterminate",
-        "value": true
-      },
-      {
         "kind": "projection.install",
         "transaction": {
           "protocolVersion": 0,
@@ -1202,8 +1232,14 @@
             "kind": "root",
             "children": [
               {
-                "kind": "slot",
-                "ref": "slot-default"
+                "kind": "element",
+                "type": "div",
+                "children": [
+                  {
+                    "kind": "slot",
+                    "ref": "slot-default"
+                  }
+                ]
               }
             ]
           },

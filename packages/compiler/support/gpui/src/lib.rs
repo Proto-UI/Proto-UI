@@ -2,11 +2,13 @@
 mod action_values;
 pub mod control_label;
 pub mod input_boundary;
+mod number_format;
 pub mod owned_tasks;
 pub mod svg;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
+pub use number_format::format_number;
 pub use svg::SvgBuilder;
 
 use gpui::{accesskit as ak, *};

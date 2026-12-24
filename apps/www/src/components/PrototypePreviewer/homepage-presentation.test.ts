@@ -130,7 +130,7 @@ describe('Homepage presentation source boundaries', () => {
       const home = read(`apps/www/src/content/docs/${locale}/index.mdx`);
       expect(home).toContain(`/${locale}/start-here/quick-start/`);
       expect(read(`apps/www/src/content/docs/${locale}/start-here/quick-start.mdx`)).toContain(
-        'npx @proto.ui/cli@latest'
+        'npx @proto.ui/cli@0.3.0'
       );
       expect(home).toContain("'#home-demo-previewer'");
     }

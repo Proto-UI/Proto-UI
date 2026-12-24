@@ -70,7 +70,11 @@ export function createFocusTarget() {
             next.addEventListener(event, sample, { signal: listeners.signal });
           next.addEventListener('blur', clear, { signal: listeners.signal });
           const Observer = next.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
-          const attributes = new Observer(sample);
+          const attributes = new Observer(() => {
+            // A target that becomes disabled gives up the focus of the host, not only its fact.
+            if (focused && eligible?.() === false) next.blur();
+            sample();
+          });
           attributes.observe(next, {
             attributes: true,
             attributeFilter: ['disabled', 'aria-disabled', 'tabindex'],

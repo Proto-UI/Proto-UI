@@ -1,13 +1,44 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { compileUnit, exitStatus } from '../../app/src/compile.ts';
+import * as compileCli from '../src/compile-cli.mjs';
+import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
 
 const cli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const authoring = fileURLToPath(new URL('../prelude/authoring.d.ts', import.meta.url));
+
+async function invokeCompileCli(args) {
+  let stdout = '';
+  let stderr = '';
+  const exitCode = await compileCli.runCompileCli(args, {
+    stdout: {
+      write: (text) => {
+        stdout += text;
+      },
+    },
+    stderr: {
+      write: (text) => {
+        stderr += text;
+      },
+    },
+  });
+  return { exitCode, stdout, stderr };
+}
 
 function fixture(t, relativeHelper) {
   const root = mkdtempSync(path.join(realpathSync(tmpdir()), 'proto-cli-diagnostics-'));

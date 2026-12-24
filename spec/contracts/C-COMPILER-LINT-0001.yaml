@@ -109,6 +109,15 @@ criteria:
       contracts:
         - id: C-COMPILER-FOUNDATION-0001
           anchors: [C-COMPILER-FOUNDATION-0001-PHASES]
+  - id: C-COMPILER-LINT-0001-RULE-INPUT-RESPONSE
+    text: >-
+      proto/input-response implements C-COMPILER-FOUNDATION-0001-EFFECTS: the preventDefault option of a three-argument event registration must resolve to a synchronous response body whose computation and transitive helpers complete without awaiting, state writes or host commands. Reading facts.key in a pure helper and committed state through read.get, using text.contains on event facts, or returning a constant boolean are positive; an async predicate containing await, a callback calling read.set and a helper calling an ambient hostCommand are negative. Typed aliases and overloads resolve to their concrete implementation body, and an unresolvable or declaration-only body fails the checked-code requirement. The diagnostic reports the timing or purity failure with its call chain and related source locations.
+
+
+    references:
+      contracts:
+        - id: C-COMPILER-FOUNDATION-0001
+          anchors: [C-COMPILER-FOUNDATION-0001-EFFECTS]
   - id: C-COMPILER-LINT-0001-RULE-CAPABILITY
     text: >-
       proto/no-capability-assertion implements LANGUAGE and VALUES: assertions cannot manufacture a capability's binding origin, ownership, static evaluability or target implementation. Forwarding an actual declared capability through a typed helper is positive; casting unrelated data to the capability type and using it as authority is negative. The message identifies the assertion, the missing semantic evidence and its use. An assertion that preserves an already established origin is not rejected solely because it uses as; lack of a legal capability's lowering remains implementation debt.
@@ -170,4 +179,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Catalog proto/input-response under EFFECTS with the PUI_INPUT_RESPONSE_EFFECT diagnostic already emitted by the frontend; this catalogs existing behavior without narrowing the language surface.
 tags: [compiler, lint, diagnostics, language, source-compatibility, migration]

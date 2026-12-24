@@ -9,6 +9,7 @@ import {
   hasSlot,
   viewNodes,
   lookupDataType,
+  trivialPureValue,
   type AnatomyFamilyIR,
   type ComponentIR,
   type AnatomyRole,
@@ -25,13 +26,7 @@ import {
   type ValueType,
 } from '../ir.ts';
 import { isNativeControl, portableMaterialSlot } from '../capabilities.ts';
-import {
-  affectedObservers,
-  buttonCommit,
-  trivialPureValue,
-  type BodyAnalysis,
-  type LoweredUnit,
-} from '../middle.ts';
+import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import { sharedDeclaration, type SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import { bindTaskExterns, moduleExports } from './typescript-extern.ts';
@@ -77,7 +72,7 @@ function rootA11yFacts(
     if (roleFn) out.push({ name: 'role', fn: roleFn, mode: 'nonempty-text' });
   }
   const nameFn = capInputFn(acc, 'name');
-  if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'text' });
+  if (nameFn) out.push({ name: 'aria-label', fn: nameFn, mode: 'nonempty-text' });
   const treeHiddenFn = capInputFn(acc, 'treeHidden');
   if (treeHiddenFn) out.push({ name: 'aria-hidden', fn: treeHiddenFn, mode: 'bool' });
   for (const [key, spec] of Object.entries(AUTHORING_ACCESSIBLE_STATE_SPECS) as [
@@ -3354,14 +3349,22 @@ function lowerLocalBody({
         id(signal),
         f.createObjectLiteralExpression(surfaceMembers),
       ];
-      if (claim.subs.length) {
+      if (claim.subs.length || partRelationsName) {
         const subScope = names.scope();
         const domainParam = subScope.take('$d');
         attachArgs.push(
           functionArrow(
             [param(domainParam)],
-            f.createArrayLiteralExpression(
-              claim.subs.map((sub) => {
+            f.createArrayLiteralExpression([
+              ...(partRelationsName
+                ? [
+                    call(member(id(partRelationsName), 'join'), [
+                      f.createStringLiteral(claim.family.family.id),
+                      id(domainParam),
+                    ]),
+                  ]
+                : []),
+              ...claim.subs.map((sub) => {
                 const hasParam = functions.get(sub.fn)!.params.length > 0;
                 const partsParam = hasParam ? subScope.scope().take('$p') : undefined;
                 return call(member(id(domainParam), 'subscribe'), [
@@ -3373,8 +3376,8 @@ function lowerLocalBody({
                     ])
                   ),
                 ]);
-              })
-            )
+              }),
+            ])
           )
         );
       } else if (triggerRoute) {
@@ -3393,16 +3396,12 @@ function lowerLocalBody({
       viewGroups.push(
         exprStmt(
           call(member(id(partRelationsName), 'attach'), [
-            f.createArrayLiteralExpression(
-              claims.map((claim) =>
-                f.createObjectLiteralExpression([
-                  property('family', f.createStringLiteral(claim.family.family.id)),
-                  property('domain', member(id(claim.partName), 'domain')),
+            ownClaim
+              ? f.createObjectLiteralExpression([
+                  property('family', f.createStringLiteral(ownClaim.family.family.id)),
+                  property('role', f.createStringLiteral(ownClaim.role)),
                 ])
-              )
-            ),
-            ownClaim ? id(ownClaim.partName) : id('undefined'),
-            ownClaim ? f.createStringLiteral(ownClaim.role) : id('undefined'),
+              : id('undefined'),
             id(root),
             id(signal),
           ])
@@ -4392,30 +4391,9 @@ function lowerLocalBody({
           f.createStringLiteral('false')
         );
       } else if (mode === 'nonempty-text') {
-        const v = id('v');
-        expr = call(
-          f.createParenthesizedExpression(
-            f.createArrowFunction(
-              undefined,
-              undefined,
-              [param('v', f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword))],
-              undefined,
-              undefined,
-              f.createConditionalExpression(
-                f.createBinaryExpression(
-                  v,
-                  ts.SyntaxKind.ExclamationEqualsEqualsToken,
-                  f.createStringLiteral('')
-                ),
-                undefined,
-                v,
-                undefined,
-                id('undefined')
-              )
-            )
-          ),
-          [read(fn)]
-        );
+        const value = read(fn);
+        if (ts.isStringLiteral(value) && !value.text) continue;
+        expr = ts.isStringLiteral(value) ? value : f.createLogicalOr(value, id('undefined'));
       } else if (mode === 'finite-number') {
         const v = id('v');
         expr = call(

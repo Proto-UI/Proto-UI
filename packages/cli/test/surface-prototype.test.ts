@@ -53,7 +53,7 @@ describe('Surface public compiler consumption', () => {
       });
       for (const runtime of ['wc', 'react', 'vue', 'vue2']) {
         const code = renderHostIndex(runtime, [`${family}-surface`]);
-        expect(code).toContain(`from '@proto.ui/prototypes-${family}/surface'`);
+        expect(code).toContain(`from "@proto.ui/prototypes-${family}/surface"`);
         expect(code).toContain(entry.items[0].prototypeImport);
         expect(code).toContain(
           runtime === 'wc' ? entry.items[0].wcExport : entry.items[0].reactExport

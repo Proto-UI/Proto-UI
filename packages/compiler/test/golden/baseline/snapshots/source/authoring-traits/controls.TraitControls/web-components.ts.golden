@@ -542,7 +542,7 @@ class Button extends HTMLElement {
         this.#in_instanceAssociations = value;
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         disabled: boolean | undefined;
         focusDisabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
@@ -792,7 +792,7 @@ class Label extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
-    setProps_3($nextProps_3: Partial<{
+    setProps($nextProps_3: Partial<{
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps_3, "instanceAssociations"))

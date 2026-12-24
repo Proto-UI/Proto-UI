@@ -479,6 +479,20 @@ export const componentBodies = (ir: ComponentIR): readonly ComponentBody[] => [
   ...ir.components,
 ];
 
+/** A nullary pure/init wrapper that can be replaced by its existing leaf expression. */
+export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
+  if (
+    !fn ||
+    (fn.phase !== 'pure' && fn.phase !== 'init') ||
+    fn.params.length !== 0 ||
+    fn.body.length !== 1
+  )
+    return undefined;
+  const statement = fn.body[0]!;
+  const value = statement.kind === 'return' ? statement.value : undefined;
+  return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
+}
+
 export function walkStmts(stmts: readonly Stmt[], visit: (stmt: Stmt) => void): void {
   for (const stmt of stmts) {
     visit(stmt);

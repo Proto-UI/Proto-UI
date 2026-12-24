@@ -889,7 +889,7 @@ export function createHomepageGalleryParts(
         zh ? '50+ 原型' : '50+ specs',
         92,
         zh ? '92% 已编目' : '92% cataloged',
-        '0.3.0',
+        '0.4.0-alpha.0',
         zh ? '语义规范编目覆盖率示例' : 'Spec catalog coverage example'
       ),
     ],

@@ -305,6 +305,12 @@ export type { Prototype } from './prototype';
 export const text: TextOperations = Object.freeze({
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
+  fromNumber: (value: number) => {
+    if (typeof value !== 'number') {
+      throw new TypeError('[Authoring] text.fromNumber requires a number');
+    }
+    return String(value);
+  },
 });
 
 const OPTION_NONE = Object.freeze({ kind: 'none' as const });
@@ -503,9 +509,9 @@ export function defineAsHook<T>(declaration: {
       for (const mod of discoveredModules) probingModules.add(mod);
       return probeStub as T;
     }
-    if (installation) {
+    const ctx = tryGetActiveAsHookContext();
+    if (installation && (!ctx || bridgedOwners.get(ctx.def)?.owner !== installation)) {
       const owner = installation;
-      const ctx = tryGetActiveAsHookContext();
       if (owner.hooks.has(install)) {
         ctx?.rt?.register?.(declaration.name, { privileged: false, mode: 'once' });
         return owner.hooks.get(install) as T;
@@ -525,7 +531,6 @@ export function defineAsHook<T>(declaration: {
         owner.active.delete(install);
       }
     }
-    const ctx = tryGetActiveAsHookContext();
     if (!ctx) throw new Error(`[Authoring] ${declaration.name} requires setup`);
     ctx.rt.ensureSetup(`asHook(${declaration.name})`);
     const reg = ctx.rt.register(declaration.name, { privileged: false, mode: 'once' });
@@ -601,7 +606,12 @@ export function defineAsHook<T>(declaration: {
       const projected = declaration.projectHandle?.(captured, hookResult);
       const merged = (
         projected && typeof projected === 'object'
-          ? Object.assign(Object.create(null), captured, projected)
+          ? declaration.projectHandle &&
+            declaration.projectHandle.length <= 1 &&
+            hookResult &&
+            typeof hookResult === 'object'
+            ? Object.assign(Object.create(null), captured, hookResult, projected)
+            : Object.assign(Object.create(null), captured, projected)
           : hookResult && typeof hookResult === 'object'
             ? Object.assign(Object.create(null), captured, hookResult)
             : captured
@@ -615,7 +625,7 @@ export function defineAsHook<T>(declaration: {
         result: captured,
         handle: merged,
       });
-      if (!bridge.lifecycleInstalled) {
+      if (!prevInstallation && !bridge.lifecycleInstalled) {
         bridge.lifecycleInstalled = true;
         bridge.installLifecycle();
       }
@@ -1429,6 +1439,53 @@ function createAuthoringOwner(
         checkConstrainedStateValue(pair.local, retained);
         writes.set(pair.local, retained);
       }
+    }
+    return writes;
+  }
+  function reportInputRejection(error: unknown): boolean {
+    if (!(error instanceof InputRejection) || !host?.onInputRejection) return false;
+    host.onInputRejection(error);
+    return true;
+  }
+  function initialInputChanges(
+    raw: Readonly<Record<string, unknown>>,
+    resolved?: Readonly<Record<string, unknown>>
+  ): Changes {
+    // Mount recovery may only commit spec-valid typed cells (C-COMPILER-AUTHORING-0001-PROPS):
+    // null and undefined are never values in this surface. Decode omitted raw keys against
+    // the host-resolved snapshot first so valid host values survive, and retry without
+    // resolved when strict inputValue rejects that snapshot (constraint violation or lone
+    // surrogate) so declared defaults or omitted Presence apply. A non-optional field with
+    // no valid fallback throws InputRejection here; onCreated then fails mount strictly
+    // rather than reporting recovery or publishing unrepresentable cells.
+    const writes: Changes = new Map();
+    for (const [name, input] of inputs) {
+      const spec = input.spec;
+      let next: unknown;
+      try {
+        next = inputValue(name, spec, {}, undefined, resolved);
+      } catch (error) {
+        if (!(error instanceof InputRejection)) throw error;
+      }
+      if (next === null || next === undefined) {
+        next = inputValue(name, spec, {}, undefined);
+      }
+      if (next === null || next === undefined) {
+        throw new InputRejection(name, `expected ${spec.type}`);
+      }
+      const nextKind =
+        typeof next === 'object' && next !== null && 'kind' in next ? next.kind : undefined;
+      if (
+        'optional' in spec &&
+        spec.optional &&
+        spec.controlMode === 'fixed-instance' &&
+        nextKind !== (Object.hasOwn(raw, name) ? 'present' : 'omitted')
+      ) {
+        // fixed-instance mode is selected by raw presence at instance creation; an omitted
+        // fallback for a present-at-creation key would silently switch control mode.
+        throw new InputRejection(name, 'mount fallback changes fixed-instance control mode');
+      }
+      writes.set(input.key, next);
     }
     return writes;
   }
@@ -2282,7 +2339,30 @@ function createAuthoringOwner(
         commands.set(resetValue, (next?: unknown) => {
           if (!handle) return false;
           if (next !== undefined && typeof next !== 'string') return false;
-          return handle.resetValue(next);
+          const accepted = handle.resetValue(next);
+          if (options.onEdit && alive) {
+            const snap = handle.snapshot();
+            if (snap)
+              observeDelivery(
+                submit(
+                  options.onEdit,
+                  Object.freeze({
+                    type: 'reset' as const,
+                    value: snap.value,
+                    composing: snap.composing,
+                    data: Object.freeze({ kind: 'none' as const }),
+                    inputType: Object.freeze({ kind: 'none' as const }),
+                    selection: snap.selection
+                      ? Object.freeze({
+                          kind: 'some' as const,
+                          value: Object.freeze({ ...snap.selection }),
+                        })
+                      : Object.freeze({ kind: 'none' as const }),
+                  })
+                )
+              );
+          }
+          return accepted;
         });
         if (!handle) return Object.freeze({ resetValue });
         nativeControlHosted = true;
@@ -2937,8 +3017,7 @@ function createAuthoringOwner(
       try {
         next = inputChanges(raw, run?.props?.get?.());
       } catch (error) {
-        if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
-        host.onInputRejection(error);
+        if (!reportInputRejection(error)) throw error;
         return;
       }
       observeDelivery(dispatch(() => publish(next, [])));
@@ -2946,7 +3025,25 @@ function createAuthoringOwner(
     def.lifecycle.onCreated((run) => {
       declaring = false;
       runtime = run;
-      const writes = inputChanges(run.props.getRaw(), run.props.get?.());
+      const raw = run.props.getRaw();
+      const resolved = run.props.get?.();
+      let writes: Changes;
+      try {
+        writes = inputChanges(raw, resolved);
+      } catch (error) {
+        if (!(error instanceof InputRejection) || !host?.onInputRejection) throw error;
+        let fallback: Changes;
+        try {
+          fallback = initialInputChanges(raw, resolved);
+        } catch (fallbackError) {
+          if (fallbackError instanceof InputRejection) throw error;
+          throw fallbackError;
+        }
+        // Report mount delegation only once every prop has a spec-valid typed fallback.
+        // Callback errors and later onCreated phase errors propagate unchanged.
+        reportInputRejection(error);
+        writes = fallback;
+      }
       for (const [field, entry] of consumed)
         writes.set(
           field,

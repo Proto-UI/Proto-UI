@@ -581,7 +581,7 @@ class Axis extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
-    setProps_2($nextProps_2: Partial<{
+    setProps($nextProps_2: Partial<{
         reverse: boolean | undefined;
         disabled: boolean | undefined;
     }>): void {
@@ -753,7 +753,7 @@ class Rows extends HTMLElement {
         this.#in_position = value;
         this.#invalidate?.();
     }
-    setProps_3($nextProps_3: Partial<{
+    setProps($nextProps_3: Partial<{
         renderItem: ((key: string) => HTMLElement) | undefined;
         items: Data0 | undefined;
         extent: number | undefined;
@@ -1063,7 +1063,7 @@ class Fade extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
-    setProps_4($nextProps_4: Partial<{
+    setProps($nextProps_4: Partial<{
         shown: boolean | undefined;
         ms: number | undefined;
         noise: number | undefined;
@@ -1257,7 +1257,7 @@ class Quiet extends HTMLElement {
         this.#view?.publishView();
         this.#invalidate?.();
     }
-    setProps_5($nextProps_5: Partial<{
+    setProps($nextProps_5: Partial<{
         shown: boolean | undefined;
         ms: number | undefined;
     }>): void {

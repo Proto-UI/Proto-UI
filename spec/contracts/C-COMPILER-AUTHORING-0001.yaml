@@ -190,9 +190,6 @@ revisions:
     summary: State that this contract normatively owns the authoring spellings and their boundary behavior, define the Option<T> representation and its coverage by equals, and bind == and != to the foundation's operand rule.
   - version: 0.4.0
     change: revised
-    summary: Distinguish resolved hook declaration identity from its public name, preserving alias idempotence and declaring the compiler-missing boundary for distinct declarations sharing a name without changing legacy Core/runtime compatibility.
-  - version: 0.4.0
-    change: revised
     summary: Define commit observers, view-epoch cleanup actions and the local state binding for dynamic controlled inputs.
   - version: 0.4.0
     change: revised
@@ -218,6 +215,9 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Distinguish publication-time observer queue reservation from execution after commit effects and order subsequent effect-triggered reentry behind those observers.
+  - version: 0.4.0
+    change: revised
+    summary: Distinguish resolved hook declaration identity from its public name, preserving alias idempotence and declaring the compiler-missing boundary for distinct declarations sharing a name without changing legacy Core/runtime compatibility.
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.

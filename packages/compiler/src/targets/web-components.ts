@@ -9,7 +9,7 @@ import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts
 import { reject, type EmitWarningOptions } from './validate.ts';
 import {
   WEB_COMPONENT_GLOBALS,
-  nativeButtonModule,
+  nativeButtonLocalBinding,
   validateWebComponentsSurface,
   webComponentsBlocker,
   webComponentsDeclarations,

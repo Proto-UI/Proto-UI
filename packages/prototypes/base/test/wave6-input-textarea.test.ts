@@ -75,7 +75,8 @@ describe('prototypes/base wave-6: input & textarea regressions', () => {
       await flush();
 
       expect(el.getExposes().composing.get()).toBe(true);
-      expect(order).toEqual(['compositionStart']);
+      // 0.4 atomic publication commits valueChange before the value observer dispatches compositionstart.
+      expect(order).toEqual(['valueChange', 'compositionStart']);
     } finally {
       unsub?.();
     }

@@ -732,8 +732,8 @@ class DuostrapTabsTrigger extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), value: () => {
                     const $inputs = $owner.read();
                     return $inputs.value;
-                }, disabled: () => disabled, selected: () => selected, focused: () => focused, activate: () => observeNativeAction(requestSelection()) }, undefined, () => $triggerRoute.surface);
-            $partRelations.attach([{ family: "fam:0", domain: $part_fam_0.domain }], $part_fam_0, "trigger", _root_2, $signal);
+                }, disabled: () => disabled, selected: () => selected, focused: () => focused, activate: () => observeNativeAction(requestSelection()) }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
+            $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
         let $unslot: (() => void) | undefined;

@@ -42,6 +42,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'clock.now': 0,
   'text.fold': 1,
   'text.contains': 2,
+  'text.fromNumber': 1,
   'anatomy.partsOf': 2,
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
@@ -612,6 +613,10 @@ class BehaviorValidator {
       return 'number';
     }
     if (e.cap === 'text') {
+      if (e.op === 'fromNumber') {
+        takes(0, 'number');
+        return 'text';
+      }
       takes(0, ...args.map(() => 'text' as const));
       return e.op === 'fold' ? 'text' : 'bool';
     }
@@ -988,7 +993,7 @@ class BehaviorValidator {
           if (args.length === 1) {
             this.requireAssignable(stmt.args[0]!, args[0]!, 'text', stmt.source, 'Focus options');
           }
-          return true;
+          return false;
         }
         if (stmt.cap === 'focusRoving') {
           if (
@@ -1003,7 +1008,7 @@ class BehaviorValidator {
             args.length !== (stmt.op === 'configure' ? 1 : 0)
           )
             this.fail('ir-shape', stmt.source, `Invalid focusRoving call ${stmt.op}.`);
-          return true;
+          return false;
         }
         if (stmt.cap !== 'anatomy' || (stmt.op !== 'call' && stmt.op !== 'focusSelf'))
           this.fail('ir-shape', stmt.source, `Unknown capability call ${stmt.cap}.${stmt.op}.`);

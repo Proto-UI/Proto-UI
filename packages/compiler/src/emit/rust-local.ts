@@ -5,6 +5,7 @@
 import {
   componentBodies,
   lookupDataType,
+  trivialPureValue,
   viewNodes,
   type Behavior,
   type CapabilityUse,
@@ -18,7 +19,6 @@ import {
 } from '../ir.ts';
 import {
   affectedObservers,
-  trivialPureValue,
   type BodyAnalysis,
   type ContextRequirement,
   type LoweredUnit,
@@ -57,7 +57,7 @@ const CAPABILITIES = new Set([
   'control-label',
   'anatomy',
 ]);
-const OPERATIONS = new Set(['text.contains', 'clock.now']);
+const OPERATIONS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
 const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
   generation: 'number',
   revision: 'number',
@@ -479,7 +479,7 @@ function lowerBody(
       : { e: t === 'text' ? rMethod(place, 'as_str') : rBorrow(place), t, owned: false };
 
   const requested = new Set<number>();
-  const call = (id: string, args: Expr[], env: RustEnv): Val => {
+  const call = (id: string, args: readonly Val[], env: RustEnv): Val => {
     const fn = beh(id);
     const leaf = args.length ? undefined : trivialPureValue(fn);
     if (leaf) {
@@ -493,7 +493,10 @@ function lowerBody(
         {
           kind: 'call',
           fn: rPath(`Self::__pui_fn_${behIdx.get(id)!}`),
-          args: [...args, ...reads(id).map((r) => x.bor(env.read(r)))],
+          args: [
+            ...args.map((arg, i) => x.pass(arg, fn.params[i]!.type)),
+            ...reads(id).map((r) => x.bor(env.read(r))),
+          ],
         },
         fn.binding.source,
         fn.binding.name
@@ -576,19 +579,11 @@ function lowerBody(
     lastUse,
   });
   const value = (fn: string, at: Receiver, args: readonly Val[] = []) =>
-    call(
-      fn,
-      args.map((arg) => x.bor(arg)),
-      env(at)
-    );
+    x.read(call(fn, args, env(at)));
   const watched = [...new Set(info.observers.observers.flatMap((o) => o.watched))];
   const watchedIdx = new Map(watched.map((id, i) => [id, i]));
-  const observerValue = (id: string, at: Receiver): Expr => {
-    const v = value(id, at);
-    return beh(id).binding.type === 'text' && types.data(v.t)?.kind === 'text-literal'
-      ? rCall('String::from', [rMethod(v.e, 'as_str')])
-      : x.own(v);
-  };
+  const observerValue = (id: string, at: Receiver): Expr =>
+    x.own(value(id, at), beh(id).binding.type);
   const orExprs = (exprs: readonly Expr[]): Expr =>
     exprs.reduce((a, b) => ({ kind: 'binary', op: '||', left: a, right: b }));
   const prepareObservers = (published: readonly string[]) => {
@@ -737,6 +732,7 @@ function lowerBody(
         ]),
       ];
     },
+    typeOf: (id) => places.get(id)?.type ?? body.signals.find((signal) => signal.id === id)!.type,
     emit: (signal, v) =>
       host.emit(
         rCall(`${name}Signal::${signalIds[body.signals.findIndex((s) => s.id === signal)]!}`, [v])
@@ -768,14 +764,25 @@ function lowerBody(
     },
     task: taskHost,
   });
-  const fnInfo = (id: string) => ({ phase: beh(id).phase, type: beh(id).binding.type });
+  const fnInfo = (id: string) => ({
+    phase: beh(id).phase,
+    params: beh(id).params.map((p) => p.type),
+  });
   const lowerFlow = (
     id: string,
     mode: FlowMode,
     observed: ReadonlySet<string>,
     base: RustEnv,
     staged?: ReadonlySet<string>
-  ) => rustFlow(types, x, flowHost(observed, staged), facts(id), fnInfo)(beh(id).body, mode, base);
+  ) =>
+    rustFlow(
+      types,
+      x,
+      flowHost(observed, staged),
+      facts(id),
+      fnInfo,
+      beh(id).binding.type
+    )(beh(id).body, mode, base);
 
   const lowered = new Map<number, RustEntry>();
   const entry = (id: string): RustEntry => {
@@ -870,13 +877,14 @@ function lowerBody(
           awaitedVar
         );
       },
+      externParams: (id) => unit.ir.externs[extIdx.get(id)!]!.params.map((p) => p.type),
       callJoin: (joinMethod, args) => host.taskCallJoin!(joinMethod, args),
       initPending: (fieldIndex) => host.taskInitPending!(fieldIndex),
       addSegment: (seg) => segments.push(seg),
     };
     const entryMethod = `__pui_task_${fnIndex}_entry`;
     const base = env('self', f.lastUse, staged);
-    rustFlow(types, x, flowHost(observed, staged, taskHost), f, fnInfo).taskEntry(
+    rustFlow(types, x, flowHost(observed, staged, taskHost), f, fnInfo, fn.binding.type).taskEntry(
       entryMethod,
       fn.params.map((p) => ({ kind: 'local', id: p.id, type: p.type })),
       fn.body,
@@ -985,7 +993,7 @@ function lowerBody(
           {
             kind: 'let',
             pat: rIdent(`field_${i}`),
-            init: x.own(value(f.init, 'new')),
+            init: x.own(value(f.init, 'new'), f.binding.type),
           },
           f.binding.source,
           f.binding.name
