@@ -11,8 +11,8 @@ import {
   type WebPortalMaterialEpoch,
 } from '@proto.ui/adapter-base';
 import { createWebPresencePresentationSink } from '@proto.ui/adapter-base';
-import { createWebShaderPresentationSink } from '@proto.ui/adapter-base';
-import { SHADER_PRESENTATION_SINK_CAP } from '@proto.ui/module-feedback';
+import { createWebRootMotionSink, createWebShaderPresentationSink } from '@proto.ui/adapter-base';
+import { ROOT_MOTION_SINK_CAP, SHADER_PRESENTATION_SINK_CAP } from '@proto.ui/module-feedback';
 import {
   PRESENCE_PRESENTATION_SINK_CAP,
   PRESENCE_RUN_IN_CALLBACK_CAP,
@@ -522,6 +522,7 @@ export function createVue2Modules<Props extends PropsBaseType>(args: {
         SHADER_PRESENTATION_SINK_CAP,
         createWebShaderPresentationSink(args.getCurrentElement, effectsPort, args.shader),
       ],
+      [ROOT_MOTION_SINK_CAP, createWebRootMotionSink(args.getCurrentElement)],
       [PRESENCE_PRESENTATION_SINK_CAP, createWebPresencePresentationSink(args.el, effectsPort)],
       [PRESENCE_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],
       [

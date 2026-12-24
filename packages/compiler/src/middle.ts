@@ -1068,10 +1068,16 @@ function dropUnusedFacts(
   let changed = false;
   const trim = <T extends ComponentBody>(body: T): T => {
     const warn = (fact: string, reason: string, source: SourceSpan) => {
-      const detail = `${target} compiles this part without its accessible ${fact}. ${reason}`;
+      const detail = `${target} compiles this part without its ${fact}. ${reason}`;
       warnings.push(new ComponentIRDiagnostic(HOST_UNEXPRESSED.code, source, detail, [body.id]));
     };
-    const capabilities = body.capabilities.map((cap): CapabilityUse => {
+    const used = body.capabilities.filter((cap) => {
+      const binding = realizations[cap.kind];
+      if (binding.role !== 'unsupported' || !binding.optional) return true;
+      warn(cap.kind, binding.reason, cap.source);
+      return false;
+    });
+    const capabilities = used.map((cap): CapabilityUse => {
       if (cap.kind === 'presence' && cap.mode === 'immediate') {
         const inputs = cap.inputs.filter((input) => input.name !== 'duration');
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
@@ -1082,7 +1088,7 @@ function dropUnusedFacts(
       const relations = cap.meta?.relations ?? [];
       const inputs = cap.inputs.filter(({ name, source }) => {
         const fact = facts.find((fact) => 'input' in fact && fact.input === name);
-        if (fact) warn(name, fact.reason, source);
+        if (fact) warn(`accessible ${name}`, fact.reason, source);
         return !fact;
       });
       const kept = relations.filter(({ key, target }) => {
@@ -1091,14 +1097,18 @@ function dropUnusedFacts(
         const reader =
           typeof related === 'object' &&
           body.behaviors.find((fn) => fn.binding.id === related.fn)?.binding.source;
-        if (fact) warn(key, fact.reason, reader || cap.source);
+        if (fact) warn(`accessible ${key}`, fact.reason, reader || cap.source);
         return !fact;
       });
       if (inputs.length === cap.inputs.length && kept.length === relations.length) return cap;
       const { relations: _, ...meta } = cap.meta ?? {};
       return { ...cap, inputs, meta: kept.length ? { ...meta, relations: kept } : meta };
     });
-    if (capabilities.every((cap, index) => cap === body.capabilities[index])) return body;
+    if (
+      capabilities.length === body.capabilities.length &&
+      capabilities.every((cap, index) => cap === body.capabilities[index])
+    )
+      return body;
     changed = true;
     return { ...body, capabilities };
   };

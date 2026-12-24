@@ -9,7 +9,12 @@ import type { ProtoTarget } from './ir.ts';
 import type * as NativeControls from './support/native-controls.ts';
 import { GPUI_ROLES } from './targets/gpui-roles.ts';
 
-type Missing = { readonly role: 'unsupported'; readonly reason: string };
+type Missing = {
+  readonly role: 'unsupported';
+  readonly reason: string;
+  /** The part works without it, so it compiles with a warning. */
+  readonly optional?: true;
+};
 type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
@@ -36,6 +41,7 @@ const native = { role: 'native' } as const;
 const translated = (reason: string) => ({ role: 'translated', reason }) as const;
 const emulated = (reason: string) => ({ role: 'emulated', reason }) as const;
 const missing = (reason: string): Missing => ({ role: 'unsupported', reason });
+const omitted = (reason: string): Missing => ({ role: 'unsupported', reason, optional: true });
 
 export const DOM_CONTROLS = {
   'text-control': {
@@ -75,6 +81,7 @@ const web = {
     ...translated('Coordinate preference gates and optical paint reservations.'),
     reservedProps: ['preferenceSource', 'materialProvider'],
   },
+  motion: translated('Scale the painted root with a spring and keep its speed between targets.'),
   hitParticipation: translated('Control root pointer hit participation without changing layout.'),
   focus: {
     ...translated('Publish focus and focus-visible from the active surface.'),
@@ -137,6 +144,7 @@ const gpui = {
   window: missing('There is no keyed viewport materializer.'),
   presence: missing('There is no exit retention binding.'),
   material: missing('There is no optical paint reservation binding.'),
+  motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),
@@ -195,6 +203,7 @@ const flutter = {
     callback: 'none',
   },
   material: missing('There is no optical paint reservation binding.'),
+  motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
     ...native,

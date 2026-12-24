@@ -34,6 +34,25 @@ const STRONG_FILLS: Record<LiquidGlassButtonVariant, string> = {
   destructive: 'bg-destructive-strong text-strong-foreground',
 };
 
+// What a held button shows when it may not grow.
+const PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
+  regular: 'bg-fill-pressed',
+  prominent: 'bg-primary-strong',
+  destructive: 'bg-destructive-strong',
+};
+const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
+  regular: 'bg-fill-pressed',
+  prominent: 'bg-primary-strong/80',
+  destructive: 'bg-destructive-strong/80',
+};
+
+// Apple's glass button in the iOS 26.2 simulator grows from 90.7 to 106.6 px while held. The
+// release was fitted to a recording. The press is provisional: that recording has one frame
+// between rest and held.
+const HELD_SCALE = 1.176;
+const PRESS = { response: 0.12, damping: 0.62 };
+const RELEASE = { response: 0.37, damping: 0.34 };
+
 // Apple's glass buttons in the iOS 26.2 simulator: 28, 34 and 50 px high, side
 // padding 10, 12 and 20, labels 15, 17 and 17 px. Padding, not a fixed height,
 // gives the height, so that a wrapped label can grow. Icon buttons are circles
@@ -80,6 +99,7 @@ const button = definePrototype({
 
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     def.rule({
       when: () => true,
@@ -122,6 +142,35 @@ const button = definePrototype({
           !read.get(disabled) &&
           read.get(contrast) === 'more',
         style: tw(STRONG_FILLS[variant]),
+      });
+    }
+    const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
+    def.view.motion({
+      scale: def.derive('size', (read) =>
+        read.get(held) && read.get(reducedMotion) === 'no-preference' ? HELD_SCALE : 1
+      ),
+      response: def.derive('response', (read) =>
+        read.get(held) ? PRESS.response : RELEASE.response
+      ),
+      damping: def.derive('damping', (read) => (read.get(held) ? PRESS.damping : RELEASE.damping)),
+    });
+    for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
+      const variant = BUTTON_VARIANTS[i]!;
+      def.rule({
+        when: (read) =>
+          read.get(props.variant) === variant &&
+          read.get(held) &&
+          read.get(reducedMotion) !== 'no-preference' &&
+          read.get(contrast) !== 'more',
+        style: tw(PRESSED_FILLS[variant]),
+      });
+      def.rule({
+        when: (read) =>
+          read.get(props.variant) === variant &&
+          read.get(held) &&
+          read.get(reducedMotion) !== 'no-preference' &&
+          read.get(contrast) === 'more',
+        style: tw(STRONG_PRESSED_FILLS[variant]),
       });
     }
     def.rule({

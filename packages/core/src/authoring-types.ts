@@ -604,6 +604,11 @@ export interface ViewDefinition {
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
+  /**
+   * Paints the root larger or smaller and leads there with a spring: `response` in seconds and
+   * the damping ratio. A new value keeps the present size and speed. Layout does not change.
+   */
+  motion(options: { scale: NumIn; response: NumIn; damping: NumIn }): void;
 }
 
 export interface NativeDefinition {

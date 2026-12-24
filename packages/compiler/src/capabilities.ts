@@ -172,6 +172,11 @@ const CAPABILITY_ROWS = {
     sourceOptions: ['source', 'content', 'paintReservation'],
     metadata: { material: 'record' },
   },
+  motion: {
+    category: 'presentation',
+    inputs: { scale: 'number', response: 'number', damping: 'number' },
+    required: ['scale', 'response', 'damping'],
+  },
   hitParticipation: {
     category: 'presentation',
     inputs: { mode: 'text' },
