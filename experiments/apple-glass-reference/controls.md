@@ -116,7 +116,16 @@ Apple describes three effects of light that our model does not have yet ([Meet L
 - On touch the glass glows: "Starting right under your fingertips, the glow spreads throughout the element and onto any Liquid Glass elements nearby." Not measured yet.
 - The shadow is stronger over text and weaker over a solid light background. Not measured yet.
 
-A blue button has a lit edge 1 pt wide. Read at the top edge from a scaled picture: about `(66, 192, 253)` on a fill of `(0, 136, 255)` in light, and `(0, 179, 255)` on `(0, 145, 255)` in dark. A fit from lossless frames will replace these values.
+A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass, applied to the fill. With `c` as a channel of the fill, in levels of 255:
+
+|       | Rim colour                 | Error, rms / max |
+| ----- | -------------------------- | ---------------- |
+| Light | `225 + 1.53 c - 1.38 luma` | 1.2 / 2.9        |
+| Dark  | `38 + 3.0 c - 1.65 luma`   | 0.8 / 2.6        |
+
+The result stops at 255 but may fall below 0. The strength is that of every other rim. Measured in lossless frames for blue, red and green. The rule needs no backdrop, so it also fits a flat button.
+
+Outside a regular or tinted button there is no light, only the shadow. Over black the pixels outside are black in all eight directions. The held knob is different: below it lies a grey layer of about 17 % that fades out within about 14 pt.
 
 ### Optical centring
 
