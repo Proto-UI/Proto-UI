@@ -163,15 +163,6 @@ const glassTintShadeLight = 0.16;
 /// share of that loss per saturation of the tint, at most 1
 const glassTintShadeChroma = 2.0;
 
-/// share of tint-lift-level in a dark tinted fill over white
-const glassTintLiftDarkSmall = 0.08;
-
-/// the same from turn-side up
-const glassTintLiftDarkLarge = 0.03;
-
-/// level of the grey that a dark tinted fill turns to
-const glassTintLiftLevel = 0.9;
-
 /// pt
 const glassRimWidth = 1.0;
 

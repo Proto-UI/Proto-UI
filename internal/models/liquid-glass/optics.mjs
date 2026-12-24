@@ -102,13 +102,10 @@ export function colour({ variant, scheme, side, average }, local, wide) {
 
 /**
  * Opaque fill of tinted regular glass at rest. `average` is the mean luma of the backdrop, taken as
- * for `turns`. A turned small shape has the fill of its new look, over black the tint itself.
+ * for `turns`. In the dark look, also after a turn, it is the tint itself.
  */
 export function tintFill({ scheme, side, average }, tint) {
-  if (scheme === 'dark' || turns(scheme, side, average)) {
-    const share = k[`tint-lift-dark-${side < k['turn-side'] ? 'small' : 'large'}`] * average;
-    return tint.map((channel) => mix(channel, k['tint-lift-level'], share));
-  }
+  if (scheme === 'dark' || turns(scheme, side, average)) return tint;
   const most = Math.max(...tint);
   const saturation = most ? 1 - Math.min(...tint) / most : 0;
   const shade = k['tint-shade-light'] * clamp(k['tint-shade-chroma'] * saturation);

@@ -24,7 +24,7 @@ Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, witho
 4. Apply `colour`, then the rim, below.
 5. Outside the shape, regular glass casts a shadow: the shape, 10 pt larger on every side, moved down and blurred. Large glass also mixes in the wide average; small glass only darkens.
 
-**Tinted glass at rest** is an opaque fill with rim and shadow. `tintFill` moves it with the mean luma of the backdrop: light fills by up to 28 levels, dark ones by up to 20. Pale and grey tints also take its hue, which the model leaves out.
+**Tinted glass at rest** is an opaque fill with rim and shadow. In the light look the backdrop shades the fill by up to 28 levels, by `tintFill`. In the dark look it lifts it by up to 20 levels, and pale or grey tints also take its hue; the model leaves both out.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
 

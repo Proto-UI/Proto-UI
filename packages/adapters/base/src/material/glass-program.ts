@@ -14,7 +14,7 @@ export type GlassFrame = Readonly<{
   variant: 'regular' | 'clear';
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
-  /** Tinted glass is an opaque fill of this colour, channels from 0 to 1, moved a little by the backdrop. */
+  /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
 }>;
 export type GlassPaint = Readonly<{
@@ -201,19 +201,12 @@ function smallShadow(scheme: 'light' | 'dark', average: number): number {
   return mix(K.shadowSmallLight, K.shadowSmallLightHigh, between(average, from, to));
 }
 
-/** The fill of tinted regular glass at rest. */
-function tintFill(
+/** The fill of light tinted regular glass at rest. A dark fill is the tint itself. */
+function shadeTint(
   tint: readonly [number, number, number],
-  scheme: 'light' | 'dark',
-  small: boolean,
   average: number
-): [number, number, number] {
+): readonly [number, number, number] {
   const [red, green, blue] = tint;
-  if (scheme === 'dark' || (small && average < K.turnLight)) {
-    const share = (small ? K.tintLiftDarkSmall : K.tintLiftDarkLarge) * average;
-    const lift = (channel: number) => mix(channel, K.tintLiftLevel, share);
-    return [lift(red), lift(green), lift(blue)];
-  }
   const most = Math.max(...tint);
   const saturation = most ? 1 - Math.min(...tint) / most : 0;
   const shade = K.tintShadeLight * Math.min(1, K.tintShadeChroma * saturation);
@@ -382,9 +375,11 @@ function createRenderer(canvas: HTMLCanvasElement) {
       );
       const small = side < K.turnSide;
       const wide = clearGlass || small ? local : blur(dpr * K.wideBlur * side);
-      const average = !clearGlass && (small || frame.tint) ? meanLuma(frame) : 0;
+      const shades = Boolean(frame.tint) && !clearGlass && scheme === 'light';
+      const average = (small && !clearGlass) || shades ? meanLuma(frame) : 0;
+      // Over a dark backdrop small light glass has the fill of the dark look.
       const fill =
-        frame.tint && !clearGlass ? tintFill(frame.tint, scheme, small, average) : frame.tint;
+        shades && !(small && average < K.turnLight) ? shadeTint(frame.tint!, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
 

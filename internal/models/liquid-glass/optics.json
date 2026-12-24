@@ -79,9 +79,6 @@
 
     "tint-shade-light": [0.16, "loss of a light tinted fill over black, none over white"],
     "tint-shade-chroma": [2, "share of that loss per saturation of the tint, at most 1"],
-    "tint-lift-dark-small": [0.08, "share of tint-lift-level in a dark tinted fill over white"],
-    "tint-lift-dark-large": [0.03, "the same from turn-side up"],
-    "tint-lift-level": [0.9, "level of the grey that a dark tinted fill turns to"],
 
     "rim-width": [1, "pt"],
     "rim-angle": [
