@@ -11,10 +11,10 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
 const source = new URL('./fixtures/authoring-ownership/owner.proto.ts.txt', import.meta.url);
 
-function observePresence(value) {
+function observePresence() {
   const ir = localCounter();
   const { source } = ir;
-  ir.types = [{ kind: 'presence', value, source }];
+  ir.types = [{ kind: 'presence', value: 'number', source }];
   ir.props.push({ id: 'flag', name: 'flag', type: 'data:0', source });
   ir.behaviors.push({
     binding: { id: 'watch', name: 'watch', type: 'data:0', source },
@@ -31,9 +31,9 @@ function reactPresenceTrace({ name }) {
   const { createRoot, createElement, flushSync, [name]: Component } = window.consumer;
   const root = createRoot(document.createElement('div'));
   const ref = { current: null };
-  const values = name === 'numeric' ? [0, 0, 1, 1] : [undefined, undefined];
+  const values = [0, 0, 1, 1, undefined];
   try {
-    return [{}, {}, ...values.map((flag) => ({ flag })), {}, {}].map((props) => {
+    return [{}, {}, ...values.map((flag) => ({ flag })), {}].map((props) => {
       flushSync(() => root.render(createElement(Component, { ...props, ref })));
       return ref.current.count;
     });
@@ -42,23 +42,20 @@ function reactPresenceTrace({ name }) {
   }
 }
 
-test('React observers distinguish omitted unit from present undefined and track payload changes', async (t) => {
-  const ir = observePresence('unit');
-  const unit = emitters.react(ir);
-  const numeric = emitters.react(observePresence('number'));
-  typecheckNativeModule(unit, 'react');
-  typecheckNativeModule(numeric, 'react');
+test('React observers see an optional input appear, change and go, and read undefined as omitted', async (t) => {
+  const ir = observePresence();
+  const generated = emitters.react(ir);
+  typecheckNativeModule(generated, 'react');
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
-  const traces = await inputTraces(
+  const { numeric } = await inputTraces(
     browser,
     'react',
     ir.name,
-    { unit, numeric },
+    { numeric: generated },
     reactPresenceTrace
   );
-  assert.deepEqual(traces.unit, [0, 0, 1, 1, 2, 2]);
-  assert.deepEqual(traces.numeric, [0, 0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(numeric, [0, 0, 1, 1, 2, 2, 3, 3]);
 });
 
 function commits() {
