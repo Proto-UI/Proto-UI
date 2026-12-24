@@ -1,1 +1,1 @@
-export * from './icons.generated';
+export * from '../generated/icon-registry';

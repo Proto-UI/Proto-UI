@@ -79,7 +79,7 @@ sources:
   - path: packages/prototypes/lucide/src/icon/icon.proto.ts
   - path: packages/prototypes/lucide/src/icon/fixed.ts
   - path: packages/prototypes/lucide/src/icon/render.ts
-  - path: packages/prototypes/lucide/src/manifest.generated.ts
+  - path: packages/prototypes/lucide/src/generated/manifest.ts
   - path: packages/prototypes/lucide/test/icon.test.ts
   - path: https://github.com/lucide-icons/lucide
     label: Lucide upstream repository

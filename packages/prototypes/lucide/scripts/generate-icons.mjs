@@ -2,24 +2,36 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
 const require = createRequire(import.meta.url);
-const pkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const configPath = path.join(pkgDir, 'icons.config.json');
-const iconDir = path.join(pkgDir, 'src', 'icons');
-const shapeDir = path.join(pkgDir, 'src', 'shapes');
-const WRITE_CONCURRENCY = 16;
+const defaultPkgDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const output = {
-  iconRegistry: path.join(pkgDir, 'src', 'icon', 'icons.generated.ts'),
-  iconIndex: path.join(pkgDir, 'src', 'icons', 'index.generated.ts'),
-  manifest: path.join(pkgDir, 'src', 'manifest.generated.ts'),
-  snippets: path.join(pkgDir, 'src', 'snippets.generated.ts'),
-  loaders: path.join(pkgDir, 'src', 'loaders.generated.ts'),
-};
+export const GENERATOR_REL = 'packages/prototypes/lucide/scripts/generate-icons.mjs';
+export const GENERATE_COMMAND = 'pnpm --filter @proto.ui/prototypes-lucide run generate:icons';
+export const CHECK_COMMAND = 'pnpm --filter @proto.ui/prototypes-lucide run check:icons';
+
+export const LUCIDE_LAYOUT = Object.freeze({
+  generatedDir: 'src/generated',
+  iconDir: 'src/icons',
+  shapeDir: 'src/shapes',
+  dataIconsDir: 'data/icons',
+  dataManifest: 'data/manifest.json',
+});
+
+// Former aggregate locations replaced by src/generated/*; never emitted again.
+export const RETIRED_REL_PATHS = Object.freeze([
+  'src/icon/icons.generated.ts',
+  'src/icons/index.generated.ts',
+  'src/loaders.generated.ts',
+  'src/manifest.generated.ts',
+  'src/snippets.generated.ts',
+]);
+
+const WRITE_CONCURRENCY = 16;
 
 const SUPPORTED_TAGS = new Set([
   'path',
@@ -30,6 +42,16 @@ const SUPPORTED_TAGS = new Set([
   'ellipse',
   'polygon',
 ]);
+
+class UsageError extends Error {}
+
+export function compareCodepoint(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function toPosix(rel) {
+  return rel.split(path.sep).join('/');
+}
 
 function toLiteral(value) {
   if (typeof value === 'number') return String(value);
@@ -89,7 +111,45 @@ function buildShapeFactoryBody(nodes, iconName) {
   return `[\n    ${calls.join(',\n    ')},\n  ]`;
 }
 
-function createIconModuleSource(iconName, nodes) {
+function buildHeader(upstream) {
+  return [
+    '// AUTO-GENERATED FILE. DO NOT EDIT.',
+    `// Source: ${upstream.name}@${upstream.version} icon-nodes.json (license ${upstream.license}) + icons.config.json`,
+    `// Command: ${GENERATE_COMMAND}`,
+  ].join('\n');
+}
+
+export function normalizeIconNames(configuredIcons, nodeMap) {
+  const raw =
+    configuredIcons === 'all'
+      ? Object.keys(nodeMap)
+      : Array.isArray(configuredIcons)
+        ? [...configuredIcons]
+        : null;
+
+  if (!raw || raw.length === 0) {
+    throw new Error(
+      'icons.config.json must provide "icons": "all" or a non-empty icon name array.'
+    );
+  }
+
+  const seen = new Set();
+  for (const name of raw) {
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new Error(`icons.config.json contains invalid icon name: ${JSON.stringify(name)}`);
+    }
+    if (seen.has(name)) {
+      throw new Error(`icons.config.json contains duplicate icon name: ${JSON.stringify(name)}`);
+    }
+    if (!nodeMap[name]) {
+      throw new Error(`Icon '${name}' not found in lucide-static icon-nodes.json.`);
+    }
+    seen.add(name);
+  }
+  return [...raw].sort(compareCodepoint);
+}
+
+function createIconModuleSource(iconName, nodes, header) {
   const pascal = toPascalCase(iconName);
   const constant = toConstCase(iconName);
   const shapeFactoryName = `LUCIDE_${constant}_SHAPE_FACTORY`;
@@ -97,8 +157,7 @@ function createIconModuleSource(iconName, nodes) {
   const asHookName = `asLucide${pascal}Icon`;
   const prototypeName = `lucide${pascal}Icon`;
 
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+  return `${header}
 
 import { createLucideFixedIcon } from '../icon/fixed';
 import type { LucideShapeFactory, SvgRendererHandle } from '../icon/contracts';
@@ -126,12 +185,11 @@ export default ${prototypeName};
 `;
 }
 
-function createShapeModuleSource(iconName, nodes) {
+function createShapeModuleSource(iconName, nodes, header) {
   const constant = toConstCase(iconName);
   const shapeFactoryName = `LUCIDE_${constant}_SHAPE_FACTORY`;
 
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+  return `${header}
 
 import type { LucideShapeFactory } from '../icon/contracts';
 
@@ -142,26 +200,8 @@ export default ${shapeFactoryName};
 `;
 }
 
-function createIconRegistrySource(iconNames) {
-  const imports = iconNames
-    .map((name) => {
-      const constant = toConstCase(name);
-      return `import { LUCIDE_${constant}_SHAPE_FACTORY } from '../shapes/${name}';`;
-    })
-    .join('\n');
-
-  const entries = iconNames
-    .map((name) => {
-      const constant = toConstCase(name);
-      return `  ${JSON.stringify(name)}: LUCIDE_${constant}_SHAPE_FACTORY,`;
-    })
-    .join('\n');
-
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
-
-import type { LucideShapeFactory } from './contracts';
-${imports}
+function createIconNamesSource(iconNames, header) {
+  return `${header}
 
 export const LUCIDE_ICON_NAMES = [
 ${iconNames.map((name) => `  ${JSON.stringify(name)},`).join('\n')}
@@ -175,56 +215,24 @@ export function isLucideIconName(value: string): value is LucideIconName {
   }
   return false;
 }
-
-export const LUCIDE_ICON_REGISTRY: Record<LucideIconName, LucideShapeFactory> = {
-${entries}
-};
 `;
 }
 
-function createIconIndexSource(iconNames) {
-  const lines = iconNames.flatMap((name) => {
-    const pascal = toPascalCase(name);
-    const constant = toConstCase(name);
-    return [
-      `export { default as lucide${pascal}Icon, asLucide${pascal}Icon, renderLucide${pascal}Icon } from './${name}';`,
-      `export { LUCIDE_ICON_NAME as LUCIDE_${constant}_ICON_NAME, LUCIDE_${constant}_SHAPE_FACTORY } from './${name}';`,
-    ];
-  });
-
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
-
-${lines.join('\n')}
-`;
-}
-
-function createManifestSource(iconNames, upstream) {
+// Pure metadata literals: zero runtime value imports, zero helper functions.
+function createManifestSource(iconNames, upstream, header) {
   const toEntryLiteral = (name) => {
     const pascal = toPascalCase(name);
-    return `{
-    name: ${JSON.stringify(name)},
-    importPath: ${JSON.stringify(`@proto.ui/prototypes-lucide/icons/${name}`)},
-    asHookExport: ${JSON.stringify(`asLucide${pascal}Icon`)},
-    prototypeExport: ${JSON.stringify(`lucide${pascal}Icon`)},
-    renderExport: ${JSON.stringify(`renderLucide${pascal}Icon`)},
-  }`;
+    return `{ name: ${JSON.stringify(name)}, importPath: ${JSON.stringify(`@proto.ui/prototypes-lucide/icons/${name}`)}, asHookExport: ${JSON.stringify(`asLucide${pascal}Icon`)}, prototypeExport: ${JSON.stringify(`lucide${pascal}Icon`)}, renderExport: ${JSON.stringify(`renderLucide${pascal}Icon`)} }`;
   };
 
-  const entries = iconNames
-    .map((name) => {
-      return `  ${toEntryLiteral(name)},`;
-    })
-    .join('\n');
-
+  const entries = iconNames.map((name) => `  ${toEntryLiteral(name)},`).join('\n');
   const mapEntries = iconNames
     .map((name) => `  ${JSON.stringify(name)}: ${toEntryLiteral(name)},`)
     .join('\n');
 
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+  return `${header}
 
-import type { LucideIconName } from './icon/icons';
+import type { LucideIconName } from './icon-names';
 
 export const LUCIDE_UPSTREAM_PACKAGE = ${JSON.stringify(upstream.name)};
 export const LUCIDE_UPSTREAM_VERSION = ${JSON.stringify(upstream.version)};
@@ -245,6 +253,53 @@ ${entries}
 export const LUCIDE_ICON_MANIFEST_MAP: Record<LucideIconName, LucideIconManifestEntry> = {
 ${mapEntries}
 };
+`;
+}
+
+function createIconRegistrySource(iconNames, header) {
+  const imports = iconNames
+    .map((name) => {
+      const constant = toConstCase(name);
+      return `import { LUCIDE_${constant}_SHAPE_FACTORY } from '../shapes/${name}';`;
+    })
+    .join('\n');
+
+  const entries = iconNames
+    .map((name) => {
+      const constant = toConstCase(name);
+      return `  ${JSON.stringify(name)}: LUCIDE_${constant}_SHAPE_FACTORY,`;
+    })
+    .join('\n');
+
+  return `${header}
+
+import type { LucideShapeFactory } from '../icon/contracts';
+import { LUCIDE_ICON_NAMES, isLucideIconName } from './icon-names';
+import type { LucideIconName } from './icon-names';
+${imports}
+
+export { LUCIDE_ICON_NAMES, isLucideIconName };
+export type { LucideIconName };
+
+export const LUCIDE_ICON_REGISTRY: Record<LucideIconName, LucideShapeFactory> = {
+${entries}
+};
+`;
+}
+
+function createIconExportsSource(iconNames, header) {
+  const lines = iconNames.flatMap((name) => {
+    const pascal = toPascalCase(name);
+    const constant = toConstCase(name);
+    return [
+      `export { default as lucide${pascal}Icon, asLucide${pascal}Icon, renderLucide${pascal}Icon } from '../icons/${name}';`,
+      `export { LUCIDE_ICON_NAME as LUCIDE_${constant}_ICON_NAME, LUCIDE_${constant}_SHAPE_FACTORY } from '../icons/${name}';`,
+    ];
+  });
+
+  return `${header}
+
+${lines.join('\n')}
 `;
 }
 
@@ -275,20 +330,19 @@ return (renderer) =>
   ]);`;
 }
 
-function createSnippetsSource(iconNames) {
+// Pure snippet literals plus original accessor: zero runtime value imports.
+function createSnippetsSource(iconNames, header) {
   const entries = iconNames
     .map((name) => {
-      return `  ${JSON.stringify(name)}: {
-    asHook: ${JSON.stringify(createAsHookSnippet(name))},
-    render: ${JSON.stringify(createRenderSnippet(name))},
-  },`;
+      const asHook = JSON.stringify(createAsHookSnippet(name));
+      const render = JSON.stringify(createRenderSnippet(name));
+      return `  ${JSON.stringify(name)}: { asHook: ${asHook}, render: ${render} },`;
     })
     .join('\n');
 
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+  return `${header}
 
-import type { LucideIconName } from './icon/icons';
+import type { LucideIconName } from './icon-names';
 
 export type LucideIconSnippetKind = 'asHook' | 'render';
 
@@ -310,27 +364,26 @@ export function getLucideIconSnippet(
 `;
 }
 
-function createLoadersSource(iconNames) {
+function createLoadersSource(iconNames, header) {
   const mapEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: typeof import('./icons/${name}');`)
+    .map((name) => `  ${JSON.stringify(name)}: typeof import('../icons/${name}');`)
     .join('\n');
 
   const loaderEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: () => import('./icons/${name}'),`)
+    .map((name) => `  ${JSON.stringify(name)}: () => import('../icons/${name}'),`)
     .join('\n');
 
   const shapeMapEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: typeof import('./shapes/${name}');`)
+    .map((name) => `  ${JSON.stringify(name)}: typeof import('../shapes/${name}');`)
     .join('\n');
 
   const shapeLoaderEntries = iconNames
-    .map((name) => `  ${JSON.stringify(name)}: () => import('./shapes/${name}'),`)
+    .map((name) => `  ${JSON.stringify(name)}: () => import('../shapes/${name}'),`)
     .join('\n');
 
-  return `// AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+  return `${header}
 
-import type { LucideIconName } from './icon/icons';
+import type { LucideIconName } from './icon-names';
 
 export type LucideIconModuleMap = {
 ${mapEntries}
@@ -370,133 +423,402 @@ export function loadLucideIconShape<N extends LucideIconName>(
 `;
 }
 
-async function clearGeneratedIconModules() {
-  await fs.mkdir(iconDir, { recursive: true });
-  const entries = await fs.readdir(iconDir, { withFileTypes: true });
-  await Promise.all(
-    entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.ts') && entry.name !== 'index.ts')
-      .map((entry) => fs.unlink(path.join(iconDir, entry.name)))
+function createDataManifestSource(iconNames, upstream, iconNodesSha256) {
+  return JSON.stringify(
+    {
+      generated: true,
+      generator: GENERATOR_REL,
+      command: GENERATE_COMMAND,
+      checkCommand: CHECK_COMMAND,
+      source: {
+        package: upstream.name,
+        version: upstream.version,
+        license: upstream.license,
+        iconNodesSha256,
+        config: 'icons.config.json',
+      },
+      count: iconNames.length,
+      icons: iconNames,
+      exports: {
+        icon: './icons/*',
+        all: './all',
+        manifest: './manifest',
+        loaders: './loaders',
+        snippets: './snippets',
+      },
+      layout: {
+        generatedDir: LUCIDE_LAYOUT.generatedDir,
+        perIconModulesDir: LUCIDE_LAYOUT.iconDir,
+        shapeModulesDir: LUCIDE_LAYOUT.shapeDir,
+      },
+    },
+    null,
+    2
   );
 }
 
-async function clearGeneratedShapeModules() {
-  await fs.mkdir(shapeDir, { recursive: true });
-  const entries = await fs.readdir(shapeDir, { withFileTypes: true });
-  await Promise.all(
-    entries
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
-      .map((entry) => fs.unlink(path.join(shapeDir, entry.name)))
-  );
-}
-
-async function writeGeneratedSources(entries) {
-  const prettierConfig = (await resolveConfig(output.manifest)) ?? {};
-  let nextIndex = 0;
-
-  async function writeNext() {
-    while (nextIndex < entries.length) {
-      const entry = entries[nextIndex];
-      nextIndex += 1;
-      const source = await format(entry.source, {
-        ...prettierConfig,
-        filepath: entry.filePath,
-      });
-      await fs.writeFile(entry.filePath, source, 'utf8');
-    }
+// Pure, deterministic computation of every generated file. Never touches the filesystem.
+export async function computeLucideGeneratedOutputs({
+  config,
+  nodeMap,
+  upstream,
+  iconNodesSha256,
+  prettierConfig = {},
+}) {
+  if (!upstream || typeof upstream.version !== 'string' || !upstream.version) {
+    throw new Error('upstream package metadata with an exact version is required');
   }
+  const iconNames = normalizeIconNames(config?.icons, nodeMap);
+  const header = buildHeader(upstream);
 
-  await Promise.all(
-    Array.from({ length: Math.min(WRITE_CONCURRENCY, entries.length) }, () => writeNext())
-  );
-}
-
-async function main() {
-  const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
-
-  const lucidePkgPath = require.resolve('lucide-static/package.json');
-  const lucideDir = path.dirname(lucidePkgPath);
-  const lucidePackage = JSON.parse(await fs.readFile(lucidePkgPath, 'utf8'));
-  const nodeMapPath = path.join(lucideDir, 'icon-nodes.json');
-  const nodeMap = JSON.parse(await fs.readFile(nodeMapPath, 'utf8'));
-
-  const configuredIcons = config?.icons;
-  const iconNames =
-    configuredIcons === 'all'
-      ? Object.keys(nodeMap).sort((a, b) => a.localeCompare(b))
-      : configuredIcons;
-
-  if (!Array.isArray(iconNames) || iconNames.length === 0) {
-    throw new Error(
-      `icons.config.json must provide "icons": "all" or a non-empty icon name array.`
+  const rawTasks = [];
+  for (const iconName of iconNames) {
+    const nodes = nodeMap[iconName];
+    rawTasks.push(
+      {
+        relPath: `${LUCIDE_LAYOUT.iconDir}/${iconName}.ts`,
+        source: createIconModuleSource(iconName, nodes, header),
+        parser: 'typescript',
+      },
+      {
+        relPath: `${LUCIDE_LAYOUT.shapeDir}/${iconName}.ts`,
+        source: createShapeModuleSource(iconName, nodes, header),
+        parser: 'typescript',
+      },
+      {
+        relPath: `${LUCIDE_LAYOUT.dataIconsDir}/${iconName}.json`,
+        compactJson: true,
+        source: JSON.stringify({
+          generated: true,
+          name: iconName,
+          sourceVersion: `${upstream.name}@${upstream.version}`,
+          license: upstream.license,
+          command: GENERATE_COMMAND,
+          nodes,
+        }),
+        parser: 'json',
+      }
     );
   }
 
-  const unique = new Set();
-  for (const name of iconNames) {
-    if (typeof name !== 'string' || !name.trim()) {
-      throw new Error(`icons.config.json contains invalid icon name: ${JSON.stringify(name)}`);
+  rawTasks.push(
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/icon-names.ts`,
+      source: createIconNamesSource(iconNames, header),
+      parser: 'typescript',
+    },
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/manifest.ts`,
+      source: createManifestSource(iconNames, upstream, header),
+      parser: 'typescript',
+      formatOptions: { printWidth: 500 },
+    },
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/loader.ts`,
+      source: createLoadersSource(iconNames, header),
+      parser: 'typescript',
+    },
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/snippets.ts`,
+      source: createSnippetsSource(iconNames, header),
+      parser: 'typescript',
+      formatOptions: { printWidth: 800 },
+    },
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/icon-registry.ts`,
+      source: createIconRegistrySource(iconNames, header),
+      parser: 'typescript',
+    },
+    {
+      relPath: `${LUCIDE_LAYOUT.generatedDir}/icon-exports.ts`,
+      source: createIconExportsSource(iconNames, header),
+      parser: 'typescript',
+      // Pure re-export barrel: keep each export statement on one line so Prettier does not fan it out.
+      formatOptions: { printWidth: 200 },
+    },
+    {
+      relPath: LUCIDE_LAYOUT.dataManifest,
+      source: createDataManifestSource(iconNames, upstream, iconNodesSha256),
+      parser: 'json',
     }
-    if (unique.has(name)) {
-      throw new Error(`icons.config.json contains duplicate icon name: ${JSON.stringify(name)}`);
-    }
-    unique.add(name);
-  }
-
-  for (const iconName of iconNames) {
-    if (!nodeMap[iconName]) {
-      throw new Error(`Icon '${iconName}' not found in lucide-static icon-nodes.json.`);
-    }
-  }
-
-  await clearGeneratedIconModules();
-  await clearGeneratedShapeModules();
-
-  const generatedSources = [];
-  for (const iconName of iconNames) {
-    const nodes = nodeMap[iconName];
-    generatedSources.push({
-      filePath: path.join(iconDir, `${iconName}.ts`),
-      source: createIconModuleSource(iconName, nodes),
-    });
-    generatedSources.push({
-      filePath: path.join(shapeDir, `${iconName}.ts`),
-      source: createShapeModuleSource(iconName, nodes),
-    });
-  }
-
-  generatedSources.push({
-    filePath: output.iconRegistry,
-    source: createIconRegistrySource(iconNames),
-  });
-  generatedSources.push({
-    filePath: output.iconIndex,
-    source: createIconIndexSource(iconNames),
-  });
-  generatedSources.push({
-    filePath: output.manifest,
-    source: createManifestSource(iconNames, {
-      name: lucidePackage.name,
-      version: lucidePackage.version,
-      license: lucidePackage.license,
-    }),
-  });
-  generatedSources.push({
-    filePath: output.snippets,
-    source: createSnippetsSource(iconNames),
-  });
-  generatedSources.push({
-    filePath: output.loaders,
-    source: createLoadersSource(iconNames),
-  });
-
-  await writeGeneratedSources(generatedSources);
-  process.stdout.write(
-    `[prototypes-lucide] generated ${iconNames.length} icon modules and manifests under src/icons\n`
   );
+
+  const formatted = new Array(rawTasks.length);
+  let cursor = 0;
+  async function worker() {
+    while (cursor < rawTasks.length) {
+      const index = cursor;
+      cursor += 1;
+      const task = rawTasks[index];
+      formatted[index] = {
+        relPath: task.relPath,
+        content: task.compactJson
+          ? `${JSON.stringify(JSON.parse(task.source))}\n`
+          : await format(task.source, {
+              ...prettierConfig,
+              ...task.formatOptions,
+              parser: task.parser,
+            }),
+      };
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(WRITE_CONCURRENCY, rawTasks.length) }, () => worker())
+  );
+
+  formatted.sort((a, b) => compareCodepoint(a.relPath, b.relPath));
+  return {
+    iconNames,
+    source: { ...upstream, iconNodesSha256 },
+    files: formatted,
+  };
 }
 
-main().catch((error) => {
-  process.stderr.write(`[prototypes-lucide] generation failed: ${error.message}\n`);
-  process.exit(1);
-});
+// Pure, read-only comparison plan between expected outputs and existing disk files.
+export function planLucideSync({
+  expectedFiles,
+  actualManagedRelPaths,
+  actualContents,
+  retiredPresent = [],
+}) {
+  const expectedMap = new Map(expectedFiles.map((f) => [f.relPath, f.content]));
+  const actualSet = new Set(actualManagedRelPaths);
+  const missing = [];
+  const mismatched = [];
+  const stale = [];
+
+  for (const relPath of expectedMap.keys()) {
+    if (!actualSet.has(relPath)) missing.push(relPath);
+  }
+  for (const [relPath, content] of expectedMap) {
+    if (actualSet.has(relPath) && actualContents.get(relPath) !== content) {
+      mismatched.push(relPath);
+    }
+  }
+  for (const relPath of actualManagedRelPaths) {
+    if (!expectedMap.has(relPath)) stale.push(relPath);
+  }
+
+  missing.sort(compareCodepoint);
+  mismatched.sort(compareCodepoint);
+  stale.sort(compareCodepoint);
+  const retired = [...retiredPresent].sort(compareCodepoint);
+
+  return {
+    ok:
+      missing.length === 0 && mismatched.length === 0 && stale.length === 0 && retired.length === 0,
+    missing,
+    mismatched,
+    stale,
+    retired,
+    expectedCount: expectedFiles.length,
+  };
+}
+
+async function loadUpstreamInputs(pkgDir) {
+  const configPath = path.join(pkgDir, 'icons.config.json');
+  const config = JSON.parse(await fs.readFile(configPath, 'utf8'));
+  const lucidePkgPath = require.resolve('lucide-static/package.json', { paths: [pkgDir] });
+  const lucideDir = path.dirname(lucidePkgPath);
+  const lucidePackage = JSON.parse(await fs.readFile(lucidePkgPath, 'utf8'));
+  const nodeMapPath = path.join(lucideDir, 'icon-nodes.json');
+  const rawNodes = await fs.readFile(nodeMapPath);
+  const nodeMap = JSON.parse(rawNodes.toString('utf8'));
+  const iconNodesSha256 = crypto.createHash('sha256').update(rawNodes).digest('hex');
+  const upstream = {
+    name: lucidePackage.name,
+    version: lucidePackage.version,
+    license: lucidePackage.license,
+  };
+  return { config, nodeMap, upstream, iconNodesSha256 };
+}
+
+async function listTsFiles(dirRel, pkgDir, { exclude = new Set() } = {}) {
+  const abs = path.join(pkgDir, dirRel);
+  let entries;
+  try {
+    entries = await fs.readdir(abs, { withFileTypes: true });
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return [];
+    throw error;
+  }
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.ts') && !exclude.has(entry.name))
+    .map((entry) => toPosix(`${dirRel}/${entry.name}`));
+}
+
+async function listManagedFiles(pkgDir) {
+  const out = [];
+  out.push(
+    ...(await listTsFiles(LUCIDE_LAYOUT.iconDir, pkgDir, { exclude: new Set(['index.ts']) }))
+  );
+  out.push(...(await listTsFiles(LUCIDE_LAYOUT.shapeDir, pkgDir)));
+  out.push(...(await listTsFiles(LUCIDE_LAYOUT.generatedDir, pkgDir)));
+  let dataEntries = [];
+  try {
+    dataEntries = await fs.readdir(path.join(pkgDir, LUCIDE_LAYOUT.dataIconsDir), {
+      withFileTypes: true,
+    });
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT') throw error;
+  }
+  for (const entry of dataEntries) {
+    if (entry.isFile() && entry.name.endsWith('.json')) {
+      out.push(toPosix(`${LUCIDE_LAYOUT.dataIconsDir}/${entry.name}`));
+    }
+  }
+  try {
+    const st = await fs.stat(path.join(pkgDir, LUCIDE_LAYOUT.dataManifest));
+    if (st.isFile()) out.push(LUCIDE_LAYOUT.dataManifest);
+  } catch (error) {
+    if (!error || error.code !== 'ENOENT') throw error;
+  }
+  return out.sort(compareCodepoint);
+}
+
+async function buildPlan(pkgDir) {
+  const { config, nodeMap, upstream, iconNodesSha256 } = await loadUpstreamInputs(pkgDir);
+  const prettierConfig =
+    (await resolveConfig(path.join(pkgDir, LUCIDE_LAYOUT.generatedDir, 'manifest.ts'))) ?? {};
+  const computed = await computeLucideGeneratedOutputs({
+    config,
+    nodeMap,
+    upstream,
+    iconNodesSha256,
+    prettierConfig,
+  });
+  const actualManagedRelPaths = await listManagedFiles(pkgDir);
+  const actualContents = new Map(
+    await Promise.all(
+      actualManagedRelPaths.map(async (rel) => [
+        rel,
+        await fs.readFile(path.join(pkgDir, rel), 'utf8'),
+      ])
+    )
+  );
+  const retiredPresent = [];
+  for (const rel of RETIRED_REL_PATHS) {
+    try {
+      await fs.access(path.join(pkgDir, rel));
+      retiredPresent.push(rel);
+    } catch {
+      // absent is expected
+    }
+  }
+  const plan = planLucideSync({
+    expectedFiles: computed.files,
+    actualManagedRelPaths,
+    actualContents,
+    retiredPresent,
+  });
+  return { plan, computed };
+}
+
+// Public read-only check: never creates, deletes, or modifies any file.
+export async function checkLucideGenerated({ pkgDir = defaultPkgDir } = {}) {
+  return buildPlan(pkgDir);
+}
+
+async function writeExpectedFiles(pkgDir, computed) {
+  for (const dirRel of [
+    LUCIDE_LAYOUT.iconDir,
+    LUCIDE_LAYOUT.shapeDir,
+    LUCIDE_LAYOUT.generatedDir,
+    LUCIDE_LAYOUT.dataIconsDir,
+    path.dirname(LUCIDE_LAYOUT.dataManifest),
+  ]) {
+    await fs.mkdir(path.join(pkgDir, dirRel), { recursive: true });
+  }
+
+  const files = computed.files;
+  let cursor = 0;
+  async function worker() {
+    while (cursor < files.length) {
+      const index = cursor;
+      cursor += 1;
+      const entry = files[index];
+      await fs.writeFile(path.join(pkgDir, entry.relPath), entry.content, 'utf8');
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(WRITE_CONCURRENCY, files.length) }, () => worker())
+  );
+
+  const { plan } = await buildPlan(pkgDir);
+  for (const rel of plan.stale) {
+    await fs.rm(path.join(pkgDir, rel), { force: true });
+  }
+  for (const rel of RETIRED_REL_PATHS) {
+    await fs.rm(path.join(pkgDir, rel), { force: true });
+  }
+}
+
+export function parseGeneratorArgs(argv) {
+  let check = false;
+  for (const arg of argv) {
+    if (arg === '--check' && !check) {
+      check = true;
+      continue;
+    }
+    throw new UsageError(`unknown or duplicate argument: ${arg}`);
+  }
+  return { check };
+}
+
+const USAGE =
+  'Usage: node packages/prototypes/lucide/scripts/generate-icons.mjs [--check]\n' +
+  '  default   regenerate data/ and src/ icon modules and indexes from lucide-static\n' +
+  '  --check   read-only verification: report missing/mismatched/stale/retired files and exit 1 without writing\n';
+
+async function main(argv) {
+  let opts;
+  try {
+    opts = parseGeneratorArgs(argv);
+  } catch (error) {
+    process.stderr.write(`[prototypes-lucide] ${error.message}\n${USAGE}`);
+    return 64;
+  }
+
+  const pkgDir = defaultPkgDir;
+  if (opts.check) {
+    const { plan, computed } = await checkLucideGenerated({ pkgDir });
+    if (!plan.ok) {
+      const report = [
+        `[prototypes-lucide] --check FAILED: missing=${plan.missing.length} mismatched=${plan.mismatched.length} stale=${plan.stale.length} retired=${plan.retired.length}`,
+        ...plan.missing.slice(0, 10).map((p) => `  missing: ${p}`),
+        ...plan.mismatched.slice(0, 10).map((p) => `  mismatched: ${p}`),
+        ...plan.stale.slice(0, 10).map((p) => `  stale: ${p}`),
+        ...plan.retired.map((p) => `  retired still present: ${p}`),
+        `Run: ${GENERATE_COMMAND}`,
+      ];
+      process.stderr.write(`${report.join('\n')}\n`);
+      return 1;
+    }
+    process.stdout.write(
+      `[prototypes-lucide] --check OK: ${plan.expectedCount} files match lucide-static@${computed.source.version} (${computed.iconNames.length} icons, read-only)\n`
+    );
+    return 0;
+  }
+
+  await writeExpectedFiles(pkgDir, (await buildPlan(pkgDir)).computed);
+  const { plan, computed } = await checkLucideGenerated({ pkgDir });
+  if (!plan.ok) {
+    process.stderr.write('[prototypes-lucide] post-write verification failed\n');
+    return 1;
+  }
+  process.stdout.write(
+    `[prototypes-lucide] generated ${computed.iconNames.length} icon modules and indexes from lucide-static@${computed.source.version}\n`
+  );
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      process.stderr.write(`[prototypes-lucide] generation failed: ${error.message}\n`);
+      process.exitCode = 1;
+    });
+}

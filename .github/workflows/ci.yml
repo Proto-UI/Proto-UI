@@ -233,6 +233,12 @@ jobs:
       - name: Check root README contract, executable examples, and bilingual consistency
         run: node --test scripts/docs/test/root-readme-contract.test.mjs
 
+      - name: Check Lucide generated artifacts and fixed icon dependency boundaries
+        run: |
+          node --test scripts/ci/test/lucide-generation.test.mjs
+          corepack pnpm@10.32.1 -s check:lucide-icons
+          corepack pnpm@10.32.1 exec vitest run packages/prototypes/lucide/test/icon.test.ts apps/www/src/components/site-command-icons.dependencies.test.ts apps/www/src/components/site-command-icons.test.ts --maxWorkers=1 --minWorkers=1
+
       # Both take over a minute on one core each, so they run side by side.
       - name: Type check workspace TypeScript, and check the style presets and coverage matrices
         run: |

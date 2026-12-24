@@ -86,6 +86,7 @@
     "gpui:style-fixture": "node --import tsx scripts/gpui/generate-style-fixture.mts",
     "liquid-glass:optics": "node internal/models/liquid-glass/generate.mjs",
     "check:liquid-glass-optics": "node internal/models/liquid-glass/generate.mjs --check && node --test internal/models/liquid-glass/optics.test.mjs",
+    "check:lucide-icons": "node packages/prototypes/lucide/scripts/generate-icons.mjs --check",
     "check:gpui-style-fixture": "node --import tsx scripts/gpui/generate-style-fixture.mts --check",
     "gpui:event-fixture": "node --import tsx scripts/gpui/generate-event-fixture.mts",
     "check:gpui-event-fixture": "node --import tsx scripts/gpui/generate-event-fixture.mts --check",
