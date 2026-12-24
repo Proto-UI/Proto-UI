@@ -420,13 +420,23 @@ function lowerPartsMethodCall(
       'number'
     );
   }
-  if (method === 'matchPrefix') {
+  if (method === 'matchPrefix' || method === 'texts') {
+    if (method === 'texts') checkArguments(expr, 1);
     const state = env.namedState(dt, expr);
     if (state.type !== 'text')
       rejectAnatomy(
         DIAGNOSTIC_CODES.anatomyState,
         expr,
-        `OrderedParts.matchPrefix requires a string state, got ${state.name}.`
+        `OrderedParts.${method} requires a string state, got ${state.name}.`
+      );
+    if (method === 'texts')
+      return capExpr(
+        env,
+        expr,
+        'anatomy',
+        'texts',
+        [base.expr, env.text(state.name)],
+        host.internTextList(host.spanOf(expr))
       );
     const queryExpr = lowerExpr(env, expr.arguments[1]!, 'text');
     const fromExpr = expr.arguments[2]

@@ -33,7 +33,9 @@ export const ANATOMY_LOOKUPS = new Set([
   'get',
   'where',
   'indexOfState',
+  'texts',
   'indexOfSelf',
+  'idOfSelf',
 ]);
 
 /** One role whose parts register, with the states a registered part publishes. */
@@ -96,7 +98,7 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
       [...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
         facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
           cap === 'anatomy' &&
-          (op === 'get' || op === 'where' || op === 'indexOfState') &&
+          (op === 'get' || op === 'where' || op === 'indexOfState' || op === 'texts') &&
           state?.kind === 'lit' &&
           state.value.kind === 'text'
             ? [state.value.value]
@@ -224,11 +226,13 @@ export function rustLookups(
       const role = roleOf(text(e.args[0]), text(e.args[1]));
       return { e: query(role, 'all'), t: listType(role), owned: true };
     }
-    if (e.op === 'indexOfSelf') {
+    if (e.op === 'indexOfSelf' || e.op === 'idOfSelf') {
       const role = parts.joins.find((join) => join.role.family === text(e.args[0]))!.role;
       return {
-        e: query(role, 'index_of', [rMethod(rPath('cx'), 'entity_id')]),
-        t: 'number',
+        e: query(role, e.op === 'idOfSelf' ? 'id_of' : 'index_of', [
+          rMethod(rPath('cx'), 'entity_id'),
+        ]),
+        t: e.op === 'idOfSelf' ? 'text' : 'number',
         owned: true,
       };
     }
@@ -268,6 +272,21 @@ export function rustLookups(
             owned: false,
           };
     }
+    if (e.op === 'texts')
+      return {
+        e: rMethod(
+          rMethod(rMethod(list.e, 'iter'), 'map', [
+            {
+              kind: 'closure',
+              params: [{ pat: rIdent('part') }],
+              body: rMethod(rField(rPath('part'), state.field), 'clone'),
+            },
+          ]),
+          'collect'
+        ),
+        t: `data:${types.ir.types.findIndex((type) => type.kind === 'text-list')}`,
+        owned: true,
+      };
     // The value is read once, before the parts are compared with it.
     const wanted = x.expr(e.args[2]!, env);
     const inline = e.args[2]!.kind === 'lit';

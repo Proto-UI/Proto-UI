@@ -394,6 +394,10 @@ export function wrapOrderedParts<R extends PartRole>(
         check();
         return views.findIndex((view) => eq(view.get(state as never), value));
       },
+      texts(state: string) {
+        check();
+        return Object.freeze(views.map((view) => view.get(state as never) as string));
+      },
       indexOfId(id: string) {
         check();
         if (typeof id !== 'string' || id === '') return -1;

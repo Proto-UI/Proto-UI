@@ -1,0 +1,168 @@
+import {
+  createAnatomyFamily,
+  createContextKey,
+  definePrototype,
+  text,
+} from '@proto.ui/core/authoring';
+
+const form = createAnatomyFamily('Form', {
+  roles: {
+    root: { actions: { settled: [] } },
+    field: {
+      states: { name: 'string', settledRun: 'number', invalid: 'boolean', disabled: 'boolean' },
+    },
+    entry: { states: { entryName: 'string', entryValue: 'string', entryIncluded: 'boolean' } },
+  },
+});
+const field = createAnatomyFamily('Field', {
+  roles: {
+    root: { actions: { controlChanged: ['string'] } },
+    entry: { states: { entryValue: 'string', entryIncluded: 'boolean' } },
+  },
+});
+const submission = createContextKey<{ run: number }>('submission');
+const fieldName = createContextKey<{ name: string }>('field name');
+
+/** Collects the text of every entry, after each field has given its answer. */
+export const Form = definePrototype({
+  name: 'entry-form',
+  setup(def) {
+    def.anatomy.claim(form, { role: 'root' });
+    const current = def.state.define<number>('current', { initialize: () => 0 });
+    const pending = def.state.define<boolean>('pending', { initialize: () => false });
+    const submit = def.expose.event<{ names: readonly string[]; values: readonly string[] }>('submit');
+    const invalid = def.expose.event<{ names: readonly string[] }>('invalid');
+    def.context.provide(submission, (read) => ({ run: read.get(current) }));
+    const settled = def.action('settled', (run) => {
+      if (!run.get(pending)) return;
+      const fields = run.anatomy.order.partsOf(form, 'field').where('disabled', false);
+      if (fields.where('settledRun', run.get(current)).length !== fields.length) return;
+      run.set(pending, false);
+      const wrong = fields.where('invalid', true);
+      if (wrong.length > 0) {
+        run.emit(invalid, { names: wrong.texts('name') });
+        return;
+      }
+      const entries = run.anatomy.order.partsOf(form, 'entry').where('entryIncluded', true);
+      run.emit(submit, { names: entries.texts('entryName'), values: entries.texts('entryValue') });
+    });
+    def.expose.action('settled', settled);
+    def.expose.action(
+      'requestSubmit',
+      def.action('requestSubmit', (run) => {
+        run.set(current, run.get(current) + 1);
+        run.set(pending, true);
+        run.anatomy.order.partsOf(form, 'root').at(0).call('settled');
+      })
+    );
+    def.anatomy.subscribeParts(form, 'field', (run) => run.set(pending, false));
+    def.expose.state('pending', pending);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+/** Judges its control. With `external`, the answer comes later and names its request. */
+export const Field = definePrototype({
+  name: 'entry-field',
+  setup(def) {
+    def.anatomy.claim(field, { role: 'root' });
+    def.anatomy.claim(form, { role: 'field' });
+    const props = def.props.define({
+      name: { type: 'string', default: '' },
+      external: { type: 'boolean', default: false },
+      disabled: { type: 'boolean', default: false },
+    });
+    const owner = def.context.consumeOptional(submission);
+    const current = def.derive<number>('current', (read) => {
+      const found = read.get(owner);
+      return found.kind === 'some' ? found.value.run : 0;
+    });
+    const settledRun = def.state.define<number>('settledRun', { initialize: () => 0 });
+    const invalid = def.state.define<boolean>('invalid', { initialize: () => false });
+    const request = def.state.define<string>('request', { initialize: () => '' });
+    const sequence = def.state.define<number>('sequence', { initialize: () => 0 });
+    const changes = def.state.define<string>('changes', { initialize: () => '' });
+    const ask = def.expose.event<{ request: string; values: readonly string[] }>('ask');
+    def.context.provide(fieldName, (read) => ({ name: read.get(props.name) }));
+    const validate = def.action('validate', (run) => {
+      const values = run.anatomy.order
+        .partsOf(field, 'entry')
+        .where('entryIncluded', true)
+        .texts('entryValue');
+      if (run.get(props.external)) {
+        const next = run.get(sequence) + 1;
+        const id = run.anatomy.order.idOfSelf(field) + '-' + text.fromNumber(next);
+        run.set(sequence, next);
+        run.set(request, id);
+        run.emit(ask, { request: id, values });
+        return;
+      }
+      run.set(invalid, false);
+      run.set(settledRun, run.get(current));
+      if (run.get(owner).kind === 'some')
+        run.anatomy.order.partsOf(form, 'root').at(0).call('settled');
+    });
+    def.observe(current, validate);
+    def.expose.action('validate', validate);
+    def.expose.action(
+      'resolve',
+      def.action('resolve', (run, id: string, wrong: boolean) => {
+        if (id === '' || id !== run.get(request)) return;
+        run.set(request, '');
+        run.set(invalid, wrong);
+        run.set(settledRun, run.get(current));
+        if (run.get(owner).kind === 'some')
+          run.anatomy.order.partsOf(form, 'root').at(0).call('settled');
+      })
+    );
+    def.expose.action(
+      'controlChanged',
+      def.action('controlChanged', (run, reason: string) => {
+        run.set(request, '');
+        run.set(changes, run.get(changes) + reason + ' ');
+      })
+    );
+    def.expose.state('name', props.name);
+    def.expose.state('disabled', props.disabled);
+    def.expose.state('settledRun', settledRun);
+    def.expose.state('invalid', invalid);
+    def.expose.state('request', request);
+    def.expose.state('changes', changes);
+    return (view) => view.el('div', {}, [view.slot()]);
+  },
+});
+
+/** Keeps its number to itself and shows its text. */
+export const Entry = definePrototype({
+  name: 'number-entry',
+  setup(def) {
+    def.anatomy.claim(form, { role: 'entry' });
+    def.anatomy.claim(field, { role: 'entry' });
+    const props = def.props.define({
+      start: { type: 'number', default: 0 },
+      included: { type: 'boolean', default: true },
+    });
+    const owner = def.context.consumeOptional(fieldName);
+    const value = def.state.define<number>('value', { initialize: (read) => read.get(props.start) });
+    const name = def.derive<string>('entryName', (read) => {
+      const found = read.get(owner);
+      return found.kind === 'some' ? found.value.name : '';
+    });
+    const shown = def.derive<string>('entryValue', (read) => text.fromNumber(read.get(value)));
+    def.expose.action(
+      'change',
+      def.action('change', (run, next: number) => run.set(value, next))
+    );
+    def.observe(
+      value,
+      def.action('report', (run) => {
+        if (run.get(owner).kind === 'some')
+          run.anatomy.order.partsOf(field, 'root').at(0).call('controlChanged', 'value');
+      })
+    );
+    def.expose.state('entryName', name);
+    def.expose.state('entryValue', shown);
+    def.expose.state('entryIncluded', props.included);
+    return (view) => view.el('span', {}, [view.get(shown)]);
+  },
+});

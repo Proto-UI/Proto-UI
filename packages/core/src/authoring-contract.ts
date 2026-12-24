@@ -370,6 +370,7 @@ export const AUTHORING_INTERFACE_MEMBERS = Object.freeze({
     'indexOfId',
     'step',
     'matchPrefix',
+    'texts',
   ] as const,
   PartView: ['id', 'get', 'call', 'focusSelf'] as const,
   ReadContext: ['get'] as const,

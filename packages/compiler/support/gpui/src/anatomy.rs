@@ -201,6 +201,14 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.places.get(&owner).map_or(-1., |index| *index as f64)
     }
 
+    /// The identity of a joined part; no other instance ever has it.
+    pub fn id_of(&self, owner: EntityId) -> String {
+        match self.places.contains_key(&owner) {
+            true => format!("proto-part-{owner}"),
+            false => String::new(),
+        }
+    }
+
     /// Whether the last frame of `window` gave every part its place there.
     pub fn placed(&self, window: WindowId) -> bool {
         let mut shown = self.windows.iter();

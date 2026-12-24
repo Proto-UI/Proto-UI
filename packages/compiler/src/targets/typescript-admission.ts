@@ -381,6 +381,7 @@ const ANATOMY_OPS = new Set(
     'get',
     'where',
     'indexOfState',
+    'texts',
     'indexOfId',
     'step',
     'matchPrefix',

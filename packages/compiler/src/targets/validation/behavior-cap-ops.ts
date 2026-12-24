@@ -34,6 +34,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.matchPrefix': 4,
   'anatomy.where': 3,
   'anatomy.indexOfState': 3,
+  'anatomy.texts': 2,
   'anatomy.partId': 1,
   'anatomy.get': 2,
 };
@@ -164,6 +165,9 @@ export function checkCapOpExpr(
       if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
       takes(2, 'text', 'number');
       break;
+    case 'texts':
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      return typeOfData(state, 'text-list', source);
     case 'where':
     case 'indexOfState':
       takes(2, stateType());

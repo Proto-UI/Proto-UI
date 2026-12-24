@@ -26,6 +26,7 @@ const OPERATIONS = new Set([
   'anatomy.get',
   'anatomy.where',
   'anatomy.indexOfState',
+  'anatomy.texts',
   'anatomy.indexOfSelf',
 ]);
 

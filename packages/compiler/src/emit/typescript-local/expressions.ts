@@ -217,6 +217,12 @@ export function lowerBodyExpression(
           args[6]!,
         ]);
       }
+      if (expr.op === 'texts') {
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        return call(member(args[0]!, 'map'), [
+          functionArrow([param(item)], call(member(call(id(item)), lit(expr.args[1])))),
+        ]);
+      }
       if (expr.op === 'where' || expr.op === 'indexOfState') {
         const stateName = lit(expr.args[1]);
         const receiver = unit.expressionTypes.get(expr.args[0]!);

@@ -1,4 +1,9 @@
-import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
+import type { FieldValiditySnapshot } from './types';
 
 export const FIELD_FAMILY = createAnatomyFamily('base-field', {
   roles: {
@@ -27,3 +32,13 @@ export const FIELD_FAMILY = createAnatomyFamily('base-field', {
 });
 
 export type FieldFamily = typeof FIELD_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
+export type FieldContext = FieldValiditySnapshot & {
+  disabled: boolean;
+  readOnly: boolean;
+  required: boolean;
+  minLength: number;
+  maxLength: number;
+};
+
+export const FIELD_CONTEXT = createContextKey<FieldContext>('base-field');

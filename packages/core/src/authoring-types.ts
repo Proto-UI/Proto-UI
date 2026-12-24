@@ -148,6 +148,8 @@ export interface OrderedParts<R extends PartRole> {
   ): number;
   indexOfId(id: string): number;
   step(fromIndex: number, delta: number, wrap?: boolean): number;
+  /** The text state of every part, in order. */
+  texts<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
   matchPrefix<K extends RoleStateKeysOf<R, 'string'>>(
     state: K,
     query: string,

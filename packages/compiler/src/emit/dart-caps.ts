@@ -71,8 +71,16 @@ export function lowerAnatomyExpr(
         : { kind: 'int', value: index },
     ]);
   }
-  // `where` and `indexOfState` compare one state of each part.
   const state = textOf(second);
+  if (e.op === 'texts') {
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    const read = member(name(item), dartMemberName(state));
+    return call(
+      member({ kind: 'name', name: 'List', types: [{ name: 'String' }] }, 'unmodifiable'),
+      [call(member(on, 'map'), [{ kind: 'closure', params: [{ name: item }], body: read }])]
+    );
+  }
+  // `where` and `indexOfState` compare one state of each part.
   const receiver = ctx.dataOf(ctx.typeOf(first!, env));
   const stateType =
     receiver?.kind === 'parts'
