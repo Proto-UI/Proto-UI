@@ -199,9 +199,15 @@ export function isValidRustPath(path: string): boolean {
   return start < segs.length && segs.slice(start).every(isRustPathIdent);
 }
 
-/** Whether a component has an actions facade: public actions, or a public `focusSelf`. */
-export const hasGpuiActions = (body: ComponentBody): boolean =>
-  body.actions.length > 0 || capabilityOf(body.capabilities, 'focus')?.meta?.command !== undefined;
+/** Whether a component has an actions facade: public actions, or a public focus command. */
+export const hasGpuiActions = (body: ComponentBody): boolean => {
+  const focus = capabilityOf(body.capabilities, 'focus');
+  return (
+    body.actions.length > 0 ||
+    focus?.meta?.command !== undefined ||
+    focus?.meta?.blurCommand !== undefined
+  );
+};
 
 /** Validate every public Rust declaration and module-scope type name before any GPUI printer
  * runs, so invalid spellings, reserved module/prelude types and item collisions fail closed

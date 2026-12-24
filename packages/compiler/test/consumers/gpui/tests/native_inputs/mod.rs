@@ -582,7 +582,33 @@ fn performance_key_local_key_down_up_facts_and_prevent_default(cx: &mut TestAppC
     assert!(!alt_meta.default_prevented);
     assert_eq!(&*log.borrow(), &["down:b:---am"]);
 
-    // 6. Disabled component suppresses key.down/key.up dispatch and preventDefault.
+    // 6. blurSelf drops the root's own focus without taking focus from another view.
+    cx.update_window(window.into(), |_, window, app| {
+        assert!(window.focused(app).is_some(), "the root holds focus before blurSelf");
+        key_view.update(app, |view, cx| view.actions(cx).blurSelf(window));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    cx.update_window(window.into(), |_, window, app| {
+        assert!(window.focused(app).is_none(), "blurSelf drops the root's focus");
+    })
+    .unwrap();
+    let other_view = cx.new(|cx| PerformanceKey::new(PerformanceKeyProps::default(), cx));
+    let other_window = cx.add_window(|_, _| Surface { view: Some(other_view.clone().into()) });
+    cx.update_window(other_window.into(), |_, window, app| {
+        window.activate_window();
+        other_view.update(app, |view, cx| view.actions(cx).focusSelf(window));
+        assert!(window.focused(app).is_some());
+        key_view.update(app, |view, cx| view.actions(cx).blurSelf(window));
+        assert!(
+            window.focused(app).is_some(),
+            "blurSelf leaves another view's focus alone"
+        );
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    // 7. Disabled component suppresses key.down/key.up dispatch and preventDefault.
     log.borrow_mut().clear();
     key_view.update(cx, |view, cx| {
         view.set_props(PerformanceKeyProps { disabled: true }, cx);
