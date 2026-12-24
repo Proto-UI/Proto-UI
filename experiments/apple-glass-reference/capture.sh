@@ -8,12 +8,14 @@
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|parts|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour]}
 set=${2:-rest}
 mkdir -p "$out"
 
+family=iPhone
+if [ "$set" = pointer ]; then family=iPad; fi
 device=$(xcrun simctl list devices available --json |
-  jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
+  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith($family))][-1].udid')
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 
@@ -71,7 +73,7 @@ source "$here/touch.sh"
 case $set in
   controls) source "$here/controls.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
-  motion | flick | magnet) source "$here/motion.sh"; exit ;;
+  motion | flick | magnet | pointer) source "$here/motion.sh"; exit ;;
   refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac

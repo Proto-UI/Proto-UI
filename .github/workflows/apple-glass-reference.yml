@@ -7,7 +7,19 @@ on:
         description: The frames to capture
         type: choice
         options:
-          [rest, controls, stills, refraction, motion, flick, magnet, parts, trial, behaviour]
+          [
+            rest,
+            controls,
+            stills,
+            refraction,
+            motion,
+            flick,
+            magnet,
+            pointer,
+            parts,
+            trial,
+            behaviour,
+          ]
         default: rest
 
 permissions:

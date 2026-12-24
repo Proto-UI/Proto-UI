@@ -15,6 +15,13 @@ if [ "$set" = magnet ]; then
   done
   exit
 fi
+if [ "$set" = pointer ]; then
+  # What controls do under the pointer of an iPad.
+  for part in Buttons Controls Menu Bars; do
+    record_motion "ipad-pointer-$part" "PointerTouch/test$part" film
+  done
+  exit
+fi
 if [ "$set" != flick ]; then
   record_motion normal MotionTouch/testNormal film
   record_motion slow MotionTouch/testSlow film

@@ -48,7 +48,7 @@ targets:
   MotionTests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [MotionTouch.swift, MagnetTouch.swift]
+    sources: [MotionTouch.swift, MagnetTouch.swift, PointerTouch.swift]
     dependencies: [target: Motion]
     settings:
       TEST_TARGET_NAME: Motion
