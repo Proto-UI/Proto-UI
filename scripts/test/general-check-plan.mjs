@@ -10,7 +10,7 @@ const commandIdentity = ({ id, args, executable }) => ({
 });
 
 function rootCheckPlan(manifest) {
-  const scripts = manifest.scripts.test.split(' && ').map((command) => {
+  const scripts = manifest.scripts['test:governance'].split(' && ').map((command) => {
     const match = /^corepack pnpm@10\.32\.1 -s ([\w:-]+)$/.exec(command);
     if (!match) throw new Error(`Unrecognized general gate command: ${command}`);
     return match[1];

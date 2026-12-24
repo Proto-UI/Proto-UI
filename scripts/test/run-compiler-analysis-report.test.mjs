@@ -104,13 +104,36 @@ test('default selection equals the exact test:compiler-analysis shell glob', () 
     manifest.scripts['test:compiler-analysis:report-tests'],
     'node --test scripts/test/run-compiler-analysis-report.test.mjs'
   );
-  const rootChain = manifest.scripts.test.split(' && ');
-  assert.ok(rootChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis'));
-  // Root `test` must stay byte-for-byte identical to origin/main so general CI
-  // governance plans and macOS/Windows root test runs are never altered.
-  assert.equal(manifest.scripts.test, mainManifest.scripts.test);
-  assert.ok(!rootChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests'));
-  assert.ok(!rootChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report'));
+  // Governance (`test:governance`) and full `test:all` denominator keep the full compiler
+  // analysis gate, and none of the root chains embed the report generator or its self-test.
+  const governanceChain = manifest.scripts['test:governance'].split(' && ');
+  assert.ok(governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis'));
+  assert.ok(
+    !governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report-tests')
+  );
+  assert.ok(!governanceChain.includes('corepack pnpm@10.32.1 -s test:compiler-analysis:report'));
+
+  const resolveSteps = (scriptName) => {
+    const command = manifest.scripts[scriptName];
+    const m = /--steps-json(?:=|\s+)([^\s]+)/.exec(command);
+    assert.ok(m, `${scriptName} must pass --steps-json explicitly`);
+    const parsed = JSON.parse(readFileSync(path.resolve(repoRoot, m[1]), 'utf8'));
+    assert.ok(Array.isArray(parsed));
+    const entry = /--entry(?:=|\s+)([^\s]+)/.exec(command)?.[1];
+    return entry
+      ? parsed.filter((s) => (Array.isArray(s.entry) ? s.entry.includes(entry) : s.entry === entry))
+      : parsed;
+  };
+  const stepTokens = (steps) =>
+    steps.flatMap((s) => [s.id, ...(Array.isArray(s.args) ? s.args : [])]);
+  const allTokens = stepTokens(resolveSteps('test:all'));
+  assert.ok(allTokens.includes('test:compiler-analysis'));
+  assert.ok(!allTokens.includes('test:compiler-analysis:report-tests'));
+  assert.ok(!allTokens.includes('test:compiler-analysis:report'));
+
+  const defaultTokens = stepTokens(resolveSteps('test'));
+  assert.ok(!defaultTokens.includes('test:compiler-analysis:report-tests'));
+  assert.ok(!defaultTokens.includes('test:compiler-analysis:report'));
 
   const shellGlob = execFileSync('sh', ['-c', `printf '%s\\n' ${DEFAULT_GLOB}`], {
     cwd: repoRoot,
