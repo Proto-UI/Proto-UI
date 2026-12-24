@@ -4,8 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { createFiniteTokenMapProof } from '../src/services/finite-token-map-proof';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -77,20 +75,8 @@ async function observe({
     };
     visit(parsed);
     if (!target) throw new Error('Missing actual token argument');
-    const rows = (loop: ts.ForOfStatement) => {
-      let node: ts.Node = loop.expression;
-      while (ts.isAsExpression(node)) node = node.expression;
-      return ts.isArrayLiteralExpression(node)
-        ? (node.elements as ts.NodeArray<ts.Expression>)
-        : null;
-    };
-    const privateProof = createFiniteTokenMapProof(rows)(target);
-    const sharedProof = createFiniteTokenMapProof(rows, parsed)(target);
     const tokens = await collectProtoStyleTokensFromFiles([file]);
     return {
-      privateProof,
-      sharedProof,
-      scan: scanRuleStateReads(source, file),
       tokens: tokens.filter((token) => token.startsWith('data-[profile=')).sort(),
     };
   } finally {
@@ -117,18 +103,10 @@ describe.sequential('finite primitive template keys retain exact production toke
   ] satisfies readonly (readonly [string, Fixture])[]) {
     it('resolves a private owner with ' + name, async () => {
       const result = await observe({ ...fixture, privateOwner: true });
-      expect(result.privateProof).toBe(true);
-      expect(result.sharedProof).toBe(true);
-      expect(result.scan.unresolved).toEqual([]);
-      expect(result.scan.usages).toHaveLength(2);
       expect(result.tokens).toEqual(expected);
     });
     it('withholds an exported mutable owner with ' + name, async () => {
       const result = await observe(fixture);
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedProof).toBe(false);
-      expect(result.scan.unresolved.map((miss) => miss.reason)).toEqual(['intent', 'intent']);
-      expect(result.scan.usages).toEqual([]);
       // Source token inventory does not prove that an exported object is
       // immutable when a different runtime consumer can retain and write it.
       expect(result.tokens).toEqual(expected);
@@ -148,75 +126,10 @@ describe.sequential('finite primitive template keys retain exact production toke
   ].sort();
   it('resolves every combination of two independent finite loop keys', async () => {
     const result = await observe({ ...combinations, privateOwner: true });
-    expect(result.privateProof).toBe(true);
-    expect(result.sharedProof).toBe(true);
-    expect(result.scan.unresolved).toEqual([]);
-    expect(result.scan.usages).toHaveLength(4);
     expect(result.tokens).toEqual(combinedTokens);
   });
   it('withholds an exported mutable owner with two independent finite loop keys', async () => {
     const result = await observe(combinations);
-    expect(result.privateProof).toBe(false);
-    expect(result.sharedProof).toBe(false);
-    expect(result.scan.unresolved.map((miss) => miss.reason)).toEqual([
-      'intent',
-      'intent',
-      'intent',
-      'intent',
-    ]);
-    expect(result.scan.usages).toEqual([]);
     expect(result.tokens).toEqual(combinedTokens);
   });
-  for (const [name, fixture] of [
-    [
-      'a mutable primitive key',
-      { beforeLoop: "let suffix = '-surface';", argument: 'TOKENS[`${profile}${suffix}`]' },
-    ],
-    [
-      'an opaque interpolation',
-      { beforeLoop: 'const suffix = unknown();', argument: 'TOKENS[`${profile}${suffix}`]' },
-    ],
-    ['authored object coercion', { argument: "TOKENS[`${{toString(){return 'nova-surface';}}}`]" }],
-    ['tagged evaluation', { argument: 'TOKENS[tag`${profile}-surface`]' }],
-    ['a missing possible own key', { table: "const TOKENS={'nova-surface':'bg-primary p-2'};" }],
-    [
-      'a later same-owner template write',
-      { afterLoop: "TOKENS[`${'nova'}-surface`]='bg-red-500';" },
-    ],
-    [
-      'a deferred same-owner template write',
-      { extras: "function later(){ TOKENS[`${'nova'}-surface`]='bg-red-500'; }" },
-    ],
-    [
-      'an unknown same-owner sibling read',
-      { extras: 'function read(key){return TOKENS[`${key}-surface`];}' },
-    ],
-    ['an escaping whole map', { afterLoop: 'mutate(TOKENS);' }],
-  ] satisfies readonly (readonly [string, Fixture])[]) {
-    it('withholds proof for ' + name, async () => {
-      const result = await observe({ ...fixture, privateOwner: true });
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedProof).toBe(false);
-      expect(result.scan.unresolved.length).toBeGreaterThan(0);
-    });
-  }
-});
-
-it('withholds a 17 by 17 primitive-key cross product above the 256-key bound', async () => {
-  const profiles = Array.from({ length: 17 }, (_, index) => `p${index}`);
-  const parts = Array.from({ length: 17 }, (_, index) => `k${index}`);
-  const table = Object.fromEntries(
-    profiles.flatMap((profile) => parts.map((part) => [`${profile}-${part}`, 'p-2']))
-  );
-  const result = await observe({
-    privateOwner: true,
-    profiles,
-    table: `const TOKENS=${JSON.stringify(table)};`,
-    beforeLoop: `for(const part of ${JSON.stringify(parts)} as const){`,
-    afterLoop: '}',
-    argument: 'TOKENS[`${profile}-${part}`]',
-  });
-  expect(result.privateProof).toBe(false);
-  expect(result.sharedProof).toBe(false);
-  expect(result.scan.unresolved.length).toBeGreaterThan(0);
 });

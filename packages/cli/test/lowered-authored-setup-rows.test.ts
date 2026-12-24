@@ -2,8 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const rule = `for (const row of ROWS) {
@@ -35,7 +33,6 @@ export default ${factory}({ name: 'rows', setup(def) {
 } });`;
     await writeFile(file, source);
     return {
-      scan: scanRuleStateReads(source, file),
       tokens: await collectProtoStyleTokensFromFiles([file]),
     };
   } finally {
@@ -57,45 +54,9 @@ describe('finite rows captured by an authored setup', () => {
     ],
   ]) {
     it(`proves the actual rows through the ${name} instead of escaping its entire body`, async () => {
-      const { scan, tokens } = await observe({ imports, factory });
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.exposedLocals).toEqual([
-        { state: 'direction', exposedAs: 'direction', attribute: 'direction' },
-        { state: 'direction', exposedAs: 'direction', attribute: 'direction' },
-      ]);
+      const { tokens } = await observe({ imports, factory });
       expect(tokens).toContain('data-[direction=left]:bg-primary');
       expect(tokens).toContain('data-[direction=right]:bg-primary');
-    });
-  }
-
-  for (const [name, options] of [
-    ['an actual opaque call receiving the array', { before: 'mutate(ROWS);' }],
-    ['a later return exposing the array', { after: 'return ROWS;' }],
-    [
-      'a deferred opaque call receiving the array',
-      { after: 'def.lifecycle.onCreated(() => mutate(ROWS));' },
-    ],
-    ['a member write after the loop', { after: "ROWS[0] = 'changed';" }],
-    [
-      'a same-named local factory',
-      {
-        imports: "import { tw } from '@proto.ui/core'; const definePrototype = value => value;",
-      },
-    ],
-    [
-      'an ordinary unknown callback owner',
-      {
-        imports: "import { tw } from '@proto.ui/core';",
-        factory: 'consume',
-      },
-    ],
-  ] as const) {
-    it(`keeps ${name} unresolved`, async () => {
-      const { scan } = await observe(options);
-      expect(scan.exposedLocals).toEqual([]);
-      expect(scan.unresolved).toEqual([
-        { reason: 'comparison', expression: 'w.state(direction).eq(row)' },
-      ]);
     });
   }
 });

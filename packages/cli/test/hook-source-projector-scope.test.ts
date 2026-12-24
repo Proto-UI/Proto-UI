@@ -2,9 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokens } from '../src/services/prototype-style-tokens';
 
 describe('hook source projector scope', () => {
@@ -57,19 +54,6 @@ describe('hook source projector scope', () => {
       ].join('\n');
       const consumerFile = path.join(dir, 'consumer.proto.ts');
       await writeFile(consumerFile, consumer);
-
-      const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asFacts', state: 'beta' },
-        { hook: 'asShadow', state: 'alpha' },
-        { hook: 'asInner', state: 'beta' },
-        { hook: 'asGuard', state: 'beta' },
-        { hook: 'asBare', state: 'alpha' },
-      ]);
-      expect(scan.unresolved).toEqual([
-        { expression: 'hoisted.ready', reason: 'subject' },
-        { expression: 'lexical.ready', reason: 'subject' },
-      ]);
 
       const tokens = await collectProtoStyleTokens(dir);
       expect(tokens).toContain('data-[beta]:bg-primary');

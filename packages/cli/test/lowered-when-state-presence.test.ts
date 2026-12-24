@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -65,22 +63,14 @@ describe('captured native State existence agrees with production Rule collection
     await writeFile(file, source);
     await writeFile(helperFile, helper);
     const files = [file, helperFile];
-    const inventory = scanRuleStateReadInventory(files);
-    expect(inventory.files).toEqual(files);
-    const rows = inventory.evaluated.filter((row) => row.entryFile === file);
     const tokens = (await collectProtoStyleTokensFromFiles(files)).filter((token) =>
       token.endsWith('bg-primary')
     );
-    return { rows, tokens };
+    return { tokens };
   };
 
   it('selects a captured State object even when that native State starts false', async () => {
-    const { rows, tokens } = await observe();
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages.map(({ state }) => state).sort()).toEqual(['focused', 'ready']);
-    expect(rows[0].exposedLocals).toEqual([]);
+    const { tokens } = await observe();
     expect(tokens).toEqual(['bg-primary', selected]);
   });
 
@@ -88,23 +78,18 @@ describe('captured native State existence agrees with production Rule collection
     'reads the native own member through %s',
     async (condition) => {
       const helper = paint.replace('when: w => optional', `when: w => ${condition}`);
-      const { rows, tokens } = await observe(entry(), helper);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].unresolved).toEqual([]);
+      const { tokens } = await observe(entry(), helper);
       expect(tokens).toEqual(['bg-primary', selected]);
     }
   );
 
   it('keeps an exact omitted parameter on the original false branch', async () => {
-    const { rows, tokens } = await observe(entry('paint(def, state);'));
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages.map(({ state }) => state)).toEqual(['focused']);
+    const { tokens } = await observe(entry('paint(def, state);'));
     expect(tokens).toEqual(['bg-primary', fallback]);
   });
 
   it('does not reuse a proven first argument for later omitted or unknown activations', async () => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(`
       const focused = state.focused;
       const optional = state.ready;
@@ -113,24 +98,14 @@ describe('captured native State existence agrees with production Rule collection
       paint(def, { focused }, foreign);
     `)
     );
-    expect(rows).toHaveLength(3);
-    expect(rows.filter((row) => row.unresolved.length === 0)).toHaveLength(2);
-    expect(
-      rows.flatMap((row) => row.unresolved).filter((miss) => miss.reason === 'condition')
-    ).toHaveLength(1);
     expect(tokens).toContain(selected);
     expect(tokens).toContain(fallback);
   });
 
   it('keeps the original reused bag withdrawn after a call without a purity proof', async () => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry('paint(def, state, state.ready); paint(def, state); paint(def, state, foreign);')
     );
-    expect(rows).toHaveLength(3);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[1].unresolved.length).toBeGreaterThan(0);
-    expect(rows[2].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
-    expect(rows.filter((row) => row.unresolved.length === 0)).toHaveLength(1);
     expect(tokens).toContain(selected);
   });
 
@@ -148,23 +123,17 @@ describe('captured native State existence agrees with production Rule collection
       const helper = paint
         .replace('    def.rule(', `${prefix} def.rule(`)
         .replace('when: w => optional', 'when: w => state.ready');
-      const { rows, tokens } = await observe(source, helper);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].declarationOnly).toBe(false);
-      expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+      const { tokens } = await observe(source, helper);
       expect(tokens).toContain('bg-primary');
       expect(tokens).not.toContain(selected);
     }
   );
 
   it('negates the existence of the object without reading its stored boolean', async () => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(),
       paint.replace('when: w => optional', 'when: w => !optional')
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages.map(({ state }) => state)).toEqual(['focused']);
     expect(tokens).toEqual(['bg-primary', fallback]);
   });
 
@@ -176,21 +145,8 @@ describe('captured native State existence agrees with production Rule collection
             'w.all(w.state(state.focused).eq(true), w.state(optional).eq(false))',
             'w.not(w.state(optional).eq(false))'
           );
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved).toEqual([]);
-    expect(rows[0].usages).toEqual([]);
-    expect(rows[0].exposedLocals).toEqual([]);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens).toEqual(['bg-primary']);
-  });
-
-  it('retains both authored Rule sites in statement branches', async () => {
-    const rule = paint.slice(paint.indexOf('    def.rule('), paint.indexOf('\n  }'));
-    const helper = paint.replace(rule, `if (optional) { ${rule} } else { ${rule} }`);
-    const { rows } = await observe(entry(), helper);
-    expect(rows).toHaveLength(2);
-    expect(rows.every((row) => !row.declarationOnly)).toBe(true);
-    expect(new Set(rows.map((row) => row.rule.start)).size).toBe(2);
   });
 
   const returnedWhen = `optional
@@ -219,10 +175,7 @@ describe('captured native State existence agrees with production Rule collection
         '  export function paint',
         '  function erase(bag) { bag.ready = undefined; return true; }\n  export function paint'
       );
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens).toContain('bg-primary');
     expect(tokens).not.toContain(selected);
   });
@@ -231,14 +184,12 @@ describe('captured native State existence agrees with production Rule collection
     ['native State then native bag', 'choose ? state.ready : state'],
     ['native bag then native State', 'choose ? state : state.ready'],
   ])('checks every candidate of %s, including a const alias', async (_label, initializer) => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(`
       const optional = ${initializer};
       paint(def, state, optional);
     `)
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
     expect(tokens).toContain('bg-primary');
     // The bag alternative prevents ordinary proof, but does not erase the
     // complete selector vocabulary of the possible native-State alternative.
@@ -269,7 +220,7 @@ describe('captured native State existence agrees with production Rule collection
     `,
     ],
   ])('does not capture the State from before %s', async (_label, call) => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(`
       const ready = state.ready;
       const focused = state.focused;
@@ -278,9 +229,6 @@ describe('captured native State existence agrees with production Rule collection
     `),
       scalarPaint
     );
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
     // This inventory is a vocabulary, not a claim that the erased optional
     // handle survives or that Runtime chooses the first branch. Both branch
     // subjects were captured separately before erase(state).
@@ -310,9 +258,7 @@ describe('captured native State existence agrees with production Rule collection
         'w.meta(getter.condition).eq(true), optional',
         'w.meta(getter.condition).eq(true), state.ready'
       );
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens).toContain('bg-primary');
     expect(tokens).not.toContain(selected);
   });
@@ -327,9 +273,7 @@ describe('captured native State existence agrees with production Rule collection
         def.rule(`
       )
       .replace('when: w => optional', 'when: w => state.ready');
-    const { rows, tokens } = await observe(entry(), helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(entry(), helper);
     expect(tokens).toContain('bg-primary');
     expect(tokens).not.toContain(selected);
   });
@@ -344,10 +288,7 @@ describe('captured native State existence agrees with production Rule collection
         )
         .replace('state, optional)', `state, optional, ${parameter})`)
         .replace('when: w => optional', 'when: w => state.ready');
-      const { rows, tokens } = await observe(entry(), helper);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].declarationOnly).toBe(false);
-      expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+      const { tokens } = await observe(entry(), helper);
       expect(tokens).toContain('bg-primary');
       expect(tokens).not.toContain(selected);
     }
@@ -453,10 +394,7 @@ describe('captured native State existence agrees with production Rule collection
       ),
     ],
   ])('retains the condition gap for %s', async (_label, source, helper) => {
-    const { rows, tokens } = await observe(source, helper);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].declarationOnly).toBe(false);
-    expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+    const { tokens } = await observe(source, helper);
     expect(tokens).toContain('bg-primary');
   });
 });

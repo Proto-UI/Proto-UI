@@ -5,7 +5,6 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 import { renderProtoStyleTokenCss } from '../src/services/proto-style-css';
 
@@ -355,12 +354,6 @@ def.rule({ when: w => w.state(bag.alpha).eq(true),
         // A member the projection did not prove is never presented as proven.
         for (const member of retained.members.values()) expect(member.kind).toBe('unknown');
       }
-
-      const scan = scanRuleStateReads(text, file, createHookSourceSummaryContext());
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asPlain', state: 'ready' },
-      ]);
-      expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

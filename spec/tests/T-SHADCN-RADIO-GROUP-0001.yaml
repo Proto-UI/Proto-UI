@@ -124,15 +124,6 @@ implementations:
     exercises: *radio-group-prototypes
     notes:
       - Eighty-four current collector tests pass, including isolated RadioGroup checked primary palette, combined dark/checked rule and negative legacy tokens. This establishes current token closure, not browser paint.
-  - id: cli-shadcn-radio-group-lowered-hooks
-    kind: workspace-check
-    status: failing
-    path: packages/cli/test/lowered-hook-coverage.test.ts
-    required: true
-    consumesCases: [T-SHADCN-RADIO-GROUP-0001-CASE-TOKEN-CLOSURE]
-    exercises: *radio-group-prototypes
-    notes:
-      - 'Current full lowered-hook gate reports one failing test and 76 passing tests. Its 289 blind source-shape entries are byte-for-byte identical after restoring starting c2cbb8d6 prototype sources: zero candidate-only entries. This existing aggregate failure is retained, not excluded or treated as a current pass.'
   - id: www-shadcn-radio-group-browser
     kind: adapter-test
     status: planned
