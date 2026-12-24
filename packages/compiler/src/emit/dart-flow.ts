@@ -216,8 +216,6 @@ export function lowerUnionMatch(
     }
     const ends = arm(selected?.body ?? [], inner);
     if (!ends) done = false;
-    // An empty case would fall through to the next one.
-    if (!inner.out.length) inner.out.push({ kind: 'break' });
     return { type: ctx.data.variant(t, c.tag), body: inner.out };
   });
   env.knownBools.clear();

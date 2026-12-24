@@ -23,6 +23,7 @@ export const FLUTTER_SVG_NAMES = [
   'AspectRatio',
   'Builder',
   'Canvas',
+  'Center',
   'Color',
   'CustomPaint',
   'CustomPainter',
@@ -471,7 +472,7 @@ export function lowerFlutterSvg(
   const h = height ?? (width === undefined ? undefined : scaled(width, 1 / ratio));
   const asExpr = (value: SvgSize | Expr): Expr =>
     typeof value === 'object' && 'kind' in value ? value : dimension(value);
-  const paintCall = (size?: Expr): Expr => ({
+  const paintCall = (size?: Expr, child?: Expr): Expr => ({
     kind: 'call',
     fn: name(fw('CustomPaint')),
     args: [
@@ -483,18 +484,23 @@ export function lowerFlutterSvg(
           declared.map((item) => named(item.name, item.value))
         )
       ),
+      ...(child ? [named('child', child)] : []),
     ],
   });
+  const proportions = [
+    name(fw('AspectRatio')),
+    [named('aspectRatio', num(Number(ratio.toPrecision(9))))],
+  ] satisfies [Expr, Arg[]];
   let widget: Expr;
   if (w === undefined || h === undefined)
     widget = call(name(fw('LimitedBox')), [
       named('maxWidth', num(300)),
       named(
         'child',
-        call(name(fw('AspectRatio')), [
-          named('aspectRatio', num(Number(ratio.toPrecision(9)))),
-          named('child', paintCall()),
-        ])
+        // `Center` takes all the space that has an end, and follows the ratio where it has none.
+        drawing.fills
+          ? paintCall(undefined, call(name(fw('Center')), [named('child', call(...proportions))]))
+          : call(proportions[0], [...proportions[1], named('child', paintCall())])
       ),
     ]);
   else {

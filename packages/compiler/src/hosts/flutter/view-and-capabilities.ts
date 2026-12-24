@@ -58,6 +58,38 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
   let controlTargets: Expr | undefined;
   let shownPart: { family: string; key: Expr } | undefined;
 
+  const styleRules = body.capabilities.filter((cap) => cap.kind === 'style-rule');
+  /** The widget under the tokens of its node and, on the root, of the rules that hold. */
+  const styledWidget = (style: string | undefined, root: boolean, child: Expr): Expr => {
+    const rules = root ? styleRules : [];
+    if (!style && !rules.length) return child;
+    const tokens: Expr = !rules.length
+      ? lowered.value(style!)
+      : {
+          kind: 'list',
+          type: { name: 'String' },
+          items: [
+            ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
+            ...rules.map(
+              (rule): Expr => ({
+                kind: 'ifItem',
+                cond: capInputExpr(lowered, rule, 'when') ?? { kind: 'bool', value: false },
+                item: {
+                  kind: 'spread',
+                  expr: capInputExpr(lowered, rule, 'style') ?? {
+                    kind: 'list',
+                    const: true,
+                    type: { name: 'String' },
+                    items: [],
+                  },
+                },
+              })
+            ),
+          ],
+        };
+    return call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)]);
+  };
+
   const render = (node: ViewNode, root = false, styled = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
     if (node.kind === 'slot')
@@ -106,33 +138,20 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
           args.push(
             named('decoration', call(name(fw('InputDecoration')), [named('hintText', placeholder)]))
           );
-        return call(name(fw('TextField')), args);
+        return styledWidget(node.style, root, call(name(fw('TextField')), args));
       }
       const imageCap = ctx.capOf('image-view');
       if (imageCap) {
-        const fit = capInputExpr(lowered, imageCap, 'fit');
-        const alt = capInputExpr(lowered, imageCap, 'alt');
-        const decorative = capInputExpr(lowered, imageCap, 'decorative');
-        const args: Arg[] = [
-          capInputExpr(lowered, imageCap, 'src') ?? { kind: 'string', value: '' },
-        ];
-        if (fit) args.push(named('fit', call(name(host.support('protoBoxFit')), [fit])));
-        if (alt)
-          args.push(
-            named(
-              'semanticLabel',
-              decorative
-                ? { kind: 'cond', test: decorative, then: { kind: 'null' }, else: alt }
-                : alt
-            )
-          );
-        if (decorative) args.push(named('excludeFromSemantics', decorative));
-        return call(member(name(fw('Image')), 'network'), args);
+        const args = (['src', 'alt', 'decorative', 'fit'] as const).flatMap((input): Arg[] => {
+          const value = capInputExpr(lowered, imageCap, input);
+          return value ? [named(input, value)] : [];
+        });
+        if (imageCap.callback) args.push(named('onStatus', lowered.entry(imageCap.callback)));
+        return styledWidget(node.style, root, call(name(host.support('ProtoImage')), args));
       }
       throw new Error('Flutter native-control has no admitted capability');
     }
-    const styleRules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
-    const restyled = styled || Boolean(node.style) || styleRules.length > 0;
+    const restyled = styled || Boolean(node.style) || (root && styleRules.length > 0);
     const kids = node.children.map((child) => render(child, false, restyled));
     let w: Expr =
       kids.length === 0
@@ -147,37 +166,7 @@ export function buildViewAndMethod(ctx: FlutterBodyContext): FlutterViewResult {
                 named('children', { kind: 'list', items: kids }),
               ],
             };
-    if (node.style || styleRules.length) {
-      const tokens: Expr = !styleRules.length
-        ? lowered.value(node.style!)
-        : {
-            kind: 'list',
-            type: { name: 'String' },
-            items: [
-              ...(node.style ? [{ kind: 'spread' as const, expr: lowered.value(node.style) }] : []),
-              ...styleRules.map(
-                (rule): Expr => ({
-                  kind: 'ifItem',
-                  cond: capInputExpr(lowered, rule, 'when') ?? { kind: 'bool', value: false },
-                  item: {
-                    kind: 'spread',
-                    expr: capInputExpr(lowered, rule, 'style') ?? {
-                      kind: 'list',
-                      const: true,
-                      type: { name: 'String' },
-                      items: [],
-                    },
-                  },
-                })
-              ),
-            ],
-          };
-      w = {
-        kind: 'call',
-        fn: name(host.support('TokenStyle')),
-        args: [named('tokens', tokens), named('child', w)],
-      };
-    }
+    w = styledWidget(node.style, root, w);
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)
