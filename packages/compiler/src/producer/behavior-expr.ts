@@ -1,0 +1,719 @@
+/**
+ * Expression lowering for behavior bodies (literals, accessors, data literals, built-ins, anatomy queries, and helper calls).
+ */
+import ts from 'typescript';
+import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { isCanonicalTsPath, PRELUDE_PATH, staticPropertyName, unwrap } from '../frontend.ts';
+import { lookupDataType } from '../ir.ts';
+import type * as IR from '../ir.ts';
+import {
+  BIN_OPS,
+  SK,
+  TF,
+  calledMember,
+  checkArguments,
+  fail,
+  readNumber,
+  reads,
+  rejectAnatomy,
+  twTokens,
+  type CompBuilder,
+  type HandleValue,
+  type ProducerHost,
+  type StaticVal,
+} from './context.ts';
+
+export interface LocalBinding {
+  id: string;
+  type: IR.ValueType;
+  discAlias?: { srcId: string; srcType: IR.ValueType; disc: string };
+}
+
+export interface TypedExpr {
+  expr: IR.Expr;
+  type: IR.ValueType;
+}
+
+export interface BehaviorEnv {
+  readonly host: ProducerHost;
+  readonly comp: CompBuilder;
+  readonly phase: IR.Behavior['phase'];
+  readonly deps: Set<string>;
+  readonly locals: Map<ts.Symbol, LocalBinding>;
+  readonly ctxSyms: Set<ts.Symbol>;
+  readonly bound: Map<ts.Symbol, HandleValue>;
+  typed(expr: IR.Expr, type: IR.ValueType): TypedExpr;
+  isCtx(n?: ts.Node): boolean;
+  roleOf(dt: { family: string; role: string }): IR.AnatomyRole | undefined;
+  text(value: string): IR.Expr;
+  isDisc(dt: IR.DataType | undefined, k: string): boolean;
+  effectful(at: ts.Node): void;
+  add(h: IR.Behavior): void;
+  evaluatedCall(
+    hint: string,
+    name: string,
+    at: ts.Expression,
+    type: IR.ValueType,
+    evaluated: readonly { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[],
+    construct: (value: (index: number) => IR.Expr) => IR.Expr
+  ): TypedExpr;
+  cancel(at: ts.Node): never;
+  requireStableRead(raw: ts.Expression): void;
+  staticName(node: ts.Expression | undefined, key: string, at: ts.Node, message: string): string;
+  namedState(
+    dt: { family: string; role: string },
+    call: ts.CallExpression
+  ): { name: string; type: IR.ValueType | undefined };
+  unknownState(call: ts.CallExpression, name: string): never;
+  lowerHelperCall(
+    callExpr: ts.CallExpression,
+    callee: Extract<StaticVal, { kind: 'fn' }>,
+    rt: IR.ValueType,
+    helperPhase: IR.Behavior['phase']
+  ): { fn: string; args: IR.Expr[] } | undefined;
+}
+
+function capExpr(
+  env: BehaviorEnv,
+  expr: ts.Expression,
+  cap: string,
+  op: string,
+  args: IR.Expr[],
+  type: IR.ValueType
+): TypedExpr {
+  return env.typed({ kind: 'capOp', cap, op, args, source: env.host.spanOf(expr) }, type);
+}
+
+function lowerObjectLiteralExpr(
+  env: BehaviorEnv,
+  expr: ts.ObjectLiteralExpression,
+  expected?: IR.ValueType
+): TypedExpr {
+  const { host } = env;
+  const vt = expected ?? host.lowerType(host.typeOf(expr), expr),
+    dt = lookupDataType(host.types, vt);
+  const entries = expr.properties.flatMap((property) => {
+    // A literal empty spread evaluates no keys or values. Other spreads need their own lowering.
+    if (ts.isSpreadAssignment(property)) {
+      const value = unwrap(property.expression);
+      if (ts.isObjectLiteralExpression(value) && value.properties.length === 0) return [];
+    }
+    if (!ts.isPropertyAssignment(property) && !ts.isShorthandPropertyAssignment(property))
+      fail('producer/object', property, 'The compiler cannot read this entry of a data literal.');
+    const name = host.keyOf(property.name);
+    if (name === undefined)
+      fail('producer/object', property, 'The compiler cannot read this entry of a data literal.');
+    return [
+      {
+        name,
+        value: ts.isPropertyAssignment(property) ? property.initializer : property.name,
+        key: ts.isComputedPropertyName(property.name) ? property.name.expression : undefined,
+      },
+    ];
+  });
+  const last = new Map(entries.map((entry) => [entry.name, entry]));
+  const field = (name: string) =>
+    last.get(name) ?? fail('producer/object', expr, `The data literal has no ${name}.`);
+  let discriminant: string | undefined,
+    tag: string | undefined,
+    payloadType: IR.DataRef | undefined,
+    declared: readonly IR.DataField[];
+  if (dt?.kind === 'presence') {
+    discriminant = 'kind';
+    tag = host.staticString(field(discriminant).value);
+    if (tag !== 'omitted' && tag !== 'present')
+      fail('producer/object', expr, 'The data literal tag is not known at compile time.');
+    declared =
+      tag === 'present' ? [{ name: 'value', type: dt.value, source: host.spanOf(expr) }] : [];
+  } else if (dt?.kind === 'tagged') {
+    discriminant = dt.discriminant;
+    tag = host.staticString(field(discriminant).value);
+    const arm = dt.cases.find((item) => item.tag === tag);
+    if (!arm) fail('producer/object', expr, 'The data literal tag is not known at compile time.');
+    payloadType = arm.payload;
+    const payload = lookupDataType(host.types, payloadType);
+    if (payload?.kind !== 'record') fail('producer/object', expr, 'Unsupported tagged payload.');
+    declared = payload.fields;
+  } else if (dt?.kind === 'record') declared = dt.fields;
+  else fail('producer/object', expr, 'Unsupported object literal.');
+  const fieldTypes = new Map(declared.map((item) => [item.name, item.type]));
+  for (const item of declared) field(item.name);
+  const evaluated: { node: ts.Expression; expr: IR.Expr; type: IR.ValueType }[] = [];
+  const values = new Map<string, number>();
+  const evaluate = (node: ts.Expression, type?: IR.ValueType): number => {
+    const value = lowerExpr(env, node, type);
+    return evaluated.push({ node, ...value }) - 1;
+  };
+  // Type projection and last-key selection happen only after every original key/value is lowered.
+  for (const entry of entries) {
+    if (entry.key) evaluate(entry.key);
+    const retained = last.get(entry.name) === entry;
+    const index = evaluate(
+      entry.value,
+      retained
+        ? (fieldTypes.get(entry.name) ?? (entry.name === discriminant ? 'text' : undefined))
+        : undefined
+    );
+    if (retained && fieldTypes.has(entry.name)) values.set(entry.name, index);
+  }
+  const construct = (value: (index: number) => IR.Expr): IR.Expr => {
+    const fields = [...values].map(([name, index]) => ({ name, value: value(index) }));
+    if (dt.kind === 'record') return { kind: 'record', type: vt as IR.DataRef, fields };
+    return {
+      kind: 'tagged',
+      type: vt as IR.DataRef,
+      tag: tag!,
+      payload:
+        dt.kind === 'presence'
+          ? tag === 'omitted'
+            ? host.litOf(false)!.expr
+            : value(values.get('value')!)
+          : { kind: 'record', type: payloadType!, fields },
+    };
+  };
+  const selected = new Set(values.values());
+  if (!evaluated.some((value, index) => !selected.has(index) && value.expr.kind !== 'lit'))
+    return env.typed(
+      construct((index) => evaluated[index]!.expr),
+      vt
+    );
+  return env.evaluatedCall('object_value', 'objectValue', expr, vt, evaluated, construct);
+}
+
+function lowerTableCellCall(
+  env: BehaviorEnv,
+  expr: ts.CallExpression,
+  fam: IR.AnatomyFamilyIR
+): TypedExpr {
+  const { host, comp, bound } = env;
+  const optNode = unwrap(expr.arguments[1]!);
+  const allowedTableOptions = new Set([
+    'rowRole',
+    'cellRole',
+    'rowIdState',
+    'rowSpanState',
+    'columnSpanState',
+  ]);
+  const tableOpts: Record<string, string> = {};
+  if (ts.isObjectLiteralExpression(optNode)) {
+    for (const prop of optNode.properties) {
+      if (!ts.isPropertyAssignment(prop))
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyTable,
+          prop,
+          'tableCell options must be static key-value properties.'
+        );
+      const key = staticPropertyName(prop.name);
+      if (!key || !allowedTableOptions.has(key))
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyTable,
+          prop,
+          `Unknown tableCell option ${key ?? ''}.`
+        );
+      tableOpts[key] = env.staticName(
+        prop.initializer,
+        'producer/anatomy',
+        prop.initializer,
+        `tableCell.${key} must be known at compile time.`
+      );
+    }
+  } else {
+    const staticObj = host.valueAt(comp, optNode, bound);
+    if (!staticObj || typeof staticObj !== 'object' || Array.isArray(staticObj))
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyTable,
+        optNode,
+        'tableCell options must be known at compile time.'
+      );
+    for (const [key, val] of Object.entries(staticObj as Record<string, unknown>)) {
+      if (!allowedTableOptions.has(key))
+        rejectAnatomy(DIAGNOSTIC_CODES.anatomyTable, optNode, `Unknown tableCell option ${key}.`);
+      if (val === undefined) continue;
+      if (typeof val !== 'string')
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyTable,
+          optNode,
+          `tableCell.${key} must be a static string.`
+        );
+      tableOpts[key] = val;
+    }
+  }
+  const { rowRole, cellRole, rowIdState, rowSpanState, columnSpanState } = tableOpts;
+  if (!rowRole || !cellRole || !rowIdState)
+    rejectAnatomy(
+      DIAGNOSTIC_CODES.anatomyTable,
+      optNode,
+      'tableCell requires rowRole, cellRole, and rowIdState.'
+    );
+  for (const role of [rowRole, cellRole])
+    if (!fam.roles.some((item) => item.name === role))
+      rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
+  const { states } = fam.roles.find((item) => item.name === cellRole)!;
+  for (const [option, type, label] of [
+    ['rowIdState', 'text', 'string'],
+    ['rowSpanState', 'number', 'number'],
+    ['columnSpanState', 'number', 'number'],
+  ] as const) {
+    const name = tableOpts[option];
+    if (name && states.find((state) => state.name === name)?.type !== type)
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `tableCell ${option} ${name} must be a ${label} state on ${cellRole}.`
+      );
+  }
+  const cellIdx = lowerExpr(env, expr.arguments[2]!, 'number');
+  const span = host.spanOf(expr);
+  const tableType = host.internRecord(
+    [
+      ...['columnCount', 'columnIndex', 'columnSpan', 'rowCount', 'rowIndex', 'rowSpan'].map(
+        (name) => ({ name, type: 'number' as const, source: span })
+      ),
+      { name: 'valid', type: 'bool', source: span },
+    ],
+    span
+  );
+  return capExpr(
+    env,
+    expr,
+    'anatomy',
+    'tableCell',
+    [
+      env.text(fam.id),
+      env.text(rowRole),
+      env.text(cellRole),
+      env.text(rowIdState),
+      env.text(rowSpanState ?? ''),
+      env.text(columnSpanState ?? ''),
+      cellIdx.expr,
+    ],
+    tableType
+  );
+}
+
+function lowerAnatomyOrderCall(
+  env: BehaviorEnv,
+  expr: ts.CallExpression,
+  method: string
+): TypedExpr {
+  const { host, comp, bound } = env;
+  if (
+    method !== 'partsOf' &&
+    method !== 'indexOfSelf' &&
+    method !== 'idOfSelf' &&
+    method !== 'tableCell'
+  ) {
+    rejectAnatomy(
+      DIAGNOSTIC_CODES.anatomyMethod,
+      expr,
+      `Unsupported anatomy order method ${method}.`
+    );
+  }
+  checkArguments(expr, method === 'tableCell' ? 3 : method === 'partsOf' ? 2 : 1);
+  const fam = host.familyOf(host.valueAt(comp, expr.arguments[0]!, bound), expr.arguments[0]!);
+  if (
+    !comp.capabilities.some(
+      (c) => c.kind === 'anatomy' && c.meta?.family === fam.id && typeof c.meta?.role === 'string'
+    )
+  ) {
+    rejectAnatomy(
+      DIAGNOSTIC_CODES.anatomyScope,
+      expr,
+      `Component must claim ${fam.debugName} before accessing anatomy order.`
+    );
+  }
+  if (method === 'partsOf') {
+    const role = env.staticName(
+      expr.arguments[1],
+      'producer/anatomy',
+      expr,
+      'Anatomy role must be known at compile time.'
+    );
+    if (!fam.roles.some((item) => item.name === role))
+      rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'partsOf',
+      [env.text(fam.id), env.text(role)],
+      host.internParts(fam.id, role, expr)
+    );
+  }
+  if (method === 'indexOfSelf' || method === 'idOfSelf')
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      method,
+      [env.text(fam.id)],
+      method === 'idOfSelf' ? 'text' : 'number'
+    );
+  return lowerTableCellCall(env, expr, fam);
+}
+
+function lowerPartsMethodCall(
+  env: BehaviorEnv,
+  expr: ts.CallExpression,
+  base: TypedExpr,
+  dt: { family: string; role: string },
+  method: string
+): TypedExpr | undefined {
+  const { host } = env;
+  if (method === 'where' || method === 'indexOfState') {
+    checkArguments(expr, 2);
+    const state = env.namedState(dt, expr);
+    const type = state.type ?? env.unknownState(expr, state.name);
+    const val = lowerExpr(env, expr.arguments[1]!, type);
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      method,
+      [base.expr, env.text(state.name), val.expr],
+      method === 'where' ? base.type : 'number'
+    );
+  }
+  if (method === 'at') {
+    checkArguments(expr, 1);
+    const idx = lowerExpr(env, expr.arguments[0]!, 'number');
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'at',
+      [base.expr, idx.expr],
+      host.internType(`part:${dt.family}:${dt.role}`, () => ({
+        kind: 'part',
+        family: dt.family,
+        role: dt.role,
+        source: host.spanOf(expr),
+      }))
+    );
+  }
+  if (method === 'indexOfId') {
+    checkArguments(expr, 1);
+    const idExpr = lowerExpr(env, expr.arguments[0]!, 'text');
+    return capExpr(env, expr, 'anatomy', 'indexOfId', [base.expr, idExpr.expr], 'number');
+  }
+  if (
+    (method === 'step' || method === 'matchPrefix') &&
+    (expr.arguments.length < 2 || expr.arguments.length > 3)
+  )
+    fail(
+      'producer/anatomy',
+      expr,
+      `OrderedParts.${method} expects 2 or 3 arguments, received ${expr.arguments.length}.`
+    );
+  if (method === 'step') {
+    const fromExpr = lowerExpr(env, expr.arguments[0]!, 'number');
+    const deltaExpr = lowerExpr(env, expr.arguments[1]!, 'number');
+    const wrapExpr = expr.arguments[2]
+      ? lowerExpr(env, expr.arguments[2], 'bool').expr
+      : host.litOf(false)!.expr;
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'step',
+      [base.expr, fromExpr.expr, deltaExpr.expr, wrapExpr],
+      'number'
+    );
+  }
+  if (method === 'matchPrefix') {
+    const state = env.namedState(dt, expr);
+    if (state.type !== 'text')
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `OrderedParts.matchPrefix requires a string state, got ${state.name}.`
+      );
+    const queryExpr = lowerExpr(env, expr.arguments[1]!, 'text');
+    const fromExpr = expr.arguments[2]
+      ? lowerExpr(env, expr.arguments[2], 'number').expr
+      : host.litOf(0)!.expr;
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'matchPrefix',
+      [base.expr, env.text(state.name), queryExpr.expr, fromExpr],
+      'number'
+    );
+  }
+  return undefined;
+}
+
+function lowerCallExpr(
+  env: BehaviorEnv,
+  expr: ts.CallExpression,
+  expected?: IR.ValueType
+): TypedExpr {
+  const { host, comp, deps, bound } = env;
+  const builtIn = host.authName(expr.expression);
+  if (builtIn === 'tw') {
+    const evaluated = expr.arguments.map((node) => ({ node, ...lowerExpr(env, node, 'text') }));
+    const result: IR.Expr = {
+      kind: 'lit',
+      value: {
+        kind: 'tokens',
+        values: twTokens(
+          expr.arguments.map(
+            (node) =>
+              host.staticString(node) ??
+              fail('producer/static', expr, 'Style tokens are not known at compile time.')
+          )
+        ),
+      },
+    };
+    return evaluated.every((value) => value.expr.kind === 'lit')
+      ? env.typed(result, 'tokens')
+      : env.evaluatedCall('tokens_value', 'tokensValue', expr, 'tokens', evaluated, () => result);
+  }
+  if (builtIn === 'equals') {
+    checkArguments(expr, 2);
+    const left = lowerExpr(env, expr.arguments[0]!),
+      right = lowerExpr(env, expr.arguments[1]!, left.type);
+    return env.typed(
+      { kind: 'bin', op: 'eq', left: left.expr, right: right.expr, operandType: left.type },
+      'bool'
+    );
+  }
+  const member = calledMember(expr);
+  if (member) {
+    const recv = unwrap(member.expression),
+      method = member.name.text;
+    if (host.authName(recv) === 'text') {
+      if (method === 'fold' || method === 'contains')
+        return capExpr(
+          env,
+          expr,
+          'text',
+          method,
+          expr.arguments.map((a) => lowerExpr(env, a, 'text').expr),
+          method === 'contains' ? 'bool' : 'text'
+        );
+      if (method === 'fromNumber') {
+        checkArguments(expr, 1);
+        return capExpr(
+          env,
+          expr,
+          'text',
+          'fromNumber',
+          [lowerExpr(env, expr.arguments[0]!, 'number').expr],
+          'text'
+        );
+      }
+    }
+    const anat =
+      ts.isPropertyAccessExpression(recv) && recv.name.text === 'order'
+        ? unwrap(recv.expression)
+        : undefined;
+    const anatRoot =
+      anat && ts.isPropertyAccessExpression(anat) && anat.name.text === 'anatomy'
+        ? unwrap(anat.expression)
+        : undefined;
+    if (env.isCtx(anatRoot)) return lowerAnatomyOrderCall(env, expr, method);
+    if (env.isCtx(recv)) {
+      if (method === 'get') {
+        checkArguments(expr, 1);
+        const handle = host.lookupHandle(comp, expr.arguments[0]!, bound);
+        if (handle) {
+          if (reads(handle)) {
+            deps.add(handle.id);
+            return env.typed({ kind: handle.kind, id: handle.id }, handle.type);
+          }
+        }
+      }
+      if (method === 'now') {
+        checkArguments(expr, 0);
+        env.effectful(expr);
+        return capExpr(env, expr, 'clock', 'now', [], 'number');
+      }
+    }
+    if (!env.isCtx(recv)) {
+      const base = lowerExpr(env, recv),
+        dt = lookupDataType(host.types, base.type);
+      if (dt?.kind === 'parts') {
+        const res = lowerPartsMethodCall(env, expr, base, dt, method);
+        if (res) return res;
+      }
+      if (dt?.kind === 'part' && method === 'id') {
+        checkArguments(expr, 0);
+        return capExpr(env, expr, 'anatomy', 'partId', [base.expr], 'text');
+      }
+      if (dt?.kind === 'part' && method === 'get') {
+        checkArguments(expr, 1);
+        const state = env.namedState(dt, expr);
+        return capExpr(
+          env,
+          expr,
+          'anatomy',
+          'get',
+          [base.expr, env.text(state.name)],
+          state.type ?? env.unknownState(expr, state.name)
+        );
+      }
+    }
+  }
+  if (host.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') env.cancel(expr);
+  const fn = host.calleeOf(expr),
+    rt = expected ?? host.exprType(expr);
+  const helper = fn && env.lowerHelperCall(expr, fn, rt, 'pure');
+  if (helper) return env.typed({ kind: 'call', fn: helper.fn, args: helper.args }, rt);
+  fail('producer/call', expr, `Unsupported call ${expr.getText()}.`);
+}
+
+export function lowerExpr(
+  env: BehaviorEnv,
+  raw: ts.Expression,
+  expected?: IR.ValueType
+): TypedExpr {
+  const { host, comp, locals, bound } = env;
+  const expr = unwrap(raw);
+  const lowerStatic = (v: Extract<StaticVal, { kind: 'expr' }>, exp?: IR.ValueType) =>
+    host.withEnv(v.env, () => lowerExpr(env, v.node, exp));
+
+  if (expr.kind === SK.TrueKeyword || expr.kind === SK.FalseKeyword)
+    return host.litOf(expr.kind === SK.TrueKeyword)!;
+  if (ts.isNumericLiteral(expr)) return host.litOf(Number(expr.text))!;
+  if (ts.isStringLiteralLike(expr)) return host.litOf(expr.text, expected)!;
+  if (ts.isPrefixUnaryExpression(expr)) {
+    if (expr.operator === SK.ExclamationToken)
+      return env.typed(
+        { kind: 'unary', op: 'not', value: lowerExpr(env, expr.operand, 'bool').expr },
+        'bool'
+      );
+    if (expr.operator === SK.MinusToken) {
+      const num = readNumber(expr);
+      return num !== undefined
+        ? host.litOf(num)!
+        : env.typed(
+            { kind: 'unary', op: 'neg', value: lowerExpr(env, expr.operand, 'number').expr },
+            'number'
+          );
+    }
+    if (expr.operator === SK.PlusToken) return lowerExpr(env, expr.operand, 'number');
+  }
+  if (ts.isIdentifier(expr)) {
+    const sym = host.symOf(expr);
+    if (sym) {
+      const local = locals.get(sym);
+      if (local) return env.typed({ kind: 'ref', id: local.id }, local.type);
+      const lit = host.litOf(host.valueAt(comp, expr, bound), expected);
+      if (lit) return lit;
+      const sv = host.staticEnv.get(sym);
+      if (sv?.kind === 'value')
+        return (
+          host.litOf(sv.value, expected) ??
+          fail('producer/value', expr, `The compiler cannot lower captured value ${expr.text}.`)
+        );
+      if (sv?.kind === 'expr') return lowerStatic(sv, expected);
+      const decl = sym.valueDeclaration;
+      if (
+        decl &&
+        ts.isVariableDeclaration(decl) &&
+        decl.initializer &&
+        ts.isVariableDeclarationList(decl.parent) &&
+        decl.parent.flags & ts.NodeFlags.Const
+      )
+        return lowerExpr(env, decl.initializer, expected);
+    }
+    if (
+      (sym?.name === 'NaN' || sym?.name === 'Infinity') &&
+      isCanonicalTsPath(sym.valueDeclaration?.getSourceFile().fileName ?? '', PRELUDE_PATH)
+    )
+      return host.litOf(sym.name === 'NaN' ? NaN : Infinity)!;
+    if (expr.text === 'undefined' && expected === 'unit')
+      return env.typed({ kind: 'lit', value: { kind: 'unit' } }, 'unit');
+    fail('producer/identifier', expr, `Unresolved ${expr.text}.`);
+  }
+  if (ts.isBinaryExpression(expr)) {
+    const op =
+      BIN_OPS[expr.operatorToken.kind] ??
+      fail('producer/expr', expr, 'Unsupported binary operator.');
+    const left = lowerExpr(env, expr.left),
+      right = lowerExpr(env, expr.right);
+    const fop: IR.BinOp =
+      op === 'add' && (left.type === 'text' || right.type === 'text') ? 'concat' : op;
+    return env.typed(
+      {
+        kind: 'bin',
+        op: fop,
+        left: left.expr,
+        right: right.expr,
+        ...(op === 'eq' || op === 'neq' ? { operandType: left.type } : {}),
+      },
+      /^(eq|neq|lt|lte|gt|gte|and|or)$/.test(fop) ? 'bool' : fop === 'concat' ? 'text' : 'number'
+    );
+  }
+  if (ts.isConditionalExpression(expr)) {
+    const test = lowerExpr(env, expr.condition, 'bool'),
+      tVal = lowerExpr(env, expr.whenTrue, expected),
+      fVal = lowerExpr(env, expr.whenFalse, expected ?? tVal.type);
+    return env.typed(
+      { kind: 'cond', test: test.expr, then: tVal.expr, else: fVal.expr },
+      expected ?? tVal.type
+    );
+  }
+  if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+    let root = unwrap(expr.expression);
+    while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root))
+      root = unwrap(root.expression);
+    // Runtime locals already hold the evaluated object. A static projection would read its initializer again.
+    if (ts.isIdentifier(root) && !locals.has(host.symOf(root)!)) {
+      env.requireStableRead(expr);
+      const lit = host.litOf(host.valueAt(comp, expr, bound), expected);
+      if (lit) return lit;
+      const stv = host.evalStatic(expr, host.staticEnv);
+      if (stv?.kind === 'value')
+        return (
+          host.litOf(stv.value, expected) ??
+          fail('producer/value', expr, 'The compiler cannot lower this captured value.')
+        );
+      if (stv?.kind === 'expr' && stv.node !== expr) return lowerStatic(stv, expected);
+    }
+    if (ts.isElementAccessExpression(expr))
+      fail('producer/element-access', expr, 'Only statically indexed arrays are supported.');
+    const base = lowerExpr(env, expr.expression),
+      dt = lookupDataType(host.types, base.type);
+    if (dt?.kind === 'parts' && expr.name.text === 'length')
+      return capExpr(env, expr, 'anatomy', 'length', [base.expr], 'number');
+    if (env.isDisc(dt, expr.name.text))
+      return env.typed({ kind: 'tag', value: base.expr, discriminant: expr.name.text }, 'text');
+    return env.typed(
+      { kind: 'field', value: base.expr, field: expr.name.text },
+      (dt?.kind === 'record'
+        ? dt.fields.find((f) => f.name === expr.name.text)?.type
+        : undefined) ?? host.exprType(expr, expected)
+    );
+  }
+  if (ts.isObjectLiteralExpression(expr)) return lowerObjectLiteralExpr(env, expr, expected);
+  if (ts.isArrayLiteralExpression(expr)) {
+    const expectedKind = expected ? lookupDataType(host.types, expected)?.kind : undefined;
+    const elemType = host.checker.getTypeAtLocation(expr);
+    const elemArg = host.checker.isArrayType(elemType)
+      ? host.checker.getTypeArguments(elemType as ts.TypeReference)[0]
+      : undefined;
+    const isNumberList =
+      expectedKind === 'number-list' ||
+      (expectedKind !== 'text-list' &&
+        ((elemArg !== undefined && Boolean(elemArg.flags & TF.NumberLike)) ||
+          (expr.elements.length > 0 &&
+            Boolean(host.checker.getTypeAtLocation(expr.elements[0]!).flags & TF.NumberLike))));
+    const type = isNumberList
+      ? host.internNumberList(host.spanOf(expr))
+      : host.internTextList(host.spanOf(expr));
+    const itemType = isNumberList ? 'number' : 'text';
+    return env.typed(
+      {
+        kind: 'list',
+        items: expr.elements.map((x) => lowerExpr(env, x as ts.Expression, itemType).expr),
+        type,
+      },
+      type
+    );
+  }
+  if (ts.isCallExpression(expr)) return lowerCallExpr(env, expr, expected);
+  fail('producer/expr', expr, `Unsupported expression ${SK[expr.kind]}.`);
+}

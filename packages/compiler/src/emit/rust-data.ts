@@ -19,7 +19,7 @@ export const rType = (text: string, args?: GenericArg[]): Type => ({
   kind: 'path',
   path: path(text, args),
 });
-export const rRef = (to: Type, lifetime?: string): Type => ({ kind: 'ref', to, lifetime });
+const rRef = (to: Type, lifetime?: string): Type => ({ kind: 'ref', to, lifetime });
 export const rCall = (fn: string | Expr, args: Expr[] = []): Expr => ({
   kind: 'call',
   fn: typeof fn === 'string' ? rPath(fn) : fn,
@@ -46,6 +46,21 @@ const derive = (...names: string[]) => [
   { meta: { path: path('derive'), args: names.map((name) => ({ path: path(name) })) } },
 ];
 
+/** Where a shared module declares a data type: `SharedData<index>` below `module`. */
+export interface SharedData {
+  readonly module: string;
+  readonly index: number;
+}
+export const SHARED_ROOT = 'Shared';
+
+/** rustfmt sorts lowercase names before types, and types before constants. */
+const importRank = (name: string) => (/^[^A-Z]/.test(name) ? 0 : /[a-z]/.test(name) ? 1 : 2);
+function importOrder(a: readonly string[], b: readonly string[]): number {
+  const at = a.findIndex((name, i) => name !== b[i]);
+  const [x, y] = [a[at] ?? '', b[at] ?? ''];
+  return importRank(x) - importRank(y) || (x < y ? -1 : x > y ? 1 : 0);
+}
+
 /** Data and scalar types of one unit, named after its root body. */
 export class RustTypes {
   readonly names: readonly string[];
@@ -55,13 +70,20 @@ export class RustTypes {
   readonly reachedExterns: readonly number[];
   /** Path of the part type an anatomy role has in this module. */
   readonly partType?: (family: string, role: string) => string;
+  /** Data types that shared modules declare, by index. */
+  readonly #imported: ReadonlyMap<number, SharedData>;
+  /** Other modules import these declarations. */
+  readonly #exported: boolean;
   constructor(
     ir: ComponentIR,
     root: string,
     reachedExterns: readonly number[] = [],
-    partType?: (family: string, role: string) => string
+    partType?: (family: string, role: string) => string,
+    { imported, exported }: { imported?: ReadonlyMap<number, SharedData>; exported?: boolean } = {}
   ) {
     this.partType = partType;
+    this.#imported = imported ?? new Map();
+    this.#exported = exported ?? false;
     this.ir = ir;
     this.reachedExterns = reachedExterns;
     const stem = rawStem(root);
@@ -123,13 +145,31 @@ export class RustTypes {
     return rBin('!=', a, b);
   }
 
+  /** The types of shared declarations and their change tests, in the order that rustfmt keeps. */
+  #imports(): Item[] {
+    const imports = [...this.#imported].flatMap(([i, { module, index }]) =>
+      [
+        [`__pui_changed_${index}`, `__pui_changed_${i}`],
+        [`${SHARED_ROOT}Data${index}`, this.names[i]!],
+      ].map(([item, name]) => ({ path: [...module.split('::'), item!], name: name! }))
+    );
+    return imports
+      .sort((a, b) => importOrder(a.path, b.path))
+      .map(({ path, name }) => ({
+        kind: 'use',
+        vis: 'pub',
+        tree: { path, ...(path.at(-1) === name ? {} : { alias: name }) },
+      }));
+  }
+
   /** Declarations and the structural change test of every data type. */
   items(): Item[] {
-    const out: Item[] = [];
+    const out: Item[] = this.#imports();
     const l = rPath('l'),
       r = rPath('r');
     this.ir.types.forEach((dt, i) => {
       const name = this.names[i]!;
+      if (this.#imported.has(i)) return;
       let changed: Expr = rBool(false);
       if (dt.kind === 'part' || dt.kind === 'parts') return;
       if (dt.kind === 'text-list') {
@@ -326,6 +366,7 @@ export class RustTypes {
       }
       out.push({
         kind: 'fn',
+        ...(this.#exported ? { vis: 'pub' } : {}),
         name: `__pui_changed_${i}`,
         params: [
           { kind: 'param', pat: rIdent('l'), type: rRef(rType(name)) },

@@ -6,7 +6,7 @@ This document specifies the supported authoring API, emitted host ABI, toolchain
 
 - **Release boundary**: `v0.3` is the official published Proto UI runtime and Adapter release train; `@proto.ui/compiler` (`"private": true`) implements the `0.4` closed-world compiler contract (`COMPILER_STATUS.implementation === 'partial'`, `frontend.analysisComplete === false`).
 - **Normative authority**: [C-COMPILER-FOUNDATION-0001](../../../spec/contracts/C-COMPILER-FOUNDATION-0001.yaml), [C-COMPILER-AUTHORING-0001](../../../spec/contracts/C-COMPILER-AUTHORING-0001.yaml), and [C-COMPILER-LINT-0001](../../../spec/contracts/C-COMPILER-LINT-0001.yaml) govern compiler semantics; this page documents the implemented compatibility surface and migration boundary.
-- **Official vs. probe separation**: React, Vue 3, Vue 2, Web Components, and GPUI are the five official compiler targets. Flutter (`COMPILER_STATUS.targets.flutter === 'probe'`) and Qt Widgets C++ (`qt-cpp`) are experimental probes and never substitute for official targets.
+- **Official targets vs. extension probe**: React, Vue 3, Vue 2, Web Components, GPUI, and Flutter are the six official compiler targets per maintainer decision. Flutter is the sixth official target and has not yet passed acceptance; its `COMPILER_STATUS.targets.flutter === 'probe'` value is the pre-acceptance stage label, not an experimental or non-official tier. Qt Widgets C++ (`qt-cpp`) is the non-official extension probe outside `PROTO_TARGETS` and never substitutes for an official target. Pre-acceptance status never counts as passed acceptance.
 
 ## Version Envelopes
 
@@ -46,9 +46,9 @@ The compiler rejects invalid or legacy source fail-closed with located diagnosti
 - `null` or `undefined` as business values (express absence with `Option<T>` or `Presence<T>`).
 - Dynamic or unsupported element tags, unknown prop schemas, forged handles, unknown lifecycle hooks (such as `onMounted`), or extra option keys asserted through `as any`.
 
-## Emitted ABI Guarantees (5 Official Targets)
+## Emitted ABI Guarantees (6 Official Targets)
 
-Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-description.ts`) locks a stable host-facing ABI. Breaking changes to exported names, prop/event conventions, or handle signatures fail `packages/compiler/test/c59-version-compat-migration.node-test.mjs`.
+`TARGET_DESCRIPTIONS` (`packages/compiler/src/target-description.ts`) covers all six `PROTO_TARGETS`. ABI stability guarantees apply to official targets per their acceptance state: the five official targets labeled `partial` lock the emitted ABI contracts below, and breaking changes to their exported names, prop/event conventions, or handle signatures fail `packages/compiler/test/c59-version-compat-migration.node-test.mjs`. Flutter's Dart ABI is specified below but has not yet been accepted end-to-end.
 
 | Target | Status | Language & Ext | Publication | Events | Ownership | Public Host ABI Contract |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -57,7 +57,9 @@ Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-des
 | `vue2` | Official (`partial`) | `typescript` (`.ts`) | `synchronous` | `emit` | `managed` | Exports `Vue.extend({ name, props, data, render, computed })`; kebab-case `$emit` events; private closure state isolated on a hidden `Symbol` (`data()` returns `{}`); frozen `handle` computed property. |
 | `web-components` | Official (`partial`) | `typescript` (`.ts`) | `deferred` | `dom-events` | `managed` | Exports `class <Name> extends HTMLElement` with `connectedCallback`/`disconnectedCallback`, typed property getters/setters, readonly state getters, action methods, and `CustomEvent` signal dispatch. |
 | `gpui` | Official (`partial`) | `rust` (`.rs`) | `deferred` | `native-callbacks` | `move` | Exports `<Name>Props` (`new`, `Default` when defaulted), `<Name>Projection`, `<Name>Signal` + `EventEmitter`, `<Name>Actions<'a, 'app>` + `actions(...)`, `new` / `new_in_scope`, and `set_props`. |
-| `flutter` | Experimental (`probe`) | `dart` (`.dart`) | `deferred` | `listener-props` | `managed` | Probe-only Dart widget emitter; unsupported capabilities diagnose fail-closed. |
+| `flutter` | Official (pre-acceptance, `probe`) | `dart` (`.dart`) | `deferred` | `listener-props` | `managed` | Sixth official target (Dart widget emitter); not yet passed acceptance and ABI not yet accepted end-to-end; unsupported capabilities diagnose fail-closed. |
+
+Qt Widgets C++ (`qt-cpp`) is outside `PROTO_TARGETS` and is not part of this official-target table; it is the non-official extension probe.
 
 ### Target-Specific ABI Boundaries
 
@@ -84,6 +86,8 @@ Each official target in `TARGET_DESCRIPTIONS` (`packages/compiler/src/target-des
 
 Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-matrix.node-test.mjs` and `packages/compiler/test/c59-version-compat-migration.node-test.mjs`.
 
+The C55 reporter [`scripts/ci/compiler-matrix-report.mjs`](../../../scripts/ci/compiler-matrix-report.mjs) keeps its existing cross-OS matrix `OFFICIAL_TARGETS` and `PROBE_TARGETS` buckets for historical matrix accounting. Its C55 matrix cells and denominator are unchanged: Flutter's pre-acceptance cells remain in `PROBE_TARGETS` alongside `qt-cpp` and never count as passed official C55 cells, even though Flutter is an official compiler target.
+
 | Host / Toolchain | Supported Range / Pin | Locked Workspace Reference | Notes |
 | --- | --- | --- | --- |
 | Node.js | `>=24` | `packages/compiler/package.json` (`engines.node`) | Required for compiler CLI, frontend, and Node test suites |
@@ -92,8 +96,9 @@ Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-m
 | Vue 3 | `3.5.31` | `packages/compiler/package.json` (`devDependencies.vue`) | Composition API `defineComponent` target |
 | Vue 2 | `2.6.14` | `packages/compiler/package.json` (`devDependencies.vue2`) | Options API `Vue.extend` target |
 | Web Components | Custom Elements v1 DOM | Standard `HTMLElement` + `CustomEvent` + `MutationObserver` | Native element lifecycle without framework runtime |
-| Rust / GPUI | Rust edition `2021`, `gpui` `0.2.2` | `packages/compiler/support/gpui/Cargo.toml` (`0.4.0`, rev `62e5991dd0f0`) | Emitting `.rs` needs only Node; compiling needs Rust + GPUI crate |
-| Flutter / Qt probes | Non-official probes | Optional SDK verification lanes | Reported separately from the 5 official targets |
+| Rust / GPUI | Rust `1.100` or later, edition `2021`, `gpui` `0.3.0` | `packages/compiler/support/gpui/Cargo.toml` (`0.4.0`), `rust-toolchain.toml` | Emitting `.rs` needs only Node; compiling needs Rust and the `gpui` crate from crates.io |
+| Flutter | Official sixth target, pre-acceptance (`probe`) | Optional Flutter SDK verification (`PUI_FLUTTER`) | Not yet passed acceptance; pre-acceptance cells tracked in C55 `PROBE_TARGETS` and never counted as passed official C55 cells |
+| Qt Widgets C++ (`qt-cpp`) | Non-official extension probe | Optional Qt SDK verification lanes | Outside `PROTO_TARGETS`; tracked separately in C55 `PROBE_TARGETS` |
 
 ## Deprecation and Fail-Closed Policy
 

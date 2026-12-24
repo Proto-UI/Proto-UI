@@ -246,11 +246,7 @@ export function resolveWorkspaceFrameworkVersions(root = defaultRepoRoot) {
   const gpuiCargo = path.join(root, 'packages/compiler/support/gpui/Cargo.toml');
   if (existsSync(gpuiCargo)) {
     const cargoText = readFileSync(gpuiCargo, 'utf8');
-    const revMatch = cargoText.match(/rev\s*=\s*"([0-9a-f]{7,40})"/);
-    const verMatch = cargoText.match(/gpui\s*=\s*\{[^}]*version\s*=\s*"([^"]+)"/);
-    if (revMatch || verMatch) {
-      gpuiPin = `${verMatch ? verMatch[1] : 'git'}@${revMatch ? revMatch[1].slice(0, 12) : 'pinned'}`;
-    }
+    gpuiPin = cargoText.match(/^gpui = \{ version = "=([^"]+)"/m)?.[1] ?? null;
   }
 
   return {

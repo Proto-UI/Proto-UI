@@ -48,11 +48,11 @@ import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-contr
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
   gpuiStmt({ kind: 'binary', op: '=', left, right });
-export const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name });
+const gpuiLifetime = (name: string) => ({ kind: 'lifetime' as const, name });
 export const gpuiCx = rPath('cx');
 export const gpuiCxType: Type = { kind: 'ref', mut: true, to: rType('Cx', [rType('Self')]) };
-export const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
-export const gpuiFnBound = (params: Type[], ret?: Type) => ({
+const gpuiStyType: Type = { kind: 'ref', mut: true, to: rType('Sty') };
+const gpuiFnBound = (params: Type[], ret?: Type) => ({
   kind: 'path' as const,
   path: { segments: [{ name: 'Fn', fn: { params, ret } }] },
 });
@@ -198,7 +198,7 @@ export const gpuiStorage: RustStorageBinding = {
 };
 
 /** Resolved native GPUI capability declarations for one component body. */
-export interface GpuiCapabilities {
+interface GpuiCapabilities {
   readonly focus: boolean;
   /** The view holds the handle of a root that the author gave none. GPUI would keep that one with
    * the press, which an inactive window makes it forget. */

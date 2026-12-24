@@ -14,6 +14,8 @@ import { BaseCollapsibleTrigger } from '../generated/compiled/wc/base-collapsibl
 import { BaseImageRoot } from '../generated/compiled/wc/base-image-root';
 import { BaseLabelRoot } from '../generated/compiled/wc/base-label-root';
 import { BaseLiveRegionRoot } from '../generated/compiled/wc/base-live-region-root';
+import { BaseMeterIndicator } from '../generated/compiled/wc/base-meter-indicator';
+import { BaseProgressIndicator } from '../generated/compiled/wc/base-progress-indicator';
 import { BaseScrollAreaRoot } from '../generated/compiled/wc/base-scroll-area-root';
 import { BaseScrollAreaScrollbar } from '../generated/compiled/wc/base-scroll-area-scrollbar';
 import { BaseScrollAreaThumb } from '../generated/compiled/wc/base-scroll-area-thumb';
@@ -40,6 +42,8 @@ import { BrutalistFieldsetDescription } from '../generated/compiled/wc/brutalist
 import { BrutalistFieldsetLegend } from '../generated/compiled/wc/brutalist-fieldset-legend';
 import { BrutalistLabelRoot } from '../generated/compiled/wc/brutalist-label-root';
 import { BrutalistLiveRegionRoot } from '../generated/compiled/wc/brutalist-live-region-root';
+import { BrutalistMeterIndicator } from '../generated/compiled/wc/brutalist-meter-indicator';
+import { BrutalistProgressTrack } from '../generated/compiled/wc/brutalist-progress-track';
 import { BrutalistScrollAreaRoot } from '../generated/compiled/wc/brutalist-scroll-area-root';
 import { BrutalistScrollAreaScrollbar } from '../generated/compiled/wc/brutalist-scroll-area-scrollbar';
 import { BrutalistScrollAreaThumb } from '../generated/compiled/wc/brutalist-scroll-area-thumb';
@@ -57,10 +61,13 @@ import { DuostrapCollapsibleTrigger } from '../generated/compiled/wc/duostrap-co
 import { DuostrapFieldsetDescription } from '../generated/compiled/wc/duostrap-fieldset-description';
 import { DuostrapFieldsetLegend } from '../generated/compiled/wc/duostrap-fieldset-legend';
 import { DuostrapLabelRoot } from '../generated/compiled/wc/duostrap-label-root';
+import { DuostrapMeterIndicator } from '../generated/compiled/wc/duostrap-meter-indicator';
+import { DuostrapProgressTrack } from '../generated/compiled/wc/duostrap-progress-track';
 import { DuostrapScrollAreaRoot } from '../generated/compiled/wc/duostrap-scroll-area-root';
 import { DuostrapScrollAreaScrollbar } from '../generated/compiled/wc/duostrap-scroll-area-scrollbar';
 import { DuostrapScrollAreaThumb } from '../generated/compiled/wc/duostrap-scroll-area-thumb';
 import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapTextRoot } from '../generated/compiled/wc/duostrap-text-root';
 import { DuostrapSwitchThumb } from '../generated/compiled/wc/duostrap-switch-thumb';
 import { DuostrapTabsIndicator } from '../generated/compiled/wc/duostrap-tabs-indicator';
 import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
@@ -74,6 +81,8 @@ import { LiquidGlassFieldsetDescription } from '../generated/compiled/wc/liquid-
 import { LiquidGlassFieldsetLegend } from '../generated/compiled/wc/liquid-glass-fieldset-legend';
 import { LiquidGlassLabelRoot } from '../generated/compiled/wc/liquid-glass-label-root';
 import { LiquidGlassLiveRegionRoot } from '../generated/compiled/wc/liquid-glass-live-region-root';
+import { LiquidGlassMeterIndicator } from '../generated/compiled/wc/liquid-glass-meter-indicator';
+import { LiquidGlassProgressTrack } from '../generated/compiled/wc/liquid-glass-progress-track';
 import { LiquidGlassScrollAreaRoot } from '../generated/compiled/wc/liquid-glass-scroll-area-root';
 import { LiquidGlassScrollAreaScrollbar } from '../generated/compiled/wc/liquid-glass-scroll-area-scrollbar';
 import { LiquidGlassScrollAreaThumb } from '../generated/compiled/wc/liquid-glass-scroll-area-thumb';
@@ -82,6 +91,7 @@ import { LiquidGlassTabsIndicator } from '../generated/compiled/wc/liquid-glass-
 import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
 import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
+import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
 import { LiquidGlassToggle } from '../generated/compiled/wc/liquid-glass-toggle';
 import { LucideArchiveIcon } from '../generated/compiled/wc/lucide-archive-icon';
 import { LucideArrowDownIcon } from '../generated/compiled/wc/lucide-arrow-down-icon';
@@ -113,21 +123,31 @@ import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCardRoot } from '../generated/compiled/wc/shadcn-card-root';
 import { ShadcnCheckboxIndicator } from '../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnCollapsibleRoot } from '../generated/compiled/wc/shadcn-collapsible-root';
 import { ShadcnCollapsibleTrigger } from '../generated/compiled/wc/shadcn-collapsible-trigger';
 import { ShadcnFieldsetDescription } from '../generated/compiled/wc/shadcn-fieldset-description';
 import { ShadcnFieldsetLegend } from '../generated/compiled/wc/shadcn-fieldset-legend';
+import { ShadcnMeterIndicator } from '../generated/compiled/wc/shadcn-meter-indicator';
+import { ShadcnProgressTrack } from '../generated/compiled/wc/shadcn-progress-track';
 import { ShadcnScrollAreaRoot } from '../generated/compiled/wc/shadcn-scroll-area-root';
 import { ShadcnScrollAreaScrollbar } from '../generated/compiled/wc/shadcn-scroll-area-scrollbar';
 import { ShadcnScrollAreaThumb } from '../generated/compiled/wc/shadcn-scroll-area-thumb';
 import { ShadcnSeparatorRoot } from '../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { ShadcnTabsIndicator } from '../generated/compiled/wc/shadcn-tabs-indicator';
 import { ShadcnTabsRoot } from '../generated/compiled/wc/shadcn-tabs-root';
 import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
 import { enhanceCodeExampleTree } from './code-example-tree';
+import { mountDocumentationImagePreview } from './documentation-image-preview';
+import { initLibraryCards } from './library-card-client';
+import { isSiteButtonActivation } from './site-button-activation';
+import { isSiteButtonActivation as reexportedIsSiteButtonActivation } from './site-shadcn-controls';
+import { WEBSITE_SHADCN_THEME_TOKENS } from './PrototypePreviewer/projection-theme';
+import { initSiteNativeControls } from './site-native-controls';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
 import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import { renderDemoWc } from './PrototypePreviewer/renderers/wc';
@@ -152,16 +172,17 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 2E compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(158);
-    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(30);
+  it('tracks Slice 3B compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(194);
+    expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(40);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
-    ).toHaveLength(88);
+    ).toHaveLength(89);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(70);
+    ).toHaveLength(105);
     for (const id of [
+      'shadcn-card-root',
       'duostrap-image-root',
       'base-live-region-root',
       'base-checkbox-root',
@@ -188,6 +209,42 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'duostrap-fieldset-description',
       'liquid-glass-fieldset-legend',
       'liquid-glass-fieldset-description',
+      'base-progress-label',
+      'base-progress-track',
+      'base-progress-indicator',
+      'base-progress-value',
+      'shadcn-progress-label',
+      'shadcn-progress-track',
+      'shadcn-progress-value',
+      'liquid-glass-progress-label',
+      'liquid-glass-progress-track',
+      'liquid-glass-progress-value',
+      'brutalist-progress-label',
+      'brutalist-progress-track',
+      'brutalist-progress-value',
+      'duostrap-progress-label',
+      'duostrap-progress-track',
+      'duostrap-progress-value',
+      'base-meter-label',
+      'base-meter-track',
+      'base-meter-indicator',
+      'base-meter-value',
+      'shadcn-meter-label',
+      'shadcn-meter-track',
+      'shadcn-meter-indicator',
+      'shadcn-meter-value',
+      'liquid-glass-meter-label',
+      'liquid-glass-meter-track',
+      'liquid-glass-meter-indicator',
+      'liquid-glass-meter-value',
+      'brutalist-meter-label',
+      'brutalist-meter-track',
+      'brutalist-meter-indicator',
+      'brutalist-meter-value',
+      'duostrap-meter-label',
+      'duostrap-meter-track',
+      'duostrap-meter-indicator',
+      'duostrap-meter-value',
       'lucide-archive-icon',
       'lucide-arrow-down-icon',
       'lucide-arrow-left-icon',
@@ -230,6 +287,16 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
       'shadcn-checkbox-root',
       'brutalist-checkbox-root',
       'duostrap-checkbox-root',
+      'base-progress-root',
+      'shadcn-progress-root',
+      'liquid-glass-progress-root',
+      'brutalist-progress-root',
+      'duostrap-progress-root',
+      'base-meter-root',
+      'shadcn-meter-root',
+      'liquid-glass-meter-root',
+      'brutalist-meter-root',
+      'duostrap-meter-root',
     ])
       expect(
         IR_ONLY_PROTOTYPE_ENTRIES.some((entry) => entry.id === id),
@@ -1922,5 +1989,261 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     for (const notify of tabsSubs) notify();
     await settle();
     expect(tabInner.className).toContain('border-l-2');
+  });
+
+  it('Slice 3A: cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
+    // Static source invariants: site-native-controls.ts and library-style-seed.ts
+    // must have zero @proto.ui/adapter-* or @proto.ui/prototypes-* imports.
+    for (const file of [
+      'apps/www/src/components/site-native-controls.ts',
+      'apps/www/src/components/library-style-seed.ts',
+    ]) {
+      const source = readFileSync(path.resolve(file), 'utf8');
+      expect(source, file).not.toContain('@proto.ui/adapter-');
+      expect(source, file).not.toContain('@proto.ui/prototypes-');
+      expect(source, file).not.toContain('AdaptToWebComponent');
+    }
+    // library-card-client.ts retains only the single blocked liquid-glass-surface
+    // prototype (ir-shape: presentation capability on slot root, proto-compiler/slim-90).
+    const librarySource = readFileSync(
+      path.resolve('apps/www/src/components/library-card-client.ts'),
+      'utf8'
+    );
+    expect(librarySource).not.toContain('@proto.ui/prototypes-base');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-brutalist');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-duostrap');
+    expect(librarySource).not.toContain('./library-card-prototypes');
+
+    // 1. site-native-controls: all 3 families (shadcn, brutalist, duostrap) mount compiled WCs.
+    for (const token of WEBSITE_SHADCN_THEME_TOKENS) {
+      document.documentElement.style.setProperty(`--pui-${token}`, '#222222');
+    }
+    cleanups.push(() => {
+      document.documentElement.removeAttribute('style');
+      delete document.documentElement.dataset.siteLibraryFamily;
+    });
+    for (const [family, SurfaceCtor, TextCtor] of [
+      ['shadcn', ShadcnSurfaceRoot, ShadcnTextRoot],
+      ['brutalist', BrutalistSurfaceRoot, BrutalistTextRoot],
+      ['duostrap', DuostrapSurfaceRoot, DuostrapTextRoot],
+    ] as const) {
+      document.documentElement.dataset.siteLibraryFamily = family;
+      const nav = document.createElement('nav');
+      nav.innerHTML = '<a data-site-native-link href="/docs/"><span>Docs</span></a>';
+      document.body.append(nav);
+      const release = initSiteNativeControls(nav);
+      cleanups.push(release);
+      await settle();
+
+      const surface = nav.querySelector<HTMLElement>(`wc-site-${family}-surface`)!;
+      const text = nav.querySelector<HTMLElement>(`wc-site-${family}-text`)!;
+      expect(surface).toBeInstanceOf(SurfaceCtor);
+      expect(text).toBeInstanceOf(TextCtor);
+      expect(surface.hasAttribute('data-pui-root')).toBe(false);
+      expect(text.hasAttribute('data-pui-root')).toBe(false);
+      expect(surface.className.length).toBeGreaterThan(0);
+      const textClasses =
+        family === 'brutalist' ? text.firstElementChild!.className : text.className;
+      expect(textClasses.length).toBeGreaterThan(0);
+      release();
+      nav.remove();
+    }
+    delete document.documentElement.dataset.siteLibraryFamily;
+
+    // 2. library-card-client: 17 of 18 library card parts (including shadcn-card)
+    // mount as compiled WCs with zero runtime adapter host markers.
+    // Register custom elements first so Happy DOM 15 upgrades elem-root slots
+    // with intact child parentNode pointers (real browsers upgrade in-place).
+    initLibraryCards(document.createElement('div'))();
+    const gallery = document.createElement('section');
+    const checks = [
+      ['base-surface', BaseSurfaceRoot],
+      ['base-text', BaseTextRoot],
+      ['shadcn-card', ShadcnCardRoot],
+      ['shadcn-header', ShadcnCardHeader],
+      ['shadcn-content', ShadcnCardContent],
+      ['shadcn-footer', ShadcnCardFooter],
+      ['shadcn-surface', ShadcnSurfaceRoot],
+      ['shadcn-text', ShadcnTextRoot],
+      ['brutalist-card', BrutalistCardRoot],
+      ['brutalist-header', BrutalistCardHeader],
+      ['brutalist-content', BrutalistCardContent],
+      ['brutalist-footer', BrutalistCardFooter],
+      ['brutalist-surface', BrutalistSurfaceRoot],
+      ['brutalist-text', BrutalistTextRoot],
+      ['duostrap-surface', DuostrapSurfaceRoot],
+      ['duostrap-text', DuostrapTextRoot],
+      ['liquid-glass-text', LiquidGlassTextRoot],
+    ] as const;
+    for (const [part] of checks) {
+      const el = document.createElement(`wc-library-${part}`);
+      el.dataset.libraryPart = part;
+      el.dataset.libraryProps = JSON.stringify({});
+      const child = document.createElement('span');
+      child.textContent = part;
+      el.append(child);
+      gallery.append(el);
+    }
+    document.body.append(gallery);
+    const releaseCards = initLibraryCards(gallery);
+    cleanups.push(releaseCards);
+    await settle();
+
+    for (const [part, Ctor] of checks) {
+      const el = gallery.querySelector<HTMLElement>(`wc-library-${part}`)!;
+      expect(el, part).toBeInstanceOf(Ctor);
+      expect(el.hasAttribute('data-pui-root'), part).toBe(false);
+    }
+  });
+
+  it('Slice 3B: cuts over documentation-image Surface/Text, decouples site-button-activation, and stages Wave 2K/2M Progress & Meter WCs', async () => {
+    // 1. Static source invariants for documentation-image-controls.ts and site-button-activation.ts
+    const docControlsSource = readFileSync(
+      path.resolve('apps/www/src/components/documentation-image-controls.ts'),
+      'utf8'
+    );
+    expect(docControlsSource).not.toContain('@proto.ui/prototypes-shadcn/surface');
+    expect(docControlsSource).not.toContain('@proto.ui/prototypes-brutalist/surface');
+    expect(docControlsSource).not.toContain('@proto.ui/prototypes-shadcn/text');
+    expect(docControlsSource).not.toContain('@proto.ui/prototypes-brutalist/text');
+
+    const activationSource = readFileSync(
+      path.resolve('apps/www/src/components/site-button-activation.ts'),
+      'utf8'
+    );
+    expect(activationSource).not.toContain('@proto.ui/');
+    expect(reexportedIsSiteButtonActivation).toBe(isSiteButtonActivation);
+
+    for (const file of [
+      'apps/www/src/components/PrototypePreviewer/code-panel-client.ts',
+      'apps/www/src/components/install-command-card-client.ts',
+    ]) {
+      const source = readFileSync(path.resolve(file), 'utf8');
+      expect(source, file).not.toContain('site-shadcn-controls');
+      expect(source, file).toContain('site-button-activation');
+    }
+
+    // 2. documentation-image-controls: shadcn & brutalist surface/text mount as compiled WCs
+    for (const [family, SurfaceCtor, TextCtor] of [
+      ['shadcn', ShadcnSurfaceRoot, ShadcnTextRoot],
+      ['brutalist', BrutalistSurfaceRoot, BrutalistTextRoot],
+    ] as const) {
+      document.documentElement.dataset.siteLibraryFamily = family;
+      document.body.innerHTML =
+        '<div data-doc-flow><figure><img src="https://example.com/diagram.svg" alt="Diagram"/></figure></div><div id="viewer"></div>';
+      const dispose = mountDocumentationImagePreview(document.querySelector('#viewer')!);
+      cleanups.push(dispose);
+      await settle();
+
+      const triggerSurface = document.querySelector<HTMLElement>(
+        '[data-docs-image-trigger-surface]'
+      )!;
+      const canvas = document.querySelector<HTMLElement>('[data-docs-image-canvas]')!;
+      const statusText = document.querySelector<HTMLElement>('[data-docs-image-status-text]')!;
+      expect(triggerSurface).toBeInstanceOf(SurfaceCtor);
+      expect(canvas).toBeInstanceOf(SurfaceCtor);
+      expect(statusText).toBeInstanceOf(TextCtor);
+      expect(triggerSurface.hasAttribute('data-pui-root')).toBe(false);
+      expect(canvas.hasAttribute('data-pui-root')).toBe(false);
+      expect(statusText.hasAttribute('data-pui-root')).toBe(false);
+      expect(statusText.dataset.docsPreviewPrototype).toBe(`${family}-text-root`);
+      dispose();
+      document.body.replaceChildren();
+    }
+    delete document.documentElement.dataset.siteLibraryFamily;
+
+    // 3. Wave 2K, 2M-A & 2M-B Progress & Meter WCs across all 5 libraries stay staged,
+    // fail closed without context, and reflect live context updates when provided.
+    for (const id of [
+      'base-progress-label',
+      'base-progress-track',
+      'base-progress-indicator',
+      'base-progress-value',
+      'shadcn-progress-track',
+      'liquid-glass-progress-track',
+      'brutalist-progress-track',
+      'duostrap-progress-track',
+      'base-meter-indicator',
+      'shadcn-meter-indicator',
+      'liquid-glass-meter-indicator',
+      'brutalist-meter-indicator',
+      'duostrap-meter-indicator',
+    ]) {
+      expect(isCompiledPreviewWc(id), `${id} must stay staged`).toBe(false);
+    }
+
+    const defineOnce = (tag: string, ctor: CustomElementConstructor) => {
+      if (!customElements.get(tag)) customElements.define(tag, class extends ctor {});
+    };
+    defineOnce('pui-dogfood-s3b-base-progress-indicator', BaseProgressIndicator);
+    defineOnce('pui-dogfood-s3b-base-meter-indicator', BaseMeterIndicator);
+    defineOnce('pui-dogfood-s3b-shadcn-progress-track', ShadcnProgressTrack);
+    defineOnce('pui-dogfood-s3b-shadcn-meter-indicator', ShadcnMeterIndicator);
+    defineOnce('pui-dogfood-s3b-lg-progress-track', LiquidGlassProgressTrack);
+    defineOnce('pui-dogfood-s3b-lg-meter-indicator', LiquidGlassMeterIndicator);
+    defineOnce('pui-dogfood-s3b-brutalist-progress-track', BrutalistProgressTrack);
+    defineOnce('pui-dogfood-s3b-brutalist-meter-indicator', BrutalistMeterIndicator);
+    defineOnce('pui-dogfood-s3b-duostrap-progress-track', DuostrapProgressTrack);
+    defineOnce('pui-dogfood-s3b-duostrap-meter-indicator', DuostrapMeterIndicator);
+
+    for (const [tag, expectedContext] of [
+      ['pui-dogfood-s3b-base-progress-indicator', /base-progress/i],
+      ['pui-dogfood-s3b-base-meter-indicator', /base-meter/i],
+      ['pui-dogfood-s3b-shadcn-progress-track', /base-progress/i],
+      ['pui-dogfood-s3b-shadcn-meter-indicator', /base-meter/i],
+      ['pui-dogfood-s3b-lg-progress-track', /base-progress/i],
+      ['pui-dogfood-s3b-lg-meter-indicator', /base-meter/i],
+      ['pui-dogfood-s3b-brutalist-progress-track', /base-progress/i],
+      ['pui-dogfood-s3b-brutalist-meter-indicator', /base-meter/i],
+      ['pui-dogfood-s3b-duostrap-progress-track', /base-progress/i],
+      ['pui-dogfood-s3b-duostrap-meter-indicator', /base-meter/i],
+    ] as const) {
+      const orphan = document.createElement(tag);
+      expect(() => document.body.append(orphan), tag).toThrow(expectedContext);
+      orphan.remove();
+    }
+
+    let meterSnapshot = {
+      value: 82,
+      percentage: 82,
+      indeterminate: false,
+      status: 'optimal',
+      valueText: '82%',
+    };
+    const meterSubs = new Set<() => void>();
+    const meterHost = document.createElement('div');
+    meterHost.addEventListener('context-request', (event) => {
+      const req = event as Event & {
+        context?: { debugName?: string };
+        callback?: (read: () => unknown, unsub?: () => void) => void;
+        subscribe?: boolean;
+      };
+      if (typeof req.callback !== 'function' || req.context?.debugName !== 'base-meter') return;
+      event.stopPropagation();
+      const cb = req.callback;
+      const notify = () => cb(() => meterSnapshot, release);
+      const release = () => void meterSubs.delete(notify);
+      if (req.subscribe) meterSubs.add(notify);
+      notify();
+    });
+
+    const meterIndicator = document.createElement(
+      'pui-dogfood-s3b-shadcn-meter-indicator'
+    ) as InstanceType<typeof ShadcnMeterIndicator>;
+    meterHost.append(meterIndicator);
+    document.body.append(meterHost);
+    await settle();
+
+    const indicatorInner = meterIndicator.firstElementChild as HTMLElement;
+    expect(indicatorInner.style.getPropertyValue('--pui-percentage')).toBe('82');
+    expect(indicatorInner.className).toContain('bg-primary');
+
+    meterSnapshot = { ...meterSnapshot, value: 96, percentage: 96, status: 'critical' };
+    for (const notify of meterSubs) notify();
+    await settle();
+    expect(indicatorInner.style.getPropertyValue('--pui-percentage')).toBe('96');
+    expect(indicatorInner.className).toContain('bg-destructive');
+    expect(indicatorInner.className).not.toContain('bg-primary');
   });
 });

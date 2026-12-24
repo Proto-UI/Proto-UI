@@ -1,10 +1,18 @@
 mod owned_tasks_case;
 
 use gpui::{
-    Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, LineLayout, NoopTextSystem,
-    Pixels, PlatformTextSystem, RenderGlyphParams, Size, TextRenderingMode,
+    Bounds, DevicePixels, Entity, Font, FontId, FontMetrics, FontRun, GlyphId, LineLayout, NoopTextSystem,
+    Pixels, PlatformTextSystem, Render, RenderGlyphParams, Size, TestAppContext, TextRenderingMode,
+    WindowHandle,
 };
 use std::{borrow::Cow, sync::Mutex};
+
+/// Opens a window whose root is a view that exists already.
+pub fn open_window<V: Render>(view: &Entity<V>, cx: &mut TestAppContext) -> WindowHandle<V> {
+    let view = view.clone();
+    let opening = cx.update(|app| app.open_window(Default::default(), |_, _| view));
+    cx.foreground_executor().block_test(opening).unwrap()
+}
 
 #[derive(Debug)]
 struct ShapedLine {

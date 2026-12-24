@@ -14,11 +14,13 @@ const [command, candidate, directory] = process.argv.slice(2);
 const support = path.resolve(candidate, 'packages/compiler/support/gpui');
 const supportManifest = readFileSync(path.join(support, 'Cargo.toml'), 'utf8');
 const seedLock = path.resolve(candidate, 'native/gpui/Cargo.lock');
+const toolchain = path.resolve(candidate, 'rust-toolchain.toml');
 
 // Every input of these builds: this recipe, both manifests, the compilers, the system
 // libraries they link and the Cargo profile.
 function key() {
-  const version = (program, ...args) => execFileSync(program, args, { encoding: 'utf8' });
+  const version = (program, ...args) =>
+    execFileSync(program, args, { cwd: candidate, encoding: 'utf8' });
   const profile = Object.entries(process.env)
     .filter(([name]) =>
       /^(?:CARGO_PROFILE_|CARGO_ENCODED_RUSTFLAGS$|RUSTFLAGS$|ImageOS$)/.test(name)
@@ -39,8 +41,8 @@ function key() {
 }
 
 function build() {
-  const gpui = /^gpui = \{.*\bgit = "([^"]+)", rev = "([^"]+)"/m.exec(supportManifest);
-  assert.ok(gpui, 'The support crate must pin GPUI by git revision');
+  const gpui = /^gpui = \{ version = "(=[^"]+)"/m.exec(supportManifest);
+  assert.ok(gpui, 'The support crate must pin a GPUI release');
   mkdirSync(path.join(directory, 'src'), { recursive: true });
   mkdirSync(path.join(directory, 'tests'));
   // The dependency tables of the consumers: GPUI alone for the library, with
@@ -57,7 +59,7 @@ publish = false
 resolver = "2"
 
 [workspace.dependencies]
-gpui = { git = "${gpui[1]}", rev = "${gpui[2]}", default-features = false }
+gpui = { version = "${gpui[1]}", default-features = false }
 
 [dependencies]
 gpui.workspace = true
@@ -71,6 +73,7 @@ serde_json = "1"
   writeFileSync(path.join(directory, 'src/lib.rs'), '');
   writeFileSync(path.join(directory, 'tests/native.rs'), '');
   copyFileSync(seedLock, path.join(directory, 'Cargo.lock'));
+  copyFileSync(toolchain, path.join(directory, 'rust-toolchain.toml'));
   for (const args of [
     ['test', '--no-run'],
     ['build', '--lib'],

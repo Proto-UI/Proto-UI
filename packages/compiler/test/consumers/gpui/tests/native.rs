@@ -25,6 +25,7 @@ mod ordered_parts;
 mod pair_source;
 mod resumed_failure;
 mod scoped_mount;
+mod separate_modules;
 mod slot_content;
 mod staged_failure;
 mod support;

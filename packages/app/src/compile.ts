@@ -17,6 +17,7 @@ import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
 import {
   emitTargetComponent,
   loadTargetDeclarationEmitter,
+  targetDeclarationModule,
   targetErrorDescriptor,
 } from '@proto.ui/compiler/target-dispatch';
 import type { ProtoTarget } from './config.ts';
@@ -111,6 +112,8 @@ export interface SharedModule {
   /** File name without extension. Two packages can use one constant name, and two targets
    * can write one directory, so it ends in a hash of the source path and target. */
   name: string;
+  /** What the target's units name the module by. */
+  specifier: string;
   text: string;
 }
 
@@ -131,8 +134,8 @@ async function sharedModules(
   declarations: ReadonlyMap<string, DeclarationSite>
 ): Promise<Map<string, SharedModule>> {
   const modules = new Map<string, SharedModule>();
-  const emit = declarations.size ? await loadTargetDeclarationEmitter(target) : undefined;
-  if (!emit) return modules;
+  if (!declarations.size) return modules;
+  const emit = await loadTargetDeclarationEmitter(target);
   for (const [id, { fileName, name }] of declarations) {
     const source = path.normalize(fileName);
     const from = path.relative(project.root, source).split(path.sep).join('/');
@@ -140,7 +143,7 @@ async function sharedModules(
     modules.set(id, {
       source,
       exportName: name,
-      name: `${name}-${hash}`,
+      ...targetDeclarationModule(target, `${name}-${hash}`),
       text: emit(component, id),
     });
   }
@@ -304,12 +307,7 @@ export async function compileUnit(
       minimumReact: project.minimumReact,
       trustedHostTypes: unit.trustedHostTypes,
       onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
-      shared: new Map(
-        [...shared].map(([id, { name }]) => [
-          id,
-          unit.target === 'flutter' ? `${name}.dart` : `./${name}`,
-        ])
-      ),
+      shared: new Map([...shared].map(([id, { specifier }]) => [id, specifier])),
     });
     const boundExterns =
       audit && component.externs.length

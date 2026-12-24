@@ -79,11 +79,15 @@ const targets = {
     emit: emitGpui,
     compiles: gpui,
   },
-  // A root that looks up its parts needs the family as a module they all name.
-  'gpui with shared families': {
+  // As in the project build: every Context key and family is a module that its users name.
+  'gpui with shared modules': {
     emit: (component) =>
       emitGpui(component, {
-        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+        shared: new Map(
+          [...(component.families ?? []), ...component.keys.map(({ binding }) => binding)].map(
+            ({ id }, index) => [id, `super::shared_${index}`]
+          )
+        ),
       }),
     compiles: [
       ...gpui,
@@ -119,8 +123,10 @@ const targets = {
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
-      'base/meter/label',
-      'base/progress/label',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/label`,
+        `${library}/progress/label`,
+      ]),
       'base/tabs/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
@@ -203,14 +209,16 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
-        'base/meter/root',
-        'base/progress/root',
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/meter/root`,
+          `${library}/progress/root`,
+        ]),
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 158;
+const partCount = 194;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

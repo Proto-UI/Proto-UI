@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mountDocumentationImagePreview } from './documentation-image-preview';
 import { setPreviewSurfaceDuration, type PreviewControl } from './documentation-image-controls';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import {
   sharedImageHitPoint,
   imageSpringMotionFailures,
@@ -146,26 +149,23 @@ describe('documentation image viewer PUI integration', () => {
     document.documentElement.dataset.siteLibraryFamily = 'brutalist';
     const { trigger, root } = await fixture();
     expect(getElementProps(trigger)).not.toHaveProperty('variant');
-    expect(
-      trigger.querySelector('[data-docs-image-trigger-surface]')?.getAttribute('data-pui-style')
-    ).toContain('bg-transparent');
+    const triggerSurface = trigger.querySelector<HTMLElement>('[data-docs-image-trigger-surface]')!;
+    expect(triggerSurface).toBeInstanceOf(BrutalistSurfaceRoot);
+    expect(triggerSurface.hasAttribute('data-pui-root')).toBe(false);
+    expect(triggerSurface.className).toContain('bg-transparent');
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await settle();
     expect(trigger.getExposes?.().hovered.get()).toBe(true);
     expect(trigger.getExposes?.().pressed.get()).toBe(true);
-    expect(
-      trigger.querySelector('[data-docs-image-trigger-surface]')?.getAttribute('data-pui-style')
-    ).not.toMatch(/translate-|scale-|shadow-/);
+    expect(triggerSurface.className).not.toMatch(/translate-|scale-|shadow-/);
 
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     trigger.getExposes?.().focusSelf({ reason: 'keyboard' });
     expect(trigger.getExposes?.().focusVisible.get()).toBe(true);
     expect(trigger.getAttribute('data-focus-visible')).not.toBeNull();
     await settle();
-    expect(
-      trigger.querySelector('[data-docs-image-trigger-surface]')?.getAttribute('data-pui-style')
-    ).toContain('ring-2');
+    expect(triggerSurface.className).toContain('ring-2');
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
     expect(root.getExposes?.().open.get()).toBe(true);
@@ -552,9 +552,9 @@ describe('documentation image viewer PUI integration', () => {
     await settle();
     const trigger = document.querySelector('[data-docs-image-trigger]')! as PreviewControl;
     expect(trigger.localName).toBe('docs-preview-brutalist-image-trigger');
-    expect(
-      trigger.querySelector('[data-docs-image-trigger-surface]')?.getAttribute('data-pui-style')
-    ).toContain('bg-transparent');
+    const triggerSurface = trigger.querySelector<HTMLElement>('[data-docs-image-trigger-surface]')!;
+    expect(triggerSurface).toBeInstanceOf(BrutalistSurfaceRoot);
+    expect(triggerSurface.className).toContain('bg-transparent');
     trigger.focus();
     trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await settle();
@@ -595,10 +595,13 @@ describe('public Text error presentation with native live semantics', () => {
       expect(status.hidden).toBe(false);
       expect(status.textContent).toBe('This image could not be loaded');
       const text = status.querySelector<HTMLElement>('[data-docs-image-status-text]')!;
+      expect(text).toBeInstanceOf(family === 'brutalist' ? BrutalistTextRoot : ShadcnTextRoot);
       expect(text.dataset.docsPreviewPrototype).toBe(`${family}-text-root`);
-      expect(text.hasAttribute('data-pui-root')).toBe(true);
-      expect(text.getAttribute('data-pui-style')).toContain('text-base');
-      expect(text.getAttribute('data-pui-style')).toContain('font-sans');
+      expect(text.hasAttribute('data-pui-root')).toBe(false);
+      const textClasses =
+        family === 'brutalist' ? (text.firstElementChild?.className ?? '') : text.className;
+      expect(textClasses).toContain('text-base');
+      expect(textClasses).toContain('font-sans');
       expect(text.getAttribute('role')).toBeNull();
       expect(text.getAttribute('tabindex')).toBeNull();
       image.dispatchEvent(new Event('load'));

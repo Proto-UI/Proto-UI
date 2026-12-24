@@ -34,15 +34,19 @@ What GPUI cannot show, or does later than the Web:
 - If two inputs change before a frame, a waiting hook runs once, with the last values. While its view is not drawn, it does not run.
 - A child that is not a part can emit from an observer before the frame. A listener that looks up parts then reads the old order.
 
-### Private and shared families
+### Private and shared declarations
 
-A family is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. A private family does not see parts of other modules, even when its own lookup compiles. Every module that takes part has to get the same path. GPUI reports `host-lowering` at the source of:
+A family or Context key is private to its module unless `emitGpui` gets a `shared` path to the module that `emitGpuiDeclaration` prints. The project build passes it. A private family does not see parts of other modules, even when its own lookup compiles.
+
+The file is a Rust module, such as `LEVEL_1a2b3c4d.rs`. Declare it beside its users, because they name it `super::LEVEL_1a2b3c4d`. Each file has its own `ContextScope`. `scope.shared()` of an outer view and `with_shared` of an inner one hand over all shared keys and parts in one call, also those that a view between them does not know. [Native GPUI consumer](../../packages/compiler/test/consumers/gpui/tests/separate_modules/mod.rs)
+
+GPUI reports `host-lowering` at the source of:
 
 - a lookup in a private family without both the root and the role in its module
 - a lookup outside an action or task
 - a call on another part, or `focusSelf`
-- a structured state in a shared family
-- a `shared` path for a Context key, or one path for two families of a component
+- one record, tagged or literal type that two shared declarations carry, because each module declares its own
+- one `shared` path for two declarations of a component
 
 ## Names and slots
 

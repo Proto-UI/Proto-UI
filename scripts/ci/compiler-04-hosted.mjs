@@ -370,8 +370,8 @@ function environment(root, evidence) {
     previousReact: previous,
     chromium: { path: browser, version: browserVersion, sha256: hash(readFileSync(browser)) },
     playwright: compilerRequire('playwright-core/package.json').version,
-    rustc: execFileSync('rustc', ['--version', '--verbose'], { encoding: 'utf8' }),
-    cargo: execFileSync('cargo', ['--version'], { encoding: 'utf8' }).trim(),
+    rustc: execFileSync('rustc', ['--version', '--verbose'], { cwd: root, encoding: 'utf8' }),
+    cargo: execFileSync('cargo', ['--version'], { cwd: root, encoding: 'utf8' }).trim(),
     cargoTarget: process.env.CARGO_TARGET_DIR,
     flutter: execFileSync(process.env.PUI_FLUTTER, ['--version', '--machine'], {
       encoding: 'utf8',
@@ -514,11 +514,12 @@ function finalize(root, evidence) {
     ];
     assert.equal(summaries.length, 1, 'Missing unique original Cargo native summary');
     assert.ok(Number(summaries[0][1]) > 0);
-    assert.ok(
-      messages.includes(
-        'Resolved GPUI: git+https://github.com/zed-industries/zed?rev=62e5991dd0f0c8a3af8d5e7e9c4652490d468db8#62e5991dd0f0c8a3af8d5e7e9c4652490d468db8'
-      )
-    );
+    const release = /^gpui = \{ version = "=([^"]+)"/m.exec(
+      readFileSync(path.join(root, 'packages/compiler/support/gpui/Cargo.toml'), 'utf8')
+    )?.[1];
+    assert.ok(release, 'The support crate must pin a GPUI release');
+    const registry = 'registry+https://github.com/rust-lang/crates.io-index';
+    assert.ok(messages.split('\n').includes(`Resolved GPUI: ${registry}#gpui@${release}`));
     return { passed: Number(summaries[0][1]), failed: 0, ignored: 0, filtered: 0 };
   });
   const artifacts = {};

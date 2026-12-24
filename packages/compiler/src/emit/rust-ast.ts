@@ -62,10 +62,10 @@ function shiftMarks(marks: readonly RelativeMark[], delta: number, into: Relativ
   for (const m of marks) into.push({ offset: m.offset + delta, origin: m.origin });
 }
 
-export type Lifetime = { kind: 'lifetime'; name: string };
-export type Path = { global?: boolean; segments: Segment[] };
+type Lifetime = { kind: 'lifetime'; name: string };
+type Path = { global?: boolean; segments: Segment[] };
 /** `fn` is the parenthesized form of trait arguments: `Fn(&str) -> bool`. */
-export type Segment = { name: string; args?: GenericArg[]; fn?: { params: Type[]; ret?: Type } };
+type Segment = { name: string; args?: GenericArg[]; fn?: { params: Type[]; ret?: Type } };
 export type GenericArg = Type | Lifetime;
 export type Bound = Lifetime | { kind: 'path'; path: Path };
 export type Type =
@@ -76,9 +76,9 @@ export type Type =
   | { kind: 'fn'; params: Type[]; ret?: Type }
   | { kind: 'impl' | 'dyn'; bounds: Bound[] };
 
-export type UnaryOp = '-' | '!' | '*' | '&' | '&mut';
+type UnaryOp = '-' | '!' | '*' | '&' | '&mut';
 // prettier-ignore
-export type BinaryOp =
+type BinaryOp =
   | '*' | '/' | '%' | '+' | '-' | '<<' | '>>' | '&' | '^' | '|'
   | '==' | '!=' | '<' | '>' | '<=' | '>=' | '&&' | '||'
   | '=' | '+=' | '-=' | '*=' | '/=' | '%=' | '&=' | '^=' | '|=' | '<<=' | '>>=';
@@ -88,10 +88,10 @@ export type Literal =
   | { kind: 'float'; value: number; suffix?: string }
   | { kind: 'str'; value: string };
 export type Block = { stmts: Stmt[]; tail?: Expr };
-export type Cond = Expr | { kind: 'let'; pat: Pat; expr: Expr };
-export type If = { kind: 'if'; cond: Cond; then: Block; else?: Block | If };
+type Cond = Expr | { kind: 'let'; pat: Pat; expr: Expr };
+type If = { kind: 'if'; cond: Cond; then: Block; else?: Block | If };
 export type Arm = { pat: Pat; guard?: Expr; body: Expr };
-export type ClosureParam = { pat: Pat; type?: Type };
+type ClosureParam = { pat: Pat; type?: Type };
 export type Expr =
   | Literal
   | If
@@ -133,26 +133,22 @@ export type Stmt =
   | { kind: 'item'; item: Item };
 
 export type Vis = 'pub' | 'pub(crate)' | 'pub(super)';
-export type Meta = { path: Path; args?: Meta[]; value?: Literal };
-export type Attr = { meta: Meta };
+type Meta = { path: Path; args?: Meta[]; value?: Literal };
+type Attr = { meta: Meta };
 type Decorated = { doc?: string; attrs?: Attr[] };
 type Common = Decorated & { vis?: Vis };
-export type GenericParam = Lifetime | { kind: 'type'; name: string; bounds?: Bound[] };
-export type WherePred = { type: Type; bounds: Bound[] };
+type GenericParam = Lifetime | { kind: 'type'; name: string; bounds?: Bound[] };
+type WherePred = { type: Type; bounds: Bound[] };
 export type Field = Common & { name: string; type: Type };
-export type Fields =
+type Fields =
   | { kind: 'named'; fields: Field[] }
   | { kind: 'tuple'; fields: (Common & { type: Type })[] }
   | { kind: 'unit' };
-export type Variant = Decorated & { name: string; fields: Fields };
+type Variant = Decorated & { name: string; fields: Fields };
 export type Param =
   | { kind: 'self'; ref?: boolean; mut?: boolean; lifetime?: string }
   | { kind: 'param'; pat: Pat; type: Type };
-export type UseTree = { path: string[] } & (
-  | { alias?: string }
-  | { glob: true }
-  | { group: UseTree[] }
-);
+type UseTree = { path: string[] } & ({ alias?: string } | { glob: true } | { group: UseTree[] });
 export type Item = Common &
   (
     | { kind: 'struct'; name: string; generics?: GenericParam[]; fields: Fields }
@@ -279,7 +275,7 @@ function pathText(p: Path, expr = false): string {
 const bounds = (bs: Bound[]): string =>
   bs.map((b) => (b.kind === 'lifetime' ? lifetime(b.name) : pathText(b.path))).join(' + ');
 
-export function type(t: Type): string {
+function type(t: Type): string {
   switch (t.kind) {
     case 'path':
       return pathText(t.path);
@@ -306,7 +302,7 @@ export function type(t: Type): string {
   }
 }
 
-export function pat(p: Pat): string {
+function pat(p: Pat): string {
   switch (p.kind) {
     case 'wild':
       return '_';

@@ -32,11 +32,11 @@ export interface RustPath {
 export interface NarrowedTags {
   readonly path: RustPath;
   readonly tags: ReadonlySet<string>;
+  /** Match arm binding holding the single surviving tag's payload while in scope. */
+  readonly payload?: R;
 }
 export interface RustEnv {
   locals: ReadonlyMap<string, Val>;
-  /** Tag known on a path, and the arm binding that holds its payload while in scope. */
-  narrowed: ReadonlyMap<string, readonly [tag: string, payload?: R]>;
   /** Surviving tags per checked local/field path (`"id"` or `"id"."field"`). */
   tags?: ReadonlyMap<string, NarrowedTags>;
   /** Local id bound to `tag(path)` (or an alias of it) -> the discriminated path. */
@@ -212,15 +212,8 @@ export function rustExprs(
   const survivingTags = (
     key: string,
     dt: Extract<DataType, { kind: 'tagged' }>,
-    env: RustEnv,
-    rawId?: string
-  ): ReadonlySet<string> => {
-    const entry = env.tags?.get(key);
-    if (entry) return entry.tags;
-    const legacy = env.narrowed.get(key) ?? (rawId ? env.narrowed.get(rawId) : undefined);
-    if (legacy) return new Set([legacy[0]]);
-    return new Set(dt.cases.map((c) => c.tag));
-  };
+    env: RustEnv
+  ): ReadonlySet<string> => env.tags?.get(key)?.tags ?? new Set(dt.cases.map((c) => c.tag));
 
   const pathOf = (e: Expr, env: RustEnv): RustPath | undefined => {
     if (e.kind === 'ref') {
@@ -240,12 +233,7 @@ export function rustExprs(
       if (e.field === dt.discriminant) {
         type = 'text';
       } else {
-        const surviving = survivingTags(
-          parent.key,
-          dt,
-          env,
-          e.value.kind === 'ref' ? e.value.id : undefined
-        );
+        const surviving = survivingTags(parent.key, dt, env);
         const first = dt.cases.find((c) => {
           if (!surviving.has(c.tag)) return false;
           const r = types.data(c.payload);
@@ -274,25 +262,20 @@ export function rustExprs(
   const refine = (env: RustEnv, target: RustPath, tag: string, equals: boolean): RustEnv => {
     const declared = declaredTags(target.type);
     if (!declared.length) return env;
-    const rawKey = target.key === JSON.stringify(target.root) ? target.root : undefined;
-    const existing = env.tags?.get(target.key)?.tags;
-    const legacy = env.narrowed.get(target.key) ?? (rawKey ? env.narrowed.get(rawKey) : undefined);
-    const current = existing ?? (legacy ? new Set([legacy[0]]) : new Set(declared));
+    const prev = env.tags?.get(target.key);
+    const current = prev?.tags ?? new Set(declared);
     const next = new Set([...current].filter((item) => (item === tag) === equals));
-    const tags = new Map<string, NarrowedTags>(env.tags).set(target.key, {
-      path: target,
-      tags: next,
-    });
-    const narrowed = new Map(env.narrowed);
-    if (next.size === 1) {
-      const [only] = next;
-      const prev = narrowed.get(target.key) ?? (rawKey ? narrowed.get(rawKey) : undefined);
-      narrowed.set(target.key, prev?.[0] === only && prev[1] ? [only!, prev[1]] : [only!]);
-    } else {
-      narrowed.delete(target.key);
-      if (rawKey) narrowed.delete(rawKey);
-    }
-    return { ...env, tags, narrowed };
+    const keptPayload =
+      next.size === 1 && prev?.payload && prev.tags.size === 1 && prev.tags.has([...next][0]!)
+        ? prev.payload
+        : undefined;
+    const tags = new Map<string, NarrowedTags>(env.tags).set(
+      target.key,
+      keptPayload
+        ? { path: target, tags: next, payload: keptPayload }
+        : { path: target, tags: next }
+    );
+    return { ...env, tags };
   };
 
   const narrow = (test: Expr, truthy: boolean, env: RustEnv): RustEnv => {
@@ -385,9 +368,8 @@ export function rustExprs(
             return { e: rMethod(v.e, 'kind'), t: 'text', owned: false };
           const i = types.index(v.t);
           const info = pathOf(e.value, env);
-          const rawId = e.value.kind === 'ref' ? e.value.id : undefined;
           const surviving = info
-            ? survivingTags(info.key, dt, env, rawId)
+            ? survivingTags(info.key, dt, env)
             : new Set(dt.cases.map((c) => c.tag));
           let possible = dt.cases
             .map((c, j): readonly [typeof c, number] => [c, j])
@@ -412,12 +394,10 @@ export function rustExprs(
           const [firstMember, fieldType] = fieldAt(possible[0]![1]);
           if (possible.length === 1 && (!v.owned || copy(fieldType))) {
             const [c, j] = possible[0]!;
-            const bound =
-              (info ? env.narrowed.get(info.key) : undefined) ??
-              (rawId ? env.narrowed.get(rawId) : undefined);
+            const entry = info ? env.tags?.get(info.key) : undefined;
             const holder =
-              bound?.[0] === c.tag && bound[1]
-                ? bound[1]
+              entry?.payload && entry.tags.size === 1 && entry.tags.has(c.tag)
+                ? entry.payload
                 : rMethod(rMethod(v.e, types.getters[i]![j]!), 'unwrap');
             return member(rField(holder, firstMember), fieldType);
           }

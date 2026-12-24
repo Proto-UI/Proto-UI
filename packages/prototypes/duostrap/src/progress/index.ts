@@ -1,8 +1,26 @@
-export { default as progressRoot } from './root.proto';
-export { default as progressLabel } from './label.proto';
-export { default as progressTrack } from './track.proto';
-export { default as progressIndicator } from './indicator.proto';
-export { default as progressValue } from './value.proto';
+import type { Prototype } from '@proto.ui/core';
+import type {
+  ProgressPartExposes,
+  ProgressPartProps,
+  ProgressRootExposes,
+} from '@proto.ui/prototypes-base/progress';
+import progressRootProto from './root.proto';
+import progressLabelProto from './label.proto';
+import progressTrackProto from './track.proto';
+import progressIndicator from './indicator.proto';
+import progressValueProto from './value.proto';
+import type { DuostrapProgressRootProps } from './shared';
+
+const progressRoot: Prototype<DuostrapProgressRootProps, ProgressRootExposes> =
+  progressRootProto as Prototype<DuostrapProgressRootProps, ProgressRootExposes>;
+const progressLabel: Prototype<ProgressPartProps, ProgressPartExposes> =
+  progressLabelProto as Prototype<ProgressPartProps, ProgressPartExposes>;
+const progressTrack: Prototype<ProgressPartProps, ProgressPartExposes> =
+  progressTrackProto as Prototype<ProgressPartProps, ProgressPartExposes>;
+const progressValue: Prototype<ProgressPartProps, ProgressPartExposes> =
+  progressValueProto as Prototype<ProgressPartProps, ProgressPartExposes>;
+
+export { progressRoot, progressLabel, progressTrack, progressIndicator, progressValue };
 export { DUOSTRAP_PROGRESS_VARIANTS } from './shared';
 export type {
   DuostrapProgressVariant,

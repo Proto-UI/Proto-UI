@@ -4,6 +4,7 @@
  * scoped lifecycle and keyed child composition remain in this owner shell.
  * Behaviors arrive already lowered. */
 import {
+  type ComponentIR,
   type EventConnection,
   hasSlot,
   viewNodes,
@@ -25,6 +26,7 @@ import {
   type Pat,
   type Stmt,
   type Type,
+  type Vis,
 } from '../emit/rust-ast.ts';
 import {
   rBool,
@@ -37,17 +39,16 @@ import {
   rPath,
   rStr,
   rType,
+  RustTypes,
+  SHARED_ROOT,
 } from '../emit/rust-data.ts';
 import { rustNumberInvalid, rustNumberListInvalid } from '../emit/rust-flow.ts';
 import type { RustEnv, Val } from '../emit/rust-expr.ts';
 import { factsRead } from '../middle.ts';
-import {
-  NATIVE_GLOBAL_POINTER_EVENTS,
-  NATIVE_POINTER_EVENTS,
-  type RustBody,
-  type RustHost,
-  type RustModule,
-} from '../emit/rust-local.ts';
+import type { RustBody, RustHost, RustModule } from '../emit/rust-local.ts';
+import { sharedPartItems } from '../emit/rust-anatomy.ts';
+import { sharedDeclaration } from '../shared-declarations.ts';
+import { GPUI_GLOBAL_POINTER_EVENTS, GPUI_POINTER_EVENTS } from '../targets/gpui-capabilities.ts';
 import { svgAttributeName } from '../capabilities.ts';
 import { hasGpuiActions, rustName } from '../emit/rust-names.ts';
 import {
@@ -80,7 +81,7 @@ import {
   wrapGpuiElement,
   type HostCapture,
 } from './gpui-bindings.ts';
-import { anatomyBody, anatomyScope } from './gpui-anatomy.ts';
+import { anatomyBody, sharedScope } from './gpui-anatomy.ts';
 import {
   controlLabelField,
   controlLabelInit,
@@ -239,14 +240,14 @@ function scopeItems(mod: RustModule): Item[] {
   const { keyItems, scopeKeyTrait, withMethod } = contextKeyItems(mod);
   items.push(...keyItems);
   const self = rPath('self');
-  const anatomy = anatomyScope(mod);
+  const shared = sharedScope(mod);
   const scopeFields = [
     ...keys.map((_, k) => ({ name: `provider_${k}`, type: rType('Option', [provType(k)]) })),
-    ...anatomy.fields,
+    ...shared.fields,
     ...(mod.unitStyled ? [{ name: 'resolve_token', type: rType('Option', [rType('Res')]) }] : []),
   ];
   const sameChecks: Expr[] = [
-    ...anatomy.same,
+    ...shared.same,
     ...keys.map(
       (_, k): Expr => ({
         kind: 'binary',
@@ -279,7 +280,7 @@ function scopeItems(mod: RustModule): Item[] {
       : []),
   ];
   const withdrawStmts: Stmt[] = [
-    ...anatomy.withdraw,
+    ...shared.withdraw,
     ...keys.map((_, k) => stmt(rMethod(rField(self, `provider_${k}`), 'take'))),
     ...(mod.unitStyled
       ? [
@@ -328,7 +329,7 @@ function scopeItems(mod: RustModule): Item[] {
             path: path('Self'),
             fields: [
               ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
-              ...anatomy.inits,
+              ...shared.inits,
             ],
           },
         }),
@@ -355,7 +356,7 @@ function scopeItems(mod: RustModule): Item[] {
                 path: path('Self'),
                 fields: [
                   ...keys.map((_, k) => ({ name: `provider_${k}`, value: rPath('None') })),
-                  ...anatomy.inits,
+                  ...shared.inits,
                   {
                     name: 'resolve_token',
                     value: rCall('Some', [rCall('::std::rc::Rc::new', [rPath('r')])]),
@@ -367,7 +368,7 @@ function scopeItems(mod: RustModule): Item[] {
         ]
       : []),
     ...(withMethod ? [withMethod] : []),
-    ...anatomy.methods,
+    ...shared.methods,
     fn('same', [selfRef(), param('o', { kind: 'ref', to: rType('Self') })], rType('bool'), {
       stmts: [],
       tail: sameChecks.length
@@ -1444,7 +1445,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
                     kind: 'struct',
                     path: path('MissingContext'),
                     fields: [
-                      { name: 'key', value: x.text(req.key) },
+                      { name: 'key', value: missingKey(req, mod, x.text(req.key)) },
                       { name: 'file', value: x.text(req.source.file) },
                       { name: 'start', value: { kind: 'int', value: req.source.start } },
                       { name: 'end', value: { kind: 'int', value: req.source.end } },
@@ -3306,12 +3307,12 @@ function component(b: RustBody, mod: RustModule): Item[] {
     const rootConnections = root ? (body.connections ?? []) : [];
     const presses = rootConnections.filter((c) => !c.scope && c.event === 'press.commit');
     const pointerConnections = rootConnections.filter(
-      (c) => !c.scope && NATIVE_POINTER_EVENTS.has(c.event)
+      (c) => !c.scope && GPUI_POINTER_EVENTS.has(c.event)
     );
     const localKeyDowns = rootConnections.filter((c) => !c.scope && c.event === 'key.down');
     const localKeyUps = rootConnections.filter((c) => !c.scope && c.event === 'key.up');
     const globalPointers = rootConnections.filter(
-      (c) => Boolean(c.scope) && NATIVE_GLOBAL_POINTER_EVENTS.has(c.event)
+      (c) => Boolean(c.scope) && GPUI_GLOBAL_POINTER_EVENTS.has(c.event)
     );
     // The support crate receives these in an element around the root and finds it by its id.
     const enters = pointerConnections.filter((c) => c.event === 'pointer.enter');
@@ -3615,7 +3616,7 @@ function component(b: RustBody, mod: RustModule): Item[] {
           kind: 'match',
           on: rField(rPath('ev'), 'kind'),
           arms: [
-            ...[...NATIVE_GLOBAL_POINTER_EVENTS].map((event) => ({
+            ...[...GPUI_GLOBAL_POINTER_EVENTS].map((event) => ({
               pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: event } },
               body: {
                 kind: 'block' as const,
@@ -3989,6 +3990,71 @@ const repaintStmts = (publishes: boolean, geometry = false): Stmt[] => [
   notify,
 ];
 
+const SHARED_KEY = 'Key';
+
+/** The id a mount reports for a missing key. A shared key has one id in every module. */
+const missingKey = ({ index }: { index: number }, mod: RustModule, own: Expr): Expr =>
+  mod.shared.keys.has(index) ? rMethod(rPath(`__PuiContextKey${index}::KEY`), 'binding_id') : own;
+
+/** The nominal type of one Context key, which makes its providers. */
+function nominalKey(
+  K: string,
+  { type }: { type: ValueType },
+  id: string,
+  types: RustTypes,
+  vis: Vis
+): Item[] {
+  const value = types.type(type);
+  const ref: Type = { kind: 'ref', to: value };
+  return [
+    {
+      kind: 'struct',
+      vis: 'pub',
+      attrs: derive('Clone', 'Copy'),
+      name: K,
+      fields: { kind: 'tuple', fields: [{ type: { kind: 'tuple', items: [] } }] },
+    },
+    {
+      kind: 'impl',
+      trait: path('pc::NominalKey'),
+      self: rType(K),
+      items: [
+        { kind: 'type', name: 'Value', type: value },
+        fn('changed', [param('a', ref), param('b', ref)], rType('bool'), {
+          stmts: [],
+          tail: types.differs(type, rDeref(rPath('a')), rDeref(rPath('b'))),
+        }),
+      ],
+    },
+    {
+      kind: 'impl',
+      self: rType(K),
+      items: [
+        {
+          kind: 'const',
+          vis,
+          name: 'KEY',
+          type: rType('Self'),
+          value: rCall('Self', [{ kind: 'tuple', items: [] }]),
+        },
+        {
+          ...pubFn('binding_id', [{ kind: 'self' }], staticStr, {
+            stmts: [],
+            tail: { kind: 'str', value: id },
+          }),
+          const: true,
+        } as Item,
+        pubFn(
+          'provider',
+          [{ kind: 'self' }, param('v', value)],
+          rType('pc::Provider', [rType('Self')]),
+          { stmts: [], tail: rCall('pc::Provider::new', [rPath('v')]) }
+        ),
+      ],
+    },
+  ];
+}
+
 /** Nominal context keys, `ScopeKey`, and `ContextScope::with` shared by rooted and scoped units. */
 function contextKeyItems(mod: RustModule): {
   keyItems: Item[];
@@ -4004,61 +4070,17 @@ function contextKeyItems(mod: RustModule): {
   const slot = (k: number) => rField(rPath('s'), `provider_${k}`);
   keys.forEach((key, k) => {
     const K = `__PuiContextKey${k}`;
-    const value = types.type(key.binding.type);
-    const ref: Type = { kind: 'ref', to: value };
+    const module = mod.shared.keys.get(k);
     keyItems.push(
-      {
-        kind: 'struct',
-        vis: 'pub',
-        attrs: derive('Clone', 'Copy'),
-        name: K,
-        fields: { kind: 'tuple', fields: [{ type: { kind: 'tuple', items: [] } }] },
-      },
-      {
-        kind: 'impl',
-        trait: path('pc::NominalKey'),
-        self: rType(K),
-        items: [
-          { kind: 'type', name: 'Value', type: value },
-          fn('changed', [param('a', ref), param('b', ref)], rType('bool'), {
-            stmts: [],
-            tail: types.differs(
-              key.binding.type,
-              { kind: 'unary', op: '*', expr: rPath('a') },
-              { kind: 'unary', op: '*', expr: rPath('b') }
-            ),
-          }),
-        ],
-      },
-      {
-        kind: 'impl',
-        self: rType(K),
-        items: [
-          {
-            kind: 'const',
-            vis: 'pub(super)',
-            name: 'KEY',
-            type: rType('Self'),
-            value: rCall('Self', [{ kind: 'tuple', items: [] }]),
-          },
-          {
-            ...pubFn('binding_id', [{ kind: 'self' }], staticStr, {
-              stmts: [],
-              tail: { kind: 'str', value: key.binding.id },
-            }),
-            const: true,
-          } as Item,
-          pubFn(
-            'provider',
-            [{ kind: 'self' }, param('v', value)],
-            rType('pc::Provider', [rType('Self')]),
+      ...(module === undefined
+        ? nominalKey(K, key.binding, key.binding.id, types, 'pub(super)')
+        : [
             {
-              stmts: [],
-              tail: rCall('pc::Provider::new', [rPath('v')]),
-            }
-          ),
-        ],
-      },
+              kind: 'use' as const,
+              vis: 'pub' as const,
+              tree: { path: [...module.split('::'), SHARED_KEY], alias: K },
+            },
+          ]),
       {
         kind: 'impl',
         trait: path('ScopeKey'),
@@ -4069,7 +4091,17 @@ function contextKeyItems(mod: RustModule): {
             [{ kind: 'self' }, param('s', sRef(true)), param('v', rType('Prov', [rType('Self')]))],
             undefined,
             {
-              stmts: [assign(slot(k), rCall('Some', [rPath('v')]))],
+              stmts: [
+                ...(module === undefined
+                  ? []
+                  : [
+                      assign(
+                        rField(rPath('s'), 'shared'),
+                        rMethod(rField(rPath('s'), 'shared'), 'with', [rBorrow(rPath('v'))])
+                      ),
+                    ]),
+                assign(slot(k), rCall('Some', [rPath('v')])),
+              ],
             }
           ),
         ],
@@ -4186,7 +4218,6 @@ function rootScopeItems(mod: RustModule): Item[] {
 
 const emptyEnv: RustEnv = {
   locals: new Map(),
-  narrowed: new Map(),
   read: () => {
     throw new Error('a default reads no storage');
   },
@@ -4217,6 +4248,36 @@ const ALLOW = [
   'unreachable_code',
   'unreachable_patterns',
 ];
+
+const generatedModule = (name: string, items: Item[]): Item => ({
+  kind: 'mod',
+  attrs: [{ meta: { path: path('allow'), args: ALLOW.map((a) => ({ path: path(a) })) } }],
+  name,
+  items,
+});
+
+/** The module that declares one Context key or anatomy family for the modules that share it. */
+export function lowerGpuiDeclaration(ir: ComponentIR, id: string): Item[] {
+  const { key, family, types } = sharedDeclaration(ir, id);
+  const own = { ...ir, types: [...types], keys: key ? [key] : [], externs: [] };
+  const data = new RustTypes(own, SHARED_ROOT, [], undefined, { exported: true });
+  const items = [
+    ...data.items(),
+    ...(key
+      ? nominalKey(SHARED_KEY, key.binding, key.binding.name, data, 'pub')
+      : sharedPartItems(family, data)),
+  ];
+  const name = '__pui_generated';
+  return [
+    generatedModule(name, [
+      { kind: 'use', global: true, tree: { path: ['gpui'], alias: 'g' } },
+      ...gpuiSupportUse(items, false),
+      { kind: 'type', name: 'Str', type: rType('g::SharedString') },
+      ...items,
+    ]),
+    { kind: 'use', vis: 'pub', tree: { path: ['self', name], glob: true } },
+  ];
+}
 
 export const gpuiHost: RustHost = {
   storage: gpuiStorage,
@@ -4394,48 +4455,43 @@ export const gpuiHost: RustHost = {
   scope: (mod) => [...scopeItems(mod), ...rootScopeItems(mod)],
   component,
   module: (name, items, mod) => [
-    {
-      kind: 'mod',
-      attrs: [{ meta: { path: path('allow'), args: ALLOW.map((a) => ({ path: path(a) })) } }],
-      name,
-      items: [
-        { kind: 'use', global: true, tree: { path: ['gpui'], alias: 'g' } },
-        ...gpuiSupportUse(items, mod.unit.ir.keys.length > 0),
-        {
-          kind: 'type',
-          name: 'Cx',
-          generics: [lt('a'), { kind: 'type', name: 'T' }],
-          type: rType('g::Context', [lt('a'), rType('T')]),
-        },
-        ...(mod.unit.ir.keys.length
-          ? [
-              {
-                kind: 'type' as const,
-                name: 'Prov',
-                generics: [{ kind: 'type' as const, name: 'K' }],
-                type: rType('g::Entity', [rType('pc::Provider', [rType('K')])]),
-              },
-            ]
-          : []),
-        { kind: 'type', name: 'Str', type: rType('g::SharedString') },
-        { kind: 'type', name: 'Sty', type: rType('g::StyleRefinement') },
-        ...(mod.scoped && mod.unitStyled
-          ? [
-              {
-                kind: 'type' as const,
-                name: 'Res',
-                type: rType('::std::rc::Rc', [
-                  {
-                    kind: 'dyn' as const,
-                    bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty])],
-                  },
-                ]),
-              },
-            ]
-          : []),
-        ...items,
-      ],
-    },
+    generatedModule(name, [
+      { kind: 'use', global: true, tree: { path: ['gpui'], alias: 'g' } },
+      ...gpuiSupportUse(items, mod.unit.ir.keys.length > 0),
+      {
+        kind: 'type',
+        name: 'Cx',
+        generics: [lt('a'), { kind: 'type', name: 'T' }],
+        type: rType('g::Context', [lt('a'), rType('T')]),
+      },
+      ...(mod.unit.ir.keys.length
+        ? [
+            {
+              kind: 'type' as const,
+              name: 'Prov',
+              generics: [{ kind: 'type' as const, name: 'K' }],
+              type: rType('g::Entity', [rType('pc::Provider', [rType('K')])]),
+            },
+          ]
+        : []),
+      { kind: 'type', name: 'Str', type: rType('g::SharedString') },
+      { kind: 'type', name: 'Sty', type: rType('g::StyleRefinement') },
+      ...(mod.scoped && mod.unitStyled
+        ? [
+            {
+              kind: 'type' as const,
+              name: 'Res',
+              type: rType('::std::rc::Rc', [
+                {
+                  kind: 'dyn' as const,
+                  bounds: [fnBound([{ kind: 'ref', to: rType('str') }, sty])],
+                },
+              ]),
+            },
+          ]
+        : []),
+      ...items,
+    ]),
     { kind: 'use', vis: 'pub', tree: { path: ['self', name], glob: true } },
     // Exported context keys are constants of their nominal key types.
     ...mod.unit.ir.keys.flatMap((key, k): Item[] =>

@@ -184,7 +184,7 @@ jobs:
   pr-typecheck:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -268,11 +268,8 @@ jobs:
 
       - name: Install the pinned Rust toolchain
         run: |
-          set -euo pipefail
-          # native/gpui/rust-toolchain.toml selects the channel; this step only
-          # makes sure the components the checks need are present.
-          rustup show active-toolchain
-          rustup component add rustfmt clippy
+          # The release and its components come from rust-toolchain.toml.
+          rustup toolchain install
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -281,7 +278,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             native/gpui/target
-          key: cargo-${{ runner.os }}-${{ hashFiles('native/gpui/Cargo.lock') }}
+          key: cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'native/gpui/Cargo.lock') }}
           restore-keys: cargo-${{ runner.os }}-
 
       - name: Format
@@ -327,10 +324,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install the pinned Rust toolchain
-        run: |
-          set -euo pipefail
-          rustup show active-toolchain
-          rustup component add rustfmt clippy
+        run: rustup toolchain install
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -339,7 +333,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             native/gpui/target
-          key: cargo-macos-${{ hashFiles('native/gpui/Cargo.lock') }}
+          key: cargo-macos-${{ hashFiles('rust-toolchain.toml', 'native/gpui/Cargo.lock') }}
           restore-keys: cargo-macos-
 
       - name: Lint
@@ -392,8 +386,7 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
 
       - name: Install the pinned Rust toolchain
-        working-directory: native/gpui
-        run: rustup show active-toolchain
+        run: rustup toolchain install
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -402,7 +395,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             native/gpui/target
-          key: cargo-interop-macos-${{ hashFiles('native/gpui/Cargo.lock') }}
+          key: cargo-interop-macos-${{ hashFiles('rust-toolchain.toml', 'native/gpui/Cargo.lock') }}
           restore-keys: cargo-interop-macos-
 
       - name: T0 interop between the Rust host and the Node peer

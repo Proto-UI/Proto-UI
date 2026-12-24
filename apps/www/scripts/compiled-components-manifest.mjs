@@ -13,6 +13,8 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  *   readonly surface:
  *     | 'code-example-tree'
  *     | 'site-command-wc'
+ *     | 'site-native-controls'
+ *     | 'library-card'
  *     | 'previewer-wc'
  *     | 'compiled-interactive-ready';
  * }} CompiledWcEntry
@@ -22,8 +24,8 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * Prototypes that are 0.4-authoring clean (0-diagnostic analysis + IR production)
  * and guarded against regressions, while Web Components host-lowering currently
  * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
- * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot
- * and TextareaRoot, "inputMode" on InputRoot) or non-element root capabilities
+ * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot,
+ * TextareaRoot, ProgressRoot, and MeterRoot, "inputMode" on InputRoot) or non-element root capabilities
  * (CheckboxRoot, NativeFileInput, BrutalistImageRoot, ShadcnLabelRoot,
  * LiquidGlassInputRoot, LiquidGlassTextareaRoot).
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
@@ -208,6 +210,66 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnLabelRoot',
+  },
+  {
+    id: 'base-progress-root',
+    source: 'packages/prototypes/base/src/progress/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseProgressRoot',
+  },
+  {
+    id: 'shadcn-progress-root',
+    source: 'packages/prototypes/shadcn/src/progress/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnProgressRoot',
+  },
+  {
+    id: 'liquid-glass-progress-root',
+    source: 'packages/prototypes/liquid-glass/src/progress/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassProgressRoot',
+  },
+  {
+    id: 'brutalist-progress-root',
+    source: 'packages/prototypes/brutalist/src/progress/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistProgressRoot',
+  },
+  {
+    id: 'duostrap-progress-root',
+    source: 'packages/prototypes/duostrap/src/progress/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapProgressRoot',
+  },
+  {
+    id: 'base-meter-root',
+    source: 'packages/prototypes/base/src/meter/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BaseMeterRoot',
+  },
+  {
+    id: 'shadcn-meter-root',
+    source: 'packages/prototypes/shadcn/src/meter/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnMeterRoot',
+  },
+  {
+    id: 'liquid-glass-meter-root',
+    source: 'packages/prototypes/liquid-glass/src/meter/root.proto.ts',
+    exportName: 'default',
+    componentName: 'LiquidGlassMeterRoot',
+  },
+  {
+    id: 'brutalist-meter-root',
+    source: 'packages/prototypes/brutalist/src/meter/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistMeterRoot',
+  },
+  {
+    id: 'duostrap-meter-root',
+    source: 'packages/prototypes/duostrap/src/meter/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapMeterRoot',
   },
 ]);
 
@@ -801,7 +863,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/card/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnCardRoot',
-    surface: 'compiled-interactive-ready',
+    surface: 'library-card',
   },
   // Buttons & site-chrome controls awaiting host-parity / site-shadcn-controls cutover:
   {
@@ -1142,4 +1204,69 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     componentName: 'LiquidGlassScrollAreaThumb',
     surface: 'compiled-interactive-ready',
   },
+  ...[
+    // Wave 2K, 2M-A & 2M-B: All 5 libraries Progress & Meter compound parts (36)
+    ['base-progress-label', 'base/src/progress/label.proto.ts', 'BaseProgressLabel'],
+    ['base-progress-track', 'base/src/progress/track.proto.ts', 'BaseProgressTrack'],
+    ['base-progress-indicator', 'base/src/progress/indicator.proto.ts', 'BaseProgressIndicator'],
+    ['base-progress-value', 'base/src/progress/value.proto.ts', 'BaseProgressValue'],
+    ['shadcn-progress-label', 'shadcn/src/progress/label.proto.ts', 'ShadcnProgressLabel'],
+    ['shadcn-progress-track', 'shadcn/src/progress/track.proto.ts', 'ShadcnProgressTrack'],
+    ['shadcn-progress-value', 'shadcn/src/progress/value.proto.ts', 'ShadcnProgressValue'],
+    [
+      'liquid-glass-progress-label',
+      'liquid-glass/src/progress/label.proto.ts',
+      'LiquidGlassProgressLabel',
+    ],
+    [
+      'liquid-glass-progress-track',
+      'liquid-glass/src/progress/track.proto.ts',
+      'LiquidGlassProgressTrack',
+    ],
+    [
+      'liquid-glass-progress-value',
+      'liquid-glass/src/progress/value.proto.ts',
+      'LiquidGlassProgressValue',
+    ],
+    ['brutalist-progress-label', 'brutalist/src/progress/label.proto.ts', 'BrutalistProgressLabel'],
+    ['brutalist-progress-track', 'brutalist/src/progress/track.proto.ts', 'BrutalistProgressTrack'],
+    ['brutalist-progress-value', 'brutalist/src/progress/value.proto.ts', 'BrutalistProgressValue'],
+    ['duostrap-progress-label', 'duostrap/src/progress/label.proto.ts', 'DuostrapProgressLabel'],
+    ['duostrap-progress-track', 'duostrap/src/progress/track.proto.ts', 'DuostrapProgressTrack'],
+    ['duostrap-progress-value', 'duostrap/src/progress/value.proto.ts', 'DuostrapProgressValue'],
+    ['base-meter-label', 'base/src/meter/label.proto.ts', 'BaseMeterLabel'],
+    ['base-meter-track', 'base/src/meter/track.proto.ts', 'BaseMeterTrack'],
+    ['base-meter-indicator', 'base/src/meter/indicator.proto.ts', 'BaseMeterIndicator'],
+    ['base-meter-value', 'base/src/meter/value.proto.ts', 'BaseMeterValue'],
+    ['shadcn-meter-label', 'shadcn/src/meter/label.proto.ts', 'ShadcnMeterLabel'],
+    ['shadcn-meter-track', 'shadcn/src/meter/track.proto.ts', 'ShadcnMeterTrack'],
+    ['shadcn-meter-indicator', 'shadcn/src/meter/indicator.proto.ts', 'ShadcnMeterIndicator'],
+    ['shadcn-meter-value', 'shadcn/src/meter/value.proto.ts', 'ShadcnMeterValue'],
+    ['liquid-glass-meter-label', 'liquid-glass/src/meter/label.proto.ts', 'LiquidGlassMeterLabel'],
+    ['liquid-glass-meter-track', 'liquid-glass/src/meter/track.proto.ts', 'LiquidGlassMeterTrack'],
+    [
+      'liquid-glass-meter-indicator',
+      'liquid-glass/src/meter/indicator.proto.ts',
+      'LiquidGlassMeterIndicator',
+    ],
+    ['liquid-glass-meter-value', 'liquid-glass/src/meter/value.proto.ts', 'LiquidGlassMeterValue'],
+    ['brutalist-meter-label', 'brutalist/src/meter/label.proto.ts', 'BrutalistMeterLabel'],
+    ['brutalist-meter-track', 'brutalist/src/meter/track.proto.ts', 'BrutalistMeterTrack'],
+    [
+      'brutalist-meter-indicator',
+      'brutalist/src/meter/indicator.proto.ts',
+      'BrutalistMeterIndicator',
+    ],
+    ['brutalist-meter-value', 'brutalist/src/meter/value.proto.ts', 'BrutalistMeterValue'],
+    ['duostrap-meter-label', 'duostrap/src/meter/label.proto.ts', 'DuostrapMeterLabel'],
+    ['duostrap-meter-track', 'duostrap/src/meter/track.proto.ts', 'DuostrapMeterTrack'],
+    ['duostrap-meter-indicator', 'duostrap/src/meter/indicator.proto.ts', 'DuostrapMeterIndicator'],
+    ['duostrap-meter-value', 'duostrap/src/meter/value.proto.ts', 'DuostrapMeterValue'],
+  ].map(([id, relativeSource, componentName]) => ({
+    id,
+    source: `packages/prototypes/${relativeSource}`,
+    exportName: 'default',
+    componentName,
+    surface: /** @type {const} */ ('compiled-interactive-ready'),
+  })),
 ]);

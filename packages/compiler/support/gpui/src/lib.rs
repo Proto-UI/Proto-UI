@@ -152,6 +152,38 @@ impl<A: 'static> PublicationQueue<A> {
 pub mod context {
     use super::*;
     use std::{cell::*, marker::PhantomData};
+
+    /// The providers and anatomy parts that a scope shares with other modules, by their type.
+    #[derive(Clone, PartialEq)]
+    pub struct Shared(Rc<[AnyEntity]>);
+
+    impl Default for Shared {
+        fn default() -> Self {
+            Self(Rc::new([]))
+        }
+    }
+
+    impl Shared {
+        pub fn get<T: 'static>(&self) -> Option<Entity<T>> {
+            self.0.iter().find_map(|item| item.clone().downcast().ok())
+        }
+
+        /// The same scope with `near` in place of what an outer view supplied.
+        pub fn with<T: 'static>(&self, near: &Entity<T>) -> Self {
+            let near = AnyEntity::from(near.clone());
+            let outer = self
+                .0
+                .iter()
+                .filter(|item| item.entity_type() != near.entity_type());
+            Self(outer.cloned().chain([near.clone()]).collect())
+        }
+
+        pub fn with_some<T: 'static>(self, near: &Option<Entity<T>>) -> Self {
+            near.as_ref()
+                .map_or_else(|| self.clone(), |near| self.with(near))
+        }
+    }
+
     pub trait NominalKey: Copy + 'static {
         type Value: 'static;
         fn changed(prev: &Self::Value, next: &Self::Value) -> bool;
@@ -245,13 +277,6 @@ pub fn hidden<E: Element>(el: E, hidden: bool) -> impl Element {
 }
 /// The id stays, because a wrapper around the element may need it.
 struct Shown<E>(Option<ElementId>, Option<E>);
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element> IntoElement for Shown<E> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
 impl<E: Element> Element for Shown<E> {
     type RequestLayoutState = Option<E::RequestLayoutState>;
     type PrepaintState = Option<E::PrepaintState>;
@@ -314,13 +339,6 @@ impl<E: Element> Element for Shown<E> {
     }
 }
 struct Wrap<E, F>(E, F);
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element, F: Fn(&mut ak::Node) + 'static> IntoElement for Wrap<E, F> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
 type G<'a> = Option<&'a GlobalElementId>;
 type I<'a> = Option<&'a InspectorElementId>;
 type B = Bounds<Pixels>;

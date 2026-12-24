@@ -1,7 +1,7 @@
 import { setElementProps } from '@proto.ui/adapter-web-component';
 import { enhanceInstallCommandTabs, type InstallCommandTabsProjection } from './code-example-tabs';
 import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
-import { isSiteButtonActivation } from './site-shadcn-controls';
+import { isSiteButtonActivation } from './site-button-activation';
 
 const cards = new WeakMap<HTMLElement, () => void>();
 

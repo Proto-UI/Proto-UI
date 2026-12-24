@@ -172,6 +172,25 @@ export function canonicalSpanFileName(fileName: string, currentDirectory: string
 }
 
 /**
+ * Resolve an IR SourceSpan file name back to the unique matching SourceFile in
+ * `program`. ModuleProducer records in-root files relative to `currentDirectory`
+ * and external files by basename (`canonicalSpanFileName`). Returns `undefined`
+ * when `name` is empty or matches zero or multiple SourceFiles, so an ambiguous
+ * external basename is never attributed to one of several loaded files.
+ */
+export function findSpanSourceFile(
+  program: ts.Program,
+  currentDirectory: string,
+  name: string | undefined
+): ts.SourceFile | undefined {
+  if (!name) return undefined;
+  const matches = program
+    .getSourceFiles()
+    .filter((file) => canonicalSpanFileName(file.fileName, currentDirectory) === name);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+/**
  * Extract a deterministic `spanFile -> text` lookup map from a Proto `ts.Program`.
  * Ambiguous external basenames are omitted rather than misattributed.
  */

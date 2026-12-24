@@ -1,16 +1,26 @@
 // The architecture ratchet: each rule counts a shape that internal/compiler/review-rules.md forbids.
 // Forbidden shapes have zero remaining occurrences. R3 positively requires one validation boundary.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 const at = (rel) => new URL(`../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(at(rel), 'utf8');
-const printers = readdirSync(at('src/emit')).map((f) => `src/emit/${f}`);
-const hosts = readdirSync(at('src/hosts')).map((f) => `src/hosts/${f}`);
-const targets = readdirSync(at('src/targets'))
-  .filter((f) => f.endsWith('.ts'))
-  .map((f) => `src/targets/${f}`);
+const listSources = (dir) => {
+  const target = at(dir);
+  if (!existsSync(target)) return [];
+  return readdirSync(target, { withFileTypes: true })
+    .flatMap((entry) => {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return listSources(rel);
+      return /\.(?:ts|mjs)$/.test(entry.name) ? [rel] : [];
+    })
+    .sort();
+};
+const printers = listSources('src/emit');
+const hosts = listSources('src/hosts');
+const targets = listSources('src/targets');
+const producerSources = ['src/producer.ts', ...listSources('src/producer')];
 
 const RULES = [
   // R1: a value is read through its declaration, never chosen by its type.
@@ -45,7 +55,7 @@ const RULES = [
   {
     id: 'R3-produce-validates',
     pattern: /validateComponent\(/g,
-    scope: ['src/producer.ts'],
+    scope: producerSources,
     baseline: { 'src/producer.ts': 1 },
   },
   // R4: printers print what the middle end decided; they do not search behavior bodies for facts
@@ -59,14 +69,20 @@ const RULES = [
   {
     id: 'R4-emit-reparses-source',
     pattern: /ts\.createSourceFile\(/g,
-    scope: printers,
+    scope: [...printers, ...hosts],
+    baseline: {},
+  },
+  {
+    id: 'R4-host-ts-program',
+    pattern: /ts\.createProgram\(|ts\.createCompilerHost\(/g,
+    scope: hosts,
     baseline: {},
   },
   {
     id: 'R4-codewriter-retired',
     pattern: /code-writer|class CodeWriter|new CodeWriter/g,
     scope: [
-      'src/producer.ts',
+      ...producerSources,
       'src/frontend.ts',
       'src/middle.ts',
       ...printers,
@@ -77,10 +93,10 @@ const RULES = [
   },
 ];
 const DEFAULT_SCOPE = [
-  'src/producer.ts',
+  ...producerSources,
   'src/frontend.ts',
   'src/middle.ts',
-  'src/targets/validate.ts',
+  ...targets,
   ...printers,
 ];
 
@@ -133,4 +149,80 @@ test('host and svg layering boundaries hold', () => {
     'middle.ts must not define trivialPureValue'
   );
   assert.match(read('src/ir.ts'), /export\s+function\s+trivialPureValue\b/);
+});
+
+// R4 self-tests: exercise the rule regexes, scopes and baselines on inline source samples so a
+// weakened rule fails here even when the current tree happens to match its baseline.
+const r4RuleById = (id) => {
+  const rule = RULES.find((item) => item.id === id);
+  assert.ok(rule, `${id} must be defined in RULES`);
+  return rule;
+};
+const r4Counts = (rule, file, source) => {
+  const n = (source.match(rule.pattern) ?? []).length;
+  return n > 0 || file in rule.baseline ? { [file]: n } : {};
+};
+const assertR4Rejects = (rule, file, source) => {
+  const inScope = (rule.scope ?? DEFAULT_SCOPE).includes(file);
+  const counts = r4Counts(rule, file, source);
+  assert.ok(
+    inScope && file in counts,
+    `${rule.id} must reject forbidden source in ${file} (inScope=${inScope}, matches=${counts[file] ?? 0})`
+  );
+  assert.throws(() => assert.deepEqual(counts, rule.baseline));
+};
+const assertR4Allows = (rule, file, source) => {
+  assert.deepEqual(
+    r4Counts(rule, file, source),
+    rule.baseline,
+    `${rule.id} rejected clean binding`
+  );
+};
+
+test('R4-emit-reparses-source self-test covers hosts and printers createSourceFile', () => {
+  const rule = r4RuleById('R4-emit-reparses-source');
+  const parseSample = 'const sf = ts.createSourceFile(probe, text, ts.ScriptTarget.ES2022);';
+  assertR4Rejects(rule, 'src/hosts/web-components.ts', parseSample);
+  assertR4Rejects(rule, 'src/emit/typescript-local.ts', parseSample);
+  const clean = 'const connected = member(self, "isConnected");';
+  assertR4Allows(rule, 'src/hosts/web-components.ts', clean);
+  assertR4Allows(rule, 'src/emit/typescript-local.ts', clean);
+  for (const f of [...printers, ...hosts])
+    assert.ok((rule.scope ?? DEFAULT_SCOPE).includes(f), `${rule.id} scope is missing ${f}`);
+});
+
+test('R4-host-ts-program self-test rejects createProgram and createCompilerHost in hosts', () => {
+  const rule = r4RuleById('R4-host-ts-program');
+  assertR4Rejects(rule, 'src/hosts/web-components.ts', 'const host = ts.createCompilerHost(opts);');
+  assertR4Rejects(
+    rule,
+    'src/hosts/web-components.ts',
+    'const program = ts.createProgram([probe], opts, host);'
+  );
+  assertR4Rejects(rule, 'src/hosts/react.ts', 'const program = ts.createProgram(roots, opts);');
+  const cleanBinding = `
+    export const webComponentsLocalBinding = (ctx) => ({
+      element: (tag, svg, attributes, children) => element(ctx, tag, svg, attributes, children),
+      inactive: member(ctx.self, 'isConnected'),
+    });
+  `;
+  for (const f of hosts) {
+    assert.ok((rule.scope ?? DEFAULT_SCOPE).includes(f), `${rule.id} scope is missing ${f}`);
+    assertR4Allows(rule, f, cleanBinding);
+  }
+});
+
+test('R4 createProgram and createCompilerHost stay out of all host modules', () => {
+  const rule = r4RuleById('R4-host-ts-program');
+  const listTs = (rel) =>
+    readdirSync(at(rel), { withFileTypes: true }).flatMap((entry) => {
+      const child = `${rel}/${entry.name}`;
+      return entry.isDirectory() ? listTs(child) : entry.name.endsWith('.ts') ? [child] : [];
+    });
+  const hostHits = {};
+  for (const file of listTs('src/hosts')) {
+    const n = (read(file).match(rule.pattern) ?? []).length;
+    if (n > 0) hostHits[file] = n;
+  }
+  assert.deepEqual(hostHits, {}, 'TS Program or compiler host creation inside hosts');
 });

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { DIAGNOSTIC_CODES } from './diagnostic-catalog.ts';
 import { createProtoProgram, locationOf, PROTO_TARGETS, ProtoProjectError } from './frontend.ts';
 import { produceComponentIR } from './producer.ts';
-import { canonicalSpanFileName, sourceTextsFromProgram } from './sourcemap.ts';
+import { findSpanSourceFile, sourceTextsFromProgram } from './sourcemap.ts';
 import { selectExternBindings } from './targets/extern-bindings.ts';
 import { ComponentIRDiagnostic } from './targets/validate.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
@@ -411,18 +411,4 @@ export async function runCompileCli(args, io = process) {
 function diagnosticLine({ code, category, severity, message, location: at }) {
   const where = at ? `${at.file}:${at.line}:${at.column}: ` : '';
   return `${where}${severity === 'warning' ? 'warning ' : ''}[${code}] (${category}) ${message}\n`;
-}
-
-/**
- * Resolve an IR SourceSpan file name back to the Program's SourceFile.
- * ModuleProducer records in-root files relative to the working directory and
- * external files by basename. Never attribute an ambiguous basename to one of
- * several loaded files.
- */
-function findSpanSourceFile(program, cwd, name) {
-  if (!name) return undefined;
-  const matches = program
-    .getSourceFiles()
-    .filter((file) => canonicalSpanFileName(file.fileName, cwd) === name);
-  return matches.length === 1 ? matches[0] : undefined;
 }

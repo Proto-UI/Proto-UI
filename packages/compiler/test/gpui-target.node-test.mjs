@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
+import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import {
   C45_RULES_V1,
@@ -56,40 +57,12 @@ import {
   lifecycleCounter,
   localCounter,
 } from './fixtures/backend-programs.ts';
+import { gpuiVersion, writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
-const sdkRepository = 'https://github.com/zed-industries/zed';
-const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
-const sdkSource = `git+${sdkRepository}?rev=${sdkRevision}#${sdkRevision}`;
+const sdkSource = 'registry+https://github.com/rust-lang/crates.io-index';
 const consumerSource = new URL('./consumers/gpui/', import.meta.url);
-const support = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const seedLock = new URL('../../../native/gpui/Cargo.lock', import.meta.url);
-
-function manifest(packageName) {
-  return `[package]
-name = "${packageName}"
-version = "0.1.0"
-edition = "2021"
-publish = false
-
-[lib]
-name = "generated_gpui_consumer"
-
-[workspace]
-resolver = "2"
-
-[workspace.dependencies]
-gpui = { git = "${sdkRepository}", rev = "${sdkRevision}", default-features = false }
-
-[dependencies]
-gpui.workspace = true
-proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
-
-[dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
-`;
-}
 
 // Cargo writes one [[package]] table per resolved package, including the local root.
 function packageTables(lock) {
@@ -589,13 +562,12 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   const cargoToml = join(crate, 'Cargo.toml');
   const cargoLock = join(crate, 'Cargo.lock');
-  writeFileSync(cargoToml, manifest(packageName), { flag: 'wx' });
-  if (existsSync(seedLock)) {
-    const lock = readFileSync(seedLock, 'utf8');
-    const sources = packageSources(packageTables(lock), 'gpui');
-    if (sources.length === 1 && sources[0] === sdkSource)
-      writeFileSync(cargoLock, lock, { flag: 'wx' });
-  }
+  writeGpuiPackage(crate, {
+    name: packageName,
+    lib: 'generated_gpui_consumer',
+    // The version that GPUI names in its test renderer.
+    devDependencies: 'image = { version = "0.25", default-features = false }\n',
+  });
 
   const authoredInput = authoredBadgeSource();
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
@@ -965,28 +937,33 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  // Official roots look up parts that other files hold.
+  // One file per component and per shared declaration, named as the project build names them.
+  const separate = join(crate, 'src', 'separate_modules');
+  const separateFiles = new Map();
+  for (const [name, { component, diagnostics, declarations }] of [
+    ['LevelOwner', authoredContextSource()],
+    ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
+    ['List', authoredParts('List')],
+    ['CollapsibleRoot', officialPart('base/collapsible/root')],
+    ['TabsRoot', officialPart('base/tabs/root')],
+    ['TabsIndicator', officialPart('base/tabs/indicator')],
+  ]) {
+    assert.deepEqual(diagnostics, [], name);
+    const shared = new Map();
+    for (const [id, { name: constant }] of declarations) {
+      const module = targetDeclarationModule('gpui', `${constant}-1a2b3c4d`);
+      const text = emitGpuiDeclaration(component, id);
+      assert.equal(separateFiles.get(module.name) ?? text, text, 'users print one module');
+      separateFiles.set(module.name, text);
+      shared.set(id, module.specifier);
+    }
+    separateFiles.set(name, emitGpui(component, { shared }));
+  }
+  mkdirSync(separate);
+  for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
   writeFileSync(
-    join(crate, 'src', 'official_roots.rs'),
-    ['base/collapsible/root', 'base/tabs/root']
-      .map((id) => {
-        const { component, diagnostics } = officialPart(id);
-        assert.deepEqual(diagnostics, [], id);
-        const module = id.split('/')[1];
-        const families = component.families.map(({ id: key }, index) => [key, `family_${index}`]);
-        const shared = new Map(
-          families.map(([key, name]) => [key, `crate::official_roots::${module}::${name}`])
-        );
-        return [
-          `pub mod ${module} {`,
-          ...families.map(
-            ([key, name]) => `pub mod ${name} {\n${emitGpuiDeclaration(component, key)}\n}`
-          ),
-          `${emitGpui(component, { shared })}\n}\n`,
-        ].join('\n');
-      })
-      .join('\n'),
-    { flag: 'wx' }
+    join(separate, 'mod.rs'),
+    `#![allow(non_snake_case)]\n${[...separateFiles.keys()].map((name) => `pub mod ${name};\n`).join('')}`
   );
   // The official parts, from their unchanged sources. The tests drive some; the others compile.
   const repository = new URL('../../../', import.meta.url);
@@ -1155,6 +1132,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
       'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
+    /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
@@ -1214,7 +1193,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind \.\.\. ok\r?$/m,
     /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
-    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui \.\.\. ok\r?$/m,
+    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments \.\.\. ok\r?$/m,
+    /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
@@ -1277,6 +1257,6 @@ test('external Rust consumer renders and interacts with generated views in headl
     'Cargo must resolve this unique consumer'
   );
   assert.deepEqual(packageSources(resolved, 'gpui'), [sdkSource]);
-  t.diagnostic(`Resolved GPUI: ${sdkSource}`);
+  t.diagnostic(`Resolved GPUI: ${sdkSource}#gpui@${gpuiVersion}`);
   if (!retainedRoot) rmSync(crate, { recursive: true });
 });

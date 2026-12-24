@@ -324,7 +324,7 @@ macro_rules! ordered_parts {
 }
 
 ordered_parts!(separate_modules, list_part, row_part, |scope| {
-    row::ContextScope::default().with_anatomy(scope.anatomy())
+    row::ContextScope::default().with_shared(scope.shared())
 });
 ordered_parts!(one_module, rows, rows, Clone::clone);
 
@@ -544,7 +544,7 @@ mod places {
         let list = cx.update(|app| MeasuredList::mount(MeasuredListProps::new(), &scope, app));
         let list = list.ok().unwrap();
         let scope = list.read_with(cx, |list, _| list.child_scope());
-        let scope = row_part::ContextScope::default().with_anatomy(scope.anatomy());
+        let scope = row_part::ContextScope::default().with_shared(scope.shared());
         let rows = ["a", "b", "c"].map(|label| {
             let props = row_part::RowProps {
                 label: label.into(),
@@ -592,7 +592,7 @@ mod places {
         let (list, shown) = new_list(cx, &ContextScope::default());
         let scope = list.read_with(cx, |list, _| list.child_scope());
         let a = new_row(cx, "a", &within(&scope));
-        let scope = ButtonScope::default().with_anatomy(scope.anatomy());
+        let scope = ButtonScope::default().with_shared(scope.shared());
         let props = |disabled| ButtonRowProps {
             label: "b".into(),
             disabled,

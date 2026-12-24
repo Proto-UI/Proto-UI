@@ -237,6 +237,28 @@ impl Fixture {
         });
     }
 
+    /// Pumps until an Expose state message with each of `expected`'s
+    /// `(session, name, value)` triples has arrived, in any order. A context
+    /// part reports its own state before its provider reports the cause, so
+    /// separate waits would consume the part's report inside the first one.
+    pub fn states_become(&mut self, expected: &[(&str, &str, Value)]) {
+        let matched = RefCell::new(vec![false; expected.len()]);
+        self.pump_until(|message| {
+            if let PeerToHostMessage::ExposeState(state) = message {
+                let mut flags = matched.borrow_mut();
+                for (index, (session, name, value)) in expected.iter().enumerate() {
+                    if state.session_id.as_str() == *session
+                        && state.name.as_str() == *name
+                        && &state.value == value
+                    {
+                        flags[index] = true;
+                    }
+                }
+            }
+            matched.borrow().iter().all(|done| *done)
+        });
+    }
+
     /// Pumps until the peer reports the Prototype emitting `name`.
     pub fn signal_arrives(&mut self, name: &str) {
         self.pump_until(|message| {

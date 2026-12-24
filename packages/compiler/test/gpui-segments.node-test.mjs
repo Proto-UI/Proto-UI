@@ -4,19 +4,16 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { walkStmts } from '@proto.ui/compiler/ir';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import {
   latchedVersion,
   localCounter,
   mixedLedger,
   settledLedger,
 } from './fixtures/gpui-v6-programs.ts';
-
-const support = fileURLToPath(new URL('../support/gpui', import.meta.url));
-const revision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
 
 function scratch(t) {
   const dir = mkdtempSync(join(tmpdir(), 'gpui-segments-'));
@@ -76,23 +73,11 @@ test('a generated Rust consumer replays the shared ledger trace and mixed action
   const dir = scratch(t);
   mkdirSync(join(dir, 'src'));
   mkdirSync(join(dir, 'tests'));
-  writeFileSync(
-    join(dir, 'Cargo.toml'),
-    `[package]
-name = "gpui-segment-consumer"
-version = "0.1.0"
-edition = "2021"
-[dependencies]
-gpui = { version = "0.2.2", git = "https://github.com/zed-industries/zed", rev = "${revision}", default-features = false, features = ["test-support"] }
-proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
-[dev-dependencies]
-serde_json = "1"
-`
-  );
-  copyFileSync(
-    new URL('../../../native/gpui/Cargo.lock', import.meta.url),
-    join(dir, 'Cargo.lock')
-  );
+  writeGpuiPackage(dir, {
+    name: 'gpui-segment-consumer',
+    lib: 'gpui_segment_consumer',
+    devDependencies: 'serde_json = "1"\n',
+  });
   copyFileSync(
     new URL('./fixtures/ledger-trace.json', import.meta.url),
     join(dir, 'tests/ledger-trace.json')
