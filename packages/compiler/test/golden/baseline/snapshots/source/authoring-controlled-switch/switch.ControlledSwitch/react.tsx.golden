@@ -33,7 +33,7 @@ export interface ControlledSwitchHandle extends ControlledSwitchProjection {
 }
 const ControlledSwitch = forwardRef<ControlledSwitchHandle, ControlledSwitchProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "ControlledSwitch.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ControlledSwitch.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ControlledSwitch.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ControlledSwitch.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "ControlledSwitch.onActiveChange"),

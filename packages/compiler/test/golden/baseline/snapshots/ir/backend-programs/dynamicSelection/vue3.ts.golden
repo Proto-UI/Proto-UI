@@ -87,14 +87,14 @@ const DynamicSelection = defineComponent({
             choose: choose,
             discard: discard
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 style: readCallback(props.styleProjection, "DynamicSelection.styleProjection")?.(Object.freeze({
                     current: stateCell.value.accepted
                 }))
             }, [stateCell.value.accepted]);
-        })();
+        };
     }
 });
 export { DynamicSelection };

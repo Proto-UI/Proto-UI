@@ -29,13 +29,13 @@ import { liveRegionRoot } from '@proto.ui/prototypes-shadcn/live-region';
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/live-region')}
   layout="browser"
   initialHost="wc"
-  label="Live Region 原型与目标代码映射"
+  label="Live Region 用法示例"
 />
 
 `Live Region` 由单一 `Root` 部件组成，传入的子元素文本即为播报载荷——更新子元素即可触发播报：

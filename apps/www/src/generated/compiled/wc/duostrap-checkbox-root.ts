@@ -329,7 +329,6 @@ class DuostrapCheckboxRoot extends HTMLElement {
             puiTriggerParent: this.#in_puiTriggerParent
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -659,10 +658,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
@@ -757,7 +753,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "w-[14px]", "h-[14px]", "shrink-0", "items-center", "justify-center", "rounded-[2px]", "border", "border-foreground", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "text-[#333]", "select-none", "cursor-pointer", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]"]) : []), ...(when_2(disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_3(disabled, readOnly, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]", "ring-2", "ring-ring", "forced-colors-focus-outline"]) : []), ...(disabled ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "opacity-65", "cursor-not-allowed", "shadow-none"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCheckboxRoot.styleProjection")?.(Object.freeze({

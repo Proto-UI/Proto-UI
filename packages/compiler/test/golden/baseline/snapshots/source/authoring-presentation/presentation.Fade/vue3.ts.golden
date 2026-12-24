@@ -92,14 +92,12 @@ const Fade = defineComponent({
         });
         return () => {
             void $refreshTick.value;
-            return (() => {
-                const $renderInputs = $owner.read();
-                $revision = $renderInputs.noise;
-                $geometry.publish($renderInputs.noise);
-                return h("section", {
-                    ref: $bindView
-                }, [...($presence.keepsContent($renderInputs.shown) ? [h("span", null, [...$slots.default?.() ?? []])] : [])]);
-            })();
+            const $renderInputs = $owner.read();
+            $revision = $renderInputs.noise;
+            $geometry.publish($renderInputs.noise);
+            return h("section", {
+                ref: $bindView
+            }, [...($presence.keepsContent($renderInputs.shown) ? [h("span", null, [...$slots.default?.() ?? []])] : [])]);
         };
     }
 });

@@ -212,14 +212,11 @@ describe.sequential('Brutalist Button browser regressions', () => {
         const hovered = await settledStyleOf(
           solid,
           (style) =>
-            style.transform === 'matrix(1, 0, 0, 1, 4, 4)' && shadowCleared(style.boxShadow)
+            style.transform === 'matrix(1, 0, 0, 1, 2, 2)' &&
+            /(?:^|, )rgb\(0, 0, 0\) 2px 2px 0px 0px$/.test(style.boxShadow)
         );
-        expect(
-          hovered.boxShadow === 'none' ||
-            /^(?:rgba?\(0, 0, 0(?:, 0)?\) 0px 0px 0px 0px(?:, )?)+$/.test(hovered.boxShadow)
-        ).toBe(true);
         expect(hovered.boxShadow, `${runtime}/hover-shadow-delta`).not.toBe(resting.boxShadow);
-        expect(hovered.transform, `${runtime}/hover-transform`).toBe('matrix(1, 0, 0, 1, 4, 4)');
+        expect(hovered.transform, `${runtime}/hover-transform`).toBe('matrix(1, 0, 0, 1, 2, 2)');
         expect(hovered.transform, `${runtime}/hover-transform-delta`).not.toBe(resting.transform);
         await persistFrame(interactionFrame, runtime, 'hover');
 
@@ -230,16 +227,17 @@ describe.sequential('Brutalist Button browser regressions', () => {
         await waitForState(page, 0, 'data-pressed', true);
         const pressed = await settledStyleOf(
           solid,
-          (style) => style.transform === hovered.transform && style.boxShadow === hovered.boxShadow
+          (style) =>
+            style.transform === 'matrix(1, 0, 0, 1, 4, 4)' && shadowCleared(style.boxShadow)
         );
         expect(
           pressed.boxShadow === 'none' ||
             /^(?:rgba?\(0, 0, 0(?:, 0)?\) 0px 0px 0px 0px(?:, )?)+$/.test(pressed.boxShadow),
           `${runtime}/pressed-shadow-cleared`
         ).toBe(true);
-        expect(pressed.boxShadow, `${runtime}/pressed-shadow-delta`).toBe(hovered.boxShadow);
+        expect(pressed.boxShadow, `${runtime}/pressed-shadow-delta`).not.toBe(hovered.boxShadow);
         expect(pressed.transform, `${runtime}/pressed-transform`).toBe('matrix(1, 0, 0, 1, 4, 4)');
-        expect(pressed.transform, `${runtime}/pressed-transform-delta`).toBe(hovered.transform);
+        expect(pressed.transform, `${runtime}/pressed-transform-delta`).not.toBe(hovered.transform);
         await persistFrame(interactionFrame, runtime, 'pressed');
 
         await page.mouse.up();

@@ -32,13 +32,13 @@ import { liveRegionRoot } from '@proto.ui/prototypes-duostrap/live-region';
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/live-region')}
   layout="browser"
   initialHost="wc"
-  label="Duostrap Live Region 原型与目标代码映射"
+  label="Duostrap Live Region 用法示例"
 />
 
 - **播报优先级**：`politeness="polite"`（默认）投射 `role="status"` 与 `aria-live="polite"`；`politeness="assertive"` 投射 `role="alert"` 与 `aria-live="assertive"`。

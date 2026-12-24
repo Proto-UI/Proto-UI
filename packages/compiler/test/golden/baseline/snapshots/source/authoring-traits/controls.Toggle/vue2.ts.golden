@@ -215,7 +215,7 @@ const Toggle = Vue.extend({
         }, () => observeCallback(clear(dispatchViewCleanup)));
         Object.defineProperty($vm, ToggleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(stateCell.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(stateCell.value["st_focusVisible:2"] ? Object.freeze(["bg-green-500", "visible"]) : []), ...(stateCell_2.value["st_active:11"] ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
@@ -236,7 +236,7 @@ const Toggle = Vue.extend({
                             "data-pui-a11y-actions": "activate"
                         }
                     }, [text(stateCell_2.value["st_active:11"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get focused(): boolean {
                         $owner.read();

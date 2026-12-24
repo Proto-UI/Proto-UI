@@ -18,7 +18,7 @@ const Dynamic = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, DynamicKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const name = $vm.name as unknown === undefined ? "curve" : readEnum($vm.name, ["curve", "ring"], "Dynamic.name");
                     return h("svg", {
                         attrs: {
@@ -56,7 +56,7 @@ const Dynamic = Vue.extend({
                                 default: return [];
                             }
                         })(name)]);
-                })()
+                }
             }
         });
         return {};

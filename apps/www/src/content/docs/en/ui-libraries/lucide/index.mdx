@@ -55,13 +55,13 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 
 ## Usage
 
-Import a fixed icon from its subpath and wrap it with your framework Adapter (no theme or Tailwind setup required), or compile directly to GPUI / Flutter with `@proto.ui/compiler`.
+Import an icon from its subpath and adapt it for your framework (no theme or Tailwind required), or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={lucideCheckUsage}
   layout="browser"
   initialHost="wc"
-  label="Lucide Check icon prototype-to-target code mapping"
+  label="Lucide Check icon usage example"
 />
 
 The example renders a check icon alongside “Saved”, leaving layout to your application. Hide decorative icons at the host wrapper when visible text conveys the meaning, or place an accessible label on the owning interactive control for icon-only actions.

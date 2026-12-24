@@ -53,7 +53,7 @@ const StatusBadge = defineComponent({
             label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "StatusBadge.label"),
             tone: publishedProps.value!.tone as unknown === undefined ? "offline" : readText(publishedProps.value!.tone, "StatusBadge.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         onBeforeUnmount(() => {
             $owner.release();
         });
@@ -67,7 +67,7 @@ const StatusBadge = defineComponent({
                 return $inputs.tone;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 class: style_3($renderInputs.tone).join(" "),
@@ -78,7 +78,7 @@ const StatusBadge = defineComponent({
             }, [h("i", {
                     class: "shenko-status-dot"
                 }, []), $renderInputs.label]);
-        })();
+        };
     }
 });
 export { StatusBadge };

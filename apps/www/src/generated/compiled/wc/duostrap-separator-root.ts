@@ -103,7 +103,7 @@ class DuostrapSeparatorRoot extends HTMLElement {
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

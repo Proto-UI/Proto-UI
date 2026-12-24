@@ -247,7 +247,7 @@ class EqualsParity extends HTMLElement {
             optB: this.#in_optB as unknown === undefined ? omittedInput : presentInput(readText(this.#in_optB, "EqualsParity.optB")),
             ok: this.#in_ok as unknown === undefined ? true : readBool(this.#in_ok, "EqualsParity.ok")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const _root = this.ownerDocument.createElement("span");
         const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));

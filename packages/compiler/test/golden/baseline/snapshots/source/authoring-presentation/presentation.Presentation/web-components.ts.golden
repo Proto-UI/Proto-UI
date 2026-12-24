@@ -795,7 +795,7 @@ class Rows extends HTMLElement {
             extent: this.#in_extent as unknown === undefined ? 20 : readNumber(this.#in_extent, "Rows.extent"),
             position: this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")
         }));
-        const $initialInputs_2 = $owner_5.read();
+        $owner_5.read();
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
         function scroll(s: Data4): ActionDispatch<void> {
@@ -865,7 +865,7 @@ class Rows extends HTMLElement {
         };
         this.#invalidate = $invalidate_5;
         const $render_5 = () => {
-            const $renderInputs_5 = $owner_5.read();
+            $owner_5.read();
             $windowRequest = $window.request;
             $rendered_2 = [true, this.#in_position as unknown === undefined ? 0 : readNumber(this.#in_position, "Rows.position")];
             $geometry_4.land();

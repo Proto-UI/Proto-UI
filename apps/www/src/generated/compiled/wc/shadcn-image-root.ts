@@ -260,7 +260,7 @@ class ShadcnImageRoot extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
         const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];

@@ -590,7 +590,7 @@ class Button extends HTMLElement {
             puiTriggerParent: this.#in_puiTriggerParent
         }));
         let $renderInputs_3 = $owner_3.read();
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         let focused_2: boolean = false;
         let focusVisible_2: boolean = false;
         let count: number = 0;

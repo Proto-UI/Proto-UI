@@ -182,7 +182,7 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
 
 <Step title="添加并导入组件" id="add-component">
 
-选择目标框架并在项目根目录执行对应命令。Web 框架通过 CLI 安装原型包与对应 Adapter 并生成本地入口；GPUI 与 Flutter 则通过 `@proto.ui/compiler` 直接将 `.proto.ts` 编译为原生源码。
+选择目标平台：Web 框架通过 CLI 安装并生成本地入口，GPUI 与 Flutter 可直接编译为原生源码。
 
 <CodeExample
   usage={quickStartUsage}
@@ -190,9 +190,9 @@ CLI 会按照自身精确版本安装所选 Adapter 与 Prototype package。
   commands={buttonHostCommands}
   labels={{
     files: '文件',
-    install: '安装组件',
-    compile: '编译命令',
-    usage: '在应用中使用',
+    install: '安装',
+    compile: '编译',
+    usage: '示例',
     copy: '复制',
   }}
   guidance={{

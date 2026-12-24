@@ -60,10 +60,10 @@ const Utf16Order = Vue.extend({
             left: publishedProps.value.left as unknown === undefined ? "a" : readText(publishedProps.value.left, "Utf16Order.left"),
             right: publishedProps.value.right as unknown === undefined ? "a" : readText(publishedProps.value.right, "Utf16Order.right")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, Utf16OrderKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         style: readCallback(publishedProps.value.styleProjection, "Utf16Order.styleProjection")?.(Object.freeze({
@@ -71,7 +71,7 @@ const Utf16Order = Vue.extend({
                             fixed: fixed()
                         }))
                     }, [text($renderInputs.left, $renderInputs.right), text_2()]);
-                })(),
+                },
                 handle: Object.freeze({
                     get order(): string {
                         const $inputs = $owner.read();

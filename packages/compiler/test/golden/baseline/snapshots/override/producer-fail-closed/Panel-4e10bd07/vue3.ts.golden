@@ -35,13 +35,13 @@ const Panel = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => (() => {
+        return () => {
             $rendered = [];
             $geometry.land();
             return h("div", {
                 ref: $bindView
             }, []);
-        })();
+        };
     }
 });
 export { Panel };

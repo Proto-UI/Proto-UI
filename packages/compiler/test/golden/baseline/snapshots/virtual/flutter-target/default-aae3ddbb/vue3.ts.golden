@@ -9,10 +9,10 @@ const Badge = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const caption = props.caption as unknown === undefined ? "ready" : readText(props.caption, "Badge.caption");
             return h("span", null, [caption]);
-        })();
+        };
     }
 });
 export { Badge };

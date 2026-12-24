@@ -169,7 +169,7 @@ class AuthoringTabs extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = "authoring-tabs";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "AuthoringTabs.styleProjection")?.(Object.freeze({

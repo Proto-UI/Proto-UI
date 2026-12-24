@@ -183,6 +183,12 @@ export interface NativeViewCommit {
   ): readonly ts.Statement[];
 }
 
+/** The input read at the start of each render. Without a name, nothing uses its value. */
+export interface RenderInputs {
+  readonly name?: string;
+  readonly read: ts.Expression;
+}
+
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -289,7 +295,11 @@ export interface LocalHost {
   styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
-  render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
+  render?(
+    setup: readonly ts.Statement[],
+    view: ts.Expression,
+    inputs?: RenderInputs
+  ): ts.Expression;
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
   module(
     body: readonly ts.Statement[],
@@ -435,6 +445,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   captured: (fn: string) => readonly Binding[];
   live: Environment;
   rendered: Environment;
+  /** Every place a reference resolved to. An input record is declared only for its readers. */
+  readonly resolved: Set<ts.Expression>;
   contextReads: ts.Statement[];
   sources: ts.PropertyAssignment[];
   observedValues: ts.PropertyAssignment[];
@@ -459,6 +471,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
 
   // Populated by emitStateAndPublicationCells
   initial: string;
+  /** The first input read, and where the body has it. */
+  initialRead: { readonly at: number; readonly read: ts.Expression } | undefined;
   reader: ts.Identifier | undefined;
   cells: Map<string, PublicationCell>;
   inputKey: string;

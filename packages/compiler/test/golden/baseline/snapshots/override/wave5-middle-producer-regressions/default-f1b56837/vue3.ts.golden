@@ -23,7 +23,7 @@ const Input = defineComponent({
         const $owner = new LiveInputs(() => ({
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Input.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const count = shallowRef<number>(0);
         function inc(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
@@ -59,7 +59,7 @@ const Input = defineComponent({
                 return count.value;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 ref: $bindView,
@@ -70,7 +70,7 @@ const Input = defineComponent({
                 role: "button",
                 "aria-disabled": $renderInputs.disabled ? "true" : "false"
             }, []);
-        })();
+        };
     }
 });
 export { Input };

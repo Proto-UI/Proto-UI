@@ -36,13 +36,13 @@ import {
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/number-field')}
   layout="browser"
   initialHost="wc"
-  label="Brutalist Number Field prototype-to-target code mapping"
+  label="Brutalist Number Field usage example"
 />
 
 - **Parts**: `Root` owns the `number | null` value, bounds, formatting, and state; `Input` handles standalone editing (swap in `Control` inside `Field` or `FormField` for `FieldLabel`, invalid styling, serialization, and reset); `Label` names the editor and supports horizontal drag when `scrub` is enabled; `Increment` and `Decrement` share keyboard step logic.

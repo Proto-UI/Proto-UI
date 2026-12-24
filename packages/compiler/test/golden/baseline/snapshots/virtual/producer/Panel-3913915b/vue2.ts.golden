@@ -25,10 +25,10 @@ const Panel = Vue.extend({
         const count: number = 0;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const value = $vm.value as unknown === undefined ? "" : readText($vm.value, "Panel.value");
                     return h("span", {}, [text(value)]);
-                })()
+                }
             }
         });
         return {};

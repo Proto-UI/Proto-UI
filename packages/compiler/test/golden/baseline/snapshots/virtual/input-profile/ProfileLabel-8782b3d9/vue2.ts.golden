@@ -24,10 +24,10 @@ const ProfileLabel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, ProfileLabelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
                     return h("span", {}, [text(label)]);
-                })()
+                }
             }
         });
         return {};

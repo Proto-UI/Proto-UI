@@ -105,14 +105,14 @@ const ControlledNumber = defineComponent({
             },
             change: change
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 style: readCallback(props.styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
                     local: stateCell.value["st_local:1"]
                 }))
             }, [text(stateCell.value["st_local:1"])]);
-        })();
+        };
     }
 });
 export { ControlledNumber };

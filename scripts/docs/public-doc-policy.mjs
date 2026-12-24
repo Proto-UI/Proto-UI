@@ -308,6 +308,36 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DropdownShortcut and asDropdownShortcut used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
+        './field/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FieldDescription and asFieldDescription used by closed-world compiler consumers; the component family is documented at ./field (P-BASE-FIELD).',
+        },
+        './radio-group/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base RadioGroupIndicator and asRadioGroupIndicator used by closed-world compiler consumers; the component family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
+        './toast/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ToastDescription and asToastDescription used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './toast/title/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ToastTitle and asToastTitle used by closed-world compiler consumers; the component family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './drawer/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerDescription and asDrawerDescription used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './drawer/title/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerTitle and asDrawerTitle used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
         './input-otp/separator/proto': {
           kind: 'non-component',
           reason:

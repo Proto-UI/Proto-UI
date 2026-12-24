@@ -15,6 +15,8 @@ pub const GLASS_LENS_REACH_REGULAR: f32 = 0.807;
 pub const GLASS_LENS_REACH_CLEAR: f32 = 1.0;
 /// radius of the box that gives the direction, for continuous corners only
 pub const GLASS_LENS_CONTINUOUS_CORNER: f32 = 1.528;
+/// large regular glass only: weight of the direction to the centre beside the inward direction
+pub const GLASS_LENS_PULL: f32 = 0.9;
 /// pt, sigma
 pub const GLASS_BLUR_CLEAR: f32 = 1.4;
 /// pt, sigma up to blur-side-small
@@ -37,6 +39,8 @@ pub const GLASS_TURN_SIDE: f32 = 80.0;
 pub const GLASS_TURN_LIGHT: f32 = 0.22;
 /// luma of the average from which dark glass turns light
 pub const GLASS_TURN_DARK: f32 = 0.91;
+/// of the shorter side: how far around the shape the average reaches
+pub const GLASS_SMALL_MARGIN: f32 = 0.3;
 /// gain of the local luma around the average
 pub const GLASS_SMALL_LUMA_LIGHT: f32 = 0.28;
 /// gain of the local luma around the average
@@ -96,11 +100,11 @@ pub const GLASS_LARGE_WIDE_CHROMA_DARK: f32 = 0.17;
 /// pt
 pub const GLASS_RIM_WIDTH: f32 = 1.0;
 /// loss of strength per pt of depth
-pub const GLASS_RIM_SLOPE: f32 = 0.74;
+pub const GLASS_RIM_SLOPE: f32 = 0.72;
 /// strength up to rim-side-small
-pub const GLASS_RIM_SMALL: f32 = 0.85;
+pub const GLASS_RIM_SMALL: f32 = 0.97;
 /// strength from rim-side-large
-pub const GLASS_RIM_LARGE: f32 = 1.12;
+pub const GLASS_RIM_LARGE: f32 = 1.28;
 /// pt, shorter side
 pub const GLASS_RIM_SIDE_SMALL: f32 = 160.0;
 /// pt, shorter side
@@ -109,22 +113,34 @@ pub const GLASS_RIM_SIDE_LARGE: f32 = 210.0;
 pub const GLASS_RIM_ACROSS: f32 = 0.157;
 /// added share where it faces the axis, which runs from top left to bottom right
 pub const GLASS_RIM_ALONG: f32 = 0.74;
+/// weight of the brightest channel in what light glass has already reached
+pub const GLASS_RIM_LIGHT_PEAK: f32 = 0.24;
+/// weight of the luma in it; the channel itself takes the rest of 1
+pub const GLASS_RIM_LIGHT_LUMA: f32 = 1.15;
 /// level added at full strength on dark glass
-pub const GLASS_RIM_DARK_LIFT: f32 = 0.1647;
-/// share of the glass colour added at full strength on dark glass
-pub const GLASS_RIM_DARK_GAIN: f32 = 0.43;
+pub const GLASS_RIM_DARK_LIFT: f32 = 0.1843;
+/// share of each channel added at full strength on dark glass
+pub const GLASS_RIM_DARK_GAIN: f32 = 1.32;
+/// share of the brightest channel added at full strength on dark glass
+pub const GLASS_RIM_DARK_PEAK: f32 = -0.1;
+/// share of the luma added at full strength on dark glass
+pub const GLASS_RIM_DARK_LUMA: f32 = -0.86;
 /// pt, sigma; regular glass only
-pub const GLASS_SHADOW_BLUR: f32 = 15.7;
+pub const GLASS_SHADOW_BLUR: f32 = 18.0;
 /// pt
-pub const GLASS_SHADOW_DOWN: f32 = 8.2;
+pub const GLASS_SHADOW_DOWN: f32 = 8.0;
+/// as the two below, for small glass in both schemes
+pub const GLASS_SHADOW_COVER_SMALL: f32 = 0.164;
+/// as the two below, for small glass in both schemes
+pub const GLASS_SHADOW_WIDE_SMALL: f32 = 0.067;
 /// share of the backdrop taken away under full shadow
-pub const GLASS_SHADOW_COVER_LIGHT: f32 = 0.14;
+pub const GLASS_SHADOW_COVER_LIGHT: f32 = 0.246;
 /// share of the wide average added under full shadow
-pub const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.08;
+pub const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.143;
 /// share of the backdrop taken away under full shadow
-pub const GLASS_SHADOW_COVER_DARK: f32 = 0.14;
+pub const GLASS_SHADOW_COVER_DARK: f32 = 0.204;
 /// share of the wide average added under full shadow
-pub const GLASS_SHADOW_WIDE_DARK: f32 = 0.055;
+pub const GLASS_SHADOW_WIDE_DARK: f32 = 0.068;
 
 /// luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation
 pub const GLASS_SMALL_TONE_LIGHT: [f32; 17] = [

@@ -36,7 +36,7 @@ export interface ClickToggleHandle extends ClickToggleProjection {
 }
 const ClickToggle = forwardRef<ClickToggleHandle, ClickToggleProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "ClickToggle.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "ClickToggle.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "ClickToggle.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "ClickToggle.disabled") : false,
         $signal_click: readCallback(props.onClick, "ClickToggle.onClick"),

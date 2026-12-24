@@ -18,10 +18,10 @@ const P = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const n = props.n as unknown === undefined ? 1 : readNumber(props.n, "P.n");
             return h("span", null, [text(n)]);
-        })();
+        };
     }
 });
 export { P };

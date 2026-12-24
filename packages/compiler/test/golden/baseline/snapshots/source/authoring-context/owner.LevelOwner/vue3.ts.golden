@@ -54,14 +54,14 @@ const LevelOwner = defineComponent({
             },
             select: select
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 style: readCallback(props.styleProjection, "LevelOwner.styleProjection")?.(Object.freeze({
                     value: value.value
                 }))
             }, [h(LevelReader, { key: "stable" })]);
-        })();
+        };
     }
 });
 export { LevelOwner };

@@ -100,7 +100,7 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const leftNum = props.leftNum as unknown === undefined ? 0 : readNumber(props.leftNum, "Panel.leftNum");
             const rightNum = props.rightNum as unknown === undefined ? 0 : readNumber(props.rightNum, "Panel.rightNum");
             const leftText = props.leftText as unknown === undefined ? "a" : readText(props.leftText, "Panel.leftText");
@@ -109,7 +109,7 @@ const Panel = defineComponent({
             const optB = props.optB as unknown === undefined ? omittedInput : presentInput(readText(props.optB, "Panel.optB"));
             const ok = props.ok as unknown === undefined ? true : readBool(props.ok, "Panel.ok");
             return h("span", null, [text(leftNum, rightNum, leftText, rightText), ",", text_3(optA, optB), ",", text_5(leftNum, rightNum, leftText, ok)]);
-        })();
+        };
     }
 });
 export { Panel };

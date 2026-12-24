@@ -1,14 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDrawerDescription,
-  type DrawerDescriptionProps,
-  type DrawerDescriptionExposes,
-} from '@proto.ui/prototypes-base/drawer';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDrawerDescription } from '@proto.ui/prototypes-base/drawer/description/proto';
 
-export default definePrototype<DrawerDescriptionProps, DrawerDescriptionExposes>({
+const drawerDescription = definePrototype({
   name: 'liquid-glass-drawer-description',
   setup(def) {
-    const behavior = asDrawerDescription();
-    def.feedback.style.use(tw('text-sm text-muted-foreground'));
+    asDrawerDescription();
+    def.rule({ when: () => true, style: tw('text-sm text-muted-foreground') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default drawerDescription;

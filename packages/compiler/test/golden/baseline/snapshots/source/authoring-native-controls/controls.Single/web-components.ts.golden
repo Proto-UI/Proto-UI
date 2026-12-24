@@ -227,7 +227,7 @@ class Single extends HTMLElement {
             fieldName: this.#in_fieldName as unknown === undefined ? "" : readText(this.#in_fieldName, "Single.fieldName")
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         let suffix: string = "";

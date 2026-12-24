@@ -42,7 +42,7 @@ const DeliveryBadge = defineComponent({
             connected: publishedProps.value!.connected as unknown === undefined ? missingInput("DeliveryBadge.connected") : readBool(publishedProps.value!.connected, "DeliveryBadge.connected"),
             caption: publishedProps.value!.caption as unknown === undefined ? missingInput("DeliveryBadge.caption") : readText(publishedProps.value!.caption, "DeliveryBadge.caption")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         onBeforeUnmount(() => {
             $owner.release();
         });
@@ -52,14 +52,14 @@ const DeliveryBadge = defineComponent({
                 return $inputs.connected;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
                 style: readCallback(publishedProps.value!.styleProjection, "DeliveryBadge.styleProjection")?.(Object.freeze({
                     available: $renderInputs.connected
                 }))
             }, [badgeLabel($renderInputs.connected, $renderInputs.caption)]);
-        })();
+        };
     }
 });
 export { DeliveryBadge };

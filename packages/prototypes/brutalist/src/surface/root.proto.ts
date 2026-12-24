@@ -1,6 +1,10 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSurfaceRoot } from '@proto.ui/prototypes-base/surface/proto';
-import { BRUTALIST_ACTION_MOTION_TOKENS } from '../style';
+import {
+  BRUTALIST_ACTION_MOTION_TOKENS,
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
+} from '../style';
 export const BrutalistSurfaceRoot = definePrototype({
   name: 'brutalist-surface-root',
   setup(def) {
@@ -121,9 +125,13 @@ export const BrutalistSurfaceRoot = definePrototype({
     });
     def.rule({
       when: (read) =>
-        read.get(inherited.elevation) === 'raised' &&
-        (read.get(inherited.hovered) === true || read.get(inherited.pressed) === true),
-      style: tw('translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out'),
+        read.get(inherited.elevation) === 'raised' && read.get(inherited.hovered) === true,
+      style: tw(BRUTALIST_HOVER_LIFT_TOKENS),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(inherited.elevation) === 'raised' && read.get(inherited.pressed) === true,
+      style: tw(BRUTALIST_PRESS_TOKENS),
     });
     def.rule({
       when: (read) =>

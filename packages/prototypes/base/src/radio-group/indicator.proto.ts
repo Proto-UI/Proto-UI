@@ -1,45 +1,49 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import {
-  RADIO_GROUP_FAMILY,
-  RADIO_GROUP_ITEM_CONTEXT,
-  type RadioGroupItemContextValue,
-} from './shared';
-import type {
-  RadioGroupIndicatorAsHookContract,
-  RadioGroupIndicatorExposes,
-  RadioGroupIndicatorProps,
-} from './types';
+  defineAsHook,
+  definePrototype,
+  type ActionHandle,
+  type AsHook,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { RADIO_GROUP_FAMILY, RADIO_GROUP_ITEM_CONTEXT } from './authoring';
 
-function setupRadioGroupIndicator(
-  def: DefHandle<RadioGroupIndicatorProps, RadioGroupIndicatorExposes>
-): void {
-  def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'indicator' });
-  const checked = def.state.bool('checked', false);
-  const disabled = def.state.bool('disabled', false);
-
-  const sync = (next: RadioGroupItemContextValue): void => {
-    checked.set(next.checked, 'reason: radio indicator checked sync');
-    disabled.set(next.disabled, 'reason: radio indicator disabled sync');
-  };
-
-  def.expose.state('checked', checked);
-  def.expose.state('disabled', disabled);
-  def.expose.method('isChecked', () => checked.get());
-
-  def.context.subscribe(RADIO_GROUP_ITEM_CONTEXT, (_run, next) => sync(next));
-  def.lifecycle.onMounted((run) => sync(run.context.read(RADIO_GROUP_ITEM_CONTEXT)));
-  def.lifecycle.onUpdated((run) => sync(run.context.read(RADIO_GROUP_ITEM_CONTEXT)));
+export interface RadioGroupIndicatorHookResult {
+  readonly checked: StateHandle<boolean>;
+  readonly disabled: StateHandle<boolean>;
+  readonly isChecked: ActionHandle<[], boolean>;
 }
 
-export const asRadioGroupIndicator = defineAsHook<
-  RadioGroupIndicatorProps,
-  RadioGroupIndicatorExposes,
-  RadioGroupIndicatorAsHookContract
->({ name: 'as-radio-group-indicator', setup: setupRadioGroupIndicator });
+export const asRadioGroupIndicator: AsHook<RadioGroupIndicatorHookResult> =
+  defineAsHook<RadioGroupIndicatorHookResult>({
+    name: 'as-radio-group-indicator',
+    setup(def) {
+      def.anatomy.claim(RADIO_GROUP_FAMILY, { role: 'indicator' });
+      const checked = def.state.define<boolean>('checked', { initialize: () => false });
+      const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+      const item = def.context.consume(RADIO_GROUP_ITEM_CONTEXT);
+      const syncItem = def.action('syncItem', (run) => {
+        run.set(checked, run.get(item).checked);
+        run.set(disabled, run.get(item).disabled);
+      });
+      def.observe(item, syncItem);
+      def.lifecycle.onCreated(syncItem);
+
+      const isChecked = def.action('isChecked', (run) => run.get(checked));
+
+      def.expose.state('checked', checked);
+      def.expose.state('disabled', disabled);
+      def.expose.action('isChecked', isChecked);
+
+      return { checked, disabled, isChecked };
+    },
+  });
 
 const radioGroupIndicator = definePrototype({
   name: 'base-radio-group-indicator',
-  setup: setupRadioGroupIndicator,
+  setup() {
+    asRadioGroupIndicator();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default radioGroupIndicator;

@@ -72,11 +72,11 @@ const Panel = Vue.extend({
         const second: Data2 = init_second(right);
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const left = $vm.left as unknown === undefined ? false : readBool($vm.left, "Panel.left");
                     const right = $vm.right as unknown === undefined ? false : readBool($vm.right, "Panel.right");
                     return h("span", {}, [text(first, second)]);
-                })()
+                }
             }
         });
         return {};

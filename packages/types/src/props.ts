@@ -6,6 +6,8 @@ export type EmptyBehavior = 'fallback' | 'accept' | 'error';
 export type PropSpec = {
   type: PropType;
   empty?: EmptyBehavior;
+  /** Read a host `undefined` as a missing key. By default it is an empty value, like `null`. */
+  omitUndefined?: boolean;
 
   options?: readonly string[];
   range?: { min?: number; max?: number };

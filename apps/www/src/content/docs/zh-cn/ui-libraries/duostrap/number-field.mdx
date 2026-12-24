@@ -36,13 +36,13 @@ import {
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/number-field')}
   layout="browser"
   initialHost="wc"
-  label="Duostrap Number Field 原型与目标代码映射"
+  label="Duostrap Number Field 用法示例"
 />
 
 - **编辑与步进**：输入过程中允许保留未完成的草稿文本，失焦或按 `Enter` 时提交合法数值或恢复上次有效值。步进按钮具备经典 Duostrap 悬停与按压渐变内影反馈；方向键按 `step` 步进，按住 `Shift` 为 10 倍步进，`Home` / `End` 跳至 `min` / `max`。IME 组合输入期间暂停解析与步进。

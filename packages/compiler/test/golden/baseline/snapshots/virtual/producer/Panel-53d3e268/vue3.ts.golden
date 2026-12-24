@@ -63,11 +63,11 @@ const Panel = defineComponent({
         const right = props.right as unknown === undefined ? false : readBool(props.right, "Panel.right");
         const first: Data2 = init_first(left);
         const second: Data2 = init_second(right);
-        return () => (() => {
+        return () => {
             const left = props.left as unknown === undefined ? false : readBool(props.left, "Panel.left");
             const right = props.right as unknown === undefined ? false : readBool(props.right, "Panel.right");
             return h("span", null, [text(first, second)]);
-        })();
+        };
     }
 });
 export { Panel };

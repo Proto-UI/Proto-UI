@@ -244,16 +244,6 @@ function initCodeExample(root: HTMLElement): void {
       throw new AggregateError(failures, '[CodeExample] Projection cleanup failed.');
   };
 
-  function syncMappingActive(panel: HTMLElement): void {
-    const currentId = (filePanelsByHost.get(panel) ?? []).find((item) => !item.hidden)?.id;
-    for (const link of panel.querySelectorAll<HTMLElement>('[data-code-mapping-jump]')) {
-      const active = !!currentId && link.getAttribute('aria-controls') === currentId;
-      link.dataset.mappingCurrent = String(active);
-      if (active) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
-    }
-  }
-
   function selectFile(panel: HTMLElement, tab: HTMLElement): void {
     if (!ownsRoot()) return;
     const fileList = panel.querySelector<HTMLElement>('[data-code-file-tabs]');
@@ -264,7 +254,6 @@ function initCodeExample(root: HTMLElement): void {
     activateTab(tabsIn(fileList), tab, filePanels, requestReveal);
     const visiblePanel = filePanels.find((candidate) => !candidate.hidden);
     if (visiblePanel) refreshCodePanel(visiblePanel);
-    syncMappingActive(panel);
   }
 
   function selectHost(tab: HTMLElement, isLocal: boolean): void {
@@ -280,7 +269,6 @@ function initCodeExample(root: HTMLElement): void {
       '[data-code-example-command] [data-code-shell]'
     );
     if (command) refreshCodePanel(command);
-    if (panel) syncMappingActive(panel);
     if (!initializing && ownsRoot() && hasPendingProjection()) {
       pendingProjections.add(controller);
       scheduleProjection();
@@ -396,44 +384,6 @@ function initCodeExample(root: HTMLElement): void {
       }
       installHorizontalActivation(list, (tab) => selectFile(panel, tab), lifetime.signal, ownsRoot);
       fileGroups.push({ panel, list });
-    }
-    for (const panel of hostPanels) {
-      for (const link of panel.querySelectorAll<HTMLElement>('[data-code-mapping-jump]')) {
-        link.addEventListener(
-          'click',
-          (event) => {
-            event.preventDefault();
-            if (!ownsRoot()) return;
-            const controls = link.getAttribute('aria-controls');
-            const fileList = panel.querySelector<HTMLElement>('[data-code-file-tabs]');
-            if (!controls || !fileList) return;
-            const targetTab = [
-              ...fileList.querySelectorAll<HTMLElement>('[data-code-file-tab]'),
-            ].find((tab) => tab.getAttribute('aria-controls') === controls);
-            if (!targetTab) return;
-            selectFile(panel, targetTab);
-            if (!fileList.hidden) targetTab.focus({ preventScroll: true });
-          },
-          { signal: lifetime.signal }
-        );
-      }
-      for (const link of panel.querySelectorAll<HTMLElement>('[data-code-command-jump]')) {
-        link.addEventListener(
-          'click',
-          (event) => {
-            if (!ownsRoot()) return;
-            const commandSection = panel.querySelector<HTMLElement>('[data-code-example-command]');
-            const controls = link.getAttribute('aria-controls');
-            if (!commandSection || !controls || commandSection.id !== controls) return;
-            event.preventDefault();
-            if (typeof commandSection.scrollIntoView === 'function') {
-              commandSection.scrollIntoView({ block: 'nearest' });
-            }
-            commandSection.focus({ preventScroll: true });
-          },
-          { signal: lifetime.signal }
-        );
-      }
     }
     installHorizontalActivation(
       hostList,
