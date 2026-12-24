@@ -251,6 +251,8 @@ interface GpuiCapabilities {
   readonly axis:
     | {
         readonly mode: 'horizontal' | 'vertical' | 'both';
+        /** The input that names the axis instead of `mode`. */
+        readonly modeInput: string | undefined;
         readonly activation: 'immediate' | 'directional';
         readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
         readonly reverse?: string;
