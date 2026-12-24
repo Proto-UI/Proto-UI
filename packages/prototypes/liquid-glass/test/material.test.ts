@@ -234,14 +234,17 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
         ...(variant === 'prominent' ? { tint: 'style-fill' } : {}),
         deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
       };
+      // Disabled tinted controls are grey; disabled regular keeps still glass.
+      const disabled =
+        variant === 'prominent' ? [] : [{ intent: 'liquid-glass', variant: 'regular' }];
       try {
         f.root.dispatchEvent(new Event('pointer.down'));
         f.setProps({ variant, disabled: true });
-        expect(f.frames.at(-1)?.material.candidates).toEqual([]);
+        expect(f.frames.at(-1)?.material.candidates).toEqual(disabled);
         await f.session.unmount();
         expect(f.release).toHaveBeenCalledOnce();
         await f.session.mount();
-        expect(f.frames.at(-1)?.material.candidates).toEqual([]);
+        expect(f.frames.at(-1)?.material.candidates).toEqual(disabled);
         f.setProps({ variant });
         expect(f.frames.at(-1)?.material.candidates).toEqual([rest]);
         f.root.dispatchEvent(new Event('pointer.down'));
