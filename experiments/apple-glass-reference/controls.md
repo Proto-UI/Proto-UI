@@ -165,18 +165,24 @@ Later recordings give a rule for the light. It mixes the fill with white. `r` is
 
 ```
 white = even + spot * strength * exp(-(r / R)^2 / (2 * 1.1^2))
+spot  = 0.37 - 0.15 * (base / 255)^2
 ```
 
-| Glass                 | even | spot | Error                      |
-| --------------------- | ---- | ---- | -------------------------- |
-| Without colour, light | 0.27 | 0.26 | 0.6 of 255                 |
-| Without colour, dark  | 0.07 | 0.37 | 0.6 of 255                 |
-| Blue, light           | 0.13 | 0.32 | rough, from the older film |
-| Coloured, dark        | -    | -    | not measured               |
+`base` is one channel of the glass at rest, so each channel gets its own share. All values were measured over grey.
 
-- `even` and `spot` rest on one size, 82 x 50 pt. The diameter is 1.5 times the height at rest, at most 160 pt, and grows with the button.
+| Glass          | even  | Base to colour at the finger         | Error, of 255 |
+| -------------- | ----- | ------------------------------------ | ------------- |
+| Regular, light | 0.265 | 202 to 230                           | 0.6           |
+| Regular, dark  | 0.085 | 87 to 160                            | 0.6           |
+| Clear          | 0.13  | 151 to 199                           | 0.6           |
+| Blue, red      | 0     | blue (0, 137, 254) to (95, 180, 253) | 1.0           |
+
+- The errors are those of the fit for each glass. The one rule for `spot` gives 175.5 instead of 180 for the green of the blue button.
+- `even` does not depend on the width of the shape, only the spot gets weaker.
+- The diameter is 1.5 times the shorter side at rest, at most 160 pt, and grows with the button.
+- A tinted button also changes its fill while held, in the light look from (0, 120, 232) to (0, 137, 254). We do not do this yet.
 - The light is part of the body: the place under the finger moves outwards as the button grows. Nine places agree within 0.5 pt.
-- The strength is 1 up to 82 pt of width and 0.3 from 154 pt. Between them we interpolate, which is a guess.
+- The strength follows the longer side: 1 up to 82 pt, 0.30 at 154 pt, 0.295 at 240 pt. Between them we interpolate, which is a guess.
 - Once the finger is about 68 pt from the pressed point, the diameter goes to 4 times and the strength to half. They do not go back when the finger returns. This was measured on bars, a menu and a sheet: about 1.6 times after 0.15 s and 3.8 times after 0.45 s. A spring of 0.5 s that begins 0.08 s late gives both values. The delay rests on these two values alone.
 - In the light look the label drops to 75 % opacity at once and returns after the release. With 17 % white in it, it fits black and white labels within about 7 levels. In the dark look the label does not change.
 

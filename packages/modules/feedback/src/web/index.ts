@@ -84,7 +84,7 @@ export interface MaterialGeometryHost {
 }
 
 export { RootMotion } from './root-motion';
-export { TOUCH_LIGHT_MARK } from './touch-light';
+export { TOUCH_LIGHT_MARK, setGlassFill } from './touch-light';
 export { transparencyUnreportable } from './preference-support';
 
 export interface MaterialPreferenceSource {

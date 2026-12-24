@@ -1,10 +1,13 @@
 import type { Spring } from './spring.ts';
 
+type Rgb = readonly [number, number, number];
+
 /** What the light does to one kind of glass. */
 export type TouchLook = Readonly<{
-  /** Share of white across the whole shape, and in the middle of the spot. */
+  /** Share of white across the whole shape. */
   even: number;
-  spot: number;
+  /** Colour of the shape at rest, in sRGB levels of 255. */
+  base: Rgb;
   /** Opacity of the label while held, and white in it under a full spot. */
   label: number;
   labelWhite: number;
@@ -23,21 +26,20 @@ export const TOUCH = Object.freeze({
   pullOutside: 0.00041,
   /** F to 240 px, G between. Longer shapes give way less. */
   pullSide: 80,
-  /** M. Diameter of the spot, in heights of the shape at rest, and its limit in px. */
+  /** M. Diameter of the spot, in shorter sides of the shape at rest, and its limit in px. */
   spot: 1.5,
   spotLimit: 160,
-  /**
-   * F, all from a button of 82 x 50 px. Coloured glass is a rough reading of a blue button in the
-   * light look. In the dark look it was not measured, so it takes the numbers beside it: G.
-   */
-  looks: {
-    light: { even: 0.27, spot: 0.26, label: 0.75, labelWhite: 0.17 },
-    coloured: { even: 0.13, spot: 0.32, label: 0.75, labelWhite: 0.17 },
-    dark: { even: 0.07, spot: 0.37, label: 1, labelWhite: 0 },
-  } satisfies Record<string, TouchLook>,
+  /** F, over grey. Share of white across the whole shape. The width of the shape does not count. */
+  even: { light: 0.265, dark: 0.085, tinted: 0 },
+  /** F, over grey. White in the middle of the spot, per channel: `most - fall * (base / 255)^2`. */
+  white: { most: 0.37, fall: 0.15 },
+  /** M, over grey. Colour of glass without a tint, for a fill whose colour is not known. */
+  base: { light: [202, 202, 202] as Rgb, dark: [87, 87, 87] as Rgb },
+  /** M for the opacity. F for the white in it. */
+  label: { light: { label: 0.75, labelWhite: 0.17 }, dark: { label: 1, labelWhite: 0 } },
   /** F. Width of the bell curve, in radii of the spot. */
   bell: 1.1,
-  /** M at both ends, G between. Strength of the spot by the longer side. */
+  /** M up to 82 and at 154, about 0.29 from 240. Not measured between: G. Strength of the spot by the longer side. */
   strength: { full: 82, weak: 154, least: 0.3 },
   /** F. The spot appears in place. */
   appear: 0.02,
@@ -74,14 +76,19 @@ export function touchPull(
   );
 }
 
-/** Glass without colour has a dark label in the light look. */
-export function touchLook(dark: boolean, darkLabel: boolean): TouchLook {
-  return dark ? TOUCH.looks.dark : darkLabel ? TOUCH.looks.light : TOUCH.looks.coloured;
+/** `base` is the colour of the shape at rest. */
+export function touchLook(dark: boolean, tinted: boolean, base?: Rgb | null): TouchLook {
+  const scheme = dark ? 'dark' : 'light';
+  return {
+    even: TOUCH.even[tinted ? 'tinted' : scheme],
+    base: base ?? TOUCH.base[scheme],
+    ...TOUCH.label[scheme],
+  };
 }
 
-/** Diameter of the spot on a shape with this height at rest. */
-export function touchSpot(height: number): number {
-  return Math.min(TOUCH.spot * height, TOUCH.spotLimit);
+/** Diameter of the spot on a shape with this shorter side at rest. */
+export function touchSpot(shortest: number): number {
+  return Math.min(TOUCH.spot * shortest, TOUCH.spotLimit);
 }
 
 /** Strength of the spot on a shape with this longer side. */
@@ -91,7 +98,22 @@ export function touchStrength(longest: number): number {
   return 1 + (least - 1) * share;
 }
 
-/** Share of white at `r` radii from the middle of a spot of this strength. */
-export function touchWhite(look: TouchLook, r: number, strength: number, even: number): number {
-  return look.even * even + look.spot * strength * Math.exp(-(r * r) / (2 * TOUCH.bell ** 2));
+/**
+ * Paint over the shape at `r` radii from the middle of a spot of this strength. Each channel takes
+ * its own share of white, so the paint is not pure white: colour in levels of 255, and opacity.
+ */
+export function touchWhite(
+  look: TouchLook,
+  r: number,
+  strength: number,
+  even: number
+): { color: Rgb; opacity: number } {
+  const bell = strength * Math.exp(-(r * r) / (2 * TOUCH.bell ** 2));
+  const share = (base: number) =>
+    look.even * even + bell * (TOUCH.white.most - TOUCH.white.fall * (base / 255) ** 2);
+  const opacity = Math.max(...look.base.map(share));
+  const channel = (base: number) =>
+    opacity > 0 ? base + (share(base) / opacity) * (255 - base) : 255;
+  const [red, green, blue] = look.base;
+  return { color: [channel(red), channel(green), channel(blue)], opacity };
 }

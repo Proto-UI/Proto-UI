@@ -1,7 +1,7 @@
 import type { EffectsPort } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
-import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
+import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
@@ -177,6 +177,7 @@ function bindDocument(
   }
   function restore() {
     painted = null;
+    setGlassFill(host, null);
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
       else if (value.before[0]) host.style.setProperty(name, ...value.before);
@@ -444,6 +445,7 @@ function bindDocument(
     paint: GlassPaint,
     under: string
   ) {
+    setGlassFill(host, { color: paint.color, tinted: !!admission.frame.tint });
     own('background-image', `url("${paint.image}")`);
     own('background-color', under);
     own('background-origin', 'border-box');

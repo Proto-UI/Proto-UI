@@ -1,6 +1,6 @@
-import { TOUCH, advanceSpring, isAtRest, touchLook, touchPull } from '@proto.ui/core';
+import { TOUCH, advanceSpring, isAtRest, touchPull } from '@proto.ui/core';
 import type { Spring, SpringState } from '@proto.ui/core';
-import { TouchLight, showTouchLight } from './touch-light';
+import { TouchLight, readTouchLook, showTouchLight } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
 type Owned = 'scale' | 'translate' | 'color';
@@ -19,11 +19,6 @@ const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
 const STILL: SpringState = { position: 0, velocity: 0 };
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
-/** Whether a computed colour is closer to black than to white. */
-const isDark = (color: string) => {
-  const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 * (/^rgb/.test(color) ? 1 : 1 / 255);
-};
 const short = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /**
@@ -210,7 +205,11 @@ export class RootMotion {
       const { width, height } = this.#side();
       const css = this.#window?.getComputedStyle?.(this.#root);
       if (!this.#written.has('color')) this.#label = css?.color ?? '';
-      glow.press(light, Math.max(width, height), touchLook(this.#dark(css), isDark(this.#label)));
+      glow.press(
+        light,
+        Math.max(width, height),
+        readTouchLook(this.#root, css?.backgroundColor ?? '', this.#dark(css))
+      );
     } else if (this.#lit) {
       this.#lit = false;
       glow.release();
@@ -369,7 +368,7 @@ export class RootMotion {
     this.#shown = true;
     showTouchLight(
       this.#root! as unknown as HTMLElement,
-      glow.paint(this.#spot.x, this.#spot.y, height)
+      glow.paint(this.#spot.x, this.#spot.y, Math.min(width, height))
     );
     if (!this.#label) return;
     const { solid, white } = glow.label;

@@ -2,6 +2,7 @@ import {
   TOUCH,
   advanceSpring,
   isAtRest,
+  touchLook,
   touchSpot,
   touchStrength,
   touchWhite,
@@ -25,7 +26,7 @@ export class TouchLight {
   #from = 0;
   #left = 1;
   #on = false;
-  #look: TouchLook = TOUCH.looks.light;
+  #look: TouchLook = touchLook(false, false);
 
   get on(): boolean {
     return this.#on;
@@ -116,8 +117,8 @@ export class TouchLight {
     return advanceSpring({ position: 1, velocity: 0 }, 0, TOUCH.spotSpring, this.#gone).position;
   }
 
-  /** The white over the fill, for a spot at `x`, `y` on a shape with this height, in CSS px. */
-  paint(x: number, y: number, height: number): string {
+  /** The white over the fill, for a spot at `x`, `y` on a shape with this shorter side, in CSS px. */
+  paint(x: number, y: number, shortest: number): string {
     const { spread, evenStay, evenGo, appear } = TOUCH;
     let size = this.#size.position;
     let even = 1 - (1 - this.#from) * Math.exp(-this.#age / appear);
@@ -125,18 +126,46 @@ export class TouchLight {
       size = spread.size + (this.#left - spread.size) * Math.exp(-this.#gone / spread.time);
       even = Math.min(1, Math.max(0, (evenStay + evenGo - this.#gone) / evenGo));
     }
-    const radius = (touchSpot(height) * size) / 2;
+    const radius = (touchSpot(shortest) * size) / 2;
     const stops = Array.from({ length: 13 }, (_, i) => {
-      const white = touchWhite(
+      const { color, opacity } = touchWhite(
         this.#look,
         i / 4,
         this.strength,
         even * Math.min(1, this.#target * 1e3)
       );
-      return `rgb(255 255 255 / ${white.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
+      return `rgb(${color.map((level) => level.toFixed(1)).join(' ')} / ${opacity.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
     });
     return `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
   }
+}
+
+type GlassFill = Readonly<{ color: string; tinted: boolean }>;
+const glass = new WeakMap<object, GlassFill>();
+
+/** The painter of the glass says which colour its picture has. No CSS property shows it. */
+export function setGlassFill(root: object, fill: GlassFill | null): void {
+  if (fill) glass.set(root, fill);
+  else glass.delete(root);
+}
+
+/** Levels of a computed colour that can be seen, or null. */
+function levels(color: string): [number, number, number] | null {
+  const unit = /^color\(srgb /.test(color) ? 255 : /^rgb/.test(color) ? 1 : 0;
+  const [r, g, b, alpha = 1] = (color.replace(/^\w+\((srgb )?/, '').match(/[\d.]+/g) ?? []).map(
+    Number
+  );
+  if (!unit || r === undefined || g === undefined || b === undefined || alpha === 0) return null;
+  return [r * unit, g * unit, b * unit];
+}
+
+/** What the light does to this root, by the colour that it shows at rest. */
+export function readTouchLook(root: object, background: string, dark: boolean): TouchLook {
+  const fill = glass.get(root);
+  const base = levels(fill?.color ?? background);
+  // Greys of the system differ by up to 12 levels between their channels, a tint by far more.
+  const tinted = fill ? fill.tinted : !!base && Math.max(...base) - Math.min(...base) > 48;
+  return touchLook(dark, tinted, base);
 }
 
 /** On the root while its light is on. Its label is then paler than its style asks for. */

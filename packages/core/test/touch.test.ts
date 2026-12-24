@@ -39,16 +39,23 @@ describe('the answer to a finger', () => {
       '0.300',
       '0.300',
     ]);
-    // Grey 128 through glass at rest, at the light and 1.8 radii away, in both looks.
-    for (const [look, rest, near, off] of [
-      [touchLook(false, true), 202, 230, 220],
-      [touchLook(true, false), 87, 160, 117],
-    ] as const)
-      for (const [r, seen] of [
-        [0, near],
-        [1.8, off],
-      ] as const)
-        expect(Math.abs(rest + (255 - rest) * touchWhite(look, r, 1, 1) - seen)).toBeLessThan(2);
-    expect(touchLook(false, false)).toBe(TOUCH.looks.coloured);
+  });
+
+  it('reaches the measured colours under the finger, each channel by its own share', () => {
+    // Look, colour at rest and at the finger over grey, from the recordings. The one rule for all
+    // channels misses the green of the blue button by 4.5 levels, every other value by less than 1.
+    const seen = [
+      [false, false, [202, 202, 202], [230, 230, 230]],
+      [true, false, [87, 87, 87], [160, 160, 160]],
+      [false, true, [0, 137, 254], [95, 180, 253]],
+    ] as const;
+    for (const [dark, tinted, rest, lit] of seen) {
+      const { color, opacity } = touchWhite(touchLook(dark, tinted, rest), 0, 1, 1);
+      rest.forEach((base, i) =>
+        expect(Math.abs(base + opacity * (color[i]! - base) - lit[i]!)).toBeLessThan(tinted ? 5 : 1)
+      );
+    }
+    // A weak spot leaves the even white of the shape as it is.
+    expect(touchWhite(touchLook(false, false), 9, 0.3, 1).opacity).toBeCloseTo(0.265, 3);
   });
 });

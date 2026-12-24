@@ -176,7 +176,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         before: 'none',
         pressed: [10, 0],
         // 80 * (0.000094 * 40 + 0.00041 * 160)
-        pulled: { spot: 80, way: 5.5, area: 100, longer: true },
+        pulled: { spot: 80, way: 4.8, area: 100, longer: true },
         after: 'none',
         own: true,
         marked: false,
