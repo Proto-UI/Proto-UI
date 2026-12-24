@@ -20,7 +20,7 @@ touch_test() {
   command -v xcodegen > /dev/null || brew install --quiet xcodegen
   if [ -z "${project:-}" ]; then
     project=$(mktemp -d)
-    cp "$here"/*.swift "$here/project.yml" "$project"
+    cp "$here"/*.swift "$here/project.yml" "$here/refraction.png" "$project"
     (cd "$project" && xcodegen generate --quiet)
   fi
   xcodebuild build-for-testing -quiet -project "$project/Touch.xcodeproj" -scheme "$scheme" \

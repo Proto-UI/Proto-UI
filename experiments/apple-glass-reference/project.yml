@@ -12,15 +12,15 @@ targets:
   Reference: &app
     type: application
     platform: iOS
-    sources: [Reference.swift]
+    sources: [Reference.swift, { path: refraction.png, buildPhase: resources }]
     settings:
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
   Controls:
     <<: *app
-    sources: [Controls.swift]
+    sources: [Controls.swift, { path: refraction.png, buildPhase: resources }]
   Stills:
     <<: *app
-    sources: [Stills.swift]
+    sources: [Stills.swift, { path: refraction.png, buildPhase: resources }]
   ReferenceTests:
     type: bundle.ui-testing
     platform: iOS

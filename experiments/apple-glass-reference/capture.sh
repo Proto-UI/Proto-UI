@@ -3,10 +3,11 @@
 # The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
 # colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs;
 # "controls" and "stills" show the system's own controls,
-# and "parts" the same controls while they are held and bare glass in their sizes.
+# and "parts" the same controls while they are held and bare glass in their sizes;
+# "refraction" shows controls and glass over the background that every target shares.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|parts|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|parts|trial|behaviour]}
 set=${2:-rest}
 mkdir -p "$out"
 
@@ -32,6 +33,7 @@ build() {
     plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
   done
   plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
+  cp "$here/refraction.png" "$app"
   xcrun simctl install "$device" "$app"
   data=$(xcrun simctl get_app_container "$device" "$id" data)
   # The app writes this file when its page appears. Without it, a slow start gives a white frame.
@@ -68,6 +70,7 @@ source "$here/touch.sh"
 case $set in
   controls) source "$here/controls.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
+  refraction) source "$here/refraction.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac
 build Reference ui.proto.apple-glass-reference

@@ -40,4 +40,46 @@ final class ControlsTouch: XCTestCase {
       print("MEASURED menu row \(name) \(app.buttons[name].frame)")
     }
   }
+
+  /// Holds every control over the shared background, while capture.sh takes one picture after the other.
+  @MainActor func testHeld() {
+    let whole = CGVector(dx: 0.5, dy: 0.5)
+    for scheme in ["light", "dark"] {
+      let app = XCUIApplication()
+      app.launchArguments = ["-page", "others", "-scheme", scheme, "-backdrop", "refraction"]
+      app.launch()
+      print("MEASURED held \(scheme)")
+      for index in 0..<2 {
+        app.switches.element(boundBy: index).coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
+      }
+      app.sliders.firstMatch.coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
+      app.segmentedControls.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.5))
+        .press(forDuration: 2.5)
+      for index in 0..<2 {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Button'")).element(boundBy: index)
+          .coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
+      }
+    }
+  }
+
+  /// The open menu, one row under a finger, and a finger that slides over the rows.
+  @MainActor func testRows() {
+    for scheme in ["light", "dark"] {
+      for backdrop in ["demo", "refraction"] {
+        let app = XCUIApplication()
+        app.launchArguments = ["-page", "menu", "-scheme", scheme, "-backdrop", backdrop]
+        app.launch()
+        print("MEASURED rows \(scheme) \(backdrop)")
+        app.buttons["Menu"].tap()
+        sleep(3)
+        app.buttons["Two"].press(forDuration: 2.5)
+        sleep(1)
+        app.buttons["Menu"].tap()
+        sleep(1)
+        app.buttons["One"].press(
+          forDuration: 1, thenDragTo: app.buttons["Three"], withVelocity: .slow, thenHoldForDuration: 2)
+        sleep(1)
+      }
+    }
+  }
 }

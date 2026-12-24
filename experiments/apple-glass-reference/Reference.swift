@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 // Draws the system's own Liquid Glass over a scene that any renderer can repeat.
@@ -44,6 +45,8 @@ private struct Item {
   let gap: CGFloat?
   /// How far the centre of the scene lies to the right of the centre of the item.
   let shift: Double
+  /// How far the shape lies to the right of the middle of the page.
+  let move: CGFloat
   let top: CGFloat
 
   static func parse(_ text: String) -> [Item] {
@@ -56,11 +59,12 @@ private struct Item {
         scene: field[0], size: CGSize(width: number[0], height: number[1]), radius: number[2],
         circular: field.contains("circular"),
         gap: field.first { $0.hasPrefix("gap=") }.map { CGFloat(Double($0.dropFirst(4))!) },
-        shift: field.first { $0.hasPrefix("at=") }.map { Double($0.dropFirst(3))! } ?? 0, top: top)
+        shift: field.first { $0.hasPrefix("at=") }.map { Double($0.dropFirst(3))! } ?? 0,
+        move: field.first { $0.hasPrefix("move=") }.map { CGFloat(Double($0.dropFirst(5))!) } ?? 0, top: top)
     }
   }
 
-  var origin: CGPoint { CGPoint(x: (390 - size.width) / 2, y: top + 30) }
+  var origin: CGPoint { CGPoint(x: (390 - size.width) / 2 + move, y: top + 30) }
   var shape: AnyShape {
     if radius * 2 == size.height && !circular {
       return size.width == size.height ? AnyShape(Circle()) : AnyShape(Capsule())
@@ -172,8 +176,16 @@ private func demo(dark: Bool) -> (Double, Double) -> SIMD3<Double> {
   }
 }
 
+/// refraction.png, the background that every target shares, pixel for pixel.
+private func refraction() -> Image {
+  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
+  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
+  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
+}
+
 /// Draws the bands pixel by pixel. A level between two bytes becomes a fixed pattern of both.
 private func picture(_ items: [Item]) -> Image {
+  if items.first?.scene == "refraction" { return refraction() }
   let width = 1170, height = 2532
   var bytes = [UInt8](repeating: 255, count: width * height * 4)
   let bands = items.map { (item: $0, levels: $0.levels()) }

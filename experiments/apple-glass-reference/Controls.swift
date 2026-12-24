@@ -1,8 +1,9 @@
+import ImageIO
 import SwiftUI
 import UIKit
 
 // Shows the system's own controls and writes down what each of them measures while it runs.
-// Launch arguments: -page text|label|icon|roles|others|menu|popover|alert|sheet -scheme light|dark -backdrop plain|demo|white|black
+// Launch arguments: -page text|label|icon|roles|others|menu|popover|alert|sheet -scheme light|dark -backdrop plain|demo|white|black|refraction
 
 /// One line of JSON per measured thing, in the temporary folder of the app.
 @MainActor private enum Report {
@@ -95,6 +96,13 @@ private struct Pair: View {
   }
 }
 
+/// refraction.png, the background that every target shares, pixel for pixel.
+private func refraction() -> Image {
+  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
+  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
+  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
+}
+
 private struct Backdrop: View {
   let name: String
   let dark: Bool
@@ -142,6 +150,8 @@ private struct Backdrop: View {
               endPoint: CGPoint(x: 0, y: h)))
         }
       }
+    } else if name == "refraction" {
+      refraction()
     } else if name == "white" || name == "black" {
       Color(.sRGB, white: name == "white" ? 1 : 0)
     } else {

@@ -1,9 +1,10 @@
+import ImageIO
 import SwiftUI
 import UIKit
 
 // Shows more of the system's own controls at rest and writes down the view tree of every page.
 // Launch arguments: -page fields|form|disclosure|progress|date|toolbar|search|tabs|menu -scheme light|dark
-// -backdrop plain|demo
+// -backdrop plain|demo|refraction
 
 private func rounded(_ value: CGFloat) -> Double { (Double(value) * 100).rounded() / 100 }
 
@@ -58,6 +59,13 @@ private func hex(_ color: UIColor, _ traits: UITraitCollection) -> String {
   }
   try? Data((lines.joined(separator: "\n") + "\n").utf8).write(
     to: URL.temporaryDirectory.appending(path: "tree.jsonl"))
+}
+
+/// refraction.png, the background that every target shares, pixel for pixel.
+private func refraction() -> Image {
+  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
+  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
+  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
 }
 
 /// The scene behind the demos of the website, without its slow drift.
@@ -249,7 +257,7 @@ private struct Page: View {
           Button("Delete", role: .destructive) {}
         }
       }
-      .scrollContentBackground(UserDefaults.standard.string(forKey: "backdrop") == "demo" ? .hidden : .automatic)
+      .scrollContentBackground(UserDefaults.standard.string(forKey: "backdrop") == "plain" ? .automatic : .hidden)
       .containerBackground(.clear, for: .navigation)
     }
   }
@@ -283,6 +291,8 @@ private struct Page: View {
       ZStack(alignment: .top) {
         if options.string(forKey: "backdrop") == "demo" {
           Scenery(dark: dark)
+        } else if options.string(forKey: "backdrop") == "refraction" {
+          refraction().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea()
         } else {
           Color(.systemBackground).ignoresSafeArea()
         }
