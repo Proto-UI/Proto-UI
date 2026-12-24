@@ -1166,8 +1166,6 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     await settle();
     const glassToggleRoot = glassToggle.querySelector<HTMLElement>('[role="button"]')!;
     expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('false');
-    glasexpect(sToggleRoot.getAttribute('role')).toBe('button');
-    glasexpect(dToggleRoot.getAttribute('role')).toBe('button');
     glassToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
     expect(glassToggleRoot.getAttribute('aria-pressed')).toBe('true');
@@ -1549,6 +1547,8 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     // 6. Live compiled ShadcnToggle + DuostrapToggle + BrutalistBadge + BaseLabel
     const sToggleRoot = host.querySelector<HTMLElement>('[data-demo-ref="sToggle"]')!;
     const dToggleRoot = host.querySelector<HTMLElement>('[data-demo-ref="dToggle"]')!;
+    expect(sToggleRoot.getAttribute('role')).toBe('button');
+    expect(dToggleRoot.getAttribute('role')).toBe('button');
     sToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     dToggleRoot.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     await settle();
