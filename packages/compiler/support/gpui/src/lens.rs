@@ -257,8 +257,9 @@ pub fn lens(input: &Input) -> Picture {
         Colour::large(input.scheme, side)
     } else {
         let step = side / 32.;
-        let cells = Field::new(size, 0., step, |x, y| {
-            let inside = f32::from(shape.edge(x, y).0 >= 0.);
+        let margin = GLASS_SMALL_MARGIN * side;
+        let cells = Field::new(size, margin, step, |x, y| {
+            let inside = f32::from(shape.edge(x, y).0 >= -margin);
             [luma(input.behind(x, y, step)) * inside, inside]
         });
         let [sum, count] =
@@ -284,6 +285,7 @@ pub fn lens(input: &Input) -> Picture {
             input.behind(x, y, step)
         });
         let (most, added) = match input.scheme {
+            _ if side < GLASS_TURN_SIDE => (GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL),
             Scheme::Light => (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
             Scheme::Dark => (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK),
         };
@@ -308,18 +310,32 @@ pub fn lens(input: &Input) -> Picture {
                 .as_ref()
                 .map_or([0.; 3], |shadow| shadow.wide.at(x, y))
         };
-        let glass = colour.of(local.at(x + shift * inward[0], y + shift * inward[1]), wide);
+        let way = if regular && side >= GLASS_TURN_SIDE {
+            let pull = |v: f32, length: f32| GLASS_LENS_PULL * (2. * v / length - 1.);
+            let [right, down] = [inward[0] - pull(x, size[0]), inward[1] - pull(y, size[1])];
+            let length = right.hypot(down);
+            [right / length, down / length]
+        } else {
+            inward
+        };
+        let glass = colour.of(local.at(x + shift * way[0], y + shift * way[1]), wide);
         if depth >= GLASS_RIM_WIDTH {
             return glass;
         }
         let facing = (inward[0] + inward[1]).abs() * std::f32::consts::FRAC_1_SQRT_2;
         let strength =
             rim * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing) * (1. - GLASS_RIM_SLOPE * depth);
-        let strength = strength.clamp(0., 1.);
+        let peak = glass.into_iter().fold(0., f32::max);
+        let tone = luma(glass);
         glass.map(|v| {
-            let more = match input.scheme {
-                Scheme::Light => 1. - v,
-                Scheme::Dark => GLASS_RIM_DARK_LIFT + GLASS_RIM_DARK_GAIN * v,
+            let more = if regular && input.scheme == Scheme::Dark {
+                GLASS_RIM_DARK_LIFT
+                    + GLASS_RIM_DARK_GAIN * v
+                    + GLASS_RIM_DARK_PEAK * peak
+                    + GLASS_RIM_DARK_LUMA * tone
+            } else {
+                let rest = 1. - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA;
+                1. - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone - rest * v
             };
             (v + strength * more).clamp(0., 1.)
         })

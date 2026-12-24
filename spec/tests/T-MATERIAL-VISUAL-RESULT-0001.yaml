@@ -59,7 +59,7 @@ cases:
     covers:
       - C-FEEDBACK-MATERIAL-0001-SAFETY
       - C-VISUAL-TRANSACTION-0001-FALLBACK
-    expectation: Vary transparency, forced colors, contrast and missing/stale support to require immediate opaque fallback. Reduced/unknown motion preserves static material when supported and constrains dynamic deformation; a missing static provider path produces its specific fallback diagnostic. Recovery requires current valid inputs; CSS syntax support alone cannot prove paint.
+    expectation: Vary transparency, forced colors, contrast and missing/stale support to require immediate opaque fallback. An unknown transparency preference admits legible glass with a report only where the host states that it cannot report the preference; a host without an answer yet stays opaque. The same holds for contrast on GPUI only. Reduced/unknown motion preserves static material when supported and constrains dynamic deformation; a missing static provider path produces its specific fallback diagnostic. Recovery requires current valid inputs; CSS syntax support alone cannot prove paint.
   - id: T-MATERIAL-VISUAL-RESULT-0001-CASE-SNAPSHOT
     title: Complete snapshot fields distinguish style clear and material tombstone from omission
     covers:
