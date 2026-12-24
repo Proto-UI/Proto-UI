@@ -216,9 +216,7 @@ async function settle(page) {
   await page.evaluate(
     () =>
       new Promise((resolve) => {
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => setTimeout(resolve, 0))
-        );
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
       })
   );
 }
@@ -249,9 +247,7 @@ async function snapshot(page, step, count) {
     if (!current) throw new Error('the panel is not mounted');
     const requests = window.tabsTrace.calls().map((call) => ({
       selected: call.selected,
-      atIssue: call.atIssue
-        ? { panel: call.atIssue.panel, label: call.atIssue.label }
-        : null,
+      atIssue: call.atIssue ? { panel: call.atIssue.panel, label: call.atIssue.label } : null,
       result:
         call.result === null
           ? null
@@ -277,10 +273,10 @@ async function reactScenario(browser, script) {
     await page.addScriptTag({ content: script });
     const trace = [];
     const enqueue = (resource, cancellable) =>
-      page.evaluate(
-        ({ path, cancellable }) => window.tabsTrace.enqueue(path, cancellable),
-        { path: resource.path, cancellable }
-      );
+      page.evaluate(({ path, cancellable }) => window.tabsTrace.enqueue(path, cancellable), {
+        path: resource.path,
+        cancellable,
+      });
 
     const alpha = server.resource('alpha', ALPHA);
     await enqueue(alpha, true);
@@ -413,29 +409,21 @@ function gpuiScenario(directory, { owner = gpuiOwner, panel = gpuiPanel } = {}) 
   assert.ifError(result.error);
   assert.equal(result.status, 0, `${result.stderr}\n${result.stdout}`);
   const marker = '__PROTO_UI_LONGITUDINAL_TRACE__';
-  const line = result.stdout
-    .split(/\r?\n/)
-    .find((text) => text.includes(marker));
+  const line = result.stdout.split(/\r?\n/).find((text) => text.includes(marker));
   assert.ok(line, `missing GPUI trace in output:\n${result.stdout}\n${result.stderr}`);
   return JSON.parse(line.slice(line.indexOf(marker) + marker.length));
 }
 
-const reactStaleGuard = /\bif \(!\(current === requested\)\)/g;
+const reactStaleGuard = 'if (current !== requested) {';
 // The Rust printer emits conditions without JavaScript-style parentheses.
 const gpuiStaleGuard = 'if local_1.as_str() != cap_0.as_str() {';
 
 test('React and GPUI keep one authored Proto longitudinal trace and reject generated-artifact mutation', async (t) => {
   const expected = expectedTrace();
-  assert.equal([...reactPanel.matchAll(reactStaleGuard)].length, 1);
+  assert.equal(reactPanel.split(reactStaleGuard).length - 1, 1);
   assert.equal(gpuiPanel.split(gpuiStaleGuard).length - 1, 1);
-  const reactMutant = reactPanel.replace(
-    reactStaleGuard,
-    'if (!(current !== requested))'
-  );
-  const gpuiMutant = gpuiPanel.replace(
-    gpuiStaleGuard,
-    'if local_1.as_str() == cap_0.as_str() {'
-  );
+  const reactMutant = reactPanel.replace(reactStaleGuard, 'if (current === requested) {');
+  const gpuiMutant = gpuiPanel.replace(gpuiStaleGuard, 'if local_1.as_str() == cap_0.as_str() {');
   assert.notEqual(reactMutant, reactPanel);
   assert.notEqual(gpuiMutant, gpuiPanel);
 
@@ -456,23 +444,26 @@ test('React and GPUI keep one authored Proto longitudinal trace and reject gener
     assert.deepEqual(reactTrace, gpuiTrace);
   });
 
-  await t.test('losing the post-await selection guard is visible in both generated artifacts', async () => {
-    const reactMutantTrace = await reactScenario(browser, reactMutantBundle);
-    const gpuiMutantTrace = gpuiScenario(gpuiDirectory, { panel: gpuiMutant });
-    assert.notDeepEqual(reactMutantTrace, expected);
-    assert.notDeepEqual(gpuiMutantTrace, expected);
-    assert.deepEqual(reactMutantTrace, gpuiMutantTrace);
-    const changed = [];
-    for (let index = 0; index < expected.length; index++) {
-      try {
-        assert.deepEqual(reactMutantTrace[index], expected[index]);
-      } catch {
-        changed.push(reactMutantTrace[index].step);
+  await t.test(
+    'losing the post-await selection guard is visible in both generated artifacts',
+    async () => {
+      const reactMutantTrace = await reactScenario(browser, reactMutantBundle);
+      const gpuiMutantTrace = gpuiScenario(gpuiDirectory, { panel: gpuiMutant });
+      assert.notDeepEqual(reactMutantTrace, expected);
+      assert.notDeepEqual(gpuiMutantTrace, expected);
+      assert.deepEqual(reactMutantTrace, gpuiMutantTrace);
+      const changed = [];
+      for (let index = 0; index < expected.length; index++) {
+        try {
+          assert.deepEqual(reactMutantTrace[index], expected[index]);
+        } catch {
+          changed.push(reactMutantTrace[index].step);
+        }
       }
+      assert.ok(changed.includes('stale-late-completion'));
+      assert.equal(changed[0], 'stale-late-completion');
+      // Restore the generated artifact in the shared crate for any later consumer.
+      writeGpuiSources(gpuiDirectory, { owner: gpuiOwner, panel: gpuiPanel });
     }
-    assert.ok(changed.includes('stale-late-completion'));
-    assert.equal(changed[0], 'stale-late-completion');
-    // Restore the generated artifact in the shared crate for any later consumer.
-    writeGpuiSources(gpuiDirectory, { owner: gpuiOwner, panel: gpuiPanel });
-  });
+  );
 });

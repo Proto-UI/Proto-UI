@@ -127,7 +127,7 @@ test('React host state hands a consumer what its provider published, before Reac
   const generated = emitReact(source.component);
   assert.doesNotMatch(generated, /FieldStore/);
   const provider =
-    'useProvidedContext(SPAN, provide_span(from, to), () => provide_span(fromRef.current, toRef.current))';
+    'useProvidedContext(SPAN, from + ".." + to, () => fromRef.current + ".." + toRef.current)';
   assert.equal(generated.split(provider).length, 2, 'expected exactly one native live provider');
 
   async function trace(code) {
@@ -143,7 +143,7 @@ test('React host state hands a consumer what its provider published, before Reac
   // Change only the getter. Capturing render-time values must leave the press one move behind.
   const stale = generated.replace(
     provider,
-    'useProvidedContext(SPAN, provide_span(from, to), () => provide_span(from, to))'
+    'useProvidedContext(SPAN, from + ".." + to, () => from + ".." + to)'
   );
   assert.deepEqual(await trace(stale), { ...expected, noted: 'a..a' });
 });
