@@ -1,0 +1,65 @@
+id: T-FEEDBACK-ROOT-MOTION-0001
+type: test
+title: Spring of the painted root size
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  en: Model, DOM and four-host Chromium tests; no comparison with a recording and no native host.
+summary: Checks the spring, its interruption, the px growth, the settled cases and the four Web hosts.
+cases:
+  - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-SPRING
+    title: The spring matches its shared table and does not depend on the frame rate
+    covers:
+      - C-FEEDBACK-ROOT-MOTION-0001-SPRING
+      - C-FEEDBACK-ROOT-MOTION-0001-HOST
+    expectation: exact-spring-values
+  - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-ROOT
+    title: One owner paints the size, keeps it when interrupted and gives it back
+    covers:
+      - C-FEEDBACK-ROOT-MOTION-0001-OWNER
+      - C-FEEDBACK-ROOT-MOTION-0001-SIZE
+      - C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
+      - C-FEEDBACK-ROOT-MOTION-0001-INVALID
+      - C-FEEDBACK-ROOT-MOTION-0001-SETTLE
+      - C-FEEDBACK-ROOT-MOTION-0001-RELEASE
+    expectation: one-owner-of-the-painted-size
+  - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
+    title: Four Web hosts move the size, native hosts warn and unusable constants are errors
+    covers:
+      - C-FEEDBACK-ROOT-MOTION-0001-SIZE
+      - C-FEEDBACK-ROOT-MOTION-0001-INTERRUPT
+      - C-FEEDBACK-ROOT-MOTION-0001-INVALID
+      - C-FEEDBACK-ROOT-MOTION-0001-PAINT
+      - C-FEEDBACK-ROOT-MOTION-0001-HOST
+    expectation: web-hosts-move-native-hosts-warn
+implementations:
+  - id: root-motion-spring
+    kind: module-test
+    status: passing
+    path: packages/core/test/spring.test.ts
+    required: true
+    consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-SPRING
+  - id: root-motion-owner
+    kind: module-test
+    status: passing
+    path: packages/modules/feedback/test/root-motion.test.ts
+    required: true
+    consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-ROOT
+  - id: root-motion-hosts
+    kind: runtime-test
+    status: passing
+    path: packages/compiler/test/root-motion-hosts.node-test.mjs
+    required: true
+    consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
+exercises:
+  contracts:
+    - C-FEEDBACK-ROOT-MOTION-0001
+sources:
+  - path: packages/core/test/fixtures/spring-values.json
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Cover the spring, its one owner on the Web and the host limits.

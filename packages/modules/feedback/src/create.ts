@@ -11,7 +11,13 @@ import type { OwnedDecorationTarget, DecorationStyleFrame } from '@proto.ui/core
 import { PRESENCE_PRESENTATION_SINK_CAP, PRESENCE_RUN_IN_CALLBACK_CAP } from './presence/sink';
 import type { StatePort } from '@proto.ui/module-state';
 import { snapshotResidentMotion, type ResidentMotionDeclaration } from '@proto.ui/core';
-import { RESIDENT_MOTION_SINK_CAP, type ResidentMotionSink } from './motion/sink';
+import {
+  RESIDENT_MOTION_SINK_CAP,
+  ROOT_MOTION_SINK_CAP,
+  type ResidentMotionSink,
+  type RootMotionSink,
+  type RootMotionValues,
+} from './motion/sink';
 import { createMotionNumericSources } from './motion/numeric-sources';
 import type { InstancePhase, MountPhase, ProtoPhase, StyleHandle } from '@proto.ui/core';
 import {
@@ -274,6 +280,32 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         registerMotionSource(source: object): void {
           this.ensureSetup('feedback.motion.registerSource');
           this.motionNumbers.register(source);
+        }
+        private rootMotionDeclared = false;
+        private rootMotion: RootMotionValues | null = null;
+        private rootMotionSink: RootMotionSink | null = null;
+        declareRootMotion(): (values: RootMotionValues) => void {
+          this.ensureSetup('def.view.motion');
+          if (this.rootMotionDeclared)
+            throw new Error('[feedback.motion] One root motion per instance');
+          this.rootMotionDeclared = true;
+          return (values) => {
+            if (disposed) return;
+            this.rootMotion = values;
+            this.commitRootMotion();
+          };
+        }
+        private commitRootMotion(): void {
+          const sink = cap(ROOT_MOTION_SINK_CAP);
+          if (this.rootMotionSink !== sink) this.releaseRootMotion();
+          if (!this.rootMotion || !sink || !this.canProject()) return;
+          this.rootMotionSink = sink;
+          sink.commit(this.rootMotion);
+        }
+        private releaseRootMotion(): void {
+          const sink = this.rootMotionSink;
+          this.rootMotionSink = null;
+          sink?.release();
         }
         declareMotion(declaration: ResidentMotionDeclaration): () => void {
           this.ensureSetup('def.feedback.style.transition');
@@ -602,6 +634,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               () => this.paintReservations.setActive(false),
               inTransition(releaseVisualSink),
               inTransition(releaseMotionSink),
+              inTransition(() => this.releaseRootMotion()),
               inTransition(() => this.presence.release()),
               inTransition(releaseShaderSink),
             ]);
@@ -638,6 +671,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
             () => this.presence.release(true, true),
             () => this.ensureMaterialBinding(),
             () => motionSink && motionSink !== motionCap && releaseMotionSink(),
+            () => this.commitRootMotion(),
             () =>
               visualSink &&
               (visualSink !== next || visualSinkKind !== nextKind) &&
@@ -821,6 +855,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         afterRenderCommit(): void {
           if (!this.canProject()) return;
           this.paintReservations.refresh();
+          this.commitRootMotion();
           // A structural commit may replace the current materialized root.
           // Runtime ProtoPhase intentionally remains `setup` until the first
           // commit completes. Mounting is nevertheless after prototype setup,
@@ -859,6 +894,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
             () => this.presence.dispose(),
             releaseVisualSink,
             releaseMotionSink,
+            () => this.releaseRootMotion(),
             releaseShaderSink,
             () => material?.dispose(),
             () => {
@@ -920,7 +956,10 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
 
       const facade: FeedbackFacade = {
         presence: impl.presenceFacade(),
-        motion: { registerSource: (source) => impl.registerMotionSource(source) },
+        motion: {
+          registerSource: (source) => impl.registerMotionSource(source),
+          declareRoot: () => impl.declareRootMotion(),
+        },
         material: {
           reserve: (declaration) => impl.reserveMaterial(declaration),
           hasReservations: () => impl.paintReservations.hasDeclarations,
