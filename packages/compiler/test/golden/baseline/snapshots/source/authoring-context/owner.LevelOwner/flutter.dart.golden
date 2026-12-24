@@ -50,14 +50,10 @@ class LevelOwnerState extends State<LevelOwner> {
     });
   }
 
-  String _provide_level() {
-    return _value;
-  }
-
   @override
   Widget build(BuildContext context) {
     final p0 = 'other';
-    final p1 = _provide_level();
+    final p1 = _value;
     return OTHER.provideValue(
       sourceToken: this,
       value: p0,
@@ -65,7 +61,7 @@ class LevelOwnerState extends State<LevelOwner> {
       child: LEVEL.provideValue(
         sourceToken: this,
         value: p1,
-        read: () => mounted ? _provide_level() : p1,
+        read: () => mounted ? _value : p1,
         child: LevelReader(key: ValueKey<String>('stable')),
       ),
     );
@@ -121,19 +117,11 @@ class LevelReaderState extends State<LevelReader> {
     return _ctx_level.read();
   }
 
-  String _visibleLevel() {
-    return _ctx_level.read();
-  }
-
-  String _text() {
-    return _visibleLevel();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(_initial), Text(' / '), Text(_text())],
+      children: [Text(_initial), Text(' / '), Text(_ctx_level.read())],
     );
   }
 }

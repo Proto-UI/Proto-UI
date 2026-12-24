@@ -49,13 +49,10 @@ function LabelReader(_props_2: LabelReaderProps) {
     return createElement("span", null, context_labelValue);
 }
 export { LabelReader };
-function provide_label(level: string): string {
-    return "[" + level + "]";
-}
 function LevelRelay(_props_3: LevelRelayProps) {
     const context_level = useRequiredContext(LEVEL, "LevelRelay.level");
     const context_levelValue = useContextSnapshot(context_level);
-    const contextValue_2 = useProvidedContext(LABEL, provide_label(context_levelValue), () => provide_label(context_level.getSnapshot()));
+    const contextValue_2 = useProvidedContext(LABEL, "[" + context_levelValue + "]", () => "[" + context_level.getSnapshot() + "]");
     return createElement(LABEL.Provider, {
         value: contextValue_2
     }, createElement("div", null, createElement(LabelReader, { key: "stable" })));

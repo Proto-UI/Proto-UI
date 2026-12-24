@@ -2,25 +2,13 @@ import { defineComponent, h } from "vue";
 function fmt(x: string): string {
     return "a" + x;
 }
-function a(): string {
-    return fmt("!");
-}
 function fmt_2(x: string): string {
     return "b" + x;
-}
-function b(): string {
-    return fmt_2("!");
-}
-function text(): string {
-    return a();
-}
-function text_2(): string {
-    return b();
 }
 const P = defineComponent({
     name: "P",
     setup(_props) {
-        return () => h("div", null, [text(), text_2()]);
+        return () => h("div", null, [fmt("!"), fmt_2("!")]);
     }
 });
 export { P };

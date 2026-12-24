@@ -8,9 +8,6 @@ export interface CaseLabelProps {
 function matches(): boolean {
     return "\u00E9i\u0307\uFB01\uFF41".includes("\u00E9");
 }
-function text(): string {
-    return "\u00E9i\u0307\uFB01\uFF41";
-}
 export interface CaseLabelProjection {
     readonly value: string;
     readonly matches: boolean;
@@ -34,6 +31,6 @@ const CaseLabel = forwardRef<CaseLabelHandle, CaseLabelProps>((_props, ref) => {
             value: "\u00E9i\u0307\uFB01\uFF41",
             matches: matches()
         }))
-    }, text()));
+    }, "\u00E9i\u0307\uFB01\uFF41"));
 });
 export { CaseLabel };

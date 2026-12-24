@@ -71,7 +71,7 @@ class NativeControlTarget extends HTMLElement {
             });
         });
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -85,7 +85,7 @@ class NativeControlTarget extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            text_2.data = "Target";
+            text.data = "Target";
         };
         return this.#view = {
             root: _root,

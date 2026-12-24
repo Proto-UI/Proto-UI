@@ -9,12 +9,6 @@ export interface PanelProps {
     readonly a?: string;
     readonly instanceAssociations?: InstanceAssociations;
 }
-function same(n_2: number): string {
-    return n_2 === 0 ? "own" : "n";
-}
-function text(n_2: number): string {
-    return same(n_2);
-}
 function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
@@ -50,6 +44,6 @@ function Panel(props: PanelProps) {
     return createElement("div", {
         ref: $bindView,
         tabIndex: 0
-    }, text(n));
+    }, n === 0 ? "own" : "n");
 }
 export { Panel };

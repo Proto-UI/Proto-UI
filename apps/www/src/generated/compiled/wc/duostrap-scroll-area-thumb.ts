@@ -16,9 +16,6 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(preference_forcedColors_2: string): boolean {
-    return preference_forcedColors_2 === "active";
-}
 type DuostrapScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -113,7 +110,7 @@ class DuostrapScrollAreaThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_2(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["relative", "h-full", "w-full", "rounded-[4px]", "border", "border-[#b3b3b3]", "bg-[linear-gradient(#fff,#e6e6e6)]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", ...(preference_forcedColors === "active" ? ["box-border", "border", "border-current"] : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,

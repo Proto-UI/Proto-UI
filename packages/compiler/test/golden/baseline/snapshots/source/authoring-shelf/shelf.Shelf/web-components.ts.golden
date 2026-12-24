@@ -100,7 +100,7 @@ class Shelf extends HTMLElement {
         const keyed = new KeyedChildren(() => createChild(Tally, "Tally"));
         const anchor = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("span");
-        const text_2 = node.appendChild(this.ownerDocument.createTextNode(""));
+        const text = node.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node);
         let $stale = false;
         const $invalidate = () => {
@@ -122,7 +122,7 @@ class Shelf extends HTMLElement {
             })));
             const child_3 = keyed.claim($renderInputs.first);
             child_3.label = $renderInputs.first;
-            text_2.data = "|";
+            text.data = "|";
             const child_4 = keyed.claim($renderInputs.second);
             child_4.label = $renderInputs.second;
             keyed.settle();
@@ -173,9 +173,6 @@ class Shelf extends HTMLElement {
     }
 }
 export { Shelf };
-function text_4(on_2: boolean): string {
-    return on_2 ? "+" : "-";
-}
 export interface TallyProjection {
     readonly on: boolean;
 }
@@ -257,8 +254,8 @@ class Tally extends HTMLElement {
                 return;
             observeNativeAction(flip());
         });
-        const text_5 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -277,8 +274,8 @@ class Tally extends HTMLElement {
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Tally.styleProjection")?.(Object.freeze({
                 on: on
             })));
-            text_5.data = $renderInputs_2.label;
-            text_6.data = text_4(on);
+            text_2.data = $renderInputs_2.label;
+            text_3.data = on ? "+" : "-";
         };
         return this.#view = {
             root: _root_2,

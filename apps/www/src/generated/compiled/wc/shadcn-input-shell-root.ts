@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -12,10 +12,6 @@ const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-0
 const COMMAND_INPUT_PAINT_04 = createElementContext<Data4>("shadcn-command-input-paint-04");
 type Data0 = {
     readonly grouped: boolean;
-};
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
 };
 type Data3 = {
     readonly kind: "none";
@@ -27,31 +23,22 @@ type Data4 = {
     readonly command: boolean;
     readonly presentation: string;
 };
-type Data5 = {
-    readonly value: Data4;
-};
 type Data6 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data4;
 };
-function provide_shadcn_input_shell_paint_04(): Data0 {
-    return Object.freeze({ grouped: true });
-}
 function shadcnStyleScope(styleProfile_2: string, shadcn_style_scope_04: Data3): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
     return scope.kind === "some" ? scope.value : "inherit";
-}
-function provide_shadcn_style_scope_04(styleProfile_2: string, shadcn_style_scope_04: Data3): string {
-    return shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
 }
 function inputShellStyle(styleProfile_2: string, shadcn_style_scope_04: Data3): string {
     const next = shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
@@ -65,162 +52,15 @@ function commandMenuInputPaint(shadcn_command_input_paint_04: Data6): boolean {
     const paint = shadcn_command_input_paint_04;
     return paint.kind === "some" && paint.value.command === true && paint.value.presentation === "menu";
 }
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "vega" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "vega" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_4(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "vega" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_5(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "vega" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_6(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "vega" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_7(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "nova" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "nova" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_9(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "nova" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_10(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "nova" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_11(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "nova" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_12(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "maia" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_13(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "maia" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_14(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "maia" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_15(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "maia" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_16(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "maia" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_17(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_18(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_19(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_20(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_21(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "lyra" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_22(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_23(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_24(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_25(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_26(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_27(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_28(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_29(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_30(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_31(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_32(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "sera" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_33(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "sera" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_34(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "sera" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_35(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "sera" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_36(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "sera" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_37(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_38(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_39(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_40(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_41(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_42(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && !commandInputPaint(shadcn_command_input_paint_04);
-}
-function when_43(styleProfile_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_44(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && !commandInputPaint(shadcn_command_input_paint_04) && !invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_45(styleProfile_2: string, invalid_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2;
-}
-function when_46(styleProfile_2: string, invalid_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && preference_colorScheme_2 === "dark";
-}
-function when_47(styleProfile_2: string, focusVisible_2: boolean, invalid_2: boolean, focusIndicator_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && !commandInputPaint(shadcn_command_input_paint_04) && invalid_2 && focusVisible_2 && focusIndicator_2 === "ring";
-}
-function when_48(shadcn_command_input_paint_04: Data6): boolean {
-    return commandMenuInputPaint(shadcn_command_input_paint_04);
-}
-function when_49(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
+function when(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);
     return (id === "vega" || id === "nova" || id === "lyra" || id === "mira" || id === "new-york-v4") && !commandInputPaint(shadcn_command_input_paint_04) && preference_colorScheme_2 === "dark";
 }
-function when_50(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
-    return inputShellStyle(styleProfile_2, shadcn_style_scope_04) === "mira" && commandInputPaint(shadcn_command_input_paint_04) && !commandMenuInputPaint(shadcn_command_input_paint_04) && preference_colorScheme_2 === "dark";
-}
-function when_51(disabled_2: boolean, shadcn_command_input_paint_04: Data6): boolean {
-    return !commandInputPaint(shadcn_command_input_paint_04) && disabled_2;
-}
-function when_52(styleProfile_2: string, disabled_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
+function when_2(styleProfile_2: string, disabled_2: boolean, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);
     return (id === "nova" || id === "lyra") && !commandInputPaint(shadcn_command_input_paint_04) && disabled_2;
 }
-function when_53(styleProfile_2: string, disabled_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
+function when_3(styleProfile_2: string, disabled_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3, shadcn_command_input_paint_04: Data6): boolean {
     const id = inputShellStyle(styleProfile_2, shadcn_style_scope_04);
     return (id === "nova" || id === "lyra") && !commandInputPaint(shadcn_command_input_paint_04) && disabled_2 && preference_colorScheme_2 === "dark";
 }
@@ -354,10 +194,10 @@ class ShadcnInputShellRoot extends HTMLElement {
     #view: ShadcnInputShellRootView | undefined;
     #open(): ShadcnInputShellRootView {
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_shadcn_command_input_paint_04 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
@@ -396,9 +236,9 @@ class ShadcnInputShellRoot extends HTMLElement {
         }
         this.#provide1 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
-        this.#provide0 = () => provide_shadcn_input_shell_paint_04();
+        this.#provide0 = () => Object.freeze({ grouped: true });
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
@@ -422,8 +262,162 @@ class ShadcnInputShellRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = inputShellStyle($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $s_2 = commandInputPaint(context_shadcn_command_input_paint_04());
+            const $s_3 = commandMenuInputPaint(context_shadcn_command_input_paint_04());
+            const $t: string[] = [];
+            $t.push(..."relative flex w-full min-w-0 items-center outline-none".split(" "));
+            if ($s === "vega") {
+                if (!$s_2)
+                    $t.push(..."border h-9 rounded-md border-input bg-transparent shadow-xs transition-[color,box-shadow]".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-8 rounded-lg border-input/30 bg-input/30 shadow-none".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "nova") {
+                if (!$s_2)
+                    $t.push(..."border h-8 rounded-lg border-input bg-transparent transition-colors".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-8 rounded-lg border-input/30 bg-input/30 shadow-none".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "maia") {
+                if (!$s_2)
+                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-input bg-input/30 transition-colors".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-input bg-input/30 transition-colors".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "lyra") {
+                if (!$s_2)
+                    $t.push(..."border h-8 rounded-none border-input bg-transparent transition-colors".split(" "));
+                else if (!$s_3)
+                    $t.push(..."h-8 rounded-none border-0 border-input/30 bg-input/30 shadow-none".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-1", "ring-ring/50");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-1");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "mira") {
+                if (!$s_2)
+                    $t.push(..."border h-7 rounded-md border-input bg-input/20 transition-colors".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-8 rounded-md border-input bg-input/20 transition-colors".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-2", "ring-ring/30");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-2");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "luma") {
+                if (!$s_2)
+                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-transparent bg-input/50 transition-[color,box-shadow,background-color]".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-9 rounded-[var(--pui-radius-4xl)] border-transparent bg-input/50 transition-[color,box-shadow,background-color]".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/30");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "sera") {
+                if (!$s_2)
+                    $t.push(..."border h-10 rounded-none border-transparent border-b-input bg-transparent transition-[color,border-color]".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-10 rounded-none border-transparent border-b-input bg-transparent px-3 transition-[color,border-color]".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-b-ring");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-b-destructive");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-b-destructive/50");
+                    }
+                }
+            }
+            else if ($s === "rhea") {
+                if (!$s_2)
+                    $t.push(..."border h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow] duration-200".split(" "));
+                else if (!$s_3)
+                    $t.push(..."border h-8 rounded-[var(--pui-radius-2xl)] border-transparent bg-input/50 transition-[color,box-shadow] duration-200".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/30");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20", "ring-3");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-destructive/50", "ring-destructive/40");
+                    }
+                }
+            }
+            else if ($s === "new-york-v4") {
+                if (!$s_2)
+                    $t.push(..."border h-9 rounded-md border-input bg-transparent shadow-xs transition-[color,box-shadow]".split(" "));
+                else if (!$s_3)
+                    $t.push(..."h-auto rounded-none border-0 bg-transparent shadow-none".split(" "));
+                if (!$s_2) {
+                    if (!$renderInputs.invalid && $renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                        $t.push("border-ring", "ring-3", "ring-ring/50");
+                    else if ($renderInputs.invalid) {
+                        $t.push("border-destructive", "ring-destructive/20");
+                        if (preference_colorScheme === "dark")
+                            $t.push("ring-destructive/40");
+                        if ($renderInputs.focusVisible && $renderInputs.focusIndicator === "ring")
+                            $t.push("ring-3");
+                    }
+                }
+            }
+            if ($s_3)
+                $t.push(..."h-9 flex-1 rounded-none border-0 bg-transparent shadow-none".split(" "));
+            if (when($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()))
+                $t.push("bg-input/30");
+            if ($s === "mira" && $s_2 && !$s_3 && preference_colorScheme === "dark")
+                $t.push("bg-input/30");
+            else if (!$s_2 && $renderInputs.disabled)
+                $t.push("cursor-not-allowed");
+            if (when_2($renderInputs.styleProfile, $renderInputs.disabled, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()))
+                $t.push("bg-input/50");
+            if (when_3($renderInputs.styleProfile, $renderInputs.disabled, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()))
+                $t.push("bg-input/80");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "flex", "w-full", "min-w-0", "items-center", "outline-none"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-md", "border-input", "bg-transparent", "shadow-xs", "transition-[color,box-shadow]"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-lg", "border-input/30", "bg-input/30", "shadow-none"]) : []), ...(when_4($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_5($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-3"]) : []), ...(when_6($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-lg", "border-input", "bg-transparent", "transition-colors"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-lg", "border-input/30", "bg-input/30", "shadow-none"]) : []), ...(when_9($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-3"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_12($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-[var(--pui-radius-4xl)]", "border-input", "bg-input/30", "transition-colors"]) : []), ...(when_13($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-[var(--pui-radius-4xl)]", "border-input", "bg-input/30", "transition-colors"]) : []), ...(when_14($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_15($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-3"]) : []), ...(when_16($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_17($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-none", "border-input", "bg-transparent", "transition-colors"]) : []), ...(when_18($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["h-8", "rounded-none", "border-0", "border-input/30", "bg-input/30", "shadow-none"]) : []), ...(when_19($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-1", "ring-ring/50"]) : []), ...(when_20($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-1"]) : []), ...(when_21($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_22($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-7", "rounded-md", "border-input", "bg-input/20", "transition-colors"]) : []), ...(when_23($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-md", "border-input", "bg-input/20", "transition-colors"]) : []), ...(when_24($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-2", "ring-ring/30"]) : []), ...(when_25($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-2"]) : []), ...(when_26($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_27($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-[var(--pui-radius-4xl)]", "border-transparent", "bg-input/50", "transition-[color,box-shadow,background-color]"]) : []), ...(when_28($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-[var(--pui-radius-4xl)]", "border-transparent", "bg-input/50", "transition-[color,box-shadow,background-color]"]) : []), ...(when_29($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_30($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-3"]) : []), ...(when_31($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_32($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-10", "rounded-none", "border-transparent", "border-b-input", "bg-transparent", "transition-[color,border-color]"]) : []), ...(when_33($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-10", "rounded-none", "border-transparent", "border-b-input", "bg-transparent", "px-3", "transition-[color,border-color]"]) : []), ...(when_34($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-b-ring"]) : []), ...(when_35($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-b-destructive"]) : []), ...(when_36($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-b-destructive/50"]) : []), ...(when_37($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-[var(--pui-radius-2xl)]", "border-transparent", "bg-input/50", "transition-[color,box-shadow]", "duration-200"]) : []), ...(when_38($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-8", "rounded-[var(--pui-radius-2xl)]", "border-transparent", "bg-input/50", "transition-[color,box-shadow]", "duration-200"]) : []), ...(when_39($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_40($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20", "ring-3"]) : []), ...(when_41($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive/50", "ring-destructive/40"]) : []), ...(when_42($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border", "h-9", "rounded-md", "border-input", "bg-transparent", "shadow-xs", "transition-[color,box-shadow]"]) : []), ...(when_43($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["h-auto", "rounded-none", "border-0", "bg-transparent", "shadow-none"]) : []), ...(when_44($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_45($renderInputs.styleProfile, $renderInputs.invalid, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["border-destructive", "ring-destructive/20"]) : []), ...(when_46($renderInputs.styleProfile, $renderInputs.invalid, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["ring-destructive/40"]) : []), ...(when_47($renderInputs.styleProfile, $renderInputs.focusVisible, $renderInputs.invalid, $renderInputs.focusIndicator, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["ring-3"]) : []), ...(when_48(context_shadcn_command_input_paint_04()) ? Object.freeze(["h-9", "flex-1", "rounded-none", "border-0", "bg-transparent", "shadow-none"]) : []), ...(when_49($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_50($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_51($renderInputs.disabled, context_shadcn_command_input_paint_04()) ? Object.freeze(["cursor-not-allowed"]) : []), ...(when_52($renderInputs.styleProfile, $renderInputs.disabled, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_53($renderInputs.styleProfile, $renderInputs.disabled, preference_colorScheme, context_shadcn_style_scope_04(), context_shadcn_command_input_paint_04()) ? Object.freeze(["bg-input/80"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
         };
         return this.#view = {
             root: this,
@@ -436,10 +430,8 @@ class ShadcnInputShellRoot extends HTMLElement {
             }
         };
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<Data4> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
+    readonly #ctx1 = new ContextSlot<ContextOption<Data4>>(absentContext);
     #provide1: (() => string) | undefined;
     readonly #provider1 = new ElementProvider(this, SHADCN_STYLE_SCOPE_04, () => {
         if (!this.#view)
@@ -451,60 +443,16 @@ class ShadcnInputShellRoot extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
             this.#invalidate?.();
             this.#provider1.publish();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-            this.#provider1.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx1.subscribeWith(this, COMMAND_INPUT_PAINT_04, $live, someContext, () => this.#invalidate?.()))
             return;
-        const $off_2 = requestContext(this, COMMAND_INPUT_PAINT_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            this.#invalidate?.();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -525,8 +473,8 @@ class ShadcnInputShellRoot extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -539,10 +487,8 @@ class ShadcnInputShellRoot extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
-                    this.#off1?.();
-                    this.#off1 = undefined;
+                    this.#ctx0.unsubscribe(true);
+                    this.#ctx1.unsubscribe(true);
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

@@ -7,6 +7,7 @@ import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import {
   hasElementActivate,
   localModuleBlocker,
+  needsOwnerLease,
   ownsPublicInstance,
 } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -174,6 +175,7 @@ export function lowerLocalModule(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
     const isPublicModule = ownsPublicInstance(unit, body);
+    const hasOwnerLease = isPublicModule && needsOwnerLease(body);
     const host = bindHost({
       names,
       imports,
@@ -184,7 +186,7 @@ export function lowerLocalModule(
       props,
       hasChildren,
       hasEvents: Boolean(click || hasElementActivate(body)),
-      hasOwner: isPublicModule,
+      hasOwner: hasOwnerLease,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
     });
@@ -200,6 +202,7 @@ export function lowerLocalModule(
       click,
       inputGroups,
       isPublicModule,
+      hasOwnerLease,
       hasHandle,
     };
   });
@@ -340,7 +343,11 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
       .filter((fn) => info.reachedBehaviors.has(fn.binding.id))
       .map((fn) => [fn.binding.id, fn])
   );
-  const fnNames = new Map([...functions].map(([key, fn]) => [key, names.take(fn.binding.name)]));
+  const fnNames = new Map(
+    [...functions]
+      .filter(([key]) => !info.inlinedPureBehaviors.has(key))
+      .map(([key, fn]) => [key, names.take(fn.binding.name)])
+  );
   const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
@@ -438,11 +445,13 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     anatomySetup: [],
     declarations: [],
     body: [],
+    renderPreamble: [],
     viewGroups: [],
     retire: [],
     initial: '',
     initialRead: undefined,
     reader: undefined,
+    admitReader: undefined,
     cells: new Map(),
     inputKey: '$inputs',
     record: () => emptyExpr,
@@ -485,7 +494,7 @@ function lowerLocalBody(input: LowerLocalBodyInput): readonly ts.Statement[] {
   emitStateAndPublicationCells(ctx);
   initSharedCapabilityState(ctx);
 
-  if (ctx.publicOwner) {
+  if (ctx.publicOwner && ctx.hasOwnerLease) {
     const controllers = initPublicCapabilityControllers(ctx);
     emitInputObserversAndPublication(ctx);
     const nativeControl = setupNativeControl(ctx);

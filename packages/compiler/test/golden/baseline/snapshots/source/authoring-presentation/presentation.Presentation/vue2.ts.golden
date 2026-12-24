@@ -99,9 +99,6 @@ const Presentation = Vue.extend({
     }
 });
 export { Presentation };
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -185,7 +182,7 @@ const Exact = Vue.extend({
                 render: (h_2: CreateElement): VNode => {
                     $revision = revision.value.value;
                     $geometry.publish(revision.value.value);
-                    return h_2("section", {}, [text(revision.value.value)]);
+                    return h_2("section", {}, [revision.value.value === 1 ? "one" : "other"]);
                 },
                 handle: Object.freeze({
                     advance: advance
@@ -237,9 +234,6 @@ const Exact = Vue.extend({
     }
 });
 export { Exact };
-function text_2(revision_3: number): string {
-    return revision_3 === 1 ? "one" : "other";
-}
 export interface LaterProjection {
 }
 export interface LaterHandle extends LaterProjection {
@@ -323,7 +317,7 @@ const Later = Vue.extend({
                 render: (h_3: CreateElement): VNode => {
                     $revision_2 = revision_2.value.value;
                     $geometry_2.publish(revision_2.value.value);
-                    return h_3("section", {}, [text_2(revision_2.value.value)]);
+                    return h_3("section", {}, [revision_2.value.value === 1 ? "one" : "other"]);
                 },
                 handle: Object.freeze({
                     advance: advance_2

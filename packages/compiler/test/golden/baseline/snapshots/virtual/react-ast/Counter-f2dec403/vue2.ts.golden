@@ -15,12 +15,6 @@ function label(value: number): string {
     }
     return "four";
 }
-function text(_props_3: number): string {
-    return label(_props_3);
-}
-function text_2(reached_2: boolean): string {
-    return reached_2 ? ":yes" : ":no";
-}
 const CounterKey = Symbol();
 const readCounterOwner = (vm: object) => (vm as {
     [CounterKey]: {
@@ -68,7 +62,7 @@ const Counter = Vue.extend({
                     attrs: {
                         type: "button"
                     }
-                }, [text(_props_2), text_2(reached)]),
+                }, [label(_props_2), reached ? ":yes" : ":no"]),
                 activated() {
                     $viewActive = true;
                 },

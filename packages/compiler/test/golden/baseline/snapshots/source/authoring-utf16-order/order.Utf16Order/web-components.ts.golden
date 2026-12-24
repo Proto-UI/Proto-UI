@@ -9,12 +9,6 @@ function order(left_2: string, right_2: string): string {
 function fixed(): string {
     return ("\uD83D\uDE00" < "\uFFFF" ? "lt" : "ge") + ("\uD800\uDC00" < "\uE000" ? "lt" : "ge");
 }
-function text(left_2: string, right_2: string): string {
-    return order(left_2, right_2);
-}
-function text_2(): string {
-    return fixed();
-}
 export interface Utf16OrderProjection {
     readonly order: string;
     readonly fixed: string;
@@ -92,8 +86,8 @@ class Utf16Order extends HTMLElement {
         }));
         $owner.read();
         const _root = this.ownerDocument.createElement("span");
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -113,8 +107,8 @@ class Utf16Order extends HTMLElement {
                 order: order($renderInputs.left, $renderInputs.right),
                 fixed: fixed()
             })));
-            text_3.data = text($renderInputs.left, $renderInputs.right);
-            text_4.data = text_2();
+            text.data = order($renderInputs.left, $renderInputs.right);
+            text_2.data = fixed();
         };
         return this.#view = {
             root: _root,

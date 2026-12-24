@@ -4,9 +4,6 @@ export interface AsyncRegionProps {
     readonly label?: string;
     readonly loading?: boolean;
 }
-function text(loading_2: boolean): string {
-    return loading_2 ? "Loading" : "Ready";
-}
 function AsyncRegion(props: AsyncRegionProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "AsyncRegion.label") : "Results";
     const loading = Object.hasOwn(props, "loading") ? readBool(props.loading, "AsyncRegion.loading") : false;
@@ -14,6 +11,6 @@ function AsyncRegion(props: AsyncRegionProps) {
         role: "region",
         "aria-label": label || undefined,
         "aria-busy": loading ? "true" : "false"
-    }, text(loading));
+    }, loading ? "Loading" : "Ready");
 }
 export { AsyncRegion };

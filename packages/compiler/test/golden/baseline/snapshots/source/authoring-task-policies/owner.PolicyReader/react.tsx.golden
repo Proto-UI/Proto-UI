@@ -13,14 +13,8 @@ export interface PolicyReaderProps {
     readonly ref?: Ref<PolicyReaderHandle>;
 }
 export type LoadItemResult = string;
-function append(log: string, id: string, start: string, end: string, text_2: string): string {
-    return log + id + "@" + start + ">" + end + "=" + text_2 + ";";
-}
-function label(orderedLog_2: string, parallelLog_2: string): string {
-    return orderedLog_2 + " | " + parallelLog_2;
-}
-function text(orderedLog_2: string, parallelLog_2: string): string {
-    return label(orderedLog_2, parallelLog_2);
+function append(log: string, id: string, start: string, end: string, text: string): string {
+    return log + id + "@" + start + ">" + end + "=" + text + ";";
 }
 type orderedView = {
     "st_orderedLog:2": string;
@@ -54,8 +48,8 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         const start = $view["ctx_policy-zone:1"];
         const operand = id;
         const arg: string = operand;
-        return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, text_2) => {
-            $view["st_orderedLog:2"] = append($view["st_orderedLog:2"], id, start, $view["ctx_policy-zone:1"], text_2);
+        return $task.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, text) => {
+            $view["st_orderedLog:2"] = append($view["st_orderedLog:2"], id, start, $view["ctx_policy-zone:1"], text);
             set_orderedLog(orderedLogRef.current = $view["st_orderedLog:2"]);
             return $task.complete(undefined);
         });
@@ -72,8 +66,8 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
         const start = $view_2["ctx_policy-zone:1"];
         const operand = id;
         const arg: string = operand;
-        return $task_2.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text_2) => {
-            $view_2["st_parallelLog:4"] = append($view_2["st_parallelLog:4"], id, start, $view_2["ctx_policy-zone:1"], text_2);
+        return $task_2.await($signal_2 => checkTaskResult(loadItemExtern(arg, $signal_2), $value => readText($value, "fixture.load-keyed-item")), ($view_2, $task_2, text) => {
+            $view_2["st_parallelLog:4"] = append($view_2["st_parallelLog:4"], id, start, $view_2["ctx_policy-zone:1"], text);
             set_parallelLog(parallelLogRef.current = $view_2["st_parallelLog:4"]);
             return $task_2.complete(undefined);
         });
@@ -152,6 +146,6 @@ const PolicyReader = forwardRef<PolicyReaderHandle, PolicyReaderProps>((_props, 
             orderedLog: orderedLog,
             parallelLog: parallelLog
         }))
-    }, text(orderedLog, parallelLog)), true);
+    }, orderedLog + " | " + parallelLog), true);
 });
 export { PolicyReader };

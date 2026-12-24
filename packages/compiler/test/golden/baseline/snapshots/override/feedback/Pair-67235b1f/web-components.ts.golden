@@ -43,8 +43,8 @@ class Pair extends HTMLElement {
     #view: PairView | undefined;
     #open(): PairView {
         const $owner = new LiveInputs(() => undefined);
-        const left_2: boolean = false;
-        const right_2: boolean = true;
+        const left: boolean = false;
+        const right: boolean = true;
         const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
@@ -61,8 +61,8 @@ class Pair extends HTMLElement {
         const $render = () => {
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Pair.styleProjection")?.(Object.freeze({
-                left: left_2,
-                right: right_2
+                left: left,
+                right: right
             })));
         };
         return this.#view = {
@@ -75,11 +75,11 @@ class Pair extends HTMLElement {
             handle: Object.freeze({
                 get left(): boolean {
                     $owner.read();
-                    return left_2;
+                    return left;
                 },
                 get right(): boolean {
                     $owner.read();
-                    return right_2;
+                    return right;
                 }
             })
         };
