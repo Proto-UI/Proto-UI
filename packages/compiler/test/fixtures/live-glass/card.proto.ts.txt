@@ -1,0 +1,22 @@
+import { definePrototype, tw, type MaterialSample } from '@proto.ui/core/authoring';
+
+export const GlassCard = definePrototype({
+  name: 'live-glass-card',
+  setup(def) {
+    const props = def.props.define({
+      material: { type: 'enum', options: ['glass', 'opaque'], default: 'glass' },
+      label: { type: 'string', default: '' },
+    });
+    const sample = def.expose.event<MaterialSample>('sample');
+    def.rule({ when: () => true, style: tw('glass-card') });
+    def.view.material({
+      source: { kind: 'in-app-backdrop' },
+      onSample: def.action('report', (run, value) => run.emit(sample, value)),
+    });
+    def.rule({
+      when: (read) => read.get(props.material) === 'glass',
+      material: { intent: 'liquid-glass' },
+    });
+    return (view) => view.el('div', {}, [view.get(props.label)]);
+  },
+});

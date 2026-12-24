@@ -583,7 +583,8 @@ export class MaterialSurface {
           else if (prev && aVal === prev[2] && aPri === prev[3]) nextOwned.set(p, prev);
         }
         this.#providerInline = nextOwned;
-      } catch {
+      } catch (error) {
+        const refusal = (error as { refusal?: unknown } | undefined)?.refusal;
         // #activeProvider is assigned right before provider.commit(), so #releaseLease()
         // below already releases every provider that received commit(). A failure while
         // snapshotting the candidate happens before commit(), and releasing an uncommitted
@@ -604,7 +605,10 @@ export class MaterialSurface {
           selectedBackend: null,
           selectedProfile: null,
           effectiveMotion: null,
-          diagnostics: Object.freeze([...result.diagnostics, 'provider-commit-failed']),
+          diagnostics: Object.freeze([
+            ...result.diagnostics,
+            typeof refusal === 'string' ? refusal : 'provider-commit-failed',
+          ]),
         });
       }
     } else {

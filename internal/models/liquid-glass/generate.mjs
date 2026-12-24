@@ -148,6 +148,8 @@ const outputs = {
   'optics.wgsl': wgsl,
   'optics.rs': rust,
   'optics.ts': typescript,
+  // The Adapters are published without this directory, so they carry their own copy.
+  '../../../../packages/adapters/base/src/material/liquid-glass-optics.generated.ts': typescript,
 };
 let stale = false;
 for (const [name, text] of Object.entries(outputs)) {

@@ -1,4 +1,5 @@
 export { createWebMaterialSink, type WebMaterialOptions } from './sink';
+export { createLiveGlassProvider, type LiveGlassOptions } from './live-glass';
 export { contactPaintOutset } from './contact-profile';
 export {
   createCanvasBackdropLease,

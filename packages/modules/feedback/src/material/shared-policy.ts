@@ -23,6 +23,8 @@ export type MaterialProviderFacts = Readonly<{
   backend: MaterialBackend;
   profile: string;
   ready: boolean;
+  /** Why the provider is not ready, as a code that names what is missing. */
+  refusal?: 'engine-unsupported' | 'scheme-missing';
   sourceKind: MaterialSlot['source']['kind'];
   staticSupported: boolean;
   pressDeformationSupported: boolean;
@@ -231,7 +233,7 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     !provider.profile ||
     provider.sourceKind !== source.kind
   ) {
-    result.diagnostics.push('provider-unavailable-or-mismatched');
+    result.diagnostics.push(provider?.refusal ?? 'provider-unavailable-or-mismatched');
     return finish();
   }
   const compatible =
