@@ -1,25 +1,12 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
+import { createContextKey, type RunHandle } from '@proto.ui/core';
+import { FIELD_FAMILY } from './authoring';
 import type {
   FieldControlReport,
   FieldValidationResult,
   FieldValue,
   FieldValiditySnapshot,
 } from './types';
-export const FIELD_FAMILY = createAnatomyFamily('base-field', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    control: { cardinality: { min: 1, max: 1 } },
-    label: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
-    error: { cardinality: { min: 0, max: 1 } },
-    validity: { cardinality: { min: 0, max: '*' } },
-  },
-  relations: ['control', 'label', 'description', 'error', 'validity'].map((child) => ({
-    kind: 'contains' as const,
-    parent: 'root',
-    child,
-  })),
-});
+export { FIELD_FAMILY };
 export type FieldContext = FieldValiditySnapshot & {
   disabled: boolean;
   readOnly: boolean;

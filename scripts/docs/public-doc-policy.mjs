@@ -308,6 +308,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DropdownShortcut and asDropdownShortcut used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
+        './field/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base FieldDescription and asFieldDescription used by closed-world compiler consumers; the component family is documented at ./field (P-BASE-FIELD).',
+        },
+        './radio-group/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base RadioGroupIndicator and asRadioGroupIndicator used by closed-world compiler consumers; the component family is documented at ./radio-group (P-BASE-RADIO-GROUP).',
+        },
         './input-otp/separator/proto': {
           kind: 'non-component',
           reason:

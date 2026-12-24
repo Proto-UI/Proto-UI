@@ -82,6 +82,7 @@ const gpui = [
     `${library}/checkbox/indicator`,
     `${library}/dropdown/separator`,
     `${library}/live-region/root`,
+    `${library}/radio-group/indicator`,
   ]),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
@@ -158,7 +159,10 @@ const targets = {
       'base/switch/thumb',
       'base/checkbox/indicator',
       'liquid-glass/checkbox/indicator',
+      'base/radio-group/indicator',
+      'duostrap/radio-group/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/field/description`,
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
@@ -244,7 +248,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 304;
+const partCount = 314;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

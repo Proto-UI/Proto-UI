@@ -68,7 +68,7 @@ function setupRadioGroupItem(def: DefHandle<RadioGroupItemProps, RadioGroupItemE
   accessible.state('disabled', disabled);
   accessible.action('activate', { event: 'select' });
 
-  def.context.provide(RADIO_GROUP_ITEM_CONTEXT, { checked: false, disabled: false });
+  def.context.provide(RADIO_GROUP_ITEM_CONTEXT, { value: { checked: false, disabled: false } });
   let itemContextSnapshot = { checked: false, disabled: false };
 
   const publishItemContext = (run: RunHandle<RadioGroupItemProps>): void => {
@@ -80,7 +80,7 @@ function setupRadioGroupItem(def: DefHandle<RadioGroupItemProps, RadioGroupItemE
       return;
     }
     itemContextSnapshot = next;
-    run.context.update(RADIO_GROUP_ITEM_CONTEXT, next);
+    run.context.update(RADIO_GROUP_ITEM_CONTEXT, { value: next });
   };
 
   const sync = (run: RunHandle<RadioGroupItemProps>, group: RadioGroupContextValue): void => {
