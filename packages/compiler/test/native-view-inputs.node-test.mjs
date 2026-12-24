@@ -63,7 +63,7 @@ test('native positioning and focusScope publish view inputs through geometry', a
     assert.match(source, expected, capability);
     assert.match(
       source,
-      /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/,
+      /useLayoutEffect\(\(\) => \{\s+\$geometry\.commitRender\(\$rendered\);/,
       capability
     );
     assert.doesNotMatch(source, /\bbindInputView\b/, capability);

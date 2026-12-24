@@ -117,6 +117,7 @@ const GlassButton = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props, { emit: $emit, expose: $expose }) {
+        let $rendered: readonly unknown[];
         const $owner_2 = new LiveInputs(() => ({
             material: props.material as unknown === undefined ? "auto" : readEnum(props.material, ["auto", "opaque"], "GlassButton.material"),
             variant: props.variant as unknown === undefined ? "regular" : readEnum(props.variant, ["regular", "prominent", "conflict", "clear"], "GlassButton.variant"),
@@ -141,13 +142,9 @@ const GlassButton = defineComponent({
         }, {
             immediate: true
         });
-        const $pubView = (): number => {
-            const $inputs_2 = $owner_2.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs_2.material, $inputs_2.variant, pressed.value), when_7($inputs_2.material, $inputs_2.variant, pressed.value), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed.value), when_7($inputs_2.material, $inputs_2.variant, pressed.value), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            return $rev_2;
+        const $commitView = () => {
+            $geometry.commitRender($rendered);
         };
-        $pubView();
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner_2, () => {
                 const operand = preference_reducedMotion.value;
@@ -226,7 +223,6 @@ const GlassButton = defineComponent({
                     }] });
             $geometry.attach(_root_2, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs_2.material, $inputs_2.variant, pressed.value), when_7($inputs_2.material, $inputs_2.variant, pressed.value), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed.value), when_7($inputs_2.material, $inputs_2.variant, pressed.value), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_2 = $owner_2.read();
@@ -253,18 +249,18 @@ const GlassButton = defineComponent({
             }, $sample => {
                 observeNativeAction(recordSample($sample));
             }, $inputs_2.preferenceSource, $inputs_2.materialProvider);
-            $geometry.commit($rev_2);
         });
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
+            $commitView();
         });
         onUpdated(() => {
-            const $rev = $pubView();
-            $geometry.commit($rev);
+            $commitView();
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
+            $commitView();
         });
         onDeactivated(() => {
             $viewEpoch(null);
@@ -293,6 +289,8 @@ const GlassButton = defineComponent({
             void when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
             void props.preferenceSource;
             void props.materialProvider;
+            $rendered = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed.value), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", props.preferenceSource, props.materialProvider];
+            $geometry.land();
             return h("button", {
                 ref: $bindView,
                 type: "button",
@@ -323,6 +321,7 @@ const PressMaterialButton = defineComponent({
         }
     },
     setup(props_2) {
+        let $rendered_2: readonly unknown[];
         const $owner_3 = new LiveInputs(() => ({
             preferenceSource: props_2.preferenceSource,
             materialProvider: props_2.materialProvider
@@ -335,13 +334,9 @@ const PressMaterialButton = defineComponent({
         }, {
             immediate: true
         });
-        const $pubView_2 = (): number => {
-            const $inputs_3 = $owner_3.read();
-            const $rev_3 = $geometry_2.revisionFor(when_12(pressed_2.value), pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            $geometry_2.publishInputs(when_12(pressed_2.value), pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            return $rev_3;
+        const $commitView_2 = () => {
+            $geometry_2.commitRender($rendered_2);
         };
-        $pubView_2();
         function pressStart_2(): ActionDispatch<void> {
             if (!$owner_3.active())
                 return disposed;
@@ -374,7 +369,6 @@ const PressMaterialButton = defineComponent({
                     }] });
             $geometry_2.attach(_root_3, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            const $rev_3 = $geometry_2.revisionFor(when_12(pressed_2.value), pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $geometry_2.publishInputs(when_12(pressed_2.value), pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
@@ -386,18 +380,18 @@ const PressMaterialButton = defineComponent({
                 }
                 return $candidates;
             }, undefined, $inputs_3.preferenceSource, $inputs_3.materialProvider);
-            $geometry_2.commit($rev_3);
         });
         const $bindView_2 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_2($bindView_2.value);
+            $commitView_2();
         });
         onUpdated(() => {
-            const $rev_2 = $pubView_2();
-            $geometry_2.commit($rev_2);
+            $commitView_2();
         });
         onActivated(() => {
             $viewEpoch_2($bindView_2.value);
+            $commitView_2();
         });
         onDeactivated(() => {
             $viewEpoch_2(null);
@@ -410,6 +404,8 @@ const PressMaterialButton = defineComponent({
             void when_12(pressed_2.value);
             void props_2.preferenceSource;
             void props_2.materialProvider;
+            $rendered_2 = [when_12(pressed_2.value), pressed_2.value, "press-root", props_2.preferenceSource, props_2.materialProvider];
+            $geometry_2.land();
             return h("button", {
                 ref: $bindView_2,
                 type: "button",
@@ -442,6 +438,7 @@ const BlurPanel = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props_3, { emit: $emit_2 }) {
+        let $rendered_3: readonly unknown[];
         const $owner_4 = new LiveInputs(() => ({
             mode: props_3.mode as unknown === undefined ? "auto" : readEnum(props_3.mode, ["auto", "opaque"], "BlurPanel.mode"),
             preferenceSource: props_3.preferenceSource,
@@ -455,13 +452,9 @@ const BlurPanel = defineComponent({
         }, {
             immediate: true
         });
-        const $pubView_3 = (): number => {
-            const $inputs_4 = $owner_4.read();
-            const $rev_4 = $geometry_3.revisionFor(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            return $rev_4;
+        const $commitView_3 = () => {
+            $geometry_3.commitRender($rendered_3);
         };
-        $pubView_3();
         function recordBlur(value: Data4): ActionDispatch<void> {
             if (!$owner_4.active())
                 return disposed;
@@ -476,7 +469,6 @@ const BlurPanel = defineComponent({
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $geometry_3.attach(_root_4, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            const $rev_4 = $geometry_3.revisionFor(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
@@ -488,18 +480,18 @@ const BlurPanel = defineComponent({
             }, $sample => {
                 observeNativeAction(recordBlur($sample));
             }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
-            $geometry_3.commit($rev_4);
         });
         const $bindView_3 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_3($bindView_3.value);
+            $commitView_3();
         });
         onUpdated(() => {
-            const $rev_3 = $pubView_3();
-            $geometry_3.commit($rev_3);
+            $commitView_3();
         });
         onActivated(() => {
             $viewEpoch_3($bindView_3.value);
+            $commitView_3();
         });
         onDeactivated(() => {
             $viewEpoch_3(null);
@@ -512,6 +504,8 @@ const BlurPanel = defineComponent({
             const $renderInputs_4 = $owner_4.read();
             void props_3.preferenceSource;
             void props_3.materialProvider;
+            $rendered_3 = [when_14($renderInputs_4.mode), "blur-panel", props_3.preferenceSource, props_3.materialProvider];
+            $geometry_3.land();
             return h("div", {
                 ref: $bindView_3,
                 class: "blur-panel"
@@ -536,6 +530,7 @@ const SceneSurface = defineComponent({
         sample: (_v: Data4) => true
     },
     setup(props_4, { emit: $emit_3 }) {
+        let $rendered_4: readonly unknown[];
         const $owner_5 = new LiveInputs(() => ({
             preferenceSource: props_4.preferenceSource,
             materialProvider: props_4.materialProvider
@@ -547,13 +542,9 @@ const SceneSurface = defineComponent({
         }, {
             immediate: true
         });
-        const $pubView_4 = (): number => {
-            const $inputs_5 = $owner_5.read();
-            const $rev_5 = $geometry_4.revisionFor(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            return $rev_5;
+        const $commitView_4 = () => {
+            $geometry_4.commitRender($rendered_4);
         };
-        $pubView_4();
         function recordScene(value: Data4): ActionDispatch<void> {
             if (!$owner_5.active())
                 return disposed;
@@ -568,7 +559,6 @@ const SceneSurface = defineComponent({
         const $viewEpoch_4 = bindViewEpoch((_root_5, $signal_5) => {
             $geometry_4.attach(_root_5, $signal_5, undefined);
             const $inputs_5 = $owner_5.read();
-            const $rev_5 = $geometry_4.revisionFor(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
             $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
             $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
                 const $candidates: MaterialCandidate[] = [];
@@ -579,18 +569,18 @@ const SceneSurface = defineComponent({
             }, $sample => {
                 observeNativeAction(recordScene($sample));
             }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
-            $geometry_4.commit($rev_5);
         });
         const $bindView_4 = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch_4($bindView_4.value);
+            $commitView_4();
         });
         onUpdated(() => {
-            const $rev_4 = $pubView_4();
-            $geometry_4.commit($rev_4);
+            $commitView_4();
         });
         onActivated(() => {
             $viewEpoch_4($bindView_4.value);
+            $commitView_4();
         });
         onDeactivated(() => {
             $viewEpoch_4(null);
@@ -602,6 +592,8 @@ const SceneSurface = defineComponent({
         return () => (() => {
             void props_4.preferenceSource;
             void props_4.materialProvider;
+            $rendered_4 = [true, "surface-regular", props_4.preferenceSource, props_4.materialProvider];
+            $geometry_4.land();
             return h("section", {
                 ref: $bindView_4,
                 class: "surface-regular"

@@ -82,7 +82,7 @@ const Rows = defineComponent({
                 });
             });
         }
-        let $revision = $geometry.revisionFor(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
+        let $rendered: readonly unknown[] = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
@@ -113,24 +113,24 @@ const Rows = defineComponent({
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
-            $revision = $geometry.revisionFor(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.publishInputs(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.commit($revision);
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
+            $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });
         onBeforeUpdate(() => {
-            $revision = $geometry.revisionFor(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.publishInputs(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
         });
         onUpdated(() => {
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
-            $revision = $geometry.revisionFor(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.publishInputs(true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position"));
-            $geometry.commit($revision);
+            $rendered = [true, props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")];
+            $geometry.land();
+            $geometry.commitRender($rendered);
             $window.commitDOM($windowRequest, Boolean($slots.item));
         });
         onDeactivated(() => {

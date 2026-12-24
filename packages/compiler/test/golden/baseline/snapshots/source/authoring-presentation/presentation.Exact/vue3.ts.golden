@@ -29,6 +29,7 @@ const Exact = defineComponent({
         sampled: (_v: Data0) => true
     },
     setup(_props, { emit: $emit, expose: $expose }) {
+        let $revision: number;
         const $owner = new LiveInputs(() => undefined);
         const revision = shallowRef<number>(0);
         const measured = shallowRef<number>(0);
@@ -64,8 +65,6 @@ const Exact = defineComponent({
             return $run();
         }
         const $commitView = () => {
-            const $revision = revision.value;
-            $geometry.publish(revision.value);
             $geometry.commit($revision);
         };
         $geometry.publish(revision.value);
@@ -97,9 +96,13 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => h("section", {
-            ref: $bindView
-        }, [text(revision.value)]);
+        return () => (() => {
+            $revision = revision.value;
+            $geometry.publish(revision.value);
+            return h("section", {
+                ref: $bindView
+            }, [text(revision.value)]);
+        })();
     }
 });
 export { Exact };

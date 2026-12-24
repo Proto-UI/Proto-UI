@@ -71,6 +71,7 @@ const Panel = (Vue as VueConstructor<Vue & {
     },
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $part_fam_0 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         $part_fam_0.bind($vm.$inj_part_fam_0);
         const context_open = requireContextReader($vm.context_open_2, "open", "Panel.open", $contextValue => readBool($contextValue, "Context \"open\""));
@@ -79,17 +80,14 @@ const Panel = (Vue as VueConstructor<Vue & {
             exitMs: $vm.exitMs as unknown === undefined ? 0 : readNumber($vm.exitMs, "Panel.exitMs"),
             context_open: context_open
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
         const $presence = new StructuralPresence();
         const $refresh = () => $vm.$forceUpdate();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs(context_open(), true, $initialInputs.destination, context_open(), $initialInputs.exitMs, true, true, true, false, true, 5, 2, 8, true);
         function dismiss(reason: string): ActionDispatch<void> {
@@ -166,7 +164,9 @@ const Panel = (Vue as VueConstructor<Vue & {
         Object.defineProperty($vm, PanelKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
-                    $renderInputs = $owner.read();
+                    const $renderInputs = $owner.read();
+                    $rendered = [context_open(), true, $renderInputs.destination, context_open(), $renderInputs.exitMs, true, true, true, false, true, 5, 2, 8, true];
+                    $geometry.land();
                     return h("span", {
                         style: {
                             display: "contents"

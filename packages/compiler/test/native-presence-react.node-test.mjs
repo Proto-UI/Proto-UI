@@ -537,8 +537,8 @@ test('negative controls: mutating generated presence gating, layout commit, or e
   assert.match(realTransition, keepsPattern);
   const droppedRetention = realTransition.replace(keepsPattern, '$1');
 
-  // Mutant B: drop $geometry.commit($revision); from useLayoutEffect.
-  const commitPattern = /\$geometry\.commit\(\$revision\);/;
+  // Mutant B: drop $geometry.commitRender($rendered); from useLayoutEffect.
+  const commitPattern = /\$geometry\.commitRender\(\$rendered\);/;
   assert.match(realTransition, commitPattern);
   const droppedCommit = realTransition.replace(commitPattern, '');
 

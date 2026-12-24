@@ -240,12 +240,6 @@ class GlassButton extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        const $pubView = (): number => {
-            const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
-        };
         function emitMotion(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
                 const operand = preference_reducedMotion;
@@ -382,7 +376,8 @@ class GlassButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered: readonly unknown[] = [when_6($renderInputs.material, $renderInputs.variant, pressed), when_7($renderInputs.material, $renderInputs.variant, pressed), when_8($renderInputs.material, $renderInputs.variant), when_9($renderInputs.material, $renderInputs.variant), when_10($renderInputs.material, $renderInputs.variant), when_11($renderInputs.material, $renderInputs.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -394,7 +389,7 @@ class GlassButton extends HTMLElement {
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root.style, $style);
             text_2.data = text(preference_reducedMotion);
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

@@ -99,7 +99,7 @@ test('Fade shares one native ViewGeometry across geometry and presence', () => {
   assert.match(source, /\$presence\.attach\(\$geometry, \$signal, "transition"[\s\S]*\$refresh/);
   assert.match(
     source,
-    /const \$revision = noise;\s+useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(noise\);/
+    /const \$revision: number = noise;\s+useInsertionEffect\(\(\) => \{\s+\$geometry\.publish\(noise\);/
   );
   assert.match(source, /useLayoutEffect\(\(\) => \{\s+\$geometry\.commit\(\$revision\);/);
   assert.doesNotMatch(source, /\bbindInputView\b/);
