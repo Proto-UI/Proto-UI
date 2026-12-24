@@ -176,14 +176,10 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
             font: getComputedStyle(document.documentElement).fontSize,
             content: bounds(target),
             canvas: bounds(canvas),
-            // Official Dropdown Content declares no contact deformation: its
-            // full paintOutset is zero. Contact extents are separately covered
-            // by the shared scene/source unit tests and Button evidence suite.
-            paintOutset: 0,
             source: frame
               ? { width: frame.width, height: frame.height, revision: frame.revision }
               : null,
-            admission: inspectCanvasBackdrop(target, frame, 0),
+            admission: inspectCanvasBackdrop(target, frame),
             scopeContains: scene.scope.contains(target),
             destinationOwns: scene.overlayMount.contains(target),
             quality: target.dataset.materialQuality,

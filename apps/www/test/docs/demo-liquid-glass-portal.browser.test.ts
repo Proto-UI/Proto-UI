@@ -91,10 +91,10 @@ async function optical(page: Page) {
   expect(result.sourceKind).toBe('visible-app-canvas');
   expect(result.backdropFilter).toBe('none');
   expect(result.image).toContain('data:image/png');
-  expect(result.content.left - result.paintOutset).toBeGreaterThanOrEqual(result.canvas.left);
-  expect(result.content.top - result.paintOutset).toBeGreaterThanOrEqual(result.canvas.top);
-  expect(result.content.right + result.paintOutset).toBeLessThanOrEqual(result.canvas.right);
-  expect(result.content.bottom + result.paintOutset).toBeLessThanOrEqual(result.canvas.bottom);
+  expect(result.content.left).toBeGreaterThanOrEqual(result.canvas.left);
+  expect(result.content.top).toBeGreaterThanOrEqual(result.canvas.top);
+  expect(result.content.right).toBeLessThanOrEqual(result.canvas.right);
+  expect(result.content.bottom).toBeLessThanOrEqual(result.canvas.bottom);
   expect(result.source.width).toBe(Math.ceil(result.canvas.width * result.dpr));
   expect(result.source.height).toBe(Math.ceil(result.canvas.height * result.dpr));
   expect(result.source.width).toBeLessThanOrEqual(2048);
