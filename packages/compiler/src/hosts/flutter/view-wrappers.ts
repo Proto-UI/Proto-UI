@@ -1,0 +1,321 @@
+/** Flutter capability wrappers, root tree finishing, and build() method assembly. */
+import type { CapabilityUse, ComponentBody, ViewNode } from '../../ir.ts';
+import { NameAllocator } from '../../emit/names.ts';
+import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
+import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
+import { bin, call, capInputExpr, member, name, named, type FlutterBodyContext } from './ast.ts';
+import { wrapFocusAndKeys } from './events.ts';
+
+export interface FlutterWrapState {
+  tree: Expr;
+  shownPart: { family: string; key: Expr } | undefined;
+  controlTargets: Expr | undefined;
+}
+
+function wrapAccessibleCapability(
+  ctx: FlutterBodyContext,
+  cap: CapabilityUse<'accessible'>,
+  state: FlutterWrapState
+): void {
+  const { body, controls, controlsField, inputs, lowered, roleParts } = ctx;
+  const { fw, flags, declarations } = ctx.lib;
+  const { type } = ctx.lowered;
+  const args: Arg[] = [];
+  const label = capInputExpr(lowered, cap, 'name');
+  const toggled = capInputExpr(lowered, cap, 'pressed');
+  const disabled = capInputExpr(lowered, cap, 'disabled');
+  const checkedInput = cap.inputs.find((input) => input.name === 'checked');
+  const checked = capInputExpr(lowered, cap, 'checked');
+  const readOnly = capInputExpr(lowered, cap, 'readOnly');
+  const expanded = capInputExpr(lowered, cap, 'expanded');
+  const selected = capInputExpr(lowered, cap, 'selected');
+  const valueText = capInputExpr(lowered, cap, 'valueText');
+  if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
+  if (cap.meta?.role === 'group')
+    args.push(
+      named('container', { kind: 'bool', value: true }),
+      named('explicitChildNodes', { kind: 'bool', value: true })
+    );
+  const semanticsRole = { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
+    String(cap.meta?.role)
+  ];
+  if (semanticsRole) {
+    flags.usesSemantics = true;
+    args.push(named('role', member(name('SemanticsRole'), semanticsRole)));
+  }
+  if (cap.meta?.role === 'tablist' || cap.meta?.role === 'tabpanel')
+    args.push(named('container', { kind: 'bool', value: true }));
+  // A tab bar may only hold tabs, each in a node of its own.
+  if (cap.meta?.role === 'tablist')
+    args.push(named('explicitChildNodes', { kind: 'bool', value: true }));
+  const keyValue = (key: string | { readonly fn: string }): Expr =>
+    typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
+  // Validation refuses a node that asks for both.
+  const hidden = capInputExpr(lowered, cap, 'hidden') ?? capInputExpr(lowered, cap, 'treeHidden');
+  // The id is only worth printing when some part can refer to it.
+  const ownPart = cap.meta?.parts?.[0];
+  if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role)) {
+    const key = keyValue(ownPart.key);
+    args.push(
+      named('identifier', call(member(ctx.roleParts(ownPart.family, ownPart.role), 'idOf'), [key]))
+    );
+    const shown = [
+      capInputExpr(lowered, ctx.capOf('presence'), 'present'),
+      hidden && ({ kind: 'unary', op: '!', expr: hidden } satisfies Expr),
+    ].filter((test) => test !== undefined);
+    state.shownPart = {
+      family: ownPart.family,
+      key: shown.length
+        ? {
+            kind: 'cond',
+            test: shown.reduce((left, right) => bin('&&', left, right)),
+            then: key,
+            else: { kind: 'null' },
+          }
+        : key,
+    };
+  }
+  if (controls.length) {
+    args.push(named('controlsNodes', name(controlsField)));
+    state.controlTargets = {
+      kind: 'list',
+      items: controls.map(({ target }) =>
+        call(member(ctx.roleParts(target.family, target.role), 'controlled'), [
+          keyValue(target.key),
+        ])
+      ),
+    };
+  }
+  if (label) args.push(named('label', label));
+  if (toggled) args.push(named('toggled', toggled));
+  if (checked && checkedInput) {
+    const checkedType = body.behaviors.find((fn) => fn.binding.id === checkedInput.fn)?.binding
+      .type;
+    if (checkedType === 'bool') {
+      args.push(named('checked', checked));
+    } else {
+      const isMixed: Expr = {
+        kind: 'binary',
+        op: '==',
+        left: checked,
+        right: { kind: 'string', value: 'mixed' },
+      };
+      const isTrue: Expr = {
+        kind: 'binary',
+        op: '==',
+        left: checked,
+        right: { kind: 'string', value: 'true' },
+      };
+      args.push(
+        named('checked', {
+          kind: 'cond',
+          test: isMixed,
+          then: { kind: 'null' },
+          else: isTrue,
+        }),
+        named('mixed', isMixed)
+      );
+    }
+  }
+  if (readOnly) args.push(named('readOnly', readOnly));
+  if (expanded) args.push(named('expanded', expanded));
+  if (selected) args.push(named('selected', selected));
+  if (valueText)
+    args.push(
+      named('value', {
+        kind: 'cond',
+        test: member(valueText, 'isEmpty'),
+        then: { kind: 'null' },
+        else: valueText,
+      })
+    );
+  if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
+  if (cap.callback)
+    args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
+  if (args.length || !hidden)
+    state.tree = call(name(fw('Semantics')), [...args, named('child', state.tree)]);
+  if (hidden)
+    state.tree = call(name(fw('ExcludeSemantics')), [
+      named('excluding', hidden),
+      named('child', state.tree),
+    ]);
+}
+
+function applyFlutterCapabilityWrapper(
+  ctx: FlutterBodyContext,
+  cap: ComponentBody['capabilities'][number],
+  state: FlutterWrapState
+): void {
+  const { body, focusNode, roving, entryNode, host, lowered } = ctx;
+  const { fw, shrink } = ctx.lib;
+  switch (cap.kind) {
+    case 'scroll':
+      state.tree = call(name(fw('SingleChildScrollView')), [
+        named(
+          'scrollDirection',
+          member(name(fw('Axis')), cap.mode === 'horizontal' ? 'horizontal' : 'vertical')
+        ),
+        named('child', state.tree),
+      ]);
+      break;
+    case 'presence':
+      if (cap.mode === 'immediate') {
+        state.tree = {
+          kind: 'cond',
+          test: capInputExpr(lowered, cap, 'present')!,
+          then: state.tree,
+          else: shrink,
+        };
+        break;
+      }
+      state.tree = call(name(host.support('ProtoPresenceTransition')), [
+        named('present', capInputExpr(lowered, cap, 'present') ?? { kind: 'bool', value: true }),
+        named(
+          'milliseconds',
+          capInputExpr(lowered, cap, 'duration') ?? { kind: 'double', value: 0 }
+        ),
+        named('child', state.tree),
+      ]);
+      break;
+    case 'accessible':
+      wrapAccessibleCapability(ctx, cap, state);
+      break;
+    case 'focusRoving':
+      state.tree = call(name(host.support('ProtoFocus')), [
+        named('focusNode', name(roving)),
+        named('includeSemantics', { kind: 'bool', value: false }),
+        named('child', state.tree),
+      ]);
+      break;
+    case 'focusEntry': {
+      // Without a fallback the region itself is never a stop.
+      if (cap.policies?.fallback === 'none') break;
+      const disabled = capInputExpr(lowered, cap, 'disabled');
+      state.tree = call(name(host.support('ProtoFocus')), [
+        ...(disabled ? [named('canRequestFocus', { kind: 'unary', op: '!', expr: disabled })] : []),
+        ...(entryNode ? [named('focusNode', name(entryNode))] : []),
+        named('child', state.tree),
+      ]);
+      break;
+    }
+    case 'focusScope':
+      state.tree = call(name(fw('FocusScope')), [named('child', state.tree)]);
+      break;
+    case 'boundary': {
+      const outside = capInputExpr(lowered, cap, 'closeOnOutsidePress');
+      const cb = cap.callback
+        ? body.behaviors.find((behavior) => behavior.binding.id === cap.callback)
+        : undefined;
+      const invoke: Expr = cb
+        ? {
+            kind: 'closure',
+            params: [{ name: '_' }],
+            body: call(
+              lowered.entry(cb.binding.id),
+              cb.params.length ? [{ kind: 'string', value: 'outside.press' }] : []
+            ),
+          }
+        : { kind: 'closure', params: [{ name: '_' }], body: [] };
+      state.tree = call(name(fw('TapRegion')), [
+        named(
+          'onTapOutside',
+          outside ? { kind: 'cond', test: outside, then: invoke, else: { kind: 'null' } } : invoke
+        ),
+        named('child', state.tree),
+      ]);
+      break;
+    }
+  }
+}
+
+export function applyFlutterCapabilityWrappers(
+  ctx: FlutterBodyContext,
+  state: FlutterWrapState
+): void {
+  const { body } = ctx;
+  // The accessible node holds the node of a focus entry, whichever was declared first.
+  const wrappers = [...body.capabilities];
+  const accessibleAt = wrappers.findIndex((cap) => cap.kind === 'accessible');
+  const entryAt = wrappers.findIndex((cap) => cap.kind === 'focusEntry');
+  if (accessibleAt >= 0 && entryAt > accessibleAt)
+    wrappers.splice(accessibleAt, 0, ...wrappers.splice(entryAt, 1));
+  for (const cap of wrappers) {
+    applyFlutterCapabilityWrapper(ctx, cap, state);
+  }
+}
+
+export function finishFlutterViewTree(
+  ctx: FlutterBodyContext,
+  tree: Expr,
+  root: Extract<ViewNode, { kind: 'element' }> | undefined,
+  local: { readonly pressGroups: Parameters<typeof wrapFocusAndKeys>[3] }
+): Expr {
+  const { body, overlayCtrl } = ctx;
+  const { admitted, fw, shrink } = ctx.lib;
+  if (
+    body.view.kind === 'svg' &&
+    admitted.drawings.get(body.view)!.hidden &&
+    ctx.capOf('accessible')
+  )
+    tree = call(name(fw('ExcludeSemantics')), [named('child', tree)]);
+  tree = wrapFocusAndKeys(ctx, tree, root, local.pressGroups);
+  // Focus, press and label of a tab belong to the one node its tab bar holds.
+  if (ctx.capOf('accessible')?.meta?.role === 'tab')
+    tree = call(name(fw('MergeSemantics')), [named('child', tree)]);
+  const buildTree: Expr = overlayCtrl
+    ? call(name(fw('OverlayPortal')), [
+        named('controller', name(overlayCtrl)),
+        named('overlayChildBuilder', { kind: 'closure', params: [{ name: '_' }], body: tree }),
+        named('child', shrink),
+      ])
+    : tree;
+  return buildTree;
+}
+
+export function buildFlutterBuildMethod(ctx: FlutterBodyContext, buildTree: Expr): Member {
+  const { body, joined, host, lowered } = ctx;
+  const { fw, contextKey, topReserved } = ctx.lib;
+  const { type } = ctx.lowered;
+  // Each provider publishes a build snapshot and reads live while mounted.
+  const buildStmts: Stmt[] = [];
+  const buildNames = new NameAllocator([
+    ...LOCAL_RESERVED,
+    ...CLASS_RESERVED,
+    ...topReserved,
+    ...lowered.memberNames(),
+  ]);
+  const provided = body.provides.map((prov, idx) => {
+    const snap = buildNames.take(`p${idx}`);
+    const value = lowered.value(prov.fn);
+    buildStmts.push({ kind: 'final', name: snap, init: value });
+    return { key: contextKey(prov.key), snap, value };
+  });
+  let providedTree = buildTree;
+  for (const { at, root: isRoot } of joined)
+    if (isRoot)
+      providedTree = call(name(host.support('ProtoPartScope')), [
+        named('parts', name(at)),
+        named('child', providedTree),
+      ]);
+  for (const { key, snap, value } of [...provided].reverse()) {
+    providedTree = call(member(name(key), 'provideValue'), [
+      named('sourceToken', name('this')),
+      named('value', name(snap)),
+      named('read', {
+        kind: 'closure',
+        body: { kind: 'cond', test: name('mounted'), then: value, else: name(snap) },
+      }),
+      named('child', providedTree),
+    ]);
+  }
+  buildStmts.push({ kind: 'return', value: providedTree });
+  const build: Member = {
+    kind: 'method',
+    override: true,
+    ret: { name: fw('Widget') },
+    name: 'build',
+    params: [{ name: 'context', type: { name: fw('BuildContext') } }],
+    body: buildStmts,
+  };
+  return build;
+}
