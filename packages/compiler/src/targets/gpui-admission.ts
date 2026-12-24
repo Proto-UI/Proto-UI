@@ -246,7 +246,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           ? 'glass cannot show what is behind the window.'
           : source === 'owned-scene'
             ? 'a scene that the application states has no name, so no part can ask for one by name.'
-            : cap.kind === 'material-rule' && cap.meta?.candidate.intent !== 'liquid-glass'
+            : cap.kind === 'material-rule' && cap.meta?.candidate.intent === 'adaptive-blur'
               ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
               : undefined;
       if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
