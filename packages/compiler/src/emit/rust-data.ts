@@ -53,6 +53,14 @@ export interface SharedData {
 }
 export const SHARED_ROOT = 'Shared';
 
+/** rustfmt sorts lowercase names before types, and types before constants. */
+const importRank = (name: string) => (/^[^A-Z]/.test(name) ? 0 : /[a-z]/.test(name) ? 1 : 2);
+function importOrder(a: readonly string[], b: readonly string[]): number {
+  const at = a.findIndex((name, i) => name !== b[i]);
+  const [x, y] = [a[at] ?? '', b[at] ?? ''];
+  return importRank(x) - importRank(y) || (x < y ? -1 : x > y ? 1 : 0);
+}
+
 /** Data and scalar types of one unit, named after its root body. */
 export class RustTypes {
   readonly names: readonly string[];
@@ -137,26 +145,31 @@ export class RustTypes {
     return rBin('!=', a, b);
   }
 
+  /** The types of shared declarations and their change tests, in the order that rustfmt keeps. */
+  #imports(): Item[] {
+    const imports = [...this.#imported].flatMap(([i, { module, index }]) =>
+      [
+        [`__pui_changed_${index}`, `__pui_changed_${i}`],
+        [`${SHARED_ROOT}Data${index}`, this.names[i]!],
+      ].map(([item, name]) => ({ path: [...module.split('::'), item!], name: name! }))
+    );
+    return imports
+      .sort((a, b) => importOrder(a.path, b.path))
+      .map(({ path, name }) => ({
+        kind: 'use',
+        vis: 'pub',
+        tree: { path, ...(path.at(-1) === name ? {} : { alias: name }) },
+      }));
+  }
+
   /** Declarations and the structural change test of every data type. */
   items(): Item[] {
-    const out: Item[] = [];
+    const out: Item[] = this.#imports();
     const l = rPath('l'),
       r = rPath('r');
     this.ir.types.forEach((dt, i) => {
       const name = this.names[i]!;
-      const from = this.#imported.get(i);
-      if (from) {
-        const use = (item: string, alias: string): Item => ({
-          kind: 'use',
-          vis: 'pub',
-          tree: { path: [...from.module.split('::'), item], alias },
-        });
-        out.push(
-          use(`${SHARED_ROOT}Data${from.index}`, name),
-          use(`__pui_changed_${from.index}`, `__pui_changed_${i}`)
-        );
-        return;
-      }
+      if (this.#imported.has(i)) return;
       let changed: Expr = rBool(false);
       if (dt.kind === 'part' || dt.kind === 'parts') return;
       if (dt.kind === 'text-list') {
