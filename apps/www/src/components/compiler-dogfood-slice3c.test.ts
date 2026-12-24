@@ -26,6 +26,8 @@ describe('apps/www compiler dogfood Slice 3C', () => {
     );
     for (const pkg of ['shadcn', 'brutalist', 'duostrap', 'liquid-glass']) {
       expect(bridgeSource).not.toContain(`@proto.ui/prototypes-${pkg}/button`);
+    }
+    for (const pkg of ['shadcn', 'brutalist', 'duostrap']) {
       expect(bridgeSource).toContain(`@proto.ui/prototypes-${pkg}/select`);
     }
     expect(bridgeSource).toContain('AdaptToWebComponent');

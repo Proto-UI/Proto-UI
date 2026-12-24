@@ -153,18 +153,23 @@ describe('real library card enhancement', () => {
     const parts = Object.keys(libraryCardPrototypes) as LibraryPart[];
     expect(parts).toHaveLength(18);
     for (const part of parts) {
-      const element = document.createElement(`wc-library-${part}`) as HTMLElement & {
+      const tag = `wc-library-${part}`;
+      await customElements.whenDefined(tag);
+      const ctor = customElements.get(tag)!;
+      const element = document.createElement(tag) as HTMLElement & {
         getExposes?: unknown;
         setProps?: unknown;
       };
       element.dataset.libraryProps = '{}';
       document.body.append(element);
       await flush();
+      const info = `${part} ctor=${ctor.name} instanceCtor=${element.constructor.name}`;
       if (part === 'liquid-glass-surface') {
-        expect(typeof element.getExposes).toBe('function');
+        expect(typeof element.getExposes, info).toBe('function');
       } else {
-        expect(typeof element.setProps).toBe('function');
-        expect(element.getExposes).toBeUndefined();
+        expect(element instanceof ctor, info).toBe(true);
+        expect(typeof element.setProps, info).toBe('function');
+        expect(element.getExposes, info).toBeUndefined();
       }
       element.remove();
     }

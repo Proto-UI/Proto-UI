@@ -110,7 +110,11 @@ describe('website library family scope', () => {
       'InstallCommandCard.astro',
     ]) {
       const source = readFileSync(`apps/www/src/components/${path}`, 'utf8');
-      expect(source).toContain('resolveSiteLibraryFamily(Astro.url.pathname)');
+      expect(source).toContain(
+        path.endsWith('CodePanel.astro')
+          ? 'resolvePreviewControlFamily(Astro.url.pathname'
+          : 'resolveSiteLibraryFamily(Astro.url.pathname)'
+      );
       expect(source).toContain(
         path.endsWith('CodePanel.astro') ? 'siteButtonTag(' : 'siteControlTags('
       );
