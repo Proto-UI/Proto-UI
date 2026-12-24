@@ -1,0 +1,254 @@
+/**
+ * Capability operation expressions, anatomy lookups, extern await operations,
+ * and committed effect delivery for native Dart lowering.
+ */
+import {
+  bitsToNumber,
+  type CommitEffect,
+  type ComponentBody,
+  type DataType,
+  type Expr as IrExpr,
+  type Stmt as IrStmt,
+  type ValueType,
+} from '../ir.ts';
+import type { LoweredUnit } from '../middle.ts';
+import type { NameAllocator } from './names.ts';
+import type { Expr, Stmt, Type } from './dart-ast.ts';
+import type { DartData } from './dart-data.ts';
+import { dartMemberName } from './dart-names.ts';
+import { bin, call, forkEnv, member, name, type DartEnv, type DartHost } from './dart-values.ts';
+
+export interface DartCapsContext {
+  readonly unit: LoweredUnit;
+  readonly body: ComponentBody;
+  readonly host: DartHost;
+  readonly data: DartData;
+  dataOf(t: ValueType | undefined): DataType | undefined;
+  type(t: ValueType, generic?: boolean): Type;
+  sameHelper(t: ValueType): string;
+  methodName(id: string): string;
+  locals(): NameAllocator;
+  markTaskRequested(fnId: string): void;
+  expr(e: IrExpr, env: DartEnv | undefined): Expr;
+  typeOf(e: IrExpr, env: DartEnv | undefined): ValueType | undefined;
+  constBool(e: IrExpr, env: DartEnv | undefined): boolean | undefined;
+}
+
+export const textOf = (e: IrExpr | undefined): string => {
+  if (e?.kind !== 'lit' || e.value.kind !== 'text')
+    throw new Error('an anatomy operation reached Dart lowering without its static name');
+  return e.value.value;
+};
+
+export const wholeOf = (e: IrExpr): number | undefined => {
+  const value = e.kind === 'lit' && e.value.kind === 'number' ? bitsToNumber(e.value.bits) : NaN;
+  return Number.isSafeInteger(value) && !Object.is(value, -0) ? value : undefined;
+};
+
+/** One look at the parts of a family. Admission has refused every other operation. */
+export function lowerAnatomyExpr(
+  ctx: DartCapsContext,
+  e: Extract<IrExpr, { kind: 'capOp' }>,
+  env: DartEnv | undefined
+): Expr {
+  const [first, second, third] = e.args;
+  const parts = (role: string) => member(member(ctx.host.family!(textOf(first)), role), 'ordered');
+  const double = (value: Expr) => call(member(value, 'toDouble'));
+  if (e.op === 'partsOf') return parts(ctx.host.role!(textOf(first), textOf(second)));
+  if (e.op === 'indexOfSelf')
+    return double(
+      call(member(parts(ctx.host.role!(textOf(first))), 'indexOf'), [ctx.host.self!(textOf(first))])
+    );
+  const on = ctx.expr(first!, env);
+  if (e.op === 'length') return double(member(on, 'length'));
+  if (e.op === 'get') return member(on, dartMemberName(textOf(second)));
+  if (e.op === 'at') {
+    const index = wholeOf(second!);
+    if (index === 0) return member(on, 'first');
+    return call(member(on, 'elementAt'), [
+      index === undefined || index < 0
+        ? call(member(ctx.expr(second!, env), 'toInt'))
+        : { kind: 'int', value: index },
+    ]);
+  }
+  // `where` and `indexOfState` compare one state of each part.
+  const state = textOf(second);
+  const receiver = ctx.dataOf(ctx.typeOf(first!, env));
+  const stateType =
+    receiver?.kind === 'parts'
+      ? ctx.unit.ir.families
+          ?.find((family) => family.id === receiver.family)
+          ?.roles.find((role) => role.name === receiver.role)
+          ?.states.find((item) => item.name === state)?.type
+      : undefined;
+  if (!stateType) throw new Error(`state ${state} of an unknown role reached Dart lowering`);
+  const item = (env ? env.names.scope() : ctx.locals()).take('part');
+  const read = member(name(item), dartMemberName(state));
+  const flag = ctx.constBool(third!, env);
+  const test: Expr =
+    flag === undefined
+      ? call(name(ctx.sameHelper(stateType)), [read, ctx.expr(third!, env)])
+      : flag
+        ? read
+        : { kind: 'unary', op: '!', expr: read };
+  const matches = (method: string) =>
+    call(member(on, method), [{ kind: 'closure', params: [{ name: item }], body: test }]);
+  return e.op === 'where'
+    ? call(member(matches('where'), 'toList'))
+    : double(matches('indexWhere'));
+}
+
+export function lowerCapOpExpr(
+  ctx: DartCapsContext,
+  e: Extract<IrExpr, { kind: 'capOp' }>,
+  env: DartEnv | undefined
+): Expr {
+  const sub = (x: IrExpr) => ctx.expr(x, env);
+  if (e.cap === 'clock' && e.op === 'now') return call(name(ctx.host.support('protoNow')));
+  if (e.cap === 'text' && e.op === 'contains')
+    return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
+  if (e.cap === 'text' && e.op === 'fromNumber')
+    return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
+  if (e.cap === 'preferences')
+    return call(name(ctx.host.support('protoPreference')), [
+      name('context'),
+      { kind: 'string', value: e.op },
+    ]);
+  if (e.cap === 'anatomy') return lowerAnatomyExpr(ctx, e, env);
+  throw new Error(`${e.cap}.${e.op} is not admitted to Dart lowering`);
+}
+
+export function lowerAwaitOperation(
+  ctx: DartCapsContext,
+  s: Extract<IrStmt, { kind: 'await' }>,
+  env: DartEnv
+): Expr {
+  const external = ctx.unit.ir.externs.find((entry) => entry.binding.id === s.extern)!;
+  const args = s.args.map((value) => ctx.expr(value, env));
+  if (external.intrinsic !== 'delay') {
+    if (!ctx.host.extern) throw new Error(`extern ${s.extern} has no Dart host binding`);
+    return call(ctx.host.extern(s.extern), args);
+  }
+  const delay = call(name(ctx.host.support('protoDelay')), [
+    args[0] ?? { kind: 'double', value: 0 },
+  ]);
+  if (external.binding.type === 'unit') {
+    return call(
+      member(delay, 'map'),
+      [{ kind: 'closure', params: [{ name: '_' }], body: [] }],
+      [{ name: 'void' }]
+    );
+  }
+  const schema = ctx.dataOf(external.binding.type) as Extract<DataType, { kind: 'tagged' }>;
+  const ok = schema.cases.find((entry) => entry.tag === 'ok')!;
+  const err = schema.cases.find((entry) => entry.tag === 'err')!;
+  const time = env.names.take('time');
+  return call(
+    member(delay, 'map'),
+    [
+      {
+        kind: 'closure',
+        params: [{ name: time }],
+        body: {
+          kind: 'cond',
+          test: bin('==', name(time), { kind: 'null' }),
+          then: call(name(ctx.data.variant(external.binding.type, 'err').name), [
+            call(name(ctx.type(err.payload).name), [
+              {
+                kind: 'named',
+                name: 'error',
+                value: { kind: 'string', value: 'invalid-duration' },
+              },
+            ]),
+          ]),
+          else: call(name(ctx.data.variant(external.binding.type, 'ok').name), [
+            call(name(ctx.type(ok.payload).name), [
+              { kind: 'named', name: 'value', value: name(time) },
+            ]),
+          ]),
+        },
+      },
+    ],
+    [ctx.type(external.binding.type)]
+  );
+}
+
+/** One committed effect through the dispatcher; a guarded one only when its slot was filled. */
+export function deliverCommitEffect(
+  ctx: DartCapsContext,
+  effect: CommitEffect,
+  env: DartEnv
+): void {
+  const send = (innerEnv: DartEnv): Stmt => {
+    if (effect.kind === 'emit') {
+      const signal = ctx.body.signals.find((x) => x.id === effect.target)!;
+      return ctx.host.emit(
+        signal.name,
+        signal.type === 'unit' ? undefined : ctx.expr(effect.value, innerEnv)
+      );
+    }
+    if (effect.effect === 'start') {
+      ctx.markTaskRequested(effect.fn);
+      const startCall = call(
+        name(ctx.methodName(effect.fn)),
+        effect.args.map((a) => ctx.expr(a, innerEnv))
+      );
+      if (!ctx.host.scheduleEffect)
+        throw new Error('task start effect requires a Flutter host scheduler');
+      return ctx.host.scheduleEffect(startCall);
+    }
+    if (effect.effect === 'cancel') {
+      const group = ctx.host.taskGroup?.(effect.fn);
+      if (!group || !ctx.host.scheduleEffect)
+        throw new Error('task cancel effect requires a Flutter task group');
+      return ctx.host.scheduleEffect(call(member(name(group), 'cancel')));
+    }
+    if (effect.effect === 'cap' && effect.cap === 'focusRoving' && ctx.host.scheduleEffect)
+      return ctx.host.scheduleEffect(call(member(ctx.host.roving!(), effect.op!)));
+    if (effect.effect === 'cap' && effect.cap === 'anatomy' && ctx.host.scheduleEffect) {
+      const [part, detail, ...args] = effect.args;
+      const on = ctx.expr(part!, innerEnv);
+      if (effect.op === 'call')
+        return ctx.host.scheduleEffect(
+          call(
+            member(on, dartMemberName(textOf(detail))),
+            args.map((a) => ctx.expr(a, innerEnv))
+          )
+        );
+      const options = detail ? JSON.parse(textOf(detail)) : {};
+      return ctx.host.scheduleEffect(
+        call(
+          member(on, 'focusSelf'),
+          options.preventScroll
+            ? [{ kind: 'named', name: 'preventScroll', value: { kind: 'bool', value: true } }]
+            : []
+        )
+      );
+    }
+    throw new Error(`${effect.effect} committed effects are not admitted to Dart lowering`);
+  };
+  if (!effect.guard) {
+    env.out.push(send(env));
+    return;
+  }
+  const slot = env.slots.get(effect.guard);
+  if (!slot?.name) throw new Error('a guarded effect reached Dart lowering without its slot');
+  const operands = slot.operands.map(() => env.names.take('prepared'));
+  const inner = forkEnv(env, []);
+  inner.prepared.set(effect.guard, operands);
+  let subject: Expr = name(slot.name);
+  if (env.task) {
+    const snapshot = env.names.take('effectSnapshot');
+    env.out.push(
+      { kind: 'final', name: snapshot, init: name(slot.name) },
+      { kind: 'expr', expr: bin('=', name(slot.name), { kind: 'null' }) }
+    );
+    subject = name(snapshot);
+  }
+  env.out.push({
+    kind: 'if',
+    cond: subject,
+    ...(operands.length ? { destructure: operands } : { pattern: { kind: 'emptyRecord' } }),
+    then: [send(inner)],
+  });
+}
