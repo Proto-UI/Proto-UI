@@ -17,9 +17,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
@@ -46,7 +43,7 @@ const Panel = defineComponent({
         });
         return () => h("i", {
             ref: $bindView
-        }, [text()]);
+        }, [depthOf(3) > 2 ? "deep" : "shallow"]);
     }
 });
 export { Panel };

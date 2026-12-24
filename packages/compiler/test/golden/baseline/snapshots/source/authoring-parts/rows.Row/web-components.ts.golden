@@ -165,7 +165,7 @@ class Row extends HTMLElement {
         });
         let $created = false;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -187,7 +187,7 @@ class Row extends HTMLElement {
                 disabled: disabled,
                 index: index
             })));
-            text_2.data = $renderInputs.label;
+            text.data = $renderInputs.label;
         };
         return this.#view = {
             root: _root,

@@ -14,7 +14,7 @@ criteria:
       en: Directly consume Base Text without importing another projection or taking over native heading/paragraph/link/label/button ownership.
   - id: P-LIQUID-GLASS-TEXT-PROJECTION
     text:
-      en: Map every size, tone, weight, font, leading, tracking, emphasis and decoration value to one corresponding standard style token; explicit leading overrides size line-height and omitted props restore defaults on the same canonical subject.
+      en: Map every size, tone, weight, font, leading, tracking, emphasis and decoration value to its style tokens. Sizes xs to 3xl are iOS text styles in rem, 4xl and 5xl are ours; leading size adds the line height of that style; explicit leading overrides size line-height and omitted props restore defaults on the same canonical subject.
   - id: P-LIQUID-GLASS-TEXT-SELECTION
     text:
       en: Do not set user-select or introduce interaction. Document text preserves normal selection while content inside controls inherits their actual owner selection policy. No forced select-text or select-none patch belongs to the passive atom.
@@ -42,6 +42,9 @@ sources:
   - path: packages/prototypes/liquid-glass/src/text/root.proto.ts
   - path: packages/prototypes/liquid-glass/src/text/index.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Use the iOS text styles as the size scale.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Add direct complete Base Text projection with source-only package and compiler boundaries.

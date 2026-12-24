@@ -25,12 +25,6 @@ function KeyedTaskOwner(props: KeyedTaskOwnerProps) {
     return createElement("div", null, createElement(KeyedTaskItem, { key: first, id: first }), createElement(KeyedTaskItem, { key: second, id: second }));
 }
 export { KeyedTaskOwner };
-function label(id_2: string, initialZone_2: string, answer_2: string, keyed_item_zone: string): string {
-    return id_2 + ":" + initialZone_2 + "/" + keyed_item_zone + "/" + answer_2;
-}
-function text(id_2: string, initialZone_2: string, answer_2: string, keyed_item_zone: string): string {
-    return label(id_2, initialZone_2, answer_2, keyed_item_zone);
-}
 type loadView = {
     "st_answer:4": string;
     "prop:id": string;
@@ -58,8 +52,8 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
         const startedIn = $view["ctx_keyed-item-zone:1"];
         const operand = id_2;
         const arg: string = operand;
-        return $task.await($signal_3 => checkTaskResult(loadItemExtern(arg, $signal_3), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, text_2) => {
-            $view["st_answer:4"] = text_2 + "@" + startedIn + ">" + $view["ctx_keyed-item-zone:1"];
+        return $task.await($signal_3 => checkTaskResult(loadItemExtern(arg, $signal_3), $value => readText($value, "fixture.load-keyed-item")), ($view, $task, text) => {
+            $view["st_answer:4"] = text + "@" + startedIn + ">" + $view["ctx_keyed-item-zone:1"];
             set_answer(answerRef.current = $view["st_answer:4"]);
             return $task.complete(undefined);
         });
@@ -103,6 +97,6 @@ const KeyedTaskItem = forwardRef<KeyedTaskItemHandle, KeyedTaskItemProps>((props
             initialZone: initialZone,
             answer: answer
         }))
-    }, text(id, initialZone, answer, context_keyed_item_zoneValue)), true);
+    }, id + ":" + initialZone + "/" + context_keyed_item_zoneValue + "/" + answer), true);
 });
 export { KeyedTaskItem };

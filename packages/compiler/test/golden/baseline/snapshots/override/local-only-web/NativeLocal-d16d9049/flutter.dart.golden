@@ -13,10 +13,6 @@ class NativeLocalState extends State<NativeLocal> {
   double _value = 0.0;
   bool _active = false;
 
-  bool _disabled() {
-    return _count >= 4.0;
-  }
-
   double _advance() {
     _count = _count + 1.0;
     _copied = _count;
@@ -72,23 +68,15 @@ class NativeLocalState extends State<NativeLocal> {
         (_active ? 'active' : 'idle');
   }
 
-  String _text() {
-    return _label();
-  }
-
-  bool _disabled_2() {
-    return _disabled();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      enabled: !_disabled_2(),
+      enabled: !(_count >= 4.0),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _disabled_2() ? null : _advance,
-        child: Text(_text()),
+        onTap: _count >= 4.0 ? null : _advance,
+        child: Text(_label()),
       ),
     );
   }

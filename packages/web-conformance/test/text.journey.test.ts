@@ -131,8 +131,23 @@ const bootstrapFamilyTokens: Record<string, string> = {
   'text-2xl': 'text-[1.53125rem]',
   'leading-normal': 'leading-[1.4285714285714286]',
 };
-const familyToken = (family: string, token: string) =>
-  family === 'duostrap' ? (bootstrapFamilyTokens[token] ?? token) : token;
+// The iOS text styles, in rem.
+const liquidFamilyTokens: Record<string, string> = {
+  'text-xs': 'text-[0.75rem]',
+  'text-sm': 'text-[0.9375rem]',
+  'text-base': 'text-[1.0625rem]',
+  'text-lg': 'text-[1.25rem]',
+  'text-xl': 'text-[1.375rem]',
+  'text-2xl': 'text-[1.75rem]',
+  'text-3xl': 'text-[2.125rem]',
+  'text-4xl': 'text-[2.5rem]',
+  'text-5xl': 'text-[3rem]',
+};
+const familyTokens: Record<string, Record<string, string>> = {
+  'duostrap': bootstrapFamilyTokens,
+  'liquid-glass': liquidFamilyTokens,
+};
+const familyToken = (family: string, token: string) => familyTokens[family]?.[token] ?? token;
 const defaults = [
   'text-base',
   'text-foreground',

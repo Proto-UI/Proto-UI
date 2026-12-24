@@ -9,11 +9,8 @@ function label(value: boolean): string {
         return "other";
     }
 }
-function text(flag_2: boolean): string {
-    return label(flag_2);
-}
 function Reachable(_props: ReachableProps) {
     const [flag] = useState<boolean>(() => true);
-    return createElement("span", null, text(flag));
+    return createElement("span", null, label(flag));
 }
 export { Reachable };

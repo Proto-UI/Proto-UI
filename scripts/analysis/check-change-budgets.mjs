@@ -13,6 +13,7 @@ export const DEFAULT_LIMITS = Object.freeze({
   sourceMaxLines: 2500,
   generatedMaxLines: 8000,
   generatedMaxBytes: 1048576,
+  generatedWarnLines: 6000,
   prGeneratedGrowthMaxLines: 20000,
   testMaxLines: 1500,
 });
@@ -231,6 +232,22 @@ function checkFilenamePolicy(file, policy, violations) {
   }
 }
 
+const RECORDS_INTAKE_PREFIX = 'internal/records/';
+
+function checkRecordsIntakePolicy(file, policy, violations) {
+  if (file.status === 'modified' || policy.allowedPaths.has(file.path)) return;
+  if (!file.path.startsWith(RECORDS_INTAKE_PREFIX)) return;
+  violations.push({
+    category: 'records-policy',
+    path: file.path,
+    filePath: file.path,
+    rule: 'noNewInternalRecords',
+    reason:
+      'new files under internal/records are not allowed in PRs without explicit allow-path review',
+    message: `noNewInternalRecords: adding, copying, or renaming into internal/records/ is blocked (keep one-off debug logs in PR comments or CI artifacts; place current rules in spec/ or internal/governance/); --allow-path is only for reviewed ADR exceptions`,
+  });
+}
+
 export function evaluateChanges(options = {}) {
   assertPlainObject(options, 'options');
   const { files, limits: rawLimits, filenamePolicy } = options;
@@ -239,15 +256,28 @@ export function evaluateChanges(options = {}) {
   const limits = resolveLimits(rawLimits);
   const policy = resolvePolicy(filenamePolicy);
   const violations = [];
+  const warnings = [];
   let generatedGrowthLines = 0;
   let checkedNewNames = 0;
 
   for (const file of files) {
-    if (file.generated === true)
+    if (file.generated === true) {
       generatedGrowthLines += Math.max(0, file.lines - (file.baseLines ?? 0));
+      if (file.lines > limits.generatedWarnLines) {
+        warnings.push({
+          category: 'generated',
+          path: file.path,
+          rule: 'generatedWarnLines',
+          lines: file.lines,
+          limit: limits.generatedWarnLines,
+          message: `generated file has ${file.lines} lines exceeding warning threshold ${limits.generatedWarnLines} (non-blocking)`,
+        });
+      }
+    }
     checkSizeBudget(file, limits, violations);
     if (file.status !== 'modified' && !policy.allowedPaths.has(file.path)) checkedNewNames += 1;
     checkFilenamePolicy(file, policy, violations);
+    checkRecordsIntakePolicy(file, policy, violations);
   }
 
   if (generatedGrowthLines > limits.prGeneratedGrowthMaxLines) {
@@ -262,20 +292,24 @@ export function evaluateChanges(options = {}) {
   }
 
   violations.sort(compareViolations);
+  warnings.sort(compareViolations);
   const categoryCounts = {
     source: 0,
     generated: 0,
     'pr-generated-growth': 0,
     test: 0,
     filename: 0,
+    'records-policy': 0,
   };
   for (const violation of violations) categoryCounts[violation.category] += 1;
   return {
     ok: violations.length === 0,
     violationCount: violations.length,
+    warningCount: warnings.length,
     categoryCounts,
     generatedGrowthLines,
     violations,
+    warnings,
     summary: { checkedFiles: files.length, checkedNewNames, limitsUsed: limits },
   };
 }
@@ -285,7 +319,7 @@ function countLines(text) {
   return text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
 }
 
-function isGeneratedContent(filePath, text) {
+export function isGeneratedContent(filePath, text) {
   const lowerPath = filePath.toLowerCase();
   const name = basename(lowerPath);
   if (
@@ -295,12 +329,28 @@ function isGeneratedContent(filePath, text) {
     name.includes('.gen.')
   )
     return true;
-  const header = text.split('\n', 10).join('\n').toLowerCase();
-  return (
-    header.includes('do not edit') ||
-    header.includes('@generated') ||
-    header.includes('auto-generated')
-  );
+  const isJson = lowerPath.endsWith('.json');
+  for (const rawLine of String(text).split('\n').slice(0, 10)) {
+    if (isJson) {
+      if (/"generated"\s*:\s*true\b/.test(rawLine) || /do not edit/i.test(rawLine)) return true;
+      continue;
+    }
+    const line = rawLine.trim().toLowerCase();
+    const isCommentLine =
+      line.startsWith('//') ||
+      line.startsWith('/*') ||
+      line.startsWith('*') ||
+      line.startsWith('#') ||
+      line.startsWith('<!--');
+    if (!isCommentLine) continue;
+    if (
+      line.includes('do not edit') ||
+      line.includes('@generated') ||
+      line.includes('auto-generated')
+    )
+      return true;
+  }
+  return false;
 }
 
 export function collectChangesFromGit({ baseRef, headRef = 'HEAD', cwd } = {}) {
@@ -378,6 +428,9 @@ const USAGE = `Usage: node scripts/analysis/check-change-budgets.mjs [options]
   --allow-path <path>   exempt exact repo-relative path from filename rules (repeatable)
   --report <path>       atomically write JSON report (temp file + rename in target directory)
   --report-only         report violations but exit 0 (usage/input errors still exit 64)
+  --size-mode <mode>    enforce (default: size and filename violations fail) or report
+                        (size budgets only reported; filename rules still fail)
+  Warnings              generated files above limits.generatedWarnLines report warnings only
   --help                print this help and exit 0
 Exit codes: 0 when clean (or --report-only), 1 on budget/filename violations, 64 on usage/input errors.`;
 
@@ -391,6 +444,7 @@ function parseArgs(argv) {
     allowedWords: [],
     allowedPaths: [],
     reportOnly: false,
+    sizeMode: 'enforce',
     help: false,
   };
   const valueFlags = new Map([
@@ -399,7 +453,9 @@ function parseArgs(argv) {
     ['--limits', 'limitsJson'],
     ['--limits-file', 'limitsFile'],
     ['--report', 'report'],
+    ['--size-mode', 'sizeMode'],
   ]);
+  const seenFlags = new Set();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--help') return { ...opts, help: true };
@@ -420,10 +476,13 @@ function parseArgs(argv) {
     const value = argv[index + 1];
     if (value === undefined || value.startsWith('--'))
       throw new UsageError(`${arg} requires a value`);
-    if (opts[key] !== undefined) throw new UsageError(`${arg} must not be repeated`);
+    if (seenFlags.has(key)) throw new UsageError(`${arg} must not be repeated`);
+    seenFlags.add(key);
     opts[key] = value;
     index += 1;
   }
+  if (opts.sizeMode !== 'enforce' && opts.sizeMode !== 'report')
+    throw new UsageError(`--size-mode must be enforce or report, got: ${opts.sizeMode}`);
   if (opts.base !== undefined && opts.filesJson !== undefined) {
     throw new UsageError('--base and --files-json are mutually exclusive');
   }
@@ -495,15 +554,21 @@ function main(argv) {
     if (opts.report !== undefined) writeReportAtomic(opts.report, result);
     const c = result.categoryCounts;
     const lines = result.violations.map((v) => `[${v.category}] ${v.path}: ${v.message}`);
+    for (const w of result.warnings) lines.push(`[warn:${w.category}] ${w.path}: ${w.message}`);
     lines.push(
       `[check-change-budgets] ok=${result.ok} violations=${result.violationCount} ` +
         `source=${c.source} generated=${c.generated} ` +
-        `pr-generated-growth=${c['pr-generated-growth']} test=${c.test} filename=${c.filename} ` +
-        `generatedGrowthLines=${result.generatedGrowthLines} ` +
+        `pr-generated-growth=${c['pr-generated-growth']} test=${c.test} filename=${c.filename} records-policy=${c['records-policy'] ?? 0} ` +
+        `generatedGrowthLines=${result.generatedGrowthLines} warnings=${result.warningCount} ` +
         `checkedFiles=${result.summary.checkedFiles} checkedNewNames=${result.summary.checkedNewNames}`
     );
     process.stdout.write(`${lines.join('\n')}\n`);
-    return result.ok || opts.reportOnly ? 0 : 1;
+    const effectiveOk =
+      opts.sizeMode === 'report'
+        ? result.categoryCounts.filename === 0 &&
+          (result.categoryCounts['records-policy'] ?? 0) === 0
+        : result.ok;
+    return effectiveOk || opts.reportOnly ? 0 : 1;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     process.stderr.write(`[check-change-budgets] error: ${detail}\n`);

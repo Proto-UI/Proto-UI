@@ -4,18 +4,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
-function role(decorative_2: boolean): string {
-    return decorative_2 ? "" : "separator";
-}
-function a11yOrientation(orientation_2: string, decorative_2: boolean): string {
-    return decorative_2 ? "" : orientation_2;
-}
-function acc_role(decorative_2: boolean): string {
-    return role(decorative_2);
-}
-function acc_orientation(orientation_2: string, decorative_2: boolean): string {
-    return a11yOrientation(orientation_2, decorative_2);
-}
 export interface BaseSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -116,9 +104,9 @@ class BaseSeparatorRoot extends HTMLElement {
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("role", ($renderInputs.decorative ? "" : "separator") || undefined);
             this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-orientation", ($renderInputs.decorative ? "" : $renderInputs.orientation) || undefined);
         };
         return this.#view = {
             root: this,

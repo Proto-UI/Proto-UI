@@ -13,7 +13,7 @@ import {
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
 const PRODUCTION_BASE_SHARDS = 4;
 const ISOLATED_PRODUCTION_SUITES = ['apps/www/test/docs/representative-features.browser.test.ts'];
-const FINF_TOGGLE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
+const TOGGLE_EVIDENCE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
   if (!Number.isInteger(shardIndex) || !Number.isInteger(shardTotal)) {
@@ -67,14 +67,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       { env, stdio: 'inherit', shell }
     ).status ?? 1;
   const toggleEvidence = process.env.PROTO_UI_PRODUCTION_FINF_TOGGLE_EVIDENCE_DIR;
-  if (!toggleEvidence || !suites.includes(FINF_TOGGLE_SUITE)) process.exit(run(suites));
+  if (!toggleEvidence || !suites.includes(TOGGLE_EVIDENCE_SUITE)) process.exit(run(suites));
 
-  // The native Toggle owns its server and its evidence; don't redirect other Finf producers.
-  const toggleStatus = run([FINF_TOGGLE_SUITE], {
+  // The native Toggle owns its server and its evidence; don't redirect other evidence producers.
+  const toggleStatus = run([TOGGLE_EVIDENCE_SUITE], {
     ...process.env,
     PUI_FINF_FEATURE_EVIDENCE_DIR: toggleEvidence,
   });
-  const remaining = suites.filter((suite) => suite !== FINF_TOGGLE_SUITE);
+  const remaining = suites.filter((suite) => suite !== TOGGLE_EVIDENCE_SUITE);
   const remainingStatus = remaining.length ? run(remaining) : 0;
   process.exit(toggleStatus || remainingStatus);
 }

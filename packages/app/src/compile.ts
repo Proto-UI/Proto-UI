@@ -15,6 +15,7 @@ import {
 import { findSpanSourceFile } from '@proto.ui/compiler/sourcemap';
 import { ComponentIRDiagnostic, validateComponent } from '@proto.ui/compiler/targets/validate';
 import { TARGET_DESCRIPTIONS } from '@proto.ui/compiler/target-description';
+import { planMultiPartSharing } from '@proto.ui/compiler/multi-part';
 import {
   emitTargetComponent,
   loadTargetDeclarationEmitter,
@@ -354,4 +355,222 @@ export async function compileUnit(
       diagnostics: [targetErrorDescriptor(unit.target, error)],
     };
   }
+}
+
+/** Shared modules produced by a batch compile, returned once beside the unit outputs. */
+export interface BatchSharedModule {
+  readonly fileName: string;
+  readonly name: string;
+  readonly specifier: string;
+  readonly text: string;
+}
+
+export interface BatchCompilation {
+  /** One result per input unit, in the same order. */
+  readonly results: readonly Compilation[];
+  /** Modules that two or more units in the batch import. */
+  readonly modules: readonly BatchSharedModule[];
+}
+
+function thrownFailure(
+  project: Project,
+  unit: Unit,
+  program: ReturnType<typeof createProtoProgram> | undefined,
+  paths: Pick<Compilation, 'inputs' | 'dependencies'>,
+  error: unknown
+): Compilation {
+  if (error instanceof ProtoProjectError) {
+    return {
+      ...closurePaths({
+        rootNames: [unit.source],
+        files: [],
+        resolutionFiles: error.resolutionFiles,
+        resolutionProbes: error.resolutionProbes,
+      }),
+      ok: false,
+      failure: 'configuration',
+      diagnostics: [
+        {
+          code: 'project',
+          category: 'configuration',
+          severity: categorySeverity('configuration'),
+          message: error.message,
+        },
+      ],
+    };
+  }
+  if (error instanceof ComponentIRDiagnostic) {
+    return {
+      ...paths,
+      ok: false,
+      failure: categoryToFailureKind(error.category),
+      diagnostics: [fromTarget(project, unit.target, program, error)],
+    };
+  }
+  return {
+    ...paths,
+    ok: false,
+    failure: 'compile',
+    diagnostics: [targetErrorDescriptor(unit.target, error)],
+  };
+}
+
+/**
+ * Compile sibling units together and share Context keys and identical pure functions across
+ * them. Nothing is written here: callers write `modules` beside the unit outputs using each
+ * output's target extension. Units that fail compile individually without aborting the batch.
+ */
+export async function compileUnits(
+  project: Project,
+  units: readonly Unit[],
+  audit = false
+): Promise<BatchCompilation> {
+  const results: (Compilation | undefined)[] = units.map(() => undefined);
+  const sharedFiles = new Map<string, BatchSharedModule>();
+  const byTarget = new Map<ProtoTarget, number[]>();
+  units.forEach((unit, index) => {
+    const list = byTarget.get(unit.target) ?? [];
+    list.push(index);
+    byTarget.set(unit.target, list);
+  });
+
+  for (const [target, indices] of byTarget) {
+    if (indices.length < 2) {
+      for (const index of indices)
+        results[index] = await compileUnit(project, units[index]!, audit);
+      continue;
+    }
+    let program: ReturnType<typeof createProtoProgram> | undefined;
+    try {
+      program = createProtoProgram({
+        rootNames: indices.map((index) => units[index]!.source),
+        currentDirectory: project.root,
+        project: project.tsconfig,
+      });
+    } catch (error) {
+      for (const index of indices) {
+        const unit = units[index]!;
+        results[index] = thrownFailure(
+          project,
+          unit,
+          undefined,
+          fallbackPaths(project, unit),
+          error
+        );
+      }
+      continue;
+    }
+
+    const produced: {
+      index: number;
+      unit: Unit;
+      component: Extract<ComponentProduction, { status: 'produced' }>['component'];
+      declarations: ReadonlyMap<string, { fileName: string; name: string }>;
+      paths: Pick<Compilation, 'inputs' | 'dependencies'>;
+    }[] = [];
+    for (const index of indices) {
+      const unit = units[index]!;
+      let paths = fallbackPaths(project, unit);
+      try {
+        const result = produceComponentIR(program, {
+          fileName: unit.source,
+          exportName: unit.exportName,
+          publicName: unit.name,
+        });
+        paths = closurePaths(result.sourceClosure);
+        if (result.status === 'unavailable') {
+          // A sibling's source error marks the shared Program unavailable; retry this unit alone.
+          results[index] = await compileUnit(project, unit, audit);
+          continue;
+        }
+        produced.push({
+          index,
+          unit,
+          component: result.component,
+          declarations: result.declarations,
+          paths,
+        });
+      } catch (error) {
+        results[index] = thrownFailure(project, unit, program, paths, error);
+      }
+    }
+    if (!produced.length) continue;
+
+    const sharing = await planMultiPartSharing(
+      produced.map((entry) => ({
+        component: entry.component,
+        declarations: entry.declarations,
+      })),
+      target
+    );
+    for (const mod of sharing.modules) {
+      if (!sharedFiles.has(mod.fileName))
+        sharedFiles.set(mod.fileName, {
+          fileName: mod.fileName,
+          name: mod.name,
+          specifier: mod.specifier,
+          text: mod.text,
+        });
+    }
+
+    for (const [k, entry] of produced.entries()) {
+      const unit = entry.unit;
+      try {
+        const warnings: UnitDiagnostic[] = [];
+        const text = await emitTargetComponent(unit.target, entry.component, {
+          bindings: project.bindings,
+          minimumReact: project.minimumReact,
+          trustedHostTypes: unit.trustedHostTypes,
+          onWarning: (warning) => warnings.push(fromTarget(project, unit.target, program, warning)),
+          shared: sharing.parts[k]!.shared,
+          sharedFunctions: sharing.parts[k]!.sharedFunctions,
+        });
+        const boundExterns =
+          audit && entry.component.externs.length
+            ? [
+                ...new Set(
+                  validateComponent(entry.component)
+                    .filter(({ extern }) => !extern.intrinsic)
+                    .map(({ extern }) => extern.name)
+                ),
+              ].sort()
+            : undefined;
+        results[entry.index] = {
+          ...entry.paths,
+          ok: true,
+          name: entry.component.name,
+          text,
+          boundExterns,
+          warnings,
+        };
+      } catch (error) {
+        results[entry.index] = thrownFailure(project, unit, program, entry.paths, error);
+      }
+    }
+  }
+
+  return {
+    results: results.map(
+      (result, index) => result ?? compileFailureFallback(project, units[index]!)
+    ),
+    modules: [...sharedFiles.values()].sort((left, right) =>
+      left.fileName < right.fileName ? -1 : left.fileName > right.fileName ? 1 : 0
+    ),
+  };
+}
+
+function compileFailureFallback(project: Project, unit: Unit): Compilation {
+  return {
+    ...fallbackPaths(project, unit),
+    ok: false,
+    failure: 'compile',
+    diagnostics: [
+      {
+        code: 'internal',
+        category: 'internal',
+        severity: 'error',
+        message: `Unit ${unit.source} was not compiled.`,
+      },
+    ],
+  };
 }

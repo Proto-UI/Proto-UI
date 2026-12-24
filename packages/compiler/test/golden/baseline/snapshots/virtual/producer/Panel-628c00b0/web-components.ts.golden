@@ -5,9 +5,9 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = "x";
+            text.data = "x";
         };
         this.#root = _root;
         this.append(_root);

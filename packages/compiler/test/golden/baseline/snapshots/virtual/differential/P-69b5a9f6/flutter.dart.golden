@@ -10,12 +10,8 @@ class P extends StatefulWidget {
 class PState extends State<P> {
   final double _n = 2.0;
 
-  String _text() {
-    return _n > 1.0 ? 'big' : 'small';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_n > 1.0 ? 'big' : 'small');
   }
 }

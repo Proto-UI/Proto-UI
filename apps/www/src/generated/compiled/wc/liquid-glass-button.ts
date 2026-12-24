@@ -41,63 +41,6 @@ type Data0 = {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data0): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_3(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_4(preference_reducedMotion_2: string): boolean {
-    return !(preference_reducedMotion_2 === "no-preference");
-}
-function when_5(size_2: string): boolean {
-    return size_2 === "sm";
-}
-function when_6(size_2: string): boolean {
-    return size_2 === "default";
-}
-function when_7(size_2: string): boolean {
-    return size_2 === "lg";
-}
-function when_8(size_2: string): boolean {
-    return size_2 === "icon";
-}
-function when_9(size_2: string, wrap_2: boolean): boolean {
-    return !wrap_2 || size_2 === "icon";
-}
-function when_10(size_2: string, wrap_2: boolean): boolean {
-    return wrap_2 && !(size_2 === "icon");
-}
-function when_11(variant_2: string): boolean {
-    return variant_2 === "regular";
-}
-function when_12(variant_2: string): boolean {
-    return variant_2 === "prominent";
-}
-function when_13(variant_2: string): boolean {
-    return variant_2 === "destructive";
-}
-function when_14(focusVisible_2: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return hovered_2 && !pressed_2 && !disabled_3 && !focusVisible_2;
-}
-function when_15(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "regular" && material_2 === "auto" && !disabled_3 && !pressed_2;
-}
-function when_16(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "regular" && material_2 === "auto" && !disabled_3 && pressed_2;
-}
-function when_17(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "prominent" && material_2 === "auto" && !disabled_3 && !pressed_2;
-}
-function when_18(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "prominent" && material_2 === "auto" && !disabled_3 && pressed_2;
-}
-function when_19(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "destructive" && material_2 === "auto" && !disabled_3 && !pressed_2;
-}
-function when_20(variant_2: string, material_2: string, disabled_3: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "destructive" && material_2 === "auto" && !disabled_3 && pressed_2;
-}
-function when_21(disabled_3: boolean, pressed_2: boolean): boolean {
-    return pressed_2 && !disabled_3;
-}
 export interface LiquidGlassButtonProjection {
     readonly disabled: boolean;
     readonly hovered: boolean;
@@ -108,6 +51,7 @@ export interface LiquidGlassButtonProjection {
 export interface LiquidGlassButtonHandle extends LiquidGlassButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tw = new Map<string, string>([["sm", "px-2.5 py-1 gap-1.5 text-[0.9375rem] leading-[1.25rem]"], ["default", "px-3 py-1.5 gap-1.5 text-[1.0625rem] leading-[1.375rem]"], ["lg", "px-5 py-3.5 gap-2 text-[1.0625rem] leading-[1.375rem]"], ["icon-sm", "size-7 p-0 text-[0.9375rem] leading-[1.25rem]"], ["icon", "size-[2.125rem] p-0 text-[1.0625rem] leading-[1.375rem]"], ["icon-lg", "size-[3.125rem] p-0 text-[1.0625rem] leading-[1.375rem]"]]);
 type LiquidGlassButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -142,12 +86,12 @@ class LiquidGlassButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("sm" | "default" | "lg" | "icon") | undefined;
+    #in_size: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
     #has_size = false;
-    get size(): ("sm" | "default" | "lg" | "icon") | undefined {
+    get size(): ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined {
         return this.#in_size;
     }
-    set size(value: ("sm" | "default" | "lg" | "icon") | undefined) {
+    set size(value: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -218,7 +162,7 @@ class LiquidGlassButton extends HTMLElement {
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
         variant: ("regular" | "prominent" | "destructive") | undefined;
-        size: ("sm" | "default" | "lg" | "icon") | undefined;
+        size: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
         wrap: boolean | undefined;
         material: ("auto" | "opaque") | undefined;
         puiTriggerParent: TriggerRoute | undefined;
@@ -243,7 +187,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("sm" | "default" | "lg" | "icon") | undefined;
+            this.size = $nextProps["size"] as ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
@@ -310,7 +254,7 @@ class LiquidGlassButton extends HTMLElement {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassButton.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "regular", ["regular", "prominent", "destructive"]),
-            size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["sm", "default", "lg", "icon"]),
+            size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["sm", "default", "lg", "icon-sm", "icon", "icon-lg"]),
             wrap: readFallbackBool(this.#has_wrap, this.#in_wrap, prevProp($prev, "wrap"), false),
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             puiTriggerParent: this.#in_puiTriggerParent,
@@ -322,13 +266,14 @@ class LiquidGlassButton extends HTMLElement {
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
-        let preference_reducedMotion: string = "unknown";
+        let preference_contrast: string = "unknown";
+        let preference_forcedColors: string = "unknown";
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -498,14 +443,19 @@ class LiquidGlassButton extends HTMLElement {
                 return;
             });
         }
-        function publishPreferences(value0: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassButton.publishPreferences.value0");
+            readText(value1, "LiquidGlassButton.publishPreferences.value1");
             return dispatchAction($owner, () => {
-                let preference_reducedMotion_2: string = preference_reducedMotion;
-                preference_reducedMotion_2 = value0;
-                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                let preference_contrast_2: string = preference_contrast;
+                let preference_forcedColors_2: string = preference_forcedColors;
+                preference_contrast_2 = value0;
+                preference_forcedColors_2 = value1;
+                if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
+                    $invalidate();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
                     $invalidate();
                 return;
             });
@@ -534,7 +484,7 @@ class LiquidGlassButton extends HTMLElement {
                 return !(disabled || $inputs.disabled);
             }, $triggerRoute);
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
@@ -595,27 +545,30 @@ class LiquidGlassButton extends HTMLElement {
             });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_15($inputs.variant, $inputs.material, disabled, pressed), when_16($inputs.variant, $inputs.material, disabled, pressed), when_17($inputs.variant, $inputs.material, disabled, pressed), when_18($inputs.variant, $inputs.material, disabled, pressed), when_19($inputs.variant, $inputs.material, disabled, pressed), when_20($inputs.variant, $inputs.material, disabled, pressed), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed, $inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed, $inputs.variant === "regular" && $inputs.material === "auto" && disabled, $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_15($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_16($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "regular" && $inputs.material === "auto" && !disabled && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_17($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_18($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "prominent" && $inputs.material === "auto" && !disabled && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_19($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_20($inputs.variant, $inputs.material, disabled, pressed)) {
+                if ($inputs.variant === "destructive" && $inputs.material === "auto" && !disabled && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
+                }
+                if ($inputs.variant === "regular" && $inputs.material === "auto" && disabled) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
@@ -649,10 +602,51 @@ class LiquidGlassButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."select-none inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal cursor-pointer".split(" "));
+            if (preference_contrast === "more" || preference_forcedColors === "active")
+                $t.push("border", "border-muted-foreground");
+            const $m = $tw.get($renderInputs.size);
+            if ($m)
+                $t.push(...$m.split(" "));
+            if (!$renderInputs.wrap)
+                $t.push("whitespace-nowrap");
+            else
+                $t.push(..."whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+            if (!disabled) {
+                if ($renderInputs.variant === "regular") {
+                    if (preference_contrast !== "more")
+                        $t.push("bg-secondary", "text-secondary-foreground");
+                    else
+                        $t.push("bg-secondary", "text-secondary-foreground");
+                }
+                else if ($renderInputs.variant === "prominent") {
+                    if (preference_contrast !== "more")
+                        $t.push("bg-primary", "text-primary-foreground");
+                    else
+                        $t.push("bg-primary-strong", "text-strong-foreground");
+                }
+                else if ($renderInputs.variant === "destructive") {
+                    if (preference_contrast !== "more")
+                        $t.push("bg-destructive", "text-destructive-foreground");
+                    else
+                        $t.push("bg-destructive-strong", "text-strong-foreground");
+                }
+            }
+            else {
+                if ($renderInputs.variant === "regular")
+                    $t.push("bg-secondary", "text-disabled-foreground");
+                else
+                    $t.push("bg-disabled-fill", "text-disabled-fill-foreground");
+            }
+            if (focusVisible)
+                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("pointer-events-none", "cursor-default", "shadow-none");
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_15($renderInputs.variant, $renderInputs.material, disabled, pressed), when_16($renderInputs.variant, $renderInputs.material, disabled, pressed), when_17($renderInputs.variant, $renderInputs.material, disabled, pressed), when_18($renderInputs.variant, $renderInputs.material, disabled, pressed), when_19($renderInputs.variant, $renderInputs.material, disabled, pressed), when_20($renderInputs.variant, $renderInputs.material, disabled, pressed), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "prominent" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && !pressed, $renderInputs.variant === "destructive" && $renderInputs.material === "auto" && !disabled && pressed, $renderInputs.variant === "regular" && $renderInputs.material === "auto" && disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "border", "border-border", "font-medium", "select-none", "cursor-pointer", "shadow-sm"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-shadow", "duration-150"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-3.5", "py-1.5", "text-xs", "gap-1.5"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-5", "py-2", "text-sm", "gap-2"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-6", "py-2.5", "text-base", "gap-2"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["size-9", "p-0"]) : []), ...(when_9($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...(when_10($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_13($renderInputs.variant) ? Object.freeze(["bg-destructive", "text-destructive-foreground"]) : []), ...(when_14(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_21(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,

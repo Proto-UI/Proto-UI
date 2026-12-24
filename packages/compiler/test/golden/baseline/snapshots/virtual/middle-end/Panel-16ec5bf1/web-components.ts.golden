@@ -96,7 +96,7 @@ class Panel extends HTMLElement {
         const $initialInputs = $owner.read();
         let local: string = initialize_local($initialInputs.value, $initialInputs.fallback);
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -111,7 +111,7 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            text_2.data = local;
+            text.data = local;
         };
         return this.#view = {
             root: _root,

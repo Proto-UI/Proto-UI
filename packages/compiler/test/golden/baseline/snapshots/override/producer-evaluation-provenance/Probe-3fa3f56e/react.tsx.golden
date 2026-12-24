@@ -6,12 +6,6 @@ export interface ProbeProps {
     readonly styleProjection?: (projection: ProbeProjection) => CSSProperties;
     readonly ref?: Ref<ProbeHandle>;
 }
-function readBoth(count_2: number): number {
-    return count_2 + count_2;
-}
-function readBoth_2(count_2: number): number {
-    return count_2 + count_2;
-}
 export interface ProbeProjection {
     readonly count: number;
 }
@@ -27,9 +21,9 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
             return disposed;
         readNumber(extra, "Probe.exercise.extra");
         const $run = (): ActionResult<number> => {
-            const value = readBoth(countRef.current) + extra;
+            const value = countRef.current + countRef.current + extra;
             set_count(countRef.current = value);
-            const operand = readBoth_2(countRef.current);
+            const operand = countRef.current + countRef.current;
             return actionValue(committed, operand);
         };
         if (deferAction)

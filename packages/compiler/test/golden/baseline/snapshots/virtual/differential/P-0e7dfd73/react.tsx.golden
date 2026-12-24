@@ -7,18 +7,12 @@ export interface PProps {
 function init_n(size_2: number): number {
     return size_2 + 1;
 }
-function d(label_2: string, n_2: number): string {
-    return label_2 + ":" + (n_2 > 2 ? "big" : "small");
-}
-function text(label_2: string, n_2: number): string {
-    return d(label_2, n_2);
-}
 function P(props: PProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "P.label") : "hi";
     const size = Object.hasOwn(props, "size") ? readNumber(props.size, "P.size") : 1;
     const [n] = useState<number>(() => init_n(size));
     return createElement("div", {
         tabIndex: 0
-    }, text(label, n), createElement("span", null, label));
+    }, label + ":" + (n > 2 ? "big" : "small"), createElement("span", null, label));
 }
 export { P };

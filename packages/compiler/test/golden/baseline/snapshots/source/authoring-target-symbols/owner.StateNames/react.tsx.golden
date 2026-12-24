@@ -6,12 +6,6 @@ export interface StateNamesProps {
     readonly styleProjection?: (projection: StateNamesProjection) => CSSProperties;
     readonly ref?: Ref<StateNamesHandle>;
 }
-function text(value_3: number): string {
-    return value_3 === 2 ? "left2" : "left1";
-}
-function text_3(value_3: number): string {
-    return value_3 === 20 ? "right20" : "right10";
-}
 export interface StateNamesProjection {
     readonly left: number;
     readonly right: number;
@@ -81,6 +75,6 @@ const StateNames = forwardRef<StateNamesHandle, StateNamesProps>((_props, ref) =
             left: value,
             right: value_2
         }))
-    }, text(value), ":", text_3(value_2)));
+    }, value === 2 ? "left2" : "left1", ":", value_2 === 20 ? "right20" : "right10"));
 });
 export { StateNames };

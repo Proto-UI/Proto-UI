@@ -49,10 +49,6 @@ export interface CountdownProps {
     readonly styleProjection?: (projection: CountdownProjection) => CSSProperties;
     readonly ref?: Ref<CountdownHandle>;
 }
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -75,9 +71,6 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
 }
-type Data5 = {
-    readonly value: Data4;
-};
 type Data6 = {
     readonly kind: "none";
 } | {
@@ -116,12 +109,6 @@ function Controls(_props: ControlsProps) {
     return createElement("div", null, createElement(Single, { key: "single" }), createElement(Multi, { key: "multi" }), createElement(Picture, { key: "picture" }), createElement(Picker, { key: "picker" }), createElement(Countdown, { key: "countdown" }));
 }
 export { Controls };
-function name(fieldName_2: string, suffix_2: string): string {
-    return fieldName_2 + suffix_2;
-}
-function text_control_name(fieldName_2: string, suffix_2: string): string {
-    return name(fieldName_2, suffix_2);
-}
 export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
@@ -165,11 +152,11 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
     const [$focusTarget] = useState(() => createFocusTarget());
     const [$nativeControl] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
-        $nativeControl.update({ value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, placeholder: placeholder, maxLength: maxLength, name: text_control_name(fieldName, suffix) });
-    }, [value, defaultValue, disabled, readOnly, placeholder, maxLength, text_control_name(fieldName, suffix)]);
+        $nativeControl.update({ value: value, defaultValue: defaultValue, disabled: disabled, readOnly: readOnly, placeholder: placeholder, maxLength: maxLength, name: fieldName + suffix });
+    }, [value, defaultValue, disabled, readOnly, placeholder, maxLength, fieldName + suffix]);
     function $updateNativeControl(): void {
         const $inputs_2 = $owner_2.read();
-        $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: text_control_name($inputs_2.fieldName, suffixRef.current) });
+        $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: $inputs_2.fieldName + suffixRef.current });
     }
     function rename(next: string): ActionDispatch<void> {
         if (!$owner_2.active())
@@ -221,12 +208,6 @@ const Single = forwardRef<SingleHandle, SingleProps>((props, ref) => {
     }));
 });
 export { Single };
-function name_2(fieldName_3: string, suffix_3: string): string {
-    return fieldName_3 + suffix_3;
-}
-function text_control_name_2(fieldName_3: string, suffix_3: string): string {
-    return name_2(fieldName_3, suffix_3);
-}
 export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
@@ -270,11 +251,11 @@ const Multi = forwardRef<MultiHandle, MultiProps>((props_2, ref_2) => {
     const [$focusTarget_2] = useState(() => createFocusTarget());
     const [$nativeControl_2] = useState(() => createTextControl(true));
     useLayoutEffect(() => {
-        $nativeControl_2.update({ value: value_2, defaultValue: defaultValue_2, disabled: disabled_2, readOnly: readOnly_2, placeholder: placeholder_2, maxLength: maxLength_2, name: text_control_name_2(fieldName_2, suffix_2) });
-    }, [value_2, defaultValue_2, disabled_2, readOnly_2, placeholder_2, maxLength_2, text_control_name_2(fieldName_2, suffix_2)]);
+        $nativeControl_2.update({ value: value_2, defaultValue: defaultValue_2, disabled: disabled_2, readOnly: readOnly_2, placeholder: placeholder_2, maxLength: maxLength_2, name: fieldName_2 + suffix_2 });
+    }, [value_2, defaultValue_2, disabled_2, readOnly_2, placeholder_2, maxLength_2, fieldName_2 + suffix_2]);
     function $updateNativeControl_2(): void {
         const $inputs_3 = $owner_3.read();
-        $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: text_control_name_2($inputs_3.fieldName, suffixRef_2.current) });
+        $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: $inputs_3.fieldName + suffixRef_2.current });
     }
     function rename_2(next: string): ActionDispatch<void> {
         if (!$owner_3.active())

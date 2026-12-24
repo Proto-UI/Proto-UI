@@ -12,7 +12,7 @@ export default definePrototype<FormFieldProps, FormFieldExposes>({
     def.feedback.style.use(tw('flex w-full min-w-0 flex-col gap-2 text-foreground'));
     def.rule({
       when: (w) => w.state(field.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     return inherited.render;
   },

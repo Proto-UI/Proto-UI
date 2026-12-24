@@ -1,10 +1,7 @@
 import { createElement } from "react";
 export interface PProps {
 }
-function text(): string {
-    return "ok";
-}
 function P(_props: PProps) {
-    return createElement("i", null, text());
+    return createElement("i", null, "ok");
 }
 export { P };

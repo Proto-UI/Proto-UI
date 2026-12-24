@@ -16,15 +16,6 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_3(orientation_3: string): boolean {
-    return orientation_3 === "vertical";
-}
-function when_4(orientation_3: string): boolean {
-    return orientation_3 === "horizontal";
-}
 export interface LiquidGlassScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -183,8 +174,16 @@ class LiquidGlassScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
+            const $t: string[] = [];
+            $t.push(..."absolute flex touch-none select-none border-2 border-transparent transition-opacity".split(" "));
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (orientation === "vertical")
+                $t.push(..."top-0 right-0 w-2.5 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]".split(" "));
+            else if (orientation === "horizontal")
+                $t.push(..."bottom-0 left-0 h-2.5 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] flex-col".split(" "));
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "select-none", "border-2", "border-transparent", "transition-opacity"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["top-0", "right-0", "w-2.5", "h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]"]) : []), ...(when_4(orientation) ? Object.freeze(["bottom-0", "left-0", "h-2.5", "w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "flex-col"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));

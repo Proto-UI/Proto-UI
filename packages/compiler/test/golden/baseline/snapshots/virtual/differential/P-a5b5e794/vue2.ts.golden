@@ -1,7 +1,4 @@
 import Vue, { type CreateElement, type VNode } from "vue";
-function text(): string {
-    return "ok";
-}
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
     [PKey]: {
@@ -14,7 +11,7 @@ const P = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => h("i", {}, [text()])
+                render: (h: CreateElement): VNode => h("i", {}, ["ok"])
             }
         });
         return {};

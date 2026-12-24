@@ -4,10 +4,6 @@ import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-type Data0 = "Control";
-function acc_name(): Data0 {
-    return "Control";
-}
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -92,7 +88,7 @@ const Panel = defineComponent({
             ref: $bindView,
             tabindex: String(0),
             role: "heading",
-            "aria-label": acc_name() || undefined,
+            "aria-label": "Control",
             "aria-disabled": flag ? "true" : "false",
             "data-pui-a11y-actions": "activate"
         }, []);

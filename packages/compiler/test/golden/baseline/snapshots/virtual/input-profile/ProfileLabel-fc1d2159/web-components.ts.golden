@@ -3,9 +3,6 @@ import { readText } from "@proto.ui/compiler/support/values";
 function caption(label_2: string): string {
     return "preferred " + label_2;
 }
-function text(label_2: string): string {
-    return caption(label_2);
-}
 class ProfileLabel extends HTMLElement {
     constructor() {
         super();
@@ -36,7 +33,7 @@ class ProfileLabel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -51,7 +48,7 @@ class ProfileLabel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const label = this.#in_label as unknown === undefined ? "default" : readText(this.#in_label, "ProfileLabel.label");
-            text_2.data = text(label);
+            text.data = caption(label);
         };
         this.#root = _root;
         this.append(_root);

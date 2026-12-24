@@ -21,3 +21,9 @@ scripts/analysis/declarative-agent-ui/upstream/catalog.json
 scripts/analysis/declarative-agent-ui/upstream/common_types.json
 scripts/analysis/declarative-agent-ui/upstream/agent_to_renderer.json
 scripts/analysis/declarative-agent-ui/upstream/LICENSE
+
+# Lucide compact aggregate indexes and per-icon JSON are verified byte-for-byte by
+# generate-icons.mjs --check; a default prettier rewrite would fail that check.
+packages/prototypes/lucide/src/generated/manifest.ts
+packages/prototypes/lucide/src/generated/icon-exports.ts
+packages/prototypes/lucide/data/icons/

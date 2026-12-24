@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<number>("level");
 export { LEVEL };
@@ -51,20 +51,8 @@ type Data3 = {
 function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
-function shape(left_2: number): Data1 {
-    return Object.freeze({ zero: left_2 === 0 });
-}
-function obs_0_2(left_2: number): Data1 {
-    return shape(left_2);
-}
 function levelShape(level: number): Data3 {
     return Object.freeze({ quiet: level === 0 });
-}
-function obs_0_5(level: number): Data3 {
-    return levelShape(level);
-}
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
 }
 function initialize_active(active_3: Data0, initial_2: boolean): boolean {
     const matched = active_3;
@@ -193,7 +181,7 @@ class LifecycleProbe extends HTMLElement {
     #open(): LifecycleProbeView {
         const $host = this;
         const context_level = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = acceptedInputs(() => ({
             active: this.#in_active as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_active, "LifecycleProbe.active")),
@@ -229,13 +217,13 @@ class LifecycleProbe extends HTMLElement {
                     const previous = $before.active;
                     const previous_2 = active;
                     const previous_3 = $before.disabled;
-                    const previous_4 = obs_0_5($before.context_levelValue);
+                    const previous_4 = levelShape($before.context_levelValue);
                     if (!Object.is(active, active = $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : active))
                         $invalidate();
                     const changed = !sameData0(previous, $after.active);
                     const changed_2 = !(previous_2 === active);
                     const changed_3 = !(previous_3 === $after.disabled);
-                    const changed_4 = !sameData3(previous_4, obs_0_5($after.context_levelValue));
+                    const changed_4 = !sameData3(previous_4, levelShape($after.context_levelValue));
                     if (changed || changed_2)
                         observeCallback(observeActive());
                     if (changed_3)
@@ -284,14 +272,14 @@ class LifecycleProbe extends HTMLElement {
                 right_2 = value + 1;
                 const previous = left;
                 const previous_2 = right;
-                const previous_3 = obs_0_2(left);
+                const previous_3 = Object.freeze({ zero: left === 0 });
                 if (!Object.is(left, left = left_2))
                     $invalidate();
                 if (!Object.is(right, right = right_2))
                     $invalidate();
                 const changed = !Object.is(previous, left);
                 const changed_2 = !Object.is(previous_2, right);
-                const changed_3 = !sameData1(previous_3, obs_0_2(left));
+                const changed_3 = !sameData1(previous_3, Object.freeze({ zero: left === 0 }));
                 if (changed || changed_2)
                     observeCallback(observePair());
                 if (changed_3)
@@ -308,11 +296,11 @@ class LifecycleProbe extends HTMLElement {
                 let left_2: number = left;
                 left_2 = 9;
                 const previous = left;
-                const previous_2 = obs_0_2(left);
+                const previous_2 = Object.freeze({ zero: left === 0 });
                 if (!Object.is(left, left = left_2))
                     $invalidate();
                 const changed = !Object.is(previous, left);
-                const changed_2 = !sameData1(previous_2, obs_0_2(left));
+                const changed_2 = !sameData1(previous_2, Object.freeze({ zero: left === 0 }));
                 if (changed)
                     observeCallback(observePair());
                 if (changed_2)
@@ -402,7 +390,7 @@ class LifecycleProbe extends HTMLElement {
         }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup)));
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -424,7 +412,7 @@ class LifecycleProbe extends HTMLElement {
                 left: left,
                 right: right
             })));
-            text_2.data = text(active);
+            text.data = active ? "On" : "Off";
         };
         return this.#view = {
             root: _root,
@@ -481,23 +469,12 @@ class LifecycleProbe extends HTMLElement {
     discard(...args: Parameters<LifecycleProbeHandle["discard"]>) {
         return (this.#view ?? this.#open()).handle.discard(...args);
     }
-    #context0: () => number = missingProvider("level", "LifecycleProbe.level");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<number>(missingProvider("level", "LifecycleProbe.level"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, LEVEL, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, LEVEL, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -505,16 +482,8 @@ class LifecycleProbe extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("level", "LifecycleProbe.level");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -531,7 +500,7 @@ class LifecycleProbe extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -544,8 +513,7 @@ class LifecycleProbe extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#root = undefined;
                     _root.remove();
                     view.retire();

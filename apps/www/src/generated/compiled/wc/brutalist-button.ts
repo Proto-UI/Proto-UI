@@ -39,108 +39,6 @@ type Data0 = {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data0): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_3(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_4(preference_reducedMotion_2: string): boolean {
-    return !(preference_reducedMotion_2 === "no-preference");
-}
-function when_5(variant_2: string, color_2: string): boolean {
-    return variant_2 === "solid" && color_2 === "main";
-}
-function when_6(variant_2: string, color_2: string): boolean {
-    return variant_2 === "noShadow" && color_2 === "main";
-}
-function when_7(variant_2: string, color_2: string): boolean {
-    return variant_2 === "solid" && color_2 === "mint";
-}
-function when_8(variant_2: string, color_2: string): boolean {
-    return variant_2 === "noShadow" && color_2 === "mint";
-}
-function when_9(variant_2: string, color_2: string): boolean {
-    return variant_2 === "solid" && color_2 === "lavender";
-}
-function when_10(variant_2: string, color_2: string): boolean {
-    return variant_2 === "noShadow" && color_2 === "lavender";
-}
-function when_11(variant_2: string, color_2: string): boolean {
-    return variant_2 === "solid" && color_2 === "coral";
-}
-function when_12(variant_2: string, color_2: string): boolean {
-    return variant_2 === "noShadow" && color_2 === "coral";
-}
-function when_13(variant_2: string, color_2: string): boolean {
-    return variant_2 === "solid" && color_2 === "sky";
-}
-function when_14(variant_2: string, color_2: string): boolean {
-    return variant_2 === "noShadow" && color_2 === "sky";
-}
-function when_15(variant_2: string): boolean {
-    return variant_2 === "surface";
-}
-function when_16(variant_2: string): boolean {
-    return variant_2 === "destructive";
-}
-function when_17(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "default" && !wrap_2;
-}
-function when_18(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "default" && wrap_2;
-}
-function when_19(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "xs" && !wrap_2;
-}
-function when_20(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "xs" && wrap_2;
-}
-function when_21(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "sm" && !wrap_2;
-}
-function when_22(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "sm" && wrap_2;
-}
-function when_23(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "lg" && !wrap_2;
-}
-function when_24(size_2: string, wrap_2: boolean): boolean {
-    return size_2 === "lg" && wrap_2;
-}
-function when_25(size_2: string): boolean {
-    return size_2 === "icon";
-}
-function when_26(size_2: string): boolean {
-    return size_2 === "icon-xs";
-}
-function when_27(size_2: string): boolean {
-    return size_2 === "icon-sm";
-}
-function when_28(size_2: string): boolean {
-    return size_2 === "icon-lg";
-}
-function when_29(variant_2: string, hovered_2: boolean): boolean {
-    return hovered_2 && !(variant_2 === "noShadow");
-}
-function when_30(variant_2: string, color_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return (hovered_2 || pressed_2) && variant_2 === "noShadow" && color_2 === "main";
-}
-function when_31(variant_2: string, color_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return (hovered_2 || pressed_2) && variant_2 === "noShadow" && color_2 === "mint";
-}
-function when_32(variant_2: string, color_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return (hovered_2 || pressed_2) && variant_2 === "noShadow" && color_2 === "lavender";
-}
-function when_33(variant_2: string, color_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return (hovered_2 || pressed_2) && variant_2 === "noShadow" && color_2 === "coral";
-}
-function when_34(variant_2: string, color_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return (hovered_2 || pressed_2) && variant_2 === "noShadow" && color_2 === "sky";
-}
-function when_35(variant_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && variant_2 === "noShadow";
-}
-function when_36(variant_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && !(variant_2 === "noShadow");
-}
 export interface BrutalistButtonProjection {
     readonly disabled: boolean;
     readonly hovered: boolean;
@@ -151,6 +49,7 @@ export interface BrutalistButtonProjection {
 export interface BrutalistButtonHandle extends BrutalistButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tw = new Map<string, string>([["main", "bg-main/80 text-main-foreground"], ["mint", "bg-mint/80 text-mint-foreground"], ["lavender", "bg-lavender/80 text-lavender-foreground"], ["coral", "bg-coral/80 text-coral-foreground"], ["sky", "bg-sky/80 text-sky-foreground"]]);
 type BrutalistButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -634,8 +533,97 @@ class BrutalistButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."select-none group/brutalist-button inline-flex shrink-0 items-center justify-center gap-2 font-sans font-medium rounded-base border-2 border-black shadow-[4px_4px_0_0_#000]".split(" "));
+            if (preference_reducedMotion === "no-preference")
+                $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+            else
+                $t.push("transition-none");
+            if ($renderInputs.color === "main") {
+                if ($renderInputs.variant === "solid")
+                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-main text-main-foreground".split(" "));
+                else if ($renderInputs.variant === "noShadow")
+                    $t.push("bg-main", "text-main-foreground", "shadow-none");
+            }
+            else if ($renderInputs.color === "mint") {
+                if ($renderInputs.variant === "solid")
+                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-mint text-mint-foreground".split(" "));
+                else if ($renderInputs.variant === "noShadow")
+                    $t.push("bg-mint", "text-mint-foreground", "shadow-none");
+            }
+            else if ($renderInputs.color === "lavender") {
+                if ($renderInputs.variant === "solid")
+                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-lavender text-lavender-foreground".split(" "));
+                else if ($renderInputs.variant === "noShadow")
+                    $t.push("bg-lavender", "text-lavender-foreground", "shadow-none");
+            }
+            else if ($renderInputs.color === "coral") {
+                if ($renderInputs.variant === "solid")
+                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-coral text-coral-foreground".split(" "));
+                else if ($renderInputs.variant === "noShadow")
+                    $t.push("bg-coral", "text-coral-foreground", "shadow-none");
+            }
+            else if ($renderInputs.color === "sky") {
+                if ($renderInputs.variant === "solid")
+                    $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-sky text-sky-foreground".split(" "));
+                else if ($renderInputs.variant === "noShadow")
+                    $t.push("bg-sky", "text-sky-foreground", "shadow-none");
+            }
+            if ($renderInputs.variant === "surface")
+                $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-secondary-background text-foreground".split(" "));
+            else if ($renderInputs.variant === "destructive")
+                $t.push(..."rounded-base border-2 border-black shadow-[4px_4px_0_0_#000] font-sans font-medium bg-destructive text-destructive-foreground".split(" "));
+            if ($renderInputs.size === "default") {
+                if (!$renderInputs.wrap)
+                    $t.push(..."h-10 px-4 text-sm whitespace-nowrap".split(" "));
+                else
+                    $t.push(..."min-h-10 h-auto px-4 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+            }
+            else if ($renderInputs.size === "xs") {
+                if (!$renderInputs.wrap)
+                    $t.push(..."h-6 px-2.5 text-xs whitespace-nowrap".split(" "));
+                else
+                    $t.push(..."min-h-6 h-auto px-2.5 py-0.5 text-xs whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+            }
+            else if ($renderInputs.size === "sm") {
+                if (!$renderInputs.wrap)
+                    $t.push(..."h-9 px-3 text-sm whitespace-nowrap".split(" "));
+                else
+                    $t.push(..."min-h-9 h-auto px-3 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+            }
+            else if ($renderInputs.size === "lg") {
+                if (!$renderInputs.wrap)
+                    $t.push(..."h-11 px-8 text-sm whitespace-nowrap".split(" "));
+                else
+                    $t.push(..."min-h-11 h-auto px-8 py-1 text-sm whitespace-normal min-w-0 max-w-full wrap-anywhere text-center".split(" "));
+            }
+            else if ($renderInputs.size === "icon")
+                $t.push("size-10", "whitespace-nowrap");
+            else if ($renderInputs.size === "icon-xs")
+                $t.push("h-6", "w-6", "whitespace-nowrap");
+            else if ($renderInputs.size === "icon-sm")
+                $t.push("size-9", "whitespace-nowrap");
+            else if ($renderInputs.size === "icon-lg")
+                $t.push("h-11", "aspect-square", "whitespace-nowrap");
+            if (hovered && $renderInputs.variant !== "noShadow")
+                $t.push(..."translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));
+            else if ($renderInputs.variant === "noShadow") {
+                if (hovered || pressed) {
+                    const $m = $tw.get($renderInputs.color);
+                    if ($m)
+                        $t.push(...$m.split(" "));
+                }
+                if (pressed)
+                    $t.push("shadow-[inset_2px_2px_0_0_#000]");
+            }
+            if (pressed && $renderInputs.variant !== "noShadow")
+                $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out relative hit-envelope-translate-1".split(" "));
+            if (focusVisible)
+                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("pointer-events-none", "opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["group/brutalist-button", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-sans", "font-medium", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-main", "text-main-foreground"]) : []), ...(when_6($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-main", "text-main-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-mint", "text-mint-foreground"]) : []), ...(when_8($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-mint", "text-mint-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-lavender", "text-lavender-foreground"]) : []), ...(when_10($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-lavender", "text-lavender-foreground", "shadow-none"]) : []), ...(when_11($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-coral", "text-coral-foreground"]) : []), ...(when_12($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-coral", "text-coral-foreground", "shadow-none"]) : []), ...(when_13($renderInputs.variant, $renderInputs.color) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-sky", "text-sky-foreground"]) : []), ...(when_14($renderInputs.variant, $renderInputs.color) ? Object.freeze(["bg-sky", "text-sky-foreground", "shadow-none"]) : []), ...(when_15($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-secondary-background", "text-foreground"]) : []), ...(when_16($renderInputs.variant) ? Object.freeze(["rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", "font-sans", "font-medium", "bg-destructive", "text-destructive-foreground"]) : []), ...(when_17($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-10", "px-4", "text-sm", "whitespace-nowrap"]) : []), ...(when_18($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-10", "h-auto", "px-4", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_19($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-6", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_20($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-6", "h-auto", "px-2.5", "py-0.5", "text-xs", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_21($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-9", "px-3", "text-sm", "whitespace-nowrap"]) : []), ...(when_22($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-9", "h-auto", "px-3", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_23($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["h-11", "px-8", "text-sm", "whitespace-nowrap"]) : []), ...(when_24($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["min-h-11", "h-auto", "px-8", "py-1", "text-sm", "whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_25($renderInputs.size) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_26($renderInputs.size) ? Object.freeze(["h-6", "w-6", "whitespace-nowrap"]) : []), ...(when_27($renderInputs.size) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_28($renderInputs.size) ? Object.freeze(["h-11", "aspect-square", "whitespace-nowrap"]) : []), ...(when_29($renderInputs.variant, hovered) ? Object.freeze(["translate-x-0.5", "translate-y-0.5", "shadow-[2px_2px_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(when_30($renderInputs.variant, $renderInputs.color, hovered, pressed) ? Object.freeze(["bg-main/80", "text-main-foreground"]) : []), ...(when_31($renderInputs.variant, $renderInputs.color, hovered, pressed) ? Object.freeze(["bg-mint/80", "text-mint-foreground"]) : []), ...(when_32($renderInputs.variant, $renderInputs.color, hovered, pressed) ? Object.freeze(["bg-lavender/80", "text-lavender-foreground"]) : []), ...(when_33($renderInputs.variant, $renderInputs.color, hovered, pressed) ? Object.freeze(["bg-coral/80", "text-coral-foreground"]) : []), ...(when_34($renderInputs.variant, $renderInputs.color, hovered, pressed) ? Object.freeze(["bg-sky/80", "text-sky-foreground"]) : []), ...(when_35($renderInputs.variant, pressed) ? Object.freeze(["shadow-[inset_2px_2px_0_0_#000]"]) : []), ...(when_36($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out", "relative", "hit-envelope-translate-1"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,

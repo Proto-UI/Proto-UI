@@ -1,8 +1,5 @@
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-function text_2(on_2: boolean): string {
-    return on_2 ? "On" : "Off";
-}
 const HostLabel = defineComponent({
     name: "HostLabel",
     props: {
@@ -15,7 +12,7 @@ const HostLabel = defineComponent({
         const on: boolean = false;
         return () => {
             const label = props.label as unknown === undefined ? "" : readText(props.label, "HostLabel.label");
-            return h("span", null, [label, text_2(on)]);
+            return h("span", null, [label, on ? "On" : "Off"]);
         };
     }
 });

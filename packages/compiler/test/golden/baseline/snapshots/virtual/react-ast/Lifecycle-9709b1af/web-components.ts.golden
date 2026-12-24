@@ -1,8 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-function text(closed_2: boolean): string {
-    return closed_2 ? "closed" : "open";
-}
 type LifecycleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -26,7 +23,7 @@ class Lifecycle extends HTMLElement {
         }
         const $bindView = bindViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup)));
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -39,7 +36,7 @@ class Lifecycle extends HTMLElement {
             });
         };
         const $render = () => {
-            text_2.data = text(closed);
+            text.data = closed ? "closed" : "open";
         };
         return this.#view = {
             root: _root,
