@@ -13,6 +13,7 @@
 - web mapping strategy
 - name → attr/var rules
 - lifecycle synchronization
+- Default `data-*` mappings in this section apply to the **adapter-mounted Module profile**. Compiler-emitted parts follow `M-EXPOSE-STATE-WEB-0001-G` instead and do not emit `data-*` state mirrors.
 
 Not included:
 
@@ -22,6 +23,8 @@ Not included:
 ---
 
 ## 1. Default Mapping
+
+These default mappings apply to the adapter-mounted Module profile; compiler-emitted parts follow criterion `M-EXPOSE-STATE-WEB-0001-G` (style-read `--pui-*` variables only, no `data-*` state mirrors, state also exposed via public handle projections and `styleProjection` / `publicAppearance`).
 
 ### 1.1 Semantic name → DOM names
 

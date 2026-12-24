@@ -162,9 +162,9 @@ const TOGGLE_EXPOSE_METHODS = ['focusSelf'] as const;
 type CompiledWcRegistration = {
   readonly ctor: CustomElementConstructor;
   readonly propKeys: readonly string[];
-  readonly defaultDisplay: 'block' | 'inline-block';
+  /** Only for an element that draws its root as a child, and so has no display of its own. */
+  readonly defaultDisplay?: 'block' | 'inline-block';
   readonly supportsAssociations?: boolean;
-  readonly propagateFlexAppearance?: boolean;
   readonly exposeReadKeys?: readonly string[];
   readonly exposeMethods?: readonly string[];
 };
@@ -184,37 +184,30 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'base-toggle': {
     ctor: BaseToggle,
     propKeys: BASE_TOGGLE_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
     exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
   'base-async-region-root': {
     ctor: BaseAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
-    propagateFlexAppearance: true,
     exposeReadKeys: ['busy'],
   },
   'base-surface-root': {
     ctor: BaseSurfaceRoot,
     propKeys: BASE_SURFACE_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'base-text-root': {
     ctor: BaseTextRoot,
     propKeys: TEXT_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'base-label-root': {
     ctor: BaseLabelRoot,
     propKeys: BASE_LABEL_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     supportsAssociations: true,
   },
   'base-separator-root': {
     ctor: BaseSeparatorRoot,
     propKeys: SEPARATOR_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
   'duostrap-image-root': {
@@ -226,7 +219,6 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'base-live-region-root': {
     ctor: BaseLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'base-image-root': {
     ctor: BaseImageRoot,
@@ -239,21 +231,18 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'shadcn-toggle': {
     ctor: ShadcnToggle,
     propKeys: SHADCN_TOGGLE_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
     exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
   'brutalist-toggle': {
     ctor: BrutalistToggle,
     propKeys: BRUTALIST_TOGGLE_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
     exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
   'duostrap-toggle': {
     ctor: DuostrapToggle,
     propKeys: DUOSTRAP_TOGGLE_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     exposeReadKeys: TOGGLE_EXPOSE_READ_KEYS,
     exposeMethods: TOGGLE_EXPOSE_METHODS,
   },
@@ -262,40 +251,33 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'shadcn-surface-root': {
     ctor: ShadcnSurfaceRoot,
     propKeys: SHADCN_SURFACE_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-surface-root': {
     ctor: BrutalistSurfaceRoot,
     propKeys: BASE_SURFACE_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'duostrap-surface-root': {
     ctor: DuostrapSurfaceRoot,
     propKeys: DUOSTRAP_SURFACE_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'shadcn-async-region-root': {
     ctor: ShadcnAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['busy'],
   },
   'brutalist-async-region-root': {
     ctor: BrutalistAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['busy'],
   },
   'duostrap-async-region-root': {
     ctor: DuostrapAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['busy'],
   },
   'liquid-glass-async-region-root': {
     ctor: LiquidGlassAsyncRegionRoot,
     propKeys: BASE_ASYNC_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['busy'],
   },
 
@@ -303,37 +285,30 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'brutalist-text-root': {
     ctor: BrutalistTextRoot,
     propKeys: TEXT_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'shadcn-text-root': {
     ctor: ShadcnTextRoot,
     propKeys: SHADCN_TEXT_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'duostrap-text-root': {
     ctor: DuostrapTextRoot,
     propKeys: TEXT_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'liquid-glass-text-root': {
     ctor: LiquidGlassTextRoot,
     propKeys: TEXT_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'shadcn-live-region-root': {
     ctor: ShadcnLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'duostrap-live-region-root': {
     ctor: DuostrapLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'shadcn-input-shell-root': {
     ctor: ShadcnInputShellRoot,
     propKeys: SHADCN_INPUT_SHELL_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'shadcn-image-root': {
     ctor: ShadcnImageRoot,
@@ -344,25 +319,21 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'brutalist-separator-root': {
     ctor: BrutalistSeparatorRoot,
     propKeys: SEPARATOR_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
   'duostrap-separator-root': {
     ctor: DuostrapSeparatorRoot,
     propKeys: SEPARATOR_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
   'liquid-glass-separator-root': {
     ctor: LiquidGlassSeparatorRoot,
     propKeys: SEPARATOR_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
   'shadcn-separator-root': {
     ctor: ShadcnSeparatorRoot,
     propKeys: SHADCN_SEPARATOR_PROP_KEYS,
-    defaultDisplay: 'block',
     exposeReadKeys: ['orientation', 'decorative'],
   },
   'liquid-glass-image-root': {
@@ -374,29 +345,24 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'brutalist-live-region-root': {
     ctor: BrutalistLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'liquid-glass-live-region-root': {
     ctor: LiquidGlassLiveRegionRoot,
     propKeys: LIVE_REGION_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-label-root': {
     ctor: BrutalistLabelRoot,
     propKeys: BASE_LABEL_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     supportsAssociations: true,
   },
   'duostrap-label-root': {
     ctor: DuostrapLabelRoot,
     propKeys: BASE_LABEL_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     supportsAssociations: true,
   },
   'liquid-glass-label-root': {
     ctor: LiquidGlassLabelRoot,
     propKeys: LIQUID_GLASS_LABEL_PROP_KEYS,
-    defaultDisplay: 'inline-block',
     supportsAssociations: true,
   },
 
@@ -404,52 +370,42 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
   'brutalist-badge-root': {
     ctor: BrutalistBadgeRoot,
     propKeys: BADGE_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'brutalist-card-root': {
     ctor: BrutalistCardRoot,
     propKeys: CARD_ROOT_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-card-header': {
     ctor: BrutalistCardHeader,
     propKeys: CARD_DIVIDER_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-card-content': {
     ctor: BrutalistCardContent,
     propKeys: EMPTY_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-card-footer': {
     ctor: BrutalistCardFooter,
     propKeys: CARD_DIVIDER_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-skeleton-root': {
     ctor: BrutalistSkeletonRoot,
     propKeys: EMPTY_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'brutalist-spinner-root': {
     ctor: BrutalistSpinnerRoot,
     propKeys: SPINNER_PROP_KEYS,
-    defaultDisplay: 'inline-block',
   },
   'shadcn-card-header': {
     ctor: ShadcnCardHeader,
     propKeys: SHADCN_CARD_DIVIDER_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'shadcn-card-content': {
     ctor: ShadcnCardContent,
     propKeys: SHADCN_CARD_CONTENT_PROP_KEYS,
-    defaultDisplay: 'block',
   },
   'shadcn-card-footer': {
     ctor: ShadcnCardFooter,
     propKeys: SHADCN_CARD_DIVIDER_PROP_KEYS,
-    defaultDisplay: 'block',
   },
 
   // Site-wide chrome command icons (Slice 1)
@@ -494,18 +450,6 @@ const COMPILED_PREVIEW_WC: Readonly<Record<string, CompiledWcRegistration>> = {
 
 const DISPLAY_CLASS_RE =
   /^(?:block|inline-block|inline|flex|inline-flex|grid|inline-grid|contents|hidden|table|inline-table|flow-root)$/;
-const FLEX_OR_GRID_CLASS_RE = /^(?:flex|inline-flex|grid|inline-grid)$/;
-
-const FLEX_INHERIT_APPEARANCE = () =>
-  ({
-    display: 'inherit',
-    alignItems: 'inherit',
-    justifyContent: 'inherit',
-    gap: 'inherit',
-    flexDirection: 'inherit',
-    flexWrap: 'inherit',
-    width: '100%',
-  }) as Partial<CSSStyleDeclaration>;
 
 const registeredPreviewWc = new Map<string, string>();
 const appliedSurfaceClasses = new WeakMap<HTMLElement, string[]>();
@@ -623,14 +567,6 @@ export function applyCompiledPreviewWcProps(
     return DISPLAY_CLASS_RE.test(base);
   });
 
-  if (entry.propagateFlexAppearance) {
-    const hasFlexOrGrid = nextClasses.some((token) => {
-      const base = token.includes(':') ? token.slice(token.lastIndexOf(':') + 1) : token;
-      return FLEX_OR_GRID_CLASS_RE.test(base);
-    });
-    target.styleProjection = hasFlexOrGrid ? FLEX_INHERIT_APPEARANCE : undefined;
-  }
-
   const nextStyleEntries: Record<string, string> = {};
   if (typeof surfaceProps.surfaceStyle === 'string') {
     for (const declaration of surfaceProps.surfaceStyle.split(';')) {
@@ -649,7 +585,11 @@ export function applyCompiledPreviewWcProps(
       }
     }
   }
-  if (!hasExplicitDisplayClass && !Object.hasOwn(nextStyleEntries, 'display')) {
+  if (
+    entry.defaultDisplay &&
+    !hasExplicitDisplayClass &&
+    !Object.hasOwn(nextStyleEntries, 'display')
+  ) {
     nextStyleEntries.display = entry.defaultDisplay;
   }
 

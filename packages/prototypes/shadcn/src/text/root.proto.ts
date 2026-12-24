@@ -142,7 +142,7 @@ const textRoot = definePrototype({
       when: (read) => read.get(text.decoration) === 'line-through',
       style: tw('line-through'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('span', {}, [r.slot()]);
   },
 });
 

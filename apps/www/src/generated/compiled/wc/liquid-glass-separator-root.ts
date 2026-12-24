@@ -2,7 +2,7 @@
 // Source: packages/prototypes/liquid-glass/src/separator/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -134,6 +134,11 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-hidden", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassSeparatorRootView | undefined;
     #open(): LiquidGlassSeparatorRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -187,15 +192,14 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
             }, $owner.read().preferenceSource);
         });
-        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -203,31 +207,23 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "bg-border"]) : []), ...(when_2($renderInputs.material, preference_reducedTransparency, preference_contrast, preference_forcedColors) ? Object.freeze(["bg-foreground/20"]) : []), ...(when_3(preference_contrast, preference_forcedColors) ? Object.freeze(["bg-muted-foreground"]) : []), ...(when_4($renderInputs.orientation) ? Object.freeze(["h-px", "w-full"]) : []), ...(when_5($renderInputs.orientation) ? Object.freeze(["w-px", "self-stretch"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "bg-border"]) : []), ...(when_2($renderInputs.material, preference_reducedTransparency, preference_contrast, preference_forcedColors) ? Object.freeze(["bg-foreground/20"]) : []), ...(when_3(preference_contrast, preference_forcedColors) ? Object.freeze(["bg-muted-foreground"]) : []), ...(when_4($renderInputs.orientation) ? Object.freeze(["h-px", "w-full"]) : []), ...(when_5($renderInputs.orientation) ? Object.freeze(["w-px", "self-stretch"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            const $aria = acc_role($renderInputs.decorative) || undefined;
-            if ($aria === undefined)
-                _root.removeAttribute("role");
-            else
-                _root.setAttribute("role", String($aria));
-            _root.setAttribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            const $aria_2 = acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined;
-            if ($aria_2 === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria_2));
+            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
+            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get orientation(): string {
@@ -257,10 +253,15 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.render();
-        view.bind(view.root);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -278,7 +279,6 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
                 if (!this.isConnected) {
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

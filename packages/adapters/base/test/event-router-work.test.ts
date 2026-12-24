@@ -380,7 +380,7 @@ describe('event route traversal work', () => {
       cleanup.push(() => router.dispose());
     });
     tree.setProtoParent(portal, first);
-    const event = new MouseEvent('click', { bubbles: true, composed: true, detail: 1 });
+    const event = new MouseEvent('click', { bubbles: true, composed: true, detail: 0 });
     source.dispatchEvent(event);
     expect(listeners.map((fn) => fn.mock.calls.length)).toEqual([1, 0]);
     tree.setProtoParent(portal, second);
@@ -471,7 +471,7 @@ describe('event route traversal work', () => {
     // Happy DOM slot paths differ from Chromium; exact open composed path is
     // also exercised by the existing real-browser split/mixed journeys.
     const dispatch = (path: EventTarget[]) => {
-      const event = new MouseEvent('click', { detail: 1 });
+      const event = new MouseEvent('click', { detail: 0 });
       Object.defineProperty(event, 'composedPath', { value: () => path });
       window.dispatchEvent(event);
     };
@@ -485,5 +485,278 @@ describe('event route traversal work', () => {
     tree.markProtoInstance(child, proto, token);
     dispatch([label, slot, child, parent, shell, document, window]);
     expect(commit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('canonical four-phase press timeline', () => {
+  const pressTypes = ['press.start', 'press.end', 'press.cancel', 'press.commit'] as const;
+
+  function pressFixture() {
+    const root = document.createElement('div');
+    root.tabIndex = 0;
+    document.body.append(root);
+    const router = createWebProtoEventRouter({ rootEl: root, isEnabled: () => true });
+    cleanup.push(
+      () => router.dispose(),
+      () => root.remove()
+    );
+    const phases: string[] = [];
+    const commits: Event[] = [];
+    const keyEvents: string[] = [];
+    for (const type of pressTypes) {
+      router.rootTarget.addEventListener(type, (ev) => {
+        phases.push(type);
+        if (type === 'press.commit') commits.push((ev as CustomEvent).detail.nativeEvent);
+      });
+    }
+    router.rootTarget.addEventListener('key.down', () => keyEvents.push('key.down'));
+    router.rootTarget.addEventListener('key.up', () => keyEvents.push('key.up'));
+    const key = (type: 'keydown' | 'keyup', k: string, init: KeyboardEventInit = {}) =>
+      root.dispatchEvent(
+        new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, ...init })
+      );
+    const ptr = (type: string, target: EventTarget = root, init: PointerEventInit = {}) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+          button: 0,
+          isPrimary: true,
+          ...init,
+        })
+      );
+    return { root, router, phases, commits, keyEvents, key, ptr };
+  }
+
+  it('Space keydown arms without commit, ignores repeats, and keyup commits once', () => {
+    const f = pressFixture();
+    f.key('keydown', ' ');
+    expect(f.phases).toEqual(['press.start']);
+    f.key('keydown', ' ', { repeat: true });
+    f.key('keydown', ' ', { repeat: true });
+    expect(f.phases).toEqual(['press.start']);
+    f.key('keyup', ' ');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+    expect(f.commits).toHaveLength(1);
+    expect(f.keyEvents).toEqual(['key.down', 'key.down', 'key.down', 'key.up']);
+    // Immediate follow-up click from the Space press is suppressed synchronously.
+    f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+  });
+
+  it('Enter commits full triple on every keydown including repeats and never on keyup', () => {
+    const f = pressFixture();
+    f.key('keydown', 'Enter', { repeat: false });
+    f.key('keydown', 'Enter', { repeat: true });
+    f.key('keydown', 'Enter', { repeat: true });
+    const triple = ['press.start', 'press.end', 'press.commit'];
+    expect(f.phases).toEqual([...triple, ...triple, ...triple]);
+    expect(f.commits).toHaveLength(3);
+    expect(f.keyEvents).toEqual(['key.down', 'key.down', 'key.down']);
+    f.key('keyup', 'Enter');
+    expect(f.phases).toEqual([...triple, ...triple, ...triple]);
+    expect(f.keyEvents).toEqual(['key.down', 'key.down', 'key.down', 'key.up']);
+    f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(f.commits).toHaveLength(3);
+  });
+
+  it('Enter suppresses its browser follow-up click but clears reliably for a later el.click()', async () => {
+    const f = pressFixture();
+    f.key('keydown', 'Enter');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+    // Key-synthesized follow-up click (detail: 0, trusted or untrusted) adds no commit.
+    f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+    f.key('keyup', 'Enter');
+    await new Promise((r) => setTimeout(r, 0));
+    // A later unrelated programmatic el.click() still activates via AT fallback.
+    f.root.click();
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit', 'press.commit']);
+    expect(f.commits).toHaveLength(2);
+  });
+
+  it('pointerdown-only starts once; pointerup inside ends+commits and follow-up click adds nothing', () => {
+    const f = pressFixture();
+    f.ptr('pointerdown');
+    expect(f.phases).toEqual(['press.start']);
+    expect(f.commits).toHaveLength(0);
+    f.ptr('pointerup');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+    expect(f.commits).toHaveLength(1);
+    expect(f.commits[0].type).toBe('pointerup');
+    f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, button: 0 }));
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+    expect(f.commits).toHaveLength(1);
+  });
+
+  it('ignores non-primary or secondary pointerdown and mismatched pointerup', () => {
+    const f = pressFixture();
+    f.ptr('pointerdown', f.root, { button: 2, isPrimary: false });
+    f.ptr('pointerdown', f.root, { isPrimary: false });
+    expect(f.phases).toEqual([]);
+    f.ptr('pointerdown');
+    f.ptr('pointerup', f.root, { pointerId: 99 });
+    expect(f.phases).toEqual(['press.start']);
+    f.ptr('pointerup', f.root, { pointerId: 1 });
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.commit']);
+  });
+
+  it('drag release outside emits end then cancel once with no commit or late cancel', () => {
+    const f = pressFixture();
+    f.ptr('pointerdown');
+    f.ptr('pointerup', document.body, { clientX: 300, clientY: 300 });
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+    expect(f.commits).toHaveLength(0);
+    f.ptr('lostpointercapture');
+    f.ptr('pointerup');
+    f.root.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+  });
+
+  it('pointercancel and matching lostpointercapture cancel while stale capture loss keeps Space armed', () => {
+    const f = pressFixture();
+    f.ptr('pointerdown');
+    f.ptr('pointercancel');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+    f.ptr('lostpointercapture');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+
+    f.key('keydown', ' ');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel', 'press.start']);
+    f.ptr('lostpointercapture');
+    expect(f.commits).toHaveLength(0);
+    f.key('keyup', ' ');
+    expect(f.phases).toEqual([
+      'press.start',
+      'press.end',
+      'press.cancel',
+      'press.start',
+      'press.end',
+      'press.commit',
+    ]);
+  });
+
+  it('window blur emits end+cancel when armed and standalone press.cancel when idle', () => {
+    const f = pressFixture();
+    window.dispatchEvent(new Event('blur'));
+    expect(f.phases).toEqual(['press.cancel']);
+
+    f.key('keydown', ' ');
+    window.dispatchEvent(new Event('blur'));
+    expect(f.phases).toEqual(['press.cancel', 'press.start', 'press.end', 'press.cancel']);
+    expect(f.commits).toHaveLength(0);
+    f.key('keyup', ' ');
+    expect(f.phases).toHaveLength(4);
+  });
+
+  it('Escape and focusout leaving root cancel an armed Space without commit', () => {
+    const f = pressFixture();
+    f.key('keydown', ' ');
+    f.key('keydown', 'Escape');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+    f.key('keyup', ' ');
+    expect(f.phases).toEqual(['press.start', 'press.end', 'press.cancel']);
+
+    f.key('keydown', ' ');
+    f.root.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body })
+    );
+    expect(f.phases).toEqual([
+      'press.start',
+      'press.end',
+      'press.cancel',
+      'press.start',
+      'press.end',
+      'press.cancel',
+    ]);
+    expect(f.commits).toHaveLength(0);
+  });
+
+  it('delivers press.start or press.end when only that phase has a listener or registration', () => {
+    const startRoot = document.createElement('div');
+    document.body.append(startRoot);
+    const startRouter = createWebProtoEventRouter({
+      rootEl: startRoot,
+      rootRegistrations: { hasRootRegistration: (type) => type === 'press.start' },
+      isEnabled: () => true,
+    });
+    cleanup.push(
+      () => startRouter.dispose(),
+      () => startRoot.remove()
+    );
+    const starts = vi.fn();
+    startRouter.rootTarget.addEventListener('press.start', starts);
+    startRoot.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(starts).toHaveBeenCalledTimes(1);
+    startRoot.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(starts).toHaveBeenCalledTimes(1);
+    startRoot.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 2, button: 0, isPrimary: true })
+    );
+    expect(starts).toHaveBeenCalledTimes(2);
+
+    const endRoot = document.createElement('div');
+    document.body.append(endRoot);
+    const endRouter = createWebProtoEventRouter({ rootEl: endRoot, isEnabled: () => true });
+    cleanup.push(
+      () => endRouter.dispose(),
+      () => endRoot.remove()
+    );
+    const ends = vi.fn();
+    endRouter.rootTarget.addEventListener('press.end', ends);
+    endRoot.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(ends).not.toHaveBeenCalled();
+    endRoot.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(ends).toHaveBeenCalledTimes(1);
+    endRoot.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 3, button: 0, isPrimary: true })
+    );
+    endRoot.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 3 }));
+    expect(ends).toHaveBeenCalledTimes(2);
+  });
+
+  it('programmatic el.click() and zero-detail click emit commit alone while CustomEvent click does not', async () => {
+    const f = pressFixture();
+    f.root.click();
+    expect(f.phases).toEqual(['press.commit']);
+    f.root.dispatchEvent(new CustomEvent('click', { bubbles: true }));
+    expect(f.phases).toEqual(['press.commit']);
+    await new Promise((r) => setTimeout(r, 0));
+    f.root.click();
+    expect(f.phases).toEqual(['press.commit', 'press.commit']);
+  });
+
+  it('keeps overlapping Space and Enter lifecycles independent on one root', () => {
+    const f = pressFixture();
+    f.key('keydown', ' ');
+    f.key('keydown', 'Enter');
+    expect(f.phases).toEqual(['press.start', 'press.start', 'press.end', 'press.commit']);
+    f.key('keyup', ' ');
+    expect(f.phases).toEqual([
+      'press.start',
+      'press.start',
+      'press.end',
+      'press.commit',
+      'press.end',
+      'press.commit',
+    ]);
+    expect(f.commits).toHaveLength(2);
+  });
+
+  it('dispose while armed emits no ghost end/cancel/commit on later native input', () => {
+    const f = pressFixture();
+    f.key('keydown', ' ');
+    expect(f.phases).toEqual(['press.start']);
+    f.router.dispose();
+    f.key('keyup', ' ');
+    f.key('keydown', 'Enter');
+    window.dispatchEvent(new Event('blur'));
+    f.ptr('pointerdown');
+    f.ptr('pointerup');
+    expect(f.phases).toEqual(['press.start']);
+    expect(f.commits).toHaveLength(0);
   });
 });

@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/async-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
 export interface BaseAsyncRegionRootProjection {
     readonly busy: boolean;
@@ -13,8 +13,6 @@ type BaseAsyncRegionRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: BaseAsyncRegionRootHandle;
@@ -62,6 +60,11 @@ class BaseAsyncRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "aria-busy"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseAsyncRegionRootView | undefined;
     #open(): BaseAsyncRegionRootView {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
@@ -93,43 +96,33 @@ class BaseAsyncRegionRoot extends HTMLElement {
                 return;
             });
         }
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseAsyncRegionRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy
             })));
-            _root.setAttribute("aria-busy", busy ? "true" : "false");
+            this.#hostRoot.attribute("aria-busy", busy ? "true" : "false");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -149,10 +142,14 @@ class BaseAsyncRegionRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
+        this.#root = this;
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -163,9 +160,7 @@ class BaseAsyncRegionRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

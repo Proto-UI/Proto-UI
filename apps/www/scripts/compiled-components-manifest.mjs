@@ -25,9 +25,8 @@ export const COMPILED_WC_DIR = 'apps/www/src/generated/compiled/wc';
  * and guarded against regressions, while Web Components host-lowering currently
  * fails closed on HTMLElement IDL member collisions ("draggable" on SwitchRoot,
  * "hidden" on CollapsibleContent and TabsContent, "ariaLabel" on FieldsetRoot,
- * TextareaRoot, ProgressRoot, and MeterRoot, "inputMode" on InputRoot) or non-element root capabilities
- * (CheckboxRoot, NativeFileInput, BrutalistImageRoot, ShadcnLabelRoot,
- * LiquidGlassInputRoot, LiquidGlassTextareaRoot).
+ * TextareaRoot, NativeFileInput, ProgressRoot and MeterRoot, "inputMode" on InputRoot) or
+ * non-element root capabilities (BrutalistImageRoot, LiquidGlassInputRoot, LiquidGlassTextareaRoot).
  * @type {readonly Omit<CompiledWcEntry, 'surface'>[]}
  */
 export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
@@ -116,24 +115,6 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     componentName: 'BaseNativeFileInput',
   },
   {
-    id: 'shadcn-checkbox-root',
-    source: 'packages/prototypes/shadcn/src/checkbox/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnCheckboxRoot',
-  },
-  {
-    id: 'brutalist-checkbox-root',
-    source: 'packages/prototypes/brutalist/src/checkbox/root.proto.ts',
-    exportName: 'default',
-    componentName: 'BrutalistCheckboxRoot',
-  },
-  {
-    id: 'duostrap-checkbox-root',
-    source: 'packages/prototypes/duostrap/src/checkbox/root.proto.ts',
-    exportName: 'default',
-    componentName: 'DuostrapCheckboxRoot',
-  },
-  {
     id: 'base-switch-root',
     source: 'packages/prototypes/base/src/switch/root.proto.ts',
     exportName: 'default',
@@ -204,12 +185,6 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
     source: 'packages/prototypes/brutalist/src/image/root.proto.ts',
     exportName: 'default',
     componentName: 'BrutalistImageRoot',
-  },
-  {
-    id: 'shadcn-label-root',
-    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
-    exportName: 'default',
-    componentName: 'ShadcnLabelRoot',
   },
   {
     id: 'base-progress-root',
@@ -1041,6 +1016,34 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
     source: 'packages/prototypes/shadcn/src/tabs/root.proto.ts',
     exportName: 'default',
     componentName: 'ShadcnTabsRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-checkbox-root',
+    source: 'packages/prototypes/shadcn/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'brutalist-checkbox-root',
+    source: 'packages/prototypes/brutalist/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'BrutalistCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'duostrap-checkbox-root',
+    source: 'packages/prototypes/duostrap/src/checkbox/root.proto.ts',
+    exportName: 'default',
+    componentName: 'DuostrapCheckboxRoot',
+    surface: 'compiled-interactive-ready',
+  },
+  {
+    id: 'shadcn-label-root',
+    source: 'packages/prototypes/shadcn/src/label/root.proto.ts',
+    exportName: 'default',
+    componentName: 'ShadcnLabelRoot',
     surface: 'compiled-interactive-ready',
   },
   {

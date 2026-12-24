@@ -74,8 +74,9 @@ it.each(SHADCN_STYLE_IDS)(
     }
     // The passive Shortcut inherits the active Item's actual foreground,
     // preserving destructive ink rather than overriding it with accent ink.
-    expect(styleContains(shortcuts[1], 'data-[active]:text-inherit')).toBe(true);
-    expect(styleContains(shortcuts[1], 'data-[active]:text-accent-foreground')).toBe(false);
+    expect(styleContains(shortcuts[1], 'text-inherit')).toBe(true);
+    expect(styleContains(shortcuts[0], 'text-inherit')).toBe(false);
+    expect(styleContains(shortcuts[1], 'text-accent-foreground')).toBe(false);
     expect(shortcuts[0].hasAttribute('data-active')).toBe(false);
     expect(shortcuts[1].hasAttribute('data-active')).toBe(true);
     // Keep the mouse physically over Billing while the keyboard selects Home.
@@ -87,6 +88,7 @@ it.each(SHADCN_STYLE_IDS)(
     expect(styleContains(items[0], 'text-accent-foreground')).toBe(true);
     expect(styleContains(items[1], 'text-accent-foreground')).toBe(false);
     expect(shortcuts[1].hasAttribute('data-active')).toBe(false);
+    expect(styleContains(shortcuts[1], 'text-inherit')).toBe(false);
     items[1].dispatchEvent(
       new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', buttons: 0 })
     );
@@ -99,7 +101,7 @@ it.each(SHADCN_STYLE_IDS)(
       expect(document.activeElement).toBe(items[2]);
       expect(styleContains(items[2], 'text-destructive')).toBe(true);
       expect(shortcuts[2].hasAttribute('data-active')).toBe(true);
-      expect(styleContains(shortcuts[2], 'data-[active]:text-inherit')).toBe(true);
+      expect(styleContains(shortcuts[2], 'text-inherit')).toBe(true);
       expect(styleContains(items[2], `bg-destructive/${dark ? 20 : 10}`)).toBe(true);
       expect(styleContains(items[2], 'text-accent-foreground')).toBe(false);
       expect(styleContains(items[1], 'text-accent-foreground')).toBe(false);
@@ -110,6 +112,7 @@ it.each(SHADCN_STYLE_IDS)(
       expect(styleContains(items[2], 'bg-destructive/10')).toBe(false);
       expect(styleContains(items[2], 'bg-destructive/20')).toBe(false);
       expect(shortcuts[2].hasAttribute('data-active')).toBe(false);
+      expect(styleContains(shortcuts[2], 'text-inherit')).toBe(false);
       await move(1);
     }
     await move(3);

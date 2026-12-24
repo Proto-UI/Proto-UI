@@ -5,7 +5,7 @@ export const ShadcnCardContent = definePrototype({
   name: 'shadcn-card-content',
   setup(def) {
     cardHorizontalPadding04(def, setupCardPartVisual04(def));
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

@@ -595,12 +595,12 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
 
 export function walkReachable(
   body: ComponentBody,
-  visit: (stmt: Stmt, callPath: readonly string[]) => void
+  visit: (stmt: Stmt, callPath: readonly string[]) => void,
+  roots: readonly string[] = rootBehaviorIds(body)
 ): void {
   const fns = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const paths = new Map<string, readonly string[]>();
-  for (const id of rootBehaviorIds(body))
-    if (fns.has(id) && !paths.has(id)) paths.set(id, [body.id, id]);
+  for (const id of roots) if (fns.has(id) && !paths.has(id)) paths.set(id, [body.id, id]);
   for (const [id, callPath] of paths) {
     walkStmts(fns.get(id)!.body, (stmt) => {
       visit(stmt, callPath);

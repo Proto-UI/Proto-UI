@@ -9,6 +9,6 @@ export default definePrototype({
       style: tw('block w-full min-w-0 m-0 p-0 border-0 text-foreground'),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

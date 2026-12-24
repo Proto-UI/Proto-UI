@@ -1,12 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownSeparator,
-  type DropdownSeparatorProps,
-} from '@proto.ui/prototypes-base/dropdown';
-export default definePrototype<DropdownSeparatorProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownSeparator } from '@proto.ui/prototypes-base/dropdown/separator/proto';
+
+const dropdownSeparator = definePrototype({
   name: 'brutalist-dropdown-separator',
   setup(def) {
     asDropdownSeparator();
-    def.feedback.style.use(tw('-mx-1 my-1 h-0.5 bg-border'));
+    def.rule({
+      when: () => true,
+      style: tw('-mx-1 my-1 h-0.5 bg-border'),
+    });
+    return () => null;
   },
 });
+
+export default dropdownSeparator;

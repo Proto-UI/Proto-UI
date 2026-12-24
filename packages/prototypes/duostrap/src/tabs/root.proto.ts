@@ -20,6 +20,6 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('flex-row items-start'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

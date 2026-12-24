@@ -1,16 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownSeparator,
-  type DropdownSeparatorProps,
-} from '@proto.ui/prototypes-base/dropdown';
-export default definePrototype<DropdownSeparatorProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownSeparator } from '@proto.ui/prototypes-base/dropdown/separator/proto';
+
+const dropdownSeparator = definePrototype({
   name: 'duostrap-dropdown-separator',
-  modules: asDropdownSeparator.modules,
   setup(def) {
-    const behavior = asDropdownSeparator();
-    def.feedback.style.use(
-      tw('mx-[1px] my-[9px] h-[1px] overflow-hidden bg-[#e5e5e5] border-b border-b-[#fff]')
-    );
-    return behavior.render;
+    asDropdownSeparator();
+    def.rule({
+      when: () => true,
+      style: tw('mx-[1px] my-[9px] h-[1px] overflow-hidden bg-[#e5e5e5] border-b border-b-[#fff]'),
+    });
+    return () => null;
   },
 });
+
+export default dropdownSeparator;

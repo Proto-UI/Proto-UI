@@ -1,8 +1,12 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownGroup, type DropdownGroupProps } from '@proto.ui/prototypes-base/dropdown';
-export default definePrototype<DropdownGroupProps>({
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asDropdownGroup } from '@proto.ui/prototypes-base/dropdown/group/proto';
+
+const dropdownGroup = definePrototype({
   name: 'brutalist-dropdown-group',
-  setup(def) {
+  setup() {
     asDropdownGroup();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownGroup;

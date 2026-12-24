@@ -1,19 +1,21 @@
-import type { InputOtpSeparatorExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asInputOtpSeparator } from '@proto.ui/prototypes-base/input-otp';
-import { setupShadcnStyleSelection } from '../style-scope';
-import type { ShadcnInputOtpSeparatorProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asInputOtpSeparator } from '@proto.ui/prototypes-base/input-otp/separator/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export default definePrototype<ShadcnInputOtpSeparatorProps, InputOtpSeparatorExposes>({
+const inputOtpSeparator = definePrototype({
   name: 'shadcn-input-otp-separator',
-  modules: asInputOtpSeparator.modules,
   setup(def) {
-    const inherited = asInputOtpSeparator();
-    setupShadcnStyleSelection(def, 'nova');
+    asInputOtpSeparator();
+    setupShadcnStyleSelection04(def, 'nova');
     // Retain the Base slot while giving dividers balanced spacing and muted tone.
-    def.feedback.style.use(
-      tw('inline-flex shrink-0 items-center justify-center px-2 text-muted-foreground select-none')
-    );
-    return inherited.render;
+    def.rule({
+      when: () => true,
+      style: tw(
+        'inline-flex shrink-0 items-center justify-center px-2 text-muted-foreground select-none'
+      ),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default inputOtpSeparator;

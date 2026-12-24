@@ -1,27 +1,29 @@
-import { bindContentSlot } from "@proto.ui/compiler/support/elements";
+import { HostRoot } from "@proto.ui/compiler/support/elements";
 class Views extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #unslot: (() => void) | undefined;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "role", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     connectedCallback(): void {
         if (!this.isConnected || this.#root)
             return;
         const orientation: string = "vertical";
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tablist");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            const $aria = orientation || undefined;
-            if ($aria === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria));
+            this.#hostRoot.classes("");
+            this.#hostRoot.attribute("role", "tablist");
+            this.#hostRoot.attribute("aria-orientation", orientation || undefined);
         };
-        this.#root = _root;
-        this.append(_root);
-        this.#unslot = bindContentSlot(this, _root, slotStart, slotEnd);
-        $render();
+        this.#root = this;
+        try {
+            $render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -31,10 +33,8 @@ class Views extends HTMLElement {
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#unslot?.();
-            this.#unslot = undefined;
+            this.#hostRoot.release();
             this.#root = undefined;
-            _root.remove();
         });
     }
 }

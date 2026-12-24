@@ -30,7 +30,7 @@ const checkboxRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export default checkboxRoot;

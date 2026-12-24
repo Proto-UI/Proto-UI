@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when(size_2: string): boolean {
@@ -265,7 +265,11 @@ class DuostrapTextRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapTextRootView | undefined;
     #open(): DuostrapTextRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -293,7 +297,7 @@ class DuostrapTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(when($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-[1.53125rem]"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_10($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_11($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_12($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_13($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_14($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_15($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_16($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_17($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_18($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_19($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_20($renderInputs.leading) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_21($renderInputs.leading) ? Object.freeze(["leading-tight"]) : []), ...(when_22($renderInputs.leading) ? Object.freeze(["leading-snug"]) : []), ...(when_23($renderInputs.leading) ? Object.freeze(["leading-[1.4285714285714286]"]) : []), ...(when_24($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-relaxed"]) : []), ...(when_25($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[2.5rem]"]) : []), ...(when_26($renderInputs.tracking) ? Object.freeze(["tracking-normal"]) : []), ...(when_27($renderInputs.tracking) ? Object.freeze(["tracking-tight"]) : []), ...(when_28($renderInputs.tracking) ? Object.freeze(["tracking-tighter"]) : []), ...(when_29($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_30($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_31($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_32($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_33($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-[1.53125rem]"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_10($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_11($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_12($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_13($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_14($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_15($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_16($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_17($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_18($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_19($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_20($renderInputs.leading) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_21($renderInputs.leading) ? Object.freeze(["leading-tight"]) : []), ...(when_22($renderInputs.leading) ? Object.freeze(["leading-snug"]) : []), ...(when_23($renderInputs.leading) ? Object.freeze(["leading-[1.4285714285714286]"]) : []), ...(when_24($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-relaxed"]) : []), ...(when_25($renderInputs.size, $renderInputs.leading) ? Object.freeze(["leading-[2.5rem]"]) : []), ...(when_26($renderInputs.tracking) ? Object.freeze(["tracking-normal"]) : []), ...(when_27($renderInputs.tracking) ? Object.freeze(["tracking-tight"]) : []), ...(when_28($renderInputs.tracking) ? Object.freeze(["tracking-tighter"]) : []), ...(when_29($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_30($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_31($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_32($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_33($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,
@@ -301,7 +305,7 @@ class DuostrapTextRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
+                this.#hostRoot.release();
             }
         };
     }
@@ -312,7 +316,13 @@ class DuostrapTextRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

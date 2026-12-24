@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
@@ -40,8 +40,6 @@ type BrutalistCardFooterView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
 };
 class BrutalistCardFooter extends HTMLElement {
@@ -73,6 +71,11 @@ class BrutalistCardFooter extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistCardFooterView | undefined;
     #open(): BrutalistCardFooterView {
         const context_brutalist_card_density = () => {
@@ -83,39 +86,29 @@ class BrutalistCardFooter extends HTMLElement {
             context_brutalist_card_density: context_brutalist_card_density
         })));
         const $initialInputs = $owner.read();
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(when(context_brutalist_card_density()) ? Object.freeze(["px-6"]) : []), ...(when_2(context_brutalist_card_density()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["flex", "items-center", "justify-between", "gap-4"]) : []), ...(when_4($renderInputs.divider) ? Object.freeze(["border-t-2", "border-foreground"]) : []), ...(when_5($renderInputs.divider, context_brutalist_card_density()) ? Object.freeze(["pt-6"]) : []), ...(when_6($renderInputs.divider, context_brutalist_card_density()) ? Object.freeze(["pt-4"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(when(context_brutalist_card_density()) ? Object.freeze(["px-6"]) : []), ...(when_2(context_brutalist_card_density()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["flex", "items-center", "justify-between", "gap-4"]) : []), ...(when_4($renderInputs.divider) ? Object.freeze(["border-t-2", "border-foreground"]) : []), ...(when_5($renderInputs.divider, context_brutalist_card_density()) ? Object.freeze(["pt-6"]) : []), ...(when_6($renderInputs.divider, context_brutalist_card_density()) ? Object.freeze(["pt-4"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -154,10 +147,14 @@ class BrutalistCardFooter extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
+        this.#root = this;
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -172,9 +169,7 @@ class BrutalistCardFooter extends HTMLElement {
             const view = this.#view!;
             this.#off0?.();
             this.#off0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

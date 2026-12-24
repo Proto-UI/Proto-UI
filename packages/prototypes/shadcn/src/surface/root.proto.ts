@@ -304,7 +304,7 @@ export const ShadcnSurfaceRoot = definePrototype({
         style: tw('bg-accent/50'),
       });
     }
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 export default ShadcnSurfaceRoot;

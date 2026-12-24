@@ -105,7 +105,7 @@ const checkboxRoot = definePrototype({
       style: tw('border-ring ring-ring/30 ring-3'),
     });
     def.rule({ when: (r) => r.get(disabled), style: tw('cursor-not-allowed opacity-50') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export default checkboxRoot;

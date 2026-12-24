@@ -132,7 +132,7 @@ export const BrutalistSurfaceRoot = definePrototype({
         (read.get(inherited.hovered) === true || read.get(inherited.current) === true),
       style: tw('bg-muted text-foreground'),
     });
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 export default BrutalistSurfaceRoot;
