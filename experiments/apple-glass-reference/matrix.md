@@ -25,12 +25,20 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 | `2x` | a screen with 2 pixels per point | Scale |
 | `words` | Chinese and Latin, 13 to 34 points, three weights, over four backgrounds | Colour and weight of letters |
 | `film-scroll`, `film-jump`, `film-menu` | content that scrolls under the glass; a sudden change of brightness; a menu that opens | How long the turn takes, and its curve |
+| `wheel` | 24 hues around the wheel at full strength on small glass, 12 on large | Colour where a channel is cut off at 0 or 255 |
+| `light` | lamps and a sun that burn out, snow near white, a cellar near black; regular and clear | The ends of the range |
+| `thin` | weights 100, 300 and 700 at 11 to 48 points, Chinese and Latin | Thin strokes on glass |
+| `layer` | glass over drawn cards that look like glass, and over the three older blurred materials | Glass on panels |
+| `turned` | the device on its side: bare shapes, menu, toolbar, tab bar | Whether the light of the rim turns with the screen |
+| `access` | more contrast, less transparency, both, larger text: clear glass, words, alert, bars | What the settings change beyond `setting` |
+| `feed` | list, chat and photo page under a navigation bar and a tab bar, at three places | Bars over content |
+| `film-feed`, `film-fast`, `film-drift` | the same pages while they scroll; 60 to 1200 points per second under still glass; a loop of 24 computed pictures | Whether the glass follows the page at once |
 | `matrix-held`, `matrix-focus` | switches, slider, segments and buttons under a finger; fields with the cursor; four backgrounds and one blind | Glass that only appears on touch |
 | `mix` | 201 free combinations of scene, size, corner, kind and tint, three per page | Cases that nobody thought of |
 
 ## Blind frames
 
-`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. The groups from `wheel` to `film-drift` came later, still before the first capture; a second draw hides about a third of each. All blind frames are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
 
 Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
 
@@ -40,7 +48,14 @@ Report per group: the median, the worst tenth and the worst case. An average alo
 - A picture counts when two shots in a row are equal and the app is still in front. `environment.txt` names the frames that kept changing.
 - The app states the settings that reached it. A frame without its setting fails.
 
+## Runners
+
+Parts 1 to 5 are the first draw, part 6 the controls under a finger, parts 7 and 8 the later groups. Part 0 is one open frame of every group.
+
+The images `macos-26` and `macos-15` both hold the iOS 26.2 simulator and an iPhone 16e. `macos-15` builds with Xcode 26.3, `macos-26` with its default. The input `runner` chooses. Run part 0 on both and compare the pixels before any other part goes to `macos-15`. If one frame differs, all parts stay on `macos-26`.
+
 ## Not in this matrix
 
+- Light above white. The simulator draws in 8 bits, so `light` only has highlights that burn out.
 - Large photographs. Those from a camera are sample images of 451 to 1024 pixels in width, drawn at two or more pixels per pixel, so their finest detail is soft.
-- Rotation of the device, wide-gamut colour, video under the glass, and any physical device.
+- Wide-gamut colour, video under the glass, and any physical device.

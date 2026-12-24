@@ -310,6 +310,59 @@ def soft(hue, dark):
     return Image.fromarray(np.floor(np.clip(v + pattern, 0, 255)).astype(np.uint8))
 
 
+def light(kind, seed):
+    """Extremes: lamps blown out over a dark room, snow near white, a cellar near black, the sun with a glare."""
+    y, x = grid()
+    fine, broad = noise(seed, *y.shape, 1.0), noise(seed + 1, *y.shape, 2.0)
+    if kind == "snow":
+        v = np.array([244.0, 248, 253]) + 5 * fine[..., None] + 9 * broad[..., None]
+    elif kind == "cellar":
+        v = np.array([11.0, 9, 8]) + 3 * fine[..., None] + 7 * np.clip(broad, 0, 3)[..., None]
+    else:
+        lamps = [(195, 250, 40, 1500)] if kind == "sun" else [(70, 120, 9, 260), (300, 210, 14, 300), (150, 430, 7, 220), (330, 600, 18, 380), (80, 720, 11, 260)]
+        v = (np.array([60.0, 96, 150]) if kind == "sun" else np.array([24.0, 18, 16])) * (1 + 0.25 * broad + 0.12 * fine)[..., None]
+        for cx, cy, size, power in lamps:
+            d = np.hypot(x - cx, y - cy)
+            v += np.array([1.0, 0.86, 0.62]) * (power * (size / (d + size)) ** 2 * (1 + 0.15 * np.cos(6 * np.arctan2(y - cy, x - cx))))[..., None]
+            v = np.where((d < size)[..., None], 255.0, v)
+    return finish(v, seed)
+
+
+def panels(dark):
+    """Cards that look like glass themselves: pale fill, bright rim, soft shadow, over a coloured page."""
+    y, x = grid()
+    v = np.asarray(gradient(45), float) * (0.45 if dark else 1)
+    for cx, cy, w, h in ((195, 130, 340, 150), (105, 330, 170, 170), (290, 330, 160, 170), (195, 560, 350, 220), (195, 760, 300, 90)):
+        d = -(np.hypot(np.maximum(np.abs(x - cx) - w / 2 + 28, 0), np.maximum(np.abs(y - cy) - h / 2 + 28, 0))
+              + np.minimum(np.maximum(np.abs(x - cx) - w / 2, np.abs(y - cy) - h / 2) + 28, 0) - 28)
+        v = v * (1 - 0.18 * np.exp(-np.clip(-d, 0, 60) / 10))[..., None]
+        v = mix(v, (40, 42, 48) if dark else (250, 251, 255), 0.72 * np.clip(d * S, 0, 1))
+        v = mix(v, (150, 160, 175) if dark else (255, 255, 255), 0.9 * np.clip(1 - np.abs(d - 0.7) * 1.6, 0, 1))
+    return Image.fromarray(np.clip(v, 0, 255).round().astype(np.uint8))
+
+
+def album():
+    """1700 pt high, to scroll: photographs from a camera with lines of text."""
+    o, y = Sheet((255, 255, 255), 1700), 20
+    for i, name in enumerate(("coffee", "cat", "gravel", "cat", "coffee")):
+        o.image.paste(camera(name).crop((0, 0, W * S, 260 * S)), (0, y * S))
+        o.text(16, y + 268, ENGLISH[i], 17, (0, 0, 0))
+        o.text(16, y + 292, HAN[i], 15, (110, 110, 115), CHINESE)
+        y += 335
+    return o.image
+
+
+def drift(step):
+    """One of 24 pictures of a loop: flat discs that move and change places."""
+    y, x = grid()
+    v = np.array([30.0, 60, 120]) + np.array([150.0, 90, 40]) * (y / H)[..., None]
+    for i, colour in enumerate(((255, 80, 60), (255, 210, 60), (60, 200, 140), (250, 250, 250), (20, 20, 30))):
+        turn = 2 * np.pi * (step / 24 + i / 5)
+        d = np.hypot(x - 195 - 150 * np.cos(turn), y - 90 - 160 * i - 60 * np.sin(2 * turn))
+        v = mix(v, colour, np.clip((46 + 8 * i - d) * S, 0, 1))
+    return Image.fromarray(v.astype(np.uint8))
+
+
 def gradient(angle):
     """From dark blue over orange to near white, along an angle in degrees."""
     y, x = grid()
@@ -328,6 +381,12 @@ DRAWN = {
     "map": map_, "app": app,
     **{f"soft-{hue}-{look}": (lambda hue=hue, look=look: soft(hue, look == "dark"))
        for hue in ("blue", "green") for look in ("light", "dark")},
+    **{kind: (lambda kind=kind, seed=seed: light(kind, seed)) for seed, kind in ((11, "lamps"), (12, "snow"), (13, "cellar"), (14, "sun"))},
+    "panels-light": lambda: panels(False), "panels-dark": lambda: panels(True), "album": album,
+    # The device on its side: the same pictures, turned.
+    **{f"wide-{name}": (lambda name=name: DRAWN[name]().crop((0, 0, W * S, H * S)).transpose(Image.Transpose.ROTATE_90))
+       for name in ("street", "skin", "coffee", "app")},
+    **{f"drift-{i}": (lambda i=i: drift(i)) for i in range(24)},
     **{f"gradient-{a}": (lambda a=a: gradient(a)) for a in (0, 45, 90, 135)},
 }
 
@@ -339,5 +398,7 @@ if __name__ == "__main__":
             continue
         image = draw()
         image.save(f"{folder}/{name}.png")
+        if name.startswith(("drift", "wide")):
+            continue
         image.resize((W * 2, image.height * 2 // S), Image.LANCZOS).save(f"{folder}/{name}@2x.png")
         print(name, image.size)

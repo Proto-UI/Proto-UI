@@ -24,10 +24,10 @@ done
 # apply SETTING puts the device into one setting and takes the others back.
 apply() {
   local contrast=disabled size=large transparency=false motion=false
+  case $1 in *contrast*) contrast=enabled ;; esac
+  case $1 in *transparency*) transparency=true ;; esac
   case $1 in
-    contrast) contrast=enabled ;;
     text) size=accessibility-large ;;
-    transparency) transparency=true ;;
     motion) motion=true ;;
   esac
   xcrun simctl ui "$device" increase_contrast $contrast
@@ -38,9 +38,11 @@ apply() {
 
 # The page says which settings reached it.
 arrived() {
-  local word=$setting
-  if [ "$word" = text ]; then word=AccessibilityL; fi
-  [ "$word" = none ] || grep -q "$word" "$ready"
+  local word
+  for word in ${setting//+/ }; do
+    if [ "$word" = text ]; then word=AccessibilityL; fi
+    [ "$word" = none ] || grep -q "$word" "$ready" || return 1
+  done
 }
 
 alive() { xcrun simctl spawn "$device" launchctl list | grep "UIKitApplication:$id\[" > /dev/null; }

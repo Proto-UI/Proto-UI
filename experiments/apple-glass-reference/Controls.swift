@@ -96,25 +96,6 @@ private struct Pair: View {
   }
 }
 
-/// What the device is set to, so that a frame with a setting that did not arrive is not kept.
-@MainActor private func settings() -> Data {
-  var words = ["scale-\(Int(UIScreen.main.scale))", UIApplication.shared.preferredContentSizeCategory.rawValue]
-  if UIAccessibility.isDarkerSystemColorsEnabled { words.append("contrast") }
-  if UIAccessibility.isReduceTransparencyEnabled { words.append("transparency") }
-  if UIAccessibility.isReduceMotionEnabled { words.append("motion") }
-  return Data(words.joined(separator: " ").utf8)
-}
-
-/// NAME.png of the bundle, pixel for pixel: 3 pixels per point, or NAME@2x.png on a screen with 2.
-@MainActor private func stored(_ name: String) -> Image? {
-  let scale = UIScreen.main.scale
-  guard let file = Bundle.main.url(forResource: scale == 2 ? "\(name)@2x" : name, withExtension: "png"),
-    let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-    let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-  else { return nil }
-  return Image(decorative: image, scale: scale)
-}
-
 private struct Backdrop: View {
   let name: String
   let dark: Bool
@@ -328,7 +309,7 @@ private struct Page: View {
         Backdrop(name: options.string(forKey: "backdrop") ?? "plain", dark: dark)
         Page(name: options.string(forKey: "page") ?? "others")
       }
-      .onAppear { try? settings().write(to: URL.temporaryDirectory.appending(path: "ready")) }
+      .onAppear { announce() }
       .ignoresSafeArea()
       .statusBarHidden()
       .persistentSystemOverlays(.hidden)

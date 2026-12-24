@@ -26,6 +26,11 @@ on:
         description: Parts of the matrix, as a JSON list; part 0 is a short trial
         type: string
         default: '[0]'
+      runner:
+        description: Image for the matrix; macos-15 only after a pixel comparison, see matrix.md
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
 
 permissions:
   contents: read
@@ -56,7 +61,10 @@ jobs:
       max-parallel: 2
       matrix:
         part: ${{ fromJSON(inputs.parts) }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
+    env:
+      # The image macos-15 starts with an older Xcode.
+      DEVELOPER_DIR: ${{ inputs.runner == 'macos-15' && '/Applications/Xcode_26.3.app/Contents/Developer' || '/Applications/Xcode.app/Contents/Developer' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

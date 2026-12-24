@@ -202,25 +202,6 @@ private func demo(dark: Bool) -> (Double, Double) -> SIMD3<Double> {
   }
 }
 
-/// What the device is set to, so that a frame with a setting that did not arrive is not kept.
-@MainActor private func settings() -> Data {
-  var words = ["scale-\(Int(UIScreen.main.scale))", UIApplication.shared.preferredContentSizeCategory.rawValue]
-  if UIAccessibility.isDarkerSystemColorsEnabled { words.append("contrast") }
-  if UIAccessibility.isReduceTransparencyEnabled { words.append("transparency") }
-  if UIAccessibility.isReduceMotionEnabled { words.append("motion") }
-  return Data(words.joined(separator: " ").utf8)
-}
-
-/// NAME.png of the bundle, pixel for pixel: 3 pixels per point, or NAME@2x.png on a screen with 2.
-@MainActor private func stored(_ name: String) -> Image? {
-  let scale = UIScreen.main.scale
-  guard let file = Bundle.main.url(forResource: scale == 2 ? "\(name)@2x" : name, withExtension: "png"),
-    let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-    let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-  else { return nil }
-  return Image(decorative: image, scale: scale)
-}
-
 /// Draws the bands pixel by pixel. A level between two bytes becomes a fixed pattern of both.
 @MainActor private func picture(_ items: [Item]) -> Image {
   if items.first?.scene == "refraction" { return stored("refraction")! }
@@ -338,6 +319,10 @@ private struct Pane: View {
     }
   }
 
+  private static let weights: [String: Font.Weight] = [
+    "100": .ultraLight, "200": .thin, "300": .light, "400": .regular, "500": .medium, "600": .semibold, "700": .bold,
+  ]
+
   private func piece(_ glass: Glass) -> some View {
     HStack(spacing: 8) {
       if look.label {
@@ -346,7 +331,7 @@ private struct Pane: View {
       }
       if let text = item.own["text"]?.split(separator: "/").map(String.init) {
         Text(text[0] == "zh" ? "液态玻璃 设置" : "Liquid Glass")
-          .font(.system(size: Double(text[1])!, weight: text[2] == "400" ? .regular : text[2] == "500" ? .medium : .semibold))
+          .font(.system(size: Double(text[1])!, weight: Self.weights[text[2]]!))
       }
     }
     .font(.system(size: 17, weight: .semibold)).foregroundStyle(.primary)
@@ -361,31 +346,30 @@ private struct Page: View {
   let image: Image
   let look: Look
   @State private var shows = !UserDefaults.standard.bool(forKey: "late")
+  private let wide = UserDefaults.standard.bool(forKey: "wide")
+  /// A panel of the older blurred material between the page and the glass.
+  private var below: Material? {
+    switch UserDefaults.standard.string(forKey: "below") {
+    case "thin": .ultraThinMaterial
+    case "regular": .regularMaterial
+    case "thick": .ultraThickMaterial
+    default: nil
+    }
+  }
   var body: some View {
     ZStack(alignment: .topLeading) {
       image.offset(y: -UserDefaults.standard.double(forKey: "scroll"))
+      if let below { RoundedRectangle(cornerRadius: 30).fill(below).frame(width: 360, height: 760).offset(x: 15, y: 20) }
       if shows {
         ForEach(items.indices, id: \.self) { index in
           Pane(item: items[index], look: look).offset(x: items[index].origin.x, y: items[index].origin.y)
         }
       }
     }
-    .frame(width: 390, height: 844, alignment: .topLeading)
+    .frame(width: wide ? 844 : 390, height: wide ? 390 : 844, alignment: .topLeading)
     .task {
-      try? await Task.sleep(for: .milliseconds(500))
+      try? await Task.sleep(for: .milliseconds(wide ? 2500 : 500))
       shows = true
-    }
-  }
-}
-
-/// A number as 14 squares from the highest bit on, black for 0 and white for 1. A clock counts 1/60 s.
-private struct Bits: View {
-  let ticks: Int
-  var body: some View {
-    HStack(spacing: 0) {
-      ForEach(0..<14, id: \.self) { bit in
-        Rectangle().fill(ticks >> (13 - bit) & 1 == 1 ? Color.white : .black).frame(width: 20, height: 20)
-      }
     }
   }
 }
@@ -421,6 +405,12 @@ private struct Film: View {
     }
   }
 
+  /// The pictures drift-0 to drift-23 of scenes.py, 12 a second.
+  private static let drift = name("drift") ? (0..<24).compactMap { stored("drift-\($0)") } : []
+  private static func name(_ start: String) -> Bool {
+    UserDefaults.standard.string(forKey: "film")?.hasPrefix(start) == true
+  }
+
   private func page(_ time: Double) -> some View {
     ZStack(alignment: .topLeading) {
       if name.hasPrefix("levels") || name.hasPrefix("jump") {
@@ -429,6 +419,10 @@ private struct Film: View {
         // Only the page moves, so the glass keeps its state from frame to frame.
         TimelineView(.animation) { context in image.offset(y: -scrolled(context.date.timeIntervalSince(start))) }
           .frame(width: 390, height: 844, alignment: .topLeading).clipped()
+      } else if name == "drift" {
+        TimelineView(.animation) { context in
+          Self.drift[Int(max(context.date.timeIntervalSince(start), 0) * 12) % Self.drift.count]
+        }
       } else {
         image
       }
@@ -493,7 +487,7 @@ private struct Film: View {
           Color.clear.frame(width: 56, height: 56).glassEffect(glass, in: .circle).offset(x: 75, y: 390)
         }
       }
-      .onAppear { try? settings().write(to: URL.temporaryDirectory.appending(path: "ready")) }
+      .onAppear { announce() }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(.black)
       .ignoresSafeArea()

@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 
 // Shows more of the system's own controls at rest and writes down the view tree of every page.
-// Launch arguments: -page fields|form|disclosure|progress|date|calendar|toolbar|search|tabs|menu -scheme light|dark
-// -backdrop plain|demo|refraction
+// Launch arguments: -page fields|form|disclosure|progress|date|calendar|toolbar|search|tabs|menu|feed -scheme light|dark
+// -backdrop plain|demo|refraction, or any picture of the bundle.
+// "feed" scrolls the picture under a navigation bar and a tab bar: -scroll POINTS, or -speed POINTS_PER_SECOND.
 
 private func rounded(_ value: CGFloat) -> Double { (Double(value) * 100).rounded() / 100 }
 
@@ -59,25 +60,6 @@ private func hex(_ color: UIColor, _ traits: UITraitCollection) -> String {
   }
   try? Data((lines.joined(separator: "\n") + "\n").utf8).write(
     to: URL.temporaryDirectory.appending(path: "tree.jsonl"))
-}
-
-/// What the device is set to, so that a frame with a setting that did not arrive is not kept.
-@MainActor private func settings() -> Data {
-  var words = ["scale-\(Int(UIScreen.main.scale))", UIApplication.shared.preferredContentSizeCategory.rawValue]
-  if UIAccessibility.isDarkerSystemColorsEnabled { words.append("contrast") }
-  if UIAccessibility.isReduceTransparencyEnabled { words.append("transparency") }
-  if UIAccessibility.isReduceMotionEnabled { words.append("motion") }
-  return Data(words.joined(separator: " ").utf8)
-}
-
-/// NAME.png of the bundle, pixel for pixel: 3 pixels per point, or NAME@2x.png on a screen with 2.
-@MainActor private func stored(_ name: String) -> Image? {
-  let scale = UIScreen.main.scale
-  guard let file = Bundle.main.url(forResource: scale == 2 ? "\(name)@2x" : name, withExtension: "png"),
-    let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-    let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-  else { return nil }
-  return Image(decorative: image, scale: scale)
 }
 
 /// The scene behind the demos of the website, without its slow drift.
@@ -166,6 +148,35 @@ private struct Dots: UIViewRepresentable {
   func updateUIView(_ view: UIPageControl, context: Context) {}
 }
 
+/// The picture as the content of a scroll view. With a speed it runs down and up again and states its time.
+private struct Feed: View {
+  let picture: Image
+  @State private var position = ScrollPosition(edge: .top)
+  @State private var start = Date()
+  private let speed = UserDefaults.standard.double(forKey: "speed")
+
+  var body: some View {
+    ScrollView { picture }
+      .scrollPosition($position)
+      .overlay {
+        if speed > 0 {
+          TimelineView(.animation) { context in Bits(ticks: Int(context.date.timeIntervalSince(start) * 60)) }
+        }
+      }
+      .task {
+        try? await Task.sleep(for: .seconds(1))
+        position.scrollTo(y: UserDefaults.standard.double(forKey: "scroll"))
+        guard speed > 0 else { return }
+        start = Date()
+        while !Task.isCancelled {
+          let way = (Date().timeIntervalSince(start) * speed).truncatingRemainder(dividingBy: 1600)
+          position.scrollTo(y: way < 800 ? way : 1600 - way)
+          try? await Task.sleep(for: .milliseconds(8))
+        }
+      }
+  }
+}
+
 private struct Page: View {
   let name: String
   @State private var empty = ""
@@ -218,6 +229,21 @@ private struct Page: View {
     case "tabs":
       TabView(selection: $choice) {
         Tab("One", systemImage: "heart.fill", value: 1) { Color.clear }
+        Tab("Two", systemImage: "star.fill", value: 2) { Color.clear }
+        Tab("Three", systemImage: "gearshape.fill", value: 3) { Color.clear }
+        Tab(value: 4, role: .search) { Color.clear }
+      }
+    case "feed":
+      TabView(selection: $choice) {
+        Tab("One", systemImage: "heart.fill", value: 1) {
+          NavigationStack {
+            Feed(picture: stored(UserDefaults.standard.string(forKey: "backdrop")!)!)
+              .navigationTitle("Title").navigationBarTitleDisplayMode(.inline).toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Edit") {} }
+                ToolbarItem(placement: .topBarTrailing) { Button("Add", systemImage: "plus") {} }
+              }
+          }
+        }
         Tab("Two", systemImage: "star.fill", value: 2) { Color.clear }
         Tab("Three", systemImage: "gearshape.fill", value: 3) { Color.clear }
         Tab(value: 4, role: .search) { Color.clear }
@@ -309,7 +335,7 @@ private struct Page: View {
         Page(name: options.string(forKey: "page") ?? "menu")
       }
       .onAppear {
-        try? settings().write(to: URL.temporaryDirectory.appending(path: "ready"))
+        announce()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { writeTree() }
       }
       .statusBarHidden()

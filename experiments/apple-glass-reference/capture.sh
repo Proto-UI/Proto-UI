@@ -15,25 +15,23 @@ part=${3:-0}
 mkdir -p "$out"
 
 if [ "$set" = matrix ]; then
-  runtime=$(xcrun simctl list runtimes available --json |
-    jq -r '[.runtimes[] | select(.identifier | contains("iOS-26"))][-1].identifier')
   # A screen with 2 pixels per point.
   if python3 "$here/matrix.py" "$part" | grep "$(printf '\t')2x$(printf '\t')" > /dev/null; then
-    xcrun simctl create glass-2x "iPhone 11" "$runtime" > /dev/null
+    xcrun simctl create glass-2x "iPhone 11" com.apple.CoreSimulator.SimRuntime.iOS-26-2 > /dev/null
   fi
 fi
 
 family=iPhone
 if [ "$set" = pointer ]; then family=iPad; fi
 device=$(xcrun simctl list devices available --json |
-  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith($family))][-1].udid')
+  jq -r --arg family "$family" '[.devices | to_entries[] | select(.key | endswith("iOS-26-2")) | .value[] | select(.name | startswith($family))][-1].udid')
 if xcrun simctl list devices available | grep glass-2x > /dev/null; then
   device=$(xcrun simctl list devices available --json | jq -r '.devices[][] | select(.name == "glass-2x") | .udid')
 fi
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
 
-{ sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
+{ sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices booted; } > "$out/environment.txt"
 
 # A set runs to its end, so that one failure does not lose the other frames. Then it fails, with the crash reports.
 finish() {
@@ -54,14 +52,18 @@ build() {
   local app
   app=$(mktemp -d)/$1.app
   mkdir -p "$app"
+  local common="$here/Common.swift"
+  if [ "$1" = Motion ]; then common=; fi
   xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
-    "$here/$1.swift" -o "$app/$1"
+    "$here/$1.swift" ${common:+"$common"} -o "$app/$1"
   plutil -create xml1 "$app/Info.plist"
   local entry
   for entry in "CFBundleIdentifier $id" "CFBundleExecutable $1" "CFBundleName $1" \
     "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
     plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
   done
+  plutil -insert UISupportedInterfaceOrientations \
+    -json '["UIInterfaceOrientationPortrait","UIInterfaceOrientationLandscapeRight"]' "$app/Info.plist"
   plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
   cp "$here/refraction.png" "$app"
   if [ -n "${scenes:-}" ]; then cp "$scenes"/*.png "$app"; fi

@@ -8,6 +8,7 @@ import random
 import sys
 
 SEED, PARTS = 20261224, 5
+EXTRA = 7  # The scenes of section 9 begin here, so that they do not hold up the parts before.
 PHOTOS = ["landscape", "skin", "night", "foliage", "street", "flowers"]
 # Taken with a camera; scenes.py says where they come from.
 CAMERA = ["raccoon", "coffee", "cat", "rocket", "gravel"]
@@ -143,13 +144,67 @@ for number in range(count):
     shapes("mix", f"{number:02d}", scene if scene == "waves" else f"image:{scene}", " ".join(sizes), scheme,
            "-scroll", str(draw.randint(0, 800) if scene in SCROLLED else 0), blind=number in hidden)
 
-# Parts of about the same time. The last one holds the other screen, and matrix.sh adds part 6; part 0 is one frame of every group.
+# 9. More scenes, added before any frame was captured. Their own draw leaves the blind frames above as they are.
+first = len(frames)
+for scheme in SCHEMES:
+    hues = [tuple(round(255 * min(max(abs((hue / 60 + shift) % 6 - 3) - 1, 0), 1)) for shift in (0, 4, 2)) for hue in range(0, 360, 15)]
+    hues = ["%02x%02x%02x" % hue for hue in hues]
+    for at in range(4):
+        each("wheel", str(at), hues[at::4], "91,50,25,text=en/17/500", scheme)
+    for at in range(3):
+        each("wheel", f"large-{at}", hues[at * 2::6], "240,120,24", scheme)
+    for scene in ("lamps", "sun", "snow", "cellar"):
+        shapes("light", scene, f"image:{scene}", SHAPES, scheme)
+        shapes("light", f"{scene}-clear", f"image:{scene}", SHAPES, scheme, "-variant", "clear")
+    for scene in (street, "e8e8e8" if scheme == "light" else "181818"):
+        for words in ("zh", "en"):
+            for weight in (100, 300, 700):
+                sizes = " ".join(f"300,56,28,text={words}/{size}/{weight}" for size in (11, 13, 17, 22, 34, 48))
+                shapes("thin", f"{scene.split(':')[-1]}-{words}-{weight}", scene, sizes, scheme)
+    shapes("layer", "drawn", f"image:panels-{scheme}", "91,50,25 56,56,28 350,62,31 250,250,32", scheme)
+    shapes("layer", "drawn-clear", f"image:panels-{scheme}", "91,50,25 56,56,28 350,62,31 250,250,32", scheme, "-variant", "clear")
+    for below in ("thin", "regular", "thick"):
+        shapes("layer", below, street, "91,50,25 56,56,28 330,62,31 250,250,32", scheme, "-below", below)
+    for scene in ("street", "skin", "coffee", "app"):
+        shapes("turned", scene, f"image:wide-{scene}", "91,50,25,x=60,y=40 56,56,28,x=220,y=40 350,62,31,x=60,y=280 250,293,32,x=520,y=50",
+               scheme, "-wide", "1", setting="wide")
+    for page in ("menu", "toolbar", "tabs"):
+        frame("turned", f"{page}-{scheme}", "-page", page, "-scheme", scheme, "-backdrop", "wide-coffee", "-open", "1", "-wide", "1", app="Stills", setting="wide")
+    for setting in ("contrast", "transparency", "text", "contrast+transparency"):
+        shapes("access", f"{setting}-clear", street, SHAPES, scheme, "-variant", "clear", setting=setting)
+        shapes("access", f"{setting}-words", "555555", " ".join(f"300,56,28,text=en/17/{weight}" for weight in (400, 500, 600)), scheme, setting=setting)
+        frame("access", f"{setting}-alert-{scheme}", "-page", "alert", "-scheme", scheme, "-backdrop", "street", app="Controls", setting=setting)
+        frame("access", f"{setting}-feed-{scheme}", "-page", "feed", "-scheme", scheme, "-backdrop", "album", "-scroll", "200", app="Stills", setting=setting)
+    # Bars over a page that scrolls: at rest at several places, then in films.
+    for page in (f"list-{scheme}", f"chat-{scheme}", "album"):
+        for scroll in (0, 60, 310):
+            frame("feed", f"{page}-{scroll}-{scheme}", "-page", "feed", "-scheme", scheme, "-backdrop", page, "-scroll", str(scroll), app="Stills")
+        frame("film-feed", f"{page}-{scheme}", "-page", "feed", "-scheme", scheme, "-backdrop", page, "-speed", "300", app="Stills", film=8)
+    for scene, speed in ((f"list-{scheme}", 60), (f"list-{scheme}", 1200), ("album", 200), ("album", 600)):
+        shapes("film-fast", f"{scene}-{speed}", f"image:{scene}", "91,50,25,text=en/17/500 56,56,28 350,62,31 250,200,32", scheme, "-film", f"scroll:{speed}", film=8)
+    for size in (SHAPES, "240,72,24 240,120,24 240,200,32"):
+        shapes("film-drift", str(len(size.split())), "image:drift-0", size, scheme, "-film", "drift", film=6)
+fresh, hide = frames[first:], random.Random(SEED + 3)
+for group in dict.fromkeys(f["group"] for f in fresh):
+    # Light and dark of one case stay together.
+    case = lambda f: f["name"].replace("-light", "").replace("-dark", "")
+    cases = list(dict.fromkeys(case(f) for f in fresh if f["group"] == group))
+    taken = set(hide.sample(cases, max(1, round(len(cases) / 3))))
+    for item in fresh:
+        item["blind"] = item["blind"] or item["group"] == group and case(item) in taken
+
+# Parts of about the same time. Part 5 holds the other screen, and matrix.sh adds part 6; part 0 is one frame of every group.
 cost = lambda f: f["film"] + 7
-turn = sorted((f for f in frames if f["screen"] == "3x"), key=lambda f: (f["setting"] != "none", f["setting"], f["app"]))
-share, spent = sum(map(cost, turn)) / (PARTS - 1), 0
-for item in turn:
-    item["part"] = 1 + min(int(spent / share), PARTS - 2)
-    spent += cost(item)
+def split(some, start, count):
+    turn = sorted(some, key=lambda f: (f["setting"] != "none", f["setting"], f["app"]))
+    share, spent = sum(map(cost, turn)) / count, 0
+    for item in turn:
+        item["part"] = start + min(int(spent / share), count - 1)
+        spent += cost(item)
+
+
+split((f for f in frames[:first] if f["screen"] == "3x"), 1, PARTS - 1)
+split(fresh, EXTRA, 2)
 for item in frames:
     item.setdefault("part", PARTS)
 trial = {}
