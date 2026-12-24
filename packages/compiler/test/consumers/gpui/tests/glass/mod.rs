@@ -1,10 +1,11 @@
 //! Where glass takes its background from, and what a part shows when it cannot be glass.
 
 use crate::support::ObservedText;
+use generated_gpui_consumer::official::glass_button;
 use gpui::{
     deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, Context, DevicePixels, Div,
-    HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, ScaledPixels,
-    Size, Window, WindowHandle,
+    Entity, HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer,
+    ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
 use proto_ui_gpui_support::{glass::*, lens::lens};
@@ -398,5 +399,87 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
         let place = (level - 0.0741 * 255.) / 1.0405;
         let error = place - x as f32 - shift;
         assert!(error.abs() <= 2.5, "{side} at {x}: {error}");
+    }
+}
+
+struct Shelf(Entity<glass_button::Button>);
+impl Render for Shelf {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        scene(
+            Source::color([0.5; 3]),
+            div().size(px(200.)).child(self.0.clone()),
+        )
+    }
+}
+
+#[test]
+fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
+    let painted = Painted::default();
+    let slot = painted.clone();
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(ObservedText::default()),
+        Arc::new(()),
+        move || Ok(Some(Box::new(slot.clone()))),
+    );
+    cx.update(|cx| allowed().unwrap().state(cx));
+    let tokens = |token: &str, style: &mut StyleRefinement| match token {
+        "bg-secondary" | "bg-primary" => style.background = Some(rgb(PLATE).into()),
+        "rounded-full" => {
+            let round = Some(px(9999.).into());
+            style.corner_radii.top_left = round;
+            style.corner_radii.top_right = round;
+            style.corner_radii.bottom_right = round;
+            style.corner_radii.bottom_left = round;
+        }
+        _ => {}
+    };
+    let button = cx.update(|cx| {
+        let scope = glass_button::ContextScope::new(tokens);
+        glass_button::Button::mount(glass_button::ButtonProps::new(), &scope, cx).unwrap()
+    });
+    button.update(&mut cx, |view, cx| {
+        view.set_style_projection(
+            |_, style| {
+                style.size.width = Some(px(40.).into());
+                style.size.height = Some(px(20.).into());
+            },
+            cx,
+        );
+    });
+    let shown = button.clone();
+    let window = cx
+        .open_window(size(px(200.), px(200.)), |_, cx| cx.new(|_| Shelf(shown)))
+        .unwrap();
+    let props = |variant: Option<&str>, material: Option<&str>| glass_button::ButtonProps {
+        variant: variant.map(|name| Some(name.into())),
+        material: material.map(|name| Some(name.into())),
+        ..glass_button::ButtonProps::new()
+    };
+    let glass = Ok(Shown {
+        source: Scope::OwnedScene,
+        appearance_held: false,
+        press_held: true,
+        transparency_unknown: false,
+        contrast_unknown: false,
+    });
+    for (variant, material, outcome) in [
+        (None, None, glass),
+        (None, Some("opaque"), Err(Refusal::NoCandidate)),
+        (Some("prominent"), None, Err(Refusal::TintUnavailable)),
+        (Some("regular"), None, glass),
+    ] {
+        button.update(&mut cx, |view, cx| {
+            view.set_props(props(variant, material), cx);
+        });
+        cx.run_until_parked();
+        cx.capture_screenshot(window.into()).unwrap();
+        let report = button
+            .read_with(&cx, |view, _| view.glass_report())
+            .unwrap();
+        assert_eq!(report.requested, Scope::InAppBackdrop);
+        assert_eq!(report.outcome, outcome);
+        assert_eq!(painted.images.borrow().len(), usize::from(outcome.is_ok()));
+        let plate = painted.fills.borrow().contains(&Some(rgb(PLATE).into()));
+        assert_eq!(plate, outcome.is_err(), "{variant:?} {material:?}");
     }
 }

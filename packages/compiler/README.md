@@ -139,7 +139,17 @@ No `[patch]` section is needed to build. GPUI's README lists forks that fix faul
 
 Style tokens keep their timing on native targets. On GPUI, an element whose tokens name a transition calls `transition` of the support crate, which moves opacity, colors, shadows and pixel insets from what is on screen to the new style; other elements get no code for it. GPUI has no transform, so a resolver draws `translate-` tokens as insets. On Flutter, `TokenTheme.animated` gives the theme the duration and curve for its implicitly animated widgets. Both change at once under reduced motion.
 
-GPUI cannot read what is painted below an element, so an application states the background that glass shows. `glass::scene(source, element)` of the support crate paints a colour or an opaque image below `element`, and `glass::glass` paints a part inside it from the same source. Content between the scene and the part does not show in the glass, and a deferred overlay outside the scene has no source. The application also states what GPUI cannot report, with `glass::Preferences { .. }.state(cx)`: transparency, contrast, forced colours and the scheme of its theme. A part without a source or a stated scheme, or one that a preference forbids to be glass, keeps its opaque background, and its report names the reason. Without a statement about transparency and contrast, a part becomes glass only when that glass is proven legible. None is yet, so state both. Pass `lens::lens` as the optical model: it draws the [measured glass](../../internal/models/liquid-glass/README.md) at rest on the processor. Tint has no measured values yet and is refused, small glass keeps the scheme of the theme, and a pressed part looks as at rest. A part computes a new picture only when its place, size or source changes. The compiler still refuses `material` on GPUI.
+GPUI cannot read what is painted below an element, so an application states the background that glass shows. Wrap the content in `glass::scene(source, element)` of the support crate: it paints a colour or an opaque image below `element`, and every part inside that asks for `liquid-glass` shows the [measured glass](../../internal/models/liquid-glass/README.md) of that source. Content between the scene and the part does not show in the glass, and a deferred overlay outside the scene has no source.
+
+The application also states what GPUI cannot report, with `glass::Preferences { .. }.state(cx)`: transparency, contrast, forced colours and the scheme of its theme. Without a statement about transparency and contrast, a part becomes glass only when that glass is proven legible. None is yet, so state both.
+
+A part that cannot be glass keeps its opaque background. `glass_report()` of the component names the reason, or the source that it shows and what it holds back:
+
+- Glass with a tint is refused, because its colours are not measured yet.
+- Small glass keeps the scheme of the theme and does not turn.
+- A pressed part stays as at rest.
+
+The compiler refuses `adaptive-blur`, and the sources `behind-window` and `owned-scene`, at the line that asks for them. A part computes a new picture only when its place, size or source changes.
 
 An unoptimized build draws glass many times slower. An application can optimize the support crate alone in its own manifest:
 

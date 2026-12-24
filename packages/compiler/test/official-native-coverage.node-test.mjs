@@ -99,6 +99,13 @@ const gpui = [
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
   'duostrap/tabs/indicator',
+  // These ask for glass.
+  'liquid-glass/button/button',
+  'liquid-glass/meter/track',
+  'liquid-glass/progress/track',
+  'liquid-glass/scroll-area/thumb',
+  'liquid-glass/select/surface',
+  'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',

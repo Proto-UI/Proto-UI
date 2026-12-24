@@ -1268,7 +1268,7 @@ export function applyGpuiPostChildCapabilities(
 function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
   const struct = (name: string, fields: Record<string, Expr>): Expr => ({
     kind: 'struct',
-    path: path('p', 'glass', name),
+    path: path(`p::glass::${name}`),
     fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
   });
   return rCall('p::glass::glass', [
