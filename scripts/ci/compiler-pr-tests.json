@@ -164,9 +164,9 @@
       "reason": "Focused PR guard for Wave 0D: verifies authored appearance prop with expose.state projections lowers, strict-typechecks, and executes live alongside styleProjection across React, Vue 3, Vue 2, Web Components, GPUI, and Flutter, and that styleProjection is reserved only when projections exist."
     },
     {
-      "file": "packages/compiler/test/wave0c2-form-controls-04.node-test.mjs",
+      "file": "packages/compiler/test/form-controls.node-test.mjs",
       "required": true,
-      "reason": "Focused PR guard for Wave 0C-2: def.native.textControl full options + resetValue + static module propagation + accessible/control-label on native-control, accessible.relation labelledBy/describedBy whitespace splitting + Flutter fail-closed, press.commit key/modifier facts, string-list default/optional/empty:fallback, and Base CheckboxIndicator 4-Web lowering & React Adapter composition parity."
+      "reason": "Native text controls, element relations, press facts and string lists run on every Web target."
     },
     {
       "file": "packages/compiler/test/c57-diagnostics-and-sourcemaps.node-test.mjs",

@@ -762,6 +762,17 @@ const tabs = (library, indicator, content = {}) => ({
 });
 /** Parts that share a Context or an anatomy family. The key is the directory of their module. */
 const compositions = {
+  'base/checkbox': {
+    uses: { Root: 'base/checkbox/root', Indicator: 'base/checkbox/indicator' },
+    tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
+    find: { Root: '[role="checkbox"]', Indicator: '[role="checkbox"] div' },
+    steps: [
+      { is: { 'aria-checked': 'mixed' } },
+      { at: 'Indicator', state: { indeterminate: true, checked: false } },
+      { ...space, is: { 'aria-checked': 'true' } },
+      { at: 'Indicator', state: { indeterminate: false, checked: true } },
+    ],
+  },
   'shadcn/collapsible': collapsible('shadcn', {
     root: { styleProfile: 'lyra' },
     trigger: { variant: 'outline', size: 'sm' },
