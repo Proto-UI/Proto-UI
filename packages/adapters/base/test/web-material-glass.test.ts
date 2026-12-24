@@ -159,7 +159,7 @@ it('keeps the last glass while the part moves, is pressed or gets a new backdrop
   commit(plain, { deformation: { kind: 'press', phase: 'pressed' } });
   expect(host.style.backgroundImage).toContain('base64,2');
   await decode();
-  expect(host.dataset.materialNotes).toBe('press-deformation-unavailable');
+  expect(host.dataset.materialNotes).toBe('press-held');
   expect(host.dataset.materialQuality).toBe('self-optical');
   const drawn = program.render.mock.calls.length;
   commit(plain);

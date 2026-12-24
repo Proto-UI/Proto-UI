@@ -77,7 +77,7 @@ Button, Toggle, Form Submit/Reset and the Accordion, Collapsible, Select and Dro
 
 The design reference is [WWDC25 iPadOS 26 pointer interaction, 9:20–10:05](https://developer.apple.com/videos/play/wwdc2025/208/?time=560). Apple's pointer highlight is a moving refractive platter; the current Boolean-hover recipe is only a static Proto project treatment. It does not implement that moving optical layer, magnetic pointer motion, a universal hover scale or a touch-hover effect. [Apple's Motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion) distinguishes the strength appropriate to direct touch and indirect input.
 
-The Web renderer draws glass at rest. A pressed part keeps that picture and reports `press-deformation-unavailable`; the deformation of a pressed part has not been measured yet.
+The Web renderer draws glass at rest. A pressed part keeps that picture and reports `press-held`; the deformation of a pressed part has not been measured yet.
 
 The Form follow-up uses the existing `asFormSubmit`/`asFormReset` owners once and returns their inherited render; it adds no Button hook. The CLI hook-recognition prerequisite closes the existing borrowed-state source path. Submit/Reset keep `material: auto | opaque` with `auto` restored on raw prop removal, and direct or inherited disable suppresses requests without whole-control opacity. The original six-part candidate and this Form extension remain separately reviewable; local closure is not independent review or GPU/visual acceptance.
 

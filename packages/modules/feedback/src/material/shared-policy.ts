@@ -300,7 +300,7 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     if (transparencyUnreportable) result.diagnostics.push('transparency-preference-unknown');
     if (contrastUnreportable) result.diagnostics.push('contrast-preference-unknown');
   }
-  if (pressMissing) result.diagnostics.push('press-deformation-unavailable');
+  if (pressMissing) result.diagnostics.push('press-held');
   if (
     slot.content === 'follows-glass' &&
     candidate.intent === 'liquid-glass' &&
