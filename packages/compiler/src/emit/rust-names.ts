@@ -24,6 +24,7 @@ export const RESERVED_RUST_TYPE_NAMES: ReadonlySet<string> = new Set([
   // Generated module imports and type aliases (hosts/gpui.ts).
   'g',
   'p',
+  'an',
   'pc',
   'ot',
   'Cx',
@@ -244,6 +245,14 @@ export function validateGpuiNames(unit: LoweredUnit): void {
     }
   });
 
+  ir.keys.forEach(({ binding }, k) =>
+    claimType(`__PuiContextKey${k}`, binding.name, binding.id, binding.source)
+  );
+  (ir.families ?? []).forEach((family, f) =>
+    family.roles.forEach((role, r) =>
+      claimType(`__PuiPart${f}_${r}`, role.name, family.id, family.source)
+    )
+  );
   bodies.forEach((body, index) => {
     const name = bodyNames[index]!;
     const stem = rawStem(name);

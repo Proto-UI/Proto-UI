@@ -95,6 +95,7 @@ test('golden baseline holds no file the manifest no longer produces', () => {
     for (const target of TARGETS) {
       produced.add(`${id}/${target.file}`);
       produced.add(`${id}/${target.id}.rejected.json.golden`);
+      produced.add(`${id}/${target.id}.warnings.json.golden`);
     }
   }
   assert.deepEqual(

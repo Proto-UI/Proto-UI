@@ -80,7 +80,7 @@ Defaults: `--root` is the working directory; `--config` is its `proto.config.ts`
 | `run` | Compile all units, optional `host.build`, then required `host.run` |
 | `package` | Compile all units, optional `host.build`, then required `host.package` |
 | `dev` | Watch source and invoke `host.dev`; ends with host, including non-zero exit, unless interrupted |
-| `watch` | Compile and watch source closures; no host command, exits only after SIGINT/interruption |
+| `watch` | Watch source closures without a host; exits only when interrupted |
 
 `run` and `package` require their command before generating files. Compile failure prevents host commands; command failure or interruption prevents later stages. Commands use the project root, terminal, local executables and [`pui dev` process cleanup](new-application.md#the-host-process). Name host tools directly, such as `cargo build --locked` or `vite build`.
 
@@ -120,7 +120,7 @@ const watcher = await watch(project, { onEvent: (event) => console.log(event.typ
 await watcher.close();
 ```
 
-`check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and emits rebuild, failure and removal events. [API types](../../packages/app/src/index.ts)
+`check` returns `ok`, `exitCode` and per-unit paths, status, diagnostics and optional audit metrics; a `warning` stops nothing. The `build` API generates source with write/removal results; the CLI owns host commands. `watch` resolves after its first build and emits rebuild, failure and removal events. [API types](../../packages/app/src/index.ts)
 
 ## Next steps
 

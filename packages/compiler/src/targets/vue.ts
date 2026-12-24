@@ -6,14 +6,15 @@ import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
 import type { TsEmitOptions } from '../emit/typescript-extern.ts';
 import { validateVueProps } from './host-props.ts';
+import type { EmitWarningOptions } from './validate.ts';
 
-export type EmitVueOptions = TsEmitOptions;
+export type EmitVueOptions = TsEmitOptions & EmitWarningOptions;
 export type EmitVueSourceMapOptions = EmitVueOptions & SourceMapEmitOptions;
 
 const VUE_RESERVED_GLOBALS = ['Error', 'RangeError', 'Boolean', 'globalThis'];
 
 function lowerVueFile(authored: ComponentIR, host: VueApi, options: EmitVueOptions) {
-  const unit = analyzeComponent(authored, host.target);
+  const unit = analyzeComponent(authored, host.target, options.onWarning);
   return lowerLocalModule(unit, host, {
     validate: (body, analysis) => validateVueProps(body, analysis, host),
     localName: options.componentName,

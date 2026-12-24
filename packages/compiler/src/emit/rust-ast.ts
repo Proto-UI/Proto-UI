@@ -417,6 +417,8 @@ type Ctx = {
   trail?: number;
   /** The outermost argument list must break: its one-line form was already refused. */
   brk?: boolean;
+  /** A closure takes a block, because its arguments do not fit on the line without one. */
+  block?: boolean;
 };
 type Out = string | undefined;
 
@@ -459,7 +461,8 @@ function stmtExpr(e: Expr, ind: number, trail = 0, used = 0): string {
 }
 
 /** `lhs = rhs`: the value on the same line when its first line fits, else on the next line
- * when that is a single line or saves more than one line, as rustfmt does. A struct field
+ * when that is a single line, saves more than one line or opens no argument list at the end of
+ * its first line, as rustfmt does. A struct field
  * (`field`) moves its value to the next line only when the same line cannot hold it. */
 function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
   const same = expr(e, after({ ...c, stmt: false, lead: false }, `${lhs} `));
@@ -488,7 +491,13 @@ function assign(lhs: string, e: Expr, c: Ctx, field = false): string {
   if (same === undefined || !same.includes('\n') || !firstFits(`${lhs} ${same}`, c))
     return finishBroken();
   if (field) return finishSame();
-  if (fits(next, nextCtx) || lineCount(same) > lineCount(next) + 1) return finishBroken();
+  const opens = (text: string) => /[([{]$/.exec(text.split('\n')[0]!)?.[0];
+  if (
+    fits(next, nextCtx) ||
+    lineCount(same) > lineCount(next) + 1 ||
+    (opens(same) && opens(same) !== opens(next))
+  )
+    return finishBroken();
   return finishSame();
 }
 
@@ -565,19 +574,23 @@ function list(items: Expr[], c: Ctx, open: string, close: string, limit = CALL):
   }
   if (overflow && head.every((a) => a !== undefined)) {
     const lead = `${open}${head.length ? `${join(head as string[])}, ` : ''}`;
-    // A chain that must break is not overflowed: the arguments go one per line.
+    // A chain that must break hangs from a bracket. In a call it is not overflowed: the
+    // arguments go one per line.
     if (
       inner.kind === 'method' &&
+      open !== '[' &&
       (chainLength(inner) > 1 || expr(inner.on, { ind: c.ind, flat: true }) === undefined)
     ) {
       takeMarks();
       return vertical(items, c, open, close);
     }
     takeMarks();
-    const tail = expr(last, {
-      ...after({ ind: c.ind, used: c.used }, lead, (c.trail ?? 0) + close.length),
-      brk: true,
-    })!;
+    const at = after({ ind: c.ind, used: c.used }, lead, (c.trail ?? 0) + close.length);
+    let tail = expr(last, { ...at, brk: true })!;
+    if (last.kind === 'closure' && !last.ret && head.length && !tail.includes('\n')) {
+      takeMarks();
+      tail = expr(last, { ...at, block: true })!;
+    }
     const tailMarks = takeMarks();
     const text = `${lead}${tail}${close}`;
     const [first, second] = text.split('\n');
@@ -1022,7 +1035,8 @@ function exprInner(e: Expr, c: Ctx): Out {
       if (on === undefined) return undefined;
       // After a receiver that spans lines, the field starts the next line.
       const broken =
-        on.includes('\n') && ['call', 'method', 'macro', 'struct'].includes(e.on.kind)
+        on.includes('\n') &&
+        ['call', 'method', 'macro', 'struct', 'match', 'field'].includes(e.on.kind)
           ? `\n${pad(c.ind)}`
           : '';
       return `${on}${broken}.${e.name}`;
@@ -1379,6 +1393,9 @@ function exprInner(e: Expr, c: Ctx): Out {
           body = block(b, c.ind);
           bodyMarks = takeMarks();
         }
+      } else if (c.block) {
+        body = block({ stmts: [], tail: e.body }, c.ind);
+        bodyMarks = takeMarks();
       } else {
         body = operand(e.body, 0, { ...c, flat: true });
         bodyMarks = takeMarks();

@@ -1,0 +1,12 @@
+import { defineComponent, h } from "vue";
+const Views = defineComponent({
+    name: "Views",
+    setup(props, { slots: $slots }) {
+        const orientation: string = "vertical";
+        return () => h("div", {
+            role: "tablist",
+            "aria-orientation": orientation || undefined
+        }, [...$slots.default?.() ?? []]);
+    }
+});
+export { Views };

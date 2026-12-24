@@ -503,6 +503,13 @@ class BehaviorValidator {
         right = this.exprType(e.right, scope, src);
       const texts = this.isText(left) && this.isText(right);
       if (e.op === 'eq' || e.op === 'neq') {
+        const kinds = [left, right].map((type) => this.dataType(type)?.kind);
+        if (kinds.includes('part') || kinds.includes('parts'))
+          this.context.fail(
+            'type-mismatch',
+            src,
+            'Anatomy parts have no equality. Compare a state they expose.'
+          );
         if (e.operandType !== undefined) {
           this.context.checkType(e.operandType, src);
           this.requireAssignable(e.left, left, e.operandType, src, 'Equality left operand');

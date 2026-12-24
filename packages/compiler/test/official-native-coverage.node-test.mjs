@@ -42,46 +42,59 @@ const both = [
   'shadcn/card/root',
   'shadcn/input-shell/root',
 ];
+const gpui = [
+  ...both,
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/async-region/root`
+  ),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/checkbox/indicator`
+  ),
+  'base/scroll-area/root',
+  'base/scroll-area/scrollbar',
+  'base/scroll-area/thumb',
+  'base/switch/thumb',
+  'base/tabs/indicator',
+  'brutalist/scroll-area/root',
+  'brutalist/scroll-area/scrollbar',
+  'brutalist/scroll-area/thumb',
+  'duostrap/scroll-area/root',
+  'duostrap/scroll-area/scrollbar',
+  'duostrap/scroll-area/thumb',
+  'duostrap/switch/thumb',
+  'duostrap/tabs/indicator',
+  'liquid-glass/scroll-area/root',
+  'liquid-glass/scroll-area/scrollbar',
+  'liquid-glass/switch/thumb',
+  'liquid-glass/tabs/indicator',
+  'shadcn/scroll-area/root',
+  'shadcn/scroll-area/scrollbar',
+  'shadcn/scroll-area/thumb',
+  'shadcn/tabs/indicator',
+];
 const targets = {
   gpui: {
     emit: emitGpui,
+    compiles: gpui,
+  },
+  // A root that looks up its parts needs the family as a module they all name.
+  'gpui with shared families': {
+    emit: (component) =>
+      emitGpui(component, {
+        shared: new Map(component.families?.map(({ id }) => [id, 'crate::family'])),
+      }),
     compiles: [
-      ...both,
-      'base/async-region/root',
-      'base/checkbox/indicator',
-      'base/scroll-area/root',
-      'base/scroll-area/scrollbar',
-      'base/scroll-area/thumb',
-      'base/switch/thumb',
-      'base/tabs/indicator',
-      'brutalist/async-region/root',
-      'brutalist/checkbox/indicator',
-      'brutalist/scroll-area/root',
-      'brutalist/scroll-area/scrollbar',
-      'brutalist/scroll-area/thumb',
-      'duostrap/async-region/root',
-      'duostrap/checkbox/indicator',
-      'duostrap/scroll-area/root',
-      'duostrap/scroll-area/scrollbar',
-      'duostrap/scroll-area/thumb',
-      'duostrap/switch/thumb',
-      'duostrap/tabs/indicator',
-      'liquid-glass/async-region/root',
-      'liquid-glass/checkbox/indicator',
-      'liquid-glass/scroll-area/root',
-      'liquid-glass/scroll-area/scrollbar',
-      'liquid-glass/switch/thumb',
-      'liquid-glass/tabs/indicator',
-      'shadcn/async-region/root',
-      'shadcn/checkbox/indicator',
-      'shadcn/scroll-area/root',
-      'shadcn/scroll-area/scrollbar',
-      'shadcn/scroll-area/thumb',
-      'shadcn/tabs/indicator',
+      ...gpui,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/collapsible/root`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/root`
+      ),
     ],
   },
   flutter: {
-    emit: emitFlutter,
+    emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...both,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -109,8 +122,20 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
+      ),
+    ],
+    warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/tabs/content labelledBy`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+        (library) => `${library}/tabs/list orientation`
       ),
     ],
   },
@@ -210,13 +235,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
   assert.ok(
     tabs.relations.some((r) => r.kind === 'contains' && r.parent === 'root' && r.child === 'list')
   );
-  for (const [target, { emit, compiles, rejects }] of Object.entries({ ...targets, ...webTargets }))
+  for (const [target, { emit, compiles, warns, rejects }] of Object.entries({
+    ...targets,
+    ...webTargets,
+  }))
     await t.test(target, (t) => {
       const modules = new Map();
       const rejected = {};
+      const warned = [];
       for (const [id, component] of components) {
         try {
-          const code = emit(component);
+          const code = emit(component, ({ message }) =>
+            warned.push(`${id} ${message.match(/accessible (\w+)/)[1]}`)
+          );
           assert.ok(code.length > 0, id);
           modules.set(id, code);
         } catch (error) {
@@ -229,6 +260,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       t.diagnostic(`${modules.size} of ${components.size} parts`);
       if (compiles) {
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
+        assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
         return;
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();
