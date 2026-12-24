@@ -7,7 +7,7 @@
 //! scene, such as a deferred overlay, has no source and keeps its opaque background.
 //!
 //! GPUI does not draw a cached view again when the scene around it changes. Notify that view.
-use crate::{B, G, I};
+use crate::{lens::rows, B, G, I};
 use gpui::{accesskit as ak, *};
 use image::{Frame, RgbaImage};
 use std::{cell::RefCell, fmt, panic::Location, rc::Rc, sync::Arc};
@@ -63,11 +63,11 @@ enum Pixmap {
 const LARGEST: u32 = 8192;
 
 impl Source {
-    pub fn color(color: Rgb) -> Rc<Self> {
-        Rc::new(Self(Pixmap::Color(color)))
+    pub fn color(color: Rgb) -> Arc<Self> {
+        Arc::new(Self(Pixmap::Color(color)))
     }
     /// An opaque sRGB image. The scene stretches it over its box.
-    pub fn image(rgba: RgbaImage) -> Result<Rc<Self>, Refusal> {
+    pub fn image(rgba: RgbaImage) -> Result<Arc<Self>, Refusal> {
         if rgba.width().max(rgba.height()) > LARGEST {
             return Err(Refusal::SourceTooLarge);
         }
@@ -78,15 +78,16 @@ impl Source {
         let mut levels = vec![rgba];
         while let Some(last) = levels.last().filter(|last| last.dimensions() != (1, 1)) {
             let [width, height] = [last.width(), last.height()].map(|length| (length / 2).max(1));
-            let half = RgbaImage::from_fn(width, height, |x, y| {
-                let place = |v: u32, length: u32| (v as f32 + 0.5) / length as f32;
-                let [r, g, b] = read(last, place(x, width), place(y, height))
-                    .map(|channel| (channel * 255.).round() as u8);
-                image::Rgba([r, g, b, 255])
+            let place = |v: usize, length: u32| (v as f32 + 0.5) / length as f32;
+            let half = rows(width as usize, height as usize, [255; 4], |y, row| {
+                for (x, to) in row.iter_mut().enumerate() {
+                    let mean = read(last, place(x, width), place(y, height));
+                    (0..3).for_each(|c| to[c] = (mean[c] * 255.).round() as u8);
+                }
             });
-            levels.push(half);
+            levels.extend(RgbaImage::from_raw(width, height, half.into_flattened()));
         }
-        Ok(Rc::new(Self(Pixmap::Image { levels, painted })))
+        Ok(Arc::new(Self(Pixmap::Image { levels, painted })))
     }
     /// The mean colour of about `span` around a place in the scene. Coordinates and spans go from 0
     /// to 1. A place outside has the colour of the nearest edge.
@@ -96,7 +97,7 @@ impl Source {
             Pixmap::Image { levels, .. } => {
                 let [width, height] = [levels[0].width(), levels[0].height()];
                 let pixels = (span[0] * width as f32).max(span[1] * height as f32);
-                let level = pixels.max(1.).log2() as usize;
+                let level = (pixels.max(1.) as u32).ilog2() as usize;
                 read(&levels[level.min(levels.len() - 1)], x, y)
             }
         }
@@ -109,13 +110,12 @@ fn read(rgba: &RgbaImage, x: f32, y: f32) -> Rgb {
     };
     let (left, right, fx) = axis(x, rgba.width());
     let (top, bottom, fy) = axis(y, rgba.height());
-    std::array::from_fn(|c| {
-        let row = |y| {
-            let [a, b] = [left, right].map(|x| f32::from(rgba.get_pixel(x, y)[c]));
-            a + (b - a) * fx
-        };
-        (row(top) + (row(bottom) - row(top)) * fy) / 255.
-    })
+    let row = |y| {
+        let [a, b] = [left, right].map(|x| rgba.get_pixel(x, y).0.map(f32::from));
+        std::array::from_fn::<_, 3, _>(|c| a[c] + (b[c] - a[c]) * fx)
+    };
+    let (a, b) = (row(top), row(bottom));
+    std::array::from_fn(|c| (a[c] + (b[c] - a[c]) * fy) / 255.)
 }
 
 /// GPUI takes blue first and multiplies by alpha itself.
@@ -171,15 +171,15 @@ impl Preferences {
 
 /// The scenes around the element that GPUI prepaints now, the nearest last.
 #[derive(Default)]
-struct Scenes(Vec<(Rc<Source>, Bounds<Pixels>)>);
+struct Scenes(Vec<(Arc<Source>, Bounds<Pixels>)>);
 impl Global for Scenes {}
 
 /// Paints `source` below `element` and states it to the glass inside. `element` must not have a
 /// background of its own.
-pub fn scene<E: IntoElement>(source: Rc<Source>, element: E) -> impl IntoElement {
+pub fn scene<E: IntoElement>(source: Arc<Source>, element: E) -> impl IntoElement {
     Scene(source, element.into_element())
 }
-struct Scene<E>(Rc<Source>, E);
+struct Scene<E>(Arc<Source>, E);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Variant {
@@ -197,7 +197,7 @@ pub struct Input {
     pub scale: f32,
     pub variant: Variant,
     pub scheme: Scheme,
-    pub source: Rc<Source>,
+    pub source: Arc<Source>,
     /// The top left of the part in the scene.
     pub origin: Point<f32>,
     pub scene: Size<f32>,
@@ -218,7 +218,7 @@ impl Input {
                 (i.variant, i.scheme),
             )
         };
-        Rc::ptr_eq(&self.source, &other.source) && rest(self) == rest(other)
+        Arc::ptr_eq(&self.source, &other.source) && rest(self) == rest(other)
     }
 }
 /// sRGB with straight alpha: opaque in the shape, with alpha for the shadow and rim outside it.

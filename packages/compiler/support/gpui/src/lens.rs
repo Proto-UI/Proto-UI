@@ -1,28 +1,66 @@
 //! Liquid Glass at rest, for one part. `internal/models/liquid-glass/optics.mjs` defines the
 //! formulas, and its README the known errors. Lengths are logical pixels.
 use crate::{glass::*, optics::*};
-use image::{Rgba, RgbaImage};
+use image::RgbaImage;
+
+/// Fills rows of `width` values, on several threads when that is worth it.
+pub(crate) fn rows<T: Copy + Send>(
+    width: usize,
+    height: usize,
+    empty: T,
+    fill: impl Fn(usize, &mut [T]) + Sync,
+) -> Vec<T> {
+    let mut all = vec![empty; width * height];
+    let threads = std::thread::available_parallelism().map_or(1, |count| count.get().min(8));
+    let part = if all.len() < 8192 {
+        height
+    } else {
+        height.div_ceil(threads)
+    };
+    let run = |first: usize, rows: &mut [T]| {
+        for (y, row) in rows.chunks_exact_mut(width).enumerate() {
+            fill(first + y, row);
+        }
+    };
+    std::thread::scope(|scope| {
+        let mut parts = all.chunks_mut(width * part).enumerate();
+        let own = parts.next();
+        for (index, rows) in parts {
+            scope.spawn(move || run(index * part, rows));
+        }
+        if let Some((_, rows)) = own {
+            run(0, rows);
+        }
+    });
+    all
+}
 
 /// Values on a grid, with straight lines between them.
 struct Field<const N: usize> {
-    first: [f32; 2],
+    first: f32,
     step: f32,
     size: [usize; 2],
     cells: Vec<[f32; N]>,
 }
 impl<const N: usize> Field<N> {
     /// Covers a box of `size` at the origin and `margin` around it.
-    fn new(size: [f32; 2], margin: f32, step: f32, value: impl Fn(f32, f32) -> [f32; N]) -> Self {
-        let [width, height] =
-            size.map(|length| ((length + 2. * margin) / step).ceil() as usize + 1);
+    fn new(
+        size: [f32; 2],
+        margin: f32,
+        step: f32,
+        value: impl Fn(f32, f32) -> [f32; N] + Sync,
+    ) -> Self {
+        let size = size.map(|length| ((length + 2. * margin) / step).ceil() as usize + 1);
         let place = |index: usize| index as f32 * step - margin;
-        let cells = (0..width * height)
-            .map(|index| value(place(index % width), place(index / width)))
-            .collect();
+        let cells = rows(size[0], size[1], [0.; N], |y, row| {
+            for (x, cell) in row.iter_mut().enumerate() {
+                *cell = value(place(x), place(y));
+            }
+        });
         Self {
-            first: [-margin; 2],
+            first: -margin,
             step,
-            size: [width, height],
+            size,
             cells,
         }
     }
@@ -34,46 +72,44 @@ impl<const N: usize> Field<N> {
             .collect();
         let sum: f32 = kernel.iter().sum();
         kernel.iter_mut().for_each(|weight| *weight /= sum);
-        // Each pass blurs the rows and turns them into columns.
-        for _ in 0..2 {
-            let [width, height] = self.size;
-            let mut turned = vec![[0.; N]; width * height];
-            let mut padded = Vec::with_capacity(width + 2 * reach);
-            for (y, row) in self.cells.chunks_exact(width).enumerate() {
-                padded.clear();
-                padded.resize(reach, row[0]);
-                padded.extend_from_slice(row);
-                padded.resize(width + 2 * reach, row[width - 1]);
-                for (x, window) in padded.windows(kernel.len()).enumerate() {
-                    let mut value = [0.; N];
-                    for (cell, weight) in window.iter().zip(&kernel) {
-                        (0..N).for_each(|n| value[n] += cell[n] * weight);
-                    }
-                    turned[x * height + y] = value;
-                }
+        let [width, height] = self.size;
+        let add = |row: &mut [[f32; N]], from: &[[f32; N]], weight: f32| {
+            for (to, from) in row.iter_mut().zip(from) {
+                (0..N).for_each(|n| to[n] += from[n] * weight);
             }
-            self.cells = turned;
-            self.size = [height, width];
-        }
+        };
+        let cells = rows(width, height, [0.; N], |y, row| {
+            for (index, weight) in kernel.iter().enumerate() {
+                let y = (y + index).saturating_sub(reach).min(height - 1);
+                add(row, &self.cells[y * width..][..width], *weight);
+            }
+        });
+        self.cells = rows(width, height, [0.; N], |y, row| {
+            let from = &cells[y * width..][..width];
+            let mut padded = vec![from[0]; reach];
+            padded.extend_from_slice(from);
+            padded.resize(width + 2 * reach, from[width - 1]);
+            for (index, weight) in kernel.iter().enumerate() {
+                add(row, &padded[index..], *weight);
+            }
+        });
         self
     }
     fn at(&self, x: f32, y: f32) -> [f32; N] {
         let axis = |v: f32, n: usize| {
             let last = self.size[n] - 1;
-            let v = ((v - self.first[n]) / self.step).clamp(0., last as f32);
+            let v = ((v - self.first) / self.step).clamp(0., last as f32);
             let low = (v as usize).min(last.saturating_sub(1));
             (low, (low + 1).min(last), v - low as f32)
         };
         let (left, right, fx) = axis(x, 0);
         let (top, bottom, fy) = axis(y, 1);
-        let cell = |x: usize, y: usize| self.cells[y * self.size[0] + x];
-        let (a, b, c, d) = (
-            cell(left, top),
-            cell(right, top),
-            cell(left, bottom),
-            cell(right, bottom),
-        );
-        std::array::from_fn(|n| mix(mix(a[n], b[n], fx), mix(c[n], d[n], fx), fy))
+        let line = |y: usize| {
+            let [a, b] = [left, right].map(|x| self.cells[y * self.size[0] + x]);
+            std::array::from_fn::<_, N, _>(|n| mix(a[n], b[n], fx))
+        };
+        let (a, b) = (line(top), line(bottom));
+        std::array::from_fn(|n| mix(a[n], b[n], fy))
     }
 }
 
@@ -248,7 +284,7 @@ pub fn lens(input: &Input) -> Picture {
     let zone = GLASS_LENS_ZONE_MAX.min(zone * side);
     let reach = GLASS_LENS_REACH_MAX.min(reach * side);
 
-    // A third of the blur is fine enough: straight lines are then at most 1 level of 255 off.
+    // Against a grid of device pixels this costs 1 level of 255, and 5 on lines of one pixel.
     let step = (blur / 3.).max(1. / input.scale);
     let sharp = Field::new(size, 3. * blur, step, |x, y| input.behind(x, y, step));
     let colour = if !regular {
@@ -359,14 +395,19 @@ pub fn lens(input: &Input) -> Picture {
             }
         }
         if alpha == 0. {
-            return Rgba([0; 4]);
+            return [0; 4];
         }
         let [r, g, b] = colour.map(|v| (v / alpha * 255.).round() as u8);
-        Rgba([r, g, b, (alpha * 255.).round() as u8])
+        [r, g, b, (alpha * 255.).round() as u8]
     };
     let [width, height] = size.map(|length| (length * input.scale).round() as u32 + 2 * outset);
+    let pixels = rows(width as usize, height as usize, [0; 4], |y, row| {
+        for (x, to) in row.iter_mut().enumerate() {
+            *to = pixel(x as u32, y as u32);
+        }
+    });
     Picture {
-        rgba: RgbaImage::from_fn(width, height, pixel),
+        rgba: RgbaImage::from_raw(width, height, pixels.into_flattened()).unwrap_or_default(),
         outset,
     }
 }

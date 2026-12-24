@@ -65,7 +65,7 @@ impl PlatformHeadlessRenderer for Painted {
 }
 
 struct Page {
-    source: Option<Rc<Source>>,
+    source: Option<Arc<Source>>,
     variant: Variant,
     tint: bool,
     deferred: bool,
