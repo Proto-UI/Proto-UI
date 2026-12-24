@@ -143,14 +143,6 @@ mod __pui_generated {
                 "ge"
             }
         }
-
-        fn __pui_fn_2(p0: &str, p1: &str) -> String {
-            Self::__pui_fn_0(p0, p1)
-        }
-
-        fn __pui_fn_3() -> String {
-            Self::__pui_fn_1()
-        }
     }
 
     impl g::Render for Utf16Order {
@@ -160,11 +152,11 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_2(
+            let text_1 = Str::from(Self::__pui_fn_0(
                 self.props.left.as_str(),
                 self.props.right.as_str(),
             ));
-            let text_2 = Str::from(Self::__pui_fn_3());
+            let text_2 = Str::from(Self::__pui_fn_1());
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

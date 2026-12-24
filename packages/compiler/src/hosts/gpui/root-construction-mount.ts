@@ -10,7 +10,8 @@ import type { SourceSpan } from '../../ir.ts';
 import type { GpuiComponentContext } from './component-context.ts';
 import { path } from '../../emit/rust-ast.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-data.ts';
-import { cx, cxType, param, pubFn, selfPath, selfRef, stmt } from './rust-ast-helpers.ts';
+import { assign, cx, cxType, param, pubFn, selfPath, selfRef, stmt } from './rust-ast-helpers.ts';
+import { scopeProvider } from './scope-and-keys.ts';
 
 export interface RootMountHooks {
   closure: typeof gpuiClosure;
@@ -61,22 +62,39 @@ export function buildRootMountItems(ctx: GpuiComponentContext, hooks: RootMountH
       }
     ),
     ...captureSetters(() => [], !(cleanup || hasGeometry || hasAxis)),
-    pubFn('child_scope', [selfRef()], rType('ContextScope'), {
-      stmts: [],
-      tail: {
-        kind: 'struct',
-        path: path('ContextScope'),
-        fields: b.unit.ir.keys.map((_, k) => {
-          const own = b.provides.some((pr) => pr.key === k);
-          return {
-            name: `provider_${k}`,
-            value: own
-              ? rCall('Some', [rMethod(rField(selfPath, `provider_${k}`), 'clone')])
-              : rMethod(rField(rField(selfPath, 'scope'), `provider_${k}`), 'clone'),
-          };
-        }),
-      },
-    }),
+    ...(b.unit.ir.keys.length === 0
+      ? [
+          pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+            stmts: [],
+            tail: rCall('ContextScope::default'),
+          }),
+        ]
+      : b.provides.length
+        ? [
+            pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+              stmts: [
+                {
+                  kind: 'let',
+                  pat: rIdent('s', true),
+                  init: rMethod(rField(selfPath, 'scope'), 'clone'),
+                },
+                ...b.provides.map(
+                  (pr): Stmt =>
+                    assign(
+                      scopeProvider(rPath('s'), pr.key),
+                      rCall('Some', [rMethod(rField(selfPath, `provider_${pr.key}`), 'clone')])
+                    )
+                ),
+              ],
+              tail: rPath('s'),
+            }),
+          ]
+        : [
+            pubFn('child_scope', [selfRef()], rType('ContextScope'), {
+              stmts: [],
+              tail: rMethod(rField(selfPath, 'scope'), 'clone'),
+            }),
+          ]),
     pubFn(
       'rebind',
       [
@@ -192,7 +210,7 @@ function buildMountConstructBlock(ctx: GpuiComponentContext, hooks: RootMountHoo
           kind: 'let',
           pat: rIdent(`context_${k}`),
           init: b.optionalContexts.has(k)
-            ? rMethod(rMethod(rField(scopeVal, `provider_${k}`), 'as_ref'), 'map', [
+            ? rMethod(rMethod(scopeProvider(scopeVal, k), 'as_ref'), 'map', [
                 closure(['p'], rCall(`Self::__pui_bind_${k}`, [rPath('p'), cx])),
               ])
             : rCall(`Self::__pui_bind_${k}`, [upstream(k), cx]),
@@ -262,7 +280,7 @@ function contextPreflightStmts(ctx: GpuiComponentContext, bind: boolean): Stmt[]
       ]),
     });
   return b.requirements.map((r): Stmt => {
-    const field = rField(scopeVal, `provider_${r.index}`);
+    const field = scopeProvider(scopeVal, r.index);
     return bind && b.contexts.includes(r.index)
       ? {
           kind: 'let',

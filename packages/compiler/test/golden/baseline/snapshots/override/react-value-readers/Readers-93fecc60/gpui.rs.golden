@@ -115,14 +115,6 @@ mod __pui_generated {
     pub type PresenceValue = ReadersData2;
     pub type ResultValue = ReadersData5;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
 
@@ -146,9 +138,9 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
@@ -175,9 +167,9 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey1 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey1 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_1 = Some(v);
+            s.providers.provider_1 = Some(v);
         }
     }
 
@@ -204,36 +196,22 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey2 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey2 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_2 = Some(v);
+            s.providers.provider_2 = Some(v);
         }
     }
 
-    #[derive(Clone, Default)]
-    pub struct ContextScope {
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
         provider_1: Option<Prov<__PuiContextKey1>>,
         provider_2: Option<Prov<__PuiContextKey2>>,
     }
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
-
-    impl ContextScope {
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-                && self.provider_1 == o.provider_1
-                && self.provider_2 == o.provider_2
-        }
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
     #[derive(Clone, Debug)]
     pub struct ReadersProps {}
@@ -271,7 +249,7 @@ mod __pui_generated {
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
             use g::AppContext as _;
-            let Some(upstream_0) = &scope.provider_0 else {
+            let Some(upstream_0) = &scope.providers.provider_0 else {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -279,7 +257,7 @@ mod __pui_generated {
                     end: 532,
                 });
             };
-            let Some(upstream_1) = &scope.provider_1 else {
+            let Some(upstream_1) = &scope.providers.provider_1 else {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -287,7 +265,7 @@ mod __pui_generated {
                     end: 586,
                 });
             };
-            let Some(upstream_2) = &scope.provider_2 else {
+            let Some(upstream_2) = &scope.providers.provider_2 else {
                 return Err(MissingContext {
                     key: "ctxk:2",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -323,11 +301,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-                provider_1: self.scope.provider_1.clone(),
-                provider_2: self.scope.provider_2.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -335,7 +309,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:0",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -343,7 +317,7 @@ mod __pui_generated {
                     end: 532,
                 });
             }
-            if scope.provider_1.is_none() {
+            if scope.providers.provider_1.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:1",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -351,7 +325,7 @@ mod __pui_generated {
                     end: 586,
                 });
             }
-            if scope.provider_2.is_none() {
+            if scope.providers.provider_2.is_none() {
                 return Err(MissingContext {
                     key: "ctxk:2",
                     file: "packages/compiler/test/fixtures/authoring-equals/parity.proto.ts.txt",
@@ -376,17 +350,17 @@ mod __pui_generated {
             if self.scope.same(&scope) {
                 return;
             }
-            if let Some(provider) = &scope.provider_0 {
+            if let Some(provider) = &scope.providers.provider_0 {
                 if self.context_0.provider() != Some(provider) {
                     self.context_0 = Self::__pui_bind_0(provider, cx);
                 }
             }
-            if let Some(provider) = &scope.provider_1 {
+            if let Some(provider) = &scope.providers.provider_1 {
                 if self.context_1.provider() != Some(provider) {
                     self.context_1 = Self::__pui_bind_1(provider, cx);
                 }
             }
-            if let Some(provider) = &scope.provider_2 {
+            if let Some(provider) = &scope.providers.provider_2 {
                 if self.context_2.provider() != Some(provider) {
                     self.context_2 = Self::__pui_bind_2(provider, cx);
                 }
@@ -462,10 +436,6 @@ mod __pui_generated {
                     (&local_3).as_err().unwrap().error.as_str()
                 }
         }
-
-        fn __pui_fn_1(c0: &ReadersData1, c1: &ReadersData2, c2: &ReadersData5) -> String {
-            Self::__pui_fn_0(c0, c1, c2)
-        }
     }
 
     impl g::Render for Readers {
@@ -475,7 +445,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_1(
+            let text_1 = Str::from(Self::__pui_fn_0(
                 &*self.context_0.read(),
                 &*self.context_1.read(),
                 &*self.context_2.read(),

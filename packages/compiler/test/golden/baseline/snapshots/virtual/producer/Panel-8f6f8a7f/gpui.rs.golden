@@ -12,35 +12,25 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support as p;
+    use ::proto_ui_gpui_support::{self as p, context as pc};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
     type Sty = g::StyleRefinement;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
     }
 
-    #[derive(Clone)]
-    pub struct ContextScope {}
-
-    impl Default for ContextScope {
-        fn default() -> Self {
-            Self {}
-        }
-    }
-
-    impl ContextScope {
-        fn same(&self, o: &Self) -> bool {
-            true
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {}
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     #[derive(Clone, Debug)]
@@ -150,7 +140,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {}
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -355,7 +345,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {}
+            self.scope.clone()
         }
 
         pub fn rebind(

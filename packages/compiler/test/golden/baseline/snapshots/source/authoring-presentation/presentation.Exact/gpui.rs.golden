@@ -29,16 +29,6 @@ mod __pui_generated {
         pub width: f64,
     }
 
-    fn __pui_changed_0(l: &ExactData0, r: &ExactData0) -> bool {
-        p::diff_f64(l.generation, r.generation)
-            || p::diff_f64(l.height, r.height)
-            || l.measurable != r.measurable
-            || p::diff_f64(l.requested, r.requested)
-            || p::diff_f64(l.revision, r.revision)
-            || l.status != r.status
-            || p::diff_f64(l.width, r.width)
-    }
-
     #[derive(Clone, Debug)]
     pub struct ExactProps {}
 
@@ -220,14 +210,6 @@ mod __pui_generated {
                 |_, _| {},
             );
         }
-
-        fn __pui_fn_5(f0: f64) -> String {
-            if f0 == 1.0 {
-                String::from("one")
-            } else {
-                String::from("other")
-            }
-        }
     }
 
     impl g::Render for Exact {
@@ -240,7 +222,11 @@ mod __pui_generated {
             let __pui_geometry_revision = self.field_0;
             self.view_geometry
                 .publish(__pui_geometry_revision, __pui_geometry_revision);
-            let text_1 = Str::from(Self::__pui_fn_5(self.field_0));
+            let text_1 = Str::from(if self.field_0 == 1.0 {
+                String::from("one")
+            } else {
+                String::from("other")
+            });
             let mut node = g::div()
                 .id(("Exact", cx.entity_id()))
                 .role(g::Role::Section);

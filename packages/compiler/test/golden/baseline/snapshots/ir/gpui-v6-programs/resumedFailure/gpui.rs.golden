@@ -21,14 +21,6 @@ mod __pui_generated {
     pub type ExpectedDocumentValue = String;
     pub type ReadDocumentResult = String;
 
-    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-    pub struct MissingContext {
-        pub key: &'static str,
-        pub file: &'static str,
-        pub start: u64,
-        pub end: u64,
-    }
-
     #[derive(Clone, Copy)]
     pub struct __PuiContextKey0(());
 
@@ -52,41 +44,29 @@ mod __pui_generated {
         }
     }
 
-    impl ScopeKey for __PuiContextKey0 {
+    impl pc::ScopeKey<ContextSlots> for __PuiContextKey0 {
         fn bind(self, s: &mut ContextScope, v: Prov<Self>) {
-            s.provider_0 = Some(v);
+            s.providers.provider_0 = Some(v);
         }
     }
 
-    #[derive(Clone)]
-    pub struct ContextScope {
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {
         provider_0: Option<Prov<__PuiContextKey0>>,
     }
 
-    impl Default for ContextScope {
-        fn default() -> Self {
-            Self { provider_0: None }
-        }
-    }
+    pub type ContextScope = pc::Scope<ContextSlots>;
 
-    pub trait ScopeKey: pc::NominalKey {
-        fn bind(self, s: &mut ContextScope, v: Prov<Self>);
-    }
-
-    impl ContextScope {
-        pub fn with<K: ScopeKey>(&self, k: K, e: Prov<K>) -> Self {
-            let mut s = self.clone();
-            k.bind(&mut s, e);
-            s
-        }
-
-        fn same(&self, o: &Self) -> bool {
-            self.provider_0 == o.provider_0
-        }
-
-        fn withdraw(&mut self, cx: &mut g::App) {
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {
             self.provider_0.take();
         }
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
     }
 
     const __pui_ext_0: fn(String, &mut g::AsyncApp) -> ot::TaskOperation<String> =
@@ -220,16 +200,12 @@ mod __pui_generated {
             p::replace_opt(app, &mut self.style_projection, None);
         }
 
-        fn __pui_retire(&mut self, cx: &mut Cx<Self>) {
-            self.__pui_release(cx);
-        }
-
         pub fn mount(
             props: FailureReaderProps,
             scope: &ContextScope,
             app: &mut g::App,
         ) -> Result<g::Entity<Self>, MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "documentKey",
                     file: "packages/compiler/test/fixtures/backend-programs.ts",
@@ -247,7 +223,8 @@ mod __pui_generated {
         ) -> g::Entity<Self> {
             use g::AppContext as _;
             app.new(|cx| {
-                let context_0 = Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                let context_0 =
+                    Self::__pui_bind_0(scope.providers.provider_0.as_ref().expect("Context"), cx);
                 let field_0 = String::from("idle");
                 let field_1 = 0.0;
                 Self::__pui_observe_release(cx);
@@ -280,9 +257,7 @@ mod __pui_generated {
         }
 
         pub fn child_scope(&self) -> ContextScope {
-            ContextScope {
-                provider_0: self.scope.provider_0.clone(),
-            }
+            self.scope.clone()
         }
 
         pub fn rebind(
@@ -290,7 +265,7 @@ mod __pui_generated {
             scope: &ContextScope,
             cx: &mut Cx<Self>,
         ) -> Result<(), MissingContext> {
-            if scope.provider_0.is_none() {
+            if scope.providers.provider_0.is_none() {
                 return Err(MissingContext {
                     key: "documentKey",
                     file: "packages/compiler/test/fixtures/backend-programs.ts",
@@ -317,9 +292,11 @@ mod __pui_generated {
                 if self.scope.same(scope) {
                     false
                 } else {
-                    if self.context_0.provider() != scope.provider_0.as_ref() {
-                        self.context_0 =
-                            Self::__pui_bind_0(scope.provider_0.as_ref().expect("Context"), cx);
+                    if self.context_0.provider() != scope.providers.provider_0.as_ref() {
+                        self.context_0 = Self::__pui_bind_0(
+                            scope.providers.provider_0.as_ref().expect("Context"),
+                            cx,
+                        );
                     }
                     self.scope.withdraw(cx);
                     self.scope = scope.clone();
@@ -357,18 +334,6 @@ mod __pui_generated {
                     owner.__pui_submit(FailureReaderCommand::Provider0(provider), cx);
                 }
             })
-        }
-
-        fn __pui_link(
-            &mut self,
-            props: FailureReaderProps,
-            scope: &ContextScope,
-            cx: &mut Cx<Self>,
-        ) {
-            self.__pui_submit(
-                FailureReaderCommand::Sync(Some(scope.clone()), Some(props)),
-                cx,
-            );
         }
 
         pub fn projection(&self) -> FailureReaderProjection {

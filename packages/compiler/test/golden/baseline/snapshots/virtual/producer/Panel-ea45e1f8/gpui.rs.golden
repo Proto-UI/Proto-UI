@@ -65,54 +65,6 @@ mod __pui_generated {
         pub fn set_props(&mut self, props: PanelProps, cx: &mut Cx<Self>) {
             self.props = props;
         }
-
-        fn __pui_fn_0() -> String {
-            if -1.0 + -1.0 == -2.0 {
-                String::from("matched")
-            } else {
-                String::from("wrong")
-            }
-        }
-
-        fn __pui_fn_1() -> String {
-            if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            }
-        }
-
-        fn __pui_fn_2() -> String {
-            if false {
-                String::from("on")
-            } else {
-                String::from("off")
-            }
-        }
-
-        fn __pui_fn_3() -> String {
-            if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            }
-        }
-
-        fn __pui_fn_4() -> String {
-            if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            }
-        }
-
-        fn __pui_fn_5() -> String {
-            if true {
-                String::from("on")
-            } else {
-                String::from("off")
-            }
-        }
     }
 
     impl g::Render for Panel {
@@ -122,12 +74,36 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_0());
-            let text_2 = Str::from(Self::__pui_fn_1());
-            let text_3 = Str::from(Self::__pui_fn_2());
-            let text_4 = Str::from(Self::__pui_fn_3());
-            let text_5 = Str::from(Self::__pui_fn_4());
-            let text_6 = Str::from(Self::__pui_fn_5());
+            let text_1 = Str::from(if -1.0 + -1.0 == -2.0 {
+                String::from("matched")
+            } else {
+                String::from("wrong")
+            });
+            let text_2 = Str::from(if true {
+                String::from("on")
+            } else {
+                String::from("off")
+            });
+            let text_3 = Str::from(if false {
+                String::from("on")
+            } else {
+                String::from("off")
+            });
+            let text_4 = Str::from(if true {
+                String::from("on")
+            } else {
+                String::from("off")
+            });
+            let text_5 = Str::from(if true {
+                String::from("on")
+            } else {
+                String::from("off")
+            });
+            let text_6 = Str::from(if true {
+                String::from("on")
+            } else {
+                String::from("off")
+            });
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());

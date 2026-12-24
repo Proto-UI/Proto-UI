@@ -90,10 +90,6 @@ mod __pui_generated {
         pub outcome: NestedTaggedProbeData2,
     }
 
-    fn __pui_changed_3(l: &NestedTaggedProbeData3, r: &NestedTaggedProbeData3) -> bool {
-        __pui_changed_2(&l.outcome, &r.outcome)
-    }
-
     #[derive(Clone, Debug)]
     pub struct NestedTaggedProbeProps {}
 
@@ -160,7 +156,7 @@ mod __pui_generated {
 
     impl NestedTaggedProbe {
         pub fn new(props: NestedTaggedProbeProps) -> Self {
-            let field_0 = Self::__pui_fn_0();
+            let field_0 = NestedTaggedProbeData2::Case1(NestedTaggedProbeData0 { value: 7.0 });
             Self {
                 props,
                 style_projection: None,
@@ -212,10 +208,6 @@ mod __pui_generated {
                 cx.notify();
             }
             ActionOutcome::Committed
-        }
-
-        fn __pui_fn_0() -> NestedTaggedProbeData2 {
-            NestedTaggedProbeData2::Case1(NestedTaggedProbeData0 { value: 7.0 })
         }
 
         fn __pui_fn_1(f0: &NestedTaggedProbeData2) -> NestedTaggedProbeData3 {

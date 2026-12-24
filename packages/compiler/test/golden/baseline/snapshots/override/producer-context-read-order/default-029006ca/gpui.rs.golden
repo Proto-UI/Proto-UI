@@ -23,17 +23,9 @@ mod __pui_generated {
         pub value: f64,
     }
 
-    fn __pui_changed_0(l: &InputData0, r: &InputData0) -> bool {
-        p::diff_f64(l.value, r.value)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct InputData1 {
         pub error: String,
-    }
-
-    fn __pui_changed_1(l: &InputData1, r: &InputData1) -> bool {
-        l.error != r.error
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -73,23 +65,7 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_2(l: &InputData2, r: &InputData2) -> bool {
-        match (l, r) {
-            (InputData2::Case0(a), InputData2::Case0(b)) => __pui_changed_1(a, b),
-            (InputData2::Case1(a), InputData2::Case1(b)) => __pui_changed_0(a, b),
-            _ => true,
-        }
-    }
-
     pub type InputData3 = Option<InputData2>;
-
-    fn __pui_changed_3(l: &InputData3, r: &InputData3) -> bool {
-        match (l, r) {
-            (Some(a), Some(b)) => __pui_changed_2(a, b),
-            (None, None) => false,
-            _ => true,
-        }
-    }
 
     #[derive(Clone, Debug)]
     pub struct InputProps {}

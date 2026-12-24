@@ -134,18 +134,6 @@ mod __pui_generated {
                 g::ArcCow::Borrowed(T)
             }
         }
-
-        fn __pui_fn_1(arg_0: &str) -> String {
-            String::from(arg_0)
-        }
-
-        fn __pui_fn_2(p1: &str) -> g::ArcCow<'static, [Str]> {
-            Self::__pui_fn_0(Self::__pui_fn_1(p1).as_str())
-        }
-
-        fn __pui_fn_7(p1: &str) -> g::ArcCow<'static, [Str]> {
-            Self::__pui_fn_2(p1)
-        }
     }
 
     impl g::Render for Linked {
@@ -157,7 +145,7 @@ mod __pui_generated {
             use g::Styled as _;
             let text_2 = Str::from(self.props.label.as_str());
             let mut node = g::div().flex().flex_row();
-            let tokens = Self::__pui_fn_7(self.props.tone.as_str());
+            let tokens = Self::__pui_fn_0(String::from(self.props.tone.as_str()).as_str());
             for t in tokens.iter() {
                 (self.resolve_token)(t.as_str(), node.style());
             }
@@ -166,13 +154,7 @@ mod __pui_generated {
             }
             node = node.child({
                 let mut node = g::div().flex().flex_row();
-                let tokens = {
-                    static T: &[Str] = &[Str::new_static("shenko-status-dot")];
-                    g::ArcCow::Borrowed(T)
-                };
-                for t in tokens.iter() {
-                    (self.resolve_token)(t.as_str(), node.style());
-                }
+                (self.resolve_token)("shenko-status-dot", node.style());
                 node
             });
             node = node.child(g::Text::new(("Linked/2", cx.entity_id()).into(), text_2));

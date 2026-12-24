@@ -33,26 +33,14 @@ mod __pui_generated {
         pub score: f64,
     }
 
-    fn __pui_changed_1(l: &EqualsParityData1, r: &EqualsParityData1) -> bool {
-        l.label != r.label || p::diff_f64(l.score, r.score)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct EqualsParityData2 {
         pub value: f64,
     }
 
-    fn __pui_changed_2(l: &EqualsParityData2, r: &EqualsParityData2) -> bool {
-        p::diff_f64(l.value, r.value)
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct EqualsParityData3 {
         pub error: String,
-    }
-
-    fn __pui_changed_3(l: &EqualsParityData3, r: &EqualsParityData3) -> bool {
-        l.error != r.error
     }
 
     #[derive(Clone, Debug, PartialEq)]
@@ -92,32 +80,16 @@ mod __pui_generated {
         }
     }
 
-    fn __pui_changed_4(l: &EqualsParityData4, r: &EqualsParityData4) -> bool {
-        match (l, r) {
-            (EqualsParityData4::Case0(a), EqualsParityData4::Case0(b)) => __pui_changed_3(a, b),
-            (EqualsParityData4::Case1(a), EqualsParityData4::Case1(b)) => __pui_changed_2(a, b),
-            _ => true,
-        }
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct EqualsParityData5 {
         pub __brand: String,
         pub debugName: String,
     }
 
-    fn __pui_changed_5(l: &EqualsParityData5, r: &EqualsParityData5) -> bool {
-        l.__brand != r.__brand || l.debugName != r.debugName
-    }
-
     #[derive(Clone, Debug, PartialEq)]
     pub struct EqualsParityData6 {
         pub count: f64,
         pub tag: EqualsParityData5,
-    }
-
-    fn __pui_changed_6(l: &EqualsParityData6, r: &EqualsParityData6) -> bool {
-        p::diff_f64(l.count, r.count) || __pui_changed_5(&l.tag, &r.tag)
     }
 
     #[derive(Clone, Debug)]
@@ -298,22 +270,6 @@ mod __pui_generated {
                 String::from("0")
             }
         }
-
-        fn __pui_fn_4(p0: f64, p2: &str, p1: f64, p3: &str) -> String {
-            Self::__pui_fn_0(p0, p2, p1, p3)
-        }
-
-        fn __pui_fn_5(p4: &EqualsParityData0, p5: &EqualsParityData0) -> String {
-            Self::__pui_fn_1(p4, p5)
-        }
-
-        fn __pui_fn_6(p6: bool, p0: f64, p2: &str, p1: f64) -> String {
-            Self::__pui_fn_2(p6, p0, p2, p1)
-        }
-
-        fn __pui_fn_7(p2: &str, p3: &str) -> String {
-            Self::__pui_fn_3(p2, p3)
-        }
     }
 
     impl g::Render for EqualsParity {
@@ -323,20 +279,20 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_4(
+            let text_1 = Str::from(Self::__pui_fn_0(
                 self.props.leftNum,
                 self.props.leftText.as_str(),
                 self.props.rightNum,
                 self.props.rightText.as_str(),
             ));
-            let text_2 = Str::from(Self::__pui_fn_5(&self.props.optA, &self.props.optB));
-            let text_3 = Str::from(Self::__pui_fn_6(
+            let text_2 = Str::from(Self::__pui_fn_1(&self.props.optA, &self.props.optB));
+            let text_3 = Str::from(Self::__pui_fn_2(
                 self.props.ok,
                 self.props.leftNum,
                 self.props.leftText.as_str(),
                 self.props.rightNum,
             ));
-            let text_4 = Str::from(Self::__pui_fn_7(
+            let text_4 = Str::from(Self::__pui_fn_3(
                 self.props.leftText.as_str(),
                 self.props.rightText.as_str(),
             ));

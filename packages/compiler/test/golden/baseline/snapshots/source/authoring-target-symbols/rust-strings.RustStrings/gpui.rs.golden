@@ -103,10 +103,6 @@ mod __pui_generated {
         pub fn set_props(&mut self, props: RustStringsProps, cx: &mut Cx<Self>) {
             self.props = props;
         }
-
-        fn __pui_fn_6() -> String {
-            String::from("C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\")
-        }
     }
 
     impl g::Render for RustStrings {
@@ -116,7 +112,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let text_1 = Str::from(Self::__pui_fn_6());
+            let text_1 = Str::from(String::from("C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\"));
             let mut node = g::div().flex().flex_row();
             if let Some(a) = &self.style_projection {
                 a(&self.projection(), node.style());
