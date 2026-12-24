@@ -3,6 +3,14 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BrutalistTextRootSize = ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl");
+type BrutalistTextRootTone = ("default" | "muted" | "inherit");
+type BrutalistTextRootWeight = ("normal" | "medium" | "semibold" | "bold");
+type BrutalistTextRootFont = ("body" | "heading" | "mono");
+type BrutalistTextRootLeading = ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed");
+type BrutalistTextRootTracking = ("normal" | "tight" | "tighter");
+type BrutalistTextRootEmphasis = ("normal" | "italic");
+type BrutalistTextRootDecoration = ("none" | "underline" | "line-through");
 const $tw = new Map<string, string>([["xs", "text-xs"], ["sm", "text-sm"], ["base", "text-base"], ["lg", "text-lg"], ["xl", "text-xl"], ["2xl", "text-2xl"], ["3xl", "text-3xl"], ["4xl", "text-4xl"], ["5xl", "text-5xl"]]);
 const $tw_2 = new Map<string, string>([["normal", "font-normal"], ["medium", "font-medium"], ["semibold", "font-semibold"], ["bold", "font-bold"]]);
 const $tw_3 = new Map<string, string>([["tighter", "leading-[1.1]"], ["tight", "leading-tight"], ["snug", "leading-snug"], ["normal", "leading-normal"], ["relaxed", "leading-relaxed"]]);
@@ -12,147 +20,147 @@ class BrutalistTextRoot extends HTMLElement {
         upgradeProperties(this, ["size", "tone", "weight", "font", "leading", "tracking", "emphasis", "decoration"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_size: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
+    #in_size: BrutalistTextRootSize | undefined;
     #has_size = false;
-    get size(): ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined {
+    get size(): BrutalistTextRootSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined) {
+    set size(value: BrutalistTextRootSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
     }
-    #in_tone: ("default" | "muted" | "inherit") | undefined;
+    #in_tone: BrutalistTextRootTone | undefined;
     #has_tone = false;
-    get tone(): ("default" | "muted" | "inherit") | undefined {
+    get tone(): BrutalistTextRootTone | undefined {
         return this.#in_tone;
     }
-    set tone(value: ("default" | "muted" | "inherit") | undefined) {
+    set tone(value: BrutalistTextRootTone | undefined) {
         this.#has_tone = true;
         this.#in_tone = value;
         this.#invalidate?.();
     }
-    #in_weight: ("normal" | "medium" | "semibold" | "bold") | undefined;
+    #in_weight: BrutalistTextRootWeight | undefined;
     #has_weight = false;
-    get weight(): ("normal" | "medium" | "semibold" | "bold") | undefined {
+    get weight(): BrutalistTextRootWeight | undefined {
         return this.#in_weight;
     }
-    set weight(value: ("normal" | "medium" | "semibold" | "bold") | undefined) {
+    set weight(value: BrutalistTextRootWeight | undefined) {
         this.#has_weight = true;
         this.#in_weight = value;
         this.#invalidate?.();
     }
-    #in_font: ("body" | "heading" | "mono") | undefined;
+    #in_font: BrutalistTextRootFont | undefined;
     #has_font = false;
-    get font(): ("body" | "heading" | "mono") | undefined {
+    get font(): BrutalistTextRootFont | undefined {
         return this.#in_font;
     }
-    set font(value: ("body" | "heading" | "mono") | undefined) {
+    set font(value: BrutalistTextRootFont | undefined) {
         this.#has_font = true;
         this.#in_font = value;
         this.#invalidate?.();
     }
-    #in_leading: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
+    #in_leading: BrutalistTextRootLeading | undefined;
     #has_leading = false;
-    get leading(): ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined {
+    get leading(): BrutalistTextRootLeading | undefined {
         return this.#in_leading;
     }
-    set leading(value: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined) {
+    set leading(value: BrutalistTextRootLeading | undefined) {
         this.#has_leading = true;
         this.#in_leading = value;
         this.#invalidate?.();
     }
-    #in_tracking: ("normal" | "tight" | "tighter") | undefined;
+    #in_tracking: BrutalistTextRootTracking | undefined;
     #has_tracking = false;
-    get tracking(): ("normal" | "tight" | "tighter") | undefined {
+    get tracking(): BrutalistTextRootTracking | undefined {
         return this.#in_tracking;
     }
-    set tracking(value: ("normal" | "tight" | "tighter") | undefined) {
+    set tracking(value: BrutalistTextRootTracking | undefined) {
         this.#has_tracking = true;
         this.#in_tracking = value;
         this.#invalidate?.();
     }
-    #in_emphasis: ("normal" | "italic") | undefined;
+    #in_emphasis: BrutalistTextRootEmphasis | undefined;
     #has_emphasis = false;
-    get emphasis(): ("normal" | "italic") | undefined {
+    get emphasis(): BrutalistTextRootEmphasis | undefined {
         return this.#in_emphasis;
     }
-    set emphasis(value: ("normal" | "italic") | undefined) {
+    set emphasis(value: BrutalistTextRootEmphasis | undefined) {
         this.#has_emphasis = true;
         this.#in_emphasis = value;
         this.#invalidate?.();
     }
-    #in_decoration: ("none" | "underline" | "line-through") | undefined;
+    #in_decoration: BrutalistTextRootDecoration | undefined;
     #has_decoration = false;
-    get decoration(): ("none" | "underline" | "line-through") | undefined {
+    get decoration(): BrutalistTextRootDecoration | undefined {
         return this.#in_decoration;
     }
-    set decoration(value: ("none" | "underline" | "line-through") | undefined) {
+    set decoration(value: BrutalistTextRootDecoration | undefined) {
         this.#has_decoration = true;
         this.#in_decoration = value;
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        size: ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
-        tone: ("default" | "muted" | "inherit") | undefined;
-        weight: ("normal" | "medium" | "semibold" | "bold") | undefined;
-        font: ("body" | "heading" | "mono") | undefined;
-        leading: ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
-        tracking: ("normal" | "tight" | "tighter") | undefined;
-        emphasis: ("normal" | "italic") | undefined;
-        decoration: ("none" | "underline" | "line-through") | undefined;
+        size: BrutalistTextRootSize | undefined;
+        tone: BrutalistTextRootTone | undefined;
+        weight: BrutalistTextRootWeight | undefined;
+        font: BrutalistTextRootFont | undefined;
+        leading: BrutalistTextRootLeading | undefined;
+        tracking: BrutalistTextRootTracking | undefined;
+        emphasis: BrutalistTextRootEmphasis | undefined;
+        decoration: BrutalistTextRootDecoration | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl") | undefined;
+            this.size = $nextProps["size"] as BrutalistTextRootSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "tone"))
-            this.tone = $nextProps["tone"] as ("default" | "muted" | "inherit") | undefined;
+            this.tone = $nextProps["tone"] as BrutalistTextRootTone | undefined;
         else if (this.#has_tone) {
             this.#has_tone = false;
             this.#in_tone = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "weight"))
-            this.weight = $nextProps["weight"] as ("normal" | "medium" | "semibold" | "bold") | undefined;
+            this.weight = $nextProps["weight"] as BrutalistTextRootWeight | undefined;
         else if (this.#has_weight) {
             this.#has_weight = false;
             this.#in_weight = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "font"))
-            this.font = $nextProps["font"] as ("body" | "heading" | "mono") | undefined;
+            this.font = $nextProps["font"] as BrutalistTextRootFont | undefined;
         else if (this.#has_font) {
             this.#has_font = false;
             this.#in_font = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "leading"))
-            this.leading = $nextProps["leading"] as ("size" | "tighter" | "tight" | "snug" | "normal" | "relaxed") | undefined;
+            this.leading = $nextProps["leading"] as BrutalistTextRootLeading | undefined;
         else if (this.#has_leading) {
             this.#has_leading = false;
             this.#in_leading = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "tracking"))
-            this.tracking = $nextProps["tracking"] as ("normal" | "tight" | "tighter") | undefined;
+            this.tracking = $nextProps["tracking"] as BrutalistTextRootTracking | undefined;
         else if (this.#has_tracking) {
             this.#has_tracking = false;
             this.#in_tracking = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "emphasis"))
-            this.emphasis = $nextProps["emphasis"] as ("normal" | "italic") | undefined;
+            this.emphasis = $nextProps["emphasis"] as BrutalistTextRootEmphasis | undefined;
         else if (this.#has_emphasis) {
             this.#has_emphasis = false;
             this.#in_emphasis = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "decoration"))
-            this.decoration = $nextProps["decoration"] as ("none" | "underline" | "line-through") | undefined;
+            this.decoration = $nextProps["decoration"] as BrutalistTextRootDecoration | undefined;
         else if (this.#has_decoration) {
             this.#has_decoration = false;
             this.#in_decoration = undefined;

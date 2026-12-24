@@ -5,6 +5,9 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
+type DuostrapImageRootAppearance = ("default" | "rounded" | "polaroid" | "circle");
+type DuostrapImageRootA11yMode = ("informative" | "decorative");
+type DuostrapImageRootFit = ("contain" | "cover" | "fill");
 interface DuostrapImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
 }
@@ -62,12 +65,12 @@ class DuostrapImageRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_appearance: ("default" | "rounded" | "polaroid" | "circle") | undefined;
+    #in_appearance: DuostrapImageRootAppearance | undefined;
     #has_appearance = false;
-    get appearance(): ("default" | "rounded" | "polaroid" | "circle") | undefined {
+    get appearance(): DuostrapImageRootAppearance | undefined {
         return this.#in_appearance;
     }
-    set appearance(value: ("default" | "rounded" | "polaroid" | "circle") | undefined) {
+    set appearance(value: DuostrapImageRootAppearance | undefined) {
         this.#has_appearance = true;
         this.#in_appearance = value;
         this.#invalidate?.();
@@ -79,12 +82,12 @@ class DuostrapImageRoot extends HTMLElement {
         this.#in_source = value;
         this.#invalidate?.();
     }
-    #in_a11yMode: ("informative" | "decorative") | undefined;
+    #in_a11yMode: DuostrapImageRootA11yMode | undefined;
     #has_a11yMode = false;
-    get a11yMode(): ("informative" | "decorative") | undefined {
+    get a11yMode(): DuostrapImageRootA11yMode | undefined {
         return this.#in_a11yMode;
     }
-    set a11yMode(value: ("informative" | "decorative") | undefined) {
+    set a11yMode(value: DuostrapImageRootA11yMode | undefined) {
         this.#has_a11yMode = true;
         this.#in_a11yMode = value;
         this.#invalidate?.();
@@ -99,9 +102,9 @@ class DuostrapImageRoot extends HTMLElement {
         this.#in_alternativeText = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
+    #in_fit: DuostrapImageRootFit | undefined;
     #has_fit = false;
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: DuostrapImageRootFit | undefined) {
         this.#has_fit = true;
         this.#in_fit = value;
         this.#invalidate?.();
@@ -115,15 +118,15 @@ class DuostrapImageRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        appearance: ("default" | "rounded" | "polaroid" | "circle") | undefined;
+        appearance: DuostrapImageRootAppearance | undefined;
         source: string | undefined;
-        a11yMode: ("informative" | "decorative") | undefined;
+        a11yMode: DuostrapImageRootA11yMode | undefined;
         alternativeText: string | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
+        fit: DuostrapImageRootFit | undefined;
         styleProjection: ((projection: DuostrapImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
-            this.appearance = $nextProps["appearance"] as ("default" | "rounded" | "polaroid" | "circle") | undefined;
+            this.appearance = $nextProps["appearance"] as DuostrapImageRootAppearance | undefined;
         else if (this.#has_appearance) {
             this.#has_appearance = false;
             this.#in_appearance = undefined;
@@ -137,7 +140,7 @@ class DuostrapImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "a11yMode"))
-            this.a11yMode = $nextProps["a11yMode"] as ("informative" | "decorative") | undefined;
+            this.a11yMode = $nextProps["a11yMode"] as DuostrapImageRootA11yMode | undefined;
         else if (this.#has_a11yMode) {
             this.#has_a11yMode = false;
             this.#in_a11yMode = undefined;
@@ -151,7 +154,7 @@ class DuostrapImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "fit"))
-            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps["fit"] as DuostrapImageRootFit | undefined;
         else if (this.#has_fit) {
             this.#has_fit = false;
             this.#in_fit = undefined;

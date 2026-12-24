@@ -40,6 +40,7 @@ interface Base_tabsParts {
 }
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type BaseTabsListOrientation = ("horizontal" | "vertical");
 type Data0 = {
     readonly activationMode: string;
     readonly activeValue: string;
@@ -94,8 +95,8 @@ class BaseTabsList extends HTMLElement {
         upgradeProperties(this, ["orientation", "loop", "a11yLabel", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: BaseTabsListOrientation | undefined;
+    set orientation(value: BaseTabsListOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#view?.observe();
@@ -124,13 +125,13 @@ class BaseTabsList extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        orientation: ("horizontal" | "vertical") | undefined;
+        orientation: BaseTabsListOrientation | undefined;
         loop: boolean | undefined;
         a11yLabel: string | undefined;
         styleProjection: ((projection: BaseTabsListProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as BaseTabsListOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();

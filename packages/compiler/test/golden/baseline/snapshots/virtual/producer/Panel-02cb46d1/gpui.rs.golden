@@ -205,9 +205,10 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
+            let __pui_cse_0 = self.props.leftText.as_str();
             let text_1 = Str::from(Self::__pui_fn_0(
                 self.props.leftNum,
-                self.props.leftText.as_str(),
+                __pui_cse_0,
                 self.props.rightNum,
                 self.props.rightText.as_str(),
             ));
@@ -217,7 +218,7 @@ mod __pui_generated {
             let text_5 = Str::from(Self::__pui_fn_2(
                 self.props.ok,
                 self.props.leftNum,
-                self.props.leftText.as_str(),
+                __pui_cse_0,
                 self.props.rightNum,
             ));
             let mut node = g::div().flex().flex_row();

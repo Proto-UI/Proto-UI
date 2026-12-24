@@ -10,6 +10,9 @@ import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+type LiquidGlassButtonVariant = ("regular" | "prominent" | "destructive");
+type LiquidGlassButtonSize = ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg");
+type LiquidGlassButtonMaterial = ("auto" | "opaque");
 interface LiquidGlassButtonEvents {
     readonly click: globalThis.CustomEvent<null>;
 }
@@ -81,24 +84,24 @@ class LiquidGlassButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("regular" | "prominent" | "destructive") | undefined;
+    #in_variant: LiquidGlassButtonVariant | undefined;
     #has_variant = false;
-    get variant(): ("regular" | "prominent" | "destructive") | undefined {
+    get variant(): LiquidGlassButtonVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("regular" | "prominent" | "destructive") | undefined) {
+    set variant(value: LiquidGlassButtonVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
+    #in_size: LiquidGlassButtonSize | undefined;
     #has_size = false;
-    get size(): ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined {
+    get size(): LiquidGlassButtonSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined) {
+    set size(value: LiquidGlassButtonSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#view?.publishView();
@@ -117,12 +120,12 @@ class LiquidGlassButton extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_material: ("auto" | "opaque") | undefined;
+    #in_material: LiquidGlassButtonMaterial | undefined;
     #has_material = false;
-    get material(): ("auto" | "opaque") | undefined {
+    get material(): LiquidGlassButtonMaterial | undefined {
         return this.#in_material;
     }
-    set material(value: ("auto" | "opaque") | undefined) {
+    set material(value: LiquidGlassButtonMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
         this.#view?.publishView();
@@ -175,10 +178,10 @@ class LiquidGlassButton extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("regular" | "prominent" | "destructive") | undefined;
-        size: ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
+        variant: LiquidGlassButtonVariant | undefined;
+        size: LiquidGlassButtonSize | undefined;
         wrap: boolean | undefined;
-        material: ("auto" | "opaque") | undefined;
+        material: LiquidGlassButtonMaterial | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         materialProvider: MaterialHostProvider | undefined;
@@ -194,7 +197,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("regular" | "prominent" | "destructive") | undefined;
+            this.variant = $nextProps["variant"] as LiquidGlassButtonVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -203,7 +206,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("sm" | "default" | "lg" | "icon-sm" | "icon" | "icon-lg") | undefined;
+            this.size = $nextProps["size"] as LiquidGlassButtonSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
@@ -221,7 +224,7 @@ class LiquidGlassButton extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as ("auto" | "opaque") | undefined;
+            this.material = $nextProps["material"] as LiquidGlassButtonMaterial | undefined;
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;

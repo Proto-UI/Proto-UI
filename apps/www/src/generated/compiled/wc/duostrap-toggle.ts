@@ -6,6 +6,8 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type DuostrapToggleVariant = ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse");
+type DuostrapToggleSize = ("default" | "large" | "small" | "mini");
 interface DuostrapToggleEvents {
     readonly activeChange: globalThis.CustomEvent<Data1>;
 }
@@ -103,23 +105,23 @@ class DuostrapToggle extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
+    #in_variant: DuostrapToggleVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined {
+    get variant(): DuostrapToggleVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined) {
+    set variant(value: DuostrapToggleVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "large" | "small" | "mini") | undefined;
+    #in_size: DuostrapToggleSize | undefined;
     #has_size = false;
-    get size(): ("default" | "large" | "small" | "mini") | undefined {
+    get size(): DuostrapToggleSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "large" | "small" | "mini") | undefined) {
+    set size(value: DuostrapToggleSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -153,8 +155,8 @@ class DuostrapToggle extends HTMLElement {
         active: boolean | undefined;
         defaultActive: boolean | undefined;
         disabled: boolean | undefined;
-        variant: ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
-        size: ("default" | "large" | "small" | "mini") | undefined;
+        variant: DuostrapToggleVariant | undefined;
+        size: DuostrapToggleSize | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         styleProjection: ((projection: DuostrapToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
@@ -181,7 +183,7 @@ class DuostrapToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "primary" | "warning" | "danger" | "success" | "info" | "inverse") | undefined;
+            this.variant = $nextProps["variant"] as DuostrapToggleVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -189,7 +191,7 @@ class DuostrapToggle extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "large" | "small" | "mini") | undefined;
+            this.size = $nextProps["size"] as DuostrapToggleSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

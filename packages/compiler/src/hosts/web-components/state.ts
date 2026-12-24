@@ -249,6 +249,19 @@ export const publishProvider = (
   );
 };
 
+/** Name a string-literal union once instead of repeating it in fields, accessors, and setProps. */
+function namedInputType(state: WcHostState, name: string, type: ts.TypeNode): ts.TypeNode {
+  if (!ts.isUnionTypeNode(type) || type.types.length < 2) return type;
+  if (!type.types.every((part) => ts.isLiteralTypeNode(part) && ts.isStringLiteral(part.literal)))
+    return type;
+  const pascal = name.replace(/[^A-Za-z0-9_$]/g, '').replace(/^./, (c) => c.toUpperCase());
+  const alias = state.names.take(`${state.localName}${pascal}`);
+  state.declarations.push(
+    f.createTypeAliasDeclaration(undefined, alias, undefined, f.createParenthesizedType(type))
+  );
+  return f.createTypeReferenceNode(alias);
+}
+
 export function registerInput(
   state: WcHostState,
   { name, type, optional, fallback, defaultValue, domain }: NativeInput
@@ -258,7 +271,8 @@ export function registerInput(
   const fieldName = `#in_${suffix}`;
   const setField = fallback ? `#has_${suffix}` : undefined;
   if (setField) state.fallbackSetFields.set(name, setField);
-  state.inputs.push({ name, type, field: fieldName, setField });
+  const declaredType = namedInputType(state, name, type);
+  state.inputs.push({ name, type: declaredType, field: fieldName, setField });
   const raw = priv(fieldName);
   // A trusted scalar skips the checked read and its absence test, which a framework
   // prop would have applied. The property applies it instead.

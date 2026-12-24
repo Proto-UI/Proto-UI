@@ -139,7 +139,7 @@ class TonePickerState extends State<TonePicker> {
       read: () => mounted ? _tone : p0,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [Text(_tone), widget.child ?? const SizedBox.shrink()],
+        children: [Text(p0), widget.child ?? const SizedBox.shrink()],
       ),
     );
   }

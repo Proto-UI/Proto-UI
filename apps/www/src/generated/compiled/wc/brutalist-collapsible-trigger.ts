@@ -27,6 +27,7 @@ interface Base_collapsibleParts {
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data0>("base-collapsible");
 const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+type BrutalistCollapsibleTriggerVariant = ("default" | "neutral" | "noShadow");
 type Data0 = {
     readonly controlled: boolean;
     readonly disabled: boolean;
@@ -102,12 +103,12 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "neutral" | "noShadow") | undefined;
+    #in_variant: BrutalistCollapsibleTriggerVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "neutral" | "noShadow") | undefined {
+    get variant(): BrutalistCollapsibleTriggerVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "neutral" | "noShadow") | undefined) {
+    set variant(value: BrutalistCollapsibleTriggerVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
@@ -139,7 +140,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: ("default" | "neutral" | "noShadow") | undefined;
+        variant: BrutalistCollapsibleTriggerVariant | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -152,7 +153,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "neutral" | "noShadow") | undefined;
+            this.variant = $nextProps["variant"] as BrutalistCollapsibleTriggerVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;

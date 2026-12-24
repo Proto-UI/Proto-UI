@@ -68,6 +68,18 @@ export function createFlutterViewRenderer(
     child: Expr
   ): Expr => {
     if (!style && !rules.length) return child;
+    const ruleItems = rules.flatMap((rule): Expr[] => {
+      const cond = capInputExpr(lowered, rule, 'when') ?? { kind: 'bool' as const, value: false };
+      if (cond.kind === 'bool' && !cond.value) return [];
+      const item = capInputExpr(lowered, rule, 'style') ?? {
+        kind: 'list' as const,
+        const: true,
+        type: { name: 'String' },
+        items: [],
+      };
+      if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
+      return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
+    });
     const tokens: Expr = !rules.length
       ? lowered.value(style!)
       : {
@@ -75,21 +87,7 @@ export function createFlutterViewRenderer(
           type: { name: 'String' },
           items: [
             ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
-            ...rules.map(
-              (rule): Expr => ({
-                kind: 'ifItem',
-                cond: capInputExpr(lowered, rule, 'when') ?? { kind: 'bool', value: false },
-                item: {
-                  kind: 'spread',
-                  expr: capInputExpr(lowered, rule, 'style') ?? {
-                    kind: 'list',
-                    const: true,
-                    type: { name: 'String' },
-                    items: [],
-                  },
-                },
-              })
-            ),
+            ...ruleItems,
           ],
         };
     return call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)]);

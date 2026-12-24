@@ -230,6 +230,8 @@ function isPureValueExpr(e: Expr): boolean {
       return e.op === '&' || e.op === '*' || e.op === '!' ? isPureValueExpr(e.expr) : false;
     case 'cast':
       return isPureValueExpr(e.expr);
+    case 'binary':
+      return !ASSIGN_OPS.has(e.op) && isPureValueExpr(e.left) && isPureValueExpr(e.right);
     case 'tuple':
     case 'array':
       return e.items.every(isPureValueExpr);
@@ -702,7 +704,19 @@ function stableKey(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${stableKey(rec[k])}`).join(',')}}`;
 }
 
+function fieldPlace(e: Expr): boolean {
+  if (e.kind === 'field') return e.on.kind === 'path' || fieldPlace(e.on);
+  return false;
+}
+
+const BORROW_METHODS = new Set(['as_str', 'as_ref', 'as_deref']);
+
 function candidateFor(e: Expr, helpers: ReadonlyMap<number, FnItem>): Candidate | undefined {
+  if (e.kind === 'method' && BORROW_METHODS.has(e.name) && fieldPlace(e.on) && isPureValueExpr(e)) {
+    const deps = new Set<string>();
+    addReadRoots(e, deps);
+    return { key: stableKey(e), expr: e, copy: true, deps };
+  }
   if (isContextSnapshotMatch(e)) {
     const deps = new Set<string>();
     const match = e as Extract<Expr, { kind: 'match' }>;
@@ -1033,10 +1047,9 @@ function mapEveryBlockInExpr(e: Expr, fe: (e: Expr) => Expr, fb: (b: Block) => B
   }
 }
 
-function applyCsePass(items: Item[]): Item[] {
+function applyCsePass(items: Item[], nameCounter: { n: number } = { n: 0 }): Item[] {
   const helpers = findPureHelpers(items);
   if (!helpers.size) return items;
-  const nameCounter = { n: 0 };
   return mapModuleFnBodies(items, (body) => {
     let cur = body;
     for (let round = 0; round < 2; round++) {
@@ -1262,7 +1275,7 @@ function simplifyBooleans(items: Item[]): Item[] {
 // Style rule table folding
 // ---------------------------------------------------------------------------
 
-type StyleCall = { tokens: Expr; resolver: Expr; style: Expr; cond?: Expr };
+type StyleCall = { tokens: Expr; resolver: Expr; style: Expr; timing?: Expr; cond?: Expr };
 type StyleEntry = StyleCall & { stmt: Stmt };
 
 function isLiteralTokenArray(e: Expr): boolean {
@@ -1271,13 +1284,20 @@ function isLiteralTokenArray(e: Expr): boolean {
 }
 
 function styleCallOf(e: Expr): StyleCall | undefined {
-  if (e.kind !== 'call' || e.fn.kind !== 'path' || e.args.length !== 3) return undefined;
+  if (e.kind !== 'call' || e.fn.kind !== 'path') return undefined;
   const segs = e.fn.path.segments;
-  if (segs.length !== 2 || segs[0]!.name !== 'p' || segs[1]!.name !== 'style_tokens')
-    return undefined;
+  if (segs.length !== 2 || segs[0]!.name !== 'p') return undefined;
+  const timed = segs[1]!.name === 'style_tokens_timed';
+  if (!timed && segs[1]!.name !== 'style_tokens') return undefined;
+  if (e.args.length !== (timed ? 4 : 3)) return undefined;
   const tokens = e.args[0]!;
   if (!isLiteralTokenArray(tokens)) return undefined;
-  return { tokens, resolver: e.args[1]!, style: e.args[2]! };
+  return {
+    tokens,
+    resolver: e.args[1]!,
+    style: e.args[2]!,
+    ...(timed ? { timing: e.args[3]! } : {}),
+  };
 }
 
 function isPureConditionExpr(e: Expr): boolean {
@@ -1347,10 +1367,11 @@ function foldStyleRuleTablesInBlock(b: Block): Block {
       );
       const call = withOrigin(
         first.stmt,
-        rCall('p::style_rules', [
+        rCall(first.timing ? 'p::style_rules_timed' : 'p::style_rules', [
           { kind: 'unary', op: '&', expr: { kind: 'array', items } },
           first.resolver,
           first.style,
+          ...(first.timing ? [first.timing] : []),
         ])
       );
       out.push(withOrigin(first.stmt, { kind: 'expr', expr: call }));
@@ -1367,7 +1388,7 @@ function foldStyleRuleTablesInBlock(b: Block): Block {
       out.push(s);
       continue;
     }
-    const key = `${stableKey(entry.resolver)}|${stableKey(entry.style)}`;
+    const key = `${stableKey(entry.resolver)}|${stableKey(entry.style)}|${entry.timing ? stableKey(entry.timing) : ''}`;
     if (group.length && key !== groupKey) flush();
     groupKey = key;
     group.push(entry);
@@ -1665,10 +1686,12 @@ function restorePureHelperNames(items: Item[], restore: ReadonlyMap<number, numb
 export function optimizeGpuiPureItems(items: Item[]): Item[] {
   const scoped = canonicalizePureHelperScopes(items);
   let out = resolveAliasesAndDropDead(scoped.items);
-  out = applyCsePass(out);
+  const cseNames = { n: 0 };
+  out = applyCsePass(out, cseNames);
   out = inlineSingleUseHelpers(out);
   out = simplifyBooleans(out);
   out = applyStyleRuleTables(out);
+  out = applyCsePass(out, cseNames);
   out = resolveAliasesAndDropDead(out);
   out = pruneUnreachablePrivateItems(out);
   return restorePureHelperNames(out, scoped.restore);

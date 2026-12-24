@@ -95,12 +95,13 @@ class SelectionControlState extends State<SelectionControl> {
 
   @override
   Widget build(BuildContext context) {
+    final p = widget.disabled;
     return Semantics(
       button: true,
-      enabled: !widget.disabled,
+      enabled: !p,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.disabled ? null : _activate,
+        onTap: p ? null : _activate,
         child: Text(_decorate(_actual())),
       ),
     );

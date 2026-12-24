@@ -14,13 +14,14 @@ class Label extends StatefulWidget {
 class LabelState extends State<Label> {
   @override
   Widget build(BuildContext context) {
+    final p = widget.instanceAssociations;
     return ProtoControlLabel(
-      controlLabel: widget.instanceAssociations?.controlLabel,
+      controlLabel: p?.controlLabel,
       naming: true,
       text: 'Enable alerts',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapUp: widget.instanceAssociations?.controlLabel?.activate,
+        onTapUp: p?.controlLabel?.activate,
         child: Text('Enable alerts'),
       ),
     );

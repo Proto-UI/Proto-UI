@@ -39,6 +39,8 @@ interface Base_tabsParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data2>("base-tabs");
 const DUOSTRAP_TABS_LIST_VARIANT = createElementContext<Data5>("duostrap-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type DuostrapTabsRootOrientation = ("horizontal" | "vertical");
+type DuostrapTabsRootActivationMode = ("automatic" | "manual");
 interface DuostrapTabsRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data1>;
 }
@@ -149,15 +151,15 @@ class DuostrapTabsRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: DuostrapTabsRootOrientation | undefined;
+    set orientation(value: DuostrapTabsRootOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_activationMode: ("automatic" | "manual") | undefined;
-    set activationMode(value: ("automatic" | "manual") | undefined) {
+    #in_activationMode: DuostrapTabsRootActivationMode | undefined;
+    set activationMode(value: DuostrapTabsRootActivationMode | undefined) {
         this.#in_activationMode = value;
         this.#invalidate?.();
         this.#provider0.publish();
@@ -174,8 +176,8 @@ class DuostrapTabsRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
-        activationMode: ("automatic" | "manual") | undefined;
+        orientation: DuostrapTabsRootOrientation | undefined;
+        activationMode: DuostrapTabsRootActivationMode | undefined;
         styleProjection: ((projection: DuostrapTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
@@ -194,7 +196,7 @@ class DuostrapTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as DuostrapTabsRootOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();
@@ -202,7 +204,7 @@ class DuostrapTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "activationMode"))
-            this.activationMode = $nextProps["activationMode"] as ("automatic" | "manual") | undefined;
+            this.activationMode = $nextProps["activationMode"] as DuostrapTabsRootActivationMode | undefined;
         else if (this.#in_activationMode !== undefined) {
             this.#in_activationMode = undefined;
             this.#invalidate?.();

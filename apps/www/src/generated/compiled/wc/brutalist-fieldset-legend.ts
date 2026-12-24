@@ -13,6 +13,7 @@ interface Base_fieldsetParts {
 }
 const FIELDSET_CONTEXT = createElementContext<Data0>("base-fieldset");
 const Base_fieldsetDomain = createElementContext<PartDomain<Base_fieldsetParts>>("Base_fieldsetDomain");
+type BrutalistFieldsetLegendVariant = ("legend" | "label");
 type Data0 = {
     readonly disabled: boolean;
 };
@@ -47,12 +48,12 @@ class BrutalistFieldsetLegend extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_variant: ("legend" | "label") | undefined;
+    #in_variant: BrutalistFieldsetLegendVariant | undefined;
     #has_variant = false;
-    get variant(): ("legend" | "label") | undefined {
+    get variant(): BrutalistFieldsetLegendVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("legend" | "label") | undefined) {
+    set variant(value: BrutalistFieldsetLegendVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
@@ -67,11 +68,11 @@ class BrutalistFieldsetLegend extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        variant: ("legend" | "label") | undefined;
+        variant: BrutalistFieldsetLegendVariant | undefined;
         styleProjection: ((projection: BrutalistFieldsetLegendProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("legend" | "label") | undefined;
+            this.variant = $nextProps["variant"] as BrutalistFieldsetLegendVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;

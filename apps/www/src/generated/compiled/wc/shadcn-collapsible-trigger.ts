@@ -27,6 +27,9 @@ interface Base_collapsibleParts {
 const COLLAPSIBLE_CONTEXT = createElementContext<Data0>("base-collapsible");
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
+type ShadcnCollapsibleTriggerStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
+type ShadcnCollapsibleTriggerVariant = ("default" | "ghost" | "outline" | "plain");
+type ShadcnCollapsibleTriggerSize = ("default" | "sm" | "icon");
 type Data0 = {
     readonly controlled: boolean;
     readonly disabled: boolean;
@@ -123,32 +126,32 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnCollapsibleTriggerStyleProfile | undefined;
+    get styleProfile(): ShadcnCollapsibleTriggerStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnCollapsibleTriggerStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_variant: ("default" | "ghost" | "outline" | "plain") | undefined;
+    #in_variant: ShadcnCollapsibleTriggerVariant | undefined;
     #has_variant = false;
-    get variant(): ("default" | "ghost" | "outline" | "plain") | undefined {
+    get variant(): ShadcnCollapsibleTriggerVariant | undefined {
         return this.#in_variant;
     }
-    set variant(value: ("default" | "ghost" | "outline" | "plain") | undefined) {
+    set variant(value: ShadcnCollapsibleTriggerVariant | undefined) {
         this.#has_variant = true;
         this.#in_variant = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_size: ("default" | "sm" | "icon") | undefined;
+    #in_size: ShadcnCollapsibleTriggerSize | undefined;
     #has_size = false;
-    get size(): ("default" | "sm" | "icon") | undefined {
+    get size(): ShadcnCollapsibleTriggerSize | undefined {
         return this.#in_size;
     }
-    set size(value: ("default" | "sm" | "icon") | undefined) {
+    set size(value: ShadcnCollapsibleTriggerSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
         this.#invalidate?.();
@@ -172,9 +175,9 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-        variant: ("default" | "ghost" | "outline" | "plain") | undefined;
-        size: ("default" | "sm" | "icon") | undefined;
+        styleProfile: ShadcnCollapsibleTriggerStyleProfile | undefined;
+        variant: ShadcnCollapsibleTriggerVariant | undefined;
+        size: ShadcnCollapsibleTriggerSize | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         styleProjection: ((projection: ShadcnCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
@@ -186,14 +189,14 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnCollapsibleTriggerStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as ("default" | "ghost" | "outline" | "plain") | undefined;
+            this.variant = $nextProps["variant"] as ShadcnCollapsibleTriggerVariant | undefined;
         else if (this.#has_variant) {
             this.#has_variant = false;
             this.#in_variant = undefined;
@@ -201,7 +204,7 @@ class ShadcnCollapsibleTrigger extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "size"))
-            this.size = $nextProps["size"] as ("default" | "sm" | "icon") | undefined;
+            this.size = $nextProps["size"] as ShadcnCollapsibleTriggerSize | undefined;
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;

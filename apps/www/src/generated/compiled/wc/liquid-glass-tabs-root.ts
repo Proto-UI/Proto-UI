@@ -39,6 +39,8 @@ interface Base_tabsParts {
 const TABS_AUTHORING_CONTEXT = createElementContext<Data2>("base-tabs");
 const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data5>("liquid-glass-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+type LiquidGlassTabsRootOrientation = ("horizontal" | "vertical");
+type LiquidGlassTabsRootActivationMode = ("automatic" | "manual");
 interface LiquidGlassTabsRootEvents {
     readonly valueChange: globalThis.CustomEvent<Data1>;
 }
@@ -149,15 +151,15 @@ class LiquidGlassTabsRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
-    #in_orientation: ("horizontal" | "vertical") | undefined;
-    set orientation(value: ("horizontal" | "vertical") | undefined) {
+    #in_orientation: LiquidGlassTabsRootOrientation | undefined;
+    set orientation(value: LiquidGlassTabsRootOrientation | undefined) {
         this.#in_orientation = value;
         this.#invalidate?.();
         this.#provider0.publish();
         this.#view?.observe();
     }
-    #in_activationMode: ("automatic" | "manual") | undefined;
-    set activationMode(value: ("automatic" | "manual") | undefined) {
+    #in_activationMode: LiquidGlassTabsRootActivationMode | undefined;
+    set activationMode(value: LiquidGlassTabsRootActivationMode | undefined) {
         this.#in_activationMode = value;
         this.#invalidate?.();
         this.#provider0.publish();
@@ -174,8 +176,8 @@ class LiquidGlassTabsRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         value: string | undefined;
         defaultValue: string | undefined;
-        orientation: ("horizontal" | "vertical") | undefined;
-        activationMode: ("automatic" | "manual") | undefined;
+        orientation: LiquidGlassTabsRootOrientation | undefined;
+        activationMode: LiquidGlassTabsRootActivationMode | undefined;
         styleProjection: ((projection: LiquidGlassTabsRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "value"))
@@ -194,7 +196,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
-            this.orientation = $nextProps["orientation"] as ("horizontal" | "vertical") | undefined;
+            this.orientation = $nextProps["orientation"] as LiquidGlassTabsRootOrientation | undefined;
         else if (this.#in_orientation !== undefined) {
             this.#in_orientation = undefined;
             this.#invalidate?.();
@@ -202,7 +204,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "activationMode"))
-            this.activationMode = $nextProps["activationMode"] as ("automatic" | "manual") | undefined;
+            this.activationMode = $nextProps["activationMode"] as LiquidGlassTabsRootActivationMode | undefined;
         else if (this.#in_activationMode !== undefined) {
             this.#in_activationMode = undefined;
             this.#invalidate?.();

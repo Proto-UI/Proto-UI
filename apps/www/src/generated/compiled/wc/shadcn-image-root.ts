@@ -8,6 +8,10 @@ import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
+type ShadcnImageRootRadius = ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full");
+type ShadcnImageRootA11yMode = ("informative" | "decorative");
+type ShadcnImageRootFit = ("contain" | "cover" | "fill");
+type ShadcnImageRootStyleProfile = ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit");
 interface ShadcnImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
 }
@@ -98,12 +102,12 @@ class ShadcnImageRoot extends HTMLElement {
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
-    #in_radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+    #in_radius: ShadcnImageRootRadius | undefined;
     #has_radius = false;
-    get radius(): ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined {
+    get radius(): ShadcnImageRootRadius | undefined {
         return this.#in_radius;
     }
-    set radius(value: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined) {
+    set radius(value: ShadcnImageRootRadius | undefined) {
         this.#has_radius = true;
         this.#in_radius = value;
         this.#invalidate?.();
@@ -115,12 +119,12 @@ class ShadcnImageRoot extends HTMLElement {
         this.#in_source = value;
         this.#invalidate?.();
     }
-    #in_a11yMode: ("informative" | "decorative") | undefined;
+    #in_a11yMode: ShadcnImageRootA11yMode | undefined;
     #has_a11yMode = false;
-    get a11yMode(): ("informative" | "decorative") | undefined {
+    get a11yMode(): ShadcnImageRootA11yMode | undefined {
         return this.#in_a11yMode;
     }
-    set a11yMode(value: ("informative" | "decorative") | undefined) {
+    set a11yMode(value: ShadcnImageRootA11yMode | undefined) {
         this.#has_a11yMode = true;
         this.#in_a11yMode = value;
         this.#invalidate?.();
@@ -135,18 +139,18 @@ class ShadcnImageRoot extends HTMLElement {
         this.#in_alternativeText = value;
         this.#invalidate?.();
     }
-    #in_fit: ("contain" | "cover" | "fill") | undefined;
+    #in_fit: ShadcnImageRootFit | undefined;
     #has_fit = false;
-    set fit(value: ("contain" | "cover" | "fill") | undefined) {
+    set fit(value: ShadcnImageRootFit | undefined) {
         this.#has_fit = true;
         this.#in_fit = value;
         this.#invalidate?.();
     }
-    #in_styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
-    get styleProfile(): ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined {
+    #in_styleProfile: ShadcnImageRootStyleProfile | undefined;
+    get styleProfile(): ShadcnImageRootStyleProfile | undefined {
         return this.#in_styleProfile;
     }
-    set styleProfile(value: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined) {
+    set styleProfile(value: ShadcnImageRootStyleProfile | undefined) {
         this.#in_styleProfile = value;
         this.#invalidate?.();
     }
@@ -159,16 +163,16 @@ class ShadcnImageRoot extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        radius: ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+        radius: ShadcnImageRootRadius | undefined;
         source: string | undefined;
-        a11yMode: ("informative" | "decorative") | undefined;
+        a11yMode: ShadcnImageRootA11yMode | undefined;
         alternativeText: string | undefined;
-        fit: ("contain" | "cover" | "fill") | undefined;
-        styleProfile: ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+        fit: ShadcnImageRootFit | undefined;
+        styleProfile: ShadcnImageRootStyleProfile | undefined;
         styleProjection: ((projection: ShadcnImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "radius"))
-            this.radius = $nextProps["radius"] as ("default" | "none" | "sm" | "md" | "lg" | "xl" | "full") | undefined;
+            this.radius = $nextProps["radius"] as ShadcnImageRootRadius | undefined;
         else if (this.#has_radius) {
             this.#has_radius = false;
             this.#in_radius = undefined;
@@ -182,7 +186,7 @@ class ShadcnImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "a11yMode"))
-            this.a11yMode = $nextProps["a11yMode"] as ("informative" | "decorative") | undefined;
+            this.a11yMode = $nextProps["a11yMode"] as ShadcnImageRootA11yMode | undefined;
         else if (this.#has_a11yMode) {
             this.#has_a11yMode = false;
             this.#in_a11yMode = undefined;
@@ -196,14 +200,14 @@ class ShadcnImageRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "fit"))
-            this.fit = $nextProps["fit"] as ("contain" | "cover" | "fill") | undefined;
+            this.fit = $nextProps["fit"] as ShadcnImageRootFit | undefined;
         else if (this.#has_fit) {
             this.#has_fit = false;
             this.#in_fit = undefined;
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProfile"))
-            this.styleProfile = $nextProps["styleProfile"] as ("vega" | "nova" | "maia" | "lyra" | "mira" | "luma" | "sera" | "rhea" | "new-york-v4" | "new-york" | "inherit") | undefined;
+            this.styleProfile = $nextProps["styleProfile"] as ShadcnImageRootStyleProfile | undefined;
         else if (this.#in_styleProfile !== undefined) {
             this.#in_styleProfile = undefined;
             this.#invalidate?.();

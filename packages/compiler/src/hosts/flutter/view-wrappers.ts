@@ -274,6 +274,195 @@ export function finishFlutterViewTree(
   return buildTree;
 }
 
+/** Zero-argument generated helpers and cheap widget reads that a build evaluates many times. */
+function shareableBuildExpr(e: Expr): boolean {
+  if (e.kind === 'call') {
+    if (e.const || e.types?.length) return false;
+    if (e.fn.kind !== 'name' || e.args.length !== 0) return false;
+    return /^_[A-Za-z][A-Za-z0-9_]*$/.test(e.fn.name) && e.fn.types === undefined;
+  }
+  if (e.kind === 'member') {
+    return !e.nullAware && e.on.kind === 'name' && e.on.name === 'widget';
+  }
+  return e.kind === 'name' && /^_[a-z][A-Za-z0-9_]*$/.test(e.name);
+}
+
+/** Source width of a shareable expression; the node kinds are limited to names, members, and calls. */
+function shareableSourceLength(e: Expr): number {
+  if (e.kind === 'name') return e.name.length;
+  if (e.kind === 'member') return shareableSourceLength(e.on) + 1 + e.name.length;
+  if (e.kind === 'call') return shareableSourceLength(e.fn) + 2;
+  return 0;
+}
+
+function exprKey(e: Expr | Arg): string {
+  if ('kind' in e && e.kind === 'named') return `arg:${e.name}=${exprKey(e.value)}`;
+  switch (e.kind) {
+    case 'name':
+      return `n:${e.name}${e.types ? `:${JSON.stringify(e.types)}` : ''}`;
+    case 'member':
+      return `m:${exprKey(e.on)}.${e.nullAware ? '?.' : '.'}${e.name}`;
+    case 'call':
+      return `c:${e.const ? 'const ' : ''}${e.types ? `<${JSON.stringify(e.types)}>` : ''}${exprKey(e.fn)}(${e.args.map(exprKey).join(',')})`;
+    default:
+      return JSON.stringify(e);
+  }
+}
+
+/**
+ * Share pure build-time reads that repeat across a widget tree. Callback bodies are left alone:
+ * they run later, when widget fields and state may have changed.
+ */
+function shareBuildExprs(
+  tree: Expr,
+  buildNames: NameAllocator,
+  known: ReadonlyMap<string, string> = new Map()
+): { tree: Expr; decls: Stmt[] } {
+  const counts = new Map<string, { expr: Expr; width: number; count: number }>();
+  const visit = (e: Expr, inCallee = false): void => {
+    if (!inCallee && shareableBuildExpr(e)) {
+      const key = exprKey(e);
+      if (!known.has(key)) {
+        const found = counts.get(key);
+        if (found) found.count += 1;
+        else counts.set(key, { expr: e, width: shareableSourceLength(e), count: 1 });
+      }
+    }
+    switch (e.kind) {
+      case 'null':
+      case 'bool':
+      case 'double':
+      case 'int':
+      case 'string':
+      case 'name':
+        return;
+      case 'member':
+        visit(e.on);
+        return;
+      case 'call':
+        if (e.fn.kind !== 'name') visit(e.fn);
+        for (const arg of e.args) visit('kind' in arg && arg.kind === 'named' ? arg.value : arg);
+        return;
+      case 'unary':
+      case 'postfix':
+      case 'spread':
+      case 'is':
+      case 'as':
+      case 'paren':
+        visit(e.expr);
+        return;
+      case 'binary':
+        visit(e.left);
+        visit(e.right);
+        return;
+      case 'cond':
+        visit(e.test);
+        visit(e.then);
+        visit(e.else);
+        return;
+      case 'list':
+        for (const item of e.items) visit(item);
+        return;
+      case 'record':
+        for (const item of e.items) visit(item);
+        return;
+      case 'cascade':
+        visit(e.on);
+        for (const section of e.sections) visit(section);
+        return;
+      case 'throw':
+        visit(e.expr);
+        return;
+      case 'ifItem':
+        visit(e.cond);
+        visit(e.item);
+        return;
+      case 'switchExpr':
+        visit(e.subject);
+        for (const item of e.cases) visit(item.value);
+        if (e.fallback) visit(e.fallback);
+        return;
+      case 'closure':
+      case 'arrow':
+        return;
+    }
+  };
+  visit(tree);
+  const chosen = new Map<string, string>();
+  const decls: Stmt[] = [];
+  const ordered = [...counts.entries()].sort(
+    (a, b) => b[1].count * b[1].width - a[1].count * a[1].width
+  );
+  for (const [key, item] of ordered) {
+    const local = buildNames.take('p');
+    const saved = item.count * (item.width - local.length);
+    if (saved <= item.width + local.length + 10) continue;
+    chosen.set(key, local);
+    decls.push({ kind: 'final', name: local, init: item.expr });
+  }
+  if (!chosen.size && !known.size) return { tree, decls };
+  const replace = (e: Expr, inCallee = false): Expr => {
+    if (!inCallee && shareableBuildExpr(e)) {
+      const key = exprKey(e);
+      const local = chosen.get(key) ?? known.get(key);
+      if (local) return { kind: 'name', name: local };
+    }
+    switch (e.kind) {
+      case 'null':
+      case 'bool':
+      case 'double':
+      case 'int':
+      case 'string':
+      case 'name':
+        return e;
+      case 'member':
+        return { ...e, on: replace(e.on) };
+      case 'call':
+        return {
+          ...e,
+          fn: e.fn.kind === 'name' ? e.fn : replace(e.fn),
+          args: e.args.map((arg) =>
+            'kind' in arg && arg.kind === 'named'
+              ? { ...arg, value: replace(arg.value) }
+              : (replace(arg) as Expr)
+          ),
+        };
+      case 'unary':
+      case 'postfix':
+      case 'spread':
+      case 'is':
+      case 'as':
+      case 'paren':
+        return { ...e, expr: replace(e.expr) };
+      case 'binary':
+        return { ...e, left: replace(e.left), right: replace(e.right) };
+      case 'cond':
+        return { ...e, test: replace(e.test), then: replace(e.then), else: replace(e.else) };
+      case 'list':
+        return { ...e, items: e.items.map((item) => replace(item)) };
+      case 'record':
+        return { ...e, items: e.items.map((item) => replace(item)) };
+      case 'cascade':
+        return { ...e, on: replace(e.on), sections: e.sections.map((s) => replace(s)) };
+      case 'throw':
+        return { ...e, expr: replace(e.expr) };
+      case 'ifItem':
+        return { ...e, cond: replace(e.cond), item: replace(e.item) };
+      case 'switchExpr':
+        return {
+          ...e,
+          subject: replace(e.subject),
+          cases: e.cases.map((item) => ({ ...item, value: replace(item.value) })),
+          fallback: e.fallback ? replace(e.fallback) : undefined,
+        };
+      case 'closure':
+      case 'arrow':
+        return e;
+    }
+  };
+  return { tree: replace(tree), decls };
+}
+
 export function buildFlutterBuildMethod(ctx: FlutterBodyContext, buildTree: Expr): Member {
   const { body, joined, host, lowered } = ctx;
   const { fw, contextKey, topReserved } = ctx.lib;
@@ -310,7 +499,12 @@ export function buildFlutterBuildMethod(ctx: FlutterBodyContext, buildTree: Expr
       named('child', providedTree),
     ]);
   }
-  buildStmts.push({ kind: 'return', value: providedTree });
+  const known = new Map<string, string>();
+  for (const { snap, value } of provided)
+    if (shareableBuildExpr(value)) known.set(exprKey(value), snap);
+  const shared = shareBuildExprs(providedTree, buildNames, known);
+  buildStmts.push(...shared.decls);
+  buildStmts.push({ kind: 'return', value: shared.tree });
   const build: Member = {
     kind: 'method',
     override: true,

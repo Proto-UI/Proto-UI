@@ -5,6 +5,7 @@ import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
+type BrutalistLabelRootSelection = ("policy" | "auto" | "text" | "none");
 type BrutalistLabelRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -39,12 +40,12 @@ class BrutalistLabelRoot extends HTMLElement {
         this.#in_activation = value;
         this.#invalidate?.();
     }
-    #in_selection: ("policy" | "auto" | "text" | "none") | undefined;
+    #in_selection: BrutalistLabelRootSelection | undefined;
     #has_selection = false;
-    get selection(): ("policy" | "auto" | "text" | "none") | undefined {
+    get selection(): BrutalistLabelRootSelection | undefined {
         return this.#in_selection;
     }
-    set selection(value: ("policy" | "auto" | "text" | "none") | undefined) {
+    set selection(value: BrutalistLabelRootSelection | undefined) {
         this.#has_selection = true;
         this.#in_selection = value;
         this.#invalidate?.();
@@ -60,7 +61,7 @@ class BrutalistLabelRoot extends HTMLElement {
     setProps($nextProps: Partial<{
         naming: boolean | undefined;
         activation: boolean | undefined;
-        selection: ("policy" | "auto" | "text" | "none") | undefined;
+        selection: BrutalistLabelRootSelection | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "naming"))
@@ -78,7 +79,7 @@ class BrutalistLabelRoot extends HTMLElement {
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "selection"))
-            this.selection = $nextProps["selection"] as ("policy" | "auto" | "text" | "none") | undefined;
+            this.selection = $nextProps["selection"] as BrutalistLabelRootSelection | undefined;
         else if (this.#has_selection) {
             this.#has_selection = false;
             this.#in_selection = undefined;
