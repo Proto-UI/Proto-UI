@@ -1,6 +1,6 @@
-name: Press
+name: Touch
 options:
-  bundleIdPrefix: ui.proto.apple-glass
+  bundleIdPrefix: ui.proto.apple-glass-touch
   deploymentTarget:
     iOS: '26.0'
 settings:
@@ -8,24 +8,41 @@ settings:
   GENERATE_INFOPLIST_FILE: YES
   CODE_SIGNING_ALLOWED: NO
 targets:
-  Reference:
+  Reference: &app
     type: application
     platform: iOS
     sources: [Reference.swift]
     settings:
       INFOPLIST_KEY_UILaunchScreen_Generation: YES
-  PressTests:
+  Controls:
+    <<: *app
+    sources: [Controls.swift]
+  ReferenceTests:
     type: bundle.ui-testing
     platform: iOS
     sources: [Press.swift]
     dependencies: [target: Reference]
     settings:
       TEST_TARGET_NAME: Reference
+  ControlsTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ControlsTouch.swift]
+    dependencies: [target: Controls]
+    settings:
+      TEST_TARGET_NAME: Controls
 schemes:
-  Press:
+  Reference:
     build:
       targets:
         Reference: all
-        PressTests: [test]
+        ReferenceTests: [test]
     test:
-      targets: [PressTests]
+      targets: [ReferenceTests]
+  Controls:
+    build:
+      targets:
+        Controls: all
+        ControlsTests: [test]
+    test:
+      targets: [ControlsTests]

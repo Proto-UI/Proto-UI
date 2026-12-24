@@ -32,35 +32,12 @@ film() {
   test -s "$out/$name.mp4"
 }
 
-# A touch needs a UI test, which needs a project. Its failure does not lose the frames.
-press() {
-  command -v xcodegen > /dev/null || brew install --quiet xcodegen
-  local project recorder status
-  project=$(mktemp -d)
-  cp "$here/Reference.swift" "$here/Press.swift" "$here/project.yml" "$project"
-  (cd "$project" && xcodegen generate --quiet)
-  xcodebuild build-for-testing -quiet -project "$project/Press.xcodeproj" -scheme Press \
-    -destination "id=$device" -derivedDataPath "$project/build" || return 1
-  xcrun simctl io "$device" recordVideo --codec=h264 --force "$out/press.mp4" 2> /dev/null &
-  recorder=$!
-  xcodebuild test-without-building -project "$project/Press.xcodeproj" -scheme Press \
-    -destination "id=$device" -derivedDataPath "$project/build" > "$out/press.txt" 2>&1
-  status=$?
-  kill -INT $recorder
-  wait $recorder || true
-  return $status
-}
-
-record_press() {
-  if press; then echo "press: recorded" >> "$out/environment.txt"; else echo "press: FAILED" >> "$out/environment.txt"; fi
-}
-
 # The set "trial": does everything compile and run? One frame per new kind of page, then the touch.
 if [ "$set" = trial ]; then
   colors trial-label 240,56,28 "000000 808080 ffffff" -variant regular -tint 0a60ff -label 1
   page trial-pair waves "56,56,28,gap=8 240,120,60,circular" -variant regular -spacing 40
   frame trial-patch -items "patch:808080:000000:8,56,56,28 split:000000:ffffff,240,56,28" -variant regular
-  record_press
+  record_touch Reference press
   exit
 fi
 
@@ -154,4 +131,4 @@ film levels-dark 54 -film levels:d0:fc -items "$turning" -variant regular -schem
 film appear 14 -film appear -items "waves,240,56,28 waves,240,120,24 waves,56,56,28" -variant regular
 film merge 26 -film merge -items "waves,56,56,28 ramp-x,56,56,28 ffffff,56,56,28" -variant regular
 
-record_press
+record_touch Reference press

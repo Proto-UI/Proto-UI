@@ -1,34 +1,41 @@
 #!/bin/bash
 # Builds Reference.swift for the iOS simulator and saves one picture per frame.
 # The set "rest" measures the shape of glass at rest; "behaviour" what changes with its size,
-# colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs.
+# colour, content, neighbours and touch; "trial" checks in a few minutes that the latter runs;
+# "controls" shows the system's own controls.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|trial|behaviour]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|trial|behaviour]}
 set=${2:-rest}
-id=ui.proto.apple-glass-reference
-app=$(mktemp -d)/Reference.app
-mkdir -p "$out" "$app"
-
-xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
-  "$here/Reference.swift" -o "$app/Reference"
-plutil -create xml1 "$app/Info.plist"
-for entry in "CFBundleIdentifier $id" "CFBundleExecutable Reference" "CFBundleName Reference" \
-  "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
-  plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
-done
-plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
+mkdir -p "$out"
 
 device=$(xcrun simctl list devices available --json |
   jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith("iPhone"))][-1].udid')
 xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$app"
 
 { sw_vers; xcodebuild -version; xcrun simctl list devices booted; } > "$out/environment.txt"
 
-# The app writes this file when its page appears. Without it, a slow start gives a white frame.
-ready="$(xcrun simctl get_app_container "$device" "$id" data)/tmp/ready"
+# build NAME IDENTIFIER compiles NAME.swift, installs it and makes it the app of the next frames.
+build() {
+  id=$2
+  local app
+  app=$(mktemp -d)/$1.app
+  mkdir -p "$app"
+  xcrun --sdk iphonesimulator swiftc -parse-as-library -O -target "$(uname -m)-apple-ios26.0-simulator" \
+    "$here/$1.swift" -o "$app/$1"
+  plutil -create xml1 "$app/Info.plist"
+  local entry
+  for entry in "CFBundleIdentifier $id" "CFBundleExecutable $1" "CFBundleName $1" \
+    "CFBundlePackageType APPL" "CFBundleVersion 1" "CFBundleShortVersionString 1.0" "MinimumOSVersion 26.0"; do
+    plutil -insert "${entry%% *}" -string "${entry#* }" "$app/Info.plist"
+  done
+  plutil -insert UILaunchScreen -dictionary "$app/Info.plist"
+  xcrun simctl install "$device" "$app"
+  data=$(xcrun simctl get_app_container "$device" "$id" data)
+  # The app writes this file when its page appears. Without it, a slow start gives a white frame.
+  ready="$data/tmp/ready"
+}
 
 launch() {
   rm -f "$ready"
@@ -56,10 +63,12 @@ page() {
   for size in $sizes; do items+="$scene,$size "; done
   frame "$name" -items "$items" "$@"
 }
-if [ "$set" != rest ]; then
-  source "$here/behaviour.sh"
-  exit
-fi
+source "$here/touch.sh"
+case $set in
+  controls) source "$here/controls.sh"; exit ;;
+  trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
+esac
+build Reference ui.proto.apple-glass-reference
 
 frame scene -glass 0
 frame scene-again -glass 0
