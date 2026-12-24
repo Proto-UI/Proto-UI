@@ -72,29 +72,34 @@ These events have the **highest abstraction level** and are the ones Proto UI ai
 
 - **`press.start`** Activation intent begins. The user explicitly starts an activation action on a target.
 
-- **`press.end`** Activation intent ends. The activation action is released, regardless of success.
+- **`press.end`** Activation intent ends. The activation intent finishes before confirmation (`press.commit`) or cancellation (`press.cancel`), regardless of whether activation succeeds; it marks the end of activation intent rather than physical input release (for keydown-confirmed Enter it occurs at `keydown`).
 
 - **`press.commit`** Activation intent is confirmed. A **valid activation** has been completed.
 
 - **`press.cancel`** Activation intent is canceled. The activation process is aborted and MUST NOT be treated as successful.
 
+Across both producing legs (Web adapters and compiler-emitted Web hosts), `press.*` **MUST** preserve one consistent four-phase lifecycle (`press.start`, `press.end`, `press.cancel`, `press.commit`): for an eligible enabled primary `pointerdown` arm, emit `press.start`; confirm a valid `pointerup` on the target (satisfying hit-testing and pointer-capture/position guards) with `press.end` followed immediately by `press.commit` on `pointerup` rather than waiting for native DOM `click`; and on cancellation while armed (release outside the target, `pointercancel`, loss of pointer capture while active, `Escape`, focus leaving the target, or window blur while armed) emit `press.end` followed by `press.cancel` and never `press.commit`. For keyboard activation, Enter confirms on `keydown` and Space confirms on `keyup`: every enabled Enter `keydown` (both initial and `KeyboardEvent.repeat === true` auto-repeat) emits a complete `press.start` → `press.end` → `press.commit` cycle synchronously within that `keydown` (K Enter `keydown` events produce K complete cycles and K `press.commit` events, each bracketed by `press.start` and `press.end`), and the matching Enter `keyup` emits no additional `press.*` event. Space emits `press.start` on the initial non-repeat enabled `keydown`, ignores auto-repeat `keydown` events on the press bus without re-arming or emitting duplicate `start`/`end`/`commit`, and emits `press.end` followed by `press.commit` once on `keyup` while armed (or `press.end` → `press.cancel` on cancel). A zero-detail `click` (`event.detail === 0`) on an enabled target that is not a follow-up click synthesized from a handled keyboard press (programmatic `el.click()` or assistive-technology activation) emits `press.commit` alone, while follow-up `click` events synthesized from an already-confirmed keyboard press must not emit a second `press.commit`.
+
 #### 2.2.3 Interpretation Responsibility (Normative)
 
-- Proto UI does **not** prescribe how these events are produced on any host.
-- Adapters **MUST** interpret and map host-level input into these semantics.
+- Proto UI prescribes portable `press.*` confirmation semantics and cross-leg timing, repeat, and cancellation rules (Enter confirmation at `keydown`, Space confirmation at `keyup`, pointer confirmation at guarded `pointerup` with four-phase delivery, Enter repeat commits with held-Space repeat suppression, and `press.end` → `press.cancel` cancellation pairing) that every producing leg (Web adapters and compiler-emitted Web hosts) **MUST** preserve.
+- Adapters **MUST** interpret and map host-level input (device, transport, and accessibility input) into these core-event semantics; core events are semantic intents and **MUST NOT** be defined as aliases for DOM `click`, `keydown`, `keyup`, or any concrete host event. Host `keydown`, `keyup`, and `pointerup` moments above are semantic confirmation boundaries, not event-type aliases.
+- Non-key/pointer accessibility or programmatic activation delivered as a zero-detail `click` (`event.detail === 0`) not synthesized from a handled keyboard press **MUST** use the documented single `press.commit` fallback, and producing legs **MUST** suppress double commits from keyboard-synthesized follow-up `click` events.
 - Multiple interaction media within the same host MAY share these core events.
 
 #### 2.2.4 Examples (Non-normative)
 
 - Pointer devices:
-  - `press.start` → pointerdown
-  - `press.commit` → pointerup on the same target
-  - `press.cancel` → pointerup on a different target
+  - `press.start` → eligible primary pointerdown arm
+  - `press.end` → `press.commit` → valid pointerup on the same target (passing hit-test and pointer-capture/position guards)
+  - `press.end` → `press.cancel` → pointerup on a different target / outside target, `pointercancel`, active capture loss, `Escape`, focus leaving target, or window blur while armed
 
-- Keyboard input:
-  - `press.start` → keydown
-  - `press.commit` → keyup
-  - `press.cancel` → host-defined (e.g. focus loss)
+- Keyboard input (semantic confirmation boundaries, not DOM event aliases):
+  - Enter: each enabled `keydown` (initial or `repeat: true` auto-repeat) emits `press.start` → `press.end` → `press.commit` immediately within that `keydown`; the matching `keyup` emits only `key.up` on the key channel and no `press.*` event
+  - Space (`' '`): initial non-repeat enabled `keydown` emits `press.start` (auto-repeat `keydown` events emit no `press.*`); `keyup` emits `press.end` → `press.commit`; `Escape`, focus loss leaving target, or window blur while armed emits `press.end` → `press.cancel` with no `press.commit`
+
+- Assistive technology / programmatic activation:
+  - Enabled non-keyboard zero-detail `click` (`detail === 0`) → `press.commit` only (no `press.start`/`press.end`); keyboard-synthesized follow-up `click` after an already-confirmed keyboard press adds no `press.commit`
 
 ---
 
@@ -112,6 +117,7 @@ Key events represent **activation and release of an input channel**:
 - Not limited to physical keyboards
 - May represent buttons, accessibility devices, or abstract inputs
 - Key value enumeration is **intentionally coarse in v0**
+- `key.down` and `key.up` track input-channel press and release regardless of the `press.*` confirmation point: on keyboard hosts, Enter `keyup` still produces `key.up` even though the corresponding `press.commit` already fired at `keydown`
 - Adapters define how host input systems are mapped
 
 ---
