@@ -96,10 +96,22 @@ async function settle() {
 }
 function press(element: HTMLElement) {
   element.dispatchEvent(
-    new PointerEvent('pointerdown', { bubbles: true, composed: true, pointerId: 1, button: 0 })
+    new PointerEvent('pointerdown', {
+      bubbles: true,
+      composed: true,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+    })
   );
   element.dispatchEvent(
-    new PointerEvent('pointerup', { bubbles: true, composed: true, pointerId: 1, button: 0 })
+    new PointerEvent('pointerup', {
+      bubbles: true,
+      composed: true,
+      pointerId: 1,
+      button: 0,
+      isPrimary: true,
+    })
   );
   element.dispatchEvent(
     new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 })

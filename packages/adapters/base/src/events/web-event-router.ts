@@ -88,6 +88,7 @@ export function createWebProtoEventRouter(opt: {
   // proto semantic bus: press.*, pointer.*, key.*, context.menu...
   const protoRootBus = new EventTarget();
   const protoGlobalBus = new EventTarget();
+  const terminalDeliveryEvents = new WeakSet<Event>();
   const physicalRootDeliveries = new WeakSet<Event>();
   const physicalRootKeyDownDeliveries = new WeakSet<Event>();
 
@@ -100,7 +101,8 @@ export function createWebProtoEventRouter(opt: {
       : undefined;
   const routerIdentity = {};
   activeRouterByRoot.set(rootEl, routerIdentity);
-  const isEnabled = () => activeRouterByRoot.get(rootEl) === routerIdentity && opt.isEnabled();
+  const isRouterAlive = () => activeRouterByRoot.get(rootEl) === routerIdentity;
+  const isEnabled = () => isRouterAlive() && opt.isEnabled();
   const contactWriter = createWebPointerContactWriter(rootEl);
   let suppressFollowupDirectClick = false;
   let armedPointer: { pointerId: number } | null = null;
@@ -183,7 +185,7 @@ export function createWebProtoEventRouter(opt: {
   }
 
   // --- helper: emit proto event to proto bus ---
-  function emit(target: EventTarget, type: string, native: any) {
+  function emit(target: EventTarget, type: string, native: any, terminalBypass = false) {
     if (
       target === protoRootBus &&
       type === 'pointer.down' &&
@@ -207,6 +209,13 @@ export function createWebProtoEventRouter(opt: {
     )
       sampleContact(native);
     const ev = new CustomEvent(type, { detail: createProtoEventPayload(type, native) });
+    if (
+      terminalBypass &&
+      target === protoRootBus &&
+      (type === 'press.end' || type === 'press.cancel')
+    ) {
+      terminalDeliveryEvents.add(ev);
+    }
     target.dispatchEvent(ev);
   }
 
@@ -248,8 +257,16 @@ export function createWebProtoEventRouter(opt: {
   }
 
   function emitPressEndOutcome(native: Event, commit: boolean) {
-    emit(protoRootBus, 'press.end', native);
-    emit(protoRootBus, commit ? 'press.commit' : 'press.cancel', native);
+    // Terminal phases of an already-armed intent flush across mid-gesture disable;
+    // commit never bypasses isEnabled().
+    emit(protoRootBus, 'press.end', native, !isEnabled() && isRouterAlive());
+    const canCommit = commit && isEnabled();
+    emit(
+      protoRootBus,
+      canCommit ? 'press.commit' : 'press.cancel',
+      native,
+      !canCommit && !isEnabled() && isRouterAlive()
+    );
   }
 
   function cancelArmedPress(native: Event) {
@@ -361,8 +378,12 @@ export function createWebProtoEventRouter(opt: {
   function handleSpaceKeyup(e: KeyboardEvent) {
     if (e.key !== ' ' || !spaceArmed) return;
     spaceArmed = false;
-    markKeyboardFollowupClick();
-    emitPressEndOutcome(e, isEnabled() && isSpaceReleaseHit(e));
+    if (isEnabled()) {
+      markKeyboardFollowupClick();
+      emitPressEndOutcome(e, isSpaceReleaseHit(e));
+    } else {
+      emitPressEndOutcome(e, false);
+    }
   }
 
   function handleFocusOut(e: FocusEvent) {
@@ -668,7 +689,7 @@ export function createWebProtoEventRouter(opt: {
   add(rootEl, 'pointerup', (e) => {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
-      disarmPressState();
+      cancelPointerPress(e);
       return;
     }
     emitFromPhysicalRoot('pointer.up', e);
@@ -677,7 +698,7 @@ export function createWebProtoEventRouter(opt: {
   add(rootEl, 'pointercancel', (e) => {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
-      disarmPressState();
+      cancelPointerPress(e);
       return;
     }
     emitFromPhysicalRoot('pointer.cancel', e);
@@ -697,7 +718,11 @@ export function createWebProtoEventRouter(opt: {
   }
 
   add(rootEl, 'lostpointercapture', (e: PointerEvent) => {
-    if (!isEnabled() || !shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
+    if (!isEnabled()) {
+      cancelPointerPress(e);
+      return;
+    }
+    if (!shouldRouteToCurrentRoot(e, { includeActiveFallback: false })) return;
     cancelPointerPress(e);
     // Normal pointerup already ended this contact. Its implicit capture
     // release must not cancel surviving hover or a later keyboard gesture.
@@ -709,7 +734,8 @@ export function createWebProtoEventRouter(opt: {
     if (pointerActivation) pointerActivation.cancelled = true;
     endContact('blur');
     if (!isEnabled()) {
-      disarmPressState();
+      // Only armed intents flush end+cancel across disable; idle disabled blur stays silent.
+      cancelArmedPress(e);
       return;
     }
     if (!cancelArmedPress(e)) emit(protoRootBus, 'press.cancel', e);
@@ -749,7 +775,7 @@ export function createWebProtoEventRouter(opt: {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
       endContact('cancel');
-      disarmPressState();
+      cancelPointerPress(e);
       return;
     }
     if (contact) sampleContact(e);
@@ -762,7 +788,7 @@ export function createWebProtoEventRouter(opt: {
     observeDirectionalPointerUp(rootEl, e);
     if (!isEnabled()) {
       endContact('cancel');
-      disarmPressState();
+      cancelPointerPress(e);
       return;
     }
     if (contact) sampleContact(e);
@@ -804,7 +830,10 @@ export function createWebProtoEventRouter(opt: {
     needsPressLifecycle
   ) {
     add(globalEl, 'keydown', (e: KeyboardEvent) => {
-      if (!isEnabled()) {
+      if (e.key === 'Escape') {
+        cancelArmedPress(e);
+        if (!isEnabled()) return;
+      } else if (!isEnabled()) {
         disarmPressState();
         return;
       }
@@ -822,7 +851,10 @@ export function createWebProtoEventRouter(opt: {
 
   if (needsPressLifecycle) {
     add(rootEl, 'keydown', (e: KeyboardEvent) => {
-      if (!isEnabled()) {
+      if (e.key === 'Escape') {
+        cancelArmedPress(e);
+        if (!isEnabled()) return;
+      } else if (!isEnabled()) {
         disarmPressState();
         return;
       }
@@ -842,7 +874,7 @@ export function createWebProtoEventRouter(opt: {
   ) {
     add(globalEl, 'keyup', (e: KeyboardEvent) => {
       if (!isEnabled()) {
-        disarmPressState();
+        handleSpaceKeyup(e);
         return;
       }
       emit(protoGlobalBus, 'key.up', e);
@@ -856,10 +888,6 @@ export function createWebProtoEventRouter(opt: {
 
   if (needsPressLifecycle) {
     add(rootEl, 'keyup', (e: KeyboardEvent) => {
-      if (!isEnabled()) {
-        disarmPressState();
-        return;
-      }
       handleSpaceKeyup(e);
     });
   }
@@ -913,6 +941,10 @@ export function createWebProtoEventRouter(opt: {
     hostTarget: rootEl,
     focusEventTarget: opt.focusEventTarget,
     isEnabled,
+    allowProtoEvent: (event) => {
+      const type = (event as CustomEvent | null)?.type;
+      return (type === 'press.end' || type === 'press.cancel') && terminalDeliveryEvents.has(event);
+    },
     // 注：rootProxy 不做“解释”，只做“路由 + gating”
   });
 
@@ -1049,6 +1081,7 @@ function createProxyTarget(args: {
   focusEventTarget?: EventTarget;
   isEnabled: () => boolean;
   onProtoDemandChange?: (type: string, wanted: boolean) => void;
+  allowProtoEvent?: (event: Event) => boolean;
 }) {
   // 记录已转发到 host 的监听器，便于 remove 时精确解绑
   const hostListeners: (Listener & { capture: boolean })[] = [];
@@ -1094,7 +1127,8 @@ function createProxyTarget(args: {
         record.wrapped = (event: Event) => {
           // Recheck each callback: an earlier callback may disable, dispose or
           // replace this router during the same native/semantic dispatch.
-          if (!args.isEnabled() || !protoListeners.includes(record)) return;
+          if (!protoListeners.includes(record)) return;
+          if (!args.isEnabled() && !args.allowProtoEvent?.(event)) return;
           if (once) record.cleanup();
           if (typeof cb === 'function') cb.call(args.protoBus, event);
           else cb.handleEvent(event);

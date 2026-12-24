@@ -53,6 +53,18 @@ cases:
       - C-EVENT-TYPE-0003-G
       - C-EVENT-TYPE-0003-H
     expectation: pointer-sample-facts
+  - id: T-EVENT-0002-CASE-PRESS-TIMELINE
+    title: Cross-leg press lifecycle and timing conformance
+    covers:
+      - C-EVENT-TYPE-0002-B
+      - C-EVENT-TYPE-0002-C
+      - C-EVENT-TYPE-0002-D
+      - C-EVENT-TYPE-0002-E
+      - C-EVENT-TYPE-0002-H
+      - C-EVENT-TYPE-0002-I
+      - C-EVENT-TYPE-0002-J
+      - C-EVENT-TYPE-0002-K
+    expectation: cross-leg-press-timeline
 implementations:
   - id: event-type-payload-fixture
     kind: fixture
@@ -145,7 +157,17 @@ implementations:
     consumesCases:
       - T-EVENT-0002-CASE-POINTER-FACTS
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/pointer-facts-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/pointer-facts-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
+  - id: cross-leg-press-timeline
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/base/test/press-lifecycle-cross-leg.test.ts
+    required: true
+    consumesCases:
+      - T-EVENT-0002-CASE-PRESS-TIMELINE
+    notes:
+      - 'Drives both createWebProtoEventRouter and compiler bindPress on identical DOM event sequences and triple-pins adapter, compiler, and canonical four-phase arrays at every step.'
+      - 'Included by root vitest.config.ts RUNTIME_TEST_INCLUDES globs and run by the test:runtime general-phase shards via node scripts/test/run-runtime-tests.mjs (not compiler-pr-tests.mjs, which runs only .node-test.mjs).'
 verifies:
   modules:
     - id: M-EVENT-0001
@@ -168,6 +190,10 @@ verifies:
       anchors:
         - C-EVENT-TYPE-0002-A
         - C-EVENT-TYPE-0002-F
+        - C-EVENT-TYPE-0002-H
+        - C-EVENT-TYPE-0002-I
+        - C-EVENT-TYPE-0002-J
+        - C-EVENT-TYPE-0002-K
     - id: C-EVENT-TYPE-0003
       anchors:
         - C-EVENT-TYPE-0003-B
@@ -199,6 +225,9 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Retire deleted compiler evidence and retain commit-bound historical sources without changing independent behavior.
+  - version: 0.4.0-alpha.0
+    change: extended
+    summary: Added cross-leg press timing and four-phase conformance case for criteria H through K.
 tags:
   - event
   - event-type
