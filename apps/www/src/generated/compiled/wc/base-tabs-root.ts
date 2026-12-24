@@ -92,9 +92,6 @@ function init_pendingControlledActive(value_3: Data0): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : "";
 }
-function provide_base_tabs(value_3: Data0, orientation_3: string, activationMode_3: string, value_4: string, activeValue_2: string): Data2 {
-    return Object.freeze({ value: value_4, activeValue: activeValue_2, orientation: orientation_3, activationMode: activationMode_3, controlled: value_3.kind === "present" });
-}
 export interface BaseTabsRootProjection {
     readonly value: string;
     readonly activeValue: string;
@@ -261,8 +258,8 @@ class BaseTabsRoot extends HTMLElement {
                 const enabled = parts.filter($p => $p().disabled() === false);
                 const isControlled = $inputs.value.kind === "present";
                 const pending = isControlled ? pendingControlledActive_2 : pendingDefaultValue_2;
-                const pendingFound = !(pending === "") && parts.findIndex($p => $p().value() === pending) >= 0;
-                const enabledPending = !(pending === "") && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
+                const pendingFound = pending !== "" && parts.findIndex($p => $p().value() === pending) >= 0;
+                const enabledPending = pending !== "" && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
                 if (pendingFound) {
                     if (isControlled) {
                         pendingControlledActive_2 = "";
@@ -272,17 +269,17 @@ class BaseTabsRoot extends HTMLElement {
                     }
                 }
                 const currentValue = value_3;
-                const valueEnabled = !(currentValue === "") && enabled.findIndex($p => $p().value() === currentValue) >= 0;
+                const valueEnabled = currentValue !== "" && enabled.findIndex($p => $p().value() === currentValue) >= 0;
                 const currentActive = activeValue_2;
-                const activeEnabled = !(currentActive === "") && enabled.findIndex($p => $p().value() === currentActive) >= 0;
+                const activeEnabled = currentActive !== "" && enabled.findIndex($p => $p().value() === currentActive) >= 0;
                 const firstEnabled = enabled.length > 0 ? enabled[0]!().value() : "";
                 const fallback = valueEnabled || firstEnabled === "" ? currentValue : firstEnabled;
                 const preferredActive = enabledPending === "" ? fallback : enabledPending;
                 const nextValue = isControlled ? currentValue : preferredActive;
-                if (!(nextValue === currentValue)) {
+                if (nextValue !== currentValue) {
                     value_3 = nextValue;
                 }
-                if (!(enabledPending === "") || !activeEnabled) {
+                if (enabledPending !== "" || !activeEnabled) {
                     activeValue_2 = preferredActive;
                 }
                 const provided = value;
@@ -401,7 +398,7 @@ class BaseTabsRoot extends HTMLElement {
                 const enabled = parts.filter($p => $p().disabled() === false);
                 const nextValue = controlled.kind === "present" ? controlled.value : prevValue;
                 const hasFocused = parts.filter($p => $p().focused() === true).length > 0;
-                const resetControlledActive = isControlled && !(nextValue === prevValue) && ($inputs.activationMode === "automatic" || !hasFocused);
+                const resetControlledActive = isControlled && nextValue !== prevValue && ($inputs.activationMode === "automatic" || !hasFocused);
                 const nextActive = resetControlledActive ? nextValue : activeValue_2;
                 const nextPendingControlled = isControlled ? resetControlledActive ? nextValue : pendingControlledActive_2 : "";
                 const nextPendingDefault = isControlled ? "" : pendingDefaultValue_2;
@@ -417,8 +414,8 @@ class BaseTabsRoot extends HTMLElement {
                     pendingControlledActive_2 = "";
                 }
                 const pending = isControlled ? nextPendingControlled : nextPendingDefault;
-                const pendingFound = !(pending === "") && parts.findIndex($p => $p().value() === pending) >= 0;
-                const enabledPending = !(pending === "") && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
+                const pendingFound = pending !== "" && parts.findIndex($p => $p().value() === pending) >= 0;
+                const enabledPending = pending !== "" && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
                 if (pendingFound) {
                     if (isControlled) {
                         pendingControlledActive_2 = "";
@@ -427,16 +424,16 @@ class BaseTabsRoot extends HTMLElement {
                         pendingDefaultValue_2 = "";
                     }
                 }
-                const valueEnabled = !(nextValue === "") && enabled.findIndex($p => $p().value() === nextValue) >= 0;
-                const activeEnabled = !(nextActive === "") && enabled.findIndex($p => $p().value() === nextActive) >= 0;
+                const valueEnabled = nextValue !== "" && enabled.findIndex($p => $p().value() === nextValue) >= 0;
+                const activeEnabled = nextActive !== "" && enabled.findIndex($p => $p().value() === nextActive) >= 0;
                 const firstEnabled = enabled.length > 0 ? enabled[0]!().value() : "";
                 const fallback = valueEnabled || firstEnabled === "" ? nextValue : firstEnabled;
                 const preferredActive = enabledPending === "" ? fallback : enabledPending;
                 const resolvedValue = isControlled ? nextValue : preferredActive;
-                if (!(resolvedValue === nextValue)) {
+                if (resolvedValue !== nextValue) {
                     value_3 = resolvedValue;
                 }
-                if (!(enabledPending === "") || !activeEnabled) {
+                if (enabledPending !== "" || !activeEnabled) {
                     activeValue_2 = preferredActive;
                 }
                 const provided = value;
@@ -458,7 +455,7 @@ class BaseTabsRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_tabs($inputs.value, $inputs.orientation, $inputs.activationMode, value, activeValue);
+            return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;

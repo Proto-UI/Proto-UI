@@ -1,15 +1,5 @@
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
-type Data0 = {};
-function equalData0(a: Data0, b: Data0): boolean {
-    return true;
-}
-type Data1 = {
-    readonly value: string;
-};
-function equalData1(a: Data1, b: Data1): boolean {
-    return a.value === b.value;
-}
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -24,11 +14,11 @@ function equalData2(a: Data2, b: Data2): boolean {
         case "some": return a.value === (b as typeof a).value;
     }
 }
-function choose(text_2: string): Data2 {
-    if (text_2 === "") {
+function choose(text: string): Data2 {
+    if (text === "") {
         return Object.freeze({ kind: "none" as const });
     }
-    return Object.freeze({ kind: "some" as const, value: text_2 });
+    return Object.freeze({ kind: "some" as const, value: text });
 }
 function init_selected(pick_2: string): Data2 {
     return choose(pick_2);
@@ -49,12 +39,6 @@ function describe(selected_2: Data2, empty_2: Data2): string {
         }
     }
     return "none";
-}
-function label(selected_2: Data2, empty_2: Data2): string {
-    return describe(selected_2, empty_2);
-}
-function text(selected_2: Data2, empty_2: Data2): string {
-    return label(selected_2, empty_2);
 }
 class Panel extends HTMLElement {
     constructor() {
@@ -89,7 +73,7 @@ class Panel extends HTMLElement {
         const selected: Data2 = init_selected(pick);
         const empty: Data2 = init_empty();
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -104,7 +88,7 @@ class Panel extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const pick = this.#in_pick as unknown === undefined ? "" : readText(this.#in_pick, "Panel.pick");
-            text_2.data = text(selected, empty);
+            text.data = describe(selected, empty);
         };
         this.#root = _root;
         this.append(_root);

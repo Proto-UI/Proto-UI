@@ -673,7 +673,7 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
       const interactionId = liquidHoverCaseId(runtime, theme, 'interaction');
       const policyId = liquidHoverCaseId(runtime, theme, 'policy-and-boundaries');
       it(
-        `${runtime}/${theme}: eight real owners, hover/press/focus and cancellation`,
+        `${runtime}/${theme}: seven real owners, hover/press/focus and cancellation`,
         (testContext) =>
           checkpoint.runCase(
             interactionId,
@@ -1042,10 +1042,6 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
                     await fixture(page, runtime, part, 'source', false);
                     const lost = await sample('source-lost', { quality: 'opaque-fallback' });
                     fallback(lost);
-                    if (part === 'button') {
-                      expect(lost.facts.background).toEqual(lost.facts.palette.secondary);
-                      expect(lost.facts.foreground).toEqual(lost.facts.palette.secondaryForeground);
-                    }
                     await target.hover();
                     const lostHover = await sample('source-lost-hover');
                     fallback(lostHover);
@@ -1062,9 +1058,7 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
 
                     // Direct disabled (Accordion Item policy) and inherited Root disabled.
                     const directRef = part === 'accordion' ? 'item' : 'subject';
-                    for (const ref of part === 'button' || part === 'toggle'
-                      ? [directRef]
-                      : [directRef, 'owner']) {
+                    for (const ref of part === 'toggle' ? [directRef] : [directRef, 'owner']) {
                       await target.hover();
                       await page.mouse.down();
                       await sample(`disable-${ref}-held`, { contact: 'held' });
@@ -1091,7 +1085,7 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
                       expect(enabled.states.disabled).toBe(false);
                     }
                     // Existing material prop removal restores auto on these four parts.
-                    if (['button', 'toggle', 'submit', 'reset'].includes(part)) {
+                    if (['toggle', 'submit', 'reset'].includes(part)) {
                       await fixture(page, runtime, part, 'setProps', 'subject', {
                         material: 'opaque',
                       });

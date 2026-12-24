@@ -1,12 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
-function text(value_3: number): string {
-    return value_3 === 2 ? "left2" : "left1";
-}
-function text_3(value_3: number): string {
-    return value_3 === 20 ? "right20" : "right10";
-}
 export interface StateNamesProjection {
     readonly left: number;
     readonly right: number;
@@ -95,9 +89,9 @@ class StateNames extends HTMLElement {
             return $run();
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -116,9 +110,9 @@ class StateNames extends HTMLElement {
                 left: value,
                 right: value_2
             })));
-            text_4.data = text(value);
-            text_5.data = ":";
-            text_6.data = text_3(value_2);
+            text.data = value === 2 ? "left2" : "left1";
+            text_2.data = ":";
+            text_3.data = value_2 === 20 ? "right20" : "right10";
         };
         return this.#view = {
             root: _root,

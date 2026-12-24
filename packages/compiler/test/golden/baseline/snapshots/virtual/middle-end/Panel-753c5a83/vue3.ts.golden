@@ -1,9 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
-function text(count_2: number): string {
-    return count_2 > 0 ? "Positive" : "Zero";
-}
 export interface PanelProjection {
     readonly count: number;
 }
@@ -42,7 +39,7 @@ const Panel = defineComponent({
             style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 count: count.value
             }))
-        }, [text(count.value)]);
+        }, [count.value > 0 ? "Positive" : "Zero"]);
     }
 });
 export { Panel };

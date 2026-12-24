@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
@@ -77,7 +76,7 @@ class LiquidGlassProgressValue extends HTMLElement {
     #open(): LiquidGlassProgressValueView {
         const $part_fam_0 = new PartParticipant<Base_progressParts, "value">("value", false);
         const context_base_progress = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             context_base_progress: context_base_progress
@@ -146,7 +145,7 @@ class LiquidGlassProgressValue extends HTMLElement {
         });
         let $created = false;
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -160,7 +159,7 @@ class LiquidGlassProgressValue extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["ms-auto", "font-sans", "text-sm", "font-medium", "tabular-nums", "text-muted-foreground"]) : [])]).tokens.join(" ");
+            _root.className = "ms-auto font-sans text-sm font-medium tabular-nums text-muted-foreground";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassProgressValue.styleProjection")?.(Object.freeze({
                 value: value,
@@ -169,7 +168,7 @@ class LiquidGlassProgressValue extends HTMLElement {
                 status: status
             })));
             _root.setAttribute("aria-hidden", true ? "true" : "false");
-            text_2.data = valueText;
+            text.data = valueText;
         };
         return this.#view = {
             root: _root,
@@ -188,9 +187,9 @@ class LiquidGlassProgressValue extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_progressDomain, read => {
                     $part_fam_0.bind(read());
@@ -237,24 +236,13 @@ class LiquidGlassProgressValue extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-progress", "LiquidGlassProgressValue.base-progress");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "LiquidGlassProgressValue.base-progress"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, PROGRESS_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, PROGRESS_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -262,16 +250,8 @@ class LiquidGlassProgressValue extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-progress", "LiquidGlassProgressValue.base-progress");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -293,7 +273,7 @@ class LiquidGlassProgressValue extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -302,8 +282,7 @@ class LiquidGlassProgressValue extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

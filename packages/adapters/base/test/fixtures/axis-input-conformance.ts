@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import { createAnatomyFamily, definePrototype, type AxisInputSample } from '@proto.ui/core';
-import { definePrototype as defineAuthored, type AxisSample } from '@proto.ui/core/authoring';
+import {
+  createAnatomyFamily as createAuthoredFamily,
+  definePrototype as defineAuthored,
+  type AxisSample,
+} from '@proto.ui/core/authoring';
 import { asAxisInput } from '@proto.ui/hooks';
 import type { ScrollMount, ScrollTree } from './scroll-catalog-conformance';
 
@@ -102,9 +106,11 @@ export function axisInputConformance(
   });
   it(`${name}: an authored axis mode that follows state turns the gesture`, async () => {
     const samples: (readonly [string, string, number, number])[] = [];
+    const family = createAuthoredFamily(`axis-mode-${name}`, { roles: { root: {} } });
     const proto = defineAuthored({
       name: `axis-mode-${name}`,
       setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
         const mode = def.state.define<'horizontal' | 'vertical'>('mode', {
           initialize: () => 'horizontal',
         });
@@ -114,6 +120,7 @@ export function axisInputConformance(
         );
         def.view.axis({
           mode,
+          family,
           onSample: def.action<[AxisSample], void>('sample', (_run, sample) => {
             samples.push([sample.phase, sample.reason, sample.ratioX, sample.ratioY]);
           }),

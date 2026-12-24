@@ -235,7 +235,7 @@ test('an axis mode may follow a handle of one axis, and no other handle', () => 
     assert.throws(() => emitGpui(broken), /axis requires either a mode or a mode input/);
   assert.throws(
     () => produceInline('WideAxis', source("['horizontal', 'both']")),
-    /must read only horizontal or vertical/
+    /PUI_TYPESCRIPT_2322[\s\S]*both[\s\S]*is not assignable/
   );
 });
 

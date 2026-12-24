@@ -29,9 +29,6 @@ type Data0 = {
     readonly kind: "present";
     readonly value: boolean;
 };
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
-}
 function initialize_active(active_3: Data0): boolean {
     const matched = active_3;
     if (matched.kind === "present") {
@@ -326,7 +323,7 @@ class Toggle extends HTMLElement {
         _root.type = "button";
         _root.setAttribute("role", "button");
         _root.setAttribute("data-pui-a11y-actions", "activate");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -342,7 +339,7 @@ class Toggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Toggle.styleProjection")?.(Object.freeze({
                 focused: focused,
@@ -355,7 +352,7 @@ class Toggle extends HTMLElement {
             _root.setAttribute("tabindex", String($renderInputs.focusDisabled ? -1 : 0));
             _root.setAttribute("aria-pressed", active ? "true" : "false");
             _root.setAttribute("aria-disabled", $renderInputs.disabled ? "true" : "false");
-            text_2.data = text(active);
+            text.data = active ? "On" : "Off";
         };
         return this.#view = {
             root: _root,

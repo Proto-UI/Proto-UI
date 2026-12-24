@@ -117,7 +117,7 @@ class Choice extends HTMLElement {
         const _root = this.ownerDocument.createElement("div");
         _root.setAttribute("role", "checkbox");
         _root.setAttribute("data-pui-a11y-actions", "activate");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -139,7 +139,7 @@ class Choice extends HTMLElement {
             })));
             _root.setAttribute("aria-disabled", $renderInputs.disabled ? "true" : "false");
             _root.setAttribute("aria-checked", checked ? "true" : "false");
-            text_2.data = $renderInputs.label;
+            text.data = $renderInputs.label;
         };
         return this.#view = {
             root: _root,

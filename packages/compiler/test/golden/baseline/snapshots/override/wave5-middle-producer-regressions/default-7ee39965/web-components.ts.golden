@@ -18,12 +18,6 @@ interface Input {
         readonly handleEvent: (event: globalThis.Event) => void;
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
-type Data0 = {
-    readonly value: number;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;

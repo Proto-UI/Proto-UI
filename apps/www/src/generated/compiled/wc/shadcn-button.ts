@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
@@ -38,10 +38,6 @@ type Data0 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -56,641 +52,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "rhea";
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
-}
-function when_3(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && variant_2 === "default";
-}
-function when_4(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && variant_2 === "destructive";
-}
-function when_5(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && variant_2 === "secondary";
-}
-function when_6(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && variant_2 === "ghost";
-}
-function when_7(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && variant_2 === "link";
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega";
-}
-function when_9(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && !(size_2 === "icon-compact");
-}
-function when_10(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && variant_2 === "outline";
-}
-function when_11(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "default" && !wrap_2;
-}
-function when_12(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "default" && wrap_2;
-}
-function when_13(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "xs" && !wrap_2;
-}
-function when_14(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "xs" && wrap_2;
-}
-function when_15(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "sm" && !wrap_2;
-}
-function when_16(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "sm" && wrap_2;
-}
-function when_17(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "lg" && !wrap_2;
-}
-function when_18(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "lg" && wrap_2;
-}
-function when_19(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "icon";
-}
-function when_20(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "icon-xs";
-}
-function when_21(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "icon-sm";
-}
-function when_22(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "icon-lg";
-}
-function when_23(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && size_2 === "icon-compact";
-}
-function when_24(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && hovered_2 && variant_2 === "outline";
-}
-function when_25(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_26(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && !(size_2 === "icon-compact");
-}
-function when_27(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && variant_2 === "outline";
-}
-function when_28(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "default" && !wrap_2;
-}
-function when_29(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "default" && wrap_2;
-}
-function when_30(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "xs" && !wrap_2;
-}
-function when_31(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "xs" && wrap_2;
-}
-function when_32(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "sm" && !wrap_2;
-}
-function when_33(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "sm" && wrap_2;
-}
-function when_34(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "lg" && !wrap_2;
-}
-function when_35(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "lg" && wrap_2;
-}
-function when_36(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "icon";
-}
-function when_37(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "icon-xs";
-}
-function when_38(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "icon-sm";
-}
-function when_39(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "icon-lg";
-}
-function when_40(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && size_2 === "icon-compact";
-}
-function when_41(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && hovered_2 && variant_2 === "outline";
-}
-function when_42(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_43(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && !(size_2 === "icon-compact");
-}
-function when_44(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && variant_2 === "outline";
-}
-function when_45(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "default" && !wrap_2;
-}
-function when_46(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "default" && wrap_2;
-}
-function when_47(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "xs" && !wrap_2;
-}
-function when_48(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "xs" && wrap_2;
-}
-function when_49(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "sm" && !wrap_2;
-}
-function when_50(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "sm" && wrap_2;
-}
-function when_51(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "lg" && !wrap_2;
-}
-function when_52(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "lg" && wrap_2;
-}
-function when_53(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "icon";
-}
-function when_54(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "icon-xs";
-}
-function when_55(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "icon-sm";
-}
-function when_56(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "icon-lg";
-}
-function when_57(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && size_2 === "icon-compact";
-}
-function when_58(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && hovered_2 && variant_2 === "outline";
-}
-function when_59(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_60(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && !(size_2 === "icon-compact");
-}
-function when_61(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && variant_2 === "outline";
-}
-function when_62(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "default" && !wrap_2;
-}
-function when_63(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "default" && wrap_2;
-}
-function when_64(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "xs" && !wrap_2;
-}
-function when_65(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "xs" && wrap_2;
-}
-function when_66(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "sm" && !wrap_2;
-}
-function when_67(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "sm" && wrap_2;
-}
-function when_68(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "lg" && !wrap_2;
-}
-function when_69(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "lg" && wrap_2;
-}
-function when_70(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "icon";
-}
-function when_71(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "icon-xs";
-}
-function when_72(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "icon-sm";
-}
-function when_73(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "icon-lg";
-}
-function when_74(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && size_2 === "icon-compact";
-}
-function when_75(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && hovered_2 && variant_2 === "outline";
-}
-function when_76(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_77(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && !(size_2 === "icon-compact");
-}
-function when_78(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && variant_2 === "outline";
-}
-function when_79(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "default" && !wrap_2;
-}
-function when_80(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "default" && wrap_2;
-}
-function when_81(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "xs" && !wrap_2;
-}
-function when_82(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "xs" && wrap_2;
-}
-function when_83(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "sm" && !wrap_2;
-}
-function when_84(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "sm" && wrap_2;
-}
-function when_85(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "lg" && !wrap_2;
-}
-function when_86(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "lg" && wrap_2;
-}
-function when_87(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "icon";
-}
-function when_88(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "icon-xs";
-}
-function when_89(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "icon-sm";
-}
-function when_90(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "icon-lg";
-}
-function when_91(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && size_2 === "icon-compact";
-}
-function when_92(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && hovered_2 && variant_2 === "outline";
-}
-function when_93(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma";
-}
-function when_94(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && !(size_2 === "icon-compact");
-}
-function when_95(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && variant_2 === "outline";
-}
-function when_96(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "default" && !wrap_2;
-}
-function when_97(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "default" && wrap_2;
-}
-function when_98(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "xs" && !wrap_2;
-}
-function when_99(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "xs" && wrap_2;
-}
-function when_100(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "sm" && !wrap_2;
-}
-function when_101(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "sm" && wrap_2;
-}
-function when_102(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "lg" && !wrap_2;
-}
-function when_103(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "lg" && wrap_2;
-}
-function when_104(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "icon";
-}
-function when_105(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "icon-xs";
-}
-function when_106(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "icon-sm";
-}
-function when_107(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "icon-lg";
-}
-function when_108(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "icon-compact";
-}
-function when_109(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && hovered_2 && variant_2 === "outline";
-}
-function when_110(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_111(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && !(size_2 === "icon-compact");
-}
-function when_112(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && variant_2 === "outline";
-}
-function when_113(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "default" && !wrap_2;
-}
-function when_114(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "default" && wrap_2;
-}
-function when_115(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "xs" && !wrap_2;
-}
-function when_116(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "xs" && wrap_2;
-}
-function when_117(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "sm" && !wrap_2;
-}
-function when_118(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "sm" && wrap_2;
-}
-function when_119(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "lg" && !wrap_2;
-}
-function when_120(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "lg" && wrap_2;
-}
-function when_121(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "icon";
-}
-function when_122(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "icon-xs";
-}
-function when_123(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "icon-sm";
-}
-function when_124(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "icon-lg";
-}
-function when_125(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && size_2 === "icon-compact";
-}
-function when_126(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && hovered_2 && variant_2 === "outline";
-}
-function when_127(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_128(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && !(size_2 === "icon-compact");
-}
-function when_129(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && variant_2 === "outline";
-}
-function when_130(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "default" && !wrap_2;
-}
-function when_131(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "default" && wrap_2;
-}
-function when_132(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "xs" && !wrap_2;
-}
-function when_133(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "xs" && wrap_2;
-}
-function when_134(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "sm" && !wrap_2;
-}
-function when_135(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "sm" && wrap_2;
-}
-function when_136(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "lg" && !wrap_2;
-}
-function when_137(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "lg" && wrap_2;
-}
-function when_138(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "icon";
-}
-function when_139(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "icon-xs";
-}
-function when_140(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "icon-sm";
-}
-function when_141(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "icon-lg";
-}
-function when_142(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "icon-compact";
-}
-function when_143(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && hovered_2 && variant_2 === "outline";
-}
-function when_144(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && variant_2 === "link";
-}
-function when_145(styleProfile_2: string, preference_reducedMotion_2: string, pressed_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && pressed_2 && !(preference_reducedMotion_2 === "reduce");
-}
-function when_146(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2 && variant_2 === "default";
-}
-function when_147(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2 && variant_2 === "secondary";
-}
-function when_148(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2 && variant_2 === "ghost";
-}
-function when_149(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2 && variant_2 === "link";
-}
-function when_150(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && hovered_2 && variant_2 === "destructive";
-}
-function when_151(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_152(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_153(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_154(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_155(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_156(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_157(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_158(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_159(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_160(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_161(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_162(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_163(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_164(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && preference_colorScheme_2 === "dark" && variant_2 === "destructive";
-}
-function when_165(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "destructive";
-}
-function when_166(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" && focusVisible_2;
-}
-function when_167(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" && focusVisible_2;
-}
-function when_168(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" && focusVisible_2;
-}
-function when_169(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" && focusVisible_2;
-}
-function when_170(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" && focusVisible_2;
-}
-function when_171(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" && focusVisible_2;
-}
-function when_172(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" && focusVisible_2;
-}
-function when_173(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea" && focusVisible_2;
-}
-function when_174(variant_2: string, styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && focusVisible_2 && variant_2 === "destructive";
-}
-function when_175(variant_2: string, styleProfile_2: string, focusVisible_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && preference_colorScheme_2 === "dark" && focusVisible_2 && variant_2 === "destructive";
-}
-function when_176(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4") && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "ghost";
-}
-function when_177(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_178(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "default";
-}
-function when_179(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "destructive";
-}
-function when_180(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "outline";
-}
-function when_181(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "secondary";
-}
-function when_182(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "ghost";
-}
-function when_183(variant_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && variant_2 === "link";
-}
-function when_184(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "default" && !wrap_2;
-}
-function when_185(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "default" && wrap_2;
-}
-function when_186(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "xs" && !wrap_2;
-}
-function when_187(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "xs" && wrap_2;
-}
-function when_188(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "sm" && !wrap_2;
-}
-function when_189(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "sm" && wrap_2;
-}
-function when_190(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "lg" && !wrap_2;
-}
-function when_191(size_2: string, wrap_2: boolean, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "lg" && wrap_2;
-}
-function when_192(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "icon";
-}
-function when_193(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "icon-xs";
-}
-function when_194(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "icon-sm";
-}
-function when_195(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "icon-lg";
-}
-function when_196(size_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && size_2 === "icon-compact";
-}
-function when_197(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && preference_colorScheme_2 === "dark" && variant_2 === "outline";
-}
-function when_198(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && preference_colorScheme_2 === "dark" && variant_2 === "destructive";
-}
-function when_199(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "default";
-}
-function when_200(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "destructive";
-}
-function when_201(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "outline";
-}
-function when_202(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "secondary";
-}
-function when_203(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "ghost";
-}
-function when_204(variant_2: string, styleProfile_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && hovered_2 && variant_2 === "link";
-}
-function when_205(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "outline";
-}
-function when_206(variant_2: string, styleProfile_2: string, preference_colorScheme_2: string, hovered_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && preference_colorScheme_2 === "dark" && hovered_2 && variant_2 === "ghost";
-}
-function when_207(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && focusVisible_2;
-}
-function when_208(variant_2: string, styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && focusVisible_2 && variant_2 === "destructive";
-}
-function when_209(variant_2: string, styleProfile_2: string, focusVisible_2: boolean, preference_colorScheme_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" && preference_colorScheme_2 === "dark" && focusVisible_2 && variant_2 === "destructive";
-}
-function when_210(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
 }
 export interface ShadcnButtonProjection {
     readonly disabled: boolean;
@@ -702,6 +71,11 @@ export interface ShadcnButtonProjection {
 export interface ShadcnButtonHandle extends ShadcnButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tw = new Map<string, string>([["default", "bg-primary text-primary-foreground"], ["destructive", "border-transparent bg-destructive/10 text-destructive"], ["secondary", "border-transparent bg-secondary text-secondary-foreground"], ["ghost", "border-transparent bg-transparent text-foreground"], ["link", "border-transparent bg-transparent text-primary underline-offset-4"]]);
+const $tw_2 = new Map<string, string>([["default", "bg-primary/80"], ["secondary", "bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"], ["ghost", "bg-muted text-foreground"], ["link", "underline"], ["destructive", "bg-destructive/20"]]);
+const $tw_3 = new Map<string, string>([["vega", "border-ring ring-3 ring-ring/50"], ["nova", "border-ring ring-3 ring-ring/50"], ["maia", "border-ring ring-3 ring-ring/50"], ["lyra", "border-ring ring-1 ring-ring/50"], ["mira", "border-ring ring-2 ring-ring/30"], ["luma", "border-ring ring-3 ring-ring/30"], ["sera", "border-ring ring-2 ring-ring/30"], ["rhea", "border-ring ring-3 ring-ring/30"]]);
+const $tw_4 = new Map<string, string>([["default", "bg-primary text-primary-foreground"], ["destructive", "bg-destructive text-white"], ["outline", "border border-border bg-background text-foreground shadow-xs"], ["secondary", "bg-secondary text-secondary-foreground"], ["ghost", "bg-transparent text-foreground"], ["link", "bg-transparent text-primary underline-offset-4"]]);
+const $tw_5 = new Map<string, string>([["default", "bg-primary/90"], ["destructive", "bg-destructive/90"], ["outline", "bg-accent text-accent-foreground"], ["secondary", "bg-secondary/80"], ["ghost", "bg-accent text-accent-foreground"], ["link", "underline"]]);
 type ShadcnButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -877,7 +251,7 @@ class ShadcnButton extends HTMLElement {
     #open(): ShadcnButtonView {
         const $host = this;
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = () => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "ShadcnButton.disabled"),
@@ -1197,8 +571,498 @@ class ShadcnButton extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $t: string[] = [];
+            $t.push("select-none");
+            if ($s !== "new-york-v4") {
+                $t.push(..."inline-flex box-border shrink-0 items-center justify-center border border-transparent bg-clip-padding py-0 transition-all outline-none".split(" "));
+                const $m = $tw.get($renderInputs.variant);
+                if ($m)
+                    $t.push(...$m.split(" "));
+            }
+            if ($s === "vega") {
+                $t.push("text-sm", "leading-5", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-md");
+                if ($renderInputs.variant === "outline")
+                    $t.push(..."border-border bg-background text-foreground shadow-xs".split(" "));
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 rounded-[min(var(--pui-radius-md),8px)] px-2 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 rounded-[min(var(--pui-radius-md),8px)] px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-10 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-10 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-8", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-10", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($s === "nova") {
+                $t.push("text-sm", "leading-5", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-lg");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-background", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 rounded-[min(var(--pui-radius-md),10px)] px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-7 gap-1 rounded-[min(var(--pui-radius-md),12px)] px-2.5 text-[0.8rem] whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-7 h-auto gap-1 rounded-[min(var(--pui-radius-md),12px)] px-2.5 py-1 text-[0.8rem] min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-7", "rounded-[min(var(--pui-radius-md),12px)]", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($s === "maia") {
+                $t.push("text-sm", "leading-5", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-input/30", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2.5 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2.5 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-10 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-10 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-10", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-input/50", "text-foreground");
+            }
+            else if ($s === "lyra") {
+                $t.push("text-xs", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-none");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-background", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-7 gap-1 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-7 h-auto gap-1 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-7", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($s === "mira") {
+                $t.push("text-xs", "leading-relaxed", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-md");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-transparent", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-7 gap-1 px-2 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-7 h-auto gap-1 px-2 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-5 gap-1 rounded-[min(var(--pui-radius-md),8px)] px-1.5 text-[0.625rem] whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-5 h-auto gap-1 rounded-[min(var(--pui-radius-md),8px)] px-1.5 py-0.5 text-[0.625rem] min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1 px-2.5 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1 px-2.5 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-7", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-5", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-6", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-input/50", "text-foreground");
+            }
+            else if ($s === "luma") {
+                $t.push("text-sm", "leading-5", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-[var(--pui-radius-4xl)]");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-background", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2.5 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2.5 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-10 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-10 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-10", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($s === "sera") {
+                $t.push(..."text-xs font-semibold uppercase tracking-widest".split(" "));
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-none");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-transparent", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-10 gap-1.5 px-6 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-10 h-auto gap-1.5 px-6 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1 px-3 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1 px-3 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1 px-4 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-11 gap-1.5 px-8 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-11 h-auto gap-1.5 px-8 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-10", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-11", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($s === "rhea") {
+                $t.push("text-sm", "leading-5", "font-medium");
+                if ($renderInputs.size !== "icon-compact")
+                    $t.push("rounded-[var(--pui-radius-2xl)]");
+                if ($renderInputs.variant === "outline")
+                    $t.push("border-border", "bg-background", "text-foreground");
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-7 gap-1 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-7 h-auto gap-1 px-3 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-1.5 px-4 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-1.5 px-4 py-1 min-w-0 max-w-full whitespace-normal wrap-anywhere".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-8", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-7", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-9", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push(..."size-7 gap-2 rounded-md whitespace-nowrap".split(" "));
+                if (hovered && $renderInputs.variant === "outline")
+                    $t.push("bg-muted", "text-foreground");
+            }
+            if ($s === "sera" && $renderInputs.variant === "link")
+                $t.push("underline");
+            if ($s !== "new-york-v4") {
+                if (pressed && preference_reducedMotion !== "reduce")
+                    $t.push("translate-y-px");
+                if (hovered) {
+                    const $m_2 = $tw_2.get($renderInputs.variant);
+                    if ($m_2)
+                        $t.push(...$m_2.split(" "));
+                }
+            }
+            if (preference_colorScheme === "dark") {
+                if ($renderInputs.variant === "outline") {
+                    if ($s === "vega") {
+                        $t.push("border-input", "bg-input/30");
+                        if (hovered)
+                            $t.push("bg-input/50");
+                    }
+                    else if ($s === "nova") {
+                        $t.push("border-input", "bg-input/30");
+                        if (hovered)
+                            $t.push("bg-input/50");
+                    }
+                    else if ($s === "lyra") {
+                        $t.push("border-input", "bg-input/30");
+                        if (hovered)
+                            $t.push("bg-input/50");
+                    }
+                    else if ($s === "luma") {
+                        $t.push("bg-transparent");
+                        if (hovered)
+                            $t.push("bg-input/30");
+                    }
+                    else if ($s === "rhea") {
+                        $t.push("bg-transparent");
+                        if (hovered)
+                            $t.push("bg-input/30");
+                    }
+                    else if ($s === "mira") {
+                        $t.push("bg-input/30");
+                        if (hovered)
+                            $t.push("bg-input/50");
+                    }
+                    else if ($s === "sera" && hovered)
+                        $t.push("bg-input/30");
+                }
+                if ($s !== "new-york-v4") {
+                    if ($renderInputs.variant === "destructive") {
+                        $t.push("bg-destructive/20");
+                        if (hovered)
+                            $t.push("bg-destructive/30");
+                    }
+                }
+            }
+            if (focusVisible) {
+                const $m_3 = $tw_3.get($s);
+                if ($m_3)
+                    $t.push(...$m_3.split(" "));
+                if ($s !== "new-york-v4") {
+                    if ($renderInputs.variant === "destructive") {
+                        $t.push("border-destructive/40", "ring-destructive/20");
+                        if (preference_colorScheme === "dark")
+                            $t.push("ring-destructive/40");
+                    }
+                }
+            }
+            if ($s !== "new-york-v4" && preference_colorScheme === "dark" && hovered && $renderInputs.variant === "ghost")
+                $t.push("bg-muted/50");
+            else if ($s === "new-york-v4") {
+                $t.push(..."inline-flex box-border shrink-0 items-center justify-center rounded-md text-sm leading-5 font-medium transition-all outline-none".split(" "));
+                const $m_4 = $tw_4.get($renderInputs.variant);
+                if ($m_4)
+                    $t.push(...$m_4.split(" "));
+                if ($renderInputs.size === "default") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-9 gap-2 px-4 py-2 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-9 h-auto gap-2 px-4 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                }
+                else if ($renderInputs.size === "xs") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-6 gap-1 px-2 text-xs whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-6 h-auto gap-1 px-2 py-0.5 text-xs min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                }
+                else if ($renderInputs.size === "sm") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-8 gap-1.5 px-3 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-8 h-auto gap-1.5 px-3 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                }
+                else if ($renderInputs.size === "lg") {
+                    if (!$renderInputs.wrap)
+                        $t.push(..."h-10 gap-2 px-6 whitespace-nowrap".split(" "));
+                    else
+                        $t.push(..."min-h-10 h-auto gap-2 px-6 py-1 min-w-0 max-w-full whitespace-normal break-words".split(" "));
+                }
+                else if ($renderInputs.size === "icon")
+                    $t.push("size-9", "gap-2", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-xs")
+                    $t.push("size-6", "gap-1", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-sm")
+                    $t.push("size-8", "gap-1.5", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-lg")
+                    $t.push("size-10", "gap-2", "whitespace-nowrap");
+                else if ($renderInputs.size === "icon-compact")
+                    $t.push("size-7", "gap-2", "whitespace-nowrap");
+                if (preference_colorScheme === "dark") {
+                    if ($renderInputs.variant === "outline")
+                        $t.push("border-input", "bg-input/30");
+                    else if ($renderInputs.variant === "destructive")
+                        $t.push("bg-destructive/60");
+                }
+                if (hovered) {
+                    const $m_5 = $tw_5.get($renderInputs.variant);
+                    if ($m_5)
+                        $t.push(...$m_5.split(" "));
+                    if (preference_colorScheme === "dark") {
+                        if ($renderInputs.variant === "outline")
+                            $t.push("bg-input/50");
+                        else if ($renderInputs.variant === "ghost")
+                            $t.push("bg-accent/50");
+                    }
+                }
+                if (focusVisible) {
+                    $t.push("border-ring", "ring-3", "ring-ring/50");
+                    if ($renderInputs.variant === "destructive") {
+                        $t.push("ring-destructive/20");
+                        if (preference_colorScheme === "dark")
+                            $t.push("ring-destructive/40");
+                    }
+                }
+            }
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (disabled)
+                $t.push("pointer-events-none", "opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "border", "border-transparent", "bg-clip-padding", "py-0", "transition-all", "outline-none"]) : []), ...(when_3($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_4($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-transparent", "bg-destructive/10", "text-destructive"]) : []), ...(when_5($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-transparent", "bg-secondary", "text-secondary-foreground"]) : []), ...(when_6($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-transparent", "bg-transparent", "text-foreground"]) : []), ...(when_7($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-transparent", "bg-transparent", "text-primary", "underline-offset-4"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "leading-5", "font-medium"]) : []), ...(when_9($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-md"]) : []), ...(when_10($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-background", "text-foreground", "shadow-xs"]) : []), ...(when_11($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_12($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_13($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "rounded-[min(var(--pui-radius-md),8px)]", "px-2", "text-xs", "whitespace-nowrap"]) : []), ...(when_14($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "rounded-[min(var(--pui-radius-md),8px)]", "px-2", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_15($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1", "rounded-[min(var(--pui-radius-md),10px)]", "px-2.5", "whitespace-nowrap"]) : []), ...(when_16($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1", "rounded-[min(var(--pui-radius-md),10px)]", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_17($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_18($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-10", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_19($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_20($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap"]) : []), ...(when_21($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap"]) : []), ...(when_22($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_23($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_24($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_25($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "leading-5", "font-medium"]) : []), ...(when_26($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg"]) : []), ...(when_27($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-background", "text-foreground"]) : []), ...(when_28($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_29($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_30($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "rounded-[min(var(--pui-radius-md),10px)]", "px-2", "text-xs", "whitespace-nowrap"]) : []), ...(when_31($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "rounded-[min(var(--pui-radius-md),10px)]", "px-2", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_32($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "gap-1", "rounded-[min(var(--pui-radius-md),12px)]", "px-2.5", "text-[0.8rem]", "whitespace-nowrap"]) : []), ...(when_33($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-7", "h-auto", "gap-1", "rounded-[min(var(--pui-radius-md),12px)]", "px-2.5", "py-1", "text-[0.8rem]", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_34($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_35($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_36($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_37($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "rounded-[min(var(--pui-radius-md),10px)]", "whitespace-nowrap"]) : []), ...(when_38($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "rounded-[min(var(--pui-radius-md),12px)]", "whitespace-nowrap"]) : []), ...(when_39($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_40($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_41($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_42($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "leading-5", "font-medium"]) : []), ...(when_43($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-4xl)]"]) : []), ...(when_44($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-input/30", "text-foreground"]) : []), ...(when_45($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-3", "whitespace-nowrap"]) : []), ...(when_46($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_47($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_48($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2.5", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_49($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1", "px-3", "whitespace-nowrap"]) : []), ...(when_50($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_51($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "gap-1.5", "px-4", "whitespace-nowrap"]) : []), ...(when_52($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-10", "h-auto", "gap-1.5", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_53($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_54($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "whitespace-nowrap"]) : []), ...(when_55($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_56($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_57($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_58($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50", "text-foreground"]) : []), ...(when_59($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-medium"]) : []), ...(when_60($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_61($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-background", "text-foreground"]) : []), ...(when_62($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_63($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_64($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2", "text-xs", "whitespace-nowrap"]) : []), ...(when_65($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_66($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "gap-1", "px-2.5", "whitespace-nowrap"]) : []), ...(when_67($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-7", "h-auto", "gap-1", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_68($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-2.5", "whitespace-nowrap"]) : []), ...(when_69($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_70($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_71($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "whitespace-nowrap"]) : []), ...(when_72($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "whitespace-nowrap"]) : []), ...(when_73($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_74($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_75($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_76($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-relaxed", "font-medium"]) : []), ...(when_77($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-md"]) : []), ...(when_78($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-transparent", "text-foreground"]) : []), ...(when_79($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "gap-1", "px-2", "whitespace-nowrap"]) : []), ...(when_80($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-7", "h-auto", "gap-1", "px-2", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_81($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-5", "gap-1", "rounded-[min(var(--pui-radius-md),8px)]", "px-1.5", "text-[0.625rem]", "whitespace-nowrap"]) : []), ...(when_82($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-5", "h-auto", "gap-1", "rounded-[min(var(--pui-radius-md),8px)]", "px-1.5", "py-0.5", "text-[0.625rem]", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_83($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2", "whitespace-nowrap"]) : []), ...(when_84($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_85($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1", "px-2.5", "whitespace-nowrap"]) : []), ...(when_86($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1", "px-2.5", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_87($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "whitespace-nowrap"]) : []), ...(when_88($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-5", "rounded-[min(var(--pui-radius-md),8px)]", "whitespace-nowrap"]) : []), ...(when_89($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "whitespace-nowrap"]) : []), ...(when_90($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_91($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_92($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50", "text-foreground"]) : []), ...(when_93($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "leading-5", "font-medium"]) : []), ...(when_94($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-4xl)]"]) : []), ...(when_95($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-background", "text-foreground"]) : []), ...(when_96($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-3", "whitespace-nowrap"]) : []), ...(when_97($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_98($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2.5", "text-xs", "whitespace-nowrap"]) : []), ...(when_99($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2.5", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_100($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1", "px-3", "whitespace-nowrap"]) : []), ...(when_101($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_102($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "gap-1.5", "px-4", "whitespace-nowrap"]) : []), ...(when_103($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-10", "h-auto", "gap-1.5", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_104($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_105($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "whitespace-nowrap"]) : []), ...(when_106($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_107($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_108($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_109($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_110($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "uppercase", "tracking-widest"]) : []), ...(when_111($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_112($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-transparent", "text-foreground"]) : []), ...(when_113($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "gap-1.5", "px-6", "whitespace-nowrap"]) : []), ...(when_114($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-10", "h-auto", "gap-1.5", "px-6", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_115($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1", "px-3", "text-xs", "whitespace-nowrap"]) : []), ...(when_116($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1", "px-3", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_117($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1", "px-4", "whitespace-nowrap"]) : []), ...(when_118($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_119($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-11", "gap-1.5", "px-8", "whitespace-nowrap"]) : []), ...(when_120($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-11", "h-auto", "gap-1.5", "px-8", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_121($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-10", "whitespace-nowrap"]) : []), ...(when_122($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_123($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_124($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-11", "whitespace-nowrap"]) : []), ...(when_125($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_126($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_127($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "leading-5", "font-medium"]) : []), ...(when_128($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-[var(--pui-radius-2xl)]"]) : []), ...(when_129($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border-border", "bg-background", "text-foreground"]) : []), ...(when_130($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1.5", "px-3", "whitespace-nowrap"]) : []), ...(when_131($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1.5", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_132($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2", "text-xs", "whitespace-nowrap"]) : []), ...(when_133($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_134($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "gap-1", "px-3", "whitespace-nowrap"]) : []), ...(when_135($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-7", "h-auto", "gap-1", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_136($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-1.5", "px-4", "whitespace-nowrap"]) : []), ...(when_137($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-1.5", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "wrap-anywhere"]) : []), ...(when_138($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "whitespace-nowrap"]) : []), ...(when_139($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "whitespace-nowrap"]) : []), ...(when_140($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "whitespace-nowrap"]) : []), ...(when_141($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "whitespace-nowrap"]) : []), ...(when_142($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "rounded-md", "whitespace-nowrap"]) : []), ...(when_143($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_144($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["underline"]) : []), ...(when_145($renderInputs.styleProfile, preference_reducedMotion, pressed, context_shadcn_style_scope_04()) ? Object.freeze(["translate-y-px"]) : []), ...(when_146($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-primary/80"]) : []), ...(when_147($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"]) : []), ...(when_148($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_149($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["underline"]) : []), ...(when_150($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive/20"]) : []), ...(when_151($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["border-input", "bg-input/30"]) : []), ...(when_152($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_153($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["border-input", "bg-input/30"]) : []), ...(when_154($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_155($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["border-input", "bg-input/30"]) : []), ...(when_156($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_157($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["bg-transparent"]) : []), ...(when_158($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_159($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["bg-transparent"]) : []), ...(when_160($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_161($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_162($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_163($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_164($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive/20"]) : []), ...(when_165($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive/30"]) : []), ...(when_166($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_167($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_168($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_169($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-1", "ring-ring/50"]) : []), ...(when_170($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-2", "ring-ring/30"]) : []), ...(when_171($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_172($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-2", "ring-ring/30"]) : []), ...(when_173($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_174($renderInputs.variant, $renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-destructive/40", "ring-destructive/20"]) : []), ...(when_175($renderInputs.variant, $renderInputs.styleProfile, focusVisible, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-destructive/40"]) : []), ...(when_176($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted/50"]) : []), ...(when_177($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-md", "text-sm", "leading-5", "font-medium", "transition-all", "outline-none"]) : []), ...(when_178($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_179($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive", "text-white"]) : []), ...(when_180($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-border", "bg-background", "text-foreground", "shadow-xs"]) : []), ...(when_181($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_182($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-transparent", "text-foreground"]) : []), ...(when_183($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["bg-transparent", "text-primary", "underline-offset-4"]) : []), ...(when_184($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "gap-2", "px-4", "py-2", "whitespace-nowrap"]) : []), ...(when_185($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-9", "h-auto", "gap-2", "px-4", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "break-words"]) : []), ...(when_186($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "gap-1", "px-2", "text-xs", "whitespace-nowrap"]) : []), ...(when_187($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-6", "h-auto", "gap-1", "px-2", "py-0.5", "text-xs", "min-w-0", "max-w-full", "whitespace-normal", "break-words"]) : []), ...(when_188($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "gap-1.5", "px-3", "whitespace-nowrap"]) : []), ...(when_189($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-8", "h-auto", "gap-1.5", "px-3", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "break-words"]) : []), ...(when_190($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "gap-2", "px-6", "whitespace-nowrap"]) : []), ...(when_191($renderInputs.size, $renderInputs.wrap, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["min-h-10", "h-auto", "gap-2", "px-6", "py-1", "min-w-0", "max-w-full", "whitespace-normal", "break-words"]) : []), ...(when_192($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-9", "gap-2", "whitespace-nowrap"]) : []), ...(when_193($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-6", "gap-1", "whitespace-nowrap"]) : []), ...(when_194($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-8", "gap-1.5", "whitespace-nowrap"]) : []), ...(when_195($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-10", "gap-2", "whitespace-nowrap"]) : []), ...(when_196($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["size-7", "gap-2", "whitespace-nowrap"]) : []), ...(when_197($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["border-input", "bg-input/30"]) : []), ...(when_198($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive/60"]) : []), ...(when_199($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-primary/90"]) : []), ...(when_200($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-destructive/90"]) : []), ...(when_201($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_202($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-secondary/80"]) : []), ...(when_203($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_204($renderInputs.variant, $renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["underline"]) : []), ...(when_205($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50"]) : []), ...(when_206($renderInputs.variant, $renderInputs.styleProfile, preference_colorScheme, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent/50"]) : []), ...(when_207($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_208($renderInputs.variant, $renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["ring-destructive/20"]) : []), ...(when_209($renderInputs.variant, $renderInputs.styleProfile, focusVisible, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-destructive/40"]) : []), ...(when_210(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
@@ -1278,23 +1142,12 @@ class ShadcnButton extends HTMLElement {
     focusSelf(...args: Parameters<ShadcnButtonHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -1302,24 +1155,8 @@ class ShadcnButton extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -1343,7 +1180,7 @@ class ShadcnButton extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -1356,8 +1193,7 @@ class ShadcnButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

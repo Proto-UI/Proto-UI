@@ -25,7 +25,7 @@ Authority follows [AGENTS.md](../../AGENTS.md#authority-and-conflicts) and [the 
 | [packages/](../../packages/README.md) | Implementation and package-local usage or development guidance | Put instructions next to the package they describe. Check whether its README is generated before editing it. |
 | [apps/](../../apps/README.md) | Public website and internal spec workspace | Public tutorials belong in the localized website content, not the root `docs/` directory. Follow the [prototype documentation style guide](prototype-docs-style-guide.md) for `ui-libraries/` component pages. |
 | [internal/](../README.md) | Contributor procedures, explanations, ledgers, and engineering context | Use the owning subdirectory; follow the [internal engineering writing guide](engineering-writing-guide.md) (single-slot scope/limits, narrative–receipt split, zero binary evidence in `main`). |
-| [docs/](../../docs/README.md) | Retained design sources and evidence at already referenced paths | Preserve existing citations. New daily investigations go to `internal/records/`; this directory is not another public documentation tree. |
+| [docs/](../../docs/README.md) | Retained design sources and evidence at already referenced paths | Preserve existing citations. Follow the [three document classes](#three-document-classes-and-record-intake) for new rules and records; this directory is not another public tree. |
 | [experiments/](../../experiments/README.md) | Isolated research probes and candidate implementations | State the question and how to reproduce it. Promotion into production requires its own definition, implementation, and evidence. |
 | [benchmarks/](../../benchmarks/README.md) | Measurement scenarios, calibration, methodology, and reports | Name the measured source, environment, and limits. A measurement does not create a semantic or release guarantee. |
 | [native/](../../native/README.md) | Native host workspaces and their local instructions | Distinguish a native Runtime host from compiler-generated native artifacts. |
@@ -34,6 +34,37 @@ Authority follows [AGENTS.md](../../AGENTS.md#authority-and-conflicts) and [the 
 | [types/](../../types/README.md) | Workspace ambient declarations | Public protocol types belong in `packages/types/`. |
 
 The directory map describes the current layout. Moving a directory is warranted when it resolves a concrete ownership or dependency problem, after its imports, build configuration, generators, tests, and documentation references have been traced. Naming consistency alone does not justify moving retained evidence or working source trees.
+
+## Three document classes and record intake
+
+Every document belongs to one of three semantic classes (mapped by `classifyDocumentPath` in `internal-doc-policy.mjs`):
+
+- **Current rules** (`current-rule`): semantic definitions live in `spec/`; process governance rules live in `internal/governance/`.
+- **User documentation** (`user-doc`): root `README.md` files, website pages under `apps/www/`, and package README files.
+- **Historical records** (`historical-record`): dated files under `internal/records/` and frozen release material under `internal/releases/`.
+
+### Single owner and automated checks
+
+- State a current rule once in its owner above and link to it elsewhere. For machine-checkable rules, name the checker instead of repeating prose: package hygiene, artifact metadata, public docs check, or change budgets.
+- Records are non-normative observations and never override `spec/**`. Keep old observations unchanged in substance rather than rewriting history into a current pass.
+- One-off debug logs and CI dumps do not belong in `internal/records/`; put them in PR comments or CI artifacts.
+- New files added, copied, or renamed into `internal/records/` are blocked in PRs by `noNewInternalRecords` in `check-change-budgets.mjs` (blocking in report mode as well). `--allow-path` is reserved for reviewed ADR exceptions.
+
+### Record classification registry
+
+Every tracked file under `internal/records/` has exactly one entry in [record-classification.json](record-classification.json), enforced by `scripts/docs/record-classification.mjs` in CI `internal-docs-lint`:
+
+| Record category | Required registry status and disposition | Placement or handling |
+| --- | --- | --- |
+| `current-rule` | Status superseded or HISTORICAL; disposition promote | `promotedTo` must point to an existing rule file under `spec/` or `internal/governance/` |
+| `deprecated-system` | Status HISTORICAL; disposition historical or archive | Explicit `HISTORICAL` marker in frontmatter when frontmatter exists, plus registry status |
+| `completed-decision` | Status archived; disposition archive | Completed decisions retained as non-active history |
+| `historical-experiment` | Status archived; disposition archive | Past experiments, reconciliations, and source-binding reviews |
+| `release-evidence` | Status archived; disposition archive | Frozen release packets and launch checklists |
+| `temporary-debug-log` | Status archived (or deleted tombstone) | Archive via status archived or delete with a `deletedRecords` tombstone |
+| `active-record` | Status active; disposition keep-active | In-progress memo with active frontmatter; never mark historical |
+
+When a record has YAML frontmatter, its frontmatter `status` must equal its registry `status`. Legacy pre-cutoff records without frontmatter keep their bytes and take `status` from the registry. Paired translations share category, status, and disposition.
 
 ## Maintained guidance, history, and generated views
 

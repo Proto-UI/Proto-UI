@@ -3,12 +3,6 @@ import { type PropType, defineComponent, h } from "vue";
 function init_n(size_2: number): number {
     return size_2 + 1;
 }
-function d(label_2: string, n_2: number): string {
-    return label_2 + ":" + (n_2 > 2 ? "big" : "small");
-}
-function text(label_2: string, n_2: number): string {
-    return d(label_2, n_2);
-}
 const P = defineComponent({
     name: "P",
     props: {
@@ -30,7 +24,7 @@ const P = defineComponent({
             const size = props.size as unknown === undefined ? 1 : readNumber(props.size, "P.size");
             return h("div", {
                 tabindex: String(0)
-            }, [text(label, n), h("span", null, [label])]);
+            }, [label + ":" + (n > 2 ? "big" : "small"), h("span", null, [label])]);
         };
     }
 });

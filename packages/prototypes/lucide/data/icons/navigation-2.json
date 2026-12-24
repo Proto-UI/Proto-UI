@@ -1,0 +1,1 @@
+{"generated":true,"name":"navigation-2","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["polygon",{"points":"12 2 19 21 12 17 5 21 12 2"}]]}

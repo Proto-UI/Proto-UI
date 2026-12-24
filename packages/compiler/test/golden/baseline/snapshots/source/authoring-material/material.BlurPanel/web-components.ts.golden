@@ -25,10 +25,6 @@ interface BlurPanel {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -55,9 +51,6 @@ type Data4 = {
 };
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
-}
-function when(mode_2: string): boolean {
-    return mode_2 === "auto";
 }
 type BlurPanelView = {
     readonly root: HTMLElement;
@@ -166,11 +159,11 @@ class BlurPanel extends HTMLElement {
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when($inputs.mode), "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.mode === "auto", "blur-panel", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when($inputs.mode)) {
+                if ($inputs.mode === "auto") {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -179,7 +172,7 @@ class BlurPanel extends HTMLElement {
             }, $inputs.preferenceSource, $inputs.materialProvider);
         });
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -195,10 +188,10 @@ class BlurPanel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when($renderInputs.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.mode === "auto", "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root.className = "blur-panel";
-            text_2.data = "Blur";
+            text.data = "Blur";
             $geometry.commitRender($rendered);
         };
         return this.#view = {

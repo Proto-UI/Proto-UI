@@ -54,114 +54,6 @@ function init_active(active_3: Data0, defaultActive_2: boolean): boolean {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_2(size_2: string): boolean {
-    return size_2 === "default";
-}
-function when_3(size_2: string): boolean {
-    return size_2 === "large";
-}
-function when_4(size_2: string): boolean {
-    return size_2 === "small";
-}
-function when_5(size_2: string): boolean {
-    return size_2 === "mini";
-}
-function when_6(variant_2: string): boolean {
-    return variant_2 === "default";
-}
-function when_7(variant_2: string): boolean {
-    return !(variant_2 === "default");
-}
-function when_8(focused_2: boolean, disabled_3: boolean, hovered_2: boolean): boolean {
-    return !disabled_3 && (hovered_2 || focused_2);
-}
-function when_9(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "default" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_10(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "default" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_11(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "default" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_12(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "default" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_13(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "primary" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_14(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "primary" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_15(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "primary" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_16(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "primary" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_17(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "warning" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_18(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "warning" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_19(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "warning" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_20(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "warning" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_21(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "danger" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_22(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "danger" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_23(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "danger" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_24(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "danger" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_25(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "success" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_26(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "success" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_27(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "success" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_28(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "success" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_29(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "info" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_30(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "info" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_31(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "info" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_32(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "info" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_33(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "inverse" && !disabled_3 && !pressed_2 && !active_3 && !hovered_2 && !focused_2;
-}
-function when_34(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "inverse" && !disabled_3 && !pressed_2 && !active_3 && (hovered_2 || focused_2);
-}
-function when_35(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "inverse" && (disabled_3 || (pressed_2 || active_3) && !hovered_2 && !focused_2);
-}
-function when_36(variant_2: string, focused_2: boolean, active_3: boolean, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return variant_2 === "inverse" && !disabled_3 && (pressed_2 || active_3) && (hovered_2 || focused_2);
-}
-function when_37(active_3: boolean, disabled_3: boolean, pressed_2: boolean): boolean {
-    return !disabled_3 && (pressed_2 || active_3);
-}
 export interface DuostrapToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -173,6 +65,7 @@ export interface DuostrapToggleProjection {
 export interface DuostrapToggleHandle extends DuostrapToggleProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
+const $tw = new Map<string, string>([["default", "px-[12px] py-[4px] rounded-[4px] text-[14px]"], ["large", "px-[19px] py-[11px] text-[17.5px] rounded-[6px]"], ["small", "px-[10px] py-[2px] text-[11.9px] rounded-[3px]"], ["mini", "px-[6px] py-[0px] text-[10.5px] rounded-[3px]"]]);
 type DuostrapToggleView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -601,8 +494,139 @@ class DuostrapToggle extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."inline-flex shrink-0 items-center justify-center gap-1 border font-sans font-normal leading-[20px] text-center align-middle whitespace-nowrap select-none cursor-pointer transition-none shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]".split(" "));
+            const $m = $tw.get($renderInputs.size);
+            if ($m)
+                $t.push(...$m.split(" "));
+            if ($renderInputs.variant === "default")
+                $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+            else
+                $t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+            if (!disabled) {
+                if (hovered || focused)
+                    $t.push("transition-[background-position]", "duration-100", "ease-linear");
+                if ($renderInputs.variant === "default") {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+            }
+            if ($renderInputs.variant === "default") {
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#e6e6e6_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "primary") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#04c_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#04c_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "warning") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#f89406_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#f89406_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "danger") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#bd362f_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#bd362f_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "success") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#51a351_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#51a351_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "info") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#2f96b4_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#2f96b4_none_0_-15px_repeat-x]");
+            }
+            else if ($renderInputs.variant === "inverse") {
+                if (!disabled) {
+                    if (!pressed) {
+                        if (!active) {
+                            if (!hovered && !focused)
+                                $t.push("bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]");
+                            else if (hovered || focused)
+                                $t.push("bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]");
+                        }
+                    }
+                }
+                if (disabled || (pressed || active) && !hovered && !focused)
+                    $t.push("bg-[#222_none_0_0_repeat-x]");
+                else if ((pressed || active) && (hovered || focused))
+                    $t.push("bg-[#222_none_0_-15px_repeat-x]");
+            }
+            if (!disabled && (pressed || active))
+                $t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+            if (focusVisible)
+                $t.push(..."outline-none ring-2 ring-ring ring-offset-2 ring-offset-background forced-colors-focus-outline".split(" "));
+            if (disabled)
+                $t.push(..."opacity-65 pointer-events-none cursor-default shadow-none".split(" "));
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "gap-1", "border", "font-sans", "font-normal", "leading-[20px]", "text-center", "align-middle", "whitespace-nowrap", "select-none", "cursor-pointer", "transition-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["px-[12px]", "py-[4px]", "rounded-[4px]", "text-[14px]"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["px-[19px]", "py-[11px]", "text-[17.5px]", "rounded-[6px]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["px-[10px]", "py-[2px]", "text-[11.9px]", "rounded-[3px]"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-[6px]", "py-[0px]", "text-[10.5px]", "rounded-[3px]"]) : []), ...(when_6($renderInputs.variant) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_7($renderInputs.variant) ? Object.freeze(["text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_8(focused, disabled, hovered) ? Object.freeze(["transition-[background-position]", "duration-100", "ease-linear"]) : []), ...(when_9($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"]) : []), ...(when_10($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_11($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]"]) : []), ...(when_12($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]"]) : []), ...(when_13($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"]) : []), ...(when_14($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"]) : []), ...(when_15($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]"]) : []), ...(when_16($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_-15px_repeat-x]"]) : []), ...(when_17($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"]) : []), ...(when_18($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]"]) : []), ...(when_19($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_0_repeat-x]"]) : []), ...(when_20($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_-15px_repeat-x]"]) : []), ...(when_21($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"]) : []), ...(when_22($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]"]) : []), ...(when_23($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_0_repeat-x]"]) : []), ...(when_24($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_-15px_repeat-x]"]) : []), ...(when_25($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"]) : []), ...(when_26($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]"]) : []), ...(when_27($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_0_repeat-x]"]) : []), ...(when_28($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_-15px_repeat-x]"]) : []), ...(when_29($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"]) : []), ...(when_30($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]"]) : []), ...(when_31($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_0_repeat-x]"]) : []), ...(when_32($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_-15px_repeat-x]"]) : []), ...(when_33($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"]) : []), ...(when_34($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]"]) : []), ...(when_35($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_0_repeat-x]"]) : []), ...(when_36($renderInputs.variant, focused, active, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_-15px_repeat-x]"]) : []), ...(when_37(active, disabled, pressed) ? Object.freeze(["shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background", "forced-colors-focus-outline"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,

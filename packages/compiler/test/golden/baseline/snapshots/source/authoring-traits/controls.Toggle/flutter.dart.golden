@@ -261,10 +261,6 @@ class ToggleState extends State<Toggle> {
     });
   }
 
-  String _text() {
-    return _active ? 'On' : 'Off';
-  }
-
   ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
     return _actions.run<void>(() {
       var pending_focused = _focused;
@@ -335,7 +331,7 @@ class ToggleState extends State<Toggle> {
                     ],
                     if (_active) ...const <String>['bg-red-500', 'active'],
                   ],
-                  child: Text(_text()),
+                  child: Text(_active ? 'On' : 'Off'),
                 ),
               ),
             ),

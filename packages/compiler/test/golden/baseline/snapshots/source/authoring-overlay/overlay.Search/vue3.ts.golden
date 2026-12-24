@@ -1,14 +1,7 @@
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
-}
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
 }
 const Search = defineComponent({
     name: "Search",
@@ -27,8 +20,8 @@ const Search = defineComponent({
             const item = props.item as unknown === undefined ? "" : readText(props.item, "Search.item");
             const query = props.query as unknown === undefined ? "" : readText(props.query, "Search.query");
             return h("span", {
-                class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
-            }, [text(item, query)]);
+                class: matches(item, query) ? "match" : ""
+            }, [matches(item, query) ? item : ""]);
         };
     }
 });

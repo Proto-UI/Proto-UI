@@ -3,12 +3,9 @@ import { createElement, useState } from "react";
 export interface HostLabelProps {
     readonly label?: string;
 }
-function text_2(on_2: boolean): string {
-    return on_2 ? "On" : "Off";
-}
 function HostLabel(props: HostLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "HostLabel.label") : "";
     const [on] = useState<boolean>(() => false);
-    return createElement("span", null, label, text_2(on));
+    return createElement("span", null, label, on ? "On" : "Off");
 }
 export { HostLabel };

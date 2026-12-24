@@ -29,9 +29,6 @@ function mark(n_2: number): string {
     }
     return "n";
 }
-function text_2(): string {
-    return mark(1);
-}
 export interface PanelProjection {
     readonly bagged: number;
 }
@@ -132,7 +129,7 @@ class Panel extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("span");
         let $styleKeys: string[] = [];
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let child_2: Kid | undefined;
         const childAnchor = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -140,7 +137,7 @@ class Panel extends HTMLElement {
         node.append(node_2);
         _root.append(node);
         const node_3 = this.ownerDocument.createElement("span");
-        const text_4 = node_3.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = node_3.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node_3);
         let $stale = false;
         const $invalidate = () => {
@@ -166,7 +163,7 @@ class Panel extends HTMLElement {
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root.style, $style);
             _root.setAttribute("tabindex", String(0));
-            text_3.data = "x";
+            text.data = "x";
             if (child_2 === undefined) {
                 child_2 = createChild(Kid, "k");
                 childAnchor.replaceWith(child_2);
@@ -174,7 +171,7 @@ class Panel extends HTMLElement {
             node.setAttribute("viewBox", "0 0 1 1");
             node_2.setAttribute("d", "M0 0");
             node_3.setAttribute("tabindex", String(1));
-            text_4.data = text_2();
+            text_2.data = mark(1);
             $geometry.commitRender($rendered);
         };
         return this.#view = {
@@ -250,9 +247,9 @@ class Kid extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root_2 = this.ownerDocument.createElement("i");
-        const text_6 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         const $render_2 = () => {
-            text_6.data = "k";
+            text_3.data = "k";
         };
         this.#root = _root_2;
         this.append(_root_2);

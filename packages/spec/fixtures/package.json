@@ -2,10 +2,18 @@
   "name": "@proto.ui/spec-fixtures",
   "version": "0.1.0",
   "private": true,
+  "status": "fixture-only",
+  "release": false,
+  "role": "spec-fixtures-only",
   "type": "module",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-fixed",
+      "publish": false,
+      "reason": "Fixture-only internal spec test fixture package pinned at legacy 0.1.0, never published, and excluded from npm release"
     }
   },
   "exports": {

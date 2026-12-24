@@ -28,9 +28,6 @@ type Data0 = {
     readonly kind: "present";
     readonly value: number;
 };
-function text(local_2: number): string {
-    return local_2 === 0 ? "zero" : "nonzero";
-}
 function initialize_local(value_2: Data0): number {
     const matched = value_2;
     if (matched.kind === "present") {
@@ -156,7 +153,7 @@ class ControlledNumber extends HTMLElement {
             });
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -175,7 +172,7 @@ class ControlledNumber extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
                 local: local
             })));
-            text_2.data = text(local);
+            text.data = local === 0 ? "zero" : "nonzero";
         };
         return this.#view = {
             root: _root,

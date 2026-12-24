@@ -29,12 +29,6 @@ type Data2 = {
 function readData2($v: unknown, $o: string): Data2 {
     return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readData1(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
 }
-type Data3 = {
-    readonly value: Data1;
-};
-type Data4 = {
-    readonly error: string;
-};
 type Data5 = {
     readonly kind: "err";
     readonly error: string;
@@ -55,9 +49,6 @@ function caption(record: Data1, presence: Data2, result: Data5): string {
     const p = presence;
     const t = result;
     return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
-}
-function text(record: Data1, presence: Data2, result: Data5): string {
-    return caption(record, presence, result);
 }
 const ReadersKey = Symbol();
 const readReadersOwner = (vm: object) => (vm as {
@@ -92,7 +83,7 @@ const Readers = (Vue as VueConstructor<Vue & {
         const context_result = requireContextReader($vm.context_result_2, "result", "Readers.result", $contextValue => readData5($contextValue, "Context \"result\""));
         Object.defineProperty($vm, ReadersKey, {
             value: {
-                render: (h: CreateElement): VNode => h("span", {}, [text(context_record(), context_presence(), context_result())])
+                render: (h: CreateElement): VNode => h("span", {}, [caption(context_record(), context_presence(), context_result())])
             }
         });
         return {};

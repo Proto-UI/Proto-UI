@@ -1,17 +1,8 @@
 import { defineComponent, h } from "vue";
-function total(): number {
-    return 2 + 2;
-}
-function label(): string {
-    return total() === 4 && 2 === 2 ? "shared" : "wrong";
-}
-function text(): string {
-    return label();
-}
 const Panel = defineComponent({
     name: "Panel",
     setup(_props) {
-        return () => h("div", null, [text()]);
+        return () => h("div", null, [2 + 2 === 4 && 2 === 2 ? "shared" : "wrong"]);
     }
 });
 export { Panel };
