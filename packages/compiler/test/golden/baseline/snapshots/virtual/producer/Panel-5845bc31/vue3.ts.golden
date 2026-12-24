@@ -19,7 +19,7 @@ const Panel = defineComponent({
             context_provider_parts_count: context_provider_parts_count
         }));
         function readCount(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = $part_fam_0.partsOf("item").length;
                 return actionValue(committed, operand);
             });

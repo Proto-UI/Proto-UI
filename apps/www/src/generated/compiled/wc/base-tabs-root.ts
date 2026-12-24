@@ -119,6 +119,11 @@ type BaseTabsRootView = {
 class BaseTabsRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["value", "defaultValue", "orientation", "activationMode", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -562,11 +567,6 @@ class BaseTabsRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_tabsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_tabsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -22,7 +22,7 @@ const HookProbe = defineComponent({
     emits: {
         empty: () => true
     },
-    setup(_props, { emit: $emit, expose: $expose }) {
+    setup(_props, { expose: $expose }) {
         const $owner = new LiveInputs(() => undefined);
         const count = shallowRef<number>(0);
         function increment(): ActionDispatch<number> {

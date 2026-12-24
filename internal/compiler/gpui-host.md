@@ -54,7 +54,7 @@ A slot takes a closure through `with_content` or `set_content` and calls it in e
 
 A button, checkbox, radio button, link or menu item whose name comes from its content and that has a slot carries no label on GPUI. AccessKit then names it by the text nodes inside. A bare string in the slot becomes a `gpui::Text`, which reports itself.
 
-The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses.
+The compiler cannot see text that the caller nests in other elements. A plain string there gives no name, and the generated `set_content` and `with_content` say so. Another role that takes its name from a slot diagnoses. An element without a role has no name, like a plain `div` on the Web.
 
 GPUI also rejects a capability or connection on a root that is a slot, since no element is drawn to carry it.
 
@@ -85,6 +85,8 @@ Input on GPUI differs from the Web targets in these ways:
 - **Interrupted presses.** If the app moves the view under another element with an id during a press, neither the cancel nor `pointer.leave` arrives. An inactive window ends the press only of a root that listens to `press.cancel` or `pointer.cancel`. Any other root keeps GPUI's own click.
 - **Forgotten presses.** A press is forgotten when its root is disabled or its window becomes inactive. GPUI keeps a scroll offset with the press, so a root that both takes presses and scrolls goes back to the top. A disabled button gives up the focus, with or without `asFocusable`.
 - **Reduced motion.** GPUI does not read its switch from the platform. An app that never sets it reports `no-preference`.
+- **Axis gestures.** `def.view.axis` tracks primary mouse-down, window-capture move, and release against painted GPUI bounds across all three axis modes, directional activation, and extent-change cancellation. [GPUI axis consumer](../../packages/compiler/test/consumers/gpui/tests/view_axis/mod.rs)
+- **Axis limits.** Anatomy region options (`family`, `inputRole`, `geometryRole`, `travelRole`) and multi-touch pointer-ID leases remain rejected fail-closed on GPUI.
 
 ## Observers
 

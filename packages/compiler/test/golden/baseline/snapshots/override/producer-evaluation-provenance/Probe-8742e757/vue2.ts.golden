@@ -38,7 +38,7 @@ const Probe = Vue.extend({
         const $part_fam_0 = new PartParticipant<Evaluation_familyParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
         function exercise(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 let pendingEffect: [
                     Data1
                 ] | undefined;

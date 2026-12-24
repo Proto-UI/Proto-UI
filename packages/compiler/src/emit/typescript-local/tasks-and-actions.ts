@@ -15,6 +15,7 @@ import {
 import {
   tsBlock as block,
   tsParam as param,
+  tsReadParams as readParams,
   tsTaskCall,
   tsVariable as variable,
   type TsCommit,
@@ -227,6 +228,7 @@ export function emitOwnedTasks(
         },
       }
     );
+    const taskBlock = block(taskBody);
     body.push(
       withOrigin(
         f.createFunctionDeclaration(
@@ -234,9 +236,9 @@ export function emitOwnedTasks(
           undefined,
           fnNames.get(task.fn)!,
           undefined,
-          [...params, ...args],
+          [...readParams(params, taskBlock, false), ...args],
           exitType,
-          block(taskBody)
+          taskBlock
         ),
         fn.binding.source,
         fn.binding.name
@@ -250,11 +252,12 @@ export function emitOwnedTasks(
         f.createReturnStatement(output ?? call(actions('finishAction'), [owner])),
       ])
     );
+    const segment = call(id(enter), [commitSegment]);
     const dispatch = functionArrow(
       [param(enter)],
       call(actions('dispatchAction'), [
         owner,
-        functionArrow(facts.readsInputs ? [param(current)] : [], call(id(enter), [commitSegment])),
+        functionArrow(readParams([param(current)], segment), segment),
       ])
     );
     const viewOwned = task.lifetime === 'view';

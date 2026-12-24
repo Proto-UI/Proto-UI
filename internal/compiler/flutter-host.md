@@ -33,6 +33,14 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - An observer that moves the focus runs at the end of the frame, like an action that reads parts.
 - A `tablist` may hold only tabs. Put a scroll view around the list, not inside it.
 
+## Images and drawings
+
+- An image is a `NetworkImage` that `ProtoImage` requests once for each source. It follows the `ImageStream`, so a cached picture is loaded after one frame, and a replaced source is silent.
+- An image whose alternative text does not match its mode makes no request, as on the Web. A failed one leaves an empty box with its label.
+- A drawing of `100%` by `100%` fills its parent and is centred in it. Where the parent has no end in one direction, that side follows the `viewBox`. Any other percentage diagnoses.
+
+[SDK test](../../packages/compiler/test/flutter-images.node-test.mjs)
+
 ## Facts that only warn
 
 Flutter `Semantics` has no orientation property and no `labelledBy` relation. The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.

@@ -29,7 +29,7 @@ const NativeTaskCounter = forwardRef<NativeTaskCounterHandle, NativeTaskCounterP
     });
     const [status, set_status] = useState<string>(() => "idle");
     const statusRef = useRef(status);
-    function load($view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
+    function load(_$view: loadView, $task: TaskControl<loadView, void>): TaskExit<loadView, void> {
         const arg: number = 0;
         return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task) => {
             $view.status = "done";

@@ -21,8 +21,8 @@
       "dark": 28
     },
     "liquid-glass": {
-      "light": 37,
-      "dark": 37
+      "light": 43,
+      "dark": 43
     }
   },
   "themes": {
@@ -326,7 +326,13 @@
         "--pui-dim": "rgb(0 0 0 / 0.2)",
         "--pui-disabled-foreground": "#c4c4c4",
         "--pui-disabled-fill": "#ececed",
-        "--pui-disabled-fill-foreground": "#b7b7b8"
+        "--pui-disabled-fill-foreground": "#b7b7b8",
+        "--pui-slider-track": "rgb(21 21 21 / 0.11)",
+        "--pui-switch-on": "#34c759",
+        "--pui-switch-off": "rgb(87 87 93 / 0.35)",
+        "--pui-switch-on-disabled": "#99e3ac",
+        "--pui-segmented": "rgb(128 128 136 / 0.13)",
+        "--pui-segmented-selected": "#ffffff"
       },
       "dark": {
         "--pui-muted-foreground": "#aeaeb2",
@@ -365,7 +371,13 @@
         "--pui-dim": "rgb(0 0 0 / 0.48)",
         "--pui-disabled-foreground": "#444444",
         "--pui-disabled-fill": "#2a2a2c",
-        "--pui-disabled-fill-foreground": "#575758"
+        "--pui-disabled-fill-foreground": "#575758",
+        "--pui-slider-track": "rgb(255 255 255 / 0.1)",
+        "--pui-switch-on": "#30d158",
+        "--pui-switch-off": "rgb(229 229 239 / 0.31)",
+        "--pui-switch-on-disabled": "#18692c",
+        "--pui-segmented": "rgb(118 118 131 / 0.24)",
+        "--pui-segmented-selected": "rgb(193 193 204 / 0.47)"
       }
     }
   }

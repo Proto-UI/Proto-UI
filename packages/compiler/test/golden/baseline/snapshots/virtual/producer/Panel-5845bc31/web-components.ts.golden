@@ -17,6 +17,14 @@ type PanelView = {
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, ProviderPartsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #invalidate: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -35,7 +43,7 @@ class Panel extends HTMLElement {
             context_provider_parts_count: context_provider_parts_count
         }));
         function readCount(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = $part_fam_0.partsOf("item").length;
                 return actionValue(committed, operand);
             });
@@ -86,11 +94,6 @@ class Panel extends HTMLElement {
     #context0: () => number = missingProvider("provider parts count", "Panel.provider parts count");
     #off0: (() => void) | undefined;
     #anatomyProvide0: (() => PartDomain<ProviderPartsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, ProviderPartsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

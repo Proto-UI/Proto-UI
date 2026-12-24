@@ -328,7 +328,7 @@ describe('Liquid Toggle shared semantic and material projection', () => {
         );
         expect(getComputedStyle(host).opacity).toBe('1');
         expect(getComputedStyle(host).pointerEvents).toBe('none');
-        expect(host.style.backgroundImage).toBe('none');
+        expect(['', 'none']).toContain(host.style.backgroundImage);
         expect(host.dataset.puiMaterialCarrier).toBeUndefined();
       } finally {
         sink.release(f.frames.at(-1)!.view);

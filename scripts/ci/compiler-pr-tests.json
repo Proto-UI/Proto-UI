@@ -237,6 +237,53 @@
       "file": "packages/compiler/test/gpui-native-key-events.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for GPUI F1 performance-key lowering: local key.down/key.up KeyFacts, repeat and modifier mapping, preventDefault deadline ordering, boundary/scoped composition, and fail-closed diagnostics for unsupported key/press shapes."
+    },
+    {
+      "file": "packages/compiler/test/generated-source-budget.node-test.mjs",
+      "required": true,
+      "reason": "Byte budgets of the printed Web modules."
+    },
+    {
+      "file": "packages/compiler/test/segment-size.node-test.mjs",
+      "required": true,
+      "reason": "Minified byte budgets, with the support code a component keeps."
+    },
+    {
+      "file": "packages/compiler/test/identifier-name-hygiene.node-test.mjs",
+      "required": true,
+      "reason": "Printed names stay legal and unique on every target."
+    },
+    {
+      "file": "packages/compiler/test/middle-end.node-test.mjs",
+      "required": true,
+      "reason": "Lowering decisions that every target prints from."
+    },
+    {
+      "file": "packages/compiler/test/composite-ir.node-test.mjs",
+      "required": true,
+      "reason": "IR validation that every target runs before it prints."
+    },
+    {
+      "file": "packages/compiler/test/native-semantics.node-test.mjs",
+      "required": true,
+      "reason": "Printed GPUI and Flutter bodies keep the shared semantics."
+    },
+    {
+      "file": "packages/compiler/test/ownership-hosts.node-test.mjs",
+      "required": true,
+      "reason": "A change observer on React tells an absent value from undefined. The regression cycle runs the whole file.",
+      "namePattern": "^React observers"
+    },
+    {
+      "file": "packages/compiler/test/local-only-web.node-test.mjs",
+      "required": true,
+      "reason": "Printed modules without support code. The browser case is left out. The regression cycle runs the whole file.",
+      "namePattern": "^(a |native |public )"
+    },
+    {
+      "file": "packages/compiler/test/gpui-native-axis.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR guard for GPUI F2 def.view.axis lowering: horizontal/vertical/both modes, directional activation, cancel-on-extent-change, rtl/epoch inputs, scoped disposal, rustfmt hygiene, and fail-closed diagnostics for unsupported regions and callbacks."
     }
   ],
   "prGates": [
@@ -342,10 +389,6 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
-      "file": "packages/compiler/test/composite-ir.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
       "file": "packages/compiler/test/content-slot.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
@@ -426,6 +469,10 @@
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
     {
+      "file": "packages/compiler/test/flutter-images.node-test.mjs",
+      "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/flutter-native.node-test.mjs",
       "reason": "Exercises Flutter/Dart native SDK verification not installed in lightweight pr-typecheck; covered by full test:compiler-analysis and compiler-04-consumers."
     },
@@ -463,10 +510,6 @@
     },
     {
       "file": "packages/compiler/test/frontend.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
-      "file": "packages/compiler/test/generated-source-budget.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
@@ -574,10 +617,6 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
-      "file": "packages/compiler/test/identifier-name-hygiene.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
       "file": "packages/compiler/test/incremental-cache-invalidation.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
@@ -626,10 +665,6 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/local-only-web.node-test.mjs",
-      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
-    },
-    {
       "file": "packages/compiler/test/root-layout-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -643,10 +678,6 @@
     },
     {
       "file": "packages/compiler/test/material.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
-      "file": "packages/compiler/test/middle-end.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
@@ -718,10 +749,6 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
-      "file": "packages/compiler/test/native-semantics.node-test.mjs",
-      "reason": "Exercises Rust/GPUI toolchain (rustc/rustfmt/cargo) not installed in lightweight pr-typecheck; enforced with PROTO_UI_REQUIRE_RUST_TOOLS=1 in test-governance and compiler-04-consumers."
-    },
-    {
       "file": "packages/compiler/test/native-trigger-react.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
@@ -756,10 +783,6 @@
     {
       "file": "packages/compiler/test/owned-tasks.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
-    },
-    {
-      "file": "packages/compiler/test/ownership-hosts.node-test.mjs",
-      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/ownership.node-test.mjs",
@@ -888,10 +911,6 @@
     {
       "file": "packages/compiler/test/segment-reentry.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
-    },
-    {
-      "file": "packages/compiler/test/segment-size.node-test.mjs",
-      "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
       "file": "packages/compiler/test/semantic-segments-web.node-test.mjs",

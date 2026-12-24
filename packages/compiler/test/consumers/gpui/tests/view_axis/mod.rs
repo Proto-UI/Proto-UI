@@ -1,0 +1,623 @@
+use generated_gpui_consumer::{
+    view_axis_both::{Axis, AxisData0, AxisProps, AxisSignal},
+    view_axis_surface::{
+        GestureSurface, GestureSurfaceData0, GestureSurfaceProps, GestureSurfaceSignal,
+    },
+    view_axis_vertical::{VerticalAxis, VerticalAxisData0, VerticalAxisProps, VerticalAxisSignal},
+};
+use gpui::{
+    div, point, prelude::*, px, AnyView, InputEvent, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, StyleRefinement, TestAppContext, Window,
+};
+use proto_ui_gpui_support::ActionOutcome;
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+struct Surface {
+    views: Vec<AnyView>,
+    hidden: bool,
+}
+
+impl Render for Surface {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let root = div().size_full().flex().flex_col().items_start();
+        let root = if self.hidden { root.hidden() } else { root };
+        root.children(self.views.clone())
+    }
+}
+
+fn assert_approx(actual: f64, expected: f64, label: &str) {
+    assert!(
+        (actual - expected).abs() < 1e-6,
+        "{label}: actual={actual} expected={expected}"
+    );
+}
+
+fn assert_both_sample(
+    sample: &AxisData0,
+    phase: &str,
+    reason: &str,
+    rx: f64,
+    ry: f64,
+    dx: f64,
+    dy: f64,
+    tx: f64,
+    ty: f64,
+) {
+    assert_eq!(sample.phase.as_str(), phase, "phase mismatch");
+    assert_eq!(sample.reason.as_str(), reason, "reason mismatch");
+    assert_approx(sample.ratioX, rx, "ratioX");
+    assert_approx(sample.ratioY, ry, "ratioY");
+    assert_approx(sample.deltaX, dx, "deltaX");
+    assert_approx(sample.deltaY, dy, "deltaY");
+    assert_approx(sample.totalX, tx, "totalX");
+    assert_approx(sample.totalY, ty, "totalY");
+}
+
+fn send_down(
+    cx: &mut TestAppContext,
+    window: gpui::WindowHandle<Surface>,
+    pos: Point<Pixels>,
+    button: MouseButton,
+) {
+    window
+        .update(cx, |_, window, app| {
+            window.dispatch_event(
+                MouseDownEvent {
+                    position: pos,
+                    button,
+                    modifiers: Modifiers::default(),
+                    click_count: 1,
+                    first_mouse: false,
+                }
+                .to_platform_input(),
+                app,
+            );
+        })
+        .unwrap();
+    cx.run_until_parked();
+}
+
+fn send_move(
+    cx: &mut TestAppContext,
+    window: gpui::WindowHandle<Surface>,
+    pos: Point<Pixels>,
+    pressed_button: Option<MouseButton>,
+) {
+    window
+        .update(cx, |_, window, app| {
+            window.dispatch_event(
+                MouseMoveEvent {
+                    position: pos,
+                    pressed_button,
+                    modifiers: Modifiers::default(),
+                }
+                .to_platform_input(),
+                app,
+            );
+        })
+        .unwrap();
+    cx.run_until_parked();
+}
+
+fn send_up(
+    cx: &mut TestAppContext,
+    window: gpui::WindowHandle<Surface>,
+    pos: Point<Pixels>,
+    button: MouseButton,
+) {
+    window
+        .update(cx, |_, window, app| {
+            window.dispatch_event(
+                MouseUpEvent {
+                    position: pos,
+                    button,
+                    modifiers: Modifiers::default(),
+                    click_count: 1,
+                }
+                .to_platform_input(),
+                app,
+            );
+        })
+        .unwrap();
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture(
+    cx: &mut TestAppContext,
+) {
+    let axis = cx.new(|_| {
+        Axis::new(AxisProps::default()).with_style_projection(|_, style: &mut StyleRefinement| {
+            style.size.width = Some(px(160.0).into());
+            style.size.height = Some(px(60.0).into());
+        })
+    });
+    let samples = Rc::new(RefCell::new(Vec::<AxisData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&axis, move |_, event: &AxisSignal, _| {
+            let AxisSignal::dragged(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![axis.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+
+    // Right click never starts an axis contact.
+    send_down(cx, window, point(px(20.0), px(10.0)), MouseButton::Right);
+    send_move(
+        cx,
+        window,
+        point(px(60.0), px(15.0)),
+        Some(MouseButton::Right),
+    );
+    send_up(cx, window, point(px(60.0), px(15.0)), MouseButton::Right);
+    assert!(samples.borrow().is_empty());
+
+    // Canonical trace matching native-axis-vue: (20,10) -> (60,15) -> up at (60,15) on 160x60 box.
+    send_down(cx, window, point(px(20.0), px(10.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(60.0), px(15.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(60.0), px(15.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!((trace[0].generation, trace[0].revision), (1.0, 0.0));
+        assert_both_sample(
+            &trace[0],
+            "start",
+            "",
+            1.0 / 8.0,
+            1.0 / 6.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        );
+        assert_both_sample(
+            &trace[1],
+            "move",
+            "",
+            3.0 / 8.0,
+            1.0 / 4.0,
+            1.0 / 4.0,
+            1.0 / 12.0,
+            1.0 / 4.0,
+            1.0 / 12.0,
+        );
+        assert_both_sample(
+            &trace[2],
+            "end",
+            "",
+            3.0 / 8.0,
+            1.0 / 4.0,
+            0.0,
+            0.0,
+            1.0 / 4.0,
+            1.0 / 12.0,
+        );
+    }
+
+    // Captured pointer continues outside bounds: ratios clamp to [0, 1], deltas/totals stay unclamped.
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(80.0), px(30.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(240.0), px(-30.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(240.0), px(90.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_both_sample(&trace[0], "start", "", 0.5, 0.5, 0.0, 0.0, 0.0, 0.0);
+        assert_both_sample(&trace[1], "move", "", 1.0, 0.0, 1.0, -1.0, 1.0, -1.0);
+        assert_both_sample(&trace[2], "end", "", 1.0, 1.0, 0.0, 2.0, 1.0, 1.0);
+    }
+
+    // Reverse flips both ratio and delta/total signs.
+    samples.borrow_mut().clear();
+    axis.update(cx, |view, cx| {
+        view.set_props(
+            AxisProps {
+                reverse: true,
+                disabled: false,
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    send_down(cx, window, point(px(20.0), px(10.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(60.0), px(15.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(60.0), px(15.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_both_sample(
+            &trace[0],
+            "start",
+            "",
+            7.0 / 8.0,
+            5.0 / 6.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        );
+        assert_both_sample(
+            &trace[1],
+            "move",
+            "",
+            5.0 / 8.0,
+            3.0 / 4.0,
+            -1.0 / 4.0,
+            -1.0 / 12.0,
+            -1.0 / 4.0,
+            -1.0 / 12.0,
+        );
+        assert_both_sample(
+            &trace[2],
+            "end",
+            "",
+            5.0 / 8.0,
+            3.0 / 4.0,
+            0.0,
+            0.0,
+            -1.0 / 4.0,
+            -1.0 / 12.0,
+        );
+    }
+}
+
+#[gpui::test]
+fn disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis(
+    cx: &mut TestAppContext,
+) {
+    let box_width = Rc::new(Cell::new(160.0_f32));
+    let appearance_width = box_width.clone();
+    let surface_view = cx.new(|_| {
+        GestureSurface::new(GestureSurfaceProps::default()).with_style_projection(
+            move |_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(appearance_width.get()).into());
+                style.size.height = Some(px(60.0).into());
+            },
+        )
+    });
+    let samples = Rc::new(RefCell::new(Vec::<GestureSurfaceData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&surface_view, move |_, event: &GestureSurfaceSignal, _| {
+            let GestureSurfaceSignal::dragged(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![surface_view.clone().into()],
+        hidden: false,
+    });
+    cx.run_until_parked();
+
+    // 1. Directional activation yields on cross-axis vertical movement (>= 4px, dy >= dx).
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(42.0), px(21.0)),
+        Some(MouseButton::Left),
+    );
+    assert!(
+        samples.borrow().is_empty(),
+        "sub-threshold move must stay pending"
+    );
+    send_move(
+        cx,
+        window,
+        point(px(42.0), px(26.0)),
+        Some(MouseButton::Left),
+    );
+    send_move(
+        cx,
+        window,
+        point(px(120.0), px(26.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(120.0), px(26.0)), MouseButton::Left);
+    assert!(
+        samples.borrow().is_empty(),
+        "cross-axis yield must not start horizontal drag"
+    );
+
+    // 2. Directional activation accepts along horizontal axis (>= 4px, dx > dy):
+    //    emits start at down point (40,20) then move at (48,21), then end at (80,21).
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(48.0), px(21.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(80.0), px(21.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!(trace[0].phase.as_str(), "start");
+        assert_approx(trace[0].ratioX, 0.25, "directional start ratioX");
+        assert_approx(trace[0].deltaX, 0.0, "directional start deltaX");
+        assert_eq!(trace[1].phase.as_str(), "move");
+        assert_approx(trace[1].ratioX, 48.0 / 160.0, "directional move ratioX");
+        assert_approx(trace[1].deltaX, 8.0 / 160.0, "directional move deltaX");
+        assert_eq!(trace[2].phase.as_str(), "end");
+        assert_approx(trace[2].ratioX, 0.5, "directional end ratioX");
+        assert_approx(trace[2].totalX, 0.25, "directional end totalX");
+        assert_approx(trace[2].ratioY, 0.0, "horizontal ratioY stays 0");
+    }
+
+    // 3. Disabling mid-drag cancels with reason="disabled"; readOnly blocks fresh start.
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(56.0), px(20.0)),
+        Some(MouseButton::Left),
+    );
+    surface_view.update(cx, |view, cx| {
+        view.set_props(
+            GestureSurfaceProps {
+                disabled: true,
+                ..GestureSurfaceProps::default()
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    send_up(cx, window, point(px(80.0), px(20.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!(trace[2].phase.as_str(), "cancel");
+        assert_eq!(trace[2].reason.as_str(), "disabled");
+        assert_approx(trace[2].deltaX, 0.0, "cancel deltaX must be 0");
+    }
+
+    samples.borrow_mut().clear();
+    surface_view.update(cx, |view, cx| {
+        view.set_props(
+            GestureSurfaceProps {
+                readOnly: true,
+                ..GestureSurfaceProps::default()
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(64.0), px(20.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(64.0), px(20.0)), MouseButton::Left);
+    assert!(
+        samples.borrow().is_empty(),
+        "readOnly must prevent axis drag"
+    );
+
+    // 4. RTL direction flips X axis; changing direction or epoch mid-drag cancels with configuration-changed.
+    surface_view.update(cx, |view, cx| {
+        view.set_props(
+            GestureSurfaceProps {
+                direction: "rtl".into(),
+                ..GestureSurfaceProps::default()
+            },
+            cx,
+        );
+    });
+    cx.run_until_parked();
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(56.0), px(20.0)),
+        Some(MouseButton::Left),
+    );
+    assert_eq!(samples.borrow().len(), 2);
+    assert_approx(samples.borrow()[0].ratioX, 0.75, "rtl start ratioX");
+    assert_approx(samples.borrow()[1].deltaX, -0.1, "rtl move deltaX");
+
+    surface_view.update(cx, |view, cx| {
+        assert_eq!(view.actions(cx).bumpEpoch(), ActionOutcome::Committed);
+    });
+    cx.run_until_parked();
+    send_up(cx, window, point(px(80.0), px(20.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!(trace[2].phase.as_str(), "cancel");
+        assert_eq!(trace[2].reason.as_str(), "configuration-changed");
+    }
+
+    // 5. contactBasis: cancel-on-extent-change cancels with basis-changed when width resizes mid-drag.
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(40.0), px(20.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(56.0), px(20.0)),
+        Some(MouseButton::Left),
+    );
+    box_width.set(200.0);
+    window
+        .update(cx, |_, window, cx| {
+            cx.notify();
+            window.refresh();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    send_up(cx, window, point(px(80.0), px(20.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_eq!(trace[2].phase.as_str(), "cancel");
+        assert_eq!(trace[2].reason.as_str(), "basis-changed");
+    }
+}
+
+#[gpui::test]
+fn vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation(
+    cx: &mut TestAppContext,
+) {
+    let vertical = cx.new(|_| {
+        VerticalAxis::new(VerticalAxisProps::default()).with_style_projection(
+            |_, style: &mut StyleRefinement| {
+                style.size.width = Some(px(40.0).into());
+                style.size.height = Some(px(100.0).into());
+            },
+        )
+    });
+    let samples = Rc::new(RefCell::new(Vec::<VerticalAxisData0>::new()));
+    let log = samples.clone();
+    let _sub = cx.update(|app| {
+        app.subscribe(&vertical, move |_, event: &VerticalAxisSignal, _| {
+            let VerticalAxisSignal::dragged(sample) = event;
+            log.borrow_mut().push(sample.clone());
+        })
+    });
+    let window = cx.add_window(|_, _| Surface {
+        views: vec![vertical.clone().into()],
+        hidden: false,
+    });
+    cx.update_window(window.into(), |_, window, _| {
+        window.activate_window();
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    // 1. Vertical mode maps Y and keeps X fields at 0.
+    send_down(cx, window, point(px(20.0), px(25.0)), MouseButton::Left);
+    send_move(
+        cx,
+        window,
+        point(px(35.0), px(75.0)),
+        Some(MouseButton::Left),
+    );
+    send_up(cx, window, point(px(35.0), px(75.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 3);
+        assert_approx(trace[0].ratioX, 0.0, "vertical ratioX");
+        assert_approx(trace[0].ratioY, 0.25, "vertical start ratioY");
+        assert_approx(trace[1].deltaX, 0.0, "vertical deltaX");
+        assert_approx(trace[1].deltaY, 0.5, "vertical move deltaY");
+        assert_approx(trace[2].totalY, 0.5, "vertical end totalY");
+    }
+
+    // 2. Window deactivation during an active drag cancels with reason="blur".
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(20.0), px(20.0)), MouseButton::Left);
+    let other_window = cx.add_window(|_, _| Surface {
+        views: Vec::new(),
+        hidden: false,
+    });
+    cx.update_window(other_window.into(), |_, window, _| {
+        window.activate_window();
+    })
+    .unwrap();
+    cx.run_until_parked();
+    send_up(cx, window, point(px(20.0), px(60.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[1].phase.as_str(), "cancel");
+        assert_eq!(trace[1].reason.as_str(), "blur");
+    }
+
+    // Reactivate primary window for hidden and detach checks.
+    cx.update_window(window.into(), |_, window, _| {
+        window.activate_window();
+    })
+    .unwrap();
+    cx.run_until_parked();
+
+    // 3. Hiding ancestor during an active drag cancels with reason="invalid-geometry".
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(20.0), px(20.0)), MouseButton::Left);
+    window
+        .update(cx, |surface, _, cx| {
+            surface.hidden = true;
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    send_up(cx, window, point(px(20.0), px(60.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[1].phase.as_str(), "cancel");
+        assert_eq!(trace[1].reason.as_str(), "invalid-geometry");
+    }
+
+    // Restore visibility.
+    window
+        .update(cx, |surface, _, cx| {
+            surface.hidden = false;
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+
+    // 4. Detaching the view mid-drag cancels with reason="owner-ended", and remounting bumps generation.
+    samples.borrow_mut().clear();
+    send_down(cx, window, point(px(20.0), px(20.0)), MouseButton::Left);
+    assert_eq!(samples.borrow()[0].generation, 1.0);
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views.clear();
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    send_up(cx, window, point(px(20.0), px(60.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[1].phase.as_str(), "cancel");
+        assert_eq!(trace[1].reason.as_str(), "owner-ended");
+    }
+
+    // Remount retained view -> generation advances from 1.0 to 2.0.
+    samples.borrow_mut().clear();
+    window
+        .update(cx, |surface, _, cx| {
+            surface.views = vec![vertical.clone().into()];
+            cx.notify();
+        })
+        .unwrap();
+    cx.run_until_parked();
+    send_down(cx, window, point(px(20.0), px(50.0)), MouseButton::Left);
+    send_up(cx, window, point(px(20.0), px(50.0)), MouseButton::Left);
+    {
+        let trace = samples.borrow();
+        assert_eq!(trace.len(), 2);
+        assert_eq!(trace[0].generation, 2.0);
+        assert_eq!(trace[0].phase.as_str(), "start");
+        assert_eq!(trace[1].phase.as_str(), "end");
+    }
+}
