@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Shows the system's own controls and writes down what each of them measures while it runs.
-// Launch arguments: -page text|label|icon|roles|others|menu|popover|alert|sheet -scheme light|dark -backdrop plain|demo
+// Launch arguments: -page text|label|icon|roles|others|menu|popover|alert|sheet -scheme light|dark -backdrop plain|demo|white|black
 
 /// One line of JSON per measured thing, in the temporary folder of the app.
 @MainActor private enum Report {
@@ -142,6 +142,8 @@ private struct Backdrop: View {
               endPoint: CGPoint(x: 0, y: h)))
         }
       }
+    } else if name == "white" || name == "black" {
+      Color(.sRGB, white: name == "white" ? 1 : 0)
     } else {
       Color(.systemBackground)
     }
@@ -200,6 +202,20 @@ private struct Kit: UIViewRepresentable {
     for (name, view) in others {
       let size = view.intrinsicContentSize
       Report.add("uikit \(name)", ["width": rounded(size.width), "height": rounded(size.height)])
+    }
+    // The labels of the segments are ordinary labels inside the control.
+    let segments = UISegmentedControl(items: ["One", "Two", "Three"])
+    segments.selectedSegmentIndex = 0
+    segments.frame = CGRect(x: 0, y: 0, width: 300, height: 32)
+    host.addSubview(segments)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+      var rest: [UIView] = [segments]
+      while let view = rest.popLast() {
+        rest += view.subviews
+        guard let label = view as? UILabel, let text = label.text, let font = label.font else { continue }
+        Report.add(
+          "uikit segment label \(text)", ["points": rounded(font.pointSize), "weight": weight(font as CTFont)])
+      }
     }
     return host
   }

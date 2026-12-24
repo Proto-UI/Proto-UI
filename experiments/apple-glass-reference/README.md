@@ -2,7 +2,7 @@
 
 Proto UI draws its own Liquid Glass on every target. These pictures show what it is compared with: the effect of the system, over a scene that any renderer can repeat.
 
-`capture.sh OUTPUT_DIRECTORY [rest|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
+`capture.sh OUTPUT_DIRECTORY [rest|controls|parts|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
 ## Scene
 
@@ -51,6 +51,20 @@ Films record a page that states its own time: 14 squares at the bottom count ste
 | `press` | A finger on interactive glass: middle, end, large shape, over white, then two drags |
 
 A film is compressed. Read times and shapes from it, and colours from the PNG frames. `press` needs a UI test (`Press.swift`, `project.yml`); if it fails, `environment.txt` says so and the other frames remain.
+
+## The controls of the system
+
+The set `controls` (`controls.sh`) shows buttons, switches, sliders, segments, menu, popover, alert and sheet of iOS, and checkbox, radio button and switch of macOS. `measures-*.jsonl` holds the size and the font that each control states while it runs.
+
+The set `parts` holds what a renderer of these controls needs:
+
+| Frames | Content |
+| --- | --- |
+| `hold/*.png` | Slider, switch and button while a finger rests on them, over eight scenes per page. The squares below the scenes give the number of the page; `hold.txt` lists the pages and the boxes of the controls. In a picture, the control that is larger than the others is the one that is held. |
+| `growth.mp4` | How the same controls grow and shrink, with the time in every frame |
+| `parts-*` | Bare and tinted glass in the boxes of Apple's buttons |
+
+For a small lens there are more scenes, by the distance from its centre: `steep-x`, `steep-y` and `hues` rise by 3 or 4 levels per point, `cut-x` and `cut-y` are edges that lean by 1 in 5, `lines-x`, `lines-y` and `dots` repeat every 8 points. `demo:light` and `demo:dark` are the scene of the website. The slider appears with its track and without it, because the glass may treat the track differently from the page.
 
 ## Limits
 

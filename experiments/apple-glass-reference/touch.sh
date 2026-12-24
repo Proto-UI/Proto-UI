@@ -1,27 +1,47 @@
 #!/bin/bash
 # Records a UI test, sourced by capture.sh. A touch needs a test, and a test needs a project.
 
+# watch film|pictures NAME: a film shows every step, pictures keep every colour. It runs until SIGINT.
+watch() {
+  if [ "$1" = film ]; then
+    exec xcrun simctl io "$device" recordVideo --codec=h264 --force "$out/$2.mp4" 2> /dev/null
+  fi
+  trap 'exit 0' INT
+  mkdir -p "$out/$2"
+  local number
+  for number in {1000..9999}; do
+    xcrun simctl io "$device" screenshot --type=png "$out/$2/$number.png" 2> /dev/null || true
+    sleep 0.5
+  done
+}
+
 touch_test() {
-  local scheme=$1 name=$2 project recorder status
+  local scheme=$1 name=$2 test=$3 kind=$4 watcher status
   command -v xcodegen > /dev/null || brew install --quiet xcodegen
-  project=$(mktemp -d)
-  cp "$here"/*.swift "$here/project.yml" "$project"
-  (cd "$project" && xcodegen generate --quiet)
+  if [ -z "${project:-}" ]; then
+    project=$(mktemp -d)
+    cp "$here"/*.swift "$here/project.yml" "$project"
+    (cd "$project" && xcodegen generate --quiet)
+  fi
   xcodebuild build-for-testing -quiet -project "$project/Touch.xcodeproj" -scheme "$scheme" \
     -destination "id=$device" -derivedDataPath "$project/build" || return 1
-  xcrun simctl io "$device" recordVideo --codec=h264 --force "$out/$name.mp4" 2> /dev/null &
-  recorder=$!
+  # Job control, because a background process of a script without it ignores SIGINT.
+  set -m
+  watch "$kind" "$name" &
+  watcher=$!
+  set +m
   xcodebuild test-without-building -project "$project/Touch.xcodeproj" -scheme "$scheme" \
+    -only-testing:"${scheme}Tests/$test" \
     -destination "id=$device" -derivedDataPath "$project/build" > "$out/$name.txt" 2>&1
   status=$?
-  kill -INT $recorder
-  wait $recorder || true
+  kill -INT $watcher
+  wait $watcher || true
   return $status
 }
 
-# record_touch SCHEME NAME: a failure is written down and does not lose the frames.
+# record_touch SCHEME NAME TEST [film|pictures]: a failure is written down and does not lose the frames.
 record_touch() {
   local result=recorded
-  touch_test "$1" "$2" || result=FAILED
+  touch_test "$1" "$2" "$3" "${4:-film}" || result=FAILED
   echo "$2: $result" >> "$out/environment.txt"
 }

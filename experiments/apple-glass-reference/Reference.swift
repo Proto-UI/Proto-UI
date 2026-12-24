@@ -4,6 +4,8 @@ import SwiftUI
 // Launch arguments pick the frame: -variant regular|clear -offset <points> -scheme light|dark -glass 0|1
 // With -items "scene,width,height,radius ..." the page holds one shape per item; see README.md.
 // -tint, -label, -interactive and -spacing change the glass, and -film moves something over time.
+// -control slider:<value>[:bare]|switch:0|switch:1|glass|prominent puts a control of the system in its place.
+// -mark <number> writes the number below the items, so that a picture says which page it shows.
 
 private let size = CGSize(width: 390, height: 600)
 
@@ -40,6 +42,8 @@ private struct Item {
   let circular: Bool
   /// The gap between two equal shapes side by side; nil for a single shape.
   let gap: CGFloat?
+  /// How far the centre of the scene lies to the right of the centre of the item.
+  let shift: Double
   let top: CGFloat
 
   static func parse(_ text: String) -> [Item] {
@@ -51,7 +55,8 @@ private struct Item {
       return Item(
         scene: field[0], size: CGSize(width: number[0], height: number[1]), radius: number[2],
         circular: field.contains("circular"),
-        gap: field.first { $0.hasPrefix("gap=") }.map { CGFloat(Double($0.dropFirst(4))!) }, top: top)
+        gap: field.first { $0.hasPrefix("gap=") }.map { CGFloat(Double($0.dropFirst(4))!) },
+        shift: field.first { $0.hasPrefix("at=") }.map { Double($0.dropFirst(3))! } ?? 0, top: top)
     }
   }
 
@@ -93,10 +98,77 @@ private struct Item {
     case _ where part[0] == "split":
       let left = color(part[1]), right = color(part[2])
       return { u, _ in u < 0 ? left : right }
+    // Scenes for a small lens: every level belongs to one place, edges lean by 1 in 5, lines are 1 point wide.
+    case "steep-x": return { u, _ in gray(127.5 + u * 3) }
+    case "steep-y": return { _, v in gray(127.5 + v * 4) }
+    case "hues": return { u, v in SIMD3<Double>(127.5 + u * 3, 127.5 + v * 4, 127.5 - u * 3) }
+    case "cut-x": return { u, v in gray(u < v / 5 ? 0 : 255) }
+    case "cut-y": return { u, v in gray(v < u / 5 ? 0 : 255) }
+    case "lines-x": return { u, _ in gray(abs(u - (u / 8).rounded() * 8) < 0.5 ? 0 : 255) }
+    case "lines-y": return { _, v in gray(abs(v - (v / 8).rounded() * 8) < 0.5 ? 0 : 255) }
+    case "dots":
+      return { u, v in
+        let x = u - (u / 8).rounded() * 8, y = v - (v / 8).rounded() * 8
+        return gray(x * x + y * y < 2.25 ? 0 : 255)
+      }
+    case "demo:light", "demo:dark":
+      let page = demo(dark: scene == "demo:dark"), middle = Double(origin.y) + height / 2
+      return { u, v in page(u + 195, v + middle) }
     default:
       let all = color(scene)
       return { _, _ in all }
     }
+  }
+}
+
+/// The scene behind the demos of the website, without its slow drift, by the place on a page of 390 x 844.
+private func demo(dark: Bool) -> (Double, Double) -> SIMD3<Double> {
+  typealias Color3 = SIMD3<Double>
+  func color(_ value: Int) -> Color3 {
+    Color3(Double(value >> 16), Double(value >> 8 & 255), Double(value & 255))
+  }
+  let w: Double = 390, h: Double = 844
+  let skyHex: [Int] = dark ? [0x182c42, 0x28394e, 0x3b3049] : [0xdbeaf5, 0xe4e7f3, 0xf1dce4]
+  let upperHex: [Int] = dark ? [0x3a5366, 0x29495a, 0x253b4e] : [0xc8dce9, 0xbfd8de, 0xb1cdd9]
+  let lowerHex: [Int] = dark ? [0x283c50, 0x1d3044, 0x172b3f] : [0xb5cbdc, 0xa9c5d4, 0x98b7cd]
+  let sky: [Color3] = skyHex.map(color), upper: [Color3] = upperHex.map(color), lower: [Color3] = lowerHex.map(color)
+  let light: Double = dark ? 0.047 : 0.702
+  let tops: [Double] = [h * 0.38, h * 0.56, h * 0.74]
+  func bezier(_ t: Double, _ a: Double, _ b: Double, _ c: Double, _ d: Double) -> Double {
+    let r = 1 - t
+    let first: Double = r * r * r * a + 3 * r * r * t * b
+    let second: Double = 3 * r * t * t * c + t * t * t * d
+    return first + second
+  }
+  // The height of each hill for every pixel column.
+  let hills: [[Double]] = tops.map { y in
+    (0..<1170).map { column in
+      let x = (Double(column) + 0.5) / 3
+      var low = 0.0, high = 1.0
+      for _ in 0..<30 {
+        let t = (low + high) / 2
+        if bezier(t, 0, w * 0.25, w * 0.62, w) < x { low = t } else { high = t }
+      }
+      return bezier(low, y + h * 0.08, y - h * 0.32, y + h * 0.28, y - h * 0.08)
+    }
+  }
+  return { x, y in
+    let along = (x * w + y * h) / (w * w + h * h)
+    var result: Color3
+    if along < 0.52 {
+      result = sky[0] + (sky[1] - sky[0]) * (along / 0.52)
+    } else {
+      result = sky[1] + (sky[2] - sky[1]) * ((along - 0.52) / 0.48)
+    }
+    let dx = x - w * 0.22, dy = y - h * 0.08
+    let glow = light * max(1 - (dx * dx + dy * dy).squareRoot() / h, 0)
+    result += (Color3(repeating: 255) - result) * glow
+    let column = min(max(Int(x * 3), 0), 1169)
+    for index in 0..<3 where y > hills[index][column] {
+      let share = min(max((y - tops[index]) / (h - tops[index]), 0), 1)
+      result = upper[index] + (lower[index] - upper[index]) * share
+    }
+    return result
   }
 }
 
@@ -110,7 +182,7 @@ private func picture(_ items: [Item]) -> Image {
     let (item, levels) = bands.last { Double($0.item.top) <= y }!
     let v = y - Double(item.origin.y + item.size.height / 2)
     for column in 0..<width {
-      let color = levels((Double(column) + 0.5) / 3 - 195, v)
+      let color = levels((Double(column) + 0.5) / 3 - 195 - item.shift, v)
       let pattern = (Double(column) * 0.754877666 + Double(row) * 0.569840291)
         .truncatingRemainder(dividingBy: 1)
       for channel in 0..<3 {
@@ -132,6 +204,7 @@ private struct Look {
   let glass: Glass?
   let label: Bool
   let spacing: CGFloat
+  let control: [String]
 
   init(_ options: UserDefaults) {
     var glass: Glass = options.string(forKey: "variant") == "clear" ? .clear : .regular
@@ -146,7 +219,43 @@ private struct Look {
     let shows = options.object(forKey: "glass") == nil || options.bool(forKey: "glass")
     self.glass = shows ? glass : nil
     label = options.bool(forKey: "label")
+    control = options.string(forKey: "control")?.split(separator: ":").map(String.init) ?? []
     spacing = options.object(forKey: "spacing") == nil ? 20 : options.double(forKey: "spacing")
+  }
+}
+
+/// A slider whose track can be left out, so that only the knob changes the scene.
+private struct SystemSlider: UIViewRepresentable {
+  let value: Float
+  let bare: Bool
+  func makeUIView(context: Context) -> UISlider {
+    let slider = UISlider()
+    slider.value = value
+    if bare {
+      slider.minimumTrackTintColor = .clear
+      slider.maximumTrackTintColor = .clear
+    }
+    return slider
+  }
+  func updateUIView(_ view: UISlider, context: Context) {}
+}
+
+private struct Control: View {
+  let field: [String]
+  @State private var on: Bool
+
+  init(_ field: [String]) {
+    self.field = field
+    _on = State(initialValue: field.last == "1")
+  }
+
+  var body: some View {
+    switch field[0] {
+    case "slider": SystemSlider(value: Float(field[1])!, bare: field.last == "bare")
+    case "switch": Toggle("", isOn: $on).labelsHidden()
+    case "prominent": Button("Button") {}.buttonStyle(.glassProminent).controlSize(.large)
+    default: Button("Button") {}.buttonStyle(.glass).controlSize(.large)
+    }
   }
 }
 
@@ -157,7 +266,9 @@ private struct Pane: View {
   var gap: CGFloat?
 
   var body: some View {
-    if let glass = look.glass {
+    if !look.control.isEmpty {
+      Control(look.control).frame(width: item.size.width, height: item.size.height)
+    } else if let glass = look.glass {
       if let gap = gap ?? item.gap {
         GlassEffectContainer(spacing: look.spacing) {
           ZStack {
@@ -199,11 +310,10 @@ private struct Page: View {
   }
 }
 
-/// The time since the start in steps of 1/60 s, as 14 squares from the highest bit on, black for 0 and white for 1.
-private struct Clock: View {
-  let seconds: Double
+/// A number as 14 squares from the highest bit on, black for 0 and white for 1. A clock counts 1/60 s.
+private struct Bits: View {
+  let ticks: Int
   var body: some View {
-    let ticks = Int(seconds * 60)
     HStack(spacing: 0) {
       ForEach(0..<14, id: \.self) { bit in
         Rectangle().fill(ticks >> (13 - bit) & 1 == 1 ? Color.white : .black).frame(width: 20, height: 20)
@@ -230,7 +340,7 @@ private struct Film: View {
         page(0)
       }
       TimelineView(.animation) { context in
-        Clock(seconds: context.date.timeIntervalSince(start)).offset(x: 55, y: 810)
+        Bits(ticks: Int(context.date.timeIntervalSince(start) * 60)).offset(x: 55, y: 810)
       }
       .allowsHitTesting(false)
     }
@@ -287,6 +397,9 @@ private struct Film: View {
           Film(name: film, items: page.items, image: page.image, look: look)
         } else if let page {
           Page(items: page.items, image: page.image, look: look)
+          if options.object(forKey: "mark") != nil {
+            Bits(ticks: options.integer(forKey: "mark")).offset(x: 55, y: 810).allowsHitTesting(false)
+          }
         } else {
           Scene2D(offset: options.double(forKey: "offset"))
         }

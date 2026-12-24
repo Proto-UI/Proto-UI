@@ -1,5 +1,5 @@
 #!/bin/bash
-# The set "behaviour", sourced by capture.sh. Each group changes one property.
+# The sets "parts", "trial" and "behaviour", sourced by capture.sh. Each group changes one property.
 
 # looks "VARIANT SCHEME" ... -- NAME SCENE SIZES ARGUMENTS... repeats a page for every look.
 looks() {
@@ -12,7 +12,7 @@ looks() {
     page "$name-$variant-$scheme" "$scene" "$sizes" -variant "$variant" -scheme "$scheme" "$@"
   done
 }
-# colors NAME SIZE "COLOR ..." ARGUMENTS... shows one size over up to four colours.
+# colors NAME SIZE "COLOR ..." ARGUMENTS... shows one size over several colours.
 colors() {
   local name=$1 size=$2 list=$3 color items=""; shift 3
   for color in $list; do items+="$color,$size "; done
@@ -32,12 +32,45 @@ film() {
   test -s "$out/$name.mp4"
 }
 
+# The set "parts": the controls while they are held, then bare and tinted glass in the boxes of Apple's buttons.
+if [ "$set" = parts ]; then
+  record_touch Reference hold Press/testHold pictures
+  record_touch Reference growth Press/testGrowth
+  boxes="240,50,25 91,50,25 75,34,17 66,28,14 50,50,25 34,34,17 28,28,14"
+  for scheme in light dark; do
+    look="regular $scheme"
+    for scene in ramp-x ramp-y edge-x edge-y waves demo:$scheme; do
+      looks "$look" -- "parts-${scene%:*}" $scene "$boxes"
+    done
+    for size in 91,50,25 66,28,14; do
+      name="parts-${size%%,*}-$scheme"
+      colors "$name-dark-greys" $size "000000 202020 404040 606060 808080 a0a0a0" -variant regular -scheme $scheme
+      colors "$name-light-greys" $size "a0a0a0 c0c0c0 e0e0e0 f0f0f0 f8f8f8 ffffff" -variant regular -scheme $scheme
+      colors "$name-colors" $size "ff0000 00ff00 0000ff ffff00 00ffff ff00ff" -variant regular -scheme $scheme
+    done
+    for tint in 0088ff ff383c; do
+      colors "parts-tint-$tint-$scheme" 91,50,25 "000000 404040 808080 c0c0c0 e0e0e0 ffffff" \
+        -variant regular -scheme $scheme -tint $tint
+      looks "$look" -- "parts-tint-$tint-waves" waves "$boxes" -tint $tint
+      looks "$look" -- "parts-tint-$tint-demo" demo:$scheme "$boxes" -tint $tint
+    done
+  done
+  build Controls ui.proto.apple-glass-controls
+  for scheme in light dark; do
+    for backdrop in white black; do
+      frame "controls-others-$scheme-$backdrop" -page others -scheme $scheme -backdrop $backdrop
+    done
+  done
+  cp "$data/tmp/measures.jsonl" "$out/measures-others.jsonl"
+  exit
+fi
+
 # The set "trial": does everything compile and run? One frame per new kind of page, then the touch.
 if [ "$set" = trial ]; then
   colors trial-label 240,56,28 "000000 808080 ffffff" -variant regular -tint 0a60ff -label 1
   page trial-pair waves "56,56,28,gap=8 240,120,60,circular" -variant regular -spacing 40
   frame trial-patch -items "patch:808080:000000:8,56,56,28 split:000000:ffffff,240,56,28" -variant regular
-  record_touch Reference press
+  record_touch Reference press Press/testPress
   exit
 fi
 
@@ -131,4 +164,4 @@ film levels-dark 54 -film levels:d0:fc -items "$turning" -variant regular -schem
 film appear 14 -film appear -items "waves,240,56,28 waves,240,120,24 waves,56,56,28" -variant regular
 film merge 26 -film merge -items "waves,56,56,28 ramp-x,56,56,28 ffffff,56,56,28" -variant regular
 
-record_touch Reference press
+record_touch Reference press Press/testPress

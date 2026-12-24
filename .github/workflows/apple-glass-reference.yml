@@ -6,7 +6,7 @@ on:
       set:
         description: The frames to capture
         type: choice
-        options: [rest, controls, trial, behaviour]
+        options: [rest, controls, parts, trial, behaviour]
         default: rest
 
 permissions:

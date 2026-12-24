@@ -40,4 +40,4 @@ mac() {
 }
 if mac; then echo "macOS controls: captured"; else echo "macOS controls: FAILED"; fi >> "$out/environment.txt"
 
-record_touch Controls controls-touch
+record_touch Controls controls-touch ControlsTouch
