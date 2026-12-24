@@ -239,8 +239,8 @@ test('an axis mode may follow a handle of one axis, and no other handle', () => 
   );
 });
 
-test('GPUI admission fails closed on unsupported axis regions, directional both-axis, and malformed callbacks', () => {
-  // Region-bound axis (family / inputRole / geometryRole / travelRole) stays fail-closed.
+test('GPUI lowers travel-axis regions and rejects other-part regions, one-axis policies on both, and malformed callbacks', () => {
+  // Region-bound axis (family / inputRole / geometryRole / travelRole) lowers its travel part.
   const withRegions = produceInline(
     'RegionalAxis',
     `
@@ -269,12 +269,34 @@ test('GPUI admission fails closed on unsupported axis regions, directional both-
       });
     `
   );
+  const regionalRust = emitGpui(withRegions);
+  assert.match(regionalRust, /p::view_axis::view_axis_with_travel\(/);
+  assert.match(regionalRust, /self\.parts_0_1\.clone\(\)/);
+  checkRustfmt(regionalRust, 'RegionalAxis');
+
+  const axisCap = (ir) => ir.capabilities.find((cap) => cap.kind === 'axis');
+  for (const field of ['inputRole', 'geometryRole']) {
+    const otherPart = structuredClone(withRegions);
+    axisCap(otherPart).meta.regions[field] = 'thumb';
+    assert.throws(
+      () => emitGpui(otherPart),
+      (error) => {
+        assert.equal(error.code, 'host-lowering');
+        assert.equal(error.category, 'backend-missing');
+        assert.match(error.message, /listens to or measures another part/);
+        return true;
+      }
+    );
+  }
+
+  const bothTravel = structuredClone(withRegions);
+  axisCap(bothTravel).mode = 'both';
   assert.throws(
-    () => emitGpui(withRegions),
+    () => emitGpui(bothTravel),
     (error) => {
       assert.equal(error.code, 'host-lowering');
       assert.equal(error.category, 'backend-missing');
-      assert.match(error.message, /gpui does not implement axis metadata regions/);
+      assert.match(error.message, /axis policy for one axis on both/);
       return true;
     }
   );
@@ -290,6 +312,17 @@ test('GPUI admission fails closed on unsupported axis regions, directional both-
       assert.equal(error.category, 'backend-missing');
       assert.deepEqual(error.source, directionalBoth.capabilities[0].source);
       assert.match(error.message, /directional axis activation requires a single-axis/);
+      return true;
+    }
+  );
+  const cancellingBoth = structuredClone(base);
+  cancellingBoth.capabilities[0].policies = { contactBasis: 'cancel-on-extent-change' };
+  assert.throws(
+    () => emitGpui(cancellingBoth),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.equal(error.category, 'backend-missing');
+      assert.match(error.message, /axis policy for one axis on both/);
       return true;
     }
   );

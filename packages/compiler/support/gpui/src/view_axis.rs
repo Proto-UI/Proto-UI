@@ -2,6 +2,7 @@
 //! Measures real GPUI layout/prepaint bounds and tracks captured mouse drag
 //! samples (`start`, `move`, `end`, `cancel`) across the window without owning
 //! component logical lifetime or scheduling Proto actions directly.
+use crate::anatomy::Parts;
 use gpui::{accesskit as ak, *};
 use std::{
     cell::{Cell, RefCell},
@@ -164,6 +165,94 @@ fn sign(flip: bool) -> f64 {
     }
 }
 
+/// The part of an anatomy family whose one surface determines the travel span.
+pub trait AxisTravelSource: Clone + 'static {
+    fn required(&self) -> bool;
+    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)>;
+}
+
+#[derive(Clone, Copy)]
+pub struct NoTravel;
+
+impl AxisTravelSource for NoTravel {
+    fn required(&self) -> bool {
+        false
+    }
+
+    fn measure(&self, _: &App, _: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+        None
+    }
+}
+
+impl<P: Clone + PartialEq + 'static> AxisTravelSource for Entity<Parts<P>> {
+    fn required(&self) -> bool {
+        true
+    }
+
+    fn measure(&self, app: &App, window: WindowId) -> Option<(EntityId, Bounds<Pixels>)> {
+        self.read(app).only_surface(window)
+    }
+}
+
+fn travel_measure<D: AxisTravelSource>(
+    travel: &D,
+    app: &App,
+    window: &Window,
+) -> Option<(EntityId, AxisRect)> {
+    travel
+        .measure(app, window.window_handle().window_id())
+        .map(|(owner, bounds)| (owner, AxisRect::from_bounds(bounds)))
+}
+
+#[derive(Clone, Copy)]
+struct AxisGeometry {
+    bounds: AxisRect,
+    travel: Option<EntityId>,
+}
+
+fn measured_geometry(
+    mode: AxisMode,
+    root: AxisRect,
+    travel_required: bool,
+    travel: Option<(EntityId, AxisRect)>,
+) -> Option<AxisGeometry> {
+    if !root.valid_for(mode) {
+        return None;
+    }
+    if !travel_required {
+        return Some(AxisGeometry {
+            bounds: root,
+            travel: None,
+        });
+    }
+    let (owner, handle) = travel?;
+    let mut bounds = root;
+    match mode {
+        AxisMode::Horizontal => {
+            if !handle.width.is_finite() || handle.width <= 0.0 {
+                return None;
+            }
+            bounds.left += handle.width / 2.0;
+            bounds.width -= handle.width;
+        }
+        AxisMode::Vertical => {
+            if !handle.height.is_finite() || handle.height <= 0.0 {
+                return None;
+            }
+            bounds.top += handle.height / 2.0;
+            bounds.height -= handle.height;
+        }
+        AxisMode::Both => return None,
+    }
+    if !bounds.valid_for(mode) {
+        return None;
+    }
+    Some(AxisGeometry {
+        bounds,
+        travel: Some(owner),
+    })
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_sample(
     mode: AxisMode,
@@ -233,6 +322,7 @@ struct PendingContact {
     generation: u64,
     revision: u64,
     bounds: AxisRect,
+    travel: Option<EntityId>,
     policy: AxisPolicy,
     down_x: f64,
     down_y: f64,
@@ -243,6 +333,7 @@ struct ActiveContact {
     generation: u64,
     revision: u64,
     bounds: AxisRect,
+    travel: Option<EntityId>,
     policy: AxisPolicy,
     first_x: f64,
     first_y: f64,
@@ -306,7 +397,12 @@ impl State {
         })
     }
 
-    fn check_active_invalidation(&self, window_active: bool) -> Option<&'static str> {
+    fn check_active_invalidation(
+        &self,
+        window_active: bool,
+        travel_required: bool,
+        travel: Option<(EntityId, AxisRect)>,
+    ) -> Option<&'static str> {
         let held = self.contact.as_ref()?;
         if self.disposed || self.detached {
             return Some("owner-ended");
@@ -323,18 +419,29 @@ impl State {
         let Some(bounds) = self.current_bounds else {
             return Some("invalid-geometry");
         };
-        if self.generation != held.generation || !bounds.valid_for(self.mode) {
+        if self.generation != held.generation {
             return Some("invalid-geometry");
         }
+        let Some(geometry) = measured_geometry(self.mode, bounds, travel_required, travel) else {
+            return Some("invalid-geometry");
+        };
+        if geometry.travel != held.travel {
+            return Some("target-replaced");
+        }
         if self.contact_basis == AxisContactBasis::CancelOnExtentChange
-            && basis_changed(self.mode, held.bounds, bounds)
+            && basis_changed(self.mode, held.bounds, geometry.bounds)
         {
             return Some("basis-changed");
         }
         None
     }
 
-    fn pending_is_valid(&self, window_active: bool) -> bool {
+    fn pending_is_valid(
+        &self,
+        window_active: bool,
+        travel_required: bool,
+        travel: Option<(EntityId, AxisRect)>,
+    ) -> bool {
         let Some(pending) = self.pending.as_ref() else {
             return false;
         };
@@ -350,11 +457,17 @@ impl State {
         let Some(bounds) = self.current_bounds else {
             return false;
         };
-        if self.generation != pending.generation || !bounds.valid_for(self.mode) {
+        if self.generation != pending.generation {
+            return false;
+        }
+        let Some(geometry) = measured_geometry(self.mode, bounds, travel_required, travel) else {
+            return false;
+        };
+        if geometry.travel != pending.travel {
             return false;
         }
         if self.contact_basis == AxisContactBasis::CancelOnExtentChange
-            && basis_changed(self.mode, pending.bounds, bounds)
+            && basis_changed(self.mode, pending.bounds, geometry.bounds)
         {
             return false;
         }
@@ -366,6 +479,7 @@ impl State {
         generation: u64,
         revision: u64,
         bounds: AxisRect,
+        travel: Option<EntityId>,
         policy: AxisPolicy,
         x: f64,
         y: f64,
@@ -378,6 +492,7 @@ impl State {
             generation,
             revision,
             bounds,
+            travel,
             policy,
             first_x: x,
             first_y: y,
@@ -524,19 +639,41 @@ pub fn view_axis<T: 'static, E: IntoElement>(
         owner,
         owner_id,
         on_sample,
+        travel: NoTravel,
     }
 }
 
-struct AxisElement<T: 'static, E> {
+pub fn view_axis_with_travel<T: 'static, E: IntoElement, P: Clone + PartialEq + 'static>(
     element: E,
     axis: ViewAxisHandle,
     options: AxisOptions,
     owner: WeakEntity<T>,
     owner_id: EntityId,
     on_sample: fn(&mut T, &mut Context<T>, AxisSample),
+    travel: Entity<Parts<P>>,
+) -> impl IntoElement {
+    AxisElement {
+        element: element.into_element(),
+        axis,
+        options,
+        owner,
+        owner_id,
+        on_sample,
+        travel,
+    }
 }
 
-impl<T: 'static, E: Element> Element for AxisElement<T, E> {
+struct AxisElement<T: 'static, E, D> {
+    element: E,
+    axis: ViewAxisHandle,
+    options: AxisOptions,
+    owner: WeakEntity<T>,
+    owner_id: EntityId,
+    on_sample: fn(&mut T, &mut Context<T>, AxisSample),
+    travel: D,
+}
+
+impl<T: 'static, E: Element, D: AxisTravelSource> Element for AxisElement<T, E, D> {
     type RequestLayoutState = (E::RequestLayoutState, Rc<Cell<Option<AxisRect>>>, u64);
     type PrepaintState = (E::PrepaintState, Hitbox);
 
@@ -600,7 +737,10 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
         let owner = self.owner.clone();
         let on_sample = self.on_sample;
         let observed = painted.clone();
+        let travel = self.travel.clone();
+        let travel_required = travel.required();
         window.defer(app, move |window, app| {
+            let travel_now = travel_measure(&travel, app, window);
             let cancel = {
                 let mut state = axis.0.borrow_mut();
                 if state.disposed || state.detached || state.generation != generation {
@@ -613,13 +753,13 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                 if was_active && !is_active {
                     state.pending = None;
                 }
-                if !state.pending_is_valid(is_active) {
+                if !state.pending_is_valid(is_active, travel_required, travel_now) {
                     state.pending = None;
                 }
                 let reason = if was_active && !is_active && state.contact.is_some() {
                     Some("blur")
                 } else {
-                    state.check_active_invalidation(is_active)
+                    state.check_active_invalidation(is_active, travel_required, travel_now)
                 };
                 reason.and_then(|why| state.take_cancel(why))
             };
@@ -684,11 +824,12 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
             window,
             app,
         );
-
         let hitbox = prepaint.1.clone();
         let on_sample = self.on_sample;
 
         let (axis_down, owner_down) = (self.axis.clone(), self.owner.clone());
+        let travel_down = self.travel.clone();
+        let travel_required_down = travel_down.required();
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, app| {
             if phase != DispatchPhase::Bubble
                 || event.button != MouseButton::Left
@@ -702,6 +843,7 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
             if !x.is_finite() || !y.is_finite() {
                 return;
             }
+            let travel_now = travel_measure(&travel_down, app, window);
             let start_sample = {
                 let mut state = axis_down.0.borrow_mut();
                 if state.disposed
@@ -716,9 +858,11 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                 let Some(bounds) = state.current_bounds else {
                     return;
                 };
-                if !bounds.valid_for(state.mode) {
+                let Some(geometry) =
+                    measured_geometry(state.mode, bounds, travel_required_down, travel_now)
+                else {
                     return;
-                }
+                };
                 let policy = state.policy();
                 let was_active = window.is_window_active();
                 let revision = state.revision;
@@ -726,7 +870,8 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                     state.pending = Some(PendingContact {
                         generation,
                         revision,
-                        bounds,
+                        bounds: geometry.bounds,
+                        travel: geometry.travel,
                         policy,
                         down_x: x,
                         down_y: y,
@@ -734,7 +879,16 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                     });
                     None
                 } else {
-                    Some(state.open_contact(generation, revision, bounds, policy, x, y, was_active))
+                    Some(state.open_contact(
+                        generation,
+                        revision,
+                        geometry.bounds,
+                        geometry.travel,
+                        policy,
+                        x,
+                        y,
+                        was_active,
+                    ))
                 }
             };
             if let Some(sample) = start_sample {
@@ -743,6 +897,8 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
         });
 
         let (axis_move, owner_move) = (self.axis.clone(), self.owner.clone());
+        let travel_move = self.travel.clone();
+        let travel_required_move = travel_move.required();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, app| {
             if phase != DispatchPhase::Capture {
                 return;
@@ -764,10 +920,11 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                 return;
             }
             let is_active = window.is_window_active();
+            let travel_now = travel_measure(&travel_move, app, window);
             let accepted_start = {
                 let mut state = axis_move.0.borrow_mut();
                 if let Some(pending) = state.pending.as_ref() {
-                    if !state.pending_is_valid(is_active) {
+                    if !state.pending_is_valid(is_active, travel_required_move, travel_now) {
                         state.pending = None;
                         return;
                     }
@@ -783,6 +940,7 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                                 pending.generation,
                                 pending.revision,
                                 pending.bounds,
+                                pending.travel,
                                 pending.policy,
                                 pending.down_x,
                                 pending.down_y,
@@ -802,7 +960,9 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                 if state.contact.is_none() {
                     return;
                 }
-                if let Some(reason) = state.check_active_invalidation(is_active) {
+                if let Some(reason) =
+                    state.check_active_invalidation(is_active, travel_required_move, travel_now)
+                {
                     state.take_cancel(reason)
                 } else {
                     let mode = state.mode;
@@ -833,6 +993,8 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
         });
 
         let (axis_up, owner_up) = (self.axis.clone(), self.owner.clone());
+        let travel_up = self.travel.clone();
+        let travel_required_up = travel_up.required();
         window.on_mouse_event(move |event: &MouseUpEvent, phase, window, app| {
             if phase != DispatchPhase::Capture || event.button != MouseButton::Left {
                 return;
@@ -840,30 +1002,26 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
             let x = event.position.x.as_f32() as f64;
             let y = event.position.y.as_f32() as f64;
             let is_active = window.is_window_active();
+            let travel_now = travel_measure(&travel_up, app, window);
             let accepted_start = {
                 let mut state = axis_up.0.borrow_mut();
-                if let Some(pending) = state.pending.take() {
-                    let valid = x.is_finite()
-                        && y.is_finite()
-                        && !state.disposed
-                        && !state.detached
-                        && !state.is_disabled()
-                        && !(pending.was_active && !is_active)
-                        && pending.policy.matches(state.policy())
-                        && state.generation == pending.generation
-                        && state.current_bounds.is_some_and(|b| {
-                            b.valid_for(state.mode)
-                                && (state.contact_basis != AxisContactBasis::CancelOnExtentChange
-                                    || !basis_changed(state.mode, pending.bounds, b))
-                        });
-                    if valid
-                        && recognize_direction(state.mode, x - pending.down_x, y - pending.down_y)
-                            == DirectionVerdict::Accept
+                if state.pending.is_some() {
+                    if !x.is_finite()
+                        || !y.is_finite()
+                        || !state.pending_is_valid(is_active, travel_required_up, travel_now)
+                    {
+                        state.pending = None;
+                        return;
+                    }
+                    let pending = state.pending.take().unwrap();
+                    if recognize_direction(state.mode, x - pending.down_x, y - pending.down_y)
+                        == DirectionVerdict::Accept
                     {
                         Some(state.open_contact(
                             pending.generation,
                             pending.revision,
                             pending.bounds,
+                            pending.travel,
                             pending.policy,
                             pending.down_x,
                             pending.down_y,
@@ -876,7 +1034,9 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                     None
                 }
             };
+            let mut suppress_click = false;
             if let Some(sample) = accepted_start {
+                suppress_click = true;
                 deliver(&owner_up, app, on_sample, sample);
             }
             let final_sample = {
@@ -886,7 +1046,9 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                 }
                 if !x.is_finite() || !y.is_finite() {
                     state.take_cancel("invalid-geometry")
-                } else if let Some(reason) = state.check_active_invalidation(is_active) {
+                } else if let Some(reason) =
+                    state.check_active_invalidation(is_active, travel_required_up, travel_now)
+                {
                     state.take_cancel(reason)
                 } else {
                     let mode = state.mode;
@@ -907,6 +1069,13 @@ impl<T: 'static, E: Element> Element for AxisElement<T, E> {
                     ))
                 }
             };
+            if final_sample.is_some() {
+                suppress_click = true;
+            }
+            if suppress_click {
+                app.stop_propagation();
+                window.refresh();
+            }
             if let Some(sample) = final_sample {
                 deliver(&owner_up, app, on_sample, sample);
             }

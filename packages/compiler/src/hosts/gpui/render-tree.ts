@@ -638,17 +638,37 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : [];
 
   const joined = b.parts.joins.length > 0 || b.parts.owns.length > 0;
+  const axisRegions = caps.axis?.regions;
+  const axisTravel = axisRegions?.travelRole
+    ? b.parts.owns.find(
+        (role) => role.family === axisRegions.family && role.role === axisRegions.travelRole
+      )
+    : undefined;
+  if (axisRegions?.travelRole && !axisTravel)
+    throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(root.tail!);
     if (caps.axis) {
-      wrapped = rCall('p::view_axis::view_axis', [
-        wrapped,
-        rMethod(rField(selfPath, 'view_axis'), 'handle'),
-        rPath('__pui_axis_options'),
-        rMethod(cx, 'weak_entity'),
-        rMethod(cx, 'entity_id'),
-        rPath('Self::__pui_axis_sample'),
-      ]);
+      if (axisTravel) {
+        wrapped = rCall('p::view_axis::view_axis_with_travel', [
+          wrapped,
+          rMethod(rField(selfPath, 'view_axis'), 'handle'),
+          rPath('__pui_axis_options'),
+          rMethod(cx, 'weak_entity'),
+          rMethod(cx, 'entity_id'),
+          rPath('Self::__pui_axis_sample'),
+          rMethod(rField(selfPath, axisTravel.slot), 'clone'),
+        ]);
+      } else {
+        wrapped = rCall('p::view_axis::view_axis', [
+          wrapped,
+          rMethod(rField(selfPath, 'view_axis'), 'handle'),
+          rPath('__pui_axis_options'),
+          rMethod(cx, 'weak_entity'),
+          rMethod(cx, 'entity_id'),
+          rPath('Self::__pui_axis_sample'),
+        ]);
+      }
     }
     if (caps.geometry) {
       const { callback } = caps.geometry;

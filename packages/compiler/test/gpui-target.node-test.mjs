@@ -1171,6 +1171,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
     ['DialogTitle', officialPart('base/dialog/title')],
+    ['SwitchRoot', officialPart('base/switch/root')],
+    ['SwitchThumb', officialPart('base/switch/thumb')],
   ]) {
     assert.deepEqual(diagnostics, [], name);
     const shared = new Map();

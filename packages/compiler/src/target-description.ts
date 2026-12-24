@@ -137,7 +137,7 @@ const gpui = {
       activation: ['immediate', 'directional'],
       contactBasis: ['preserve-start', 'cancel-on-extent-change'],
     },
-    metadata: [],
+    metadata: ['regions'],
     callback: 'declared',
   },
   scroll: missing('There is no scroll sampling or anchor binding.'),

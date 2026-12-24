@@ -90,6 +90,7 @@ const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([
   'MenuItemCheckBox',
   'MenuItemRadio',
   'RadioButton',
+  'Switch',
 ]);
 
 /** Whether accessible text nodes, and not a label, name the element: a slot's text is only known
@@ -330,6 +331,35 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           'GPUI: directional axis activation requires a single-axis horizontal or vertical mode.',
           [body.id]
         );
+      const regions = axis.meta?.regions;
+      if (regions) {
+        const claim = body.capabilities.find(
+          (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+        );
+        if (claim?.kind !== 'anatomy')
+          reject(
+            'host-lowering',
+            axis.source,
+            'GPUI: axis regions require a family the root joins.',
+            [body.id]
+          );
+        const { inputRole = 'root', geometryRole = 'root' } = regions;
+        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+          reject(
+            'host-lowering',
+            axis.source,
+            'GPUI: an axis that listens to or measures another part is unsupported.',
+            [body.id]
+          );
+        if (axis.mode === 'both' && regions.travelRole)
+          reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
+            body.id,
+          ]);
+      }
+      if (axis.mode === 'both' && axis.policies?.contactBasis === 'cancel-on-extent-change')
+        reject('host-lowering', axis.source, 'GPUI: an axis policy for one axis on both.', [
+          body.id,
+        ]);
       if (axis.callback) {
         const cb = body.behaviors.find((fn) => fn.binding.id === axis.callback);
         if (cb) {
