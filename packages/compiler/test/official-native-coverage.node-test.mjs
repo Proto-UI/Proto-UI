@@ -62,6 +62,7 @@ const targets = {
       'liquid-glass/tabs/indicator',
       'shadcn/checkbox/indicator',
       'shadcn/scroll-area/root',
+      'shadcn/scroll-area/scrollbar',
       'shadcn/scroll-area/thumb',
       'shadcn/tabs/indicator',
     ],
