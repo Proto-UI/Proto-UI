@@ -16,9 +16,21 @@ The runtime Adapters put rules on the host root, so flex, grid and gap reach the
 
 The caller already placed the custom element, so a second element inside it would stop the layout from reaching the children. Rules, role, attributes and listeners go on the custom element. When it retires, or when its connection throws, it withdraws them and returns the caller's own values.
 
-The caller can write the same attributes at any time, and often rewrites `class` as a whole. The custom element observes them, puts its own part back and keeps the caller's new value for its retirement. If a rewritten `class` names one of the component's classes, that class is the caller's from then on. `tabindex` is not observed, because roving focus and focus entry move it.
+### When the caller writes the same attributes
 
-The Adapter gives its host root a block display unless a class sets another one. The custom element does the same. A `hidden` attribute wins over this default. A part that hides itself sets `hidden`, and a visible part leaves the attribute to the caller. A pass-through component, which returns a slot without any rule, role, attribute, event, input or handle, prints no support code and stays inline.
+The caller can do so at any time, and often rewrites `class` as a whole. The custom element observes the attributes that it writes.
+
+- It puts its own part back and keeps the caller's new value for its retirement.
+- If a rewritten `class` names one of the component's classes, that class is the caller's from then on.
+- `tabindex` is not observed, because roving focus and focus entry move it.
+
+### Default display
+
+- The Adapter gives its host root a block display unless a class sets another one. The custom element does the same.
+- A `hidden` attribute wins over this default. A part that hides itself sets `hidden`, and a visible part leaves the attribute to the caller.
+- A pass-through component returns a slot without any rule, role, attribute, event, input or handle. It prints no support code and stays inline.
+
+### Roots that are still drawn
 
 These plain roots stay a child of the custom element:
 
