@@ -1,10 +1,10 @@
 id: T-FEEDBACK-ROOT-MOTION-0001
 type: test
-title: Spring of the painted root size
+title: Painted root size and its answer to the pointer
 status: draft
 since: 0.4.0-alpha.0
 lifecycleRationale:
-  en: Model, DOM and four-host Chromium tests; no comparison with a recording and no native host.
+  en: Model, DOM and four-host Chromium tests; the pull is held to a recording; no native host.
 summary: Checks the spring, its interruption, the px growth, the settled cases and the four Web hosts.
 cases:
   - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-SPRING
@@ -32,7 +32,21 @@ cases:
       - C-FEEDBACK-ROOT-MOTION-0001-PAINT
       - C-FEEDBACK-ROOT-MOTION-0001-HOST
     expectation: web-hosts-move-native-hosts-warn
+  - id: T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
+    title: The root gives way to the pointer that holds it and shines there
+    covers:
+      - C-FEEDBACK-ROOT-MOTION-0001-POINTER
+      - C-FEEDBACK-ROOT-MOTION-0001-PULL
+      - C-FEEDBACK-ROOT-MOTION-0001-LIGHT
+    expectation: pull-and-light-at-the-holding-pointer-only
 implementations:
+  - id: root-motion-touch-numbers
+    kind: module-test
+    status: passing
+    path: packages/core/test/touch.test.ts
+    required: true
+    consumesCases:
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
   - id: root-motion-spring
     kind: module-test
     status: passing
@@ -47,6 +61,7 @@ implementations:
     required: true
     consumesCases:
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-ROOT
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
   - id: root-motion-hosts
     kind: runtime-test
     status: passing
@@ -54,6 +69,7 @@ implementations:
     required: true
     consumesCases:
       - T-FEEDBACK-ROOT-MOTION-0001-CASE-HOSTS
+      - T-FEEDBACK-ROOT-MOTION-0001-CASE-TOUCH
 exercises:
   contracts:
     - C-FEEDBACK-ROOT-MOTION-0001

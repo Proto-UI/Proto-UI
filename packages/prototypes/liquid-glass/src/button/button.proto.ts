@@ -48,10 +48,11 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
 
 // Apple's glass buttons in the iOS 26.2 simulator grow by 16 px in width while held, whatever
 // their width (61 to 240 px), and by the same factor in height. Both springs are fitted to the
-// frames of the layer. A 240 px wide button is a little calmer, which is not followed here.
+// frames of the layer. A 240 px wide button comes back calmer, at 0.38 s and 0.6. The part does not know its width, so
+// this is not followed here.
 const HELD_GROWTH = 16;
 const PRESS = { response: 0.26, damping: 0.62 };
-const RELEASE = { response: 0.4, damping: 0.36 };
+const RELEASE = { response: 0.42, damping: 0.36 };
 
 // Apple's glass buttons in the iOS 26.2 simulator: 28, 34 and 50 px high, side
 // padding 10, 12 and 20, labels 15, 17 and 17 px. Padding, not a fixed height,
@@ -104,7 +105,7 @@ const button = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer'
+        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer touch-pan-y'
       ),
     });
     // The glass draws its own edge. Without it the shape needs a line.
@@ -153,6 +154,13 @@ const button = definePrototype({
         read.get(held) ? PRESS.response : RELEASE.response
       ),
       damping: def.derive('damping', (read) => (read.get(held) ? PRESS.damping : RELEASE.damping)),
+      pull: def.derive('pull', (read) => (read.get(held) ? 1 : 0)),
+      // The light makes the label paler, so it stays away when more contrast is asked for.
+      light: def.derive('light', (read) =>
+        read.get(held) && read.get(contrast) !== 'more' && read.get(forcedColors) !== 'active'
+          ? 1
+          : 0
+      ),
     });
     for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
       const variant = BUTTON_VARIANTS[i]!;

@@ -1,5 +1,6 @@
 import { runAllSteps } from '../host/synchronous-steps';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
+import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
  * screenshot API, external image fetch, or self-output sampling is performed. */
 export type CanvasBackdropFrame = Readonly<{
@@ -159,6 +160,8 @@ function enlargement(css: CSSStyleDeclaration): readonly [number, number] | null
 /** A pseudo-element has no box to ask for, and may paint outside its element. */
 function hasPseudoPaint(element: Element): boolean {
   return ['::before', '::after'].some((pseudo) => {
+    // The light under a finger stays inside the box of its part, which is checked by itself.
+    if (pseudo === '::after' && element.hasAttribute(TOUCH_LIGHT_MARK)) return false;
     const css = element.ownerDocument.defaultView!.getComputedStyle(element, pseudo);
     return (
       !!css.content &&

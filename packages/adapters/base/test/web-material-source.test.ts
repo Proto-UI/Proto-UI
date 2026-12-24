@@ -423,6 +423,12 @@ describe('authored pseudo source admission (computed-style inputs)', () => {
       expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
     }
   );
+  it('accepts the light under a finger on another part', () => {
+    const { host, lease, sibling, pseudos } = pseudoFixture();
+    pseudos['::after'] = { ...authoredPaint };
+    sibling.setAttribute('data-touch-light', '');
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
+  });
   it('does not hide a visible pseudo behind its hidden originating element', () => {
     const { host, lease, sibling, pseudos } = pseudoFixture();
     sibling.style.visibility = 'hidden';

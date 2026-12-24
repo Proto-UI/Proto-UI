@@ -26,6 +26,15 @@ const BY_PIXELS = FOLLOWS_HELD.replace(
   `grow: def.derive('growth', (read) => (read.get(held) ? 400 : 0))`
 );
 
+const touched = (name) => `def.derive('${name}', (read) => (read.get(held) ? 1 : 0))`;
+const BY_TOUCH = `{
+  grow: 0,
+  response: 0.4,
+  damping: 0.5,
+  pull: ${touched('pull')},
+  light: ${touched('light')},
+}`;
+
 function produce(motion) {
   const source = `import { definePrototype } from '@proto.ui/core/authoring';
     export const Panel = definePrototype({ name: 'panel', setup(def) {
@@ -77,6 +86,43 @@ async function trace({ target, name }) {
   const root = [...document.querySelectorAll('div')]
     .filter((node) => node.textContent === 'content')
     .at(-1);
+  if (name === 'touch') {
+    // The pointer goes down near the left edge and is drawn 200 px to the right.
+    root.style.cssText = 'width: 80px; height: 50px';
+    const own = root.style.cssText;
+    const box = root.getBoundingClientRect();
+    const send = (to, type, x) =>
+      to.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 7,
+          clientX: box.x + x,
+          clientY: box.y + 25,
+        })
+      );
+    const light = () => getComputedStyle(root, '::after').backgroundImage;
+    const spot = () => Math.round(/ at ([\d.]+)px/.exec(light())?.[1]);
+    send(root, 'pointerdown', 10);
+    const before = light();
+    await panel.press();
+    for (let i = 0; i < 4; i++) await frame();
+    const pressed = [spot(), root.getBoundingClientRect().x - box.x];
+    send(window, 'pointermove', 210);
+    await wait(1500);
+    const drawn = root.getBoundingClientRect();
+    const pulled = {
+      spot: spot(),
+      way: +(drawn.x + drawn.width / 2 - box.x - 40).toFixed(1),
+      area: Math.round((drawn.width * drawn.height) / 40),
+      longer: drawn.width > 80 && drawn.height < 50,
+    };
+    send(window, 'pointerup', 210);
+    await panel.release();
+    await wait(1800);
+    const marked = root.hasAttribute('data-touch-light');
+    return { before, pressed, pulled, after: light(), own: root.style.cssText === own, marked };
+  }
   const layout = [root.offsetWidth, root.offsetHeight];
   const size = () => Number(getComputedStyle(root).scale.replace('none', '1').split(' ')[0]);
   const atRest = size();
@@ -114,6 +160,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
       const modules = {
         factor: emitters[target](component(BY_FACTOR)),
         pixels: emitters[target](component(BY_PIXELS)),
+        touch: emitters[target](component(BY_TOUCH)),
       };
       const seen = await inputTraces(browser, target, 'Panel', modules, trace);
       const springs = {
@@ -125,7 +172,16 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         inline: '',
         sameLayout: true,
       };
-      assert.deepEqual(seen, { factor: springs, pixels: springs });
+      const touch = {
+        before: 'none',
+        pressed: [10, 0],
+        // 80 * (0.000094 * 40 + 0.00041 * 160)
+        pulled: { spot: 80, way: 4.8, area: 100, longer: true },
+        after: 'none',
+        own: true,
+        marked: false,
+      };
+      assert.deepEqual(seen, { factor: springs, pixels: springs, touch });
     });
 });
 
@@ -146,6 +202,7 @@ test('a constant that no spring can use is a compile error', () => {
   for (const [motion, why] of [
     ['{ scale: 1.2, response: 0, damping: 1 }', 'motion.response must be greater than 0.'],
     ['{ scale: 1.2, response: 0.3, damping: -1 }', 'motion.damping must be greater than 0.'],
+    ['{ scale: 1, pull: 2, response: 0.3, damping: 1 }', 'motion.pull must be from 0 to 1.'],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);

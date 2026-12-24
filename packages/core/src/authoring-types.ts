@@ -609,9 +609,13 @@ export interface ViewDefinition {
    * Paints the root larger or smaller and leads there with a spring: `response` in seconds and
    * the damping ratio. The size is a factor (`scale`) or a growth of the longer side in CSS px
    * (`grow`). A new value keeps the present size and speed. Layout does not change.
+   *
+   * `pull` and `light` are shares from 0 to 1 that work while a pointer is down on the root: the
+   * root gives way towards it, and the fill is light under it with a paler label. The part's own
+   * pressed state decides when they are above 0.
    */
   motion(
-    options: { response: NumIn; damping: NumIn } & (
+    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn } & (
       | { scale: NumIn; grow?: undefined }
       | { grow: NumIn; scale?: undefined }
     )
