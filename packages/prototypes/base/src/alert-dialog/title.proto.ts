@@ -1,44 +1,22 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { createAlertDialogPartId, ALERT_DIALOG_CONTEXT, ALERT_DIALOG_FAMILY } from './shared';
-import type {
-  AlertDialogTitleAsHookContract,
-  AlertDialogTitleExposes,
-  AlertDialogTitleProps,
-} from './types';
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { ALERT_DIALOG_FAMILY } from './authoring';
 
-function setupAlertDialogTitle(
-  def: DefHandle<AlertDialogTitleProps, AlertDialogTitleExposes>
-): void {
-  const accessible = asAccessible();
-
-  def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'title' });
-  const id = def.state.string('alertDialogTitleId', '');
-  accessible.id(id);
-  accessible.nameFromContent();
-  def.context.subscribe(ALERT_DIALOG_CONTEXT, (_run, next) => {
-    id.set(createAlertDialogPartId(next.rootId, 'title'), 'reason: alertDialog title id sync');
-  });
-  def.lifecycle.onCreated((run) => {
-    id.set(
-      createAlertDialogPartId(run.context.read(ALERT_DIALOG_CONTEXT).rootId, 'title'),
-      'reason: alertDialog title created id sync'
-    );
-  });
-}
-
-export const asAlertDialogTitle = defineAsHook<
-  AlertDialogTitleProps,
-  AlertDialogTitleExposes,
-  AlertDialogTitleAsHookContract
->({
+export const asAlertDialogTitle: AsHook<void> = defineAsHook({
   name: 'as-alert-dialog-title',
-  setup: setupAlertDialogTitle,
+  setup(def) {
+    def.anatomy.claim(ALERT_DIALOG_FAMILY, { role: 'title' });
+    const accessible = asAccessible();
+    accessible.part(ALERT_DIALOG_FAMILY, { key: 'title' });
+    accessible.nameFromContent();
+  },
 });
 
 const alertDialogTitle = definePrototype({
   name: 'base-alert-dialog-title',
-  setup: setupAlertDialogTitle,
+  setup() {
+    asAlertDialogTitle();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default alertDialogTitle;

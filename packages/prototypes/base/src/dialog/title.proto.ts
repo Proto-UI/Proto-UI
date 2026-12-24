@@ -1,43 +1,28 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { createDialogPartId, DIALOG_CONTEXT, DIALOG_FAMILY } from './shared';
-import type { DialogTitleAsHookContract, DialogTitleExposes, DialogTitleProps } from './types';
-
-function setupDialogTitle(def: DefHandle<DialogTitleProps, DialogTitleExposes>): void {
-  const accessible = asAccessible();
-  // P-BASE-DIALOG-TITLE-LABEL
-  def.anatomy.claim(DIALOG_FAMILY, { role: 'title' });
-  const id = def.state.string('dialogTitleId', '');
-  accessible.id(id);
-  accessible.nameFromContent();
-  def.context.subscribe(DIALOG_CONTEXT, (_run, next) => {
-    id.set(createDialogPartId(next.rootId, 'title'), 'reason: dialog title id sync');
-  });
-  def.lifecycle.onCreated((run) => {
-    id.set(
-      createDialogPartId(run.context.read(DIALOG_CONTEXT).rootId, 'title'),
-      'reason: dialog title created id sync'
-    );
-  });
-}
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { DIALOG_FAMILY } from './authoring';
 
 /*
  * P-BASE-DIALOG-TITLE-NO-BEHAVIOR: absence of event, open, and focus syntax is the implementation.
  */
 
 // P-BASE-DIALOG-TITLE-AUTHORING-ENTRIES
-export const asDialogTitle = defineAsHook<
-  DialogTitleProps,
-  DialogTitleExposes,
-  DialogTitleAsHookContract
->({
+export const asDialogTitle: AsHook<void> = defineAsHook({
   name: 'as-dialog-title',
-  setup: setupDialogTitle,
+  setup(def) {
+    // P-BASE-DIALOG-TITLE-LABEL
+    def.anatomy.claim(DIALOG_FAMILY, { role: 'title' });
+    const accessible = asAccessible();
+    accessible.part(DIALOG_FAMILY, { key: 'title' });
+    accessible.nameFromContent();
+  },
 });
 
 const dialogTitle = definePrototype({
   name: 'base-dialog-title',
-  setup: setupDialogTitle,
+  setup() {
+    asDialogTitle();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default dialogTitle;

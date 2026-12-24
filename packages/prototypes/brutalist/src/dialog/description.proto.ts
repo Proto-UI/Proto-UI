@@ -1,17 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDialogDescription } from '@proto.ui/prototypes-base/dialog';
-import type { BrutalistDialogDescriptionExposes, BrutalistDialogDescriptionProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogDescription } from '@proto.ui/prototypes-base/dialog/description/proto';
 
-const dialogDescription = definePrototype<
-  BrutalistDialogDescriptionProps,
-  BrutalistDialogDescriptionExposes
->({
+const dialogDescription = definePrototype({
   name: 'brutalist-dialog-description',
   setup(def) {
     // P-BRUTALIST-DIALOG-DESCRIPTION-BASE-INHERITANCE: inherit Base Dialog Description relations once.
     // P-BRUTALIST-DIALOG-DESCRIPTION-VISUAL-GRAMMAR: font-sans font-medium text-sm text-foreground description typography.
     asDialogDescription();
-    def.feedback.style.use(tw('font-sans font-medium text-sm text-foreground'));
+    def.rule({
+      when: () => true,
+      style: tw('font-sans font-medium text-sm text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
