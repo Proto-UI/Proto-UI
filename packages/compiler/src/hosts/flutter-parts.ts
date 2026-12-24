@@ -75,7 +75,7 @@ export function contextKeyDecls(
 }
 
 /** The Dart names of one family: its class, and per role an interface and a member. */
-interface DartFamily {
+export interface DartFamily {
   readonly ir: AnatomyFamilyIR;
   readonly type: string;
   readonly roles: ReadonlyMap<string, { readonly type: string; readonly member: string }>;
@@ -230,7 +230,7 @@ export function lowerFlutterDeclaration(
 }
 
 /** The shared declarations one library uses, spelled through the module each is imported from. */
-interface FlutterDeclarations {
+export interface FlutterDeclarations {
   /** Imports of the modules something was named from; read after lowering. */
   imports(): Library['imports'];
   /** The key constant of a shared Context key. */

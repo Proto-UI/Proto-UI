@@ -247,7 +247,7 @@ interface DartContext {
 }
 
 /** One lowered component, read by its host. */
-interface DartBody {
+export interface DartBody {
   readonly body: ComponentBody;
   readonly info: BodyAnalysis;
   readonly actions: readonly DartAction[];
