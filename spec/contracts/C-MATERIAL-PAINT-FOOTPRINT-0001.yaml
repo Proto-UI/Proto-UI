@@ -4,8 +4,8 @@ title: Material paint footprints are revocable host facts with explicit layout r
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: 'Definition-first slice only. Host association and reservation syntax, native geometry/optical conformance, resource budgets and independent review are not implemented or evidenced; existing contactPaintOutset is only a pure profile budget.'
-  zh-CN: '仅定义先行切片。宿主关联与保留空间语法、原生几何及光学一致性、资源预算与独立评审尚未实现或验证；现有 contactPaintOutset 仅是纯 profile 预算。'
+  en: 'Definition-first slice only. Host association and reservation syntax, native geometry/optical conformance, resource budgets and independent review are not implemented or evidenced; the Web glass renderer declares a footprint of zero, because it paints only inside its border box.'
+  zh-CN: '仅定义先行切片。宿主关联与保留空间语法、原生几何及光学一致性、资源预算与独立评审尚未实现或验证；Web 玻璃渲染器只在 border box 内绘制，因此声明零范围。'
 summary: One explicit material target and independent reservation part preserve input and border-box ownership while host-local four-edge paint facts remain generation-bound.
 statement:
   en: 'A layout owner may explicitly associate one material paint target with its independently owned reservation part. The host, not page or prototype code, resolves a conservative four-sided paint footprint relative to the target border box. Reservation neither changes that border box nor mutates arbitrary ancestors. Unavailable facts never become zero-sized footprints or an optical readiness claim.'
@@ -36,7 +36,7 @@ dependsOn:
 verifies:
   tests: [T-MATERIAL-PAINT-FOOTPRINT-0001]
 sources:
-  - path: packages/adapters/base/src/material/contact-profile.ts
+  - path: packages/adapters/base/src/material/sink.ts
   - path: internal/records/2026-10-30-material-paint-footprint-definition.md
 openQuestions:
   - id: C-MATERIAL-PAINT-FOOTPRINT-0001-Q-SYNTAX

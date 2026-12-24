@@ -4,7 +4,6 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import {
   corepackInvocation,
-  LIQUID_ELEVATION_PRODUCTION_SUITE,
   OPT_IN_PRODUCTION_BROWSER_OWNERS,
   PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
   PRODUCTION_BROWSER_SUITES,
@@ -13,10 +12,7 @@ import {
 
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
 const PRODUCTION_BASE_SHARDS = 4;
-const ISOLATED_PRODUCTION_SUITES = [
-  'apps/www/test/docs/representative-features.browser.test.ts',
-  'apps/www/test/docs/demo-liquid-glass-hover.browser.test.ts',
-];
+const ISOLATED_PRODUCTION_SUITES = ['apps/www/test/docs/representative-features.browser.test.ts'];
 const TOGGLE_EVIDENCE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
@@ -43,7 +39,6 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
       index % shardTotal === shardIndex - 1 &&
       suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
       !PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite) &&
-      suite !== LIQUID_ELEVATION_PRODUCTION_SUITE &&
       !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }
