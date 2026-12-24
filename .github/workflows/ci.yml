@@ -146,11 +146,6 @@ jobs:
 
       - name: Check public documentation, repository references, and repo hygiene
         run: corepack pnpm@10.32.1 check:public-docs
-      - name: Check public documentation, repository references, and repo hygiene
-        run: corepack pnpm@10.32.1 check:public-docs
-
-      - name: Check root README contract, executable examples, and bilingual consistency
-        run: node --test scripts/docs/test/root-readme-contract.test.mjs
 
       - name: Check terminology ledger and Finf cutover
         run: node --test scripts/docs/test/terminology-ledger.test.mjs
@@ -235,6 +230,9 @@ jobs:
         run: |
           node --test --test-concurrency=4 scripts/test/run-test-chain.test.mjs scripts/test/run-test-chain-manifest.test.mjs scripts/build/test/public-packages-affected.test.mjs scripts/analysis/test/compiler-layer-graph.test.mjs scripts/analysis/test/wave10-analysis-regressions.test.mjs apps/www/scripts/run-search-production-evidence.test.mjs
 
+      - name: Check root README contract, executable examples, and bilingual consistency
+        run: node --test scripts/docs/test/root-readme-contract.test.mjs
+
       # Both take over a minute on one core each, so they run side by side.
       - name: Type check workspace TypeScript, and check the style presets and coverage matrices
         run: |
@@ -286,6 +284,9 @@ jobs:
 
       - name: Type check
         run: corepack pnpm@"${PROTO_PNPM_VERSION}" -s check:types
+
+      - name: Check root README contract and executable examples
+        run: node --test scripts/docs/test/root-readme-contract.test.mjs
 
   rust:
     if: ${{ github.event_name != 'pull_request' }}
