@@ -1,10 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
+import { FLAT_COMMAND, FLAT_FILL, FLAT_FILL_PRESSED } from '../overlay-surface';
+import { TYPE_HEADLINE } from '../type-scale';
 import {
   asAlertDialogAction,
   type AlertDialogActionExposes,
@@ -12,9 +9,9 @@ import {
 import type { LiquidGlassAlertDialogActionProps, LiquidGlassAlertDialogProminence } from './types';
 
 const FILLS: Record<LiquidGlassAlertDialogProminence, string> = {
-  prominent: 'bg-primary text-primary-foreground border-transparent',
-  regular: 'bg-secondary text-secondary-foreground border-border',
-  destructive: 'bg-destructive text-destructive-foreground border-transparent',
+  prominent: 'bg-primary text-primary-foreground',
+  regular: FLAT_FILL,
+  destructive: 'bg-fill text-destructive',
 };
 
 // Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
@@ -33,11 +30,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     def.props.setDefaults({ variant: 'prominent' });
     const behavior = asAlertDialogAction();
     const state = behavior.getState!;
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium select-none cursor-pointer shadow-sm min-w-0 max-w-full whitespace-normal wrap-anywhere outline-none'
-      )
-    );
+    def.feedback.style.use(tw(FLAT_COMMAND, TYPE_HEADLINE));
     (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
       def.rule({
         when: (w) => w.prop('variant').eq(variant),
@@ -47,17 +40,20 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state('hovered')!).eq(true),
-          w.state(state('pressed')!).eq(false),
-          w.state(state('focusVisible')!).eq(false),
+          w.not(w.prop('variant').eq('prominent')),
+          w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      intent: (i) => i.feedback.style.use(tw(FLAT_FILL_PRESSED)),
     });
     def.rule({
       when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+        w.all(
+          w.prop('variant').eq('prominent'),
+          w.state(state('pressed')!).eq(true),
+          w.state(state('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
