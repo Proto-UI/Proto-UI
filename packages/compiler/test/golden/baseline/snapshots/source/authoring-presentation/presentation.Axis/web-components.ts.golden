@@ -137,9 +137,9 @@ class Axis extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $revision = $geometry.revisionFor($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.publishInputs($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.commit($revision);
+            const $rendered: readonly unknown[] = [$renderInputs.reverse, $renderInputs.disabled];
+            $geometry.land();
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

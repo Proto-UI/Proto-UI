@@ -29,19 +29,17 @@ const Quiet = Vue.extend({
     },
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             shown: $vm.shown as unknown === undefined ? true : readBool($vm.shown, "Quiet.shown"),
             ms: $vm.ms as unknown === undefined ? 80 : readNumber($vm.ms, "Quiet.ms")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $presence = new StructuralPresence();
         const $refresh = () => $vm.$forceUpdate();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor($renderInputs.shown, $renderInputs.ms);
-            $geometry.publishInputs($renderInputs.shown, $renderInputs.ms);
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.shown, $initialInputs.ms);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -56,7 +54,9 @@ const Quiet = Vue.extend({
         Object.defineProperty($vm, QuietKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
-                    $renderInputs = $owner.read();
+                    const $renderInputs = $owner.read();
+                    $rendered = [$renderInputs.shown, $renderInputs.ms];
+                    $geometry.land();
                     return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("i", {}, [])] : [])]);
                 })(),
                 mounted() {

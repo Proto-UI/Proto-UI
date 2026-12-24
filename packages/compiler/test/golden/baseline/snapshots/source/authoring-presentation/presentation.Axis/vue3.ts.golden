@@ -35,11 +35,11 @@ const Axis = defineComponent({
         dragged: (_v: Data0) => true
     },
     setup(props, { emit: $emit }) {
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => ({
             reverse: props.reverse as unknown === undefined ? false : readBool(props.reverse, "Axis.reverse"),
             disabled: props.disabled as unknown === undefined ? false : readBool(props.disabled, "Axis.disabled")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         function drag(s: Data0): ActionDispatch<void> {
@@ -54,9 +54,7 @@ const Axis = defineComponent({
             });
         }
         const $commitView = () => {
-            const $revision = $geometry.revisionFor($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.publishInputs($renderInputs.reverse, $renderInputs.disabled);
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs($initialInputs.reverse, $initialInputs.disabled);
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -90,7 +88,9 @@ const Axis = defineComponent({
             $owner.release();
         });
         return () => (() => {
-            $renderInputs = $owner.read();
+            const $renderInputs = $owner.read();
+            $rendered = [$renderInputs.reverse, $renderInputs.disabled];
+            $geometry.land();
             return h("section", {
                 ref: $bindView
             }, []);

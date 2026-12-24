@@ -89,6 +89,9 @@ const sdk = {
   react: [
     ['react', 'createElement'],
     ['react', 'StrictMode'],
+    ['react', 'startTransition'],
+    ['react', 'useLayoutEffect'],
+    ['react', 'useState'],
     ['react-dom/client', 'createRoot'],
     ['react-dom', 'flushSync'],
   ],
@@ -102,8 +105,16 @@ const sdk = {
 };
 
 /** `component` is the export under test, or all the exports a trace mounts from one module.
- * `imports` are modules that the traced ones reach as `generated:<name>`. */
-export async function inputTraces(browser, target, component, modules, trace, imports = {}) {
+ * `imports` are modules that the traced ones reach as `generated:<name>`. StrictMode renders
+ * and attaches twice only in the `development` build of React. */
+export async function inputTraces(
+  browser,
+  target,
+  component,
+  modules,
+  trace,
+  { imports = {}, build: mode = 'production' } = {}
+) {
   const resolveDir = fileURLToPath(new URL('../../', import.meta.url));
   const exports = [
     ...(sdk[target] ?? []),
@@ -128,7 +139,7 @@ export async function inputTraces(browser, target, component, modules, trace, im
     write: false,
     globalName: 'consumer',
     define: {
-      'process.env.NODE_ENV': '"production"',
+      'process.env.NODE_ENV': JSON.stringify(mode),
       __VUE_OPTIONS_API__: 'false',
       __VUE_PROD_DEVTOOLS__: 'false',
       __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',

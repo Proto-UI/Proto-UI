@@ -52,7 +52,7 @@ const Panel = defineComponent({
                 return;
             });
         }
-        let $revision = $geometry.revisionFor(true);
+        let $rendered: readonly unknown[] = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
@@ -69,22 +69,22 @@ const Panel = defineComponent({
         const $bindView = shallowRef<HTMLElement | null>(null);
         onMounted(() => {
             $viewEpoch($bindView.value);
-            $revision = $geometry.revisionFor(true);
-            $geometry.publishInputs(true);
-            $geometry.commit($revision);
+            $rendered = [true];
+            $geometry.land();
+            $geometry.commitRender($rendered);
         });
         onBeforeUpdate(() => {
-            $revision = $geometry.revisionFor(true);
-            $geometry.publishInputs(true);
+            $rendered = [true];
+            $geometry.land();
         });
         onUpdated(() => {
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         });
         onActivated(() => {
             $viewEpoch($bindView.value);
-            $revision = $geometry.revisionFor(true);
-            $geometry.publishInputs(true);
-            $geometry.commit($revision);
+            $rendered = [true];
+            $geometry.land();
+            $geometry.commitRender($rendered);
         });
         onDeactivated(() => {
             $viewEpoch(null);

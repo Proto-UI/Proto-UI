@@ -459,6 +459,10 @@ test('the caller gets back what it wrote last, with its priority', limit, async 
     el.style.width = '50px';
     el.style.opacity = '0.5';
     out.written = [el.getAttribute('role'), ...style()];
+    // The element observes the view's own writes too. They must not become the caller's.
+    el.styleProjection = () => ({ margin: '2px', width: '130px' });
+    await window.settle();
+    out.drawn = [el.getAttribute('role'), ...style()];
     el.remove();
     await window.settle();
     out.retired = [el.getAttribute('role'), el.style.cssText];
@@ -466,6 +470,7 @@ test('the caller gets back what it wrote last, with its priority', limit, async 
   });
   assert.deepEqual(seen.held, ['button', '1px', 'blue', '120px', '']);
   assert.deepEqual(seen.written, ['button', '1px', 'blue', '120px', '0.5']);
+  assert.deepEqual(seen.drawn, ['button', '2px', 'red', '130px', '0.5']);
   assert.equal(seen.retired[0], 'menuitem');
   const own = seen.retired[1].split(';').map((entry) => entry.trim());
   assert.deepEqual(own.filter(Boolean).sort(), [

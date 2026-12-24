@@ -119,6 +119,8 @@ const targets = {
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
+      'base/meter/label',
+      'base/progress/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
@@ -178,12 +180,14 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
+        'base/meter/root',
+        'base/progress/root',
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 149;
+const partCount = 159;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

@@ -57,12 +57,12 @@ function Axis(props: AxisProps) {
             });
         });
     }
-    const $revision = $geometry.revisionFor(reverse, disabled);
+    const $rendered: readonly unknown[] = [reverse, disabled];
     useInsertionEffect(() => {
-        $geometry.publishInputs(reverse, disabled);
+        $geometry.land();
     });
     useLayoutEffect(() => {
-        $geometry.commit($revision);
+        $geometry.commitRender($rendered);
     });
     return createElement("section", {
         ref: $bindView

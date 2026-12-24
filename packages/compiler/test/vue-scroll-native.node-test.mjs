@@ -383,7 +383,7 @@ test('standalone root scroll lowers natively on Vue 3 and Vue 2', () => {
         /\$geometry\.attach\(_root, \$signal, undefined\);/,
         `${target} ${ir.name}`
       );
-      assert.match(code, /\$geometry\.commit\(\$revision\);/, `${target} ${ir.name}`);
+      assert.match(code, /\$geometry\.commitRender\(\$rendered\);/, `${target} ${ir.name}`);
       if (target === 'vue3') {
         assert.match(code, /\bonMounted\(/, ir.name);
         assert.match(code, /\bonUpdated\(/, ir.name);
@@ -889,7 +889,7 @@ test('native Vue 3 and Vue 2 scroll components execute prop, anchor, state KeepA
           let replaced = 0;
           const updatedHook = target === 'vue3' ? 'onUpdated\\(\\(\\) => \\{' : 'updated\\(\\) \\{';
           const mutated = generated.replace(
-            new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commit\\(\\$revision\\);`),
+            new RegExp(`(${updatedHook}[\\s\\S]*?)\\$geometry\\.commitRender\\(\\$rendered\\);`),
             (_match, prefix) => {
               replaced += 1;
               return `${prefix}/* dropped updated geometry commit */`;

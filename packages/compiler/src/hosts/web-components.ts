@@ -946,7 +946,8 @@ export function webComponentsLocalBinding({
         return { setup: [], trigger: id(invalidate) };
       },
       commit(publish, layout, revision, livePublish) {
-        if (revision) geometryBeforePaint.push(variable(revision.name, revision.render()));
+        if (revision)
+          geometryBeforePaint.push(variable(revision.name, revision.render(), revision.type));
         geometryBeforePaint.push(...publish);
         geometryAfterLayout.push(...layout);
         if (livePublish?.length) liveViewPublishes.push(...livePublish);
@@ -962,13 +963,6 @@ export function webComponentsLocalBinding({
         beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
         wrap: (view) => view,
       };
-    },
-    commitView({ commit, livePublish }) {
-      const revision = names.take('$rev');
-      const live = livePublish();
-      geometryBeforePaint.push(variable(revision, live));
-      geometryAfterLayout.push(commit(id(revision)));
-      return { setup: [] };
     },
     sync(dependencies, effect, onRender) {
       if (!dependencies.length) return [stmt(call(effect))];

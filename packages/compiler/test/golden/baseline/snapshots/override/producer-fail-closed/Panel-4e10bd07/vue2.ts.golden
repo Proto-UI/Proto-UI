@@ -17,12 +17,11 @@ const Panel = Vue.extend({
     name: "Panel",
     data() {
         const $vm = this;
+        let $rendered: readonly unknown[];
         const $owner = new LiveInputs(() => undefined);
         const $geometry = new ViewGeometry();
         const $commitView = () => {
-            const $revision = $geometry.revisionFor();
-            $geometry.publishInputs();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs();
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
@@ -31,7 +30,11 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => h("div", {}, []),
+                render: (h: CreateElement): VNode => (() => {
+                    $rendered = [];
+                    $geometry.land();
+                    return h("div", {}, []);
+                })(),
                 mounted() {
                     $viewEpoch($vm.$el);
                     $commitView();

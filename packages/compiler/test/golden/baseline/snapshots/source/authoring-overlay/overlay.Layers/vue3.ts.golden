@@ -206,6 +206,7 @@ const Panel = defineComponent({
         positioned: (_v: Data2) => true
     },
     setup(props_3, { slots: $slots_5, emit: $emit }) {
+        let $rendered: readonly unknown[];
         const $part_fam_0_3 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0_2 = inject(Floating_partsDomain, undefined);
         $part_fam_0_3.bind($inj_part_fam_0_2);
@@ -215,7 +216,6 @@ const Panel = defineComponent({
             exitMs: props_3.exitMs as unknown === undefined ? 0 : readNumber(props_3.exitMs, "Panel.exitMs"),
             context_open: context_open
         }));
-        let $renderInputs_5 = $owner_5.read();
         const $initialInputs_3 = $owner_5.read();
         const $geometry = new ViewGeometry();
         const $overlay = new OverlaySurface();
@@ -226,10 +226,8 @@ const Panel = defineComponent({
             $refreshTick.value++;
         };
         const $commitView = () => {
-            const $revision = $geometry.revisionFor(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
-            $geometry.publishInputs(context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true);
             $overlay.project();
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         $geometry.publishInputs(context_open(), true, $initialInputs_3.destination, context_open(), $initialInputs_3.exitMs, true, true, true, false, true, 5, 2, 8, true);
         function dismiss(reason_2: string): ActionDispatch<void> {
@@ -366,7 +364,9 @@ const Panel = defineComponent({
             void $refreshTick.value;
             $needsNativeCommit = true;
             return (() => {
-                $renderInputs_5 = $owner_5.read();
+                const $renderInputs_5 = $owner_5.read();
+                $rendered = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
+                $geometry.land();
                 return h("span", {
                     ref: $portalOwner,
                     style: {
@@ -405,6 +405,7 @@ const Dialog = defineComponent({
         }
     },
     setup(props_4, { slots: $slots_6 }) {
+        let $rendered_2: readonly unknown[];
         const $part_fam_0_4 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const $inj_part_fam_0_3 = inject(Floating_partsDomain, undefined);
         $part_fam_0_4.bind($inj_part_fam_0_3);
@@ -415,7 +416,6 @@ const Dialog = defineComponent({
             focusDismiss: props_4.focusDismiss as unknown === undefined ? false : readBool(props_4.focusDismiss, "Dialog.focusDismiss"),
             context_open_2: context_open_2
         }));
-        let $renderInputs_6 = $owner_6.read();
         const $initialInputs_4 = $owner_6.read();
         const $geometry_2 = new ViewGeometry();
         const $overlay_2 = new OverlaySurface();
@@ -426,10 +426,8 @@ const Dialog = defineComponent({
             $refreshTick_2.value++;
         };
         const $commitView_2 = () => {
-            const $revision_2 = $geometry_2.revisionFor(context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
-            $geometry_2.publishInputs(context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true);
             $overlay_2.project();
-            $geometry_2.commit($revision_2);
+            $geometry_2.commitRender($rendered_2);
         };
         $geometry_2.publishInputs(context_open_2(), true, $initialInputs_4.destination, context_open_2(), $initialInputs_4.exitMs, true, true, $initialInputs_4.focusDismiss, true, true);
         function dismiss_2(reason_2: string): ActionDispatch<void> {
@@ -544,7 +542,9 @@ const Dialog = defineComponent({
             void $refreshTick_2.value;
             $needsNativeCommit_2 = true;
             return (() => {
-                $renderInputs_6 = $owner_6.read();
+                const $renderInputs_6 = $owner_6.read();
+                $rendered_2 = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
+                $geometry_2.land();
                 return h("span", {
                     ref: $portalOwner_2,
                     style: {

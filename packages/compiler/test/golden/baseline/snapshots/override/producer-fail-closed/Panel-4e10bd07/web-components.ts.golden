@@ -26,10 +26,10 @@ class Panel extends HTMLElement {
             $geometry.publishInputs();
         });
         const $render = () => {
-            const $revision = $geometry.revisionFor();
-            $geometry.publishInputs();
+            const $rendered: readonly unknown[] = [];
+            $geometry.land();
             this.#hostRoot.classes("");
-            $geometry.commit($revision);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: this,
