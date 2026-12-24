@@ -205,9 +205,7 @@ const filePanelId = (hostIndex: number, fileIndex: number) =>
                 data-code-toolbar
                 data-site-code-surface="toolbar"
               >
-                {command.heading ??
-                  (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install)}{' '}
-                · {command.label}
+                {command.heading ?? (host === 'gpui' || host === 'flutter' ? labels.compile : labels.install)} · {command.label}
               </div>
               <CodePanel
                 code={command.code}

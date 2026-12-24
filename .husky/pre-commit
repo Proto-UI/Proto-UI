@@ -1,1 +1,6 @@
-corepack pnpm@10.32.1 lint-staged
+# A merge also stages what the other side changed. Check only what this branch changes.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+  corepack pnpm@10.32.1 lint-staged --diff="--cached MERGE_HEAD"
+else
+  corepack pnpm@10.32.1 lint-staged
+fi

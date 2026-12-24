@@ -164,9 +164,9 @@ describe('prototypes/shadcn: input', () => {
       expect(styleContains(target, `data-[focus-visible]:${token}`), token).toBe(false);
     }
     const matches = target.matches.bind(target);
-    const matchesSpy = vi
-      .spyOn(target, 'matches')
-      .mockImplementation((selector) => selector === ':focus-visible' || matches(selector));
+    const matchesSpy = vi.spyOn(target, 'matches').mockImplementation(
+      (selector) => selector === ':focus-visible' || matches(selector)
+    );
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     target.focus();
     await flush();
@@ -209,22 +209,13 @@ describe('prototypes/shadcn: input', () => {
       expectPalette('bg-transparent', 'background-color: transparent;');
       setElementProps(el, { disabled: true });
       await flush();
-      expectPalette(
-        'bg-input/50',
-        'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);'
-      );
+      expectPalette('bg-input/50', 'background-color: color-mix(in oklab, var(--pui-input) 50%, transparent);');
       document.documentElement.dataset.theme = 'dark';
       await vi.waitFor(() => expect(styleContains(target, 'bg-input/80')).toBe(true));
-      expectPalette(
-        'bg-input/80',
-        'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);'
-      );
+      expectPalette('bg-input/80', 'background-color: color-mix(in oklab, var(--pui-input) 80%, transparent);');
       setElementProps(el, { disabled: false });
       await flush();
-      expectPalette(
-        'bg-input/30',
-        'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);'
-      );
+      expectPalette('bg-input/30', 'background-color: color-mix(in oklab, var(--pui-input) 30%, transparent);');
       document.documentElement.dataset.theme = 'light';
       await vi.waitFor(() => expect(styleContains(target, 'bg-transparent')).toBe(true));
       expectPalette('bg-transparent', 'background-color: transparent;');

@@ -1,4 +1,9 @@
-import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
+import {
+  definePrototype,
+  tw,
+  type SvgFactories,
+  type SvgNode,
+} from '@proto.ui/core/authoring';
 import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
 
 const INDICATOR_SURFACE_TOKENS =

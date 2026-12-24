@@ -111,6 +111,9 @@ const targets = {
         `${library}/fieldset/legend`,
       ]),
       'base/tabs/root',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
+        (library) => `${library}/tabs/trigger`
+      ),
     ],
   },
 };

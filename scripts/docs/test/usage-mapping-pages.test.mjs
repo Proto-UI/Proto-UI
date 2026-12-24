@@ -189,10 +189,7 @@ test('every discovered Usage page builds localized mappings linked to real displ
         assert.equal(targetFiles[0].code, sourceCodeByPath[spec.primarySource.sourcePath]);
         const cmd = built.commands[target];
         assert.ok(cmd && cmd.code.includes(`--target ${target}`), `${label} compile command`);
-        assert.ok(
-          cmd.code.includes(spec.primarySource.sourcePath),
-          `${label} source path in command`
-        );
+        assert.ok(cmd.code.includes(spec.primarySource.sourcePath), `${label} source path in command`);
         assert.equal(hasCjk(built.guidance[target]), zh, `${label} guidance locale`);
         assert.equal(hasCjk(built.mappings[target].summary), zh, `${label} mapping summary locale`);
       }

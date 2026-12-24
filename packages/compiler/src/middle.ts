@@ -203,7 +203,7 @@ export interface BodyAnalysis {
   serialized: boolean;
   /** Some reached behavior commits an effect, whichever entry reaches it. */
   commitsEffects: boolean;
-  /** Actions that look up related parts, or call one, themselves or through an observer their
+  /** Actions that look up related parts or the items of a roving group, or call a part, themselves or through an observer their
    * writes wake or a task they start. A host runs them only while the parts are in place. */
   partActions: ReadonlyMap<string, 'reads' | 'calls'>;
   /** No escaped handles, host inputs, effects or lifetime resources; native event callbacks own execution. */
@@ -770,7 +770,7 @@ function planPartActions(
     }
     const ops = [...run].flatMap((next) => [...(behaviors.get(next)?.capOps ?? [])]);
     if (ops.includes('anatomy.call') || ops.includes('anatomy.focusSelf')) actions.set(id, 'calls');
-    else if (ops.some((op) => op.startsWith('anatomy.'))) actions.set(id, 'reads');
+    else if (ops.some((op) => /^(anatomy|focusRoving)\./.test(op))) actions.set(id, 'reads');
   }
   return actions;
 }
