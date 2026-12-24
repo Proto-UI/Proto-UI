@@ -104,7 +104,7 @@ const targets = {
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
-      ...['base', 'liquid-glass', 'shadcn'].flatMap((library) => [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/label`,
         `${library}/progress/label`,
       ]),
@@ -190,7 +190,7 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
-        ...['base', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
           `${library}/meter/root`,
           `${library}/progress/root`,
         ]),
@@ -199,7 +199,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 176;
+const partCount = 194;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

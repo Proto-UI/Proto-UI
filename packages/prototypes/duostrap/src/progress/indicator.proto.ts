@@ -3,6 +3,7 @@ import { type ProgressPartExposes, asProgressIndicator } from '@proto.ui/prototy
 import {
   DUOSTRAP_PROGRESS_CONTEXT,
   DUOSTRAP_PROGRESS_VARIANTS,
+  normalizeDuostrapProgressVariant,
   type DuostrapProgressPartProps,
   type DuostrapProgressVariant,
 } from './shared';
@@ -35,7 +36,9 @@ export default definePrototype<DuostrapProgressPartProps, ProgressPartExposes>({
       const choice = run.props.get().variant ?? 'inherit';
       const next =
         choice === 'inherit'
-          ? (run.context.tryRead(DUOSTRAP_PROGRESS_CONTEXT)?.variant ?? 'default')
+          ? (normalizeDuostrapProgressVariant(
+              run.context.tryRead(DUOSTRAP_PROGRESS_CONTEXT)?.variant
+            ) ?? 'default')
           : choice;
       variant.set(next, 'reason: duostrap progress variant');
     };
