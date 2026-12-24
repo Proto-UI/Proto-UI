@@ -8,6 +8,7 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ContextKeyIR,
+  type inputShape,
   type PartSubscription,
   type ValueType,
   trivialPureValue,
@@ -18,7 +19,7 @@ import type { ImportBag, NameAllocator } from '../names.ts';
 import { factory as f } from '../typescript-ast.ts';
 import type { DataContext } from '../typescript-data.ts';
 import type { bindTaskExterns } from '../typescript-extern.ts';
-import type { domInputGroups, inputShape } from '../typescript-input.ts';
+import type { domInputGroups } from '../typescript-input.ts';
 
 export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
   cap?.inputs.find((i) => i.name === name)?.fn;

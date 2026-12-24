@@ -205,6 +205,18 @@ export const ParitySurface = definePrototype({
   name: 'parity-surface',
   setup(def) {
     const props = sharedHook();
+    const recovering = def.props.define({
+      open: { type: 'boolean', optional: true, controlMode: 'dynamic', empty: 'fallback' },
+      size: { type: 'enum', options: ['sm', 'lg'], optional: true, empty: 'fallback' },
+      count: { type: 'number', optional: true, constraints: { min: 0 }, empty: 'fallback' },
+      range: { type: 'number-list', optional: true, empty: 'fallback' },
+      tags: { type: 'string-list', optional: true, empty: 'fallback' },
+      tone: { type: 'enum', options: ['soft', 'loud'], optional: true },
+    });
+    def.derive<'sm' | 'lg' | 'none'>('recovered', (read) => {
+      const size = read.get(recovering.size);
+      return size.kind === 'present' ? size.value : 'none';
+    });
     const numProps = def.props.define({
       meter: { type: 'number', default: 50, constraints: { min: 0, max: 100, step: 5 } },
       thumbs: {
@@ -663,11 +675,36 @@ const NEGATIVE_TYPE_CASES = [
     `,
   },
   {
-    name: 'rejects empty fallback combined with optional prop',
+    name: 'rejects empty fallback on a fixed-instance prop',
     source: `
       import { definePrototype } from '@proto.ui/core/authoring';
-      export default definePrototype({ name: 'bad-empty-optional', setup(def) {
-        def.props.define({ active: { type: 'boolean', optional: true, empty: 'fallback' } });
+      export default definePrototype({ name: 'bad-empty-fixed', setup(def) {
+        def.props.define({ active: { type: 'boolean', optional: true, controlMode: 'fixed-instance', empty: 'fallback' } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects a default on an optional enum prop',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-optional-default', setup(def) {
+        def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], optional: true, default: 'sm' } });
+        return (r) => r.el('div');
+      } });
+    `,
+  },
+  {
+    name: 'rejects null as the value of a recovering optional prop',
+    source: `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({ name: 'bad-optional-null', setup(def) {
+        const props = def.props.define({ size: { type: 'enum', options: ['sm', 'lg'], optional: true, empty: 'fallback' } });
+        def.derive('bad', (read) => {
+          const size = read.get(props.size);
+          return size.kind === 'present' && size.value === null;
+        });
+        def.derive<string>('unnarrowed', (read) => read.get(props.size));
         return (r) => r.el('div');
       } });
     `,

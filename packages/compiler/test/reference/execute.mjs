@@ -30,10 +30,7 @@ const numberConstraintOk = (v, c) => {
   if (c.step !== undefined) {
     const base = c.stepBase ?? c.min ?? 0;
     const aligned = base + Math.round((v - base) / c.step) * c.step;
-    const tol = Math.max(
-      1e-9 * Math.abs(c.step),
-      1e-12 * Math.max(1, Math.abs(v), Math.abs(base))
-    );
+    const tol = Math.max(1e-9 * Math.abs(c.step), 1e-12 * Math.max(1, Math.abs(v), Math.abs(base)));
     if (Math.abs(v - aligned) > tol) return false;
   }
   return true;
@@ -53,6 +50,11 @@ const resolveFallbackProp = (prop, present, raw, previous) => {
       numberConstraintOk(raw, prop.constraints)
       ? raw
       : retained;
+  }
+  if (prop.kind === 'text-list') {
+    if (!Array.isArray(raw)) return retained;
+    const items = Array.from(raw);
+    return items.every(validScalarText) ? Object.freeze(items) : retained;
   }
   if (prop.kind === 'number-list') {
     if (!Array.isArray(raw)) return retained;
@@ -81,6 +83,13 @@ const resolveFallbackProp = (prop, present, raw, previous) => {
   }
   return retained;
 };
+const resolveOptionalFallback = (prop, present, raw, previous) => {
+  const last = previous?.kind === 'present' ? previous.value : undefined;
+  const value = resolveFallbackProp(prop, present, raw, last);
+  return value === undefined ? { kind: 'omitted' } : { kind: 'present', value };
+};
+const recoverProp = (prop, ...input) =>
+  (prop.optional ? resolveOptionalFallback : resolveFallbackProp)(prop, ...input);
 const transaction = () => ({ writes: new Map(), effects: [] });
 export const sync = (iterator) => {
   const result = iterator.next();
@@ -105,7 +114,7 @@ export function createReferenceFactory(root) {
       if (prop.empty === 'fallback') {
         inputs.set(
           prop.id,
-          resolveFallbackProp(prop, Object.hasOwn(props, prop.id), props[prop.id], undefined)
+          recoverProp(prop, Object.hasOwn(props, prop.id), props[prop.id], undefined)
         );
         continue;
       }
@@ -476,7 +485,12 @@ export function createReferenceFactory(root) {
           if (kind === 'props') {
             const prop = propsById.get(id);
             if (prop?.empty === 'fallback') {
-              next.set(id, resolveFallbackProp(prop, true, value, runtime.props.get(id)));
+              const input = recoverProp(prop, true, value, runtime.props.get(id));
+              next.set(id, input);
+              if (model.dynamic.has(id) && input.kind === 'present') {
+                accepted ??= { tx: transaction() };
+                accepted.tx.writes.set(model.dynamic.get(id), input.value);
+              }
               continue;
             }
           }
@@ -516,7 +530,12 @@ export function createReferenceFactory(root) {
           const id = prop.id;
           const present = Object.hasOwn(snapshot, id);
           if (prop.empty === 'fallback') {
-            next.set(id, resolveFallbackProp(prop, present, snapshot[id], runtime.props.get(id)));
+            const input = recoverProp(prop, present, snapshot[id], runtime.props.get(id));
+            next.set(id, input);
+            if (model.dynamic.has(id) && input.kind === 'present') {
+              accepted ??= { tx: transaction() };
+              accepted.tx.writes.set(model.dynamic.get(id), input.value);
+            }
             continue;
           }
           const raw = present ? snapshot[id] : prop.default;

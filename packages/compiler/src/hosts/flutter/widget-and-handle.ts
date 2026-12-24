@@ -1,5 +1,5 @@
 /** Flutter StatefulWidget class, Handle class, and empty-fallback prop resolver emission. */
-import { viewNodes, type SourceSpan } from '../../ir.ts';
+import { viewNodes, type InputBinding, type SourceSpan } from '../../ir.ts';
 import type { Class, Expr, Member, Param, Stmt, Type } from '../../emit/dart-ast.ts';
 import {
   checkDartName,
@@ -47,7 +47,7 @@ export function buildWidgetClass(ctx: FlutterBodyContext): Class {
       const elemType = sharedData.listElementType(p.type);
       if (isFallback) {
         const itemName = p.name === 'item' ? 'el' : 'item';
-        const isNumberList = sharedData.data(p.type)?.kind === 'number-list';
+        const isNumberList = elemType.name === 'double';
         const elemCheck: Type = isNumberList ? { name: 'num' } : elemType;
         const itemsExpr: Expr = isNumberList
           ? call(member(name(p.name), 'map'), [
@@ -302,15 +302,15 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
     lowered,
   } = ctx;
   const { type } = lowered;
+  /** What the prop is when the host leaves it out. */
+  const base = (p: InputBinding): Expr =>
+    p.default ? lowered.literal(p.default) : { kind: 'null' };
   const fallbackInitStmts: Stmt[] = fallbackProps.map((p) => ({
     kind: 'expr',
     expr: bin(
       '=',
       name(fallbackFields.get(p.name)!),
-      call(name(fallbackResolvers.get(p.name)!), [
-        member(name('widget'), p.name),
-        lowered.literal(p.default!),
-      ])
+      call(name(fallbackResolvers.get(p.name)!), [member(name('widget'), p.name), base(p)])
     ),
   }));
   const fallbackUpdateStmts: Stmt[] = fallbackProps.map((p) => ({
@@ -318,7 +318,7 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
     expr: bin('=', name(fallbackFields.get(p.name)!), {
       kind: 'cond',
       test: call(name('identical'), [member(name('widget'), p.name), name(omittedSentinel)]),
-      then: lowered.literal(p.default!),
+      then: base(p),
       else: call(name(fallbackResolvers.get(p.name)!), [
         member(name('widget'), p.name),
         name(fallbackFields.get(p.name)!),
@@ -327,12 +327,14 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
   }));
   const fallbackMethods: Member[] = fallbackProps.map((p) => {
     const t = type(p.type);
+    const data = sharedData.data(p.type);
+    const inner = data?.kind === 'presence' ? data.value : p.type;
     const v = name('v');
     const params: Param[] = [
       { name: 'v', type: { name: 'Object', nullable: true } },
       { name: 'fallback', type: t },
     ];
-    if (p.type === 'number') {
+    if (inner === 'number') {
       const n = name('n');
       const validCond: Expr = p.constraints
         ? { kind: 'unary', op: '!', expr: lowered.numberInvalid(n, p.constraints) }
@@ -360,7 +362,7 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
         ],
       };
     }
-    if (sharedData.data(p.type)?.kind === 'number-list') {
+    if (sharedData.data(inner)?.kind === 'number-list') {
       const list = name('list');
       const validCond: Expr = p.constraints
         ? { kind: 'unary', op: '!', expr: lowered.numberListInvalid(list, p.constraints) }
@@ -407,7 +409,7 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
               {
                 kind: 'final',
                 name: 'list',
-                type: t,
+                type: type(inner),
                 init: {
                   kind: 'call',
                   fn: member(
@@ -485,7 +487,7 @@ export function buildFallbackPropSupport(ctx: FlutterBodyContext): {
         ],
       };
     }
-    let validCond: Expr = { kind: 'is', expr: v, type: t };
+    let validCond: Expr = { kind: 'is', expr: v, type: type(inner) };
     if (p.options) {
       validCond = bin(
         '&&',

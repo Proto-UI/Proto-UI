@@ -1,6 +1,6 @@
 /** Input, signal, context consumption, and anatomy participant initialization for local bodies. */
 import ts from 'typescript';
-import { capabilityOf, type Binding, type CapabilityUse } from '../../ir.ts';
+import { capabilityOf, inputShape, type Binding, type CapabilityUse } from '../../ir.ts';
 import {
   call,
   factory as f,
@@ -12,7 +12,7 @@ import {
 } from '../typescript-ast.ts';
 import { lowerEquality } from '../typescript-data.ts';
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
-import { inputSelector, inputShape, lowerInputRead } from '../typescript-input.ts';
+import { inputSelector, lowerInputRead } from '../typescript-input.ts';
 import {
   arrow,
   exprStmt,

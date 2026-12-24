@@ -1,4 +1,5 @@
 //! GPUI runtime glue for Proto UI compiled components.
+pub mod accessible_parts;
 mod action_values;
 pub mod anatomy;
 pub mod control_label;
@@ -11,6 +12,7 @@ pub mod owned_tasks;
 mod preferences;
 pub mod svg;
 mod transition;
+pub mod view_axis;
 pub mod view_epoch;
 pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
@@ -265,13 +267,15 @@ fn flag<E: Element>(el: E, on: bool, set: fn(&mut ak::Node)) -> impl Element {
 /// Shows a caller's bare text as a text element. Only those are accessible, and they name the
 /// button or link around the slot.
 pub fn slot_text(mut content: AnyElement) -> AnyElement {
-    let text = match content.downcast_mut::<&'static str>() {
-        Some(text) => Some(SharedString::new_static(text)),
-        None => content.downcast_mut::<SharedString>().cloned(),
-    };
-    match text {
+    match bare_text(&mut content) {
         Some(text) => Text::new("slot-text".into(), text).into_any_element(),
         None => content,
+    }
+}
+fn bare_text(content: &mut AnyElement) -> Option<SharedString> {
+    match content.downcast_mut::<&'static str>() {
+        Some(text) => Some(SharedString::new_static(text)),
+        None => content.downcast_mut::<SharedString>().cloned(),
     }
 }
 /// Hides the element as HTML `hidden` does: it takes no space, no input and no focus.
@@ -295,6 +299,11 @@ impl<E: Element> Element for Shown<E> {
     fn write_a11y_info(&self, n: &mut ak::Node) {
         if let Some(el) = &self.1 {
             el.write_a11y_info(n);
+        }
+    }
+    fn a11y_synthetic_children(&mut self, p: &mut Self::PrepaintState, b: &mut A11ySubtreeBuilder) {
+        if let Some((el, p)) = self.1.as_mut().zip(p.as_mut()) {
+            el.a11y_synthetic_children(p, b);
         }
     }
     fn request_layout(
@@ -364,6 +373,9 @@ where
     fn write_a11y_info(&self, n: &mut ak::Node) {
         self.0.write_a11y_info(n);
         (self.1)(n);
+    }
+    fn a11y_synthetic_children(&mut self, p: &mut P, b: &mut A11ySubtreeBuilder) {
+        self.0.a11y_synthetic_children(p, b);
     }
     fn request_layout(&mut self, g: G, i: I, w: &mut Window, c: &mut App) -> (LayoutId, L) {
         self.0.request_layout(g, i, w, c)

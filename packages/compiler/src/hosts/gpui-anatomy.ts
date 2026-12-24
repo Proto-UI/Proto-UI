@@ -2,8 +2,10 @@
  * part joins the nearest one while its view is drawn, and a subscriber watches it. */
 import type { Expr, Item, Literal, Stmt, Type } from '../emit/rust-ast.ts';
 import { partsType, type RustPartRole } from '../emit/rust-anatomy.ts';
-import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../emit/rust-data.ts';
+import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rStr, rType } from '../emit/rust-data.ts';
 import type { RustBody, RustModule } from '../emit/rust-local.ts';
+import { capabilityOf } from '../ir.ts';
+import type { PartRelation } from '../middle.ts';
 import {
   dispatchGpuiEntry,
   gpuiClosure as closure,
@@ -165,6 +167,55 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
       ? rCall('Some', [start(rBorrow(own(role.slot)))])
       : rMethod(nearest(scope, role), 'map', [closure(['parts'], start(rBorrow(rPath('parts'))))]);
   };
+  const roleOf = (family: string, role?: string) =>
+    mod.partRoles.find((entry) => entry.family === family && entry.role === role)!;
+  const claimed = (family: string) =>
+    b.body.capabilities.flatMap((cap) =>
+      cap.kind === 'anatomy' && cap.meta?.family === family ? [cap.meta.role] : []
+    )[0];
+  // Nothing in reach of a private family reads a role that its module does not.
+  const accessibleParts = (
+    capabilityOf(b.body.capabilities, 'accessible')?.meta?.parts ?? []
+  ).flatMap(({ family, role = claimed(family), key }) => {
+    const known = roleOf(family, role);
+    return known ? [{ role: known, key }] : [];
+  });
+  const keyOf = (key: PartRelation['partKey']): Expr =>
+    typeof key === 'string' ? rStr(key) : b.value(key.fn, 'self').e;
+  const source = ({ family, role, partKey }: PartRelation): Expr => ({
+    kind: 'call',
+    fn: {
+      kind: 'path',
+      path: {
+        segments: [{ name: 'ap' }, { name: 'source', args: [rType(roleOf(family, role).part)] }],
+      },
+    },
+    args: [keyOf(partKey)],
+  });
+  const sources = (key: string): Expr => ({
+    kind: 'macro',
+    path: { segments: [{ name: 'vec' }] },
+    args: b.info.partRelations.filter((relation) => relation.key === key).map(source),
+    brackets: true,
+  });
+  /** The view as a part of its families, and as the root that its own parts name. */
+  const wrap = (view: Expr): Expr => {
+    const tree = rBorrow(rField(self, 'tree'));
+    const text = rBorrow(rPath('part_text'));
+    const part = accessibleParts.reduce(
+      (element, { role, key }) => rCall('ap::part', [element, reach(role), keyOf(key), text, cx]),
+      view
+    );
+    const related = b.info.partRelations.length
+      ? rCall('ap::related', [part, tree, sources('labelledBy'), sources('describedBy')])
+      : part;
+    const joined = joins.reduce(
+      (element, join) =>
+        rCall('an::part', [element, reach(join.role), rMethod(cx, 'entity_id'), state(join)]),
+      related
+    );
+    return owns.length ? rCall('an::root', [joined, tree]) : joined;
+  };
   return {
     fields: [
       ...(waits ? [{ name: 'after_frame', type: rType('an::AfterFrame') }] : []),
@@ -283,14 +334,8 @@ export function anatomyBody(b: RustBody, mod: RustModule, inactive: (owner: Expr
           ]
         : []
     ),
-    wrap: (view: Expr): Expr => {
-      const joined = joins.reduce(
-        (element, join) =>
-          rCall('an::part', [element, reach(join.role), rMethod(cx, 'entity_id'), state(join)]),
-        view
-      );
-      return owns.length ? rCall('an::root', [joined, rBorrow(rField(self, 'tree'))]) : joined;
-    },
+    accessibleParts,
+    wrap,
     drawn: waits
       ? [
           stmt(
