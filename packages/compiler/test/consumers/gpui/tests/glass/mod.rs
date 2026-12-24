@@ -66,17 +66,20 @@ impl PlatformHeadlessRenderer for Painted {
 
 struct Page {
     source: Option<Rc<Source>>,
+    variant: Variant,
     pressed: bool,
     deferred: bool,
     style: fn(Div) -> Div,
     kept: Kept,
-    outcomes: Rc<RefCell<Vec<Outcome>>>,
+    outcomes: Rc<RefCell<Vec<Report>>>,
 }
 impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let part = (self.style)(div().w(px(40.)).h(px(20.)).bg(rgb(PLATE)).rounded_full());
         let request = Request {
-            variant: Variant::Regular,
+            source: Scope::InAppBackdrop,
+            follows_glass: true,
+            variant: self.variant,
             tint: false,
             pressed: self.pressed,
         };
@@ -121,6 +124,7 @@ impl Stage {
         }
         let mut page = Page {
             source: Some(Source::color([0.5; 3])),
+            variant: Variant::Regular,
             pressed: false,
             deferred: false,
             style: |part| part,
@@ -157,11 +161,22 @@ impl Stage {
             .borrow()
             .contains(&Some(rgb(PLATE).into()))
     }
-    fn outcomes(&mut self) -> Vec<Outcome> {
-        self.window
+    fn outcomes(&mut self) -> Vec<Result<Shown, Refusal>> {
+        let reports = self
+            .window
             .update(&mut self.cx, |page, _, _| page.outcomes.borrow().clone())
-            .unwrap()
+            .unwrap();
+        assert!(reports
+            .iter()
+            .all(|report| report.requested == Scope::InAppBackdrop));
+        reports.iter().map(|report| report.outcome).collect()
     }
+}
+fn shown(appearance_held: bool) -> Result<Shown, Refusal> {
+    Ok(Shown {
+        source: Scope::OwnedScene,
+        appearance_held,
+    })
 }
 fn allowed() -> Option<Preferences> {
     let none = Preference::NoPreference;
@@ -215,7 +230,9 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
     assert_eq!(DRAWN.take().len(), 1);
     stage.show(|page| page.source = Some(Source::color([0.; 3])));
     assert_eq!(DRAWN.take()[0].behind(3., 3.), [0.; 3]);
-    assert_eq!(stage.outcomes(), [Ok(())], "reported once");
+    assert_eq!(stage.outcomes(), [shown(true)], "reported once");
+    stage.show(|page| page.variant = Variant::Clear);
+    assert_eq!(stage.outcomes(), [shown(true), shown(false)]);
 }
 
 #[test]
@@ -226,7 +243,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 7] = [
+    let cases: [(Option<Preferences>, Change, Refusal); 8] = [
         (None, |_| {}, Refusal::Preference("reduced-transparency")),
         (
             state(|stated| stated.transparency = Preference::Restricted),
@@ -237,6 +254,11 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             state(|stated| stated.contrast = Preference::Unknown),
             |_| {},
             Refusal::Preference("contrast"),
+        ),
+        (
+            state(|stated| stated.scheme = None),
+            |_| {},
+            Refusal::SchemeMissing,
         ),
         (
             allowed(),
@@ -276,7 +298,10 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     assert!(stage.has_plate());
     assert_eq!(
         stage.outcomes(),
-        [Ok(()), Err(Refusal::Preference("reduced-transparency"))]
+        [
+            shown(true),
+            Err(Refusal::Preference("reduced-transparency"))
+        ]
     );
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));

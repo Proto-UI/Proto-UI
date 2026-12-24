@@ -24,8 +24,12 @@ pub enum Refusal {
     CornersUnequal,
     /// The part has no opaque background of one colour, which glass falls back to.
     FallbackMissing,
+    /// Nobody has stated whether the theme is light or dark.
+    SchemeMissing,
     /// This preference asks for no glass, or nobody has stated it.
     Preference(&'static str),
+    /// GPUI had no room for the picture.
+    EngineUnsupported,
 }
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -34,6 +38,8 @@ impl fmt::Display for Refusal {
             Self::SourceTooLarge => f.write_str("source-too-large"),
             Self::CornersUnequal => f.write_str("corners-unequal"),
             Self::FallbackMissing => f.write_str("fallback-missing"),
+            Self::SchemeMissing => f.write_str("scheme-missing"),
+            Self::EngineUnsupported => f.write_str("engine-unsupported"),
             Self::Preference(name) => write!(f, "preference: {name}"),
         }
     }
@@ -110,13 +116,13 @@ pub enum Scheme {
     Dark,
 }
 
-/// What GPUI cannot report. The application states it.
+/// What GPUI cannot report. The application states it, once and after each change.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Preferences {
     pub transparency: Preference,
     pub contrast: Preference,
     pub forced_colors: Preference,
-    /// For an application with its own theme. Otherwise the appearance of the window counts.
+    /// Of the theme that the application shows, which can differ from that of the window.
     pub scheme: Option<Scheme>,
 }
 impl Global for Preferences {}
@@ -204,17 +210,37 @@ pub struct Picture {
 /// The optical model.
 pub type Draw = fn(&Input) -> Picture;
 
+/// Where a part asks its glass to come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    OwnedScene,
+    InAppBackdrop,
+}
 #[derive(Clone, Copy, PartialEq)]
 pub struct Request {
+    pub source: Scope,
+    /// Whether the content asks to turn between dark and light with the glass.
+    pub follows_glass: bool,
     pub variant: Variant,
     /// Whether the glass takes the background colour of the part.
     pub tint: bool,
     pub pressed: bool,
 }
 
-/// What a part shows. Glass always comes from the stated scene, whatever source the part asks
-/// for, and it holds the appearance of the scheme.
-pub type Outcome = Result<(), Refusal>;
+/// Glass that a part has painted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shown {
+    /// Always the stated scene, also for a part that asks for the whole backdrop.
+    pub source: Scope,
+    /// The content asks to turn with the glass, but the glass keeps the appearance of the scheme.
+    pub appearance_held: bool,
+}
+/// What a part asked for and what it shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub requested: Scope,
+    pub outcome: Result<Shown, Refusal>,
+}
 
 /// The picture of one part. Its view keeps it between frames.
 #[derive(Clone, Default)]
@@ -222,17 +248,18 @@ pub struct Kept(Rc<RefCell<State>>);
 #[derive(Default)]
 struct State {
     picture: Option<(Input, Arc<RenderImage>, u32)>,
-    reported: Option<Outcome>,
+    refusal: Option<Refusal>,
+    reported: Option<Report>,
 }
 
 /// Paints glass in place of the background of `element`, or leaves the background when it cannot.
-/// `report` runs after the update when the outcome changes.
+/// `report` runs after a frame that shows something else than the last one.
 pub fn glass<E: Element + Styled>(
     element: E,
     request: Request,
     kept: Kept,
     draw: Draw,
-    report: impl Fn(Outcome, &mut App) + 'static,
+    report: impl Fn(Report, &mut App) + 'static,
 ) -> impl Element {
     Glass {
         element,
@@ -247,12 +274,13 @@ struct Glass<E> {
     request: Request,
     kept: Kept,
     draw: Draw,
-    report: Rc<dyn Fn(Outcome, &mut App)>,
+    report: Rc<dyn Fn(Report, &mut App)>,
 }
 impl<E: Element + Styled> Glass<E> {
     fn input(&mut self, bounds: B, window: &Window, cx: &App) -> Result<Input, Refusal> {
         let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
         preferences.admit()?;
+        let scheme = preferences.scheme.ok_or(Refusal::SchemeMissing)?;
         let (source, scene) = cx
             .try_global::<Scenes>()
             .and_then(|scenes| scenes.0.last().cloned())
@@ -282,10 +310,7 @@ impl<E: Element + Styled> Glass<E> {
             radius: radius.as_f32().min(size.width.min(size.height) / 2.),
             scale: window.scale_factor(),
             variant: self.request.variant,
-            scheme: preferences.scheme.unwrap_or(match window.appearance() {
-                WindowAppearance::Dark | WindowAppearance::VibrantDark => Scheme::Dark,
-                WindowAppearance::Light | WindowAppearance::VibrantLight => Scheme::Light,
-            }),
+            scheme,
             tint: self.request.tint.then_some([r, g, b]),
             fallback: [r, g, b],
             pressed: self.request.pressed,
@@ -298,12 +323,7 @@ impl<E: Element + Styled> Glass<E> {
     fn place(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
         let input = self.input(bounds, window, cx);
         let mut state = self.kept.0.borrow_mut();
-        let outcome = input.as_ref().map(|_| ()).map_err(|refusal| *refusal);
-        if state.reported != Some(outcome) {
-            state.reported = Some(outcome);
-            let report = self.report.clone();
-            cx.defer(move |cx| report(outcome, cx));
-        }
+        state.refusal = input.as_ref().err().copied();
         let current = |input: &Input| {
             state
                 .picture
@@ -324,6 +344,36 @@ impl<E: Element + Styled> Glass<E> {
         if let Some((_, old, _)) = std::mem::replace(&mut state.picture, next) {
             // GPUI drops it after the last frame that shows it.
             let _ = window.drop_image(old);
+        }
+    }
+    /// Paints the kept picture and withdraws the background that it replaces.
+    fn show(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
+        let mut state = self.kept.0.borrow_mut();
+        let outcome = match (state.refusal, &state.picture) {
+            (Some(refusal), _) => Err(refusal),
+            (None, None) => return,
+            (None, Some((input, image, outset))) => {
+                let area = bounds.dilate(px(*outset as f32 / input.scale));
+                if paint(area, image, window) {
+                    self.element.style().background = None;
+                    Ok(Shown {
+                        source: Scope::OwnedScene,
+                        appearance_held: self.request.follows_glass
+                            && self.request.variant == Variant::Regular,
+                    })
+                } else {
+                    Err(Refusal::EngineUnsupported)
+                }
+            }
+        };
+        let report = Report {
+            requested: self.request.source,
+            outcome,
+        };
+        if state.reported != Some(report) {
+            state.reported = Some(report);
+            let send = self.report.clone();
+            cx.defer(move |cx| send(report, cx));
         }
     }
 }
@@ -441,12 +491,7 @@ impl<E: Element + Styled> Element for Glass<E> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Some((input, image, outset)) = &self.kept.0.borrow().picture {
-            let area = bounds.dilate(px(*outset as f32 / input.scale));
-            if paint(area, image, window) {
-                self.element.style().background = None;
-            }
-        }
+        self.show(bounds, window, cx);
         self.element
             .paint(id, inspector, bounds, layout, state, window, cx);
     }
