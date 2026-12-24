@@ -42,7 +42,7 @@ class LiquidGlassSelectSeparator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("mx-2 my-1 h-px bg-border");
+            this.#hostRoot.classes("mx-[14px] my-2.5 h-px bg-foreground/8");
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {

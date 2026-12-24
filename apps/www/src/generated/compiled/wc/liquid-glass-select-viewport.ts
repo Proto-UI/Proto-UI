@@ -42,7 +42,7 @@ class LiquidGlassSelectViewport extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes("relative flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto p-2");
+            this.#hostRoot.classes("relative flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto p-2.5");
         };
         return this.#view = {
             root: this,

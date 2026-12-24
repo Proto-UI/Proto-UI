@@ -64,7 +64,7 @@ class LiquidGlassSelectLabel extends HTMLElement {
             $partRelations.attach({ family: "fam:1", role: "label" }, _root_2, $signal);
         });
         const $render = () => {
-            this.#hostRoot.classes("px-3 py-1 text-xs font-medium text-muted-foreground");
+            this.#hostRoot.classes("pr-[18px] py-1.5 font-sans font-normal text-muted-foreground text-[0.9375rem] leading-[1.25rem] pl-[30px]");
         };
         return this.#view = {
             root: this,
