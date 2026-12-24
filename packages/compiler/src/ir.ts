@@ -56,6 +56,15 @@ export function lookupDataType(
   return index < Math.min(types.length, before) ? types[index] : undefined;
 }
 
+/** An optional input has a Presence type. `inner` is the type of a value that a host supplies. */
+export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
+  const type = lookupDataType(ir.types, input.type);
+  const presence = type?.kind === 'presence';
+  const inner = presence ? type.value : input.type;
+  const domain = (presence ? lookupDataType(ir.types, inner) : type)?.kind ?? inner;
+  return { inner, presence, domain };
+}
+
 const f64 = new Float64Array(1);
 const u64 = new BigUint64Array(f64.buffer);
 export const numberBits = (value: number): string => (

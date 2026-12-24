@@ -305,11 +305,8 @@ function defPropsDefine(
         host.at(pv, 'options', at),
         `Prop ${name} requires enum options only for the enum type.`
       );
-    if (optional && (pt === 'enum' || d !== undefined))
-      badProp(
-        at,
-        `Optional prop ${name} must be a scalar, number-list, or string-list with no default.`
-      );
+    if (optional && d !== undefined)
+      badProp(host.at(pv, 'default', at), `Optional prop ${name} cannot declare a default.`);
     let constraints: NumberConstraints | NumberListConstraints | undefined;
     if (rawConstraints !== undefined) {
       const cAt = host.at(pv, 'constraints', at);
@@ -349,26 +346,24 @@ function defPropsDefine(
           `Prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}.`
         );
       }
-      if (optional === true) {
-        badProp(eAt, `Prop ${name}.empty cannot be combined with optional.`);
-      }
-      if (d === undefined) {
+      if (cm === 'fixed-instance') badProp(eAt, fixedEmptyMessage(name));
+      if (d === undefined && !optional) {
         badProp(eAt, `Prop ${name} with empty: 'fallback' requires a default.`);
       }
       const defaultAt = host.at(pv, 'default', at);
-      if (pt === 'string-list' && !isTextList)
+      if (pt === 'string-list' && !optional && !isTextList)
         badProp(defaultAt, `Prop ${name} with empty: 'fallback' requires a string list default.`);
-      if (pt === 'number' && !Number.isFinite(d))
+      if (pt === 'number' && !optional && !Number.isFinite(d))
         badProp(
           defaultAt,
           `Prop ${name} with empty: 'fallback' requires a finite numeric default.`
         );
-      if (pt === 'number-list' && !(Array.isArray(d) && d.every(Number.isFinite)))
+      if (pt === 'number-list' && !optional && !(Array.isArray(d) && d.every(Number.isFinite)))
         badProp(
           defaultAt,
           `Prop ${name} with empty: 'fallback' requires a finite numeric list default.`
         );
-      if (pt === 'enum' && !o!.includes(d as string))
+      if (pt === 'enum' && !optional && !o!.includes(d as string))
         badProp(defaultAt, `Prop ${name} default must be one of its declared enum options.`);
       empty = rawEmpty as AuthoringPropEmptyMode;
     }
@@ -415,6 +410,10 @@ function defPropsDefine(
   return host.run.obj(out);
 }
 
+const fixedEmptyMessage = (name: string) =>
+  `Fixed-instance prop ${name} cannot declare empty, because presence selects its owner. ` +
+  'Drop empty, or declare a default instead of optional.';
+
 function defExpose(
   host: ProducerHost,
   comp: CompBuilder,
@@ -450,6 +449,13 @@ function defExpose(
           'producer/controlled',
           site,
           'Controlled prop controlMode conflicts with local state.'
+        );
+      if (prop.empty && prop.controlMode === 'fixed-instance')
+        rejectSource(
+          DIAGNOSTIC_CODES.propSchema,
+          'props',
+          site.arguments[0] ?? site,
+          fixedEmptyMessage(prop.name)
         );
     }
     comp.controlled.push({

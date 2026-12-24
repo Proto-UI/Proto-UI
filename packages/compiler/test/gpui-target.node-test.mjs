@@ -329,6 +329,13 @@ function fallbackProbe() {
             constraints: { minLength: 2, sorted: 'asc' },
             empty: 'fallback',
           },
+          tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
+          marks: {
+            type: 'number-list',
+            optional: true,
+            constraints: { sorted: 'asc' },
+            empty: 'fallback',
+          },
         });
         const changes = def.state.define<number>('changes', { initialize: () => 0 });
         def.observe(
@@ -337,6 +344,12 @@ function fallbackProbe() {
             run.set(changes, run.get(changes) + 1);
           })
         );
+        const toneText = def.derive<string>('toneText', (read) => {
+          const tone = read.get(props.tone);
+          return tone.kind === 'omitted' ? 'none' : tone.value;
+        });
+        def.expose.state('toneText', toneText);
+        def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
         def.expose.state('count', props.count);
         def.expose.state('range', props.range);

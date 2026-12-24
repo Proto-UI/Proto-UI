@@ -1335,6 +1335,13 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
             default: [1, 2],
             empty: 'fallback',
           },
+          tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
+          marks: {
+            type: 'number-list',
+            optional: true,
+            constraints: { sorted: 'asc' },
+            empty: 'fallback',
+          },
         });
         const countChanges = def.state.define<number>('countChanges', { initialize: () => 0 });
         def.observe(
@@ -1343,6 +1350,12 @@ test('native Flutter C-PROPS-0009 fallback props analyze clean and distinguish m
             run.set(countChanges, run.get(countChanges) + 1);
           })
         );
+        const toneText = def.derive<string>('toneText', (read) => {
+          const tone = read.get(props.tone);
+          return tone.kind === 'omitted' ? 'none' : tone.value;
+        });
+        def.expose.state('toneText', toneText);
+        def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
         def.expose.state('count', props.count);
         def.expose.state('range', props.range);
@@ -1386,6 +1399,8 @@ void main() {
           count: double.nan,
           range: const <double>[5.0, 1.0],
           scores: const <double>[double.nan],
+          tone: 'bogus',
+          marks: const <double>[2, 1],
         ),
       ),
     );
@@ -1395,12 +1410,14 @@ void main() {
     expect(handle.range, [0.0, 1.0]);
     expect(handle.scores, [1.0, 2.0]);
     expect(handle.countChanges, 0.0);
+    expect(handle.toneText, 'none');
+    expect(handle.marks, null);
 
     // Int-backed and mutable lists convert to unmodifiable List<double> copies on updates
     final mutableRange = <int>[1, 2];
     final mutableScores = <num>[3, 4.5];
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: 'lg', count: 42, range: mutableRange, scores: mutableScores)),
+      wrap(FallbackProbe(key: key, size: 'lg', count: 42, range: mutableRange, scores: mutableScores, tone: 'loud', marks: const <int>[1, 2])),
     );
     mutableRange.add(99);
     mutableScores.add(88);
@@ -1411,26 +1428,32 @@ void main() {
     expect(() => handle.range.add(3.0), throwsUnsupportedError);
     expect(() => handle.scores.add(5.0), throwsUnsupportedError);
     expect(handle.countChanges, 1.0);
+    expect(handle.toneText, 'loud');
+    expect(handle.marks, [1.0, 2.0]);
 
     // An invalid value with the same shape as the old generic sentinel retains prevValid.
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: 'lg', count: const Object(), range: null, scores: null)),
+      wrap(FallbackProbe(key: key, size: 'lg', count: const Object(), range: null, scores: null, tone: null, marks: null)),
     );
     expect(handle.size, 'lg');
     expect(handle.count, 42.0);
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.toneText, 'loud');
+    expect(handle.marks, [1.0, 2.0]);
 
     // Explicit null retains prevValid and does not re-trigger observer
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null)),
+      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null, tone: null, marks: null)),
     );
     expect(handle.size, 'lg');
     expect(handle.count, 42.0);
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.toneText, 'loud');
+    expect(handle.marks, [1.0, 2.0]);
 
     // Invalid retains prevValid and does not re-trigger observer
     await tester.pumpWidget(
@@ -1441,6 +1464,8 @@ void main() {
           count: double.nan,
           range: const [9, 1],
           scores: const <double>[double.infinity],
+          tone: 'bogus',
+          marks: const <double>[2, 1],
         ),
       ),
     );
@@ -1449,6 +1474,8 @@ void main() {
     expect(handle.range, [1.0, 2.0]);
     expect(handle.scores, [3.0, 4.5]);
     expect(handle.countChanges, 1.0);
+    expect(handle.toneText, 'loud');
+    expect(handle.marks, [1.0, 2.0]);
 
     // Omitting props resets to declared default, clears prevValid, and triggers observer
     await tester.pumpWidget(wrap(FallbackProbe(key: key)));
@@ -1457,16 +1484,20 @@ void main() {
     expect(handle.range, [0.0, 1.0]);
     expect(handle.scores, [1.0, 2.0]);
     expect(handle.countChanges, 2.0);
+    expect(handle.toneText, 'none');
+    expect(handle.marks, null);
 
     // Explicit null after omission stays on default
     await tester.pumpWidget(
-      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null)),
+      wrap(FallbackProbe(key: key, size: null, count: null, range: null, scores: null, tone: null, marks: null)),
     );
     expect(handle.size, 'base');
     expect(handle.count, 10.0);
     expect(handle.range, [0.0, 1.0]);
     expect(handle.scores, [1.0, 2.0]);
     expect(handle.countChanges, 2.0);
+    expect(handle.toneText, 'none');
+    expect(handle.marks, null);
   });
 }
 `
