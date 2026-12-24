@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { TYPE_FOOTNOTE } from '../type-scale';
 import {
   asFieldError,
   type FieldErrorProps,
@@ -11,7 +12,7 @@ export default definePrototype<FieldErrorProps, FieldErrorExposes>({
   setup(def) {
     const inherited = asFieldError();
     def.feedback.style.use(
-      tw('block px-1 text-sm font-medium leading-relaxed text-destructive break-words')
+      tw(`block px-1 ${TYPE_FOOTNOTE} font-medium text-destructive break-words`)
     );
     return inherited.render;
   },
