@@ -137,4 +137,3 @@ export type {
   RovingNavigation,
   RovingOrientation,
 } from './roving.ts';
-export { settleTouchPressFocus } from './touch-press-focus.ts';

@@ -4,8 +4,8 @@
   "name": "AsyncRegion",
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-    "start": 239,
-    "end": 692
+    "start": 264,
+    "end": 717
   },
   "props": [
     {
@@ -14,8 +14,8 @@
       "type": "text",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 339,
-        "end": 384
+        "start": 364,
+        "end": 409
       },
       "default": {
         "kind": "text",
@@ -28,8 +28,8 @@
       "type": "bool",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 392,
-        "end": 436
+        "start": 417,
+        "end": 461
       },
       "default": {
         "kind": "bool",
@@ -46,8 +46,8 @@
       "kind": "accessible",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-        "start": 469,
-        "end": 483
+        "start": 494,
+        "end": 508
       },
       "inputs": [
         {
@@ -55,8 +55,8 @@
           "fn": "acc_name:1",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 520,
-            "end": 548
+            "start": 545,
+            "end": 573
           }
         },
         {
@@ -64,8 +64,8 @@
           "fn": "acc_busy:2",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 554,
-            "end": 593
+            "start": 579,
+            "end": 618
           }
         }
       ],
@@ -82,8 +82,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 536,
-          "end": 547
+          "start": 561,
+          "end": 572
         }
       },
       "phase": "pure",
@@ -100,8 +100,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 536,
-            "end": 547
+            "start": 561,
+            "end": 572
           }
         }
       ]
@@ -113,8 +113,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 579,
-          "end": 592
+          "start": 604,
+          "end": 617
         }
       },
       "phase": "pure",
@@ -131,8 +131,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 579,
-            "end": 592
+            "start": 604,
+            "end": 617
           }
         }
       ]
@@ -144,8 +144,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 636,
-          "end": 681
+          "start": 661,
+          "end": 706
         }
       },
       "phase": "pure",
@@ -176,8 +176,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-            "start": 636,
-            "end": 681
+            "start": 661,
+            "end": 706
           }
         }
       ],
@@ -199,15 +199,15 @@
         "value": "text:3",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-          "start": 636,
-          "end": 681
+          "start": 661,
+          "end": 706
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt",
-      "start": 616,
-      "end": 683
+      "start": 641,
+      "end": 708
     }
   },
   "types": [],

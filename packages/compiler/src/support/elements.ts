@@ -1,5 +1,5 @@
 /** Web Components runtime helpers. */
-import { settleTouchPressFocus } from '@proto.ui/module-focus/web';
+import { settleTouchPressFocus } from '@proto.ui/module-focus/web/touch-press-focus';
 import {
   HOST_DISPLAY_CLASS,
   HOST_DISPLAY_RULE,
