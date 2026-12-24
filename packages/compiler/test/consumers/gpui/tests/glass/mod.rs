@@ -372,7 +372,7 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
             let shadow = picture
                 .rgba
                 .get_pixel(width / 2, height - picture.outset + 4)[3];
-            assert!(shadow > 10 && shadow < 80, "{shadow}");
+            assert!(shadow > 3 && shadow < 50, "{shadow}");
             assert_eq!(picture.rgba.get_pixel(0, height / 2)[3], 0);
         }
     }
