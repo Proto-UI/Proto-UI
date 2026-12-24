@@ -262,8 +262,7 @@
                   {
                     "name": "active",
                     "type": "boolean",
-                    "optional": true,
-                    "defaultExpression": "omittedInput"
+                    "optional": true
                   },
                   {
                     "name": "children",
@@ -369,8 +368,7 @@
                   {
                     "name": "label",
                     "type": "string",
-                    "optional": true,
-                    "defaultExpression": "omittedInput"
+                    "optional": true
                   },
                   {
                     "name": "onCountChange",
@@ -1198,7 +1196,7 @@
       "web-components": "028c1ba1303de8a331aa291f4bf6ae6d2e0cfe6aa1c1dd0c963a82ae3d8d2ae6"
     },
     "perTarget": {
-      "react": "45568d2538a0d4491730fcb42a3442bf5e154dfdd6f2596127926657e920f5e6",
+      "react": "4c04dadd99e1ef80b327669103ec208624ee097b53031615197caf38a5d85cc5",
       "vue3": "b6b3dc68162151430aa2f9744565f81712bfbfa4a1969a8887a5ed599d882fce",
       "vue2": "9d8a061de60ffa6080102e2a0ed633e3c9a3e6cbff3c8bd4d715334182695c07",
       "web-components": "cff44390fc4020eff37449f7e8c268b3113468e4f968d365867ea08ec35bdae0"
@@ -1206,7 +1204,7 @@
     "components": {
       "ExternalCounter": {
         "ir": "e2910b9e8344a2991f6e168b6eaf081ff5b7d5a5453f2b5cf7ec65ee42b73c54",
-        "react": "24e887f52b35da03600378498d084f2ee207bc8fc9b7d9d6d97172479144270e",
+        "react": "4a280659c8d3c9c5394aa68d7b84726654431de917a2f3b88935d3571c639670",
         "vue3": "9bd0c66f010f45e4152924d4082c31e23708428a6237251fd248d5de699e13e3",
         "vue2": "44ee2e7b7b66e05a3adc2f02730f1c9a05099130cbffab2ef11a9c1cf9364936",
         "web-components": "014df0ef79094f314b11106c3dbbcc0313d76af1ef95d462961c40f5a72ffa26"
@@ -1227,12 +1225,12 @@
       },
       "ExternalToggle": {
         "ir": "34db531283d55ed3022c3ae34d40483f1f9b5f3acd721ec375cf1ef1ccc858cc",
-        "react": "22483e66635651ecad97285e5ee07eb5a964653702fd8f132259a4a7c06fff44",
+        "react": "8afd6400d16a097c39cb0be6d4a26eeeaeba60f0ce1eee38c04074e17de16bd9",
         "vue3": "261db491ed33b5942eed0cedba35d0e4e6c51fdc622f3ee74d2ebfcb2722625b",
         "vue2": "d78f47fb27c7172492502ff7945823f52e80fae0172acbd4d12438ed5b8df376",
         "web-components": "e82e27e5c112b93dcb76a92abc03afc213709b77819478895f23d9c24fcdbb0b"
       }
     },
-    "overall": "6c9cdd61119e80c9829c7678a14e471c4449e3538a404f2187fdc72bb4389572"
+    "overall": "5e8b3ddb9ce1719e0b9f3eba7c9340c8dcf1700ddd0161a3e33653da22ced957"
   }
 }
