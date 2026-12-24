@@ -465,13 +465,17 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
-    for (const child of children)
+    const drawn = children.flatMap((child) => [
+      ...(holdsText && child.text
+        ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
+        : []),
+      setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
+    ]);
+    if (root && caps.present)
       lines.push(
-        ...(holdsText && child.text
-          ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
-          : []),
-        setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr]))
+        stmt({ kind: 'if', cond: b.value(caps.present, 'self').e, then: { stmts: drawn } })
       );
+    else lines.push(...drawn);
     const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */

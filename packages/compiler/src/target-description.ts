@@ -135,7 +135,8 @@ const gpui = {
   },
   scroll: missing('There is no scroll sampling or anchor binding.'),
   window: missing('There is no keyed viewport materializer.'),
-  presence: missing('There is no exit retention binding.'),
+  // Content that stays for an exit transition needs a retained element, which GPUI does not have.
+  presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },
   material: missing('There is no optical paint reservation binding.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': missing('There is no native editor binding.'),
