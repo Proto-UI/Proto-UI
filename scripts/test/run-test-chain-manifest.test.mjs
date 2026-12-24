@@ -352,7 +352,7 @@ test('layer coverage includes all nine layer dimensions plus default and loop co
   );
 
   const govSegs = pkg.scripts['test:governance'].split(' && ');
-  assert.equal(govSegs.length, 19);
+  assert.equal(govSegs.length, 20);
   const govNames = govSegs.map((seg) => {
     const m = /^corepack pnpm@10\.32\.1 -s ([\w:-]+)$/.exec(seg);
     assert.ok(m, `unexpected governance segment: ${seg}`);
@@ -366,7 +366,7 @@ test('layer coverage includes all nine layer dimensions plus default and loop co
 
   const releaseSteps = entrySteps('release');
   const releaseRefs = scriptRefs(releaseSteps);
-  // Full test denominator is referenced ONCE via test:all and none of its 19 steps
+  // Full test denominator is referenced ONCE via test:all and none of its 20 steps
   // are duplicated as sibling steps inside check:release.
   assert.equal(releaseRefs.filter((n) => n === 'test:all').length, 1);
   for (const name of govNames) {
