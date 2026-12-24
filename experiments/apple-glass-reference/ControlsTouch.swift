@@ -43,22 +43,29 @@ final class ControlsTouch: XCTestCase {
 
   /// Holds every control over the shared background, while capture.sh takes one picture after the other.
   @MainActor func testHeld() {
-    let whole = CGVector(dx: 0.5, dy: 0.5)
-    for scheme in ["light", "dark"] {
-      let app = XCUIApplication()
-      app.launchArguments = ["-page", "others", "-scheme", scheme, "-backdrop", "refraction"]
-      app.launch()
-      print("MEASURED held \(scheme)")
-      for index in 0..<2 {
-        app.switches.element(boundBy: index).coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
-      }
-      app.sliders.firstMatch.coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
-      app.segmentedControls.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.5))
-        .press(forDuration: 2.5)
-      for index in 0..<2 {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Button'")).element(boundBy: index)
-          .coordinate(withNormalizedOffset: whole).press(forDuration: 2.5)
-      }
+    // TEST_RUNNER_BACKDROPS names other backgrounds.
+    let named = ProcessInfo.processInfo.environment["BACKDROPS"] ?? "refraction"
+    for backdrop in named.split(separator: ",").map(String.init) {
+      for scheme in ["light", "dark"] { hold(scheme, backdrop) }
+    }
+  }
+
+  @MainActor private func hold(_ scheme: String, _ backdrop: String) {
+    let app = XCUIApplication()
+    app.launchArguments = ["-page", "others", "-scheme", scheme, "-backdrop", backdrop]
+    app.launch()
+    print("MEASURED held \(scheme) \(backdrop)")
+    // The time in seconds since 1970 finds the picture in the list of capture.sh.
+    func press(_ name: String, _ element: XCUIElement, _ x: CGFloat = 0.5) {
+      print("MEASURED hold \(name) \(element.frame) from \(Int(Date().timeIntervalSince1970))")
+      element.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).press(forDuration: 2.5)
+      print("MEASURED release \(name) at \(Int(Date().timeIntervalSince1970))")
+    }
+    for index in 0..<2 { press("switch \(index)", app.switches.element(boundBy: index)) }
+    press("slider", app.sliders.firstMatch)
+    press("segment", app.segmentedControls.firstMatch, 0.17)
+    for index in 0..<2 {
+      press("button \(index)", app.buttons.matching(NSPredicate(format: "label CONTAINS 'Button'")).element(boundBy: index))
     }
   }
 
