@@ -73,7 +73,6 @@ const flush = async () => {
 const cases = [
   ['new-projection-families', 'duostrap', 'default'],
   ['new-projection-families', 'liquid-glass', 'default'],
-  ['liquid-glass-material', 'liquid-glass', 'regular'],
 ] as const;
 
 describe('Astro fixture callback ownership', () => {

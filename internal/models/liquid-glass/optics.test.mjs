@@ -16,6 +16,8 @@ const fields = [
   ['regular', 'dark', 120, '8080c0', [59, 57, 97]],
   ['regular', 'light', 56, '303030', [34, 34, 34]],
   ['regular', 'light', 56, '404040', [173, 173, 173]],
+  // Between the two greys on either side of the limit, and still light.
+  ['regular', 'light', 56, 'ff0000', [248, 149, 149]],
   ['regular', 'light', 56, '80c080', [202, 239, 202]],
   ['regular', 'dark', 56, '804040', [86, 46, 46]],
   ['regular', 'dark', 56, 'f0f0f0', [250, 250, 250]],

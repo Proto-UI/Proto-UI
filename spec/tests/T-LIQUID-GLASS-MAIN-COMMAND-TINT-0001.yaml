@@ -53,13 +53,11 @@ implementations:
     consumesCases: [T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-OWNERSHIP]
   - id: liquid-main-command-native
     kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-liquid-glass-prominent-tint.browser.test.ts
+    status: missing
     required: true
     consumesCases: [T-LIQUID-GLASS-MAIN-COMMAND-TINT-0001-CASE-NATIVE]
     notes:
-      - Exact-source native fixture and independent actual-size review remain required; local browser launch is unavailable and no previous Toggle or opaque Button receipt is new tint evidence.
-      - The four runtime browser jobs are 0.4/WIP. Default CI does not register them unless PUI_LIQUID_GLASS_INCLUDE_WIP=1. Portable candidate tests in this spec stay required.
+      - The browser suite asserted the pixels of the old kernel and left with it. The real pages need a new suite once their restyled parts have settled.
 verifies:
   contracts: [C-LIQUID-GLASS-MAIN-COMMAND-TINT-0001]
 exercises:
@@ -69,6 +67,9 @@ sources:
   - path: packages/prototypes/base/test/form-actions-material.test.ts
   - path: packages/prototypes/base/test/form-actions-quality.test.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Specify red/green complete candidate and ownership coverage separately from source-bound native and perceptual acceptance.

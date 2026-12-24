@@ -34,7 +34,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Dropdown Menu usage example"
 />
 
-- **Concentric geometry & layering**: The floating menu panel pairs a `rounded-2xl` outer container and `p-2` padding with `rounded-lg` items for concentric corner radii; menu items remain non-glass surfaces so glass is never stacked on glass.
+- **Geometry**: Sizes follow the iOS 26 menu: 250px wide with 32px corners, and rows 42px high with 17px labels that start 10px from every edge. Rows never get glass of their own. The current row is a flat gray fill whose corners are concentric with the panel. Opening a menu with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
+- **Red labels**: Destructive labels use Apple's normal red, about 3.6:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row (our choice for contrast, not Apple's look), with `prefers-contrast: more`, and on hosts that cannot report the preference. With `prefers-contrast: more` the fill of a red row is half as strong, so the label reaches 4.5:1 on it too.
 - **Optical material & fallback**: `Trigger` and `Content` request `liquid-glass` optical material when an in-app backdrop source is available and fall back automatically to readable opaque surfaces when portaled outside the canvas or when accessibility preferences restrict transparency. Use `material="opaque"` to opt out explicitly.
 
 ## Examples
@@ -61,7 +62,7 @@ Distinguish secondary menus from primary creation menus using `prominence="regul
 
 ### Opaque Material Opt-out
 
-Set `material="opaque"` on `Trigger` or `Content` when embedding inside another glass layer to prevent glass-on-glass stacking; disabled triggers likewise withdraw glass while preserving legible opaque contrast.
+Set `material="opaque"` on `Trigger` or `Content` when embedding inside another glass layer to prevent glass-on-glass stacking; a disabled `regular` trigger keeps its glass and grays its label, and a disabled `prominent` trigger turns into a flat gray fill.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-dropdown-menu-opaque"

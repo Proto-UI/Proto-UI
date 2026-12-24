@@ -6,8 +6,6 @@ This directory holds executable probes, comparison scenes and their source/prove
 | --- | --- |
 | [`effect-graph/`](effect-graph/README.md) | Static modeling of pinned effect pipelines, resources and bindings. |
 | [`glass-flutter/`](glass-flutter/README.md) | What a fragment shader sees behind a Flutter widget, with Impeller and with Skia. |
-| [`liquid-elevation-control/`](liquid-elevation-control/README.md) | Matched Liquid Surface elevation variants using the actual family prototype. |
-| [`material-initial-paint/`](material-initial-paint/README.md) | Initial material paint and source-bound browser evidence. |
 | [`material-specializer/`](material-specializer/README.md) | Source-specialized material programs and source/emitted consumer experiments. |
 
 ## Run and extend a fixture

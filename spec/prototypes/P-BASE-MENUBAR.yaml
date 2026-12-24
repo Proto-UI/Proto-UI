@@ -64,6 +64,10 @@ criteria:
       en: >-
         Menubar must export `menubarSub`, `menubarSubTrigger`, `menubarSubContent`, and equivalent `asHook` entries. Pressing `ArrowRight` while focused on `SubTrigger` must open and enter its submenu rather than switching to the adjacent top-level Menubar panel; pressing `ArrowLeft` or `Escape` inside an open `SubContent` must close only that submenu and restore focus to `SubTrigger` without switching top-level panels; switching or closing the enclosing top-level panel must cascade-close all open descendant submenus.
 
+  - id: P-BASE-MENUBAR-ROW-POINTER
+    text:
+      zh-CN: 菜单行（Item、Link、CheckboxItem、RadioItem、SubTrigger）暴露 `hovered` 与 `pressed`，与 `focused` 相互独立，因为打开菜单会让第一行获得焦点。禁用行和已关闭层级中的行两者均为 false。Base 不规定任何绘制。
+      en: Menu rows (Item, Link, CheckboxItem, RadioItem, SubTrigger) expose `hovered` and `pressed` separate from `focused`, because opening a menu focuses its first row. Both are false for a disabled row and for a row of a closed level. Base prescribes no paint.
 dependsOn:
   contracts:
     - C-PROPS-0001
@@ -94,6 +98,9 @@ openQuestions:
       - criterion:P-BASE-MENUBAR#P-BASE-MENUBAR-SOURCE-ENTRY
       - activation:P-BASE-MENUBAR
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Exposed where the pointer is on every menu row, so a family can fill a row without filling the one that only has focus.
   - version: 0.3.0
     change: revised
     summary: Added draft Base definitions for Menubar grouping parts, CheckboxItem, RadioGroup/RadioItem, and nested Sub/SubTrigger/SubContent with top-level horizontal navigation arbitration.

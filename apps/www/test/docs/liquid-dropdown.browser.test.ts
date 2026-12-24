@@ -58,7 +58,7 @@ const observe = (target: Locator) =>
     return {
       quality: element.dataset.materialQuality ?? null,
       reason: element.dataset.materialReason ?? null,
-      phase: element.dataset.materialPhase ?? null,
+      notes: element.dataset.materialNotes ?? null,
       expanded: element.getAttribute('aria-expanded'),
       disabled: element.getAttribute('aria-disabled'),
       color: css.color,
@@ -209,11 +209,11 @@ for (const runtime of RUNTIMES)
           .poll(
             async () => {
               lastMaterialObservation = await observe(trigger);
-              return lastMaterialObservation.phase;
+              return lastMaterialObservation.notes;
             },
             { timeout: 10_000 }
           )
-          .toBe('pressed');
+          .toBe('press-held');
         await capture('pressed');
         expect((await observe(trigger)).quality).toBe('self-optical');
         await page.mouse.up();

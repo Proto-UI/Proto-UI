@@ -1,10 +1,11 @@
 //! Where glass takes its background from, and what a part shows when it cannot be glass.
 
 use crate::support::ObservedText;
+use generated_gpui_consumer::official::glass_button;
 use gpui::{
     deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, Context, DevicePixels, Div,
-    HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, ScaledPixels,
-    Size, Window, WindowHandle,
+    Entity, HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer,
+    ScaledPixels, Size, StyleRefinement, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
 use proto_ui_gpui_support::{glass::*, lens::lens};
@@ -73,25 +74,27 @@ struct Page {
     flat: bool,
     style: fn(Div) -> Div,
     kept: Kept,
-    outcomes: Rc<RefCell<Vec<Report>>>,
+    /// How many glasses the part asks for.
+    asks: usize,
 }
 impl Render for Page {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let part = (self.style)(div().w(px(40.)).h(px(20.)).bg(rgb(PLATE)).rounded_full());
-        let request = Request {
+        let slot = Slot {
             source: Scope::InAppBackdrop,
             follows_glass: true,
+        };
+        let candidate = Candidate {
             variant: self.variant,
             tint: self.tint,
+            press: true,
         };
-        let outcomes = self.outcomes.clone();
-        let part = glass(
-            part,
-            request,
-            self.kept.clone(),
-            model,
-            move |outcome, _| outcomes.borrow_mut().push(outcome),
-        );
+        let candidates = [
+            (false, candidate),
+            (self.asks > 0, candidate),
+            (self.asks > 1, candidate),
+        ];
+        let part = glass(part, slot, candidates, self.kept.clone(), model);
         let part = if self.deferred {
             deferred(part).into_any_element()
         } else {
@@ -135,7 +138,7 @@ impl Stage {
             flat: false,
             style: |part| part,
             kept: Kept::default(),
-            outcomes: Rc::default(),
+            asks: 1,
         };
         change(&mut page);
         let window = cx
@@ -167,21 +170,23 @@ impl Stage {
             .borrow()
             .contains(&Some(rgb(PLATE).into()))
     }
-    fn outcomes(&mut self) -> Vec<Result<Shown, Refusal>> {
-        let reports = self
+    fn outcome(&mut self) -> Result<Shown, Refusal> {
+        let report = self
             .window
-            .update(&mut self.cx, |page, _, _| page.outcomes.borrow().clone())
+            .update(&mut self.cx, |page, _, _| page.kept.report())
+            .unwrap()
             .unwrap();
-        assert!(reports
-            .iter()
-            .all(|report| report.requested == Scope::InAppBackdrop));
-        reports.iter().map(|report| report.outcome).collect()
+        assert_eq!(report.requested, Scope::InAppBackdrop);
+        report.outcome
     }
 }
 fn shown(appearance_held: bool) -> Result<Shown, Refusal> {
     Ok(Shown {
         source: Scope::OwnedScene,
         appearance_held,
+        press_held: true,
+        transparency_unknown: false,
+        contrast_unknown: false,
     })
 }
 fn allowed() -> Option<Preferences> {
@@ -189,7 +194,7 @@ fn allowed() -> Option<Preferences> {
     Some(Preferences {
         transparency: none,
         contrast: none,
-        forced_colors: none,
+        forced_colors: false,
         scheme: Some(Scheme::Dark),
     })
 }
@@ -231,10 +236,10 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
     assert_eq!(DRAWN.take().len(), 0, "nothing changed");
     stage.show(|page| page.source = Some(Source::color([0.; 3])));
     assert_eq!(DRAWN.take()[0].behind(3., 3., 1.), [0.; 3]);
-    assert_eq!(stage.outcomes(), [shown(true)], "reported once");
+    assert_eq!(stage.outcome(), shown(true));
     stage.show(|page| page.variant = Variant::Clear);
     assert_eq!(DRAWN.take().len(), 1);
-    assert_eq!(stage.outcomes(), [shown(true), shown(false)]);
+    assert_eq!(stage.outcome(), shown(false));
 }
 
 #[test]
@@ -245,17 +250,27 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 10] = [
-        (None, |_| {}, Refusal::Preference("reduced-transparency")),
+    let cases: [(Option<Preferences>, Change, Refusal); 14] = [
+        (None, |_| {}, Refusal::LegibilityUnproven),
         (
             state(|stated| stated.transparency = Preference::Restricted),
             |_| {},
             Refusal::Preference("reduced-transparency"),
         ),
         (
-            state(|stated| stated.contrast = Preference::Unknown),
+            state(|stated| stated.contrast = Preference::Restricted),
             |_| {},
             Refusal::Preference("contrast"),
+        ),
+        (
+            state(|stated| stated.forced_colors = true),
+            |_| {},
+            Refusal::Preference("forced-colors"),
+        ),
+        (
+            state(|stated| stated.contrast = Preference::Unknown),
+            |page| page.variant = Variant::Clear,
+            Refusal::LegibilityUnproven,
         ),
         (
             state(|stated| stated.scheme = None),
@@ -278,6 +293,8 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             Refusal::SourceUnavailable,
         ),
         (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
+        (allowed(), |page| page.asks = 0, Refusal::NoCandidate),
+        (allowed(), |page| page.asks = 2, Refusal::CandidateConflict),
         (
             allowed(),
             |page| page.style = |part| part.rounded_tl_none(),
@@ -291,7 +308,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     ];
     for (index, (preferences, change, refusal)) in cases.into_iter().enumerate() {
         let mut stage = Stage::new(preferences, change);
-        assert_eq!(stage.outcomes(), [Err(refusal)], "case {index}");
+        assert_eq!(stage.outcome(), Err(refusal), "case {index}");
         assert_eq!(DRAWN.take().len(), 0, "case {index}");
         assert!(stage.painted.images.borrow().is_empty(), "case {index}");
         assert!(
@@ -304,13 +321,7 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     stage.cx.update(|cx| Preferences::default().state(cx));
     stage.show(|_| {});
     assert!(stage.has_plate());
-    assert_eq!(
-        stage.outcomes(),
-        [
-            shown(true),
-            Err(Refusal::Preference("reduced-transparency"))
-        ]
-    );
+    assert_eq!(stage.outcome(), Err(Refusal::LegibilityUnproven));
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
     assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
@@ -361,7 +372,7 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
             let shadow = picture
                 .rgba
                 .get_pixel(width / 2, height - picture.outset + 4)[3];
-            assert!(shadow > 10 && shadow < 80, "{shadow}");
+            assert!(shadow > 3 && shadow < 50, "{shadow}");
             assert_eq!(picture.rgba.get_pixel(0, height / 2)[3], 0);
         }
     }
@@ -388,5 +399,90 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
         let place = (level - 0.0741 * 255.) / 1.0405;
         let error = place - x as f32 - shift;
         assert!(error.abs() <= 2.5, "{side} at {x}: {error}");
+    }
+}
+
+struct Shelf(Entity<glass_button::Button>);
+impl Render for Shelf {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        scene(
+            Source::color([0.5; 3]),
+            div().size(px(200.)).child(self.0.clone()),
+        )
+    }
+}
+
+#[test]
+fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
+    let painted = Painted::default();
+    let slot = painted.clone();
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(ObservedText::default()),
+        Arc::new(()),
+        move || Ok(Some(Box::new(slot.clone()))),
+    );
+    cx.update(|cx| allowed().unwrap().state(cx));
+    let tokens = |token: &str, style: &mut StyleRefinement| match token {
+        "bg-secondary" | "bg-primary" | "bg-destructive" => {
+            style.background = Some(rgb(PLATE).into())
+        }
+        "rounded-full" => {
+            let round = Some(px(9999.).into());
+            style.corner_radii.top_left = round;
+            style.corner_radii.top_right = round;
+            style.corner_radii.bottom_right = round;
+            style.corner_radii.bottom_left = round;
+        }
+        _ => {}
+    };
+    let button = cx.update(|cx| {
+        let scope = glass_button::ContextScope::new(tokens);
+        glass_button::Button::mount(glass_button::ButtonProps::new(), &scope, cx).unwrap()
+    });
+    button.update(&mut cx, |view, cx| {
+        view.set_style_projection(
+            |_, style| {
+                style.size.width = Some(px(40.).into());
+                style.size.height = Some(px(20.).into());
+            },
+            cx,
+        );
+    });
+    let shown = button.clone();
+    let window = cx
+        .open_window(size(px(200.), px(200.)), |_, cx| cx.new(|_| Shelf(shown)))
+        .unwrap();
+    let props = |variant: Option<&str>, material: Option<&str>| glass_button::ButtonProps {
+        variant: variant.map(|name| Some(name.into())),
+        material: material.map(|name| Some(name.into())),
+        ..glass_button::ButtonProps::new()
+    };
+    let glass = Ok(Shown {
+        source: Scope::OwnedScene,
+        appearance_held: false,
+        press_held: true,
+        transparency_unknown: false,
+        contrast_unknown: false,
+    });
+    for (variant, material, outcome) in [
+        (None, None, glass),
+        (None, Some("opaque"), Err(Refusal::NoCandidate)),
+        (Some("prominent"), None, Err(Refusal::TintUnavailable)),
+        (Some("destructive"), None, Err(Refusal::TintUnavailable)),
+        (Some("regular"), None, glass),
+    ] {
+        button.update(&mut cx, |view, cx| {
+            view.set_props(props(variant, material), cx);
+        });
+        cx.run_until_parked();
+        cx.capture_screenshot(window.into()).unwrap();
+        let report = button
+            .read_with(&cx, |view, _| view.glass_report())
+            .unwrap();
+        assert_eq!(report.requested, Scope::InAppBackdrop);
+        assert_eq!(report.outcome, outcome);
+        assert_eq!(painted.images.borrow().len(), usize::from(outcome.is_ok()));
+        let plate = painted.fills.borrow().contains(&Some(rgb(PLATE).into()));
+        assert_eq!(plate, outcome.is_err(), "{variant:?} {material:?}");
     }
 }

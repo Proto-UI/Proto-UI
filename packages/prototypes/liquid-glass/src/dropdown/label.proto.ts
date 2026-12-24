@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
+import { MENU_INSET, MENU_INSET_ICON, MENU_LABEL } from '../overlay-surface';
 
 export interface DropdownLabelProps {
   inset?: boolean;
@@ -14,15 +15,15 @@ const dropdownLabel = definePrototype({
     asDropdownLabel();
     def.rule({
       when: () => true,
-      style: tw('pr-3 py-1 text-xs font-medium text-muted-foreground'),
+      style: tw(MENU_LABEL),
     });
     def.rule({
       when: (read) => !read.get(props.inset),
-      style: tw('pl-3'),
+      style: tw(MENU_INSET),
     });
     def.rule({
       when: (read) => read.get(props.inset),
-      style: tw('pl-9'),
+      style: tw(MENU_INSET_ICON),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

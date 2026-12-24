@@ -13,8 +13,8 @@ statement:
 criteria:
   - id: P-LIQUID-GLASS-DROPDOWN-MENU-ITEM-SEMANTICS-AND-PAINT
     text:
-      zh-CN: 全部行为继续遵守共同定义；本家源码配方和实际绘制证据分开验收，不能用fallback冒充光学效果完成。
-      en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion.
+      zh-CN: 全部行为继续遵守共同定义；本家源码配方和实际绘制证据分开验收，不能用fallback冒充光学效果完成。行高 42px；当前行是平面填充，圆角与面板同心，不使用玻璃。用指针打开时没有填充行；填充只在指针悬停或 focus-visible 时出现。
+      en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion. A row is 42px high. The current row is a flat fill with corners concentric with the panel, and never glass. A menu opened with the pointer shows no filled row; the fill appears only for hover or focus-visible.
 inherits:
   prototypes:
     - P-BASE-DROPDOWN-MENU-ITEM
@@ -23,6 +23,9 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/dropdown/item.proto.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Take shape, sizes and row paint from the iOS 26 menu and leave the edge to the glass.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the missing family projection without broader compatibility or platform admission.

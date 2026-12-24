@@ -35,8 +35,8 @@ export const LIQUID_GLASS_OPTICS = {
   clearGain: 1.0405,
   /** pt, a shorter side below this makes small glass; 57 to 119 is not measured */
   turnSide: 80,
-  /** luma of the average below which light glass turns dark */
-  turnLight: 0.22,
+  /** luma of the average below which light glass turns dark; measured between 0.188 and 0.212 */
+  turnLight: 0.2,
   /** luma of the average from which dark glass turns light */
   turnDark: 0.91,
   /** of the shorter side: how far around the shape the average reaches */
@@ -137,22 +137,32 @@ export const LIQUID_GLASS_OPTICS = {
   rimOutsideSmall: 0.14,
   /** pt, the same for large regular glass */
   rimOutsideLarge: 18,
-  /** pt, sigma; regular glass only */
-  shadowBlur: 18,
+  /** pt, added to the shape and its radius on every side; regular glass only */
+  shadowGrow: 10,
+  /** pt, sigma */
+  shadowBlur: 12,
   /** pt */
   shadowDown: 8,
-  /** as the two below, for small glass in both schemes */
-  shadowCoverSmall: 0.164,
-  /** as the two below, for small glass in both schemes */
-  shadowWideSmall: 0.067,
+  /** black over the backdrop under full shadow, small light glass */
+  shadowSmallLight: 0.125,
+  /** luma of the average from which it gets weaker */
+  shadowSmallLightFrom: 0.4078,
+  /** the same at shadow-small-light-to */
+  shadowSmallLightHigh: 0.083,
+  /** luma of the average above which it drops at once */
+  shadowSmallLightTo: 0.951,
+  /** the same above shadow-small-light-to */
+  shadowSmallLightWhite: 0.0424,
+  /** the same for small dark glass */
+  shadowSmallDark: 0.0236,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverLight: 0.246,
+  shadowCoverLight: 0.124,
   /** share of the wide average added under full shadow */
-  shadowWideLight: 0.143,
+  shadowWideLight: 0.067,
   /** share of the backdrop taken away under full shadow */
-  shadowCoverDark: 0.204,
+  shadowCoverDark: 0.163,
   /** share of the wide average added under full shadow */
-  shadowWideDark: 0.068,
+  shadowWideDark: 0.083,
   /** luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation */
   smallToneLight: [
     0.651, 0.651, 0.6588, 0.6667, 0.6784, 0.7137, 0.7373, 0.7647, 0.8, 0.8431, 0.8745, 0.898,
