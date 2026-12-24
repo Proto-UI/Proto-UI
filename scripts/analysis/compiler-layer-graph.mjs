@@ -2235,7 +2235,7 @@ export function buildRemediationRegister(analysis, options = {}) {
         : '');
     const proposedAction =
       cutCandidates.length > 0
-        ? `Break cycle [${witnessPath}] and all alternate SCC loops by relocating/inverting all ${coveredViolationIds.length} disallowed-direction SCC edge(s) [${pairSummary}, cross-linked in coveredViolationIds]: ${hints} Remaining edges obey ALLOWED_LAYER_DIRECTIONS (a DAG), so no cycle can re-form.`
+        ? `Break cycle [${witnessPath}] and all alternate SCC loops by relocating/inverting all ${coveredViolationIds.length} disallowed-direction SCC edge(s) [${pairSummary}, cross-linked in coveredViolationIds]: ${hints}; remaining edges obey ALLOWED_LAYER_DIRECTIONS (a DAG), so no cycle can re-form.`
         : `Break the closed import loop [${witnessPath}] by relocating shared contracts into ir/shared-schema or inverting imports along [${cycleEdges
             .slice(0, 3)
             .map((e) => `${e.from}->${e.to}`)
