@@ -327,7 +327,6 @@ export function lowerInputRead(
       ]);
     }
   }
-  if (input.controlMode === 'dynamic') own = undefined;
   const { inner, presence } = inputShape(ir, input);
   const trustScalar =
     trusted &&
@@ -359,7 +358,8 @@ export function lowerInputRead(
     : input.default
       ? literalNode(input.default)
       : missing();
-  if (own) return cond(own, present, omitted);
+  // A host cannot supply undefined as a value of an optional input: it means omitted.
+  if (own && !presence) return cond(own, present, omitted);
   const check =
     absence === 'defined-value'
       ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))

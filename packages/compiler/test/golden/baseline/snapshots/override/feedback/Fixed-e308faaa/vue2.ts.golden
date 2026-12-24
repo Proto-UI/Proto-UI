@@ -30,7 +30,7 @@ const Fixed = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, FixedKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const size = $vm.size as unknown === undefined ? 24 : readNumber($vm.size, "Fixed.size");
                     const strokeWidth = $vm.strokeWidth as unknown === undefined ? 2 : readNumber($vm.strokeWidth, "Fixed.strokeWidth");
                     const stroke = $vm.stroke as unknown === undefined ? "currentColor" : readText($vm.stroke, "Fixed.stroke");
@@ -55,7 +55,7 @@ const Fixed = Vue.extend({
                                     d: "M8 8L7 7"
                                 }
                             }, [])])]);
-                })()
+                }
             }
         });
         return {};

@@ -36,7 +36,7 @@ export interface documentHandle extends documentProjection {
 }
 const document = forwardRef<documentHandle, documentProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "document.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "document.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "document.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "document.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "document.onActiveChange"),

@@ -37,13 +37,13 @@ Shadcn Button 继承 Base Button 的激活、键盘交互、焦点与禁用语�
 
 ## 用法
 
-在应用入口引入一次 `src/styles/proto-ui-style.css`（相对 `src/` 为 `./styles/proto-ui-style.css`）后即可渲染按钮。Web 目标通过 `@proto.ui/cli@0.3.0` 生成本地入口，GPUI 与 Flutter 可直接用 `@proto.ui/compiler` 编译 `button.proto.ts`。
+引入生成的样式表即可使用按钮。切换下方标签查看各框架代码，或直接编译为 GPUI / Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/button')}
   layout="browser"
   initialHost="wc"
-  label="Button 原型与目标代码映射"
+  label="Button 用法示例"
 />
 
 - **键盘与无障碍**：继承自 [Base Button](../../base/button/)，支持 `Enter` 与 `Space` 激活、焦点环与禁用拦截。纯图标按钮请使用视觉隐藏文本（如 `sr-only`）提供可访问名称。

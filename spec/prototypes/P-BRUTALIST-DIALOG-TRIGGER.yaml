@@ -38,11 +38,11 @@ criteria:
   - id: P-BRUTALIST-DIALOG-TRIGGER-INTERACTION
     text:
       en: >-
-        Hover and press settle the control along its hard shadow axis by +4px,+4px and clear the outer shadow. Press does not introduce a second displacement. Focus-visible uses a hard ring with offset. Disabled preserves geometry and paired fill while reducing emphasis with opacity-50 and pointer-events-none. These are visual projections of the existing Base states.
+        Hover settles the control +2px,+2px along its hard shadow axis and leaves a 2px shadow; press takes it to +4px,+4px and clears the outer shadow. The total travel never exceeds the resting shadow. Focus-visible uses a hard ring with offset. Disabled preserves geometry and paired fill while reducing emphasis with opacity-50 and pointer-events-none. These are visual projections of the existing Base states.
 
 
       zh-CN: >-
-        hover 与 press 均沿硬阴影轴位移 +4px,+4px 并清除外侧阴影，press 不叠加第二次位移。focus-visible 使用带 offset 的硬 ring；disabled 保持几何与色对并使用 opacity-50、pointer-events-none 降低强调。以上仅投射现有 Base state。
+        hover 沿硬阴影轴位移 +2px,+2px 并保留 2px 阴影；press 到达 +4px,+4px 并清除外侧阴影。总行程不超过静止阴影。focus-visible 使用带 offset 的硬 ring；disabled 保持几何与色对并使用 opacity-50、pointer-events-none 降低强调。以上仅投射现有 Base state。
 
 
   - id: P-BRUTALIST-DIALOG-TRIGGER-VISUAL-GRAMMAR
@@ -68,6 +68,9 @@ inherits:
     - id: P-BASE-DIALOG-TRIGGER
 verifies: { tests: [T-BRUTALIST-DIALOG-0001] }
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Split hover (2px) from press (4px) so a press on a hovered control stays visible.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Aligned draft visual grammar with neobrutalism-components 3306a802; preserved Base semantics and documented Proto UI extensions.

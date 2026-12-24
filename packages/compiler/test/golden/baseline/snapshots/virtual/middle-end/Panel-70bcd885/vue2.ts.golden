@@ -51,13 +51,13 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "" : readText($vm.label, "Panel.label");
                     const fallback = $vm.fallback as unknown === undefined ? "Idle" : readText($vm.fallback, "Panel.fallback");
                     return h("span", {
                         class: "chip"
                     }, [text_2(label, fallback)]);
-                })()
+                }
             }
         });
         return {};

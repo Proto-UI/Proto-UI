@@ -55,13 +55,13 @@ pnpm add @proto.ui/prototypes-lucide@0.3.0 @proto.ui/adapter-web-component@0.3.0
 
 ## 用法
 
-从独立子路径按需导入图标并通过对应框架的 Adapter 挂载（无需主题配置或 Tailwind），或使用 `@proto.ui/compiler` 直接编译到 GPUI / Flutter。
+按需从独立子路径导入图标并用对应框架的 Adapter 渲染（无需主题或 Tailwind 配置），也可直接编译为 GPUI / Flutter 原生源码。
 
 <CodeExample
   usage={lucideCheckUsage}
   layout="browser"
   initialHost="wc"
-  label="Lucide Check 图标原型与目标代码映射"
+  label="Lucide Check 图标用法示例"
 />
 
 示例将对勾图标与文本“Saved”并排展示，布局由应用控制。对于装饰性图标，请在宿主容器上对辅助技术隐藏图标，由旁边的可见文本表达含义；对于纯图标控件，请在所属按钮或链接上提供明确的可访问名称。

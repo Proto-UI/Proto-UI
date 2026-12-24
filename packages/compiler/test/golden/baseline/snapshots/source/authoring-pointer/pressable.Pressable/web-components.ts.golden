@@ -103,7 +103,7 @@ class Pressable extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Pressable.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let hovered: boolean = false;
         let pressed: boolean = false;
         let moves: number = 0;
@@ -267,7 +267,7 @@ class Pressable extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = "pressable";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Pressable.styleProjection")?.(Object.freeze({

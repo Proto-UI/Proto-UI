@@ -227,8 +227,8 @@ const AuthoringTransition = defineComponent({
             leave: leave,
             complete: complete
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 class: style(stateCell.value["st_phase:1"]).join(" "),
                 style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
@@ -237,7 +237,7 @@ const AuthoringTransition = defineComponent({
                     generation: stateCell.value["st_generation:3"]
                 }))
             }, [stateCell.value["st_phase:1"]]);
-        })();
+        };
     }
 });
 export { AuthoringTransition };

@@ -25,14 +25,14 @@ const Parity = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const same_true = props.same_true as unknown === undefined ? missingInput("Parity.same_true") : readBool(props.same_true, "Parity.same_true");
             const equal_true = props.equal_true as unknown === undefined ? missingInput("Parity.equal_true") : readBool(props.equal_true, "Parity.equal_true");
             const different_false = props.different_false as unknown === undefined ? missingInput("Parity.different_false") : readBool(props.different_false, "Parity.different_false");
             const nested_true = props.nested_true as unknown === undefined ? missingInput("Parity.nested_true") : readBool(props.nested_true, "Parity.nested_true");
             const nested_different_false = props.nested_different_false as unknown === undefined ? missingInput("Parity.nested_different_false") : readBool(props.nested_different_false, "Parity.nested_different_false");
             return h("div", null, []);
-        })();
+        };
     }
 });
 export { Parity };

@@ -95,7 +95,7 @@ describe('native link facts through actual renderer props', () => {
         return (el?.getAttribute('data-pui-style') || el?.className || '').split(/\s+/);
       };
       link.dispatchEvent(new PointerEvent('pointerenter'));
-      await vi.waitFor(() => expect(tokens()).toContain('translate-x-1'));
+      await vi.waitFor(() => expect(tokens()).toContain('translate-x-0.5'));
       link.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
       link.focus();
       await vi.waitFor(() => expect(tokens()).toContain('translate-y-1'));
@@ -103,11 +103,11 @@ describe('native link facts through actual renderer props', () => {
       expect(tokens()).toContain('shadow-[0_0_0_0_#000]');
       window.dispatchEvent(new PointerEvent('pointerup', { button: 0 }));
       await vi.waitFor(() => expect((events.at(-1) as any).next.pressed).toBe(false));
-      // Hover and press share the same endpoint. The real props lease must still
-      // clear pressed, and only leaving hover restores resting elevation.
-      expect(tokens()).toContain('translate-y-1');
+      // Release returns to the hover depth, and only leaving hover restores resting elevation.
+      await vi.waitFor(() => expect(tokens()).toContain('translate-y-0.5'));
+      expect(tokens()).not.toContain('translate-y-1');
       link.dispatchEvent(new PointerEvent('pointerleave'));
-      await vi.waitFor(() => expect(tokens()).not.toContain('translate-y-1'));
+      await vi.waitFor(() => expect(tokens()).not.toContain('translate-y-0.5'));
       expect(link.isConnected).toBe(true);
       expect(host.querySelectorAll('a')).toHaveLength(1);
       // Later independent props remain live; the first hover update is not enough.

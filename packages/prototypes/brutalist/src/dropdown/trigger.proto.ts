@@ -6,7 +6,11 @@ import {
   tw,
 } from '@proto.ui/core';
 import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown';
-import { BRUTALIST_MOTION_HIT_TOKENS } from '../style';
+import {
+  BRUTALIST_HOVER_LIFT_TOKENS,
+  BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_PRESS_TOKENS,
+} from '../style';
 import type { BrutalistDropdownTriggerExposes, BrutalistDropdownTriggerProps } from './types';
 import { setupBrutalistActionMotion } from '../motion';
 
@@ -114,21 +118,13 @@ const dropdownTrigger = definePrototype<
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
-          )
-        ),
+        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
 
     def.rule({
       when: (w) => w.state(pressed).eq(true),
       intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
-          )
-        ),
+        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
 
     def.rule({

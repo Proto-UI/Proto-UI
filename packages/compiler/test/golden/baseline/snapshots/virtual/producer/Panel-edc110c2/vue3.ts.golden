@@ -18,7 +18,7 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => ({
             flag: props.flag as unknown === undefined ? false : readBool(props.flag, "Panel.flag")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const out = shallowRef<number>(0);
         function act(): ActionDispatch<void> {
             if (!$owner.active())
@@ -39,10 +39,10 @@ const Panel = defineComponent({
         $expose({
             act: act
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", null, []);
-        })();
+        };
     }
 });
 export { Panel };

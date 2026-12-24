@@ -41,7 +41,7 @@ const Choice = Vue.extend({
             label: $vm.label as unknown === undefined ? "Remember me" : readText($vm.label, "Choice.label"),
             disabled: $vm.disabled as unknown === undefined ? false : readBool($vm.disabled, "Choice.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const checked = Vue.observable({
             value: false as boolean
         });
@@ -74,7 +74,7 @@ const Choice = Vue.extend({
         });
         Object.defineProperty($vm, ChoiceKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("div", {
                         style: readCallback($vm.styleProjection, "Choice.styleProjection")?.(Object.freeze({
@@ -88,7 +88,7 @@ const Choice = Vue.extend({
                             "data-pui-a11y-actions": "activate"
                         }
                     }, [$renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get checked(): boolean {
                         $owner.read();

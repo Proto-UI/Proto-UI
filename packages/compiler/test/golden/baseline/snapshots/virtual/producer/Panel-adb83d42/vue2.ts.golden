@@ -38,7 +38,7 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => ({
             a: $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -68,14 +68,14 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         attrs: {
                             tabindex: String(0)
                         }
                     }, [text(n)]);
-                })(),
+                },
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
                         immediate: true

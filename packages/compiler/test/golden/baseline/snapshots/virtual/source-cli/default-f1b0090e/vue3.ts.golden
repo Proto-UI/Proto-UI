@@ -105,7 +105,7 @@ const Toggle = defineComponent({
             },
             adoptedCallback: activate
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 type: "button",
@@ -122,7 +122,7 @@ const Toggle = defineComponent({
                     observeNativeAction(activate());
                 }
             }, [text($renderInputs.active, localActive.value)]);
-        })();
+        };
     }
 });
 export { Toggle };

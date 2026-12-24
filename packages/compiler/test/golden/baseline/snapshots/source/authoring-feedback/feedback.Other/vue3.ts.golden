@@ -21,7 +21,7 @@ const Other = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const size = props.size as unknown === undefined ? 24 : readNumber(props.size, "Other.size");
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Other.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Other.stroke");
@@ -44,7 +44,7 @@ const Other = defineComponent({
                     }, []), h("path", {
                         d: "M8 8L7 7"
                     }, [])])]);
-        })();
+        };
     }
 });
 export { Other };

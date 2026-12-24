@@ -53,7 +53,7 @@ const Rows = defineComponent({
             extent: props.extent as unknown === undefined ? 20 : readNumber(props.extent, "Rows.extent"),
             position: props.position as unknown === undefined ? 0 : readNumber(props.position, "Rows.position")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $geometry = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refreshTick = shallowRef(0);
@@ -142,21 +142,19 @@ const Rows = defineComponent({
         });
         return () => {
             void $refreshTick.value;
-            return (() => {
-                const $renderInputs = $owner.read();
-                const $req = $windowRequest = $window.request;
-                return h("section", {
-                    ref: $bindView
-                }, [h("div", {
-                        style: $window.trackStyle
-                    }, [...$req ? $req.keys.map(($k, $i) => h("div", {
-                            key: $k,
-                            "data-window-key": $k,
-                            style: $window.rowStyle($req.start + $i)
-                        }, [...$slots.item?.({
-                                key: $k
-                            }) ?? []])) : []])]);
-            })();
+            $owner.read();
+            const $req = $windowRequest = $window.request;
+            return h("section", {
+                ref: $bindView
+            }, [h("div", {
+                    style: $window.trackStyle
+                }, [...$req ? $req.keys.map(($k, $i) => h("div", {
+                        key: $k,
+                        "data-window-key": $k,
+                        style: $window.rowStyle($req.start + $i)
+                    }, [...$slots.item?.({
+                            key: $k
+                        }) ?? []])) : []])]);
         };
     }
 });

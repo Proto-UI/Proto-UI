@@ -111,10 +111,12 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   def.context.provide(TOAST_CONTEXT, { id, open: true, type: 'default', dismissible: true });
   def.context.subscribe(TOAST_CONTEXT);
 
-  const labelledBy = def.state.string('labelledBy', ''),
-    describedBy = def.state.string('describedBy', '');
-  a11y.relation('labelledBy', { target: labelledBy });
-  a11y.relation('describedBy', { target: describedBy });
+  a11y.relation('labelledBy', {
+    target: { kind: 'part', family: TOAST_FAMILY, role: 'title', key: 'title' },
+  });
+  a11y.relation('describedBy', {
+    target: { kind: 'part', family: TOAST_FAMILY, role: 'description', key: 'description' },
+  });
 
   def.expose.state('open', open);
   def.expose.state('paused', paused);
@@ -347,19 +349,6 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncPaused();
   });
 
-  const relations = (run: RunHandle<ToastRootProps>) => {
-    labelledBy.set(
-      run.anatomy.has(TOAST_FAMILY, 'title') ? id + '-title' : '',
-      'reason: toast title relationship'
-    );
-    describedBy.set(
-      run.anatomy.has(TOAST_FAMILY, 'description') ? id + '-description' : '',
-      'reason: toast description relationship'
-    );
-  };
-  def.anatomy.subscribeParts(TOAST_FAMILY, 'title', relations);
-  def.anatomy.subscribeParts(TOAST_FAMILY, 'description', relations);
-
   def.lifecycle.onCreated((run) => {
     currentRun = run;
     const p = run.props.get();
@@ -379,7 +368,6 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     mounted = true;
     if (open.get()) syncViewportMembership(run, true);
     syncViewport(run);
-    relations(run);
     syncPaused();
     schedule();
   });

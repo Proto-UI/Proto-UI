@@ -1234,7 +1234,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...[
       'a_fieldset_takes_its_name_and_description_from_its_parts',
       'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
-      'a_root_points_at_the_accessible_text_inside_its_part',
+      'a_glass_root_points_at_the_accessible_text_inside_its_part',
       'a_title_shows_its_text_and_has_no_name_of_its_own',
     ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
@@ -1300,6 +1300,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
     /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments \.\.\. ok\r?$/m,
+    /^test glass::glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture \.\.\. ok\r?$/m,
+    /^test glass::a_part_that_cannot_be_glass_keeps_its_background_and_says_why \.\.\. ok\r?$/m,
     /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,

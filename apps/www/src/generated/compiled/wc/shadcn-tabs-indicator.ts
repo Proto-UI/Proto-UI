@@ -134,7 +134,7 @@ class ShadcnTabsIndicator extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_tabsValue: context_base_tabs() });
         const $owner = new LiveInputs($accepted);
-        const $initialInputs = $accepted();
+        $accepted();
         let value: string = "";
         let activeValue: string = "";
         let orientation: string = "horizontal";
@@ -199,7 +199,7 @@ class ShadcnTabsIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["bg-foreground"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsIndicator.styleProjection")?.(Object.freeze({
                 value: value,

@@ -28,7 +28,7 @@ const Toggle = defineComponent({
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "Toggle.active");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const active_2 = $inputs.active;
@@ -51,8 +51,8 @@ const Toggle = defineComponent({
         $expose({
             activate: activate
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("button", {
                 type: "button",
                 onClick: () => {
@@ -63,7 +63,7 @@ const Toggle = defineComponent({
                     observeNativeAction(activate());
                 }
             }, ["Toggle"]);
-        })();
+        };
     }
 });
 export { Toggle };

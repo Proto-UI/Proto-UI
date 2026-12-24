@@ -351,7 +351,7 @@ class Single extends HTMLElement {
             fieldName: this.#in_fieldName as unknown === undefined ? "" : readText(this.#in_fieldName, "Single.fieldName")
         }));
         let $renderInputs_2 = $owner_2.read();
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         let suffix: string = "";
@@ -657,7 +657,7 @@ class Multi extends HTMLElement {
             fieldName: this.#in_fieldName as unknown === undefined ? "" : readText(this.#in_fieldName, "Multi.fieldName")
         }));
         let $renderInputs_3 = $owner_3.read();
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         let focused_2: boolean = false;
         let focusVisible_2: boolean = false;
         let suffix_2: string = "";
@@ -902,7 +902,7 @@ class Picture extends HTMLElement {
             fit: this.#in_fit as unknown === undefined ? "contain" : readEnum(this.#in_fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
         let $renderInputs_4 = $owner_4.read();
-        const $initialInputs_3 = $owner_4.read();
+        $owner_4.read();
         const $nativeControl_3 = createImageView();
         const $syncDeps_3 = () => [$renderInputs_4.uri, $renderInputs_4.description, $renderInputs_4.decorative, $renderInputs_4.fit];
         const $syncEffect_3 = () => {
@@ -1076,7 +1076,7 @@ class Picker extends HTMLElement {
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Picker.disabled")
         }));
         let $renderInputs_5 = $owner_5.read();
-        const $initialInputs_4 = $owner_5.read();
+        $owner_5.read();
         const $nativeControl_4 = createFilePicker(true);
         const $syncDeps_4 = () => [$renderInputs_5.accept, $renderInputs_5.multiple, $renderInputs_5.disabled];
         const $syncEffect_4 = () => {

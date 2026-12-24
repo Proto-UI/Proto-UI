@@ -68,14 +68,14 @@ const HTMLDivElement = defineComponent({
                 return phase.value;
             }
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 style: readCallback(props.styleProjection, "HTMLDivElement.styleProjection")?.(Object.freeze({
                     phase: phase.value
                 }))
             }, [phase.value]);
-        })();
+        };
     }
 });
 export { HTMLDivElement };

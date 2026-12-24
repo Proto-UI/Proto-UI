@@ -39,7 +39,7 @@ type WcModuleParams = Parameters<LocalHost['module']>;
 function buildInputEffects(state: WcHostState, schedules: boolean) {
   const {
     syncs,
-    hoistedRenderInputs,
+    syncAfterInputs,
     synchronizer,
     windowResets,
     opened,
@@ -50,7 +50,7 @@ function buildInputEffects(state: WcHostState, schedules: boolean) {
     publishers,
   } = state;
   return (name: string): ts.Statement[] => [
-    ...(syncs.length && !hoistedRenderInputs.length ? [stmt(callIfSet(synchronizer))] : []),
+    ...(syncs.length && !syncAfterInputs ? [stmt(callIfSet(synchronizer))] : []),
     ...(windowResets.length && name === 'renderItem'
       ? [stmt(memberIfSet(opened, 'resetWindow'))]
       : []),

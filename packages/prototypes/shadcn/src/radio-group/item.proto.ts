@@ -58,12 +58,13 @@ const radioGroupItem = definePrototype<ShadcnRadioGroupItemProps, ShadcnRadioGro
       );
     }
     const style = setupShadcnStyleSelection(def, 'nova', { supportedStyles: SHADCN_STYLE_IDS });
-    def.context.provide(RADIO_GROUP_VISUAL, { style: 'nova' });
+    def.context.provide(RADIO_GROUP_VISUAL, { value: { style: 'nova' } });
+    let published: ShadcnStyleId = 'nova';
     const syncVisual = (run: RunHandle<ShadcnRadioGroupItemProps>) => {
-      if (run.context.tryRead(RADIO_GROUP_VISUAL)?.style !== style.get())
-        run.context.update(RADIO_GROUP_VISUAL, { style: style.get() });
+      if (published === style.get()) return;
+      published = style.get();
+      run.context.update(RADIO_GROUP_VISUAL, { value: { style: published } });
     };
-    def.context.trySubscribe(RADIO_GROUP_VISUAL);
     def.context.trySubscribe(SHADCN_STYLE_SCOPE, syncVisual);
     def.props.watchRaw(['styleProfile'], syncVisual);
     def.lifecycle.onCreated(syncVisual);

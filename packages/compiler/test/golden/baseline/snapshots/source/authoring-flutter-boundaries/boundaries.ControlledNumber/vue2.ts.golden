@@ -98,14 +98,14 @@ const ControlledNumber = Vue.extend({
         }
         Object.defineProperty($vm, ControlledNumberKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
                             local: stateCell.value["st_local:1"]
                         }))
                     }, [text(stateCell.value["st_local:1"])]);
-                })(),
+                },
                 handle: Object.freeze({
                     get local(): number {
                         $owner.read();

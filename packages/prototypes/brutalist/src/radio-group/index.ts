@@ -1,3 +1,10 @@
+import type { Prototype } from '@proto.ui/core';
+import radioGroupIndicatorProto from './indicator.proto';
+import type {
+  BrutalistRadioGroupIndicatorExposes,
+  BrutalistRadioGroupIndicatorProps,
+} from './types';
+
 export {
   default as BrutalistRadioGroupRoot,
   default as brutalistRadioGroupRoot,
@@ -6,10 +13,14 @@ export {
   default as BrutalistRadioGroupItem,
   default as brutalistRadioGroupItem,
 } from './item.proto';
-export {
-  default as BrutalistRadioGroupIndicator,
-  default as brutalistRadioGroupIndicator,
-} from './indicator.proto';
+export const brutalistRadioGroupIndicator: Prototype<
+  BrutalistRadioGroupIndicatorProps,
+  BrutalistRadioGroupIndicatorExposes
+> = radioGroupIndicatorProto as Prototype<
+  BrutalistRadioGroupIndicatorProps,
+  BrutalistRadioGroupIndicatorExposes
+>;
+export { brutalistRadioGroupIndicator as BrutalistRadioGroupIndicator };
 export type {
   BrutalistRadioGroupRootProps,
   BrutalistRadioGroupRootExposes,

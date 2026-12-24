@@ -75,7 +75,7 @@ class LiquidGlassLiveRegionRoot extends HTMLElement {
             politeness: readFallbackEnum(this.#has_politeness, this.#in_politeness, prevProp($prev, "politeness"), "polite", ["polite", "assertive"]),
             atomic: readFallbackBool(this.#has_atomic, this.#in_atomic, prevProp($prev, "atomic"), true)
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)

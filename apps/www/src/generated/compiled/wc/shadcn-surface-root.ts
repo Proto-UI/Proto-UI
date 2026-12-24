@@ -605,7 +605,7 @@ class ShadcnSurfaceRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         let preference_colorScheme: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.colorScheme"]);

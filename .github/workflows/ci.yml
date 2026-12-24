@@ -228,6 +228,10 @@ jobs:
       - name: Prepare compiler dependencies and run the compiler review gates
         run: corepack pnpm@10.32.1 -s check:compiler-gates
 
+      # Otherwise the first rustc call installs it, while another test already uses it.
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
       - name: Run focused PR compiler tests and audit compiler test classification
         run: |
           node --test scripts/ci/test/compiler-pr-tests.test.mjs
@@ -535,6 +539,9 @@ jobs:
             export PUI_CHROMIUM_EXECUTABLE="$CHROME"
           fi
           export PROTO_UI_RUNTIME_EVIDENCE_DIR="$RUNNER_TEMP/runtime-ci"
+          # One target directory, so the compiler tests build GPUI once and not per test crate.
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/cargo-target"
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
           mkdir -p "$PROTO_UI_RUNTIME_EVIDENCE_DIR"
           git rev-parse HEAD | tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/source-sha.txt"
           # Preserve each original check and its exit status, but collect later

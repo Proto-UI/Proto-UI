@@ -51,10 +51,10 @@ const Panel = defineComponent({
         onBeforeUnmount(() => {
             $owner.release();
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", null, [stateCell.value["st_local:1"]]);
-        })();
+        };
     }
 });
 export { Panel };

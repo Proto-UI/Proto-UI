@@ -38,11 +38,11 @@ criteria:
   - id: P-BRUTALIST-HOVER-CARD-TRIGGER-INTERACTION
     text:
       en: >-
-        Hover settles the trigger +4px,+4px and removes its 4px hard shadow. Focus-visible retains the existing ring; disabled retains its pointer gate and opacity. Hover Card opening remains Base-owned.
+        Hover settles the trigger +2px,+2px and leaves a 2px hard shadow. Focus-visible retains the existing ring; disabled retains its pointer gate and opacity. Hover Card opening remains Base-owned.
 
 
       zh-CN: >-
-        hover 将 trigger 下沉 +4px,+4px 并移除 4px 硬阴影。保留 focus-visible ring、disabled pointer gate 与 opacity；Hover Card open 仍由 Base 拥有。
+        hover 将 trigger 下沉 +2px,+2px 并保留 2px 硬阴影。保留 focus-visible ring、disabled pointer gate 与 opacity；Hover Card open 仍由 Base 拥有。
 
 
   - id: P-BRUTALIST-HOVER-CARD-TRIGGER-VISUAL-GRAMMAR
@@ -70,6 +70,9 @@ inherits:
     - id: P-BASE-HOVER-CARD-TRIGGER
 verifies: { tests: [T-BRUTALIST-HOVER-CARD-0001] }
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Hover follows the family half travel.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Aligned draft visual grammar with neobrutalism-components 3306a802; preserved Base semantics and documented Proto UI extensions.

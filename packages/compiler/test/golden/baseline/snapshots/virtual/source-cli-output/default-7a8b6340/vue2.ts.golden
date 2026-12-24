@@ -70,10 +70,10 @@ const Linked = Vue.extend({
             label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "Linked.label"),
             tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "Linked.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, LinkedKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
                         class: style_3($renderInputs.tone).join(" "),
@@ -84,7 +84,7 @@ const Linked = Vue.extend({
                     }, [h("i", {
                             class: "shenko-status-dot"
                         }, []), $renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get label(): string {
                         const $inputs = $owner.read();

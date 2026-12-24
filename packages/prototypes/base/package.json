@@ -681,6 +681,42 @@
       "import": "./dist/input-otp/index.js",
       "default": "./dist/input-otp/index.js"
     },
+    "./field/description/proto": {
+      "proto": "./src/field/description.proto.ts",
+      "types": "./dist/field/description.proto.d.ts",
+      "import": "./dist/field/description.proto.js",
+      "default": "./dist/field/description.proto.js"
+    },
+    "./radio-group/indicator/proto": {
+      "proto": "./src/radio-group/indicator.proto.ts",
+      "types": "./dist/radio-group/indicator.proto.d.ts",
+      "import": "./dist/radio-group/indicator.proto.js",
+      "default": "./dist/radio-group/indicator.proto.js"
+    },
+    "./toast/description/proto": {
+      "proto": "./src/toast/description.proto.ts",
+      "types": "./dist/toast/description.proto.d.ts",
+      "import": "./dist/toast/description.proto.js",
+      "default": "./dist/toast/description.proto.js"
+    },
+    "./toast/title/proto": {
+      "proto": "./src/toast/title.proto.ts",
+      "types": "./dist/toast/title.proto.d.ts",
+      "import": "./dist/toast/title.proto.js",
+      "default": "./dist/toast/title.proto.js"
+    },
+    "./drawer/description/proto": {
+      "proto": "./src/drawer/description.proto.ts",
+      "types": "./dist/drawer/description.proto.d.ts",
+      "import": "./dist/drawer/description.proto.js",
+      "default": "./dist/drawer/description.proto.js"
+    },
+    "./drawer/title/proto": {
+      "proto": "./src/drawer/title.proto.ts",
+      "types": "./dist/drawer/title.proto.d.ts",
+      "import": "./dist/drawer/title.proto.js",
+      "default": "./dist/drawer/title.proto.js"
+    },
     "./input-otp/separator/proto": {
       "proto": "./src/input-otp/separator.proto.ts",
       "types": "./dist/input-otp/separator.proto.d.ts",
@@ -907,6 +943,7 @@
     "src/dropdown/shortcut.proto.ts",
     "src/dropdown/trigger.proto.ts",
     "src/dropdown/types.ts",
+    "src/field/authoring.ts",
     "src/field/checkbox-legacy.ts",
     "src/field/checkbox.proto.ts",
     "src/field/choice-report.ts",
@@ -1025,6 +1062,7 @@
     "src/progress/track.proto.ts",
     "src/progress/types.ts",
     "src/progress/value.proto.ts",
+    "src/radio-group/authoring.ts",
     "src/radio-group/index.ts",
     "src/radio-group/indicator.proto.ts",
     "src/radio-group/item.proto.ts",
@@ -1127,6 +1165,7 @@
     "src/textarea/root.proto.ts",
     "src/textarea/types.ts",
     "src/toast/action.proto.ts",
+    "src/toast/authoring.ts",
     "src/toast/close.proto.ts",
     "src/toast/description.proto.ts",
     "src/toast/index.ts",

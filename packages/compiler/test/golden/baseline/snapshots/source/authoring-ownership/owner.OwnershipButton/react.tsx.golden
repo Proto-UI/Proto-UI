@@ -92,7 +92,7 @@ const OwnershipButton = forwardRef<OwnershipButtonHandle, OwnershipButtonProps>(
         active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "OwnershipButton.active")),
         initial: Object.hasOwn(props, "initial") ? readBool(props.initial, "OwnershipButton.initial") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "OwnershipButton.disabled") : false,
-        fixed: Object.hasOwn(props, "fixed") ? presentInput(readBool(props.fixed, "OwnershipButton.fixed")) : omittedInput,
+        fixed: props.fixed === undefined ? omittedInput : presentInput(readBool(props.fixed, "OwnershipButton.fixed")),
         $signal_request: readCallback(props.onRequest, "OwnershipButton.onRequest"),
         $signal_entry: readCallback(props.onEntry, "OwnershipButton.onEntry"),
         $signal_sample: readCallback(props.onSample, "OwnershipButton.onSample"),

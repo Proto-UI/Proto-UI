@@ -96,11 +96,11 @@ criteria:
   - id: P-BRUTALIST-SELECT-TRIGGER-APPEARANCE
     text:
       en: >-
-        Public `appearance` is `flat | elevated`, default `flat`. The explicit `elevated` Proto UI extension keeps the same fill, paired ink, 5px radius, 2px border, DM Sans 500, size, chevron, Base state and focus/disabled semantics. At rest it adds a hard black 4px/4px shadow; inherited hover or press translates +4px/+4px and removes that shadow, matching the canonical Button feedback. It changes only Trigger presentation: Select Content and other popup surfaces remain flat, and consumers must select this prop rather than recreate elevation in page CSS.
+        Public `appearance` is `flat | elevated`, default `flat`. The explicit `elevated` Proto UI extension keeps the same fill, paired ink, 5px radius, 2px border, DM Sans 500, size, chevron, Base state and focus/disabled semantics. At rest it adds a hard black 4px/4px shadow; inherited hover translates +2px/+2px and leaves a 2px shadow, and press translates +4px/+4px and removes it, matching the canonical Button feedback. It changes only Trigger presentation: Select Content and other popup surfaces remain flat, and consumers must select this prop rather than recreate elevation in page CSS.
 
 
       zh-CN: >-
-        公开 `appearance` 为 `flat | elevated`，默认 `flat`。显式 `elevated` 是 Proto UI 扩展，保留相同 fill、配对 ink、5px radius、2px border、DM Sans 500、size、chevron、Base state 及焦点/disabled 语义。静止态增加黑色 4px/4px 硬影；继承的 hover 或 press 位移 +4px/+4px 并去除硬影，与 canonical Button feedback 一致。它仅改变 Trigger 呈现：Select Content 与其它 popup 保持 flat，consumer 必须选择此 prop，不得用页面 CSS 重造 elevation。
+        公开 `appearance` 为 `flat | elevated`，默认 `flat`。显式 `elevated` 是 Proto UI 扩展，保留相同 fill、配对 ink、5px radius、2px border、DM Sans 500、size、chevron、Base state 及焦点/disabled 语义。静止态增加黑色 4px/4px 硬影；继承的 hover 位移 +2px/+2px 并保留 2px 硬影，press 位移 +4px/+4px 并去除硬影，与 canonical Button feedback 一致。它仅改变 Trigger 呈现：Select Content 与其它 popup 保持 flat，consumer 必须选择此 prop，不得用页面 CSS 重造 elevation。
 
 
 sources:
@@ -118,6 +118,9 @@ inherits:
     - id: P-BASE-SELECT-TRIGGER
 verifies: { tests: [T-BRUTALIST-SELECT-0001] }
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Split elevated hover (2px) from press (4px).
   - version: 0.3.0-alpha.1
     change: revised
     summary: Split the timing into a fast engage and a rebounding release, per D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION.

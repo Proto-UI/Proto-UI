@@ -33,7 +33,7 @@ const Picture = defineComponent({
             decorative: props.decorative as unknown === undefined ? false : readBool(props.decorative, "Picture.decorative"),
             fit: props.fit as unknown === undefined ? "contain" : readEnum(props.fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const $nativeControl = createImageView();
         watch(() => [$owner.read()], () => {
             const $inputs = $owner.read();
@@ -71,12 +71,12 @@ const Picture = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("img", {
                 ref: $bindView
             }, []);
-        })();
+        };
     }
 });
 export { Picture };

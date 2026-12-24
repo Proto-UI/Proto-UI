@@ -36,13 +36,13 @@ import {
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/number-field')}
   layout="browser"
   initialHost="wc"
-  label="Duostrap Number Field prototype-to-target code mapping"
+  label="Duostrap Number Field usage example"
 />
 
 - **Editing and stepping**: Incomplete text drafts remain editable until blur or `Enter` commits valid numbers or restores the last accepted value. Stepper buttons restore classic Duostrap hover and active inset-shadow feedback; `ArrowUp` / `ArrowDown` step by `step` (`Shift` multiplies by 10), and `Home` / `End` jump to `min` / `max`. IME composition pauses parsing and stepping.

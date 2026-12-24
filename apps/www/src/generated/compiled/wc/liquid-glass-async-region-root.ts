@@ -110,7 +110,7 @@ class LiquidGlassAsyncRegionRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy

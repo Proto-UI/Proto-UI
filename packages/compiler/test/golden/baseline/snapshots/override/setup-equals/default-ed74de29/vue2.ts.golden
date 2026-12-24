@@ -76,7 +76,7 @@ const Parity = Vue.extend({
         const s2: number = 0;
         Object.defineProperty($vm, ParityKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const a = $vm.a as unknown === undefined ? missingInput("Parity.a") : readNumber($vm.a, "Parity.a");
                     const b = $vm.b as unknown === undefined ? missingInput("Parity.b") : readNumber($vm.b, "Parity.b");
                     const key_same_true = $vm.key_same_true as unknown === undefined ? missingInput("Parity.key_same_true") : readBool($vm.key_same_true, "Parity.key_same_true");
@@ -93,7 +93,7 @@ const Parity = Vue.extend({
                     const opaque_same_true = $vm.opaque_same_true as unknown === undefined ? missingInput("Parity.opaque_same_true") : readBool($vm.opaque_same_true, "Parity.opaque_same_true");
                     const opaque_distinct_false = $vm.opaque_distinct_false as unknown === undefined ? missingInput("Parity.opaque_distinct_false") : readBool($vm.opaque_distinct_false, "Parity.opaque_distinct_false");
                     return h("div", {}, []);
-                })()
+                }
             }
         });
         return {};

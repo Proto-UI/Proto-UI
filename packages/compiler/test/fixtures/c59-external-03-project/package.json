@@ -1,0 +1,10 @@
+{
+  "name": "c59-external-03-consumer",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "External 0.3 Proto UI consumer project for C59 on-disk migration and ABI digest verification.",
+  "dependencies": {
+    "@proto.ui/core": "0.3.0"
+  }
+}

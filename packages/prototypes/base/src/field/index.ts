@@ -1,10 +1,22 @@
+import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import fieldDescriptionProto, {
+  asFieldDescription as asFieldDescriptionProto,
+} from './description.proto';
+import type { FieldDescriptionExposes, FieldDescriptionProps } from './types';
+
 export * from './types';
 export { FIELD_FAMILY, FIELD_CONTEXT, FIELD_LABEL_PAIR } from './shared';
 export { asFieldControl, asOptionalFieldControl } from './control-binding.proto';
 export { default as fieldRoot, asFieldRoot } from './root.proto';
 export { default as fieldControl, asFieldTextControl } from './control.proto';
 export { default as fieldLabel, asFieldLabel } from './label.proto';
-export { default as fieldDescription, asFieldDescription } from './description.proto';
+export const asFieldDescription: AsHookCaller<FieldDescriptionProps, FieldDescriptionExposes> =
+  asFieldDescriptionProto as unknown as AsHookCaller<
+    FieldDescriptionProps,
+    FieldDescriptionExposes
+  >;
+export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
+  fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;
 export { default as fieldError, asFieldError } from './error.proto';
 export { default as fieldValidity, asFieldValidity } from './validity.proto';
 
