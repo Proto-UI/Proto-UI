@@ -400,7 +400,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     },
     {
       cap: motion,
-      inputs: ['scale', 'response', 'damping'],
+      inputs: ['scale', 'response', 'damping', 'grow'],
       name: '$motion',
       publisher: '$publishMotion',
       module: 'root-motion',
@@ -413,7 +413,18 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     const target = controller(name, module, type, args);
     const inputs = names.flatMap((input) => cap.inputs.filter((item) => item.name === input));
     const followed = inputs.length
-      ? follow(inputs, (values) => exprStmt(call(member(target, 'sync'), values)))
+      ? follow(inputs, (values) =>
+          exprStmt(
+            call(
+              member(target, 'sync'),
+              // Positional: an input that the part leaves out keeps the host's default.
+              names.slice(0, names.indexOf(inputs.at(-1)!.name) + 1).map((input) => {
+                const at = inputs.findIndex((item) => item.name === input);
+                return at < 0 ? id('undefined') : values[at]!;
+              })
+            )
+          )
+        )
       : undefined;
     const publish = followed?.publisher(publisher);
     rootSyncs.push({

@@ -173,16 +173,24 @@ export const AUTHORING_HIT_PARTICIPATION_MODES = [
 
 export type AuthoringHitParticipationMode = (typeof AUTHORING_HIT_PARTICIPATION_MODES)[number];
 
-export const AUTHORING_MOTION_INPUTS = ['scale', 'response', 'damping'] as const;
+export const AUTHORING_MOTION_INPUTS = ['scale', 'response', 'damping', 'grow'] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
 
 /** Why a constant cannot be this input. Values known only at run time have a defined result. */
 export function motionInputError(name: AuthoringMotionInput, value: unknown): string | undefined {
+  if (value === undefined && (name === 'response' || name === 'damping')) return 'is required';
   if (typeof value !== 'number') return undefined;
   if (!Number.isFinite(value)) return 'must be a finite number';
+  if (name === 'grow') return undefined;
   if (name === 'scale') return value < 0 ? 'must not be negative' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;
+}
+
+/** A part states its size in one way: as a factor or as a growth in px. */
+export function motionSizeError(options: { scale?: unknown; grow?: unknown }): string | undefined {
+  if ((options.scale === undefined) !== (options.grow === undefined)) return undefined;
+  return 'needs either scale or grow, not both';
 }
 
 /** Opt-in C-PROPS-0009 empty/invalid fallback mode for 0.4 `def.props.define` descriptors. */

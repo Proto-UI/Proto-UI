@@ -46,12 +46,12 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
   destructive: 'bg-destructive-strong/80',
 };
 
-// Apple's glass button in the iOS 26.2 simulator grows from 90.7 to 106.6 px while held. The
-// release was fitted to a recording. The press is provisional: that recording has one frame
-// between rest and held.
-const HELD_SCALE = 1.176;
-const PRESS = { response: 0.12, damping: 0.62 };
-const RELEASE = { response: 0.37, damping: 0.34 };
+// Apple's glass buttons in the iOS 26.2 simulator grow by 16 px in width while held, whatever
+// their width (61 to 240 px), and by the same factor in height. Both springs are fitted to the
+// frames of the layer. A 240 px wide button is a little calmer, which is not followed here.
+const HELD_GROWTH = 16;
+const PRESS = { response: 0.26, damping: 0.62 };
+const RELEASE = { response: 0.4, damping: 0.36 };
 
 // Apple's glass buttons in the iOS 26.2 simulator: 28, 34 and 50 px high, side
 // padding 10, 12 and 20, labels 15, 17 and 17 px. Padding, not a fixed height,
@@ -146,8 +146,8 @@ const button = definePrototype({
     }
     const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
     def.view.motion({
-      scale: def.derive('size', (read) =>
-        read.get(held) && read.get(reducedMotion) === 'no-preference' ? HELD_SCALE : 1
+      grow: def.derive('grow', (read) =>
+        read.get(held) && read.get(reducedMotion) === 'no-preference' ? HELD_GROWTH : 0
       ),
       response: def.derive('response', (read) =>
         read.get(held) ? PRESS.response : RELEASE.response

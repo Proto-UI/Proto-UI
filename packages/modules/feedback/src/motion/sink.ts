@@ -19,7 +19,13 @@ export const RESIDENT_MOTION_SINK_CAP = cap<ResidentMotionSink>(
 );
 
 /** The size of the root's paint and the spring that leads to it. */
-export type RootMotionValues = Readonly<{ scale: number; response: number; damping: number }>;
+export type RootMotionValues = Readonly<{
+  scale?: number;
+  /** Growth of the longer side in CSS px, whatever the size of the root. */
+  grow?: number;
+  response: number;
+  damping: number;
+}>;
 /** Works beside the style and material sinks, because it touches neither. */
 export interface RootMotionSink {
   commit(values: RootMotionValues): void;

@@ -85,6 +85,29 @@ describe('root motion', () => {
     expect(size()).toBeGreaterThan(held.position);
   });
 
+  it('grows by px of the longer layout side, read when an input changes', () => {
+    const { root, motion, size } = mount();
+    let width = 80;
+    const read = vi.fn(() => width);
+    Object.defineProperty(root, 'offsetWidth', { get: read });
+    Object.defineProperty(root, 'offsetHeight', { value: 48 });
+    const settle = () => {
+      for (let i = 0; i < 300 && frames.size; i++) frame(16);
+      return size();
+    };
+    motion.sync(undefined, 0.26, 0.62, 16);
+    expect(settle()).toBe(1.2);
+    expect(read).toHaveBeenCalledTimes(1);
+    width = 160;
+    motion.sync(undefined, 0.26, 0.62, 16);
+    expect(settle()).toBe(1.2);
+    motion.sync(1.5, 0.26, 0.62, 16);
+    expect(settle()).toBe(1.65);
+    motion.sync(undefined, 0.4, 0.36, 0);
+    expect(settle()).toBe(1);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
   it('goes to the target at once without motion, on a hidden page and with an unusable spring', () => {
     for (const block of [
       () => (reduced = true),

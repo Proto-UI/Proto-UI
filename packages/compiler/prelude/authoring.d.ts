@@ -577,7 +577,12 @@ export interface ViewDefinition {
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
-  motion(options: { scale: NumIn; response: NumIn; damping: NumIn }): void;
+  motion(
+    options: { response: NumIn; damping: NumIn } & (
+      | { scale: NumIn; grow?: undefined }
+      | { grow: NumIn; scale?: undefined }
+    )
+  ): void;
 }
 
 export interface NativeDefinition {

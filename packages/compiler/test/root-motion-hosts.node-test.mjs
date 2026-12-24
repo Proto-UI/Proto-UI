@@ -13,10 +13,18 @@ const project = new URL('./fixtures/authoring-feedback/tsconfig.json', import.me
 const file = fileURLToPath(new URL('feedback.proto.ts.txt', project));
 
 const FOLLOWS_HELD = `{
-  scale: def.derive('size', (read) => (read.get(held) ? 1.5 : 1)),
+  SIZE,
   response: def.derive('response', (read) => (read.get(held) ? 0.2 : 0.4)),
   damping: 0.5,
 }`;
+const BY_FACTOR = FOLLOWS_HELD.replace(
+  'SIZE',
+  `scale: def.derive('size', (read) => (read.get(held) ? 1.5 : 1))`
+);
+const BY_PIXELS = FOLLOWS_HELD.replace(
+  'SIZE',
+  `grow: def.derive('growth', (read) => (read.get(held) ? 400 : 0))`
+);
 
 function produce(motion) {
   const source = `import { definePrototype } from '@proto.ui/core/authoring';
@@ -42,8 +50,9 @@ function component(motion) {
   return result.component;
 }
 
-async function trace({ target }) {
-  const { createElement, createRoot, flushSync, createApp, h, ref, Vue, Panel } = window.consumer;
+async function trace({ target, name }) {
+  const { createElement, createRoot, flushSync, createApp, h, ref, Vue } = window.consumer;
+  const Panel = window.consumer[name];
   const host = document.body.appendChild(document.createElement('main'));
   let panel;
   if (target === 'react') {
@@ -59,8 +68,8 @@ async function trace({ target }) {
     createApp({ render: () => h(Panel, { ref: p }) }).mount(host);
     panel = p.value;
   } else {
-    customElements.define('motion-panel', Panel);
-    host.append((panel = document.createElement('motion-panel')));
+    customElements.define(`motion-${name}`, Panel);
+    host.append((panel = document.createElement(`motion-${name}`)));
   }
   const frame = () => new Promise(requestAnimationFrame);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -84,7 +93,7 @@ async function trace({ target }) {
   const rising = samples.at(-1);
   await panel.release();
   const turned = size();
-  await record(900);
+  await record(1800);
   return {
     atRest,
     grew: rising > 1.02,
@@ -102,9 +111,12 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
   t.after(() => browser.close());
   for (const target of Object.keys(emitters))
     await t.test(target, async () => {
-      const modules = { motion: emitters[target](component(FOLLOWS_HELD)) };
-      const seen = await inputTraces(browser, target, ['Panel'], modules, trace);
-      assert.deepEqual(seen.motion, {
+      const modules = {
+        factor: emitters[target](component(BY_FACTOR)),
+        pixels: emitters[target](component(BY_PIXELS)),
+      };
+      const seen = await inputTraces(browser, target, 'Panel', modules, trace);
+      const springs = {
         atRest: 1,
         grew: true,
         kept: true,
@@ -112,14 +124,15 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         ends: 1,
         inline: '',
         sameLayout: true,
-      });
+      };
+      assert.deepEqual(seen, { factor: springs, pixels: springs });
     });
 });
 
 test('a native host without the spring compiles the part and says what is missing', () => {
   for (const emit of [emitGpui, emitFlutter]) {
     const warnings = [];
-    const code = emit(component(FOLLOWS_HELD), { onWarning: (warning) => warnings.push(warning) });
+    const code = emit(component(BY_FACTOR), { onWarning: (warning) => warnings.push(warning) });
     assert.ok(code.length > 0);
     assert.deepEqual(
       warnings.map(({ code, category }) => [code, category]),
@@ -133,6 +146,9 @@ test('a constant that no spring can use is a compile error', () => {
   for (const [motion, why] of [
     ['{ scale: 1.2, response: 0, damping: 1 }', 'motion.response must be greater than 0.'],
     ['{ scale: 1.2, response: 0.3, damping: -1 }', 'motion.damping must be greater than 0.'],
+    ['{ scale: 1.2, damping: 1 }', 'motion.response is required.'],
+    ['{ scale: 1.2, grow: 16, response: 0.3, damping: 1 }', 'either scale or grow, not both.'],
+    ['{ response: 0.3, damping: 1 }', 'either scale or grow, not both.'],
     ['{ scale: -1, response: 0.3, damping: 1 }', 'motion.scale must not be negative.'],
   ]) {
     const result = produce(motion);

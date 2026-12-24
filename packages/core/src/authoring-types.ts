@@ -606,9 +606,15 @@ export interface ViewDefinition {
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
   /**
    * Paints the root larger or smaller and leads there with a spring: `response` in seconds and
-   * the damping ratio. A new value keeps the present size and speed. Layout does not change.
+   * the damping ratio. The size is a factor (`scale`) or a growth of the longer side in CSS px
+   * (`grow`). A new value keeps the present size and speed. Layout does not change.
    */
-  motion(options: { scale: NumIn; response: NumIn; damping: NumIn }): void;
+  motion(
+    options: { response: NumIn; damping: NumIn } & (
+      | { scale: NumIn; grow?: undefined }
+      | { grow: NumIn; scale?: undefined }
+    )
+  ): void;
 }
 
 export interface NativeDefinition {

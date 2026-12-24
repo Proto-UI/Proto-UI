@@ -18,6 +18,8 @@ const short = (value: number) => Math.round(value * 1e5) / 1e5;
 export class RootMotion {
   #root: StyledElement | null = null;
   #target = 1;
+  #scale = 1;
+  #grow = 0;
   #spring: Spring = { response: 0, damping: 0 };
   #state: SpringState = { position: 1, velocity: 0 };
   #known = false;
@@ -32,30 +34,47 @@ export class RootMotion {
     this.#release();
     if (!('style' in root) || !(root as StyledElement).style) return;
     this.#root = root as StyledElement;
-    if (this.#known) this.#settle();
+    if (this.#known) {
+      this.#target = this.#aim();
+      this.#settle();
+    }
     signal.addEventListener('abort', () => this.#root === root && this.#release(), { once: true });
   }
 
-  sync(scale: number, response: number, damping: number): void {
-    const target = Number.isFinite(scale) && scale >= 0 ? scale : 1;
+  /** `grow` is the growth of the longer side in CSS px. It multiplies with `scale`. */
+  sync(scale = 1, response: number, damping: number, grow = 0): void {
     const first = !this.#known;
     if (
       !first &&
-      target === this.#target &&
+      Object.is(scale, this.#scale) &&
+      Object.is(grow, this.#grow) &&
       response === this.#spring.response &&
       damping === this.#spring.damping
     )
       return;
     this.#known = true;
-    this.#target = target;
+    this.#scale = scale;
+    this.#grow = grow;
     this.#spring = { response, damping };
     if (!this.#root) return;
+    const target = (this.#target = this.#aim());
     if (this.#written.has('scale')) this.#readPlace();
     // What the element shows first is no movement.
     if (first || !this.#moves()) return this.#settle();
     if (this.#frame === null && isAtRest(this.#state, target, AT_REST)) return;
     this.#time = this.#window!.performance.now();
     this.#frame ??= this.#window!.requestAnimationFrame(this.#step);
+  }
+
+  /** Reads the layout size, which no transform changes, and only while there is growth. */
+  #aim(): number {
+    let side = 0;
+    if (this.#grow !== 0) {
+      const { offsetWidth = 0, offsetHeight = 0 } = this.#root as unknown as Partial<HTMLElement>;
+      side = Math.max(offsetWidth, offsetHeight);
+    }
+    const size = this.#scale * (side > 0 ? 1 + this.#grow / side : 1);
+    return Number.isFinite(size) && size >= 0 ? size : 1;
   }
 
   get #window(): Window | null {

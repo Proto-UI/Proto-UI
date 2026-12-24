@@ -174,8 +174,8 @@ const CAPABILITY_ROWS = {
   },
   motion: {
     category: 'presentation',
-    inputs: { scale: 'number', response: 'number', damping: 'number' },
-    required: ['scale', 'response', 'damping'],
+    inputs: { scale: 'number', response: 'number', damping: 'number', grow: 'number' },
+    required: ['response', 'damping'],
   },
   hitParticipation: {
     category: 'presentation',

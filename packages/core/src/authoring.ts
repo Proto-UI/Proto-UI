@@ -43,6 +43,7 @@ import {
   AUTHORING_HIT_PARTICIPATION_MODES,
   AUTHORING_MOTION_INPUTS,
   motionInputError,
+  motionSizeError,
   type AuthoringMotionInput,
   AUTHORING_PREFERENCE_KEYS,
   AUTHORING_PROP_EMPTY_MODES,
@@ -730,8 +731,10 @@ type ImageViewRuntimeFacade = {
 type HitParticipationRuntimeFacade = {
   getHitParticipation<P extends PropsBaseType = PropsBaseType>(): HitParticipationHandle<P>;
 };
+type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
+  Record<'response' | 'damping', number>;
 type MotionRuntimeFacade = {
-  motion?: { declareRoot(): (values: Record<AuthoringMotionInput, number>) => void };
+  motion?: { declareRoot(): (values: MotionValues) => void };
 };
 type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
@@ -2333,17 +2336,21 @@ function createAuthoringOwner(
       motion(options) {
         claimSingletonCap('motion');
         for (const name of AUTHORING_MOTION_INPUTS) {
-          const value = options?.[name];
-          const error = value === undefined ? 'is required' : motionInputError(name, value);
+          const error = motionInputError(name, options?.[name]);
           if (error) throw new TypeError(`[Authoring] view.motion ${name} ${error}`);
         }
+        const error = motionSizeError(options);
+        if (error) throw new TypeError(`[Authoring] view.motion ${error}`);
         const commit = (facades.feedback as MotionRuntimeFacade | undefined)?.motion?.declareRoot();
         addSync(
           (read) =>
             Object.fromEntries(
-              AUTHORING_MOTION_INPUTS.map((name) => [name, resolveInput(read, options[name])])
+              AUTHORING_MOTION_INPUTS.map((name) => [
+                name,
+                options[name] === undefined ? undefined : resolveInput(read, options[name]),
+              ])
             ),
-          (values) => commit?.(values as Record<AuthoringMotionInput, number>)
+          (values) => commit?.(values as MotionValues)
         );
       },
     },
