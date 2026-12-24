@@ -1,0 +1,872 @@
+/**
+ * Behavior, statement, helper-call, await, and read-projection lowering for the HIR producer.
+ */
+import ts from 'typescript';
+import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { isAuthHandle, unwrap } from '../frontend.ts';
+import { lookupDataType } from '../ir.ts';
+import type * as IR from '../ir.ts';
+import {
+  BIN_OPS,
+  ROVING_MOVES,
+  SK,
+  calledMember,
+  checkArguments,
+  fail,
+  paramsOf,
+  readBool,
+  readNumber,
+  readString,
+  reads,
+  rejectAnatomy,
+  rejectSource,
+  type BehaviorOptions,
+  type BehaviorSource,
+  type CompBuilder,
+  type HandleValue,
+  type ProducerHost,
+  type StaticVal,
+} from './context.ts';
+import { lowerExpr, type BehaviorEnv, type LocalBinding, type TypedExpr } from './behavior-expr.ts';
+
+interface Discriminant {
+  srcId: string;
+  srcType: IR.ValueType;
+  disc: string;
+}
+
+function lowerHelperCallImpl(
+  env: BehaviorEnv,
+  callExpr: ts.CallExpression,
+  callee: Extract<StaticVal, { kind: 'fn' }>,
+  rt: IR.ValueType,
+  helperPhase: IR.Behavior['phase']
+): { fn: string; args: IR.Expr[] } | undefined {
+  const { host, comp, bound } = env;
+  const sigDecl = callee.decl;
+  if (sigDecl.modifiers?.some((m) => m.kind === SK.AsyncKeyword)) return undefined;
+  env.requireStableRead(callExpr.expression);
+  const fnLabel =
+    sigDecl.name?.getText() ??
+    (ts.isVariableDeclaration(sigDecl.parent) && ts.isIdentifier(sigDecl.parent.name)
+      ? sigDecl.parent.name.text
+      : 'helper');
+  const parameters = paramsOf(sigDecl);
+  // A scalar literal reads no bindings and cannot throw. Never move an
+  // arbitrary initializer out of the callee's parameter environment.
+  const argumentAt = (index: number) => {
+    const supplied = callExpr.arguments[index];
+    const initial = parameters[index]?.initializer;
+    if (!initial) return supplied;
+    if (supplied) {
+      const arg = unwrap(supplied);
+      const sym = ts.isIdentifier(arg) && host.symOf(arg);
+      if (!sym || !host.checker.isUndefinedSymbol(sym)) return supplied;
+    }
+    if (
+      readNumber(initial) !== undefined ||
+      readBool(initial) !== undefined ||
+      readString(initial) !== undefined
+    )
+      return initial;
+    fail(
+      'producer/parameter-default',
+      initial,
+      'This default needs the callee parameter environment.'
+    );
+  };
+  const needsSpec = parameters.some(
+    (p, i) =>
+      host.authContext(host.typeOf(p)) ||
+      (callExpr.arguments[i] && env.isCtx(unwrap(callExpr.arguments[i]!))) ||
+      isAuthHandle(host.typeOf(p), host.checker) ||
+      (callExpr.arguments[i] &&
+        host.lookupHandle(comp, callExpr.arguments[i]!, bound) !== undefined)
+  );
+  // The helper also reads what its own closure captured, such as a handle of setup.
+  const own = callee.value ?? host.valueAt(comp, callExpr.expression, bound),
+    outer = new Map([...(bound ?? []), ...(own ? host.boundOf(own, callExpr) : [])]);
+  if (needsSpec) {
+    if (callExpr.arguments.length > parameters.length)
+      fail(
+        'producer/helper-arguments',
+        callExpr.arguments[parameters.length]!,
+        'Specializing this helper would discard an extra argument. Bind its value before the call.'
+      );
+    const subBound = new Map(outer),
+      valArgs: IR.Expr[] = [],
+      valTypes: IR.ValueType[] = [];
+    const subCtx = new Set<ts.Symbol>();
+    parameters.forEach((p, i) => {
+      if (!ts.isIdentifier(p.name)) return;
+      const ps = host.symOf(p.name)!,
+        arg = argumentAt(i);
+      const contextType = host.authContext(host.typeOf(p));
+      const contextValue = arg !== undefined && env.isCtx(unwrap(arg));
+      if (contextType || contextValue) {
+        if (!contextType || !contextValue)
+          fail(
+            'producer/context-argument',
+            arg ?? callExpr,
+            'A Context helper parameter requires an authoring Context declaration and an actual Context argument.'
+          );
+        subCtx.add(ps);
+        return;
+      }
+      if (!arg) return;
+      const h = host.lookupHandle(comp, arg, bound);
+      if (h && isAuthHandle(host.typeOf(p), host.checker)) {
+        subBound.set(ps, h);
+        return;
+      }
+      const la = lowerExpr(env, arg);
+      valArgs.push(la.expr);
+      valTypes.push(la.type);
+    });
+    const specId = comp.nextId(`hlp_${fnLabel}`);
+    const helper = host.lowerBehavior(comp, specId, fnLabel, helperPhase, sigDecl, rt, {
+      ctxSyms: subCtx,
+      bound: subBound,
+      argTypes: valTypes,
+      env: callee.env,
+    });
+    env.add(helper);
+    return { fn: specId, args: valArgs };
+  }
+  // A declaration can create multiple closures. Aliases of a recorded
+  // function share its captures, while separate factory calls never do.
+  const identity = helperPhase === 'pure' && typeof own === 'function' ? own : undefined;
+  let helperId = identity && comp.helperCache.get(identity);
+  if (!helperId) {
+    helperId = comp.nextId(`fn_${fnLabel}`);
+    if (identity) comp.helperCache.set(identity, helperId);
+    const helper = host.lowerBehavior(comp, helperId, fnLabel, helperPhase, sigDecl, rt, {
+      bound: outer,
+      env: callee.env,
+    });
+    env.add(helper);
+  }
+  const args: IR.Expr[] = [];
+  const count = Math.max(parameters.length, callExpr.arguments.length);
+  for (let i = 0; i < count; i++) {
+    const arg = argumentAt(i);
+    if (!arg) break;
+    args.push(lowerExpr(env, arg).expr);
+  }
+  return { fn: helperId, args };
+}
+
+function lowerAwait(env: BehaviorEnv, aw: ts.AwaitExpression, target?: ts.Identifier) {
+  const { host, comp, bound } = env;
+  const inner = unwrap(aw.expression);
+  const member = ts.isCallExpression(inner) && calledMember(inner);
+  if (
+    !ts.isCallExpression(inner) ||
+    !member ||
+    member.name.text !== 'await' ||
+    !env.isCtx(unwrap(member.expression))
+  )
+    fail('producer/await', aw, 'Expected task.await on an actual Context binding.');
+  if (!inner.arguments.length)
+    rejectSource(
+      DIAGNOSTIC_CODES.operationArguments,
+      'arguments',
+      inner,
+      'task.await needs a command.'
+    );
+  const ext = host.externOf(
+    host.valueAt(comp, inner.arguments[0]!, bound),
+    unwrap(inner.arguments[0]!)
+  );
+  checkArguments(inner, ext.params.length + 1);
+  const args = inner.arguments.slice(1).map((a, i) => lowerExpr(env, a, ext.params[i]!.type).expr);
+  const bid = target ? comp.nextId(`aw_${target.text}`) : '',
+    binding = target
+      ? { id: bid, name: target.text, type: ext.binding.type, source: host.spanOf(target) }
+      : undefined;
+  return {
+    stmt: {
+      kind: 'await',
+      ...(binding ? { binding } : {}),
+      extern: ext.binding.id,
+      args,
+      source: host.spanOf(aw),
+    } as IR.Stmt,
+    id: bid,
+    type: ext.binding.type,
+  };
+}
+
+/** The request a focusSelf call carries, as the text a host reads. */
+function focusRequest(env: BehaviorEnv, argument?: ts.Expression): IR.Expr[] {
+  if (!argument) return [];
+  const o = env.host.known(argument, 'The focus request') as
+    | { reason?: string; preventScroll?: boolean }
+    | undefined;
+  return o ? [env.text(JSON.stringify({ reason: o.reason, preventScroll: o.preventScroll }))] : [];
+}
+
+function lowerCallStmt(
+  env: BehaviorEnv,
+  callExpr: ts.CallExpression,
+  stmtNode: ts.Node
+): IR.Stmt | undefined {
+  const { host, comp, phase, bound } = env;
+  const source = host.spanOf(stmtNode);
+  const member = calledMember(callExpr);
+  if (member) {
+    const recv = unwrap(member.expression),
+      m = member.name.text;
+    const roving = host.lookupHandle(comp, recv, bound);
+    if (roving?.kind === 'focus-roving') {
+      if (m !== 'configure' && !ROVING_MOVES.includes(m)) return undefined;
+      checkArguments(callExpr, m === 'configure' ? 1 : 0);
+      return {
+        kind: 'call',
+        fn: `focusRoving.${m}`,
+        effect: 'cap',
+        cap: 'focusRoving',
+        op: m,
+        args: callExpr.arguments.map((a) => lowerExpr(env, a).expr),
+        source,
+      };
+    }
+    if (env.isCtx(recv)) {
+      if (m === 'set' || m === 'emit') checkArguments(callExpr, 2);
+      if (m === 'cancel') checkArguments(callExpr, 1);
+      const h = callExpr.arguments[0] && host.lookupHandle(comp, callExpr.arguments[0], bound);
+      if ((m === 'set' && h?.kind === 'state') || (m === 'emit' && h?.kind === 'event'))
+        return {
+          kind: m,
+          target: h.id,
+          value: lowerExpr(env, callExpr.arguments[1]!, h.type).expr,
+          source,
+        };
+      if (m === 'start' && h?.kind === 'task')
+        return {
+          kind: 'call',
+          fn: h.id,
+          effect: 'start',
+          args: callExpr.arguments.slice(1).map((a) => lowerExpr(env, a).expr),
+          source,
+        };
+      if (m === 'cancel' && h?.kind === 'task')
+        return { kind: 'call', fn: h.id, effect: 'cancel', args: [], source };
+      if (m === 'focusSelf') {
+        checkArguments(callExpr, 0, 1);
+        const focusCap = comp.capabilities.find((c) => c.kind === 'focus');
+        if (!focusCap)
+          rejectSource(
+            DIAGNOSTIC_CODES.focusRequired,
+            'focus',
+            stmtNode,
+            'ActionContext.focusSelf requires asFocusable().'
+          );
+        return {
+          kind: 'call',
+          fn: 'focus.focusSelf',
+          effect: 'cap',
+          cap: 'focus',
+          op: 'focusSelf',
+          args: focusRequest(env, callExpr.arguments[0]),
+          source,
+        };
+      }
+    } else if (m === 'call' || m === 'focusSelf') {
+      const base = lowerExpr(env, recv),
+        dt = lookupDataType(host.types, base.type);
+      if (dt?.kind === 'part') {
+        if (m === 'focusSelf') {
+          checkArguments(callExpr, 0, 1);
+          const argument = callExpr.arguments[0],
+            request = focusRequest(env, argument);
+          // The request is serialized for the host, but constructing it still runs at this call.
+          // Captured data was evaluated by setup; ordinary locals lower to their existing reference.
+          const receiver =
+            argument &&
+            !host.nil(unwrap(argument)) &&
+            host.refOf(comp, argument, bound)?.kind !== 'value'
+              ? env.evaluatedCall(
+                  'focus_value',
+                  'focusValue',
+                  callExpr,
+                  base.type,
+                  [
+                    { node: recv, ...base },
+                    {
+                      node: argument,
+                      ...lowerExpr(
+                        env,
+                        argument,
+                        ts.isObjectLiteralExpression(unwrap(argument))
+                          ? host.internRecord([], host.spanOf(argument))
+                          : undefined
+                      ),
+                    },
+                  ],
+                  (value) => value(0)
+                ).expr
+              : base.expr;
+          return {
+            kind: 'call',
+            fn: 'anatomy.focusSelf',
+            effect: 'cap',
+            cap: 'anatomy',
+            op: 'focusSelf',
+            args: [receiver, ...request],
+            source,
+          };
+        }
+        const actName = env.staticName(
+          callExpr.arguments[0],
+          'producer/anatomy',
+          callExpr,
+          'Anatomy action name must be known at compile time.'
+        );
+        const aSpec = env.roleOf(dt)?.actions.find((a) => a.name === actName);
+        if (!aSpec)
+          rejectAnatomy(
+            DIAGNOSTIC_CODES.anatomyCall,
+            stmtNode,
+            `Unknown action ${actName} on role ${dt.role}.`
+          );
+        if (callExpr.arguments.length - 1 !== aSpec.params.length) {
+          rejectAnatomy(
+            DIAGNOSTIC_CODES.anatomyCall,
+            stmtNode,
+            `Action ${actName} expects ${aSpec.params.length} args.`
+          );
+        }
+        const args = callExpr.arguments
+          .slice(1)
+          .map((a, i) => lowerExpr(env, a, aSpec.params[i]).expr);
+        return {
+          kind: 'call',
+          fn: 'anatomy.call',
+          effect: 'cap',
+          cap: 'anatomy',
+          op: 'call',
+          args: [base.expr, env.text(actName), ...args],
+          source,
+        };
+      }
+    }
+  }
+  const act = host.lookupHandle(comp, callExpr.expression, bound);
+  if (act?.kind === 'sub-cancel') env.cancel(stmtNode);
+  if (act?.kind === 'action')
+    return {
+      kind: 'call',
+      fn: act.id,
+      effect: 'invoke',
+      args: callExpr.arguments.map((a) => lowerExpr(env, a).expr),
+      source,
+    };
+  if (phase === 'action' || phase === 'task') {
+    const fn = host.calleeOf(callExpr),
+      helper = fn && env.lowerHelperCall(callExpr, fn, 'unit', 'action');
+    if (helper) return { kind: 'call', fn: helper.fn, effect: 'invoke', args: helper.args, source };
+  }
+  return undefined;
+}
+
+function discOf(env: BehaviorEnv, expr: ts.Expression): Discriminant | undefined {
+  const inner = unwrap(expr);
+  if (ts.isPropertyAccessExpression(inner) && ts.isIdentifier(unwrap(inner.expression))) {
+    const local = env.locals.get(env.host.symOf(unwrap(inner.expression))!),
+      dt = local && lookupDataType(env.host.types, local.type);
+    if (local && env.isDisc(dt, inner.name.text))
+      return { srcId: local.id, srcType: local.type, disc: inner.name.text };
+  }
+  return ts.isIdentifier(inner) ? env.locals.get(env.host.symOf(inner)!)?.discAlias : undefined;
+}
+
+function matchedType(env: BehaviorEnv, disc: Discriminant) {
+  return lookupDataType(env.host.types, disc.srcType) as Extract<
+    IR.DataType,
+    { kind: 'presence' | 'tagged' }
+  >;
+}
+
+/** Every tag the discriminant can have. */
+function tagsOf(env: BehaviorEnv, disc: Discriminant): string[] {
+  const type = matchedType(env, disc);
+  return type.kind === 'presence' ? ['present', 'omitted'] : type.cases.map((arm) => arm.tag);
+}
+
+function lowerMatch(
+  env: BehaviorEnv,
+  disc: Discriminant,
+  at: ts.Statement,
+  bodyOf: (tag: string) => IR.Stmt[]
+): IR.Stmt {
+  return {
+    kind: 'match',
+    mode: matchedType(env, disc).kind,
+    discriminant: disc.disc,
+    value: { kind: 'ref', id: disc.srcId },
+    cases: tagsOf(env, disc).map((tag) => ({ tag, body: bodyOf(tag) })),
+    source: env.host.spanOf(at),
+  };
+}
+
+function lowerSwitchStmt(
+  env: BehaviorEnv,
+  stmt: ts.SwitchStatement,
+  retType: IR.ValueType
+): IR.Stmt[] {
+  const { host, comp, locals } = env;
+  const clauses = [...stmt.caseBlock.clauses];
+  const tags = new Map(
+    clauses.map((clause) => [
+      clause,
+      ts.isCaseClause(clause)
+        ? env.staticName(
+            clause.expression,
+            'producer/switch',
+            clause,
+            'Switch cases need static string values.'
+          )
+        : undefined,
+    ])
+  );
+  const clauseBodies = new Map<ts.CaseOrDefaultClause, readonly ts.Statement[]>();
+  let tail: readonly ts.Statement[] = [];
+  for (const clause of [...clauses].reverse()) {
+    const body: ts.Statement[] = [];
+    let terminated = false;
+    for (const statement of clause.statements) {
+      if (ts.isBreakStatement(statement)) {
+        if (statement.label)
+          fail('producer/switch', statement, 'Labeled switch breaks are unsupported.');
+        terminated = true;
+        break;
+      }
+      body.push(statement);
+      if (ts.isReturnStatement(statement)) {
+        terminated = true;
+        break;
+      }
+    }
+    tail = terminated ? body : [...body, ...tail];
+    clauseBodies.set(clause, tail);
+  }
+  const before = new Map(locals);
+  const lowerCase = (clause?: ts.CaseOrDefaultClause): IR.Stmt[] => {
+    try {
+      return lowerStmts(env, clause ? clauseBodies.get(clause)! : [], retType);
+    } finally {
+      locals.clear();
+      before.forEach((value, key) => locals.set(key, value));
+    }
+  };
+  const fallback = clauses.find(ts.isDefaultClause);
+  const disc = discOf(env, stmt.expression);
+  if (disc) {
+    const known = tagsOf(env, disc);
+    for (const tag of tags.values())
+      if (tag !== undefined && !known.includes(tag))
+        fail('producer/switch', stmt, `Unknown switch case ${tag} for this discriminant.`);
+    return [
+      lowerMatch(env, disc, stmt, (tag) =>
+        lowerCase(clauses.find((clause) => tags.get(clause) === tag) ?? fallback)
+      ),
+    ];
+  }
+  if (host.staticString(stmt.expression) === undefined)
+    fail('producer/switch', stmt, 'Switch requires a tagged discriminant or a static string.');
+  const selected = comp.nextId('switchValue');
+  const out: IR.Stmt[] = [
+    {
+      kind: 'let',
+      binding: {
+        id: selected,
+        name: 'switchValue',
+        type: 'text',
+        source: host.spanOf(stmt.expression),
+      },
+      value: lowerExpr(env, stmt.expression, 'text').expr,
+      source: host.spanOf(stmt),
+    },
+  ];
+  let lowered: IR.Stmt[] = lowerCase(fallback);
+  for (const clause of clauses.filter(ts.isCaseClause).reverse())
+    lowered = [
+      {
+        kind: 'if',
+        test: {
+          kind: 'bin',
+          op: 'eq',
+          operandType: 'text',
+          left: { kind: 'ref', id: selected },
+          right: env.text(tags.get(clause)!),
+        },
+        then: lowerCase(clause),
+        else: lowered,
+        source: host.spanOf(stmt),
+      },
+    ];
+  out.push(...lowered);
+  return out;
+}
+
+function lowerStmts(
+  env: BehaviorEnv,
+  stmts: readonly ts.Statement[],
+  retType: IR.ValueType
+): IR.Stmt[] {
+  const { host, comp, locals, ctxSyms } = env;
+  const out: IR.Stmt[] = [];
+  for (const stmt of stmts) {
+    if (ts.isVariableStatement(stmt)) {
+      if (!(stmt.declarationList.flags & ts.NodeFlags.Const))
+        fail('producer/mutable-local', stmt, 'Mutable local unsupported.');
+      for (const decl of stmt.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || !decl.initializer)
+          fail('producer/decl', decl, 'Expected const initializer.');
+        const init = unwrap(decl.initializer);
+        if (env.isCtx(init)) {
+          ctxSyms.add(host.symOf(decl.name)!);
+          continue;
+        }
+        if (ts.isAwaitExpression(init)) {
+          const aw = lowerAwait(env, init, decl.name);
+          out.push(aw.stmt);
+          locals.set(host.symOf(decl.name)!, { id: aw.id, type: aw.type });
+          continue;
+        }
+        const dt = decl.type
+            ? host.lowerType(host.checker.getTypeFromTypeNode(decl.type), decl)
+            : undefined,
+          val = lowerExpr(env, init, dt),
+          bid = comp.nextId(`v_${decl.name.text}`);
+        locals.set(host.symOf(decl.name)!, {
+          id: bid,
+          type: dt ?? val.type,
+          discAlias: discOf(env, init),
+        });
+        out.push({
+          kind: 'let',
+          binding: {
+            id: bid,
+            name: decl.name.text,
+            type: dt ?? val.type,
+            source: host.spanOf(decl),
+          },
+          value: val.expr,
+          source: host.spanOf(stmt),
+        });
+      }
+    } else if (ts.isReturnStatement(stmt)) {
+      out.push({
+        kind: 'return',
+        ...(stmt.expression ? { value: lowerExpr(env, stmt.expression, retType).expr } : {}),
+        source: host.spanOf(stmt),
+      });
+    } else if (ts.isIfStatement(stmt)) {
+      const cond = unwrap(stmt.expression),
+        stmtsOf = (s?: ts.Statement) => (!s ? [] : ts.isBlock(s) ? [...s.statements] : [s]),
+        thenS = stmtsOf(stmt.thenStatement),
+        elseS = stmtsOf(stmt.elseStatement);
+      const operator = ts.isBinaryExpression(cond) ? BIN_OPS[cond.operatorToken.kind] : undefined;
+      /** `subject === 'tag'`, where the subject is a discriminant. */
+      const tagTest = (subject: ts.Expression, value: ts.Expression) => {
+        const disc = discOf(env, subject),
+          tag = readString(value);
+        return disc && tag !== undefined ? { disc, tag } : undefined;
+      };
+      const match =
+        ts.isBinaryExpression(cond) && (operator === 'eq' || operator === 'neq')
+          ? (tagTest(cond.left, cond.right) ?? tagTest(cond.right, cond.left))
+          : undefined;
+      if (match) {
+        const { disc, tag: expected } = match;
+        out.push(
+          lowerMatch(env, disc, stmt, (tag) =>
+            lowerStmts(env, (tag === expected) === (operator === 'eq') ? thenS : elseS, retType)
+          )
+        );
+      } else
+        out.push({
+          kind: 'if',
+          test: lowerExpr(env, stmt.expression, 'bool').expr,
+          then: lowerStmts(env, thenS, retType),
+          else: lowerStmts(env, elseS, retType),
+          source: host.spanOf(stmt),
+        });
+    } else if (ts.isSwitchStatement(stmt)) {
+      out.push(...lowerSwitchStmt(env, stmt, retType));
+    } else if (ts.isBlock(stmt)) {
+      out.push(...lowerStmts(env, stmt.statements, retType));
+    } else if (ts.isExpressionStatement(stmt)) {
+      const inner = unwrap(stmt.expression);
+      if (ts.isAwaitExpression(inner)) out.push(lowerAwait(env, inner).stmt);
+      else {
+        const cs = ts.isCallExpression(inner) ? lowerCallStmt(env, inner, stmt) : undefined;
+        if (cs) {
+          env.effectful(stmt);
+          out.push(cs);
+        } else {
+          if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression))
+            lowerExpr(env, inner);
+          fail('producer/stmt', stmt, `Unsupported statement ${stmt.getText()}.`);
+        }
+      }
+    } else if (ts.isThrowStatement(stmt)) {
+      env.effectful(stmt);
+      let thrown = unwrap(stmt.expression);
+      // In `throw wrap(new Error('text'))` the text is in the error the call receives.
+      const received =
+        ts.isCallExpression(thrown) && thrown.arguments[0] && unwrap(thrown.arguments[0]);
+      if (received && ts.isNewExpression(received)) thrown = received;
+      const message = ts.isNewExpression(thrown) ? thrown.arguments?.[0] : thrown;
+      const reason = readString(message) ?? 'error';
+      out.push({ kind: 'fail', reason, source: host.spanOf(stmt) });
+    } else if (!ts.isEmptyStatement(stmt))
+      fail('producer/stmt', stmt, `Unsupported statement ${SK[stmt.kind]}.`);
+  }
+  return out;
+}
+
+export function lowerBehavior(
+  host: ProducerHost,
+  comp: CompBuilder,
+  id: string,
+  name: string,
+  phase: IR.Behavior['phase'],
+  fn: ts.FunctionLikeDeclaration,
+  retType: IR.ValueType,
+  opts: BehaviorOptions = {}
+): IR.Behavior {
+  const body = fn.body ?? fail('producer/function', fn, 'A lowered function must have a body.');
+  return lowerBody(
+    host,
+    comp,
+    id,
+    name,
+    phase,
+    { body, parameters: paramsOf(fn), at: fn },
+    retType,
+    opts
+  );
+}
+
+export function lowerBody(
+  host: ProducerHost,
+  comp: CompBuilder,
+  id: string,
+  name: string,
+  phase: IR.Behavior['phase'],
+  source: BehaviorSource,
+  retType: IR.ValueType,
+  opts: BehaviorOptions = {}
+): IR.Behavior {
+  // A function setup made reads its own captures first: two closures of one helper differ in them.
+  if (opts.env)
+    return host.withEnv(new Map([...host.staticEnv, ...opts.env]), () =>
+      lowerBody(host, comp, id, name, phase, source, retType, { ...opts, env: undefined })
+    );
+  const deps = new Set<string>(),
+    params: IR.Binding[] = [];
+  const locals = new Map<ts.Symbol, LocalBinding>();
+  const ctxSyms = new Set<ts.Symbol>(opts.ctxSyms),
+    bound = new Map<ts.Symbol, HandleValue>(opts.bound);
+
+  for (const param of source.parameters) {
+    if (!ts.isIdentifier(param.name))
+      fail('producer/param', param, 'Destructured parameter unsupported.');
+    const sym = host.symOf(param.name);
+    if (!sym) fail('producer/param', param, 'The compiler cannot resolve this parameter.');
+    const pt = host.typeOf(param);
+    if (ctxSyms.has(sym)) continue;
+    if (bound.has(sym)) continue;
+    const vt = opts.argTypes?.[params.length] ?? host.lowerType(pt, param);
+    const binding: IR.Binding = {
+      id: `p_${params.length}_${param.name.text}`,
+      name: param.name.text,
+      type: vt,
+      source: host.spanOf(param),
+    };
+    params.push(binding);
+    locals.set(sym, { id: binding.id, type: vt });
+  }
+
+  const typed = (expr: IR.Expr, type: IR.ValueType): TypedExpr => ({ expr, type });
+  const add = (h: IR.Behavior) => {
+    comp.behaviors.push(h);
+    h.dependencies.forEach((d) => deps.add(d));
+  };
+  // Knowing the selected value does not imply its lookup can be erased. In
+  // particular a function returning a constant key can still read the clock
+  // or fail before any of the selected helper's arguments are evaluated.
+  const requireStableRead = (raw: ts.Expression): void => {
+    const node = unwrap(raw);
+    if (
+      ts.isIdentifier(node) ||
+      ts.isFunctionExpression(node) ||
+      ts.isArrowFunction(node) ||
+      ts.isStringLiteralLike(node) ||
+      readNumber(node) !== undefined
+    )
+      return;
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      requireStableRead(node.expression);
+      if (ts.isElementAccessExpression(node)) requireStableRead(node.argumentExpression);
+      return;
+    }
+    fail(
+      'producer/runtime-reference',
+      node,
+      'This lookup would discard runtime evaluation. Bind the computation before the lookup.'
+    );
+  };
+
+  const env: BehaviorEnv = {
+    host,
+    comp,
+    phase,
+    deps,
+    locals,
+    ctxSyms,
+    bound,
+    typed,
+    isCtx: (n?: ts.Node) => !!n && ts.isIdentifier(n) && ctxSyms.has(host.symOf(n)!),
+    roleOf: (dt: { family: string; role: string }) =>
+      host.families.find((f) => f.id === dt.family)?.roles.find((r) => r.name === dt.role),
+    text: (value: string): IR.Expr => ({ kind: 'lit', value: { kind: 'text', value } }),
+    isDisc: (dt: IR.DataType | undefined, k: string) =>
+      (dt?.kind === 'tagged' && dt.discriminant === k) || (dt?.kind === 'presence' && k === 'kind'),
+    effectful: (at: ts.Node) => {
+      if (phase === 'pure' || phase === 'init')
+        fail('producer/effectful-result', at, 'Effectful helper cannot return a value.');
+    },
+    add,
+    evaluatedCall: (hint, helperName, at, type, evaluated, construct) => {
+      // Call operands preserve source evaluation even when the result projects some of them away.
+      const helperId = comp.nextId(hint);
+      const arguments_ = evaluated.map(
+        (value, index): IR.Binding => ({
+          id: `${helperId}:value:${index}`,
+          name: `value_${index}`,
+          type: value.type,
+          source: host.spanOf(value.node),
+        })
+      );
+      add({
+        binding: { id: helperId, name: helperName, type, source: host.spanOf(at) },
+        phase: 'pure',
+        params: arguments_,
+        dependencies: [],
+        body: [
+          {
+            kind: 'return',
+            value: construct((index) => ({ kind: 'ref', id: arguments_[index]!.id })),
+            source: host.spanOf(at),
+          },
+        ],
+      });
+      return typed(
+        { kind: 'call', fn: helperId, args: evaluated.map((value) => value.expr) },
+        type
+      );
+    },
+    cancel: (at: ts.Node) =>
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyCancel,
+        at,
+        'Cannot cancel anatomy subscription outside setup.'
+      ),
+    requireStableRead,
+    staticName: (node, key, at, message): string => {
+      const value = node && host.staticString(node);
+      if (value === undefined) fail(key, at, message);
+      const lowered = lowerExpr(env, node!, 'text').expr;
+      // These IR fields carry a fixed name, not an expression evaluated at the call/case site.
+      // A local reference has already evaluated its initializer; other computations cannot be erased.
+      if (lowered.kind !== 'lit' && lowered.kind !== 'ref')
+        fail(key, node!, `${message} Use a literal or an already evaluated constant.`);
+      return value;
+    },
+    namedState: (dt, call) => {
+      const stateName = env.staticName(
+        call.arguments[0],
+        'producer/anatomy',
+        call,
+        'Anatomy state name must be known at compile time.'
+      );
+      return {
+        name: stateName,
+        type: env.roleOf(dt)?.states.find((s) => s.name === stateName)?.type,
+      };
+    },
+    unknownState: (call, stateName) =>
+      rejectAnatomy(DIAGNOSTIC_CODES.anatomyState, call, `Unknown anatomy state ${stateName}.`),
+    lowerHelperCall: (callExpr, callee, rt, helperPhase) =>
+      lowerHelperCallImpl(env, callExpr, callee, rt, helperPhase),
+  };
+
+  const body = ts.isBlock(source.body)
+    ? lowerStmts(env, source.body.statements, retType)
+    : (() => {
+        const e = source.body,
+          inner = unwrap(e),
+          call =
+            retType === 'unit' && ts.isCallExpression(inner)
+              ? lowerCallStmt(env, inner, e)
+              : undefined;
+        return call
+          ? [call]
+          : [
+              {
+                kind: 'return' as const,
+                value: lowerExpr(env, e, retType).expr,
+                source: host.spanOf(e),
+              },
+            ];
+      })();
+  return {
+    binding: { id, name, type: retType, source: host.spanOf(source.at) },
+    phase,
+    params,
+    body,
+    dependencies: [...deps],
+  };
+}
+
+export function readOf(
+  host: ProducerHost,
+  comp: CompBuilder,
+  name: string,
+  h: HandleValue,
+  expected: IR.ValueType,
+  at: ts.Node
+): string {
+  const id = comp.nextId(name),
+    source = host.spanOf(at),
+    r = reads(h) ? h : undefined;
+  const lit = r
+    ? undefined
+    : (h.kind === 'value' && host.litOf(h.value, expected)) ||
+      fail('producer/value', at, `The compiler cannot read ${name} as a value.`);
+  const body: IR.Stmt[] = [
+    { kind: 'return', value: r ? { kind: r.kind, id: r.id } : lit!.expr, source },
+  ];
+  comp.behaviors.push(
+    r
+      ? {
+          binding: { id, name, type: r.type, source },
+          phase: 'pure',
+          params: [],
+          dependencies: [r.id],
+          body,
+        }
+      : {
+          binding: { id, name, type: expected, source },
+          phase: 'pure',
+          params: [],
+          body,
+          dependencies: [],
+        }
+  );
+  return id;
+}
