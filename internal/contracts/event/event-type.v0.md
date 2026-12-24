@@ -78,12 +78,31 @@ These events have the **highest abstraction level** and are the ones Proto UI ai
 
 - **`press.cancel`** Activation intent is canceled. The activation process is aborted and MUST NOT be treated as successful.
 
-Across both producing legs (Web adapters and compiler-emitted Web hosts), `press.*` **MUST** preserve one consistent four-phase lifecycle (`press.start`, `press.end`, `press.cancel`, `press.commit`): for an eligible enabled primary `pointerdown` arm, emit `press.start`; confirm a valid `pointerup` on the target (satisfying hit-testing and pointer-capture/position guards) with `press.end` followed immediately by `press.commit` on `pointerup` rather than waiting for native DOM `click`; and on cancellation while armed (release outside the target, `pointercancel`, loss of pointer capture while active, `Escape`, focus leaving the target, or window blur while armed) emit `press.end` followed by `press.cancel` and never `press.commit`. For keyboard activation, Enter confirms on `keydown` and Space confirms on `keyup`: every enabled Enter `keydown` (both initial and `KeyboardEvent.repeat === true` auto-repeat) emits a complete `press.start` → `press.end` → `press.commit` cycle synchronously within that `keydown` (K Enter `keydown` events produce K complete cycles and K `press.commit` events, each bracketed by `press.start` and `press.end`), and the matching Enter `keyup` emits no additional `press.*` event. Space emits `press.start` on the initial non-repeat enabled `keydown`, ignores auto-repeat `keydown` events on the press bus without re-arming or emitting duplicate `start`/`end`/`commit`, and emits `press.end` followed by `press.commit` once on `keyup` while armed (or `press.end` → `press.cancel` on cancel). A zero-detail `click` (`event.detail === 0`) on an enabled target that is not a follow-up click synthesized from a handled keyboard press (programmatic `el.click()` or assistive-technology activation) emits `press.commit` alone, while follow-up `click` events synthesized from an already-confirmed keyboard press must not emit a second `press.commit`.
+Across both producing legs (Web adapters and compiler-emitted Web hosts), `press.*` **MUST** preserve one consistent four-phase lifecycle: start, end, and a final confirmation or cancellation.
+
+- Pointer press flow:
+  - An eligible enabled primary `pointerdown` emits `press.start` to arm.
+  - A valid `pointerup` on the target (passing hit-testing and pointer-capture/position guards) emits `press.end` followed immediately by `press.commit` at `pointerup`, ahead of native DOM click.
+  - Cancellation while armed emits `press.end` followed by `press.cancel` as its sole outcome.
+  - Cancellation triggers while armed: release outside the target, `pointercancel`, loss of pointer capture while active, `Escape`, focus leaving the target, or window blur while armed.
+
+- Keyboard press flow:
+  - Enter confirms on `keydown`: every enabled Enter keydown (initial or auto-repeat with `KeyboardEvent.repeat === true`) emits a complete `press.start` → `press.end` → `press.commit` cycle synchronously within that keydown.
+  - K enabled Enter keydown events therefore produce K complete cycles and K `press.commit` events, each bracketed by start and end phases; the matching Enter `keyup` produces only key-channel output (`key.up`).
+  - Space emits `press.start` on the initial non-repeat enabled keydown and keeps one armed intent across auto-repeat keydown events (press bus receives zero duplicate start phases from repeats).
+  - While Space is armed, keyup emits `press.end` followed by `press.commit` once; on cancellation the terminal pair is `press.end` → `press.cancel`.
+
+- Assistive technology and programmatic activation:
+  - A zero-detail click (`event.detail === 0`) on an enabled target that originates outside a handled keyboard press (such as `el.click()` or assistive-technology activation) emits `press.commit` alone.
+  - Follow-up click events synthesized from an already-confirmed keyboard press are suppressed from a second `press.commit` so one press yields at most one commit.
 
 #### 2.2.3 Interpretation Responsibility (Normative)
 
-- Proto UI prescribes portable `press.*` confirmation semantics and cross-leg timing, repeat, and cancellation rules (Enter confirmation at `keydown`, Space confirmation at `keyup`, pointer confirmation at guarded `pointerup` with four-phase delivery, Enter repeat commits with held-Space repeat suppression, and `press.end` → `press.cancel` cancellation pairing) that every producing leg (Web adapters and compiler-emitted Web hosts) **MUST** preserve.
-- Adapters **MUST** interpret and map host-level input (device, transport, and accessibility input) into these core-event semantics; core events are semantic intents and **MUST NOT** be defined as aliases for DOM `click`, `keydown`, `keyup`, or any concrete host event. Host `keydown`, `keyup`, and `pointerup` moments above are semantic confirmation boundaries, not event-type aliases.
+- Proto UI prescribes portable `press.*` confirmation semantics and cross-leg timing, repeat, and cancellation rules that every producing leg (Web adapters and compiler-emitted Web hosts) **MUST** preserve.
+- Required confirmation rules: Enter confirmation at `keydown`, Space confirmation at `keyup`, and guarded `pointerup` confirmation with four-phase delivery.
+- Also required: Enter repeat commits with held-Space repeat suppression, plus the `press.end` → `press.cancel` cancellation pairing.
+- Adapters **MUST** interpret and map host-level input (device, transport, and accessibility input) into these core-event semantics.
+- Core event types **MUST** remain distinct from DOM `click`, `keydown`, `keyup`, and any concrete host event type; host keydown, keyup, and pointerup moments named above are semantic confirmation boundaries rather than event-type aliases.
 - Non-key/pointer accessibility or programmatic activation delivered as a zero-detail `click` (`event.detail === 0`) not synthesized from a handled keyboard press **MUST** use the documented single `press.commit` fallback, and producing legs **MUST** suppress double commits from keyboard-synthesized follow-up `click` events.
 - Multiple interaction media within the same host MAY share these core events.
 
