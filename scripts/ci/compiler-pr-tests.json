@@ -629,6 +629,14 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/root-layout-hosts.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/wc-host-root.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/material-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },

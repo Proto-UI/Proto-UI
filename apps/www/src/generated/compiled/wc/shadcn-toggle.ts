@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
@@ -280,8 +280,6 @@ type ShadcnToggleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
@@ -456,6 +454,11 @@ class ShadcnToggle extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnToggleView | undefined;
     #open(): ShadcnToggleView {
         const $host = this;
@@ -704,19 +707,39 @@ class ShadcnToggle extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { cancel: [() => {
@@ -741,20 +764,14 @@ class ShadcnToggle extends HTMLElement {
                 observeNativeAction(activate());
             }, $triggerRoute);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -762,9 +779,8 @@ class ShadcnToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "whitespace-nowrap", "select-none", "outline-none"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["bg-transparent"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_4($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_5($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_6($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_7($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-lg", "text-sm", "font-medium", "transition-all"]) : []), ...(when_9($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_10($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_11($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "rounded-[min(var(--pui-radius-md),12px)]", "px-2.5", "text-[0.8rem]"]) : []), ...(when_12($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_13($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-4xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_14($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_15($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_16($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_17($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_18($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-none", "text-xs", "font-medium", "transition-all"]) : []), ...(when_19($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_20($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_21($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_22($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_23($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-xs", "font-medium", "transition-all"]) : []), ...(when_24($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_25($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2"]) : []), ...(when_26($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "min-w-6", "rounded-[min(var(--pui-radius-md),8px)]", "px-2", "text-[0.625rem]"]) : []), ...(when_27($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_28($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-3xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_29($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_30($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_31($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_32($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_33($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1.5", "rounded-none", "text-xs", "font-semibold", "uppercase", "tracking-widest", "transition-colors"]) : []), ...(when_34($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_35($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-6"]) : []), ...(when_36($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-4"]) : []), ...(when_37($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-11", "min-w-11", "px-8"]) : []), ...(when_38($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-2xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_39($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_40($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_41($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_42($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_43($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-2", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_44($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_45($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2"]) : []), ...(when_46($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-1.5"]) : []), ...(when_47($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_48($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted"]) : []), ...(when_49($renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_50($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_51($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-muted-foreground"]) : []), ...(when_52($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_53($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_54($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_55($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_56($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_57($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_58($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_59($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_60($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_61($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(focusVisible ? Object.freeze(["forced-colors-focus-outline"]) : []), ...(when_63(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnToggle.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "whitespace-nowrap", "select-none", "outline-none"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["bg-transparent"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_4($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_5($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_6($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_7($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-lg", "text-sm", "font-medium", "transition-all"]) : []), ...(when_9($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_10($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_11($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "rounded-[min(var(--pui-radius-md),12px)]", "px-2.5", "text-[0.8rem]"]) : []), ...(when_12($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_13($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-4xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_14($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_15($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_16($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_17($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_18($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-none", "text-xs", "font-medium", "transition-all"]) : []), ...(when_19($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_20($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_21($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_22($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_23($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-md", "text-xs", "font-medium", "transition-all"]) : []), ...(when_24($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_25($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2"]) : []), ...(when_26($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-6", "min-w-6", "rounded-[min(var(--pui-radius-md),8px)]", "px-2", "text-[0.625rem]"]) : []), ...(when_27($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_28($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-3xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_29($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_30($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-3"]) : []), ...(when_31($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-3"]) : []), ...(when_32($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-4"]) : []), ...(when_33($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1.5", "rounded-none", "text-xs", "font-semibold", "uppercase", "tracking-widest", "transition-colors"]) : []), ...(when_34($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_35($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-6"]) : []), ...(when_36($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-4"]) : []), ...(when_37($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-11", "min-w-11", "px-8"]) : []), ...(when_38($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-1", "rounded-[var(--pui-radius-2xl)]", "text-sm", "font-medium", "transition-colors"]) : []), ...(when_39($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent"]) : []), ...(when_40($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-2.5"]) : []), ...(when_41($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-7", "min-w-7", "px-2.5"]) : []), ...(when_42($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2.5"]) : []), ...(when_43($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-2", "rounded-md", "text-sm", "font-medium", "transition-[color,box-shadow]"]) : []), ...(when_44($renderInputs.variant, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_45($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-9", "min-w-9", "px-2"]) : []), ...(when_46($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-8", "min-w-8", "px-1.5"]) : []), ...(when_47($renderInputs.size, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-10", "min-w-10", "px-2.5"]) : []), ...(when_48($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted"]) : []), ...(when_49($renderInputs.styleProfile, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_50($renderInputs.styleProfile, active, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_51($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-muted", "text-muted-foreground"]) : []), ...(when_52($renderInputs.variant, $renderInputs.styleProfile, active, hovered, context_shadcn_style_scope_04()) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_53($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_54($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_55($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_56($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_57($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(when_58($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_59($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_60($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/30"]) : []), ...(when_61($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-3", "ring-ring/50"]) : []), ...(focusVisible ? Object.freeze(["forced-colors-focus-outline"]) : []), ...(when_63(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,
@@ -772,24 +788,20 @@ class ShadcnToggle extends HTMLElement {
                 focusVisible: focusVisible,
                 pressed: pressed
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-pressed", active ? "true" : "false");
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-pressed", active ? "true" : "false");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -896,11 +908,15 @@ class ShadcnToggle extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -920,10 +936,8 @@ class ShadcnToggle extends HTMLElement {
                 if (!this.isConnected) {
                     this.#off0?.();
                     this.#off0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

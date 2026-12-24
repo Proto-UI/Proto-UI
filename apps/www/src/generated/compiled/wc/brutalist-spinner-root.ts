@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/spinner/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when_2(size_2: string): boolean {
@@ -49,36 +49,41 @@ class BrutalistSpinnerRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "aria-hidden"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistSpinnerRootView | undefined;
     #open(): BrutalistSpinnerRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "md", ["sm", "md", "lg"])
         })));
         const $initialInputs = $owner.read();
-        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["inline-block", "shrink-0", "rounded-full", "border-2", "border-[transparent_currentColor_currentColor_currentColor]", "bg-transparent", "animate-spin", "will-change-transform"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["h-4", "w-4"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["h-6", "w-6"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["h-8", "w-8"]) : [])]).tokens.join(" ");
-            _root.setAttribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-block", "shrink-0", "rounded-full", "border-2", "border-[transparent_currentColor_currentColor_currentColor]", "bg-transparent", "animate-spin", "will-change-transform"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["h-4", "w-4"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["h-6", "w-6"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["h-8", "w-8"]) : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -88,9 +93,14 @@ class BrutalistSpinnerRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.render();
+        this.#root = this;
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -102,7 +112,6 @@ class BrutalistSpinnerRoot extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

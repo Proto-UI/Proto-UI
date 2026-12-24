@@ -109,7 +109,8 @@ function dispatchKeys({ target, name }) {
     root.append(handle);
     dispose = () => handle.remove();
   }
-  const span = root.querySelector('span');
+  // The counter is an empty root, so its custom element is the root.
+  const span = target === 'web-components' ? handle : root.querySelector('span');
   function key(cancelable = true) {
     const event = new KeyboardEvent('keydown', { key: 'x', bubbles: true, cancelable });
     event.preventDefault = () => {

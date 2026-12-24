@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface DuostrapButtonEvents {
@@ -186,8 +186,6 @@ type DuostrapButtonView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: DuostrapButtonHandle;
@@ -343,6 +341,11 @@ class DuostrapButton extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapButtonView | undefined;
     #open(): DuostrapButtonView {
         const $host = this;
@@ -543,19 +546,39 @@ class DuostrapButton extends HTMLElement {
                     return;
                 observeNativeAction(preventSpace());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerLeave());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerCancel());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -581,20 +604,14 @@ class DuostrapButton extends HTMLElement {
             }, $triggerRoute);
         }, () => observeCallback(clearTransientInteraction(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -602,20 +619,21 @@ class DuostrapButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "border", "font-normal", "leading-[20px]", "select-none", "cursor-pointer", "transition-none"]) : []), ...(when_3($renderInputs.colorContext, focused, disabled, hovered) ? Object.freeze(["transition-[background-position]", "duration-100", "ease-linear"]) : []), ...(when_4($renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...($renderInputs.wrap ? Object.freeze(["h-auto", "min-h-8", "whitespace-normal"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-[12px]", "py-[4px]", "rounded-[4px]", "text-[14px]"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-[19px]", "py-[11px]", "text-[17.5px]", "rounded-[6px]"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["px-[10px]", "py-[2px]", "text-[11.9px]", "rounded-[3px]"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["px-[6px]", "py-[0px]", "text-[10.5px]", "rounded-[3px]"]) : []), ...(when_10($renderInputs.colorContext) ? Object.freeze(["shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_11($renderInputs.variant, $renderInputs.colorContext) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_12($renderInputs.variant, $renderInputs.colorContext) ? Object.freeze(["text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_13($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"]) : []), ...(when_14($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_15($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]"]) : []), ...(when_16($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]"]) : []), ...(when_17($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"]) : []), ...(when_18($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"]) : []), ...(when_19($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]"]) : []), ...(when_20($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_-15px_repeat-x]"]) : []), ...(when_21($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"]) : []), ...(when_22($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]"]) : []), ...(when_23($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_0_repeat-x]"]) : []), ...(when_24($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_-15px_repeat-x]"]) : []), ...(when_25($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"]) : []), ...(when_26($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]"]) : []), ...(when_27($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_0_repeat-x]"]) : []), ...(when_28($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_-15px_repeat-x]"]) : []), ...(when_29($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"]) : []), ...(when_30($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]"]) : []), ...(when_31($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_0_repeat-x]"]) : []), ...(when_32($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_-15px_repeat-x]"]) : []), ...(when_33($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"]) : []), ...(when_34($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]"]) : []), ...(when_35($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_0_repeat-x]"]) : []), ...(when_36($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_-15px_repeat-x]"]) : []), ...(when_37($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"]) : []), ...(when_38($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]"]) : []), ...(when_39($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_0_repeat-x]"]) : []), ...(when_40($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_-15px_repeat-x]"]) : []), ...(when_41(disabled, pressed) ? Object.freeze(["shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_42($renderInputs.colorContext, focusVisible) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_43($renderInputs.colorContext) ? Object.freeze(["border-transparent", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]"]) : []), ...(when_44($renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-transparent", "shadow-none"]) : []), ...(when_45($renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-black/10", "shadow-none"]) : []), ...(when_46($renderInputs.colorContext, disabled, pressed) ? Object.freeze(["bg-black/20"]) : []), ...(when_47($renderInputs.colorContext, focusVisible) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-white", "ring-offset-0"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapButton.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "shrink-0", "items-center", "justify-center", "border", "font-normal", "leading-[20px]", "select-none", "cursor-pointer", "transition-none"]) : []), ...(when_3($renderInputs.colorContext, focused, disabled, hovered) ? Object.freeze(["transition-[background-position]", "duration-100", "ease-linear"]) : []), ...(when_4($renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...($renderInputs.wrap ? Object.freeze(["h-auto", "min-h-8", "whitespace-normal"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-[12px]", "py-[4px]", "rounded-[4px]", "text-[14px]"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-[19px]", "py-[11px]", "text-[17.5px]", "rounded-[6px]"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["px-[10px]", "py-[2px]", "text-[11.9px]", "rounded-[3px]"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["px-[6px]", "py-[0px]", "text-[10.5px]", "rounded-[3px]"]) : []), ...(when_10($renderInputs.colorContext) ? Object.freeze(["shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_11($renderInputs.variant, $renderInputs.colorContext) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_12($renderInputs.variant, $renderInputs.colorContext) ? Object.freeze(["text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_13($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]"]) : []), ...(when_14($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_15($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]"]) : []), ...(when_16($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]"]) : []), ...(when_17($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]"]) : []), ...(when_18($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"]) : []), ...(when_19($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]"]) : []), ...(when_20($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#04c_none_0_-15px_repeat-x]"]) : []), ...(when_21($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#faa732_linear-gradient(#fbb450,#f89406)_0_0_repeat-x]"]) : []), ...(when_22($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_linear-gradient(#fbb450,#f89406)_0_-15px_repeat-x]"]) : []), ...(when_23($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_0_repeat-x]"]) : []), ...(when_24($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#f89406_none_0_-15px_repeat-x]"]) : []), ...(when_25($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#da4f49_linear-gradient(#ee5f5b,#bd362f)_0_0_repeat-x]"]) : []), ...(when_26($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_linear-gradient(#ee5f5b,#bd362f)_0_-15px_repeat-x]"]) : []), ...(when_27($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_0_repeat-x]"]) : []), ...(when_28($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#bd362f_none_0_-15px_repeat-x]"]) : []), ...(when_29($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#5bb75b_linear-gradient(#62c462,#51a351)_0_0_repeat-x]"]) : []), ...(when_30($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_linear-gradient(#62c462,#51a351)_0_-15px_repeat-x]"]) : []), ...(when_31($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_0_repeat-x]"]) : []), ...(when_32($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#51a351_none_0_-15px_repeat-x]"]) : []), ...(when_33($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#49afcd_linear-gradient(#5bc0de,#2f96b4)_0_0_repeat-x]"]) : []), ...(when_34($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_linear-gradient(#5bc0de,#2f96b4)_0_-15px_repeat-x]"]) : []), ...(when_35($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_0_repeat-x]"]) : []), ...(when_36($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#2f96b4_none_0_-15px_repeat-x]"]) : []), ...(when_37($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#363636_linear-gradient(#444,#222)_0_0_repeat-x]"]) : []), ...(when_38($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_linear-gradient(#444,#222)_0_-15px_repeat-x]"]) : []), ...(when_39($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_0_repeat-x]"]) : []), ...(when_40($renderInputs.variant, $renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-[#222_none_0_-15px_repeat-x]"]) : []), ...(when_41(disabled, pressed) ? Object.freeze(["shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_42($renderInputs.colorContext, focusVisible) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_43($renderInputs.colorContext) ? Object.freeze(["border-transparent", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]"]) : []), ...(when_44($renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-transparent", "shadow-none"]) : []), ...(when_45($renderInputs.colorContext, focused, disabled, hovered, pressed) ? Object.freeze(["bg-black/10", "shadow-none"]) : []), ...(when_46($renderInputs.colorContext, disabled, pressed) ? Object.freeze(["bg-black/20"]) : []), ...(when_47($renderInputs.colorContext, focusVisible) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-white", "ring-offset-0"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,
                 focusVisible: focusVisible,
                 pressed: pressed
             })));
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -629,15 +647,9 @@ class DuostrapButton extends HTMLElement {
                 observeNativeAction(syncDisabled());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -696,12 +708,16 @@ class DuostrapButton extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -717,10 +733,8 @@ class DuostrapButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

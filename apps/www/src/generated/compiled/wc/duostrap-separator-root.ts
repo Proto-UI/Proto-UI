@@ -2,7 +2,7 @@
 // Source: packages/prototypes/duostrap/src/separator/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(decorative_2: boolean): string {
@@ -92,6 +92,11 @@ class DuostrapSeparatorRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-hidden", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapSeparatorRootView | undefined;
     #open(): DuostrapSeparatorRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -99,45 +104,36 @@ class DuostrapSeparatorRoot extends HTMLElement {
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));
         const $initialInputs = $owner.read();
-        const _root = this.ownerDocument.createElement("div");
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "border-0", "bg-border"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["w-full", "h-[1px]"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["w-[1px]", "self-stretch"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "DuostrapSeparatorRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "border-0", "bg-border"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["w-full", "h-[1px]"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["w-[1px]", "self-stretch"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            const $aria = acc_role($renderInputs.decorative) || undefined;
-            if ($aria === undefined)
-                _root.removeAttribute("role");
-            else
-                _root.setAttribute("role", String($aria));
-            _root.setAttribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            const $aria_2 = acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined;
-            if ($aria_2 === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria_2));
+            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
+            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             handle: Object.freeze({
                 get orientation(): string {
@@ -163,9 +159,14 @@ class DuostrapSeparatorRoot extends HTMLElement {
         let view = this.#view;
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.render();
+        this.#root = this;
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -177,7 +178,6 @@ class DuostrapSeparatorRoot extends HTMLElement {
                 return;
             const view = this.#view!;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

@@ -296,7 +296,10 @@ export interface LocalHost {
     view: ts.Expression,
     rootSlot: boolean,
     handle?: LocalPublicHandle,
-    lifecycle?: NativeLifecycle
+    lifecycle?: NativeLifecycle,
+    /** The component has no input, handle or capability. If its root has no attribute either, a
+     * host writes nothing and needs no support. */
+    passThrough?: boolean
   ): readonly ts.Statement[];
 }
 

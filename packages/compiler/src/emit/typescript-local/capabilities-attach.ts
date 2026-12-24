@@ -190,7 +190,11 @@ export function emitViewAttachBindings(
             () => variable(current, readOwner())
           );
           return predicates.map((pred) => invokeBehavior(ctx, pred.binding.id, args(pred), entry));
-        }
+        },
+        // The component's own events are dispatched on a root that is its element.
+        info.hostRoot && !group[0]!.scope && !group[0]!.event.startsWith('press.')
+          ? (event) => call(elements('isDomEvent'), [event])
+          : undefined
       );
       if (binding.listen) viewGroups.push(binding.listen);
       else presses.push(press(binding.phase, binding.handler));

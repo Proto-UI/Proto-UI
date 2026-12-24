@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
 import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
@@ -91,8 +91,6 @@ type BaseTabsListView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -171,6 +169,11 @@ class BaseTabsList extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-label", "aria-orientation"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseTabsListView | undefined;
     #open(): BaseTabsListView {
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "list">("list", false);
@@ -279,43 +282,31 @@ class BaseTabsList extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "tablist");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BaseTabsList.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes("");
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseTabsList.styleProjection")?.(Object.freeze({
                 orientation: orientation,
                 a11yLabel: a11yLabel
             })));
-            const $aria = a11yLabel || undefined;
-            if ($aria === undefined)
-                _root.removeAttribute("aria-label");
-            else
-                _root.setAttribute("aria-label", String($aria));
-            const $aria_2 = orientation || undefined;
-            if ($aria_2 === undefined)
-                _root.removeAttribute("aria-orientation");
-            else
-                _root.setAttribute("aria-orientation", String($aria_2));
+            this.#hostRoot.attribute("role", "tablist");
+            this.#hostRoot.attribute("aria-label", a11yLabel || undefined);
+            this.#hostRoot.attribute("aria-orientation", orientation || undefined);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -329,13 +320,6 @@ class BaseTabsList extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -351,6 +335,7 @@ class BaseTabsList extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -447,12 +432,16 @@ class BaseTabsList extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -471,9 +460,7 @@ class BaseTabsList extends HTMLElement {
             this.#off0 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

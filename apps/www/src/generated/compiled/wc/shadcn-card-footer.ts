@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
@@ -125,7 +125,11 @@ class ShadcnCardFooter extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnCardFooterView | undefined;
     #open(): ShadcnCardFooterView {
         const context_shadcn_style_scope_04 = () => {
@@ -155,7 +159,7 @@ class ShadcnCardFooter extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["flex", "items-center"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-b-[min(var(--pui-radius-4xl),24px)]"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-b-[var(--pui-radius-4xl)]"]) : []), ...(when_9($renderInputs.divider) ? Object.freeze(["border-t", "border-border"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04()) ? Object.freeze(["pt-6"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-5"]) : []), ...(when_12($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-4"]) : []), ...(when_13($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-6"]) : []), ...(when_14($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-4"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["px-6"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-5"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-6"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["px-4"]) : []), ...(true ? Object.freeze(["flex", "items-center"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-b-[min(var(--pui-radius-4xl),24px)]"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-b-[var(--pui-radius-4xl)]"]) : []), ...(when_9($renderInputs.divider) ? Object.freeze(["border-t", "border-border"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04()) ? Object.freeze(["pt-6"]) : []), ...(when_11($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-5"]) : []), ...(when_12($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-4"]) : []), ...(when_13($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-6"]) : []), ...(when_14($renderInputs.styleProfile, $renderInputs.divider, context_shadcn_style_scope_04(), context_shadcn_card_density_04()) ? Object.freeze(["pt-4"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,
@@ -163,7 +167,7 @@ class ShadcnCardFooter extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
+                this.#hostRoot.release();
             }
         };
     }
@@ -229,7 +233,13 @@ class ShadcnCardFooter extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

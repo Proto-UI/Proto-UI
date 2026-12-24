@@ -50,7 +50,10 @@ function fixture(depth = 1) {
   return { shell, root, owners, routerFor };
 }
 function dispatch(target: HTMLElement, type: string) {
-  target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, detail: 1 }));
+  // Zero-detail click exercises the press.commit click mapping; pointer taps commit on pointerup.
+  target.dispatchEvent(
+    new MouseEvent(type, { bubbles: true, composed: true, detail: type === 'click' ? 0 : 1 })
+  );
 }
 
 describe('C-EVENT-0003-E: retargeted physical root events are not portal fallbacks', () => {
@@ -102,7 +105,7 @@ describe('C-EVENT-0003-E: retargeted physical root events are not portal fallbac
     const router = f.routerFor(f.root);
     let calls = 0;
     router.rootTarget.addEventListener('press.commit', () => calls++);
-    const event = new MouseEvent('click', { bubbles: true, composed: true, detail: 1 });
+    const event = new MouseEvent('click', { bubbles: true, composed: true, detail: 0 });
     f.root.dispatchEvent(event);
     expect(calls).toBe(1);
     portal.dispatchEvent(event);

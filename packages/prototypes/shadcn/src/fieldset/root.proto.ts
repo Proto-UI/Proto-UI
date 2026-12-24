@@ -28,6 +28,6 @@ export default definePrototype({
       style: tw('gap-6'),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -134,6 +134,16 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+function pointerClick(target: HTMLElement) {
+  target.dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+  );
+  target.dispatchEvent(
+    new PointerEvent('pointerup', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+  );
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+}
+
 describe('Base prototypes Wave-2A regressions', () => {
   it('RadioGroup restores roving tabIndex and accepts same-turn requestValue after re-enabling', async () => {
     const Root = define(radioGroupRoot, 'rg-root');
@@ -292,12 +302,17 @@ describe('Base prototypes Wave-2A regressions', () => {
     expect(cEmpty.getExposes().current.get()).toBe(false);
     expect(cEmpty.getExposes().hidden.get()).toBe(true);
 
-    // 3) Disabling a trigger inside its click listener prevents valueChange emission.
+    // 3) Disabling a trigger mid-press before release blocks activation at confirmation.
     const changes: string[] = [];
     root.addEventListener('valueChange', (e: any) => changes.push(e.detail.value));
-    tB.addEventListener('click', () => {
-      setElementProps(tB, { value: 'b', disabled: true });
-    });
+    tB.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+    );
+    setElementProps(tB, { value: 'b', disabled: true });
+    await flush();
+    tB.dispatchEvent(
+      new PointerEvent('pointerup', { bubbles: true, pointerId: 1, isPrimary: true, button: 0 })
+    );
     tB.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
     await flush();
     expect(changes).toEqual([]);
@@ -319,7 +334,7 @@ describe('Base prototypes Wave-2A regressions', () => {
     const swReqs: any[] = [];
     f1.addEventListener('validationRequest', (e: any) => swReqs.push(e.detail));
     // Rejection emits nothing.
-    sw.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    pointerClick(sw);
     await flush();
     expect(swReqs).toEqual([]);
 
@@ -327,7 +342,7 @@ describe('Base prototypes Wave-2A regressions', () => {
     sw.addEventListener('checkedChange', (e: any) => {
       queueMicrotask(() => setElementProps(sw, { checked: e.detail.checked }));
     });
-    sw.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    pointerClick(sw);
     await flush();
     expect(swReqs.map((r) => r.value)).toEqual([true]);
 
@@ -508,7 +523,7 @@ describe('Base prototypes Wave-2A regressions', () => {
       observedIndicatorChecked = indicator.getExposes().checked.get();
     });
 
-    root.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0, detail: 1 }));
+    pointerClick(root);
     await flush();
 
     expect(observedAria).toBe('true');

@@ -52,7 +52,7 @@ const mountWc = async (tag, childText) => {
   return el;
 };
 
-test('the Web Component Adapter unwraps only a plain root with several children', async () => {
+test('the Web Component Adapter draws every root but a plain one', async () => {
   const plainMulti = coreAuthoring.definePrototype({
     name: 'x-w0a-plain-multi',
     setup() {
@@ -109,7 +109,8 @@ test('the Web Component Adapter unwraps only a plain root with several children'
     assert.equal(elTab.firstElementChild?.tagName, 'DIV');
     assert.equal(elTab.firstElementChild?.getAttribute('tabindex'), '0');
     assert.equal(elSection.firstElementChild?.tagName, 'SECTION');
-    assert.equal(elSingle.firstElementChild?.tagName, 'DIV');
+    // The host is the root of a plain view, so the slotted content sits directly in it.
+    assert.equal(elSingle.childElementCount, 0);
     assert.equal(elSingle.textContent, 'Solo');
   } finally {
     for (const el of [elPlain, elStyled, elTab, elSection, elSingle]) el.remove();

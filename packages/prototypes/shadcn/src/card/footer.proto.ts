@@ -54,7 +54,7 @@ export const ShadcnCardFooter = definePrototype({
         read.get(props.divider) === true && read.get(style) === 'luma' && read.get(size) === 'sm',
       style: tw('pt-4'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

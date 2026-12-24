@@ -296,21 +296,30 @@ it.each(['before-click', 'during-capture'] as const)(
       ).toBe(true);
       await page.getByRole('button', { name: 'Trigger surface' }).click();
       await page.getByRole('button', { name: 'Trigger Portal' }).click();
+      // Second surface press happens after click-capture rebind in both timings.
+      await page.getByRole('button', { name: 'Trigger surface' }).click();
       const observed = await page.evaluate(() => {
         const fixture = window.lateTriggerClick;
         const result = fixture.read();
         fixture.dispose();
         return result;
       });
+      // Pointer taps commit press.commit on pointerup (before native click capture/bubble).
       expect(observed).toEqual({
         accepted: true,
         clicks: [
           ...(timing === 'during-capture'
-            ? [{ kind: 'capture', target: 'surface', trusted: true }]
-            : []),
+            ? [
+                { kind: 'capture', target: 'surface', trusted: true },
+                { kind: 'raw', target: 'surface', trusted: true },
+              ]
+            : [
+                { kind: 'semantic', target: 'surface', trusted: true },
+                { kind: 'raw', target: 'surface', trusted: true },
+              ]),
+          { kind: 'semantic', target: 'portal', trusted: true },
           { kind: 'semantic', target: 'surface', trusted: true },
           { kind: 'raw', target: 'surface', trusted: true },
-          { kind: 'semantic', target: 'portal', trusted: true },
         ],
       });
     } finally {

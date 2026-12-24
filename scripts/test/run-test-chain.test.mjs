@@ -70,7 +70,7 @@ test('splitShellChain, stepsFromShellCommands, and module exports', async () => 
     assert.throws(() => splitShellChain(bad), Error);
   }
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-  const raw = pkg.scripts.test;
+  const raw = pkg.scripts['test:governance'];
   const segs = splitShellChain(raw);
   assert.equal(segs.length, 19);
   assert.equal(segs.join(' && '), raw);
@@ -82,6 +82,37 @@ test('splitShellChain, stepsFromShellCommands, and module exports', async () => 
     steps.slice(15).map((s) => s.id),
     ['test:types', 'test:compiler-analysis', 'test:app', 'test:runtime']
   );
+
+  // Root `test` and `test:all` invoke runner orchestration with an explicit --steps-json
+  // manifest and never recurse into `pnpm test`. Full denominator lives in `test:all`.
+  const readRunnerManifest = (scriptName) => {
+    const command = pkg.scripts[scriptName];
+    assert.equal(typeof command, 'string');
+    assert.match(command, /scripts\/test\/run-test-(?:manifest|chain)\.mjs/);
+    const m = /--steps-json(?:=|\s+)([^\s]+)/.exec(command);
+    assert.ok(m, `${scriptName} must pass --steps-json explicitly`);
+    assert.ok(!/(?:^|\s)pnpm(?:@[\w.]+)?\s+(?:-s\s+)?test(?:\s|$)/.test(command));
+    const manifestPath = fileURLToPath(new URL(`../../${m[1]}`, import.meta.url));
+    assert.ok(existsSync(manifestPath), `${scriptName} --steps-json file must exist`);
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    assert.ok(Array.isArray(parsed) && parsed.length > 0);
+    const entryFlag = /--entry(?:=|\s+)([^\s]+)/.exec(command)?.[1];
+    return entryFlag
+      ? parsed.filter((s) =>
+          Array.isArray(s.entry) ? s.entry.includes(entryFlag) : s.entry === entryFlag
+        )
+      : parsed;
+  };
+  assert.ok(readRunnerManifest('test').length > 0);
+  const governanceScripts = segs.map((s) => s.split(' ').at(-1));
+  const allScripts = readRunnerManifest('test:all').map((s) => {
+    assert.equal(s.shell, false);
+    const script = s.args?.[s.args.indexOf('-s') + 1];
+    assert.ok(s.args?.includes('-s') && script, `test:all step ${s.id} must run a -s script`);
+    assert.notEqual(script, 'test');
+    return script;
+  });
+  assert.deepEqual(allScripts, governanceScripts);
   assert.deepEqual(
     stepsFromShellCommands(['a', 'a']).map((s) => s.id),
     ['a', 'a-2']

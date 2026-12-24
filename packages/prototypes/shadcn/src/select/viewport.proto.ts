@@ -29,7 +29,7 @@ const selectViewport = definePrototype({
       when: (read) => read.get(style) === 'new-york-v4' && read.get(position) === 'popper',
       style: tw('w-full min-w-[var(--proto-ui-anchor-width)] scroll-my-1'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 
