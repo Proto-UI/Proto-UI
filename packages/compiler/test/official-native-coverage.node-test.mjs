@@ -253,17 +253,7 @@ const webTargets = {
   vue2: { emit: emitVue2, ...web },
   'web-components': {
     emit: emitWebComponents,
-    rejects: {
-      // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
-      'host-name': [
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/tabs/content`
-        ),
-        ...['base', 'brutalist', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/collapsible/content`
-        ),
-      ],
-    },
+    rejects: {},
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */

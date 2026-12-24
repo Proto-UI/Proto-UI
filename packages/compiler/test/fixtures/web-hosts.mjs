@@ -289,12 +289,16 @@ export async function mount(target, tree, log = []) {
   }
 
   const elements = {};
+  const tagsByElement = new Map();
   const element = (node) => {
     if (typeof node === 'string') return document.createTextNode(node);
     let tag = node.use;
     if (typeof tag !== 'string') {
-      tag = `pui-host-${tags++}`;
-      globalThis.customElements.define(tag, node.use);
+      if (!tagsByElement.has(node.use)) {
+        tag = `pui-host-${tags++}`;
+        globalThis.customElements.define(tag, node.use);
+        tagsByElement.set(node.use, tag);
+      } else tag = tagsByElement.get(node.use);
     }
     const el = document.createElement(tag);
     if (node.name) elements[node.name] = el;
