@@ -1,17 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastTitle,
-  type ToastTitleProps,
-  type ToastTitleExposes,
-} from '@proto.ui/prototypes-base/toast';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastTitle } from '@proto.ui/prototypes-base/toast/title/proto';
 
-export default definePrototype<ToastTitleProps, ToastTitleExposes>({
+const toastTitle = definePrototype({
   name: 'duostrap-toast-title',
-  modules: asToastTitle.modules,
   setup(def) {
-    const behavior = asToastTitle();
+    asToastTitle();
     // .alert h4 retains the alert ink and zero margin.
-    def.feedback.style.use(tw('block m-0 text-[17.5px] leading-[20px] font-bold text-inherit'));
-    return behavior.render;
+    def.rule({
+      when: () => true,
+      style: tw('block m-0 text-[17.5px] leading-[20px] font-bold text-inherit'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastTitle;

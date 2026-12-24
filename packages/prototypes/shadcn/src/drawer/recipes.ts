@@ -49,30 +49,6 @@ export const DRAWER_HEADER = {
   'new-york-v4': tw('gap-0.5 p-4'),
 } as const satisfies OverlayRecipes;
 
-export const DRAWER_TITLE = {
-  vega: tw('text-foreground font-medium'),
-  nova: tw('text-foreground text-base font-medium'),
-  maia: tw('text-foreground text-base font-medium'),
-  lyra: tw('text-foreground text-sm font-medium'),
-  mira: tw('text-foreground text-sm font-medium'),
-  luma: tw('text-foreground text-base font-medium'),
-  sera: tw('text-foreground text-lg font-semibold uppercase tracking-wider'),
-  rhea: tw('text-foreground text-base font-medium'),
-  'new-york-v4': tw('text-foreground font-semibold'),
-} as const satisfies OverlayRecipes;
-
-export const DRAWER_DESCRIPTION = {
-  vega: tw('text-sm text-muted-foreground'),
-  nova: tw('text-sm text-muted-foreground'),
-  maia: tw('text-sm text-muted-foreground'),
-  lyra: tw('text-xs leading-relaxed text-muted-foreground'),
-  mira: tw('text-xs leading-relaxed text-muted-foreground'),
-  luma: tw('text-sm text-muted-foreground'),
-  sera: tw('text-sm text-muted-foreground leading-relaxed mt-0.5'),
-  rhea: tw('text-sm text-muted-foreground'),
-  'new-york-v4': tw('text-sm text-muted-foreground'),
-} as const satisfies OverlayRecipes;
-
 export const DRAWER_BOTTOM_HANDLE = {
   vega: tw('h-1.5 rounded-full'),
   nova: tw('h-1 rounded-full'),

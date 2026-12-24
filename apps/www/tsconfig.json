@@ -186,6 +186,24 @@
       "@proto.ui/prototypes-base/dropdown/shortcut/proto": [
         "packages/prototypes/base/src/dropdown/shortcut.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/description/proto": [
+        "packages/prototypes/base/src/field/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/indicator/proto": [
+        "packages/prototypes/base/src/radio-group/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/description/proto": [
+        "packages/prototypes/base/src/toast/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/title/proto": [
+        "packages/prototypes/base/src/toast/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/description/proto": [
+        "packages/prototypes/base/src/drawer/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/title/proto": [
+        "packages/prototypes/base/src/drawer/title.proto.ts"
+      ],
       "@proto.ui/prototypes-base/input-otp/separator/proto": [
         "packages/prototypes/base/src/input-otp/separator.proto.ts"
       ],
