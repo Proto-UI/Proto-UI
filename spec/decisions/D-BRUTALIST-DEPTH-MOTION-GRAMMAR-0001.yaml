@@ -29,6 +29,16 @@ criteria:
         family 仅准入以下 depth/motion category。Elevated action control（Button、raised Surface、Dialog Trigger、Dropdown Trigger、Select Trigger、Collapsible Trigger、Accordion Item）：静止 4px 4px 零模糊黑影，hover 与瞬时 press 沿阴影轴位移 +4px,+4px 并清除外影，不叠加额外 hover-only lift。Raised panel（Card、Dialog Content、Alert Dialog Content、Command Dialog Content、Drawer Content、Calendar、raised Surface、elevated Accordion Item）：静止 4px 4px 零模糊黑影，无交互 motion。Anchored content panel（Dropdown/Context/Menubar/Navigation Menu Content、Autocomplete/Combobox Content、Popover、Select Content、Hover Card Content）：静止 3px 3px 零模糊 foreground 阴影，无交互 motion，但下列已命名的 Hover Card Content 无阴影 surface 例外除外。Flat selection control（Toggle、Tabs Trigger）：无静止阴影且无位移；Toggle hover/press 保持 border-black，selected Tabs Trigger 拥有色对与黑边，Toggle active 的 2px inset ink frame 在 press 中持续。Binary capsule control（Switch Root）：无静止阴影、无 hover lift，150ms color transition；Thumb 独自拥有 20px translate 行程且无阴影。Editable surface（Input、Textarea、Number Field、Input OTP）：无 hover lift 或 press sink；Number Field 与 Input OTP 的 2px 2px border 色硬阴影是命名 small-control exception，Input 与 Textarea 静止无阴影。Passive label（Badge、Text、Label、Kbd）：无静止阴影、无交互 motion。Loading placeholder（Skeleton）：无静止阴影、保持静态、不引入 pulse animation。Scroll chrome（Scroll Area Root、Viewport、Scrollbar、Thumb）与 Separator：无静止阴影、无交互 motion。Flat overlay（Dialog Mask）：无阴影、fixed inset overlay，仅有受治理的 150ms fade。Flat interactive item（Dropdown/Context/Menubar/Select Item）：无静止阴影，仅以背景变化反馈。
 
 
+  - id: D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION
+    text:
+      en: >-
+        Pointer feedback moves between its endpoints in continuous time whenever preference.reducedMotion is no-preference; reduce and unknown reach the same endpoints at once. A raised control engages hover and press in 100ms ease-out and releases in 200ms with cubic-bezier(0.34,1.8,0.64,1), which overshoots once, so the body answers the pointer immediately and springs back like a physical key. Its cleared shadow is a zero-offset solid black shadow, so the hard shadow shortens instead of fading through grey, which the family does not use. A flat control changes only paint and transitions it over 150ms. Menu, list, select and tree options change at once, because a trailing highlight falls behind a pointer or arrow key that crosses many rows. A control that translates keeps its rest hit area while displaced, so the edge under the pointer does not flicker. Popover content fades and scales in over 150ms and out over 100ms.
+
+
+      zh-CN: >-
+        preference.reducedMotion 为 no-preference 时，pointer 反馈在端点之间连续变化；reduce 与未知时立即到达相同端点。Raised control 进入 hover 与 press 用 100ms ease-out，释放用 200ms cubic-bezier(0.34,1.8,0.64,1) 并过冲一次，因此主体立即响应 pointer，再像实体按键一样弹回。收起后的阴影是零偏移的纯黑阴影，因此硬阴影是缩短，而不是经过本 family 不使用的灰色淡出。Flat control 仅改变 paint，过渡 150ms。Menu、list、select 与 tree 选项立即切换，因为拖尾的高亮会落后于连续划过多行的 pointer 或方向键。发生位移的 control 在位移期间保留静止时的命中区域，pointer 下的边缘不会闪烁。Popover content 以 150ms 淡入放大，以 100ms 淡出缩小。
+
+
   - id: D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-EXCEPTIONS
     text:
       en: >-
@@ -101,6 +111,9 @@ relates:
 verifies:
   tests: [T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001, T-BRUTALIST-HOVER-CARD-0001]
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added one family timing for pointer feedback, with its reduced-motion result and the option rows that stay immediate.
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Named the omitted existing Hover Card Content no-hard-shadow exception and its P backlink, preserving the original component criterion and maintainer ruling without changing lifecycle or transition ownership.

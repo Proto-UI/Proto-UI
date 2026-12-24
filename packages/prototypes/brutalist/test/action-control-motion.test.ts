@@ -144,7 +144,7 @@ for (const [subject, raised] of subjects) {
         if (subject === 'select') m.target.dispatchEvent(new CustomEvent('pointer.enter'));
         else m.update({ ...raised, hovered: true });
         expect(m.tokens()).toEqual(
-          expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-none'])
+          expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'])
         );
         expect(m.timing()).toEqual(['transition-all']);
         if (subject === 'select') m.target.dispatchEvent(new CustomEvent('pointer.down'));

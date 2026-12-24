@@ -33,6 +33,26 @@ export default definePrototype<PopoverContentProps, PopoverContentExposes>({
           )
         ),
     });
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 0 });
+    // Same enter and leave timing as the other anchored panels.
+    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
+    const { transitionState } = behavior.asTransition;
+    const { open } = behavior.stateHandles;
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.any(w.state(transitionState).eq('entering'), w.state(transitionState).eq('entered')),
+          w.not(w.meta('preference.reducedMotion').eq('reduce'))
+        ),
+      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
+      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+    });
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
+      intent: (i) => i.feedback.style.use(tw('animate-none')),
+    });
   },
 });

@@ -1,6 +1,7 @@
 import { tw, type DefHandle, type ObservedStateHandle } from '@proto.ui/core';
 import type { CheckboxRootStateHandles } from '@proto.ui/prototypes-base/checkbox';
 import type { BrutalistCheckboxRootExposes, BrutalistCheckboxRootProps } from './types';
+import { setupBrutalistFlatMotion } from '../motion';
 import { BRUTALIST_DISABLED_TOKENS, BRUTALIST_FOCUS_TOKENS } from '../style';
 // Keep the existing 20px pointer target until a governed static hit envelope
 // can support the source's 16px visual box without shrinking activation reach.
@@ -31,6 +32,7 @@ export function setupCheckboxRootVisual(
   const { checked, indeterminate, disabled, focusVisible } = state;
 
   def.feedback.style.use(tw(ROOT_SURFACE_TOKENS));
+  setupBrutalistFlatMotion(def);
 
   def.rule({
     when: (when) => when.all(when.state(checked).eq(true), when.state(indeterminate).eq(false)),

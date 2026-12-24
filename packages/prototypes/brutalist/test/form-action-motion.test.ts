@@ -133,7 +133,7 @@ for (const subject of ['submit', 'reset'] as const) {
         for (let repeat = 0; repeat < 2; repeat++) {
           m.target.dispatchEvent(new CustomEvent('pointer.enter'));
           expect(m.mergedTokens()).toEqual(
-            expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-none'])
+            expect.arrayContaining(['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'])
           );
           m.target.dispatchEvent(new CustomEvent('pointer.down'));
           m.preference('reduce');

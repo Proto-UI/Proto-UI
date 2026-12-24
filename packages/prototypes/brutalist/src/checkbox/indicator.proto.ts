@@ -1,10 +1,6 @@
-import {
-  definePrototype,
-  tw,
-  type SvgFactories,
-  type SvgNode,
-} from '@proto.ui/core/authoring';
+import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
 import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
+import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
 
 const INDICATOR_SURFACE_TOKENS =
   'flex size-4 items-center justify-center text-main-foreground transition-none';
@@ -30,6 +26,11 @@ const checkboxIndicator = definePrototype({
     def.rule({
       when: () => true,
       style: tw(INDICATOR_SURFACE_TOKENS),
+    });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_FLAT_MOTION_TOKENS),
     });
     def.rule({
       when: (read) => read.get(checked) || read.get(indeterminate),

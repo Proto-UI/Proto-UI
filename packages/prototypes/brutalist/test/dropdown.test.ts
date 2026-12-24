@@ -210,7 +210,7 @@ describe('prototypes/brutalist: dropdown menu', () => {
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[pressed]:shadow-none')).toBe(true);
+    expect(styleContains(trigger, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));

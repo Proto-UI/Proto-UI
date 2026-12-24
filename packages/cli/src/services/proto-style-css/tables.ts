@@ -108,6 +108,9 @@ export function createStaticUtilities({
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
       'transition-duration: 150ms;',
     ],
+    'ease-[cubic-bezier(0.34,1.8,0.64,1)]': [
+      'transition-timing-function: cubic-bezier(0.34, 1.8, 0.64, 1);',
+    ],
     'ease-linear': ['transition-timing-function: linear;'],
     'ease-out': ['transition-timing-function: cubic-bezier(0, 0, 0.2, 1);'],
     'list-none': ['list-style-type: none;'],
@@ -888,6 +891,7 @@ export function createStaticUtilities({
     'shadow-2xl': ['--pui-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);', ...composedShadow()],
     'rounded-l-none': ['border-top-left-radius: 0px;', 'border-bottom-left-radius: 0px;'],
     'rounded-r-none': ['border-top-right-radius: 0px;', 'border-bottom-right-radius: 0px;'],
+    'shadow-[0_0_0_0_#000]': ['--pui-shadow: 0 0 0 0 #000;', ...composedShadow()],
     'shadow-[2px_2px_0_0_#000]': ['--pui-shadow: 2px 2px 0 0 #000;', ...composedShadow()],
     'shadow-[3px_3px_0_0_#000]': ['--pui-shadow: 3px 3px 0 0 #000;', ...composedShadow()],
     'shadow-[4px_4px_0_0_#000]': ['--pui-shadow: 4px 4px 0 0 #000;', ...composedShadow()],

@@ -511,7 +511,7 @@ describe.sequential('Brutalist passive public consumer evidence', () => {
             expect(before[3]!.offset[0]).toBe(before[3]!.offset[1]);
             if (value.fontSize === 16) expect(before[3]!.offset).toEqual([4, 4]);
             expect(hasPhotoDepth(before[3]!.shadow, scheme)).toBe(false);
-            expect(before[3]!.transitionDuration).toBe('0.15s');
+            expect(before[3]!.transitionDuration).toBe('0.1s');
 
             const label = variantPreview.getByText('outline — Canvas frame', { exact: true });
             await label.scrollIntoViewIfNeeded();
@@ -582,7 +582,7 @@ describe.sequential('Brutalist passive public consumer evidence', () => {
             );
             expect(reduced.offset).toEqual(before[3]!.offset);
             expect(reduced.shadow).toBe(before[3]!.shadow);
-            expect(reduced.transitionDuration).toBe('0s');
+            expect(reduced.transitionProperty).toBe('none');
             await page.emulateMedia({ reducedMotion: 'no-preference' });
             await expect.poll(async () => (await paint(pressed)).transitionProperty).toBe('all');
             await capture(

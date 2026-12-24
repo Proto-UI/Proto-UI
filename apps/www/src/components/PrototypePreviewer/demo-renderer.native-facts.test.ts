@@ -100,7 +100,7 @@ describe('native link facts through actual renderer props', () => {
       link.focus();
       await vi.waitFor(() => expect(tokens()).toContain('translate-y-1'));
       expect(events.some((event: any) => event.next.pressed === true)).toBe(true);
-      expect(tokens()).toContain('shadow-none');
+      expect(tokens()).toContain('shadow-[0_0_0_0_#000]');
       window.dispatchEvent(new PointerEvent('pointerup', { button: 0 }));
       await vi.waitFor(() => expect((events.at(-1) as any).next.pressed).toBe(false));
       // Hover and press share the same endpoint. The real props lease must still

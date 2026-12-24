@@ -7,6 +7,7 @@ import {
   BRUTALIST_PRESS_TOKENS,
 } from '../style';
 import type { BrutalistDialogCloseExposes, BrutalistDialogCloseProps } from './types';
+import { setupBrutalistActionMotion } from '../motion';
 
 const dialogCloseIcon = definePrototype<BrutalistDialogCloseProps, BrutalistDialogCloseExposes>({
   name: 'brutalist-dialog-close-icon',
@@ -25,6 +26,7 @@ const dialogCloseIcon = definePrototype<BrutalistDialogCloseProps, BrutalistDial
         'absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-base border-2 border-black bg-canary text-canary-foreground shadow-[4px_4px_0_0_#000] outline-none transition-none'
       )
     );
+    setupBrutalistActionMotion(def);
     // P-BRUTALIST-DIALOG-CLOSE-ICON-INTERACTION: hover → bg-coral with its own paired foreground; press → sink into shadow; focus-visible → crisp offset ring; disabled → opacity-50 pointer-events-none.
     def.rule({
       when: (w) => w.state(hovered).eq(true),
@@ -33,7 +35,7 @@ const dialogCloseIcon = definePrototype<BrutalistDialogCloseProps, BrutalistDial
     });
     def.rule({
       when: (w) => w.state(pressed).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS)),
+      intent: (i) => i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} hit-envelope-translate-1`)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),
