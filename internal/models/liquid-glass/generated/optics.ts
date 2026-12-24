@@ -105,6 +105,16 @@ export const LIQUID_GLASS_OPTICS = {
   largeWideChromaDarkA: 0.038,
   /** gain of the wide chroma */
   largeWideChromaDarkB: 0.36,
+  /** loss of a light tinted fill over black, none over white */
+  tintShadeLight: 0.16,
+  /** share of that loss per saturation of the tint, at most 1 */
+  tintShadeChroma: 2,
+  /** share of tint-lift-level in a dark tinted fill over white */
+  tintLiftDarkSmall: 0.08,
+  /** the same from turn-side up */
+  tintLiftDarkLarge: 0.03,
+  /** level of the grey that a dark tinted fill turns to */
+  tintLiftLevel: 0.9,
   /** pt */
   rimWidth: 1,
   /** degrees of the light axis, clockwise from the horizontal: top left and bottom right */

@@ -105,6 +105,16 @@ pub const GLASS_LARGE_CHROMA_DARK_B: f32 = 0.364;
 pub const GLASS_LARGE_WIDE_CHROMA_DARK_A: f32 = 0.038;
 /// gain of the wide chroma
 pub const GLASS_LARGE_WIDE_CHROMA_DARK_B: f32 = 0.36;
+/// loss of a light tinted fill over black, none over white
+pub const GLASS_TINT_SHADE_LIGHT: f32 = 0.16;
+/// share of that loss per saturation of the tint, at most 1
+pub const GLASS_TINT_SHADE_CHROMA: f32 = 2.0;
+/// share of tint-lift-level in a dark tinted fill over white
+pub const GLASS_TINT_LIFT_DARK_SMALL: f32 = 0.08;
+/// the same from turn-side up
+pub const GLASS_TINT_LIFT_DARK_LARGE: f32 = 0.03;
+/// level of the grey that a dark tinted fill turns to
+pub const GLASS_TINT_LIFT_LEVEL: f32 = 0.9;
 /// pt
 pub const GLASS_RIM_WIDTH: f32 = 1.0;
 /// degrees of the light axis, clockwise from the horizontal: top left and bottom right
