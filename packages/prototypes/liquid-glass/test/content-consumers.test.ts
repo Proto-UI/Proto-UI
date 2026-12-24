@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Prototype } from '@proto.ui/core';
-import * as adapterBase from '@proto.ui/adapter-base';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import type { ResidentMotionFrame, VisualFeedbackFrame } from '@proto.ui/module-feedback';
+import type { VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import * as scrollArea from '../src/scroll-area';
 import * as table from '../src/data-table';
 import * as tree from '../src/tree';
@@ -652,22 +651,6 @@ describe('Liquid content: data and collection ownership survives neutral paint',
 
 describe('Liquid content: passive facts, date rendering and ordinary editors', () => {
   it('keeps Progress indeterminate withdrawal distinct from Meter critical status', async () => {
-    const motionFrames = new WeakMap<HTMLElement, ResidentMotionFrame[]>();
-    const createMotionSink = adapterBase.createWebResidentMotionSink;
-    vi.spyOn(adapterBase, 'createWebResidentMotionSink').mockImplementation(
-      (host, effects, options) => {
-        const sink = createMotionSink(host, effects, options);
-        const records: ResidentMotionFrame[] = [];
-        motionFrames.set(host, records);
-        return {
-          ...sink,
-          commit(frame) {
-            records.push(frame);
-            sink.commit(frame);
-          },
-        };
-      }
-    );
     const progressRoot = make(progress.progressRoot);
     const progressTrack = make(progress.progressTrack);
     const progressIndicator = make(progress.progressIndicator);
@@ -694,7 +677,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(progressIndicator.getExposes().indeterminate.get()).toBe(true);
     expect(progressIndicator.getExposes().percentage.get()).toBe(0);
     expect(progressIndicator.getAttribute('aria-hidden')).toBe('true');
-    expect(motionFrames.get(progressIndicator)?.at(-1)?.style.tokens).toContain('w-1/3');
+    expect(latest(progressIndicator).style.tokens).toContain('w-1/3');
     expect(meterRoot.getAttribute('role')).toBe('meter');
     expect(meterIndicator.getExposes().status.get()).toBe('critical');
     setElementProps(progressRoot, { value: 50, valueText: 'Half complete' });
@@ -706,24 +689,22 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(progressIndicator.getExposes().percentage.get()).toBe(50);
     expect(progressIndicator.style.getPropertyValue('--pui-percentage')).toBe('50');
     expect(meterIndicator.getExposes().status.get()).toBe('optimal');
-    // Resident motion has one projection owner and rejects combined material.
-    // Observe its actual pass-through sink, not a fabricated visual-material frame.
-    const indicatorFrame = motionFrames.get(progressIndicator)?.at(-1);
-    expect(indicatorFrame?.declarations).toEqual([
-      { properties: ['width'], durationMs: 300, easing: [0.4, 0, 0.2, 1] },
-    ]);
-    expect(indicatorFrame?.style.tokens).toContain('w-[calc(var(--pui-percentage)*1%)]');
-    expect(indicatorFrame?.style.tokens).not.toContain('w-1/3');
-    expect(frames.get(progressIndicator) ?? []).toEqual([]);
+    const indicatorFrame = latest(progressIndicator);
+    expect(indicatorFrame.style.tokens).toContain('transition-[width]');
+    expect(indicatorFrame.style.tokens).toContain('duration-300');
+    expect(indicatorFrame.style.tokens).toContain('ease-in-out');
+    expect(indicatorFrame.style.tokens).toContain('w-[calc(var(--pui-percentage)*1%)]');
+    expect(indicatorFrame.style.tokens).not.toContain('w-1/3');
+    expect(indicatorFrame.material).toEqual({ slot: null, candidates: [] });
     setElementProps(progressRoot, {});
     await flush();
     expect(progressRoot.hasAttribute('aria-valuenow')).toBe(false);
     expect(progressIndicator.getExposes().indeterminate.get()).toBe(true);
-    expect(motionFrames.get(progressIndicator)?.at(-1)?.style.tokens).toContain('w-1/3');
-    expect(motionFrames.get(progressIndicator)?.at(-1)?.style.tokens).not.toContain(
+    expect(latest(progressIndicator).style.tokens).toContain('w-1/3');
+    expect(latest(progressIndicator).style.tokens).not.toContain(
       'w-[calc(var(--pui-percentage)*1%)]'
     );
-    expect(frames.get(progressIndicator) ?? []).toEqual([]);
+    expect(latest(progressIndicator).material).toEqual({ slot: null, candidates: [] });
     expectNeutral(progressRoot, progressValue, meterRoot, meterIndicator, meterValue);
     expect(latest(progressTrack).material.candidates).toEqual([
       { intent: 'liquid-glass', variant: 'regular' },

@@ -56,6 +56,7 @@ TabsRoot
 ```
 
 - **Material layering & fallback**: Only `TabsList` declares a `liquid-glass` material candidate when `appearance="default"` and `material="auto"`. Reduced-transparency environments, increased-contrast settings, or `material="opaque"` fall back cleanly to readable opaque fills.
+- **Held state**: While a tab is held, the whole bar grows a little, follows the finger and lights up under it. Reduced motion keeps only the light. The `line` and `underline` lists do not react.
 - **Motion & accessibility**: Selection transitions respect `prefers-reduced-motion: reduce`, focus rings use high-contrast inset outlines with `forced-colors` support, and disabled items preserve contrast without dimming opacity.
 
 ## Examples

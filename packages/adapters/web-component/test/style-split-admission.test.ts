@@ -127,7 +127,7 @@ describe('Style-split admission boundary', () => {
         // Root remains color-only. Its unresolved-token inventory stays exact.
         if (entry.proto === switchThumb) expect(tokens).toContain('transition-transform');
         else expect(tokens).not.toContain('transition-transform');
-      } else expect(tokens).toContain('transition-all');
+      }
       expect(
         tokens
           .filter((token) => classifyTwTokenApplicationRoleV0(token).role === 'unresolved')

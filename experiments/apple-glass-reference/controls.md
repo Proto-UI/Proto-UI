@@ -248,6 +248,15 @@ Six pulls by about 100 pt on the 74 and 82 pt buttons agree within 0.1 pt. That 
 
 Other controls differ. The knob of a slider loses about 20 pt of the way when the drag begins. Then it follows the finger along the rail and does not leave it across. This comes from two gestures. The selected part of a segmented control covers the full distance, 76 to 88 ms behind the finger. The knob of a switch stops at its end.
 
+A bar answers as one body, whichever of its parts is held. The numbers are from the bars recording in the iOS 26.2 simulator, with a drag of 100 pt to the right. The error is ours against Apple's layer over the held phase, in Chromium:
+
+| Bar           | At rest  | Growth, Apple / ours | Pull, Apple / ours | rms of middle / width |
+| ------------- | -------- | -------------------- | ------------------ | --------------------- |
+| Toolbar group | 154 x 44 | 16.1 / 15.9          | 1.00 / 0.84        | 0.10 / 0.27           |
+| Tab bar       | 274 x 62 | 14.4 / 14.2          | 0.83 / 0.77        | 0.14 / 0.23           |
+
+The toolbar and the tab bar of the demos have other sizes, 158 x 48 and 366 x 44, so they do not grow by the same height. A held icon of the group fades to 0.14 at once. The icon of a held tab does not fade: the selected part becomes clear glass, grows from 94 x 54 to 115 x 74.5 and follows the finger. Ours does not do that yet.
+
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
 ### A menu that changes side

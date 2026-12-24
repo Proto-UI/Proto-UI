@@ -39,9 +39,16 @@ interface Base_tabsParts {
         readonly orientation: () => string;
     };
 }
+interface Liquid_glass_barParts {
+    readonly root: {
+        readonly hold: () => void;
+    };
+    readonly part: {};
+}
 const TABS_AUTHORING_CONTEXT = createElementContext<Data0>("base-tabs");
-const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data7>("liquid-glass-tabs-list-variant");
+const LIQUID_GLASS_TABS_LIST_VARIANT = createElementContext<Data9>("liquid-glass-tabs-list-variant");
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
+const Liquid_glass_barDomain = createElementContext<PartDomain<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsTriggerAppearance = ("default" | "underline");
 interface LiquidGlassTabsTriggerEvents {
     readonly click: globalThis.CustomEvent<null>;
@@ -82,13 +89,13 @@ type Data3 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data6 = {
+type Data8 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data0;
 };
-function sameData6(a: Data6, b: Data6): boolean {
+function sameData8(a: Data8, b: Data8): boolean {
     if (a.kind !== b.kind)
         return false;
     switch (a.kind) {
@@ -96,27 +103,28 @@ function sameData6(a: Data6, b: Data6): boolean {
         case "some": return sameData0(a.value, (b as typeof a).value);
     }
 }
-type Data7 = {
+type Data9 = {
     readonly variant: string;
 };
-function sameData7(a: Data7, b: Data7): boolean {
+function sameData9(a: Data9, b: Data9): boolean {
     return a.variant === b.variant;
 }
-type Data9 = {
+type Data11 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
-    readonly value: Data7;
+    readonly value: Data9;
 };
-function sameData9(a: Data9, b: Data9): boolean {
+function sameData11(a: Data11, b: Data11): boolean {
     if (a.kind !== b.kind)
         return false;
     switch (a.kind) {
         case "none": return true;
-        case "some": return sameData7(a.value, (b as typeof a).value);
+        case "some": return sameData9(a.value, (b as typeof a).value);
     }
 }
 type Data2 = () => Base_tabsParts["root"];
+type Data5 = () => Liquid_glass_barParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
@@ -260,6 +268,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
     #open(): LiquidGlassTabsTriggerView {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "trigger">("trigger", false);
+        const $part_fam_1 = new PartParticipant<Liquid_glass_barParts, "part">("part", false);
         const context_base_tabs = () => {
             return this.#ctx0.read();
         };
@@ -334,8 +343,8 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     const changed_3 = !(previous_3 === $after.disabled);
                     const changed_4 = !(previous_4 === $after.value);
                     const changed_5 = !(previous_5 === $after.disabled);
-                    const changed_6 = !sameData6(previous_6, $after.context_base_tabs_2Value);
-                    const changed_7 = !sameData9(previous_7, $after.context_liquid_glass_tabs_list_variantValue);
+                    const changed_6 = !sameData8(previous_6, $after.context_base_tabs_2Value);
+                    const changed_7 = !sameData11(previous_7, $after.context_liquid_glass_tabs_list_variantValue);
                     if (changed || changed_2 || changed_3)
                         observeCallback(syncContext());
                     if (changed_4 || changed_5)
@@ -510,6 +519,23 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 return;
             });
         }
+        function tellBar(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                let pendingEffect: [
+                    Data5
+                ] | undefined;
+                if (disabled) {
+                    return;
+                }
+                const bars = $part_fam_1.partsOf("root");
+                if (bars.length > 0) {
+                    pendingEffect = [bars[0]!];
+                }
+                return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
+                    pendingEffect![0]().hold();
+                });
+            });
+        }
         function syncTabsContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let orientation_2: string = orientation;
@@ -628,7 +654,15 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     return;
                 if ($signal.aborted)
                     return;
-                observeNativeAction(pointerDown());
+                try {
+                    observeNativeAction(pointerDown());
+                }
+                catch (error) {
+                    globalThis.reportError(error);
+                }
+                if ($signal.aborted)
+                    return;
+                observeNativeAction(tellBar());
             }, { signal: $signal });
             _root_2.addEventListener("pointerup", sample => {
                 if (!isDomEvent(sample))
@@ -648,6 +682,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     const $inputs = $owner.read();
                     return $inputs.value;
                 }, disabled: () => disabled, selected: () => selected, focused: () => focused, activate: () => observeNativeAction(requestSelection()) }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
+            $part_fam_1.attach(_root_2, $signal, {}, $d => [$partRelations.join("fam:1", $d)], () => $triggerRoute.surface);
             $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
@@ -764,10 +799,21 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 });
                 if (this.#anatomyOff0 === undefined)
                     $part_fam_0.bind(undefined);
+                {
+                    const $previous_2 = this.#anatomyOff1;
+                    this.#anatomyOff1 = undefined;
+                    $previous_2?.();
+                }
+                this.#anatomyOff1 = requestContext(this, Liquid_glass_barDomain, read => {
+                    $part_fam_1.bind(read());
+                });
+                if (this.#anatomyOff1 === undefined)
+                    $part_fam_1.bind(undefined);
             },
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $part_fam_1.bind(undefined);
                 this.#hostRoot.release();
             },
             observe: $observeInputs,
@@ -838,8 +884,9 @@ class LiquidGlassTabsTrigger extends HTMLElement {
     }
     readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "LiquidGlassTabsTrigger.base-tabs"));
     readonly #ctx1 = new ContextSlot<ContextOption<Data0>>(absentContext);
-    readonly #ctx2 = new ContextSlot<ContextOption<Data7>>(absentContext);
+    readonly #ctx2 = new ContextSlot<ContextOption<Data9>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
+    #anatomyOff1: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -904,6 +951,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             this.#ctx1.unsubscribe();
             this.#ctx2.unsubscribe();
             this.#anatomyOff0?.();
+            this.#anatomyOff1?.();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -921,6 +969,8 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                     this.#ctx2.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
+                    this.#anatomyOff1?.();
+                    this.#anatomyOff1 = undefined;
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

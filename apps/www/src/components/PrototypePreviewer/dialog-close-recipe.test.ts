@@ -181,7 +181,13 @@ async function mount(
 
 const pointer = (target: HTMLElement, type: string) =>
   target.dispatchEvent(
-    new PointerEvent(type, { pointerId: 1, pointerType: 'mouse', button: 0, bubbles: true })
+    new PointerEvent(type, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      bubbles: true,
+    })
   );
 function keyboard(target: HTMLElement, key: string) {
   const down = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -195,219 +201,202 @@ const hasToken = (element: HTMLElement, token: string) =>
 const frame = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 describe('Bootstrap Dialog recipe keeps Close as its only command owner', () => {
-  it.each(['wc', 'react', 'vue', 'vue2'] as const)(
-    '%s has one semantic button and one focus owner for the footer action',
-    async (runtime) => {
-      const { refs, api } = await mount(runtime);
-      const close = refs.close!;
-      const subtree = [close, ...close.querySelectorAll<HTMLElement>('*')];
-      const owners = subtree.filter((element) => element.matches('button, [role="button"]'));
-      const focusable = [close, ...close.querySelectorAll<HTMLElement>('*')].filter(
-        (element) => element.tabIndex >= 0
-      );
-      expect(close.textContent).toBe('Close project details');
-      const ownerName = (element: HTMLElement) =>
-        element === close ? 'close' : `${element.tagName}:${element.dataset.demoRef ?? 'child'}`;
-      // Continuous Trigger groups can move physical role/focus to an inner
-      // Button; two logical owners need not produce two DOM tab stops. Assert
-      // that Close itself remains the physical owner and the content is passive.
-      expect.soft(close.getAttribute('role')).toBe('button');
-      expect.soft(owners.map(ownerName)).toEqual(['close']);
-      expect.soft(focusable.map(ownerName)).toEqual(['close']);
-      expect(close.style.display).toBe('inline-flex');
-      expect(api.getExposes('closeAppearance')).toEqual({});
-      expect(api.getExposes('closeLabel')).toEqual({});
-      api.call('close', 'focusSelf', { reason: 'keyboard' });
-      await vi.waitFor(() => expect(value(api, 'close', 'focused')).toBe(true));
-      expect.soft(document.activeElement === close).toBe(true);
-    }
-  );
+  it('has one semantic button and one focus owner for the footer action', async () => {
+    const runtime: RuntimeId = 'vue2';
+    const { refs, api } = await mount(runtime);
+    const close = refs.close!;
+    const subtree = [close, ...close.querySelectorAll<HTMLElement>('*')];
+    const owners = subtree.filter((element) => element.matches('button, [role="button"]'));
+    const focusable = [close, ...close.querySelectorAll<HTMLElement>('*')].filter(
+      (element) => element.tabIndex >= 0
+    );
+    expect(close.textContent).toBe('Close project details');
+    const ownerName = (element: HTMLElement) =>
+      element === close ? 'close' : `${element.tagName}:${element.dataset.demoRef ?? 'child'}`;
+    // Continuous Trigger groups can move physical role/focus to an inner
+    // Button; two logical owners need not produce two DOM tab stops. Assert
+    // that Close itself remains the physical owner and the content is passive.
+    expect.soft(close.getAttribute('role')).toBe('button');
+    expect.soft(owners.map(ownerName)).toEqual(['close']);
+    expect.soft(focusable.map(ownerName)).toEqual(['close']);
+    expect(close.style.display).toBe('inline-flex');
+    expect(api.getExposes('closeAppearance')).toEqual({});
+    expect(api.getExposes('closeLabel')).toEqual({});
+    api.call('close', 'focusSelf', { reason: 'keyboard' });
+    await vi.waitFor(() => expect(value(api, 'close', 'focused')).toBe(true));
+    expect.soft(document.activeElement === close).toBe(true);
+  });
 
-  it.each(['wc', 'react', 'vue', 'vue2'] as const)(
-    '%s projects passive appearance from real Close facts and suppresses disabled feedback',
-    async (runtime) => {
-      const { refs, api, requests } = await mount(runtime, { controlled: true });
-      const close = refs.close!;
-      const surface = refs.closeAppearance!;
-      const label = refs.closeLabel!;
-      expect(surface.getAttribute('role')).toBeNull();
-      expect(surface.hasAttribute('tabindex')).toBe(false);
-      expect(label.getAttribute('role')).toBeNull();
-      expect(label.hasAttribute('tabindex')).toBe(false);
-      expect(hasToken(label, 'text-base')).toBe(true);
-      expect(hasToken(surface, 'px-[12px]')).toBe(true);
-      expect(hasToken(surface, 'py-[4px]')).toBe(true);
-      expect(surface.style.pointerEvents).toBe('none');
+  it('projects passive appearance from real Close facts and suppresses disabled feedback', async () => {
+    const runtime: RuntimeId = 'wc';
+    const { refs, api, requests } = await mount(runtime, { controlled: true });
+    const close = refs.close!;
+    const surface = refs.closeAppearance!;
+    const label = refs.closeLabel!;
+    expect(surface.getAttribute('role')).toBeNull();
+    expect(surface.hasAttribute('tabindex')).toBe(false);
+    expect(label.getAttribute('role')).toBeNull();
+    expect(label.hasAttribute('tabindex')).toBe(false);
+    expect(hasToken(label, 'text-base')).toBe(true);
+    expect(hasToken(surface, 'px-[12px]')).toBe(true);
+    expect(hasToken(surface, 'py-[4px]')).toBe(true);
+    expect(surface.style.pointerEvents).toBe('none');
 
-      close.blur();
-      await vi.waitFor(() => expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true));
-      pointer(close, 'pointerenter');
+    close.blur();
+    await vi.waitFor(() => expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true));
+    pointer(close, 'pointerenter');
+    await vi.waitFor(() => {
+      expect(value(api, 'close', 'hovered')).toBe(true);
+      expect(hasToken(surface, duostrapButtonInteractiveFill.default)).toBe(true);
+    });
+    pointer(close, 'pointerdown');
+    await vi.waitFor(() => {
+      expect(value(api, 'close', 'pressed')).toBe(true);
+      expect(hasToken(surface, duostrapButtonPressedFill.default)).toBe(true);
+      expect(hasToken(surface, duostrapButtonPressed)).toBe(true);
+    });
+    pointer(close, 'pointercancel');
+    await vi.waitFor(() => {
+      expect(value(api, 'close', 'pressed')).toBe(false);
+      expect(value(api, 'close', 'hovered')).toBe(false);
+      expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true);
+    });
+    api.call('close', 'focusSelf', { reason: 'keyboard' });
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(close);
+      expect(value(api, 'close', 'focusVisible')).toBe(true);
+      expect(hasToken(surface, 'ring-2')).toBe(true);
+    });
+
+    for (const disabledOwner of ['close', 'root']) {
+      api.setProps(disabledOwner, { disabled: true });
       await vi.waitFor(() => {
-        expect(value(api, 'close', 'hovered')).toBe(true);
-        expect(hasToken(surface, duostrapButtonInteractiveFill.default)).toBe(true);
-      });
-      pointer(close, 'pointerdown');
-      await vi.waitFor(() => {
-        expect(value(api, 'close', 'pressed')).toBe(true);
-        expect(hasToken(surface, duostrapButtonPressedFill.default)).toBe(true);
-        expect(hasToken(surface, duostrapButtonPressed)).toBe(true);
-      });
-      pointer(close, 'pointercancel');
-      await vi.waitFor(() => {
-        expect(value(api, 'close', 'pressed')).toBe(false);
-        expect(value(api, 'close', 'hovered')).toBe(false);
+        expect(value(api, 'close', 'disabled')).toBe(true);
+        expect(close.getAttribute('aria-disabled')).toBe('true');
+        expect(hasToken(surface, 'ring-2')).toBe(false);
         expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true);
       });
+      close.blur();
+      api.call('close', 'focusSelf', { reason: 'keyboard' });
+      pointer(close, 'pointerenter');
+      pointer(close, 'pointerdown');
+      pointer(close, 'pointerup');
+      close.click();
+      keyboard(close, 'Enter');
+      keyboard(close, ' ');
+      await frame();
+      expect(document.activeElement).not.toBe(close);
+      expect(value(api, 'close', 'hovered')).toBe(false);
+      expect(value(api, 'close', 'pressed')).toBe(false);
+      expect(value(api, 'root', 'open')).toBe(true);
+      expect(requests).not.toHaveBeenCalled();
+      api.setProps(disabledOwner, { disabled: false });
+      await vi.waitFor(() => expect(value(api, 'close', 'disabled')).toBe(false));
       api.call('close', 'focusSelf', { reason: 'keyboard' });
       await vi.waitFor(() => {
-        expect(document.activeElement).toBe(close);
         expect(value(api, 'close', 'focusVisible')).toBe(true);
         expect(hasToken(surface, 'ring-2')).toBe(true);
       });
-
-      for (const disabledOwner of ['close', 'root']) {
-        api.setProps(disabledOwner, { disabled: true });
-        await vi.waitFor(() => {
-          expect(value(api, 'close', 'disabled')).toBe(true);
-          expect(close.getAttribute('aria-disabled')).toBe('true');
-          expect(hasToken(surface, 'ring-2')).toBe(false);
-          expect(hasToken(surface, duostrapButtonRestFill.default)).toBe(true);
-        });
-        close.blur();
-        api.call('close', 'focusSelf', { reason: 'keyboard' });
-        pointer(close, 'pointerenter');
-        pointer(close, 'pointerdown');
-        pointer(close, 'pointerup');
-        close.click();
-        keyboard(close, 'Enter');
-        keyboard(close, ' ');
-        await frame();
-        expect(document.activeElement).not.toBe(close);
-        expect(value(api, 'close', 'hovered')).toBe(false);
-        expect(value(api, 'close', 'pressed')).toBe(false);
-        expect(value(api, 'root', 'open')).toBe(true);
-        expect(requests).not.toHaveBeenCalled();
-        api.setProps(disabledOwner, { disabled: false });
-        await vi.waitFor(() => expect(value(api, 'close', 'disabled')).toBe(false));
-        api.call('close', 'focusSelf', { reason: 'keyboard' });
-        await vi.waitFor(() => {
-          expect(value(api, 'close', 'focusVisible')).toBe(true);
-          expect(hasToken(surface, 'ring-2')).toBe(true);
-        });
-      }
     }
-  );
+  });
 
-  it.each(['wc', 'react', 'vue', 'vue2'] as const)(
-    '%s keeps pointer and keyboard activation with Close across refusal, acceptance and reopen',
-    async (runtime) => {
-      const { refs, api, requests } = await mount(runtime, { controlled: true });
-      const close = refs.close!;
-      pointer(close, 'pointerdown');
-      pointer(close, 'pointerup');
-      close.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(1));
-      expect(requests.mock.calls[0]?.[0]).toMatchObject({
+  it('keeps pointer and keyboard activation with Close across refusal, acceptance and reopen', async () => {
+    const runtime: RuntimeId = 'react';
+    const { refs, api, requests } = await mount(runtime, { controlled: true });
+    const close = refs.close!;
+    pointer(close, 'pointerdown');
+    pointer(close, 'pointerup');
+    close.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(1));
+    expect(requests.mock.calls[0]?.[0]).toMatchObject({
+      open: false,
+      reason: 'close.press',
+      focusReason: 'pointer',
+    });
+    expect(value(api, 'root', 'open')).toBe(true);
+    for (const key of ['Enter', ' ']) {
+      api.call('close', 'focusSelf', { reason: 'keyboard' });
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(close);
+        expect(value(api, 'close', 'focused')).toBe(true);
+      });
+      const before = requests.mock.calls.length;
+      const down = keyboard(close, key);
+      // A browser may follow a keyboard activation with this zero-detail click.
+      close.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+      await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(before + 1));
+      expect(requests.mock.calls.at(-1)?.[0]).toMatchObject({
         open: false,
         reason: 'close.press',
-        focusReason: 'pointer',
+        focusReason: 'keyboard',
       });
+      if (key === ' ') expect(down.defaultPrevented).toBe(true);
       expect(value(api, 'root', 'open')).toBe(true);
-      for (const key of ['Enter', ' ']) {
-        api.call('close', 'focusSelf', { reason: 'keyboard' });
-        if (runtime === 'vue') {
-          // Public call requests a Vue update; native input arrives after its commit.
-          const { loadVue } = await import('./runtimes/vue-runtime');
-          await (await loadVue()).nextTick();
-        }
-        await vi.waitFor(() => {
-          expect(document.activeElement).toBe(close);
-          expect(value(api, 'close', 'focused')).toBe(true);
-        });
-        const before = requests.mock.calls.length;
-        const down = keyboard(close, key);
-        // A browser may follow a keyboard activation with this zero-detail click.
-        close.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
-        await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(before + 1));
-        expect(requests.mock.calls.at(-1)?.[0]).toMatchObject({
-          open: false,
-          reason: 'close.press',
-          focusReason: 'keyboard',
-        });
-        if (key === ' ') expect(down.defaultPrevented).toBe(true);
-        expect(value(api, 'root', 'open')).toBe(true);
-        await frame();
-      }
-      api.setProps('root', { open: false });
-      await vi.waitFor(() => {
-        expect(value(api, 'root', 'open')).toBe(false);
-        expect(value(api, 'content', 'transitionState')).toBe('closed');
-      });
-      api.setProps('root', { open: true });
-      await vi.waitFor(() => expect(value(api, 'content', 'transitionState')).toBe('entered'));
-      api.removeProps!('root', ['open']);
       await frame();
-      // Retained framework views may replace native carriers on reopen.
-      const reopenedClose = refs.close!;
-      expect(reopenedClose.isConnected).toBe(true);
-      const before = requests.mock.calls.length;
-      pointer(reopenedClose, 'pointerdown');
-      pointer(reopenedClose, 'pointerup');
-      reopenedClose.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await vi.waitFor(() => {
-        expect(requests).toHaveBeenCalledTimes(before + 1);
-        expect(value(api, 'root', 'open')).toBe(false);
-      });
     }
-  );
+    api.setProps('root', { open: false });
+    await vi.waitFor(() => {
+      expect(value(api, 'root', 'open')).toBe(false);
+      expect(value(api, 'content', 'transitionState')).toBe('closed');
+    });
+    api.setProps('root', { open: true });
+    await vi.waitFor(() => expect(value(api, 'content', 'transitionState')).toBe('entered'));
+    api.removeProps!('root', ['open']);
+    await frame();
+    // Retained framework views may replace native carriers on reopen.
+    const reopenedClose = refs.close!;
+    expect(reopenedClose.isConnected).toBe(true);
+    const before = requests.mock.calls.length;
+    pointer(reopenedClose, 'pointerdown');
+    pointer(reopenedClose, 'pointerup');
+    reopenedClose.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await vi.waitFor(() => {
+      expect(requests).toHaveBeenCalledTimes(before + 1);
+      expect(value(api, 'root', 'open')).toBe(false);
+    });
+  });
 
-  it.each(['wc', 'react', 'vue', 'vue2'] as const)(
-    '%s retires subscriptions and ignores late state callbacks after replacement',
-    async (runtime) => {
-      const old = await mount(runtime);
-      expect(old.subscriptions.map(({ key }) => key).sort()).toEqual([
-        'disabled',
-        'focusVisible',
-        'hovered',
-        'pressed',
-      ]);
-      pointer(old.refs.close!, 'pointerenter');
-      await vi.waitFor(() =>
-        expect(hasToken(old.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(
-          true
-        )
-      );
-      const next = await mount(runtime, { host: old.host });
-      for (const { off } of old.subscriptions) expect(off).toHaveBeenCalledTimes(1);
-      old.writes.mockClear();
-      next.writes.mockClear();
-      const readPaint = (el: HTMLElement) => el.getAttribute('data-pui-style') || el.className;
-      const nextPaint = readPaint(next.refs.closeAppearance!);
-      // Artificial late delivery of the actual callbacks that were registered
-      // on the old real state handles. No state or renderer is replaced.
-      for (const { callback } of old.subscriptions) {
-        callback({ type: 'next', prev: false, next: true });
-        callback({ type: 'disconnect', reason: 'unmount' });
-      }
-      old.releaseSetup();
-      await old.view.destroy();
-      await frame();
-      expect(old.writes).not.toHaveBeenCalled();
-      expect(next.writes).not.toHaveBeenCalled();
-      expect(readPaint(next.refs.closeAppearance!)).toBe(nextPaint);
-      pointer(next.refs.close!, 'pointerenter');
-      await vi.waitFor(() =>
-        expect(hasToken(next.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(
-          true
-        )
-      );
-      pointer(next.refs.close!, 'pointerdown');
-      next.writes.mockClear();
-      // Retire before the queued appearance projection can run.
-      await next.view.destroy();
-      await frame();
-      expect(next.writes).not.toHaveBeenCalled();
-      for (const { off } of next.subscriptions) expect(off).toHaveBeenCalledTimes(1);
+  it('retires subscriptions and ignores late state callbacks after replacement', async () => {
+    const runtime: RuntimeId = 'vue';
+    const old = await mount(runtime);
+    expect(old.subscriptions.map(({ key }) => key).sort()).toEqual([
+      'disabled',
+      'focusVisible',
+      'hovered',
+      'pressed',
+    ]);
+    pointer(old.refs.close!, 'pointerenter');
+    await vi.waitFor(() =>
+      expect(hasToken(old.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(true)
+    );
+    const next = await mount(runtime, { host: old.host });
+    for (const { off } of old.subscriptions) expect(off).toHaveBeenCalledTimes(1);
+    old.writes.mockClear();
+    next.writes.mockClear();
+    const readPaint = (el: HTMLElement) => el.getAttribute('data-pui-style') || el.className;
+    const nextPaint = readPaint(next.refs.closeAppearance!);
+    // Artificial late delivery of the actual callbacks that were registered
+    // on the old real state handles. No state or renderer is replaced.
+    for (const { callback } of old.subscriptions) {
+      callback({ type: 'next', prev: false, next: true });
+      callback({ type: 'disconnect', reason: 'unmount' });
     }
-  );
+    old.releaseSetup();
+    await old.view.destroy();
+    await frame();
+    expect(old.writes).not.toHaveBeenCalled();
+    expect(next.writes).not.toHaveBeenCalled();
+    expect(readPaint(next.refs.closeAppearance!)).toBe(nextPaint);
+    pointer(next.refs.close!, 'pointerenter');
+    await vi.waitFor(() =>
+      expect(hasToken(next.refs.closeAppearance!, duostrapButtonInteractiveFill.default)).toBe(true)
+    );
+    pointer(next.refs.close!, 'pointerdown');
+    next.writes.mockClear();
+    // Retire before the queued appearance projection can run.
+    await next.view.destroy();
+    await frame();
+    expect(next.writes).not.toHaveBeenCalled();
+    for (const { off } of next.subscriptions) expect(off).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,44 +1,32 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type ProgressPartProps,
-  type ProgressPartExposes,
-  asProgressIndicator,
-} from '@proto.ui/prototypes-base/progress';
-export default definePrototype<ProgressPartProps, ProgressPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asProgressIndicator } from '@proto.ui/prototypes-base/progress/indicator/proto';
+
+const progressIndicator = definePrototype({
   name: 'brutalist-progress-indicator',
-  modules: asProgressIndicator.modules,
   setup(def) {
-    const inherited = asProgressIndicator();
-    const indeterminate = inherited.stateHandles!.indeterminate;
-    const percentage = inherited.stateHandles!.percentage;
-    def.feedback.style.use(tw('block h-full box-border bg-main'));
-    def.feedback.style.transition({
-      properties: ['width'],
-      durationMs: 300,
-      easing: [0.4, 0, 0.2, 1],
+    const { indeterminate, percentage } = asProgressIndicator();
+    def.rule({
+      when: () => true,
+      style: tw('block h-full box-border bg-main transition-[width] duration-300 ease-in-out'),
     });
     def.rule({
-      when: (w) => w.state(indeterminate).eq(false),
-      intent: (i) => i.feedback.style.use(tw('w-[calc(var(--pui-percentage)*1%)]')),
+      when: (read) => !read.get(indeterminate),
+      style: tw('w-[calc(var(--pui-percentage)*1%)]'),
     });
     def.rule({
-      when: (w) =>
-        w.not(
-          w.any(
-            w.state(indeterminate).eq(true),
-            w.state(percentage).eq(0),
-            w.state(percentage).eq(100)
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('border-r border-border')),
+      when: (read) => {
+        if (read.get(indeterminate)) return false;
+        const value = read.get(percentage);
+        return value !== 0 && value !== 100;
+      },
+      style: tw('border-r border-border'),
     });
     def.rule({
-      when: (w) => w.state(indeterminate).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('w-1/3 ms-auto me-auto border-l border-r border-border opacity-80')
-        ),
+      when: (read) => read.get(indeterminate),
+      style: tw('w-1/3 ms-auto me-auto border-l border-r border-border opacity-80'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default progressIndicator;
