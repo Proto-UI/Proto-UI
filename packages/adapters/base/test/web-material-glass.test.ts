@@ -233,3 +233,17 @@ it('leaves the background to an author who writes it, until they clear it', asyn
   await decode();
   expect(host.dataset.materialQuality).toBe('self-optical');
 });
+
+it('gives up the glass of the old document when the part moves to another one', async () => {
+  const { host, commit } = part();
+  commit(plain);
+  await decode();
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  frame.contentDocument!.body.append(host);
+  program.release.mockClear();
+  commit(plain);
+  expect(program.release).toHaveBeenCalledTimes(1);
+  expect(host.style.backgroundImage).not.toContain('data:image');
+  expect(host.dataset.materialQuality).not.toBe('self-optical');
+});
