@@ -15,6 +15,8 @@ import {
   type ComponentBody,
   type EventConnection,
   type HtmlView,
+  type MaterialCandidate,
+  type MaterialSlot,
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
@@ -47,6 +49,8 @@ import {
 } from '../emit/rust-data.ts';
 import type { RustBody, RustStorageBinding } from '../emit/rust-local.ts';
 import { controlLabelField, controlLabelInit, presentsLabel } from './gpui-control-label.ts';
+
+type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
 
 export const gpuiStmt = (expr: Expr): Stmt => ({ kind: 'expr', expr });
 export const gpuiAssign = (left: Expr, right: Expr): Stmt =>
@@ -128,6 +132,15 @@ export function gpuiPreferenceStmts(
 /** Entity storage of the focus handle, of the listeners that publish its state and of the last
  * published preferences. */
 export const gpuiHostFields = (caps: GpuiCapabilities) => [
+  ...(caps.material
+    ? [
+        {
+          name: 'glass',
+          type: rType('p::glass::Kept'),
+          value: rCall('p::glass::Kept::default'),
+        },
+      ]
+    : []),
   ...(caps.focus
     ? [
         {
@@ -237,6 +250,13 @@ interface GpuiCapabilities {
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  /** Glass in place of the background of the root, and when the root asks for which. */
+  readonly material:
+    | {
+        readonly slot: MaterialSlot;
+        readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
+      }
+    | undefined;
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
   /** Whether the root draws its content. */
@@ -291,6 +311,13 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     const style = capInput(cap, 'style');
     return when && style ? [{ when, style }] : [];
   });
+  const slot = capabilityOf(body.capabilities, 'material');
+  const materialRules = body.capabilities.flatMap((cap) => {
+    if (cap.kind !== 'material-rule') return [];
+    const when = capInput(cap, 'when');
+    const candidate = cap.meta?.candidate;
+    return when && candidate?.intent === 'liquid-glass' ? [{ when, candidate }] : [];
+  });
   const hasElementStyle = [...viewNodes(body.view)].some(
     (viewNode) => viewNode.kind === 'element' && Boolean(viewNode.style)
   );
@@ -343,6 +370,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
+    material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
       : undefined,
@@ -1243,6 +1271,40 @@ export function applyGpuiPostChildCapabilities(
   ];
 }
 
+/** Paints glass around the styled root. Other wrappers hide its style, so this one goes first. */
+function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities['material']>) {
+  const struct = (name: string, fields: Record<string, Expr>): Expr => ({
+    kind: 'struct',
+    path: path(`p::glass::${name}`),
+    fields: Object.entries(fields).map(([name, value]) => ({ name, value })),
+  });
+  return rCall('p::glass::glass', [
+    node,
+    struct('Slot', {
+      source: rPath('p::glass::Scope::InAppBackdrop'),
+      follows_glass: rBool(slot.content === 'follows-glass'),
+    }),
+    {
+      kind: 'array',
+      items: rules.map(({ when, candidate }) => ({
+        kind: 'tuple',
+        items: [
+          b.value(when, 'self').e,
+          struct('Candidate', {
+            variant: rPath(
+              `p::glass::Variant::${candidate.variant === 'clear' ? 'Clear' : 'Regular'}`
+            ),
+            tint: rBool(candidate.tint === 'style-fill'),
+            press: rBool(Boolean(candidate.deformation)),
+          }),
+        ],
+      })),
+    },
+    rMethod(rField(rPath('self'), 'glass'), 'clone'),
+    rPath('p::lens::lens'),
+  ]);
+}
+
 /** Wrap the element with busy and disabled state. One that takes presses forgets its own. */
 export function wrapGpuiElement(
   b: RustBody,
@@ -1252,7 +1314,7 @@ export function wrapGpuiElement(
   caps: GpuiCapabilities,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
-  let announced: Expr = node;
+  let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleLive)

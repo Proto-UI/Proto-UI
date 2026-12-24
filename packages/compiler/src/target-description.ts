@@ -137,7 +137,12 @@ const gpui = {
   window: missing('There is no keyed viewport materializer.'),
   // Content that stays for an exit transition needs a retained element, which GPUI does not have.
   presence: { ...native, inputs: ['present'], modes: ['immediate'], callback: 'none' },
-  material: missing('There is no optical paint reservation binding.'),
+  material: {
+    ...translated('Paint measured glass from the background that the application states.'),
+    roots: ['element'],
+    metadata: ['material'],
+    callback: 'none',
+  },
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),
@@ -177,7 +182,7 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element'],
   },
-  'material-rule': missing('There is no material candidate binding.'),
+  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
@@ -219,6 +224,7 @@ const flutter = {
       'disabled',
       'checked',
       'readOnly',
+      'required',
       'expanded',
       'selected',
       'valueText',
@@ -242,7 +248,7 @@ const flutter = {
       },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
-    metadataValues: { role: ['button', 'group', 'tab', 'tablist', 'tabpanel'] },
+    metadataValues: { role: ['button', 'checkbox', 'group', 'tab', 'tablist', 'tabpanel'] },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {

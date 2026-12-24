@@ -31,7 +31,10 @@
     "clear-gain": [1.0405, "per channel"],
 
     "turn-side": [80, "pt, a shorter side below this makes small glass; 57 to 119 is not measured"],
-    "turn-light": [0.22, "luma of the average below which light glass turns dark"],
+    "turn-light": [
+      0.2,
+      "luma of the average below which light glass turns dark; measured between 0.188 and 0.212"
+    ],
     "turn-dark": [0.91, "luma of the average from which dark glass turns light"],
     "small-margin": [0.3, "of the shorter side: how far around the shape the average reaches"],
     "small-luma-light": [0.28, "gain of the local luma around the average"],
