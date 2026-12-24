@@ -155,7 +155,7 @@ const candidate = (phase: 'rest' | 'pressed') => ({
 
 describe('Liquid Dropdown shared material consumer (source-less fallback, no optical paint claim)', () => {
   it.each(['light', 'dark'] as const)(
-    'retains an opaque disabled %s fallback through real style translation and the Web sink',
+    'draws a disabled %s trigger with its plain style, because its gray label is below the contrast the glass asks for',
     async (theme) => {
       const f = await fixture();
       f.trigger.set({ disabled: true });
@@ -220,12 +220,14 @@ describe('Liquid Dropdown shared material consumer (source-less fallback, no opt
             color: getComputedStyle(host).color,
             tokens: host.dataset.puiStyle,
           })
-        ).toBe('opaque-fallback');
+        ).toBe('unavailable');
+        expect(host.dataset.materialReason).toBe('unresolved-owned-opaque-fallback');
+        expect(host.dataset.puiStyle).toContain('bg-secondary text-disabled-foreground');
         expect(getComputedStyle(host).opacity).toBe('1');
         expect(f.trigger.exposes.disabled.get()).toBe(true);
         f.trigger.input('press.commit');
         expect(f.root.exposes.open.get()).toBe(false);
-        expect(host.style.backgroundImage).toBe('none');
+        expect(host.style.backgroundImage).toBe('');
         expect(host.dataset.puiMaterialCarrier).toBeUndefined();
       } finally {
         sink.release(f.trigger.frames.at(-1)!.view);
