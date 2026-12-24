@@ -61,6 +61,7 @@ export const GlassButton = definePrototype({
 
     def.view.material({
       source: { kind: 'in-app-backdrop' },
+      content: 'follows-glass',
       onSample: def.action('recordSample', (run, value) => {
         run.set(decision, value.decision);
         run.emit(sample, value);

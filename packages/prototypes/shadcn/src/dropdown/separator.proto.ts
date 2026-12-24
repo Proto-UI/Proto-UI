@@ -1,22 +1,27 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownSeparator,
-  type DropdownSeparatorProps,
-} from '@proto.ui/prototypes-base/dropdown';
-import { SHADCN_STYLE_IDS, type ShadcnStyleProps } from '../style-scope';
-import { MENU_PROFILES, setupMenuStyle } from './visual';
-export default definePrototype<DropdownSeparatorProps & ShadcnStyleProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownSeparator } from '@proto.ui/prototypes-base/dropdown/separator/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { DROPDOWN_SEPARATOR_RECIPES } from './visual-authoring';
+
+const dropdownSeparator = definePrototype({
   name: 'shadcn-dropdown-separator',
-  modules: asDropdownSeparator.modules,
   setup(def) {
     asDropdownSeparator();
-    const style = setupMenuStyle(def);
-    def.feedback.style.use(tw('h-px'));
-    for (const id of SHADCN_STYLE_IDS) {
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    def.rule({
+      when: () => true,
+      style: tw('h-px'),
+    });
+    for (let i = 0; i < DROPDOWN_SEPARATOR_RECIPES.length; i++) {
+      const profile = DROPDOWN_SEPARATOR_RECIPES[i]![0];
+      const tokens = DROPDOWN_SEPARATOR_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) => i.feedback.style.use(tw(MENU_PROFILES[`${id}-separator`])),
+        when: (read) => read.get(style) === profile,
+        style: tw(tokens),
       });
     }
+    return () => null;
   },
 });
+
+export default dropdownSeparator;

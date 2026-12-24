@@ -1,5 +1,8 @@
 import type { RunHandle } from '@proto.ui/core';
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core';
+import { DRAWER_FAMILY, type DrawerFamily } from './authoring';
+
+export { DRAWER_FAMILY, type DrawerFamily };
 
 export type DrawerOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
@@ -66,32 +69,6 @@ export function requestDrawerOpen(
     throw error;
   }
 }
-
-export const DRAWER_FAMILY = createAnatomyFamily('base-drawer', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 100 } },
-    mask: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    title: { cardinality: { min: 0, max: 1 } },
-    description: { cardinality: { min: 0, max: 1 } },
-    header: { cardinality: { min: 0, max: 1 } },
-    footer: { cardinality: { min: 0, max: 1 } },
-    close: { cardinality: { min: 0, max: 100 } },
-    handle: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'mask' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'title' },
-    { kind: 'contains', parent: 'content', child: 'description' },
-    { kind: 'contains', parent: 'content', child: 'header' },
-    { kind: 'contains', parent: 'content', child: 'footer' },
-    { kind: 'contains', parent: 'content', child: 'close' },
-    { kind: 'contains', parent: 'content', child: 'handle' },
-  ],
-});
 
 export const DRAWER_CONTEXT = createContextKey<DrawerContextValue>('base-drawer');
 

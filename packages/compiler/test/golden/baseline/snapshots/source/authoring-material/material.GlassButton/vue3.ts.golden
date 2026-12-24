@@ -217,7 +217,7 @@ const GlassButton = defineComponent({
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed.value), when_7($inputs.material, $inputs.variant, pressed.value), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
-            $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+            $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
                 if (when_6($inputs.material, $inputs.variant, pressed.value)) {

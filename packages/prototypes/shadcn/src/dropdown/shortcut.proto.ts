@@ -1,29 +1,32 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownShortcut, type DropdownShortcutProps } from '@proto.ui/prototypes-base/dropdown';
-import { type ShadcnStyleProps } from '../style-scope';
-import { setupMenuStyle } from './visual';
-export default definePrototype<DropdownShortcutProps & ShadcnStyleProps>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+const dropdownShortcut = definePrototype({
   name: 'shadcn-dropdown-shortcut',
-  modules: asDropdownShortcut.modules,
   setup(def) {
-    const state = asDropdownShortcut();
-    const style = setupMenuStyle(def);
-    def.feedback.style.use(tw('ml-auto tracking-widest text-muted-foreground'));
+    const { active } = asDropdownShortcut();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
     def.rule({
-      when: (w) => w.state(style).eq('mira'),
-      intent: (i) => i.feedback.style.use(tw('text-[0.625rem]')),
+      when: () => true,
+      style: tw('ml-auto tracking-widest text-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.not(w.state(style).eq('mira')),
-      intent: (i) => i.feedback.style.use(tw('text-xs')),
+      when: (read) => read.get(style) === 'mira',
+      style: tw('text-[0.625rem]'),
     });
-    if (!state.stateHandles) throw new Error('Dropdown Shortcut capture missing');
     def.rule({
-      when: (w) => w.state(state.stateHandles!.active).eq(true),
+      when: (read) => read.get(style) !== 'mira',
+      style: tw('text-xs'),
+    });
+    def.rule({
+      when: (read) => read.get(active),
       // Inherit the active item's foreground so destructive items preserve
       // destructive text contrast instead of forcing accent foreground.
-      intent: (i) => i.feedback.style.use(tw('text-inherit')),
+      style: tw('text-inherit'),
     });
-    return state.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownShortcut;
