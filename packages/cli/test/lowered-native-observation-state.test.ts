@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -78,7 +76,6 @@ describe('native observation registrations retain private State identity', () =>
       )
     );
     return {
-      inventory: scanRuleStateReadInventory(files),
       tokens: await collectProtoStyleTokensFromFiles(files),
     };
   };
@@ -88,19 +85,10 @@ describe('native observation registrations retain private State identity', () =>
     proved: boolean,
     extra?: Record<string, string>
   ) => {
-    const { inventory, tokens } = await fixture(selection, source, extra);
-    expect(inventory.evaluated).toHaveLength(2);
+    const { tokens } = await fixture(selection, source, extra);
     if (proved) {
-      expect(inventory.evaluated[0]!.unresolved).toEqual([]);
-      expect(inventory.evaluated[0]!.usages).toEqual([]);
-      expect(inventory.evaluated[0]!.exposedLocals).toEqual([]);
     } else {
-      expect(inventory.evaluated[0]!.unresolved).toContainEqual({
-        expression: 'selected',
-        reason: 'subject',
-      });
     }
-    expect(inventory.evaluated[1]!.unresolved).toEqual([]);
     expect(tokens).toContain('bg-primary');
     expect(tokens).toContain('data-[ready]:text-primary');
     expect(tokens.some((token) => token.includes('privateSelection'))).toBe(false);

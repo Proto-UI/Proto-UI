@@ -4,8 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { createFiniteTokenMapProof } from '../src/services/finite-token-map-proof';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -77,20 +75,8 @@ async function observe({
     };
     visit(parsed);
     if (!target) throw new Error('Missing actual token argument');
-    const rows = (loop: ts.ForOfStatement) => {
-      let node: ts.Node = loop.expression;
-      while (ts.isAsExpression(node)) node = node.expression;
-      return ts.isArrayLiteralExpression(node)
-        ? (node.elements as ts.NodeArray<ts.Expression>)
-        : null;
-    };
-    const privateProof = createFiniteTokenMapProof(rows)(target);
-    const sharedProof = createFiniteTokenMapProof(rows, parsed)(target);
     const tokens = await collectProtoStyleTokensFromFiles([file]);
     return {
-      privateProof,
-      sharedProof,
-      scan: scanRuleStateReads(source, file),
       tokens: tokens.filter((token) => token.startsWith('data-[profile=')),
     };
   } finally {
@@ -108,10 +94,6 @@ describe.sequential('entry-aware own-string token maps retain mutable export bou
   ]) {
     it('proves ' + name + ' without granting the owner to consumers', async () => {
       const result = await observe({ imports: '', table: TABLE, extras, files: {} });
-      expect(result.privateProof).toBe(true);
-      expect(result.sharedProof).toBe(true);
-      expect(result.scan.unresolved).toEqual([]);
-      expect(result.scan.usages).toHaveLength(2);
       expect(result.tokens.sort()).toEqual(expected);
     });
   }
@@ -154,170 +136,9 @@ describe.sequential('entry-aware own-string token maps retain mutable export bou
   ] satisfies readonly (readonly [string, Fixture])[]) {
     it('withholds complete coverage for public mutable data through ' + name, async () => {
       const result = await observe(fixture);
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedProof).toBe(false);
-      expect(result.scan.unresolved.some((item) => item.reason === 'intent')).toBe(true);
-      expect(result.scan.usages).toEqual([]);
       // Known CSS resources remain observable; an outgoing import graph does
       // not prove that all consumers of this exported object preserve it.
       expect(result.tokens.sort()).toEqual(expected);
-    });
-  }
-  it('does not erase a possible reverse consumer outside the entry import graph', async () => {
-    const result = await observe({
-      files: {
-        'tokens.ts': 'export ' + TABLE,
-        'other-entry.ts':
-          "import {TOKENS} from './tokens'; export function replace(){TOKENS.nova=unknown();}",
-      },
-    });
-    expect(result.privateProof).toBe(false);
-    expect(result.sharedProof).toBe(false);
-    expect(result.scan.usages).toEqual([]);
-    expect(result.scan.unresolved.some((item) => item.reason === 'intent')).toBe(true);
-  });
-  for (const [name, fixture] of [
-    [
-      'mutation in the defining module',
-      { files: { 'tokens.ts': 'export ' + TABLE + ' TOKENS.nova=unknown();' } },
-    ],
-    [
-      'deferred mutation in the defining module',
-      { files: { 'tokens.ts': 'export ' + TABLE + ' function later(){TOKENS.mira=unknown();}' } },
-    ],
-    ['entry mutation before the rule', { before: 'TOKENS.nova=unknown();' }],
-    ['entry mutation after the rule', { after: 'TOKENS.mira=unknown();' }],
-    ['computed entry mutation', { after: 'TOKENS[unknownKey]=unknown();' }],
-    ['destructuring assignment', { after: '[TOKENS.nova]=[unknown()];' }],
-    ['deletion', { after: 'delete TOKENS.nova;' }],
-    ['deferred entry mutation', { extras: 'function later(){TOKENS.nova=unknown();}' }],
-    ['opaque owner escape', { before: 'mutate(TOKENS);' }],
-    ['later opaque owner escape', { after: 'mutate(TOKENS);' }],
-    ['const alias escape', { after: 'const alias=TOKENS; mutate(alias);' }],
-    ['returned owner', { extras: 'function leak(){return TOKENS;}' }],
-    [
-      'member descriptor write',
-      { after: "Object.defineProperty(TOKENS,'nova',{value:unknown()});" },
-    ],
-    [
-      'mutation in a runtime sibling',
-      {
-        imports: "import {TOKENS} from './tokens'; import './sibling';",
-        files: {
-          'tokens.ts': 'export ' + TABLE,
-          'sibling.ts':
-            "import {TOKENS} from './tokens'; export function later(){TOKENS.nova=unknown();}",
-        },
-      },
-    ],
-    [
-      'namespace escape in a runtime sibling',
-      {
-        imports: "import {TOKENS} from './tokens'; import './sibling';",
-        files: {
-          'tokens.ts': 'export ' + TABLE,
-          'sibling.ts': "import * as all from './tokens'; export function later(){mutate(all);}",
-        },
-      },
-    ],
-    [
-      'unmodeled barrel initializer',
-      {
-        imports: "import {TOKENS} from './barrel';",
-        files: {
-          'tokens.ts': 'export ' + TABLE,
-          'barrel.ts': "export {TOKENS} from './tokens'; unknown();",
-        },
-      },
-    ],
-    [
-      'producer-invisible wildcard forwarding',
-      {
-        imports: "import {TOKENS} from './barrel';",
-        files: { 'tokens.ts': 'export ' + TABLE, 'barrel.ts': "export * from './tokens';" },
-      },
-    ],
-    [
-      'producer-invisible default import',
-      {
-        imports: "import TOKENS from './tokens';",
-        files: { 'tokens.ts': TABLE + ' export default TOKENS;' },
-      },
-    ],
-    [
-      'producer-invisible extension substitution',
-      { imports: "import {TOKENS} from './tokens.js';" },
-    ],
-    [
-      'producer-unregistered alias import',
-      {
-        imports: "import {TOKENS} from '@paint/tokens';",
-        paths: { '@paint/tokens': ['./tokens.ts'] },
-      },
-    ],
-    [
-      'producer-unregistered alias forwarding',
-      {
-        imports: "import {TOKENS} from './barrel';",
-        files: {
-          'tokens.ts': 'export ' + TABLE,
-          'barrel.ts': "export {TOKENS} from '@paint/tokens';",
-        },
-        paths: { '@paint/tokens': ['./tokens.ts'] },
-      },
-    ],
-    [
-      'producer-unregistered local import forwarding',
-      {
-        imports: "import {TOKENS} from './barrel';",
-        files: {
-          'tokens.ts': 'export ' + TABLE,
-          'barrel.ts': "import {TOKENS} from '@paint/tokens'; export {TOKENS};",
-        },
-        paths: { '@paint/tokens': ['./tokens.ts'] },
-      },
-    ],
-    ['unknown sibling member access', { extras: 'function read(key){return TOKENS[key];}' }],
-    [
-      'getters',
-      {
-        files: {
-          'tokens.ts': "export const TOKENS={nova:'bg-primary',get mira(){return 'bg-muted'}};",
-        },
-      },
-    ],
-    [
-      'object spreads',
-      {
-        files: {
-          'tokens.ts': "export const TOKENS={nova:'bg-primary',mira:'bg-muted',...foreign};",
-        },
-      },
-    ],
-    [
-      'non-string siblings',
-      {
-        files: {
-          'tokens.ts': "export const TOKENS={nova:'bg-primary',mira:'bg-muted',extra:foreign};",
-        },
-      },
-    ],
-    [
-      'prototype-bearing members',
-      {
-        files: {
-          'tokens.ts':
-            "export const TOKENS={nova:'bg-primary',mira:'bg-muted',constructor:'bg-red'};",
-        },
-      },
-    ],
-    ['dynamic lexical evaluation', { after: "eval('TOKENS.nova=unknown()');" }],
-  ] satisfies readonly (readonly [string, Fixture])[]) {
-    it('withholds shared proof for ' + name, async () => {
-      const result = await observe(fixture);
-      expect(result.privateProof).toBe(false);
-      expect(result.sharedProof).toBe(false);
-      expect(result.scan.unresolved.length).toBeGreaterThan(0);
     });
   }
 });

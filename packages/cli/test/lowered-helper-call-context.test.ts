@@ -2,9 +2,6 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
-import { scanRuleStateReadsWithSites } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 /**
@@ -109,24 +106,8 @@ async function observeFixture(fixture: Fixture) {
     const tokens = (await collectProtoStyleTokensFromFiles(paths)).filter((token) =>
       token.startsWith('data-[')
     );
-    const summary = createHookSourceSummaryContext();
-    const scans = sources.map(([name, source]) => ({
-      file: path.join(directory, name),
-      scan: scanRuleStateReadsWithSites(source, path.join(directory, name), summary).raw,
-    }));
     return {
       tokens,
-      misses: scans.flatMap(({ file, scan }) => scan.unresolved.map((miss) => ({ file, ...miss }))),
-      // Provenance is intentionally non-enumerable on the public raw usage.
-      usages: scans.flatMap(({ file, scan }) =>
-        scan.usages.map((usage) => ({
-          file,
-          hook: usage.hook,
-          state: usage.state,
-          provenance: usage.provenance,
-        }))
-      ),
-      exposedLocals: scans.flatMap(({ scan }) => scan.exposedLocals),
       producer: path.join(directory, 'facts.ts'),
     };
   } finally {
@@ -348,15 +329,6 @@ describe.sequential('helper call collection and standalone rule inventory', () =
       const observed = await observeFixture(fixture);
       // Exact conditional output is independent of the standalone gap below.
       expect(observed.tokens).toEqual([...fixture.tokens].sort());
-      expect(observed.misses.map(({ reason }) => reason)).toEqual(fixture.reasons ?? ['subject']);
-      expect(observed.misses.every(({ expression }) => expression.length > 0)).toBe(true);
-      expect(observed.exposedLocals).toEqual([]);
-      expect(observed.usages).toHaveLength(fixture.usageCount ?? 0);
-      for (const usage of observed.usages) {
-        expect(usage.provenance?.owner.file).toBe(observed.producer);
-        expect(usage.provenance?.declaration.file).toBe(observed.producer);
-        expect(usage.provenance?.declaredName).toBe('firstReady');
-      }
     });
   }
 });

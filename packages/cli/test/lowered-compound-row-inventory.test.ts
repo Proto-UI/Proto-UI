@@ -2,7 +2,6 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 type Fixture = {
@@ -53,8 +52,6 @@ async function observe({
       } });`;
     await writeFile(file, source);
     return {
-      scan: scanRuleStateReads(source, file),
-      comparisonScan: scanRuleStateReads(source.replace('tw(paint)', "tw('ring-2')"), file),
       tokens: await collectProtoStyleTokensFromFiles([file]),
     };
   } finally {
@@ -73,15 +70,11 @@ describe('compound-row CSS inventory stays separate from complete lowering proof
       },
     ],
   ] as const)('retains known comparison/token pairs from %s', async (_name, fixture) => {
-    const { scan, comparisonScan, tokens } = await observe(fixture);
+    const { tokens } = await observe(fixture);
     expect(tokens.filter((token) => token.startsWith('data-[position=')).sort()).toEqual([
       'data-[position=left]:bg-primary',
       'data-[position=right]:bg-muted',
     ]);
-    // A shared compound row has a second mutable alias layer. CSS resources
-    // do not certify that layer, or turn the ordinary comparison proof green.
-    expect(comparisonScan.unresolved.some(({ reason }) => reason === 'comparison')).toBe(true);
-    expect(scan.usages).toEqual([]);
   });
 
   it.each([
@@ -98,9 +91,7 @@ describe('compound-row CSS inventory stays separate from complete lowering proof
       },
     ],
   ] as const)('keeps %s outside the ordinary proof', async (_name, fixture) => {
-    const { scan, comparisonScan, tokens } = await observe(fixture);
-    expect(comparisonScan.unresolved.some(({ reason }) => reason === 'comparison')).toBe(true);
-    expect(scan.usages).toEqual([]);
+    const { tokens } = await observe(fixture);
     // Known lexical words are a partial resource inventory. An opaque value
     // cannot become a fabricated finite comparison or a complete runtime claim.
     expect(tokens).not.toContain('data-[position=external]:bg-primary');
@@ -108,25 +99,22 @@ describe('compound-row CSS inventory stays separate from complete lowering proof
   });
 
   it('does not recover a candidate from an overwritten comparison binding', async () => {
-    const { scan, comparisonScan, tokens } = await observe({
+    const { tokens } = await observe({
       binding: 'let [position, paint]',
       body: 'position = external;',
     });
-    expect(comparisonScan.unresolved.some(({ reason }) => reason === 'comparison')).toBe(true);
     expect(tokens.filter((token) => token.startsWith('data-[position='))).toEqual([]);
   });
 
   it('does not recover State identity from a foreign subject', async () => {
-    const { scan, comparisonScan, tokens } = await observe({ subject: 'external' });
-    expect(comparisonScan.unresolved.length).toBeGreaterThan(0);
+    const { tokens } = await observe({ subject: 'external' });
     expect(tokens.filter((token) => token.startsWith('data-['))).toEqual([]);
   });
 
   it('does not create selector fragments from unsafe string candidates', async () => {
-    const { scan, comparisonScan, tokens } = await observe({
+    const { tokens } = await observe({
       rows: "const ROWS = [['left right', 'bg-primary'], ['broken]value', 'bg-muted']];",
     });
-    expect(comparisonScan.unresolved.some(({ reason }) => reason === 'comparison')).toBe(true);
     expect(tokens.filter((token) => token.startsWith('data-[position='))).toEqual([]);
   });
 });

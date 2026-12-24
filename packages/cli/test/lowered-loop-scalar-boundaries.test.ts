@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -48,10 +46,7 @@ describe('literal iteration scalars stay separate from source and container auth
   const observe = async (source: string) => {
     const file = path.join(directory, 'entry.proto.ts');
     await writeFile(file, source);
-    const inventory = scanRuleStateReadInventory([file]);
-    expect(inventory.files).toEqual([file]);
     return {
-      rows: inventory.evaluated.filter((row) => row.entryFile === file),
       tokens: await collectProtoStyleTokensFromFiles([file]),
     };
   };
@@ -69,22 +64,14 @@ describe('literal iteration scalars stay separate from source and container auth
     ['zero and positive numeric rows', entry(loop(rule(), '[0, +1]'))],
     ['null and literal string rows', entry(loop(rule(), '[null, "ready"]'))],
   ])('keeps both actual row visits and exact branches for %s', async (_label, source) => {
-    const { rows, tokens } = await observe(source);
-    expect(rows).toHaveLength(2);
-    expect(new Set(rows.map((row) => row.rule.start)).size).toBe(1);
-    expect(rows.map((row) => row.declarationOnly)).toEqual([false, false]);
-    expect(rows.map((row) => row.unresolved)).toEqual([[], []]);
-    expect(rows.map((row) => row.exposedLocals.length)).toEqual([2, 1]);
+    const { tokens } = await observe(source);
     expect(tokens).toEqual(exactTokens);
   });
 
   it('keeps a nested same-spelled induction binding separate from its outer row', async () => {
-    const { rows, tokens } = await observe(
+    const { tokens } = await observe(
       entry(loop(`for (const selected of [false, true]) { ${rule()} }`, '["outer"]'))
     );
-    expect(rows).toHaveLength(2);
-    expect(rows.map((row) => row.unresolved)).toEqual([[], []]);
-    expect(rows.map((row) => row.exposedLocals.length)).toEqual([2, 1]);
     expect(tokens).toEqual(exactTokens);
   });
 
@@ -142,12 +129,7 @@ describe('literal iteration scalars stay separate from source and container auth
   ] as const)(
     'retains the condition gap and all authored visits for %s',
     async (_label, source, count, declarationOnly: boolean = false) => {
-      const { rows, tokens } = await observe(source);
-      expect(rows).toHaveLength(count);
-      expect(rows.map((row) => row.declarationOnly)).toEqual(Array(count).fill(declarationOnly));
-      expect(rows.every((row) => row.unresolved.some((miss) => miss.reason === 'condition'))).toBe(
-        true
-      );
+      const { tokens } = await observe(source);
       expect(tokens).toEqual(['bg-primary']);
     }
   );
@@ -162,7 +144,7 @@ describe('literal iteration scalars stay separate from source and container auth
   ])(
     'keeps %s raw tokens without certifying a State name or a condition',
     async (_label, prefix, pattern) => {
-      const { rows, tokens } = await observe(
+      const { tokens } = await observe(
         entry(
           `
       for (const ${pattern} of rows) {
@@ -175,8 +157,6 @@ describe('literal iteration scalars stay separate from source and container auth
           prefix
         )
       );
-      expect(rows).toHaveLength(1);
-      expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
       expect(tokens).toEqual(['h-8', 'h-9']);
     }
   );

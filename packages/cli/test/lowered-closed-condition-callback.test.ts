@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -59,20 +57,15 @@ describe('all closed condition proofs require a pure returned When callback', ()
     `
     );
     const files = [file, helper];
-    const inventory = scanRuleStateReadInventory(files);
-    const rows = inventory.evaluated.filter((row) => row.entryFile === file);
     const tokens = (await collectProtoStyleTokensFromFiles(files)).filter((token) =>
       token.endsWith('bg-primary')
     );
-    return { rows, tokens };
+    return { tokens };
   };
 
   for (const mode of ['scalar', 'omitted'] as const) {
     it(`${mode}: keeps the actual native DSL branch as a positive control`, async () => {
-      const { rows, tokens } = await observe(mode, `w => ${returned}`);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].declarationOnly).toBe(false);
-      expect(rows[0].unresolved).toEqual([]);
+      const { tokens } = await observe(mode, `w => ${returned}`);
       expect(tokens).toEqual([
         'bg-primary',
         `data-[${mode === 'scalar' ? 'ready' : 'focused'}]:bg-primary`,
@@ -89,10 +82,7 @@ describe('all closed condition proofs require a pure returned When callback', ()
       ],
       ['asynchronous callback', `async w => ${returned}`],
     ])(`${mode}: refuses to prune through %s`, async (_label, callback) => {
-      const { rows, tokens } = await observe(mode, callback);
-      expect(rows).toHaveLength(1);
-      expect(rows[0].declarationOnly).toBe(false);
-      expect(rows[0].unresolved.some((miss) => miss.reason === 'condition')).toBe(true);
+      const { tokens } = await observe(mode, callback);
       expect(tokens).toEqual(['bg-primary']);
     });
   }

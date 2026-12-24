@@ -369,6 +369,18 @@ const parts = {
       { ...press, state: { active: true }, events: 0 },
     ],
   }),
+  ...Object.fromEntries(
+    ['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => [
+      `${library}/progress/root`,
+      {
+        steps: [
+          { props: { dir: 'rtl' }, has: ['direction-rtl'], lacks: ['direction-ltr'] },
+          { props: { dir: 'ltr' }, has: ['direction-ltr'], lacks: ['direction-rtl'] },
+          { props: { dir: '' }, lacks: ['direction-ltr', 'direction-rtl'] },
+        ],
+      },
+    ])
+  ),
   'liquid-glass/input/root': {
     steps: [
       {
@@ -752,8 +764,6 @@ const fieldset = (
     Legend: `${library}/fieldset/legend`,
     Description: `${library}/fieldset/description`,
   },
-  // The Web Components target rejects Root, which exposes `disabled`.
-  targets: frameworks,
   tree: node('Root', { ariaLabel: 'Address' }, [
     node('Legend', legend, ['Legend']),
     node('Description', {}, ['Description']),
@@ -807,8 +817,6 @@ const tabs = (library, indicator, content = {}) => ({
 /** The thumb takes its place from a number state that the part publishes. */
 const switches = (library) => ({
   uses: { Root: `${library}/switch/root`, Thumb: `${library}/switch/thumb` },
-  // The Web Components target rejects Root, which exposes `draggable`.
-  targets: frameworks,
   tree: node('Root', {}, [node('Thumb', {}, ['Thumb'])]),
   steps: [
     { at: 'Thumb', state: { percentage: 0 } },
