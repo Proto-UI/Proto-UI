@@ -651,7 +651,7 @@ class LiquidGlassButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $t: string[] = [];
-            $t.push(..."select-none inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal cursor-pointer touch-pan-y".split(" "));
+            $t.push(..."select-none inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal cursor-pointer".split(" "));
             if (preference_contrast === "more" || preference_forcedColors === "active")
                 $t.push("border", "border-muted-foreground");
             const $m = $tw.get($renderInputs.size);

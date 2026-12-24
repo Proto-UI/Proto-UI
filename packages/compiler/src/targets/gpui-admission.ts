@@ -130,7 +130,7 @@ function connectionReason(body: ComponentBody, connection: EventConnection) {
       return 'The pinned GPUI SDK does not tell a window-global listener that a key repeats.';
   }
   if (payload && event === 'press.commit') {
-    // GPUI activation is a pointer click: no key was held and no modifier was pressed.
+    // A GPUI click supplies the activation key and the mouse release modifiers.
   } else if (payload && event.startsWith('press.'))
     return `GPUI does not expose portable ${event} key and modifier facts.`;
   if (response && event.startsWith('press.')) return `A ${event} has no default to prevent.`;

@@ -6,8 +6,10 @@ type Rgb = readonly [number, number, number];
 export type TouchLook = Readonly<{
   /** Share of white across the whole shape. */
   even: number;
-  /** Colour of the shape at rest, in sRGB levels of 255. */
+  /** Colour of the shape while held, in sRGB levels of 255. */
   base: Rgb;
+  /** Whether that colour differs from the one at rest. */
+  filled: boolean;
   /** Opacity of the label while held, and white in it under a full spot. */
   label: number;
   labelWhite: number;
@@ -46,6 +48,8 @@ export const TOUCH = Object.freeze({
   white: { most: 0.37, fall: 0.15 },
   /** M, over grey. Colour of glass without a tint, for a fill whose colour is not known. */
   base: { light: [202, 202, 202] as Rgb, dark: [87, 87, 87] as Rgb },
+  /** F, from blue over white and over grey, in light and in dark. A held tinted fill is brighter. */
+  fillGain: 1.125,
   /** M for the opacity. F for the white in it. */
   label: { light: { label: 0.75, labelWhite: 0.17 }, dark: { label: 1, labelWhite: 0 } },
   /** F. Width of the bell curve, in radii of the spot. */
@@ -63,7 +67,7 @@ export const TOUCH = Object.freeze({
   spotSpring: { response: 0.5, damping: 1 } as Spring,
   /** F. After letting go the spot grows to this size while it fades. */
   spread: { size: 4, time: 0.135 },
-  /** M for the end, G for the shape: the even white stays, then goes. */
+  /** M for tinted fills, G for the even white: both stay after letting go, then go at once. */
   evenStay: 0.67,
   evenGo: 0.07,
 });
@@ -102,9 +106,14 @@ export function touchPull(
 /** `base` is the colour of the shape at rest. */
 export function touchLook(dark: boolean, tinted: boolean, base?: Rgb | null): TouchLook {
   const scheme = dark ? 'dark' : 'light';
+  const brighter = (level: number) => Math.min(255, level * TOUCH.fillGain);
+  const filled = tinted && !!base;
   return {
     even: TOUCH.even[tinted ? 'tinted' : scheme],
-    base: base ?? TOUCH.base[scheme],
+    base: filled
+      ? [brighter(base[0]), brighter(base[1]), brighter(base[2])]
+      : (base ?? TOUCH.base[scheme]),
+    filled,
     ...TOUCH.label[scheme],
   };
 }

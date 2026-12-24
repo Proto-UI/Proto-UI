@@ -33,13 +33,13 @@ criteria:
       en: 'The motion is paint only. Layout, the authored hit area and the accessible bounds do not change. On the Web a CSS scale also scales the area that the browser hit-tests while the part is larger; a host that can keep the area at the layout size does so.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-POINTER
     text:
-      en: 'pull and light work only while the primary pointer that went down on the root is down and the input is above 0, so the semantic pressed state of the part decides. The host observes this pointer passively. It never captures it, prevents its defaults, activates anything or gives its place to the author. Release, cancel, loss of the window focus and unmount end it. A press without a pointer has neither.'
+      en: 'pull and light work only while the primary pointer that went down on the root is down and the input is above 0, so the semantic pressed state of the part decides. The host never captures this pointer, activates anything or gives its place to the author. The first move of a touch decides who gets it: where something around the root can scroll that way, the browser pans, and its cancel ends the pull; elsewhere, and only while the part pulls, the host keeps the browser from panning. Release, cancel, loss of the window focus and unmount end it. A press without a pointer has neither.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-PULL
     text:
-      en: 'pull moves the root by a small share of the way of the pointer since the press and stretches it along that way, with the same area. It has its own springs, one while held and one for the way back, and keeps its speed when they change. Reduced or unknown motion does not pull.'
+      en: 'pull moves the root by a small share of the way of the pointer since the press and stretches it along that way, with the same area. It has its own springs, one while held and one for the way back, and keeps its speed when they change. The size of a long root comes back with that same spring instead of the declared one. Reduced or unknown motion does not pull.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-LIGHT
     text:
-      en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It is the same for glass, tinted and opaque fills and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
+      en: 'light paints a white spot at the pointer, or at the nearest point of the root, above the fill and below the content, cut by the shape of the root, and makes the label paler. It works on glass, tinted and opaque fills, makes a tinted fill brighter while held, and stays under reduced motion. A part that must keep its contrast sets it to 0. All numbers of pull and light are in one shared table.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-RELEASE
     text:
       en: 'At size 1, on unmount and on replacement of the root the host gives the properties back as it found them. When somebody else writes them, they stay with that writer.'

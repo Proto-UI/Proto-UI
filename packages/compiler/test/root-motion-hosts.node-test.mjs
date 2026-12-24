@@ -123,6 +123,37 @@ async function trace({ target, name }) {
     const marked = root.hasAttribute('data-touch-light');
     return { before, pressed, pulled, after: light(), own: root.style.cssText === own, marked };
   }
+  if (name === 'finger') {
+    // A real touch drags the root to the left, with and without room to scroll around it.
+    root.style.cssText = 'width: 80px; height: 50px';
+    const scroller = document.body.insertBefore(
+      document.createElement('div'),
+      document.body.firstChild
+    );
+    scroller.style.cssText = 'width: 200px; overflow-x: auto; padding-left: 100px';
+    const filler = document.createElement('div');
+    filler.style.height = '1px';
+    scroller.append(root.parentElement === document.body ? root : host, filler);
+    const drag = async (width) => {
+      filler.style.width = width;
+      scroller.scrollLeft = 0;
+      await wait(60);
+      const box = root.getBoundingClientRect();
+      const [x, y] = [box.x + 60, box.y + 25];
+      await window.finger('touchStart', [{ x, y }]);
+      await panel.press();
+      for (let i = 1; i <= 10; i++) await window.finger('touchMove', [{ x: x - 10 * i, y }]);
+      await wait(900);
+      const drawn = root.getBoundingClientRect();
+      const scrolled = scroller.scrollLeft > 20;
+      const pulled = drawn.x + drawn.width / 2 - box.x - 40 + scroller.scrollLeft;
+      await window.finger('touchEnd', []);
+      await panel.release();
+      await wait(900);
+      return { scrolled, pulled: pulled < -1 };
+    };
+    return { room: await drag('900px'), none: await drag('10px') };
+  }
   const layout = [root.offsetWidth, root.offsetHeight];
   const size = () => Number(getComputedStyle(root).scale.replace('none', '1').split(' ')[0]);
   const atRest = size();
@@ -155,14 +186,25 @@ async function trace({ target, name }) {
 test('every Web host grows a held part and lets it spring back', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   t.after(() => browser.close());
+  const touchable = {
+    async newPage() {
+      const page = await browser.newPage({ hasTouch: true });
+      const session = await page.context().newCDPSession(page);
+      await page.exposeFunction('finger', (type, touchPoints) =>
+        session.send('Input.dispatchTouchEvent', { type, touchPoints })
+      );
+      return page;
+    },
+  };
   for (const target of Object.keys(emitters))
     await t.test(target, async () => {
       const modules = {
         factor: emitters[target](component(BY_FACTOR)),
         pixels: emitters[target](component(BY_PIXELS)),
         touch: emitters[target](component(BY_TOUCH)),
+        finger: emitters[target](component(BY_TOUCH)),
       };
-      const seen = await inputTraces(browser, target, 'Panel', modules, trace);
+      const seen = await inputTraces(touchable, target, 'Panel', modules, trace);
       const springs = {
         atRest: 1,
         grew: true,
@@ -175,13 +217,21 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
       const touch = {
         before: 'none',
         pressed: [10, 0],
-        // 80 * (0.000094 * 40 + 0.00041 * 160)
+        // 80 * (0.000094 * 70 + 0.00041 * 130)
         pulled: { spot: 80, way: 4.8, area: 100, longer: true },
         after: 'none',
         own: true,
         marked: false,
       };
-      assert.deepEqual(seen, { factor: springs, pixels: springs, touch });
+      assert.deepEqual(seen, {
+        factor: springs,
+        pixels: springs,
+        touch,
+        finger: {
+          room: { scrolled: true, pulled: false },
+          none: { scrolled: false, pulled: true },
+        },
+      });
     });
 });
 

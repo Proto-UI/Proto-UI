@@ -1505,7 +1505,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'top-[var(--proto-ui-available-region-center-y,50%)]',
     'top-auto',
     'touch-none',
-    'touch-pan-y',
     'tracking-normal',
     'tracking-tight',
     'tracking-tighter',

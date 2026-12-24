@@ -13,12 +13,50 @@ type Contact = {
   /** Middle of the box at rest, and viewport px per layout px. */
   readonly middle: Point;
   readonly zoom: number;
+  /** Whether a touch pulls the root, or pans what is around it. Set by its first move. */
+  keeps?: boolean;
 };
 const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
 const STILL: SpringState = { position: 0, velocity: 0 };
 const validSpring = ({ response, damping }: Spring) =>
   Number.isFinite(response) && response > 0 && Number.isFinite(damping) && damping > 0;
+/** Whether a finger that moves by `way` on this axis would scroll something around the element. */
+function pans(element: Element, axis: 'x' | 'y', way: number): boolean {
+  const document = element.ownerDocument;
+  const page = document.scrollingElement ?? document.documentElement;
+  const style = document.defaultView!.getComputedStyle.bind(document.defaultView);
+  const overflow = (node: Element) => {
+    const css = style(node);
+    return axis === 'x' ? css.overflowX : css.overflowY;
+  };
+  for (
+    let node: Element | null = element;
+    node;
+    node =
+      node.assignedSlot ?? node.parentElement ?? ((node.getRootNode() as ShadowRoot).host || null)
+  ) {
+    // The page scrolls unless the overflow of `html` or `body`, which it takes over, says no.
+    const scrolls =
+      node === page
+        ? ![document.documentElement, document.body].some((part) =>
+            /hidden|clip/.test(overflow(part))
+          )
+        : node !== document.body && /auto|scroll/.test(overflow(node));
+    if (!scrolls) continue;
+    const room =
+      axis === 'x' ? node.scrollWidth - node.clientWidth : node.scrollHeight - node.clientHeight;
+    if (room < 1) continue;
+    const at = axis === 'x' ? node.scrollLeft : node.scrollTop;
+    // A reversed box at 0 does not tell which way its room is. The page must stay scrollable.
+    if (at === 0 && /reverse/.test(style(node).flexDirection)) return true;
+    // The place runs from 0 to `room`, or from -room to 0 where the content begins at the far side.
+    const negative = at < 0 || (axis === 'x' && style(node).direction === 'rtl');
+    const before = negative ? room + at : at;
+    if (way > 0 ? before >= 1 : room - before >= 1) return true;
+  }
+  return false;
+}
 const short = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /**
@@ -29,7 +67,8 @@ const short = (value: number) => Math.round(value * 1e5) / 1e5;
  * from the time, not from the number of frames. An unusable spring, reduced or unknown motion and
  * a hidden page go to the target at once and do not pull.
  *
- * It only looks at the pointer: it never captures it, prevents its defaults or activates anything.
+ * It never captures the pointer or activates anything. It keeps the browser from panning only while
+ * a held part gives way to a touch along an axis on which nothing around it can scroll that way.
  * The inputs of the part decide when it is held.
  */
 export class RootMotion {
@@ -45,6 +84,8 @@ export class RootMotion {
   #time = 0;
   #frame: number | null = null;
   #pull = 0;
+  /** Whether the part gives way to a finger at all. */
+  #pulls = false;
   #light = 0;
   #watches = false;
   #signal: AbortSignal | null = null;
@@ -103,6 +144,7 @@ export class RootMotion {
     this.#later = null;
     const share = (value = 0) => (value > 0 ? Math.min(1, value) : 0);
     this.#pull = share(pull);
+    this.#pulls = pull !== undefined;
     this.#touch(share(light));
     const first = !this.#known;
     if (
@@ -139,6 +181,7 @@ export class RootMotion {
     const win = this.#window;
     const signal = this.#signal!;
     if (!win || signal.aborted) return;
+    root.addEventListener('touchmove', this.#hold, { passive: false, signal });
     const passive = { capture: true, passive: true, signal };
     root.addEventListener(
       'pointerdown',
@@ -192,6 +235,28 @@ export class RootMotion {
       passive
     );
   }
+
+  /**
+   * The first move of a touch decides. A browser that pans cancels the pointer, which ends the pull.
+   * This listener has to be there before the touch: browsers settle at its start who may stop them.
+   */
+  readonly #hold = (event: TouchEvent): void => {
+    const contact = this.#contact;
+    if (!contact || this.#pull <= 0 || !event.cancelable) return;
+    if (contact.keeps === undefined) {
+      const [touch] = event.touches;
+      if (!touch) return;
+      const x = touch.clientX - contact.from.x;
+      const y = touch.clientY - contact.from.y;
+      if (x === 0 && y === 0) return;
+      const across = Math.abs(x) > Math.abs(y);
+      contact.keeps =
+        event.touches.length === 1 &&
+        this.#moves() &&
+        !pans(this.#root!, across ? 'x' : 'y', across ? x : y);
+    }
+    if (contact.keeps) event.preventDefault();
+  };
 
   #left(): boolean {
     return !(this.#root as Element).matches(':hover');
@@ -259,6 +324,7 @@ export class RootMotion {
     if (this.#grow !== 0) {
       const { width, height } = this.#side();
       side = Math.max(width, height);
+      this.#back = touchBack(side);
     }
     const size = this.#scale * (side > 0 ? 1 + this.#grow / side : 1);
     return Number.isFinite(size) && size >= 0 ? size : 1;
@@ -291,7 +357,10 @@ export class RootMotion {
     this.#glow.advance(seconds);
     const lead = this.#moves() ? this.#lead() : null;
     if (lead) {
-      this.#state = advanceSpring(this.#state, this.#target, this.#spring, seconds);
+      // Size and place of a long shape come back together, calmer than a short one.
+      const calm = this.#pulls && this.#grow === 0 && this.#back === TOUCH.pullBack.long;
+      const size = calm ? this.#back : this.#spring;
+      this.#state = advanceSpring(this.#state, this.#target, size, seconds);
       // Speed stays when the spring changes, so a flick carries on for a moment.
       const spring = this.#contact && this.#pull > 0 ? TOUCH.pullSpring : this.#back;
       this.#pullX = advanceSpring(this.#pullX, lead.x, spring, seconds);

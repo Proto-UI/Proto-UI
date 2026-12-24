@@ -136,7 +136,11 @@ export class TouchLight {
       );
       return `rgb(${color.map((level) => level.toFixed(1)).join(' ')} / ${opacity.toFixed(4)}) ${((i / 12) * 100).toFixed(2)}%`;
     });
-    return `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
+    const spot = `radial-gradient(circle ${(3 * radius).toFixed(2)}px at ${x.toFixed(2)}px ${y.toFixed(2)}px, ${stops.join(', ')})`;
+    if (!this.#look.filled) return spot;
+    // The brighter fill lies under the spot and leaves the rim of 1 px as it is.
+    const fill = `rgb(${this.#look.base.map((level) => level.toFixed(1)).join(' ')} / ${even.toFixed(4)})`;
+    return `${spot} border-box, linear-gradient(${fill}, ${fill}) content-box`;
   }
 }
 
@@ -173,7 +177,7 @@ export const TOUCH_LIGHT_MARK = 'data-touch-light';
 const MARK = TOUCH_LIGHT_MARK;
 const PAINT = '--proto-ui-touch-light';
 /** Between the fill and the content. The `scale` of the root makes it the frame of this layer. */
-const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
+const RULE = `[${MARK}]::after{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;padding:1px;border-radius:inherit;background:var(${PAINT});pointer-events:none}`;
 const sheets = new WeakMap<object, CSSStyleSheet>();
 
 /** Shows this paint on the root, or takes it away. */

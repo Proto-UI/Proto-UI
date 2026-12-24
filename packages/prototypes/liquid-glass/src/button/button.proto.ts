@@ -48,8 +48,8 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
 
 // Apple's glass buttons in the iOS 26.2 simulator grow by 16 px in width while held, whatever
 // their width (61 to 240 px), and by the same factor in height. Both springs are fitted to the
-// frames of the layer. A 240 px wide button comes back calmer, at 0.38 s and 0.6. The part does not know its width, so
-// this is not followed here.
+// frames of the layer. A long button comes back calmer; the host
+// takes that spring from its table of touch, because the part does not know its width.
 const HELD_GROWTH = 16;
 const PRESS = { response: 0.26, damping: 0.62 };
 const RELEASE = { response: 0.42, damping: 0.36 };
@@ -105,7 +105,7 @@ const button = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer touch-pan-y'
+        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal select-none cursor-pointer'
       ),
     });
     // The glass draws its own edge. Without it the shape needs a line.
