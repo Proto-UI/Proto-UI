@@ -26,7 +26,7 @@ describe('documentation theme activation', () => {
   it.each(['shadcn', 'brutalist'])(
     'commits exactly once when a %s theme icon is the native click target',
     async (family) => {
-      const button = document.createElement(`wc-${family}-button`);
+      const button = document.createElement(`wc-site-${family}-button`);
       button.dataset.siteButton = '1';
       button.dataset.themeToggle = '';
       button.dataset.variant = family === 'brutalist' ? 'surface' : 'ghost';
@@ -82,12 +82,12 @@ describe('documentation theme activation', () => {
       <svg class="light"><path d="M0 0h10v10z"></path></svg>
       <svg class="dark"><path d="M0 0h10v10z"></path></svg>
     </template>`;
-    const first = document.createElement('wc-shadcn-button');
+    const first = document.createElement('wc-site-shadcn-button');
     first.dataset.siteButton = '1';
     first.dataset.themeToggle = '';
     first.dataset.variant = 'ghost';
     first.dataset.size = 'icon';
-    const second = document.createElement('wc-shadcn-button');
+    const second = document.createElement('wc-site-shadcn-button');
     second.dataset.siteButton = '1';
     second.dataset.themeToggle = '';
     second.dataset.variant = 'ghost';
@@ -133,7 +133,7 @@ describe('documentation theme activation', () => {
       <svg class="light"><path d="M0 0h10v10z"></path></svg>
       <svg class="dark"><path d="M0 0h10v10z"></path></svg>
     </template>`;
-    const oldButton = document.createElement('wc-shadcn-button');
+    const oldButton = document.createElement('wc-site-shadcn-button');
     oldButton.dataset.siteButton = '1';
     oldButton.dataset.themeToggle = '';
     document.body.append(oldButton);
@@ -160,7 +160,7 @@ describe('documentation theme activation', () => {
     expect(replaceSpy).not.toHaveBeenCalled();
 
     // Now swap back to a page with a fresh theme toggle and fire astro:page-load.
-    const nextButton = document.createElement('wc-shadcn-button');
+    const nextButton = document.createElement('wc-site-shadcn-button');
     nextButton.dataset.siteButton = '1';
     nextButton.dataset.themeToggle = '';
     document.body.append(nextButton);

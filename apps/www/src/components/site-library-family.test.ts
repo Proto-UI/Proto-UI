@@ -5,6 +5,7 @@ import {
   requireSiteLibraryFamily,
   resolveSiteLibraryFamily,
   runtimePreviewFamily,
+  siteButtonTag,
   siteControlTags,
 } from './site-library-family';
 
@@ -43,12 +44,16 @@ describe('website library family scope', () => {
   });
 
   it('exposes actual family tag identities', () => {
-    expect(
-      Object.values(siteControlTags('brutalist')).every((tag) => tag.startsWith('wc-brutalist-'))
-    ).toBe(true);
-    expect(
-      Object.values(siteControlTags('shadcn')).every((tag) => tag.startsWith('wc-shadcn-'))
-    ).toBe(true);
+    expect(siteButtonTag('shadcn')).toBe('wc-site-shadcn-button');
+    expect(siteButtonTag('liquid-glass')).toBe('wc-site-liquid-glass-button');
+    const { Button: brutalistButton, ...brutalistSelectTags } = siteControlTags('brutalist');
+    expect(brutalistButton).toBe('wc-site-brutalist-button');
+    expect(Object.values(brutalistSelectTags).every((tag) => tag.startsWith('wc-brutalist-'))).toBe(
+      true
+    );
+    const { Button: shadcnButton, ...shadcnSelectTags } = siteControlTags('shadcn');
+    expect(shadcnButton).toBe('wc-site-shadcn-button');
+    expect(Object.values(shadcnSelectTags).every((tag) => tag.startsWith('wc-shadcn-'))).toBe(true);
   });
 
   it('emits family mutations only for scope markers whose value changes', () => {
@@ -106,7 +111,9 @@ describe('website library family scope', () => {
     ]) {
       const source = readFileSync(`apps/www/src/components/${path}`, 'utf8');
       expect(source).toContain('resolveSiteLibraryFamily(Astro.url.pathname)');
-      expect(source).toContain('siteControlTags(');
+      expect(source).toContain(
+        path.endsWith('CodePanel.astro') ? 'siteButtonTag(' : 'siteControlTags('
+      );
       expect(source).not.toContain('<wc-shadcn-');
     }
   });

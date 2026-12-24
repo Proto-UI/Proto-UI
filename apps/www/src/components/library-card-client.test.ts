@@ -148,6 +148,28 @@ describe('real library card enhancement', () => {
       await flush();
     }
   );
+  it('keeps 17 compiled card parts and only liquid-glass-surface on the adapter bridge', async () => {
+    const release = initLibraryCards(document.createElement('div'));
+    const parts = Object.keys(libraryCardPrototypes) as LibraryPart[];
+    expect(parts).toHaveLength(18);
+    for (const part of parts) {
+      const element = document.createElement(`wc-library-${part}`) as HTMLElement & {
+        getExposes?: unknown;
+        setProps?: unknown;
+      };
+      element.dataset.libraryProps = '{}';
+      document.body.append(element);
+      await flush();
+      if (part === 'liquid-glass-surface') {
+        expect(typeof element.getExposes).toBe('function');
+      } else {
+        expect(typeof element.setProps).toBe('function');
+        expect(element.getExposes).toBeUndefined();
+      }
+      element.remove();
+    }
+    release();
+  });
 });
 
 it('observes native focus and pointer state without owning navigation, and releases observers', async () => {
