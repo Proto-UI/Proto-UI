@@ -55,16 +55,6 @@ implementations:
         keyboard entry,
         and current tokens; remaining gaps stay centralized.,
       ]
-  - id: website-shadcn-header-select-appearance-browser
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/header-select-elevation.browser.test.ts
-    required: false
-    consumesCases:
-      - T-SHADCN-SELECT-TRIGGER-0001-CASE-GHOST
-    exercises:
-      - P-SHADCN-SELECT-TRIGGER
-      - P-BASE-SELECT-TRIGGER
   - id: website-shadcn-empty-ghost-foreground-browser
     kind: adapter-test
     status: planned

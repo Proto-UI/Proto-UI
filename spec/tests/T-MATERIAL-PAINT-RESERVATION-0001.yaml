@@ -72,16 +72,6 @@ implementations:
     path: packages/adapters/base/test/material-border-outline.test.ts
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-LAYOUT]
-  - id: reservation-native-four-hosts
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/representative-features.browser.test.ts
-    required: true
-    consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-NATIVE]
-    notes:
-      [
-        The liquid-reservation workflow selection adds four cases while preserving the original representative inventory and original default readiness deadline.,
-      ]
 verifies:
   contracts: [C-MATERIAL-PAINT-RESERVATION-0001]
 openQuestions:
