@@ -139,6 +139,38 @@ export function shouldCloseMenuItem(
       : false;
 }
 
+/** Exposes where the pointer is, separate from focus. A menu that opens focuses its
+ * first row, so focus alone does not say that anybody points at that row. */
+export function trackMenuItemPointer(def: DefHandle<any, any>): {
+  /** Drops both facts when the row cannot be used or its menu is closed. */
+  sync(available: boolean): void;
+} {
+  const hovered = def.state.bool('hovered', false);
+  const pressed = def.state.bool('pressed', false);
+  def.expose.state('hovered', hovered);
+  def.expose.state('pressed', pressed);
+  let available = false;
+  const clear = (reason: string) => {
+    hovered.set(false, reason);
+    pressed.set(false, reason);
+  };
+  def.event.on('pointer.enter', () => {
+    if (available) hovered.set(true, 'reason: menu item pointer.enter');
+  });
+  def.event.on('pointer.down', () => {
+    if (available) pressed.set(true, 'reason: menu item pointer.down');
+  });
+  def.event.on('pointer.up', () => pressed.set(false, 'reason: menu item pointer.up'));
+  def.event.on('pointer.leave', () => clear('reason: menu item pointer.leave'));
+  def.event.on('pointer.cancel', () => clear('reason: menu item pointer.cancel'));
+  return {
+    sync(next) {
+      available = next;
+      if (!next) clear('reason: menu item unavailable');
+    },
+  };
+}
+
 export function bindMouseMoveFocus<P extends Record<string, any>>(
   def: DefHandle<P, any>,
   focus: { focusSelf(options?: FocusRequestOptions): void },

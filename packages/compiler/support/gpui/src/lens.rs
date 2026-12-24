@@ -194,6 +194,8 @@ impl Colour {
 struct Pixel {
     /// From the pixel to the place in the blurred source, in logical pixels.
     shift: [f32; 2],
+    /// From the pixel to the place outside whose colour the rim of regular glass reflects.
+    outside: [f32; 2],
     rim: f32,
     /// How much of the pixel the shape covers.
     share: f32,
@@ -212,6 +214,8 @@ struct Plan {
     kind: Kind,
     side: f32,
     blur: f32,
+    /// How far outside the rim reads the blurred source.
+    outside: f32,
     /// Device pixels.
     outset: usize,
     size: [usize; 2],
@@ -248,11 +252,14 @@ impl Plan {
         };
         let zone = GLASS_LENS_ZONE_MAX.min(zone * side);
         let reach = GLASS_LENS_REACH_MAX.min(reach * side);
-        let rim = mix(
-            GLASS_RIM_SMALL,
-            GLASS_RIM_LARGE,
-            between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE),
-        );
+        let outside = if !regular {
+            0.
+        } else if side < GLASS_TURN_SIDE {
+            GLASS_RIM_OUTSIDE_SMALL * side
+        } else {
+            GLASS_RIM_OUTSIDE_LARGE
+        };
+        let (down, right) = GLASS_RIM_ANGLE.to_radians().sin_cos();
         let box_size = size.map(|length| ((length * scale).round() as usize).max(1));
         let place = |pixel: usize| (pixel as f32 + 0.5) / scale;
         let pixels = rows(box_size[0], box_size[1], Pixel::default(), |row, pixels| {
@@ -275,10 +282,10 @@ impl Plan {
                     pixel.shift = way.map(|v| v * shift);
                 }
                 if depth < GLASS_RIM_WIDTH {
-                    let facing = (inward[0] + inward[1]).abs() * std::f32::consts::FRAC_1_SQRT_2;
-                    pixel.rim = rim
-                        * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
+                    let facing = (inward[0] * right + inward[1] * down).abs();
+                    pixel.rim = (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
                         * (1. - GLASS_RIM_SLOPE * depth);
+                    pixel.outside = inward.map(|v| -v * outside);
                 }
             }
         });
@@ -310,6 +317,7 @@ impl Plan {
             kind,
             side,
             blur,
+            outside,
             outset,
             size: box_size,
             pixels,
@@ -391,25 +399,30 @@ pub fn lens(input: &Input) -> Picture {
         let scene = [input.scene.width, input.scene.height];
         input.source.blurred(sigma, scene, area, finest)
     };
-    let local = window(plan.blur, 0., f32::INFINITY);
+    let local = window(plan.blur, plan.outside, f32::INFINITY);
     let outset = plan.outset as f32 * step;
     // A part narrower than 8 pt casts too little shadow for a finer average to show.
     let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
 
-    let rim = |glass: Rgb, strength: f32| {
-        let peak = glass.into_iter().fold(0., f32::max);
-        let tone = luma(glass);
-        glass.map(|v| {
-            let more = if dark {
+    // Glass keeps the appearance of its scheme, so the rim does too.
+    let rim = |glass: Rgb, local: Rgb, outside: Rgb, strength: f32| {
+        let (near, far) = (luma(glass), luma(outside));
+        std::array::from_fn(|n| {
+            let light = if !regular {
+                GLASS_RIM_CLEAR_LIFT
+                    + GLASS_RIM_CLEAR_LUMA * luma(local)
+                    + GLASS_RIM_CLEAR_GAIN * local[n]
+            } else if dark {
                 GLASS_RIM_DARK_LIFT
-                    + GLASS_RIM_DARK_GAIN * v
-                    + GLASS_RIM_DARK_PEAK * peak
-                    + GLASS_RIM_DARK_LUMA * tone
+                    + GLASS_RIM_DARK_LUMA * near
+                    + GLASS_RIM_DARK_CHROMA * (glass[n] - near)
+                    + GLASS_RIM_DARK_OUTSIDE * (outside[n] - far)
             } else {
-                let rest = 1. - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA;
-                1. - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone - rest * v
+                GLASS_RIM_LIGHT_LIFT
+                    + GLASS_RIM_LIGHT_CHROMA * (glass[n] - near)
+                    + GLASS_RIM_LIGHT_OUTSIDE * (outside[n] - far)
             };
-            (v + strength * more).clamp(0., 1.)
+            mix(glass[n], light.min(1.), strength).clamp(0., 1.)
         })
     };
     // The cast to a byte keeps the value between 0 and 255.
@@ -445,11 +458,15 @@ pub fn lens(input: &Input) -> Picture {
             }
             let column = column + plan.outset;
             let x = left + column as f32 * step;
-            let [r, g, b, _] = local.at(x + pixel.shift[0], y + pixel.shift[1]);
+            let at = |[across, down]: [f32; 2]| {
+                let [r, g, b, _] = local.at(x + across, y + down);
+                [r, g, b]
+            };
+            let read = at(pixel.shift);
             let far = far.get(column).copied().unwrap_or_default();
-            let mut glass = colour.of([r, g, b], [far[0], far[1], far[2]]);
+            let mut glass = colour.of(read, [far[0], far[1], far[2]]);
             if pixel.rim > 0. {
-                glass = rim(glass, pixel.rim);
+                glass = rim(glass, read, at(pixel.outside), pixel.rim);
             }
             let mut alpha = pixel.share;
             if alpha < 1. {

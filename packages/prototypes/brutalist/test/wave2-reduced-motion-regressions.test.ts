@@ -4,7 +4,14 @@ import {
   BrutalistTooltipRoot as tooltipRoot,
   BrutalistTooltipContent as tooltipContent,
 } from '../src/tooltip';
-import { accordionRoot, accordionItem, accordionHeading, accordionTrigger } from '../src/accordion';
+import {
+  accordionRoot,
+  accordionItem,
+  accordionHeading,
+  accordionTrigger,
+  accordionContent,
+} from '../src/accordion';
+import { commandRoot, commandContent, commandItem } from '../src/command';
 import { calendarRoot, calendarPrevious, calendarNext } from '../src/calendar';
 import { dropdownRoot, dropdownContent, dropdownSub, dropdownSubContent } from '../src/dropdown';
 import { selectRoot, selectContent } from '../src/select';
@@ -24,6 +31,10 @@ for (const proto of [
   accordionItem,
   accordionHeading,
   accordionTrigger,
+  accordionContent,
+  commandRoot,
+  commandContent,
+  commandItem,
   calendarRoot,
   calendarPrevious,
   calendarNext,
@@ -59,7 +70,9 @@ function setReducedMotion(reduce: boolean) {
     configurable: true,
     writable: true,
     value: (query: string) => ({
-      matches: reduce && query === '(prefers-reduced-motion: reduce)',
+      matches: reduce
+        ? query === '(prefers-reduced-motion: reduce)'
+        : query === '(prefers-reduced-motion: no-preference)',
       media: query,
       onchange: null,
       addEventListener() {},
@@ -254,5 +267,68 @@ describe('brutalist wave-2 reduced-motion regressions', () => {
     expect(tokens(hcContentAnim)).toContain('duration-200');
     expect(tokens(hcContentAnim)).toContain('slide-in-from-top-2');
     expect(tokens(hcContentAnim)).not.toContain('animate-none');
+  });
+
+  it('animates brutalist accordion chevron rotation and content presence cleanly while respecting reduced motion', async () => {
+    setReducedMotion(false);
+    const accRoot = document.createElement(accordionRoot.name);
+    const accItem = document.createElement(accordionItem.name);
+    setElementProps(accItem, { value: 'a' });
+    const accHeading = document.createElement(accordionHeading.name);
+    const accTrigger = document.createElement(accordionTrigger.name);
+    accTrigger.textContent = 'Section A';
+    const accContent = document.createElement(accordionContent.name);
+    accContent.textContent = 'Details';
+    accHeading.append(accTrigger);
+    accItem.append(accHeading, accContent);
+    accRoot.append(accItem);
+    document.body.append(accRoot);
+    await flush();
+
+    const chevronSpan = accTrigger.querySelector('span')!;
+    expect(chevronSpan).not.toBeNull();
+    expect(tokens(chevronSpan)).toContain('transition-transform');
+    expect(tokens(chevronSpan)).toContain('motion-reduce:transition-none');
+    expect(tokens(chevronSpan)).toContain('rotate-0');
+
+    // Opening rotates the chevron smoothly and mounts the inner padded wrapper.
+    accTrigger.click();
+    await flush();
+    expect(tokens(accTrigger.querySelector('span')!)).toContain('rotate-180');
+
+    // Inner wrapper carries border-t-2 and padding so blockSize: 0 collapses cleanly without snap.
+    const innerWrapper = accContent.firstElementChild as HTMLElement | null;
+    expect(innerWrapper).not.toBeNull();
+    expect(tokens(innerWrapper!)).toContain('border-t-2');
+    expect(tokens(innerWrapper!)).toContain('p-4');
+    expect(tokens(accContent)).not.toContain('p-4');
+  });
+
+  it('uses concentric radii, inset list padding, and reduced-motion-safe highlight motion on brutalist command', async () => {
+    setReducedMotion(false);
+    const root = document.createElement(commandRoot.name);
+    const content = document.createElement(commandContent.name);
+    const itemA = document.createElement(commandItem.name);
+    const itemB = document.createElement(commandItem.name);
+    setElementProps(root, { defaultActiveValue: 'a' });
+    setElementProps(itemA, { value: 'a', textValue: 'Alpha' });
+    setElementProps(itemB, { value: 'b', textValue: 'Beta' });
+    content.append(itemA, itemB);
+    root.append(content);
+    document.body.append(root);
+    await flush();
+
+    expect(tokens(root)).toContain('rounded-base');
+    expect(tokens(root)).toContain('bg-secondary-background');
+    expect(tokens(content)).toContain('p-1.5');
+    expect(tokens(itemA)).toContain('rounded-sm');
+    expect(itemA.hasAttribute('data-active')).toBe(true);
+    expect(tokens(itemA)).toContain('data-[active]:not-[data-disabled]:bg-main');
+    expect(tokens(itemA)).toContain('data-[active]:not-[data-disabled]:border-black');
+    expect(tokens(itemA)).toContain('data-[active]:not-[data-disabled]:shadow-[2px_2px_0_0_#000]');
+    expect(tokens(itemA)).toContain('duration-150');
+    expect(tokens(itemA)).not.toContain('transition-none');
+    expect(tokens(itemB)).toContain('rounded-sm');
+    expect(tokens(itemB)).toContain('transition-none');
   });
 });

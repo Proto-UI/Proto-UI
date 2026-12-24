@@ -1,5 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import { BRUTALIST_PANEL_TOKENS } from '../style';
+import { BRUTALIST_CONTROL_TOKENS } from '../style';
 import { asSelectContent } from '@proto.ui/prototypes-base/select';
 import type { BrutalistSelectContentExposes, BrutalistSelectContentProps } from './types';
 
@@ -9,35 +9,35 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     // P-BRUTALIST-SELECT-CONTENT-BASE-INHERITANCE: inherit Base Select Content open/transitionState/side states once.
     const select = asSelectContent();
     def.props.setDefaults({ position: 'popper', side: 'bottom', sideOffset: 4, align: 'center' });
-    // P-BRUTALIST-SELECT-CONTENT-TRANSITION: enter 150ms / leave 100ms; side slide-in + fade zoom enter/leave.
-    select.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
+    // P-BRUTALIST-SELECT-CONTENT-TRANSITION: enter 150ms / leave 100ms; side slide + fade zoom enter/leave.
+    select.asTransition.configure({ enterDuration: 150, leaveDuration: 100, interrupt: 'reverse' });
     const { open } = select.stateHandles;
     const { transitionState } = select.asTransition;
 
-    // P-BRUTALIST-SELECT-CONTENT-VISUAL-GRAMMAR: anchored flat rounded listbox panel (BRUTALIST_PANEL_TOKENS).
+    // P-BRUTALIST-SELECT-CONTENT-VISUAL-GRAMMAR: high-contrast Neo-Brutalist paper surface with 2px black frame and 4px offset shadow.
     def.feedback.style.use(
       tw(
-        `relative z-50 w-[var(--proto-ui-anchor-width)] min-w-[var(--proto-ui-anchor-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto p-1 outline-none transition-none duration-150 ${BRUTALIST_PANEL_TOKENS}`
+        `relative z-50 flex flex-col gap-0.5 w-[var(--proto-ui-anchor-width)] min-w-[var(--proto-ui-anchor-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto p-1.5 outline-none transition-none duration-150 ${BRUTALIST_CONTROL_TOKENS}`
       )
     );
-    // P-BRUTALIST-SELECT-CONTENT-TRANSITION (enter fading zoom) and side-based slide-in rules below.
+    // P-BRUTALIST-SELECT-CONTENT-TRANSITION (enter/leave fade + zoom + side slide).
     def.rule({
       when: (w) =>
         w.all(
           w.state(transitionState).eq('entering'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95')),
+      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
     });
     def.rule({
       when: (w) =>
         w.all(w.state(open).eq(false), w.not(w.meta('preference.reducedMotion').eq('reduce'))),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95')),
+      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-100')),
     });
     def.rule({
       when: (w) =>
         w.all(
-          w.state(transitionState).eq('entering'),
+          w.any(w.state(transitionState).eq('entering'), w.state(open).eq(false)),
           w.prop('side').eq('bottom'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -46,7 +46,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(transitionState).eq('entering'),
+          w.any(w.state(transitionState).eq('entering'), w.state(open).eq(false)),
           w.prop('side').eq('top'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -55,7 +55,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(transitionState).eq('entering'),
+          w.any(w.state(transitionState).eq('entering'), w.state(open).eq(false)),
           w.prop('side').eq('left'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),
@@ -64,7 +64,7 @@ const selectContent = definePrototype<BrutalistSelectContentProps, BrutalistSele
     def.rule({
       when: (w) =>
         w.all(
-          w.state(transitionState).eq('entering'),
+          w.any(w.state(transitionState).eq('entering'), w.state(open).eq(false)),
           w.prop('side').eq('right'),
           w.not(w.meta('preference.reducedMotion').eq('reduce'))
         ),

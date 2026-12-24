@@ -4,6 +4,7 @@ import {
   type ContextMenuContentProps as BaseContextMenuContentProps,
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
+import { EDGE, MENU } from '../overlay-surface';
 
 export type ContextMenuContentProps = BaseContextMenuContentProps & {
   /** Auto enhances only when live host material capability and user preferences allow it. */
@@ -23,10 +24,10 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
     const { open } = behavior.stateHandles;
 
-    // Outer 16px (rounded-2xl) + 4px inset (p-1) pairs concentrically with 12px (rounded-xl) items.
     def.feedback.style.use(
       tw(
-        'rounded-2xl border border-border ring-1 ring-inset ring-foreground/10 bg-secondary text-secondary-foreground shadow-lg z-50 min-w-40 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto p-1 outline-none'
+        MENU,
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
       )
     );
     def.rule({
@@ -50,6 +51,15 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.feedback.material.declare({
       version: 2,

@@ -232,6 +232,22 @@ function checkFilenamePolicy(file, policy, violations) {
   }
 }
 
+const RECORDS_INTAKE_PREFIX = 'internal/records/';
+
+function checkRecordsIntakePolicy(file, policy, violations) {
+  if (file.status === 'modified' || policy.allowedPaths.has(file.path)) return;
+  if (!file.path.startsWith(RECORDS_INTAKE_PREFIX)) return;
+  violations.push({
+    category: 'records-policy',
+    path: file.path,
+    filePath: file.path,
+    rule: 'noNewInternalRecords',
+    reason:
+      'new files under internal/records are not allowed in PRs without explicit allow-path review',
+    message: `noNewInternalRecords: adding, copying, or renaming into internal/records/ is blocked (keep one-off debug logs in PR comments or CI artifacts; place current rules in spec/ or internal/governance/); --allow-path is only for reviewed ADR exceptions`,
+  });
+}
+
 export function evaluateChanges(options = {}) {
   assertPlainObject(options, 'options');
   const { files, limits: rawLimits, filenamePolicy } = options;
@@ -261,6 +277,7 @@ export function evaluateChanges(options = {}) {
     checkSizeBudget(file, limits, violations);
     if (file.status !== 'modified' && !policy.allowedPaths.has(file.path)) checkedNewNames += 1;
     checkFilenamePolicy(file, policy, violations);
+    checkRecordsIntakePolicy(file, policy, violations);
   }
 
   if (generatedGrowthLines > limits.prGeneratedGrowthMaxLines) {
@@ -282,6 +299,7 @@ export function evaluateChanges(options = {}) {
     'pr-generated-growth': 0,
     test: 0,
     filename: 0,
+    'records-policy': 0,
   };
   for (const violation of violations) categoryCounts[violation.category] += 1;
   return {
@@ -311,14 +329,28 @@ export function isGeneratedContent(filePath, text) {
     name.includes('.gen.')
   )
     return true;
-  const header = text.split('\n', 10).join('\n').toLowerCase();
-  return (
-    header.includes('do not edit') ||
-    header.includes('@generated') ||
-    header.includes('auto-generated') ||
-    header.includes('"generated": true') ||
-    header.includes('"generated":true')
-  );
+  const isJson = lowerPath.endsWith('.json');
+  for (const rawLine of String(text).split('\n').slice(0, 10)) {
+    if (isJson) {
+      if (/"generated"\s*:\s*true\b/.test(rawLine) || /do not edit/i.test(rawLine)) return true;
+      continue;
+    }
+    const line = rawLine.trim().toLowerCase();
+    const isCommentLine =
+      line.startsWith('//') ||
+      line.startsWith('/*') ||
+      line.startsWith('*') ||
+      line.startsWith('#') ||
+      line.startsWith('<!--');
+    if (!isCommentLine) continue;
+    if (
+      line.includes('do not edit') ||
+      line.includes('@generated') ||
+      line.includes('auto-generated')
+    )
+      return true;
+  }
+  return false;
 }
 
 export function collectChangesFromGit({ baseRef, headRef = 'HEAD', cwd } = {}) {
@@ -526,13 +558,16 @@ function main(argv) {
     lines.push(
       `[check-change-budgets] ok=${result.ok} violations=${result.violationCount} ` +
         `source=${c.source} generated=${c.generated} ` +
-        `pr-generated-growth=${c['pr-generated-growth']} test=${c.test} filename=${c.filename} ` +
+        `pr-generated-growth=${c['pr-generated-growth']} test=${c.test} filename=${c.filename} records-policy=${c['records-policy'] ?? 0} ` +
         `generatedGrowthLines=${result.generatedGrowthLines} warnings=${result.warningCount} ` +
         `checkedFiles=${result.summary.checkedFiles} checkedNewNames=${result.summary.checkedNewNames}`
     );
     process.stdout.write(`${lines.join('\n')}\n`);
     const effectiveOk =
-      opts.sizeMode === 'report' ? result.categoryCounts.filename === 0 : result.ok;
+      opts.sizeMode === 'report'
+        ? result.categoryCounts.filename === 0 &&
+          (result.categoryCounts['records-policy'] ?? 0) === 0
+        : result.ok;
     return effectiveOk || opts.reportOnly ? 0 : 1;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

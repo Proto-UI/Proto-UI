@@ -189,6 +189,11 @@
       "reason": "Multi-part shadcn Card output size and anti-bloat regression gate across react, web-components, vue3, and gpui (#3131)."
     },
     {
+      "file": "packages/compiler/test/shared-multi-part.node-test.mjs",
+      "required": true,
+      "reason": "Multi-part pure function and Context key hoisting correctness, typecheck, SSR equivalence, non-Web isolation, and compileUnits batch contract (#3131 Slice 2)."
+    },
+    {
       "file": "packages/compiler/test/c55-cross-os-matrix.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core guard for #2519 Stage 5 C55: live locked framework/SDK version resolution (React 19/18, Vue 3/2, TypeScript, GPUI pin), LF/CRLF cross-OS emission determinism across all 5 official targets plus Flutter probe, fail-closed matrix reporter probe separation and anti-substitution checks, and CI workflow policy audit."

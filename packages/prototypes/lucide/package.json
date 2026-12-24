@@ -2,13 +2,22 @@
   "name": "@proto.ui/prototypes-lucide",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-family",
   "type": "module",
   "protoUi": {
     "release": {
       "thirdPartyNotices": [
         "THIRD_PARTY_NOTICES.md"
       ]
-    }
+    },
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Lucide icon prototype library published independently for tree-shakeable icon subpath imports and icon metadata consumers."
   },
   "dependencies": {
     "@proto.ui/core": "workspace:*"

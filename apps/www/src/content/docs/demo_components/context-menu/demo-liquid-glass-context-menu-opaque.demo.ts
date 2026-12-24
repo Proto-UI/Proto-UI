@@ -13,7 +13,7 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-trigger',
-            className: 'h-32 w-full border-dashed bg-secondary/70',
+            className: 'h-32 w-full',
             children: ['Auto (Liquid Glass)'],
           },
           {
@@ -44,7 +44,7 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-trigger',
-            className: 'h-32 w-full border-dashed bg-secondary/70',
+            className: 'h-32 w-full',
             children: ['Opaque surface'],
           },
           {

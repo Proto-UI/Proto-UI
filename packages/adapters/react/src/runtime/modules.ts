@@ -98,6 +98,7 @@ import {
   FOCUS_TARGET_READY_CAP,
   type FocusRequestKind,
 } from '@proto.ui/module-focus';
+import { nativeFocusOptions } from '@proto.ui/module-focus/web';
 import {
   createWebHitParticipationHostBridge,
   HIT_PARTICIPATION_HOST_BRIDGE_CAP,
@@ -469,11 +470,7 @@ export function createReactModules<Props extends PropsBaseType>(args: {
             (kind === 'entry' && !args.isEntryAcquisitionReady(target))
           )
             return false;
-          target.focus(
-            typeof options?.preventScroll === 'boolean'
-              ? { preventScroll: options.preventScroll }
-              : undefined
-          );
+          target.focus(nativeFocusOptions(options));
           const applied = isWebFocusTargetActive(target);
           // Native focus can synchronously issue a newer request. Only the
           // still-current intent owns success or retry-budget accounting.

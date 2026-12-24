@@ -50,6 +50,22 @@ export function lowerCap<K extends IR.CapabilityKind>(
       at = init(entry);
     if (v === undefined) continue;
     if (spec.modes && name === modeKey) {
+      const handle = spec.modeInput && host.asHandle(v);
+      if (handle && handle.kind !== 'value') {
+        if (!host.valuesIn(handle, spec.modeInput!))
+          rejectSource(
+            DIAGNOSTIC_CODES.capabilityMode,
+            'capability-mode',
+            at,
+            `A ${kind} mode handle must read only ${spec.modeInput!.join(' or ')}.`
+          );
+        inputs.push({
+          name,
+          fn: host.readOf(comp, `${kind}_${name}`, handle, 'text', at),
+          source: host.spanOf(entry),
+        });
+        continue;
+      }
       if (typeof v !== 'string' || !spec.modes.includes(v))
         rejectSource(
           DIAGNOSTIC_CODES.capabilityMode,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DemoNode } from '../PrototypePreviewer/demo-types';
 import {
+  appendHomepageGalleryActivityBars,
   appendHomepageGalleryGlyph,
   appendHomepageGallerySampleBars,
   HOMEPAGE_GALLERY_ICONS,
@@ -78,6 +79,37 @@ describe('homepage gallery decorative artwork', () => {
       }
     } finally {
       host.remove();
+    }
+  });
+
+  it('renders Brutalist activity chart with outlined accent bars, offset shadows, and bold baseline while keeping other families monochrome', () => {
+    const brutalistHost = document.createElement('div');
+    const shadcnHost = document.createElement('div');
+    document.body.append(brutalistHost, shadcnHost);
+    try {
+      appendHomepageGalleryActivityBars(brutalistHost, 'brutalist');
+      appendHomepageGalleryActivityBars(shadcnHost, 'shadcn');
+
+      const brutalistSvg = brutalistHost.querySelector('svg')!;
+      expect(brutalistSvg.getAttribute('data-gallery-activity-style')).toBe('brutalist');
+      const groups = [...brutalistSvg.querySelectorAll('g.home-gallery__brutalist-bar')];
+      expect(groups).toHaveLength(8);
+      for (const group of groups) {
+        const rects = [...group.querySelectorAll('rect')];
+        expect(rects).toHaveLength(2);
+        expect(rects[0]!.getAttribute('fill')).toBe('#000000');
+        expect(rects[1]!.getAttribute('stroke')).toBe('#000000');
+        expect(rects[1]!.getAttribute('stroke-width')).toBe('2');
+      }
+      const baseline = brutalistSvg.querySelector('line[stroke="#000000"][stroke-width="2"]');
+      expect(baseline).not.toBeNull();
+
+      const shadcnSvg = shadcnHost.querySelector('svg')!;
+      expect(shadcnSvg.getAttribute('data-gallery-activity-style')).toBeNull();
+      expect(shadcnSvg.querySelectorAll('rect')).toHaveLength(8);
+    } finally {
+      brutalistHost.remove();
+      shadcnHost.remove();
     }
   });
 });
