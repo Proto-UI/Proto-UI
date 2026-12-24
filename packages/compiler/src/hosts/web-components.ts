@@ -1196,6 +1196,10 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
+      const setVariable = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(member(node, 'style'), 'setProperty'), [f.createStringLiteral(key), value])
+        );
       /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
@@ -1243,6 +1247,7 @@ export function webComponentsLocalBinding({
         );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
+          else if (key.startsWith('--')) patch.push(setVariable(node, key, value));
           else if (svg) patch.push(setAttribute(node, key, value));
           else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick') {
@@ -1638,6 +1643,15 @@ export function webComponentsLocalBinding({
                   hostNode,
                   hostClasses,
                   f.createStringLiteral(''),
+                ])
+              )
+            );
+          } else if (key.startsWith('--')) {
+            patch.push(setVariable(hostNode, key, value));
+            rootSlotTeardown.push(
+              stmt(
+                call(member(member(hostNode, 'style'), 'removeProperty'), [
+                  f.createStringLiteral(key),
                 ])
               )
             );

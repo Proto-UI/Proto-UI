@@ -493,6 +493,51 @@ export function trivialPureValue(fn: Behavior | undefined): Expr | undefined {
   return value && /^(lit|prop|state|capture|context)$/.test(value.kind) ? value : undefined;
 }
 
+export function childExprs(expr: Expr): readonly Expr[] {
+  const out: Expr[] = [];
+  mapExpr(expr, (c) => (out.push(c), c));
+  return out;
+}
+
+export function walkExpr(expr: Expr, visit: (node: Expr) => void): void {
+  visit(expr);
+  for (const child of childExprs(expr)) walkExpr(child, visit);
+}
+
+/** Rebuild `expr` with `f` applied to each direct child; the one structural walk that rewriting passes and printers share. */
+export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
+  switch (expr.kind) {
+    case 'bin':
+      return { ...expr, left: f(expr.left), right: f(expr.right) };
+    case 'unary':
+    case 'field':
+    case 'tag':
+    case 'hasValue':
+      return { ...expr, value: f(expr.value) };
+    case 'record':
+      return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: f(field.value) })) };
+    case 'tagged':
+      return { ...expr, payload: f(expr.payload) };
+    case 'list':
+      return { ...expr, items: expr.items.map(f) };
+    case 'cond':
+      return { ...expr, test: f(expr.test), then: f(expr.then), else: f(expr.else) };
+    case 'call':
+    case 'capOp':
+      return { ...expr, args: expr.args.map(f) };
+    default:
+      return expr;
+  }
+}
+
+/** The expressions a statement evaluates itself, without those of nested statements. */
+export function stmtExprs(stmt: Stmt): readonly Expr[] {
+  if (stmt.kind === 'if') return [stmt.test];
+  if (stmt.kind === 'prepare') return stmt.values;
+  if (stmt.kind === 'await' || stmt.kind === 'call') return stmt.args;
+  return 'value' in stmt && stmt.value ? [stmt.value] : [];
+}
+
 export function walkStmts(stmts: readonly Stmt[], visit: (stmt: Stmt) => void): void {
   for (const stmt of stmts) {
     visit(stmt);
