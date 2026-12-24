@@ -36,13 +36,13 @@ import {
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/toast')}
   layout="browser"
   initialHost="wc"
-  label="Toast prototype-to-target code mapping"
+  label="Toast usage example"
 />
 
 - **Parts**: `Root`, `Viewport`, `Title`, `Description`, `Action`, `Close`. Only `Root` declares the `liquid-glass` material candidate; inner capsule buttons use distinct opaque fills so glass is never stacked on glass.

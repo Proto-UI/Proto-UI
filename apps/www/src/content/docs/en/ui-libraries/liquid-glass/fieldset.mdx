@@ -25,13 +25,13 @@ Available from workspace source only (not published on npm).
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/fieldset')}
   layout="browser"
   initialHost="wc"
-  label="Fieldset prototype-to-target code mapping"
+  label="Fieldset usage example"
 />
 
 - **Content-layer surface & concentric radii**: Top-level `Fieldset.Root` uses an opaque grouped surface (`rounded-2xl bg-secondary p-4`) and automatically steps down to a concentric inner radius and contrasting opaque fill (`rounded-xl bg-background p-3`) when nested, keeping crisp boundaries across light, dark, and increased-contrast settings. Disabled headings use semantic muted text (`text-muted-foreground`) rather than fading the container opacity.

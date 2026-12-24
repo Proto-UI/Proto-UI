@@ -35,13 +35,13 @@ import {
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('shadcn/progress')}
   layout="browser"
   initialHost="wc"
-  label="Progress 原型与目标代码映射"
+  label="Progress 用法示例"
 />
 
 最小组合包含 `Root`、`Track` 和 `Indicator`；需要标签与数值显示时，将 `Label` 与 `Value` 放在 `Track` 之前以自动对齐同一标题行：

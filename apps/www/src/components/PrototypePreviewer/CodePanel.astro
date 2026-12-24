@@ -3,7 +3,6 @@ import { codeFileIcon, type CodeFileIcon } from '../code-file-icon';
 import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
 import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
-import { inlineCodeSegments } from '../inline-code-segments';
 import {
   previewButtonTag,
   resolvePreviewControlFamily,
@@ -32,7 +31,8 @@ interface Props {
   copyLabel?: string;
   expandLabel?: string;
   collapseLabel?: string;
-  hint?: string;
+  sourceHref?: string;
+  sourceLabel?: string;
   controlFamily?: PreviewControlFamily;
   title?: string;
   scrollableTitle?: boolean;
@@ -56,7 +56,8 @@ const {
   copyLabel = isChinese ? '复制代码' : 'Copy code',
   expandLabel = isChinese ? '展开代码' : 'View code',
   collapseLabel = isChinese ? '收起代码' : 'Collapse code',
-  hint,
+  sourceHref,
+  sourceLabel = 'GitHub',
   controlFamily,
   title,
   scrollableTitle = false,
@@ -108,6 +109,18 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
           tabindex={scrollableTitle ? 0 : undefined}
           set:text={title}
         />
+        {sourceHref && (
+          <a
+            class="code-panel__source-link"
+            href={sourceHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-code-source-link
+          >
+            <span>{sourceLabel}</span>
+            <StaticLucideIcon name="arrow-up-right" size="13px" />
+          </a>
+        )}
         <div
           class="site-code-copy-header"
           hidden={collapsible}
@@ -116,15 +129,6 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
           data-copy-label={copyLabel}
         />
       </figcaption>
-    )
-  }
-  {
-    hint && (
-      <p class="code-panel__hint" data-code-panel-hint>
-        {inlineCodeSegments(hint).map((segment) =>
-          segment.code ? <code>{segment.text}</code> : segment.text
-        )}
-      </p>
     )
   }
   <div class="group relative min-w-0 max-w-full min-h-12" data-code-inner data-code-expanded="true">
@@ -313,36 +317,46 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
   .code-panel__title {
     display: flex;
     align-items: center;
-    min-height: 2.75rem;
-    padding: 0.375rem 0.75rem 0.375rem 1rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 50%, transparent);
+    min-height: 2.5rem;
+    padding: 0.25rem 0.625rem 0.25rem 0.875rem;
+    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 55%, transparent);
     /* Sans UI label metrics match the icon's flex centering for both CJK and
      * Latin titles; ui-monospace places glyph ink above the centered icon. */
     font-family: var(--font-sans);
     font-size: 0.8125rem;
-    color: color-mix(in oklab, var(--color-foreground) 85%, transparent);
+    font-weight: 500;
+    color: color-mix(in oklab, var(--color-foreground) 88%, transparent);
     gap: 0.5rem;
     overflow-wrap: anywhere;
   }
-  .code-panel__hint {
+  .code-panel__source-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
     flex: none;
-    margin: 0;
-    padding: 0.625rem 1rem;
-    border-bottom: 1px solid color-mix(in oklab, var(--color-border) 40%, transparent);
-    background: color-mix(in oklab, var(--color-muted) 35%, transparent);
-    color: color-mix(in oklab, var(--color-muted-foreground) 95%, transparent);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    margin-inline-start: auto;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color var(--site-motion-feedback) var(--site-motion-ease),
+      background-color var(--site-motion-feedback) var(--site-motion-ease);
   }
-  .code-panel__hint code {
-    font-family: var(--font-mono);
-    font-size: 0.92em;
-    padding: 0.0625rem 0.25rem;
-    border-radius: 0.25rem;
-    background: color-mix(in oklab, var(--color-foreground) 7%, transparent);
-    color: color-mix(in oklab, var(--color-foreground) 90%, transparent);
-    overflow-wrap: anywhere;
+  .code-panel__source-link:hover {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-foreground) 6%, transparent);
+  }
+  .code-panel__source-link:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  .code-panel__source-link + .site-code-copy-header {
+    margin-inline-start: 0;
   }
   .code-panel__title > svg {
     flex: none;
@@ -416,8 +430,8 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
     padding-block: 0;
   }
   [data-code-presentation='docs'] [data-code-file-header] {
-    min-height: 2.75rem;
-    padding-block: 0.375rem;
+    min-height: 2.5rem;
+    padding-block: 0.25rem;
   }
   [data-code-presentation='docs'] [data-code-inner] {
     padding: 0;

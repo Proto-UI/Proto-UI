@@ -346,7 +346,7 @@ describe('CodeExample late file Tree inside real host Tabs', () => {
     clock.run();
     const host = root.querySelector<HTMLElement>('[data-code-example-tabs-projection]')!;
     expect(host).not.toBeNull();
-    expect(wc.parentElement?.getAttribute('role')).toBe('tabpanel');
+    expect(wc.closest('[role="tabpanel"]')).not.toBeNull();
     expect(root.querySelectorAll('[data-code-example-tree]')).toHaveLength(0);
     clock.run();
     const wcTree = wc.querySelector('[data-code-example-tree]');

@@ -25,13 +25,13 @@ Available from workspace source only (not published on npm). `Date Picker` compo
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/date-picker')}
   layout="browser"
   initialHost="wc"
-  label="Date Picker prototype-to-target code mapping"
+  label="Date Picker usage example"
 />
 
 - **Single-layer material and concentric geometry**: Only the open `DatePickerContent` requests the `regular` Liquid Glass material (never stacking glass-on-glass). `DatePickerTrigger` uses pill geometry with `regular` and `prominent` prominence levels, while day cells sit flat inside the `rounded-2xl` surface as circular targets.

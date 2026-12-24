@@ -33,13 +33,13 @@ import {
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('brutalist/components/message-scroller')}
   layout="browser"
   initialHost="wc"
-  label="Message Scroller 原型与目标代码映射"
+  label="Message Scroller 用法示例"
 />
 
 为 `Root` 的父容器提供明确高度，`Root` 负责圆角与 4px 阴影外框，`Viewport` 负责内部直角纵向滚动，`Jump` 浮动在右下角并在按压时沿阴影方向落位 `+4px, +4px`：
