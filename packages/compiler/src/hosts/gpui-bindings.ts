@@ -227,6 +227,8 @@ interface GpuiCapabilities {
   readonly preferences: { readonly publish: string; readonly keys: readonly string[] } | undefined;
   /** The public method that focuses the root. */
   readonly focusCommand: string | undefined;
+  /** The public method that blurs the root when it holds the focus. */
+  readonly focusBlurCommand: string | undefined;
   readonly controlLabel: ControlLabelFact | undefined;
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
@@ -343,6 +345,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     focusDisabled,
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
+    focusBlurCommand: focus?.meta?.blurCommand,
     preferences:
       preferences?.publish && preferences.items?.some((item) => gpuiPreferences.has(item.key))
         ? { publish: preferences.publish, keys: preferences.items.map((item) => item.key) }
@@ -959,16 +962,6 @@ function applyGpuiAccessible(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
   }
-  if (root && caps.accessibleReadOnly) {
-    lines.push(
-      setNode(rCall('p::accessible_read_only', [node, b.value(caps.accessibleReadOnly, 'self').e]))
-    );
-  }
-  if (root && caps.accessibleRequired) {
-    lines.push(
-      setNode(rCall('p::accessible_required', [node, b.value(caps.accessibleRequired, 'self').e]))
-    );
-  }
   if (root && caps.accessibleExpanded) {
     lines.push(
       setNode(rMethod(node, 'aria_expanded', [b.value(caps.accessibleExpanded, 'self').e]))
@@ -1413,6 +1406,16 @@ export function wrapGpuiElement(
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
+  if (root && caps.accessibleReadOnly)
+    announced = rCall('p::accessible_read_only', [
+      announced,
+      b.value(caps.accessibleReadOnly, 'self').e,
+    ]);
+  if (root && caps.accessibleRequired)
+    announced = rCall('p::accessible_required', [
+      announced,
+      b.value(caps.accessibleRequired, 'self').e,
+    ]);
   if (root && caps.accessibleLive)
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
   if (root && caps.accessibleAtomic)

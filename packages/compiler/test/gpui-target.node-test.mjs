@@ -388,6 +388,7 @@ function performanceKeyProbe() {
         const focus = asFocusable();
         focus.configure({ disabled: props.disabled });
         def.expose.method('focusSelf', focus.focusSelf);
+        def.expose.method('blurSelf', focus.blurSelf);
 
         const armed = def.state.define<boolean>('armed', { initialize: () => true });
         const active = def.state.define<boolean>('active', { initialize: () => false });
@@ -940,6 +941,18 @@ test('external Rust consumer renders and interacts with generated views in headl
   right.name = '__pui_c';
   const focused = readonlyBadge();
   focused.capabilities = [{ kind: 'focus', inputs: [], source: focused.source }];
+  const blurOnly = readonlyBadge();
+  blurOnly.capabilities = [
+    {
+      kind: 'focus',
+      inputs: [],
+      meta: { blurCommand: 'blurSelf' },
+      source: blurOnly.source,
+    },
+  ];
+  const blurOnlyRust = emitGpui(blurOnly);
+  assert.match(blurOnlyRust, /pub struct \w+Actions/);
+  assert.match(blurOnlyRust, /pub fn blurSelf\(&mut self, window: &mut g::Window\)/);
   const emptyBox = {
     ...readonlyBadge(),
     id: 'empty-box',
@@ -1190,18 +1203,22 @@ test('external Rust consumer renders and interacts with generated views in headl
       };
     })
     .concat(
-      ['base/separator', 'base/live-region', 'brutalist/skeleton', 'brutalist/spinner'].map(
-        (part) => {
-          const [library, name] = part.split('/');
-          return {
-            module: name.replace('-', '_'),
-            publicName: name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase()),
-            fileName: fileURLToPath(
-              new URL(`packages/prototypes/${library}/src/${name}/root.proto.ts`, repository)
-            ),
-          };
-        }
-      )
+      [
+        'base/separator',
+        'base/live-region',
+        'base/native-file-input',
+        'brutalist/skeleton',
+        'brutalist/spinner',
+      ].map((part) => {
+        const [library, name] = part.split('/');
+        return {
+          module: name.replaceAll('-', '_'),
+          publicName: name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase()),
+          fileName: fileURLToPath(
+            new URL(`packages/prototypes/${library}/src/${name}/root.proto.ts`, repository)
+          ),
+        };
+      })
     );
   parts.push({
     module: 'glass_button',
