@@ -13,6 +13,12 @@ import type {
   NumberListSortOrder,
 } from './authoring-constraints';
 import type { TaskContext, TaskHandle } from './authoring-task.ts';
+import type {
+  MaterialCandidate,
+  MaterialIntent,
+  MaterialSlot,
+  MaterialSourceRequest,
+} from './material';
 import type { Prototype, PrototypeModuleDeclaration, RenderFn } from './prototype';
 import type { BorrowedStateHandle, ObservedStateHandle } from './state';
 import type { StyleHandle } from './spec/feedback/style';
@@ -484,21 +490,10 @@ export type WindowSample = Stamped<{
   available: boolean;
 }>;
 export type PresenceSample = Stamped<{ phase: 'absent' | 'mounting' | 'present' | 'unmounting' }>;
-export type MaterialIntent = 'liquid-glass' | 'adaptive-blur';
+export type { MaterialCandidate, MaterialIntent, MaterialSourceRequest };
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
 export type MaterialMotion = 'static' | 'press';
-export type MaterialSourceRequest = Readonly<
-  { kind: 'owned-scene'; slot: string } | { kind: 'in-app-backdrop' } | { kind: 'behind-window' }
->;
-export type MaterialCandidate =
-  | {
-      intent: 'liquid-glass';
-      variant?: 'regular' | 'clear';
-      tint?: 'style-fill';
-      deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
-    }
-  | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
 export type MaterialSample = Stamped<{
   decision: MaterialDecision;
   requestedIntent: Option<MaterialIntent>;
@@ -603,7 +598,8 @@ export interface ViewDefinition {
   }): void;
   material(options: {
     source: MaterialSourceRequest;
-    paintReservation?: 'required';
+    content?: MaterialSlot['content'];
+    paintReservation?: MaterialSlot['paintReservation'];
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
