@@ -15,6 +15,10 @@
       1.528,
       "radius of the box that gives the direction, for continuous corners only"
     ],
+    "lens-pull": [
+      0.9,
+      "large regular glass only: weight of the direction to the centre beside the inward direction"
+    ],
 
     "blur-clear": [1.4, "pt, sigma"],
     "blur-regular-small": [2.2, "pt, sigma up to blur-side-small"],
@@ -29,6 +33,7 @@
     "turn-side": [80, "pt, a shorter side below this makes small glass; 57 to 119 is not measured"],
     "turn-light": [0.22, "luma of the average below which light glass turns dark"],
     "turn-dark": [0.91, "luma of the average from which dark glass turns light"],
+    "small-margin": [0.3, "of the shorter side: how far around the shape the average reaches"],
     "small-luma-light": [0.28, "gain of the local luma around the average"],
     "small-luma-dark": [0.16, "gain of the local luma around the average"],
     "small-chroma-light": [0.29, "chroma gain at average 0"],
@@ -60,9 +65,9 @@
     "large-wide-chroma-dark": [0.17, "gain of the wide chroma"],
 
     "rim-width": [1, "pt"],
-    "rim-slope": [0.74, "loss of strength per pt of depth"],
-    "rim-small": [0.85, "strength up to rim-side-small"],
-    "rim-large": [1.12, "strength from rim-side-large"],
+    "rim-slope": [0.72, "loss of strength per pt of depth"],
+    "rim-small": [0.97, "strength up to rim-side-small"],
+    "rim-large": [1.28, "strength from rim-side-large"],
     "rim-side-small": [160, "pt, shorter side"],
     "rim-side-large": [210, "pt, shorter side"],
     "rim-across": [0.157, "share where the edge faces away from the light axis"],
@@ -70,15 +75,24 @@
       0.74,
       "added share where it faces the axis, which runs from top left to bottom right"
     ],
-    "rim-dark-lift": [0.1647, "level added at full strength on dark glass"],
-    "rim-dark-gain": [0.43, "share of the glass colour added at full strength on dark glass"],
+    "rim-light-peak": [
+      0.24,
+      "weight of the brightest channel in what light glass has already reached"
+    ],
+    "rim-light-luma": [1.15, "weight of the luma in it; the channel itself takes the rest of 1"],
+    "rim-dark-lift": [0.1843, "level added at full strength on dark glass"],
+    "rim-dark-gain": [1.32, "share of each channel added at full strength on dark glass"],
+    "rim-dark-peak": [-0.1, "share of the brightest channel added at full strength on dark glass"],
+    "rim-dark-luma": [-0.86, "share of the luma added at full strength on dark glass"],
 
-    "shadow-blur": [15.7, "pt, sigma; regular glass only"],
-    "shadow-down": [8.2, "pt"],
-    "shadow-cover-light": [0.14, "share of the backdrop taken away under full shadow"],
-    "shadow-wide-light": [0.08, "share of the wide average added under full shadow"],
-    "shadow-cover-dark": [0.14, "share of the backdrop taken away under full shadow"],
-    "shadow-wide-dark": [0.055, "share of the wide average added under full shadow"]
+    "shadow-blur": [18, "pt, sigma; regular glass only"],
+    "shadow-down": [8, "pt"],
+    "shadow-cover-small": [0.164, "as the two below, for small glass in both schemes"],
+    "shadow-wide-small": [0.067, "as the two below, for small glass in both schemes"],
+    "shadow-cover-light": [0.246, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-light": [0.143, "share of the wide average added under full shadow"],
+    "shadow-cover-dark": [0.204, "share of the backdrop taken away under full shadow"],
+    "shadow-wide-dark": [0.068, "share of the wide average added under full shadow"]
   },
   "tables": {
     "small-tone-light": {

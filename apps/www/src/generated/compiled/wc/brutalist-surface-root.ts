@@ -6,84 +6,8 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
-function when(elevation_2: string, fade_2: boolean, preference_reducedMotion_2: string): boolean {
-    return elevation_2 === "raised" && fade_2 === false && preference_reducedMotion_2 === "no-preference";
-}
-function when_2(elevation_2: string, fade_2: boolean, preference_reducedMotion_2: string): boolean {
-    return elevation_2 === "raised" && fade_2 === false && !(preference_reducedMotion_2 === "no-preference");
-}
-function when_3(variant_2: string): boolean {
-    return variant_2 === "scrim";
-}
-function when_4(fade_2: boolean): boolean {
-    return fade_2 === true;
-}
-function when_5(transitionState_2: string, fade_2: boolean): boolean {
-    return fade_2 === true && (transitionState_2 === "closed" || transitionState_2 === "preparing" || transitionState_2 === "leaving");
-}
-function when_6(transitionState_2: string, fade_2: boolean): boolean {
-    return fade_2 === true && (transitionState_2 === "entering" || transitionState_2 === "entered");
-}
-function when_7(radius_2: string): boolean {
-    return radius_2 === "default";
-}
-function when_8(radius_2: string): boolean {
-    return radius_2 === "none";
-}
-function when_9(radius_2: string): boolean {
-    return radius_2 === "sm";
-}
-function when_10(radius_2: string): boolean {
-    return radius_2 === "md";
-}
-function when_11(radius_2: string): boolean {
-    return radius_2 === "lg";
-}
-function when_12(radius_2: string): boolean {
-    return radius_2 === "xl";
-}
-function when_13(radius_2: string): boolean {
-    return radius_2 === "full";
-}
-function when_14(border_2: string): boolean {
-    return border_2 === "all";
-}
-function when_15(border_2: string): boolean {
-    return border_2 === "bottom";
-}
-function when_16(border_2: string): boolean {
-    return border_2 === "none";
-}
-function when_17(variant_2: string): boolean {
-    return variant_2 === "transparent";
-}
-function when_18(variant_2: string): boolean {
-    return variant_2 === "outline";
-}
-function when_19(variant_2: string): boolean {
-    return variant_2 === "secondary";
-}
-function when_20(variant_2: string): boolean {
-    return variant_2 === "muted";
-}
-function when_21(variant_2: string): boolean {
-    return variant_2 === "accent";
-}
-function when_22(variant_2: string): boolean {
-    return variant_2 === "solid";
-}
-function when_23(elevation_2: string): boolean {
-    return elevation_2 === "raised";
-}
-function when_24(focusVisible_2: boolean): boolean {
-    return focusVisible_2 === true;
-}
-function when_25(elevation_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return elevation_2 === "raised" && (hovered_2 === true || pressed_2 === true);
-}
-function when_26(variant_2: string, hovered_2: boolean, current_2: boolean): boolean {
-    return (variant_2 === "outline" || variant_2 === "transparent") && (hovered_2 === true || current_2 === true);
-}
+const $tw = new Map<string, string>([["default", "rounded-base"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
+const $tw_2 = new Map<string, string>([["transparent", "bg-transparent text-foreground"], ["outline", "bg-background text-foreground"], ["secondary", "bg-secondary-background text-foreground"], ["muted", "bg-muted text-foreground"], ["accent", "bg-canary text-canary-foreground"], ["solid", "bg-main text-main-foreground"]]);
 type BrutalistSurfaceRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -319,7 +243,7 @@ class BrutalistSurfaceRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
@@ -369,8 +293,50 @@ class BrutalistSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            if ($renderInputs.elevation === "raised") {
+                if (!$renderInputs.fade) {
+                    if (preference_reducedMotion === "no-preference")
+                        $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+                    else
+                        $t.push("transition-none");
+                }
+            }
+            if ($renderInputs.variant === "scrim")
+                $t.push("bg-black/80");
+            if ($renderInputs.fade) {
+                $t.push("surface-fade");
+                if ($renderInputs.transitionState === "closed" || $renderInputs.transitionState === "preparing" || $renderInputs.transitionState === "leaving")
+                    $t.push("opacity-0");
+                else if ($renderInputs.transitionState === "entering" || $renderInputs.transitionState === "entered")
+                    $t.push("opacity-100");
+            }
+            const $m = $tw.get($renderInputs.radius);
+            if ($m)
+                $t.push($m);
+            if ($renderInputs.border === "all")
+                $t.push("border-2", "border-border");
+            else if ($renderInputs.border === "bottom")
+                $t.push("border-b-2", "border-border");
+            else if ($renderInputs.border === "none")
+                $t.push("border-0");
+            const $m_2 = $tw_2.get($renderInputs.variant);
+            if ($m_2)
+                $t.push(...$m_2.split(" "));
+            if ($renderInputs.elevation === "raised")
+                $t.push("shadow-[4px_4px_0_0_#000]");
+            if ($renderInputs.focusVisible)
+                $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if ($renderInputs.elevation === "raised") {
+                if ($renderInputs.hovered)
+                    $t.push(..."translate-x-0.5 translate-y-0.5 shadow-[2px_2px_0_0_#000] duration-100 ease-out".split(" "));
+                if ($renderInputs.pressed)
+                    $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out".split(" "));
+            }
+            if (($renderInputs.variant === "outline" || $renderInputs.variant === "transparent") && ($renderInputs.hovered || $renderInputs.current))
+                $t.push("bg-muted", "text-foreground");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_2($renderInputs.elevation, $renderInputs.fade, preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["bg-black/80"]) : []), ...(when_4($renderInputs.fade) ? Object.freeze(["surface-fade"]) : []), ...(when_5($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-0"]) : []), ...(when_6($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-100"]) : []), ...(when_7($renderInputs.radius) ? Object.freeze(["rounded-base"]) : []), ...(when_8($renderInputs.radius) ? Object.freeze(["rounded-none"]) : []), ...(when_9($renderInputs.radius) ? Object.freeze(["rounded-sm"]) : []), ...(when_10($renderInputs.radius) ? Object.freeze(["rounded-md"]) : []), ...(when_11($renderInputs.radius) ? Object.freeze(["rounded-lg"]) : []), ...(when_12($renderInputs.radius) ? Object.freeze(["rounded-xl"]) : []), ...(when_13($renderInputs.radius) ? Object.freeze(["rounded-full"]) : []), ...(when_14($renderInputs.border) ? Object.freeze(["border-2", "border-border"]) : []), ...(when_15($renderInputs.border) ? Object.freeze(["border-b-2", "border-border"]) : []), ...(when_16($renderInputs.border) ? Object.freeze(["border-0"]) : []), ...(when_17($renderInputs.variant) ? Object.freeze(["bg-transparent", "text-foreground"]) : []), ...(when_18($renderInputs.variant) ? Object.freeze(["bg-background", "text-foreground"]) : []), ...(when_19($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_20($renderInputs.variant) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_21($renderInputs.variant) ? Object.freeze(["bg-canary", "text-canary-foreground"]) : []), ...(when_22($renderInputs.variant) ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_23($renderInputs.elevation) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_24($renderInputs.focusVisible) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_25($renderInputs.elevation, $renderInputs.hovered, $renderInputs.pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out"]) : []), ...(when_26($renderInputs.variant, $renderInputs.hovered, $renderInputs.current) ? Object.freeze(["bg-muted", "text-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
         };
         return this.#view = {
             root: this,

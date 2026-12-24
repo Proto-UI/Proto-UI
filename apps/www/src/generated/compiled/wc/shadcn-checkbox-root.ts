@@ -5,7 +5,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispat
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, pressCommitFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, ownMember, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -85,10 +85,6 @@ type Data5 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data6 = {};
-type Data7 = {
-    readonly value: string;
-};
 type Data8 = {
     readonly kind: "none";
 } | {
@@ -103,15 +99,6 @@ function init_indeterminate(indeterminate_3: Data0, defaultIndeterminate_2: bool
     const i = indeterminate_3;
     return i.kind === "present" ? i.value : defaultIndeterminate_2;
 }
-function checkedA11y(checked_3: boolean, indeterminate_3: boolean): string {
-    return indeterminate_3 ? "mixed" : checked_3 ? "true" : "false";
-}
-function provide_base_checkbox(checked_3: boolean, indeterminate_3: boolean, disabled_3: boolean): Data3 {
-    return Object.freeze({ checked: checked_3, indeterminate: indeterminate_3, disabled: disabled_3 });
-}
-function acc_checked(checked_3: boolean, indeterminate_3: boolean): string {
-    return checkedA11y(checked_3, indeterminate_3);
-}
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data5): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
@@ -120,62 +107,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_5(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_6(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_7(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_9(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_10(styleProfile_2: string, preference_colorScheme_2: string, checked_3: boolean, indeterminate_3: boolean, shadcn_style_scope_04: Data8): boolean {
-    return preference_colorScheme_2 === "dark" && !checked_3 && !indeterminate_3 && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera");
-}
-function when_11(styleProfile_2: string, preference_colorScheme_2: string, checked_3: boolean, indeterminate_3: boolean, shadcn_style_scope_04: Data8): boolean {
-    return preference_colorScheme_2 === "dark" && !checked_3 && !indeterminate_3 && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea");
-}
-function when_12(checked_3: boolean, indeterminate_3: boolean): boolean {
-    return checked_3 || indeterminate_3;
-}
-function when_13(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data8): boolean {
-    return focusVisible_2 && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova");
-}
-function when_14(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data8): boolean {
-    return focusVisible_2 && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_15(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data8): boolean {
-    return focusVisible_2 && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_16(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data8): boolean {
-    return focusVisible_2 && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera");
-}
-function when_17(styleProfile_2: string, focusVisible_2: boolean, shadcn_style_scope_04: Data8): boolean {
-    return focusVisible_2 && (shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea");
 }
 export interface ShadcnCheckboxRootProjection {
     readonly checked: boolean;
@@ -207,6 +146,11 @@ type ShadcnCheckboxRootView = {
 class ShadcnCheckboxRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_checkboxDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["checked", "defaultChecked", "disabled", "readOnly", "required", "indeterminate", "defaultIndeterminate", "styleProfile", "puiTriggerParent", "preferenceSource", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
@@ -422,7 +366,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_checkboxParts, "root">("root", true);
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
             checked: this.#in_checked as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_checked, "ShadcnCheckboxRoot.checked")),
@@ -801,7 +745,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        this.#provide0 = () => provide_base_checkbox(checked, indeterminate, disabled);
+        this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -908,8 +852,53 @@ class ShadcnCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $t: string[] = [];
+            $t.push("shrink-0", "outline-none", "select-none");
+            if ($s === "new-york-v4")
+                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input bg-transparent shadow-xs".split(" "));
+            else if ($s === "vega")
+                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input shadow-xs transition-shadow".split(" "));
+            else if ($s === "nova")
+                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input transition-colors".split(" "));
+            else if ($s === "maia")
+                $t.push(..."flex size-4 items-center justify-center rounded-[6px] border border-input transition-shadow".split(" "));
+            else if ($s === "lyra")
+                $t.push(..."flex size-4 items-center justify-center rounded-none border border-input transition-colors".split(" "));
+            else if ($s === "mira")
+                $t.push(..."flex size-4 items-center justify-center rounded-[4px] border border-input transition-shadow".split(" "));
+            else if ($s === "luma" || $s === "rhea")
+                $t.push(..."flex size-4 items-center justify-center rounded-[5px] border border-transparent bg-input/90 transition-shadow".split(" "));
+            else if ($s === "sera")
+                $t.push(..."flex size-4.5 items-center justify-center rounded-none border border-input bg-transparent transition-shadow".split(" "));
+            if (preference_colorScheme === "dark") {
+                if (!checked) {
+                    if (!indeterminate) {
+                        if ($s === "new-york-v4" || $s === "vega" || $s === "nova" || $s === "maia" || $s === "lyra" || $s === "mira" || $s === "sera")
+                            $t.push("bg-input/30");
+                        else if ($s === "luma" || $s === "rhea")
+                            $t.push("bg-input/50", "border-input/50");
+                    }
+                }
+            }
+            if (checked || indeterminate)
+                $t.push("bg-primary", "text-primary-foreground", "border-primary");
+            if (focusVisible) {
+                if ($s === "new-york-v4" || $s === "vega" || $s === "nova")
+                    $t.push("border-ring", "ring-ring/50", "ring-3");
+                else if ($s === "maia")
+                    $t.push("border-ring", "ring-ring/50", "ring-[3px]");
+                else if ($s === "lyra")
+                    $t.push("border-ring", "ring-ring/50", "ring-1");
+                else if ($s === "mira" || $s === "sera")
+                    $t.push("border-ring", "ring-ring/30", "ring-2");
+                else if ($s === "luma" || $s === "rhea")
+                    $t.push("border-ring", "ring-ring/30", "ring-3");
+            }
+            if (disabled)
+                $t.push("cursor-not-allowed", "opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["shrink-0", "outline-none", "select-none"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[4px]", "border", "border-input", "bg-transparent", "shadow-xs"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[4px]", "border", "border-input", "shadow-xs", "transition-shadow"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[4px]", "border", "border-input", "transition-colors"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[6px]", "border", "border-input", "transition-shadow"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-none", "border", "border-input", "transition-colors"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[4px]", "border", "border-input", "transition-shadow"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4", "items-center", "justify-center", "rounded-[5px]", "border", "border-transparent", "bg-input/90", "transition-shadow"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["flex", "size-4.5", "items-center", "justify-center", "rounded-none", "border", "border-input", "bg-transparent", "transition-shadow"]) : []), ...(when_10($renderInputs.styleProfile, preference_colorScheme, checked, indeterminate, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/30"]) : []), ...(when_11($renderInputs.styleProfile, preference_colorScheme, checked, indeterminate, context_shadcn_style_scope_04()) ? Object.freeze(["bg-input/50", "border-input/50"]) : []), ...(when_12(checked, indeterminate) ? Object.freeze(["bg-primary", "text-primary-foreground", "border-primary"]) : []), ...(when_13($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-ring/50", "ring-3"]) : []), ...(when_14($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-ring/50", "ring-[3px]"]) : []), ...(when_15($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-ring/50", "ring-1"]) : []), ...(when_16($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-ring/30", "ring-2"]) : []), ...(when_17($renderInputs.styleProfile, focusVisible, context_shadcn_style_scope_04()) ? Object.freeze(["border-ring", "ring-ring/30", "ring-3"]) : []), ...(disabled ? Object.freeze(["cursor-not-allowed", "opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
@@ -924,7 +913,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
             this.#hostRoot.attribute("role", "checkbox");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
-            this.#hostRoot.attribute("aria-checked", acc_checked(checked, indeterminate));
+            this.#hostRoot.attribute("aria-checked", indeterminate ? "mixed" : checked ? "true" : "false");
             this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
             this.#hostRoot.attribute("aria-required", required ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
@@ -1028,8 +1017,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
     focusSelf(...args: Parameters<ShadcnCheckboxRootHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #provide0: (() => Data3) | undefined;
     readonly #provider0 = new ElementProvider(this, CHECKBOX_CONTEXT, () => {
         if (!this.#view)
@@ -1037,26 +1025,11 @@ class ShadcnCheckboxRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_checkboxParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_checkboxDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -1064,24 +1037,8 @@ class ShadcnCheckboxRoot extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -1105,7 +1062,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -1118,8 +1075,7 @@ class ShadcnCheckboxRoot extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

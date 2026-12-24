@@ -33,12 +33,6 @@ function label(hovered_2: boolean, pressed_2: boolean): string {
     }
     return "resting";
 }
-function shown(hovered_2: boolean, pressed_2: boolean): string {
-    return label(hovered_2, pressed_2);
-}
-function text(hovered_2: boolean, pressed_2: boolean): string {
-    return shown(hovered_2, pressed_2);
-}
 export interface PressableProjection {
     readonly hovered: boolean;
     readonly pressed: boolean;
@@ -103,7 +97,7 @@ class Pressable extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "Pressable.disabled")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let hovered: boolean = false;
         let pressed: boolean = false;
         let moves: number = 0;
@@ -253,7 +247,7 @@ class Pressable extends HTMLElement {
         });
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -267,7 +261,7 @@ class Pressable extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = "pressable";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Pressable.styleProjection")?.(Object.freeze({
@@ -277,7 +271,7 @@ class Pressable extends HTMLElement {
                 leaves: leaves,
                 commits: commits
             })));
-            text_2.data = text(hovered, pressed);
+            text.data = label(hovered, pressed);
         };
         return this.#view = {
             root: _root,

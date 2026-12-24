@@ -2,6 +2,9 @@
   "name": "@proto.ui/module-focus",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-module",
   "type": "module",
   "dependencies": {
     "@proto.ui/core": "workspace:*",
@@ -50,5 +53,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/module-focus",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Focus scope and focus intent management module used by overlays, menus, and keyboard navigation prototypes."
   }
 }

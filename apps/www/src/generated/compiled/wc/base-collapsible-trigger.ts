@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
@@ -33,16 +33,6 @@ type Data0 = {
 };
 function sameData0(a: Data0, b: Data0): boolean {
     return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
-}
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
 }
 type Data3 = {
     readonly kind: "none";
@@ -163,7 +153,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
     #open(): BaseCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
         const context_base_collapsible = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BaseCollapsibleTrigger.disabled"),
@@ -172,7 +162,6 @@ class BaseCollapsibleTrigger extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -311,7 +300,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
             return dispatchAction($owner, () => {
                 let suppressCommit_2: boolean = suppressCommit;
                 let lastSource_2: string = lastSource;
-                if (!(event.key === "Enter") && !(event.key === " ")) {
+                if (event.key !== "Enter" && event.key !== " ") {
                     return;
                 }
                 if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -423,10 +412,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
@@ -515,7 +501,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             this.#hostRoot.classes("");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BaseCollapsibleTrigger.styleProjection")?.(Object.freeze({
@@ -549,9 +535,9 @@ class BaseCollapsibleTrigger extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_collapsibleDomain, read => {
                     $part_fam_0.bind(read());
@@ -619,24 +605,13 @@ class BaseCollapsibleTrigger extends HTMLElement {
     focusSelf(...args: Parameters<BaseCollapsibleTriggerHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, COLLAPSIBLE_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, COLLAPSIBLE_CONTEXT, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -644,24 +619,8 @@ class BaseCollapsibleTrigger extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -687,7 +646,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -701,8 +660,7 @@ class BaseCollapsibleTrigger extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

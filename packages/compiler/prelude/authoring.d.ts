@@ -224,6 +224,12 @@ export type NumberListConstraints = NumberConstraints &
     maxLength?: number;
   }>;
 
+/** Presence fixes the owner of a fixed-instance prop, so such a prop cannot recover from empty input. */
+type OptionalPropPolicy = { optional: true; default?: never } & (
+  | { controlMode?: 'fixed-instance' | 'dynamic'; empty?: never }
+  | { controlMode?: 'dynamic'; empty: 'fallback' }
+);
+
 type PropField =
   | {
       type: 'string-list';
@@ -239,13 +245,7 @@ type PropField =
       controlMode?: never;
       empty: 'fallback';
     }
-  | {
-      type: 'string-list';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      empty?: never;
-    }
+  | ({ type: 'string-list' } & OptionalPropPolicy)
   | {
       type: 'number-list';
       default?: readonly number[];
@@ -262,14 +262,7 @@ type PropField =
       constraints?: NumberListConstraints;
       empty: 'fallback';
     }
-  | {
-      type: 'number-list';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      constraints?: NumberListConstraints;
-      empty?: never;
-    }
+  | ({ type: 'number-list'; constraints?: NumberListConstraints } & OptionalPropPolicy)
   | {
       type: 'number';
       default?: number;
@@ -286,14 +279,7 @@ type PropField =
       constraints?: NumberConstraints;
       empty: 'fallback';
     }
-  | {
-      type: 'number';
-      optional: true;
-      controlMode?: 'fixed-instance' | 'dynamic';
-      default?: never;
-      constraints?: NumberConstraints;
-      empty?: never;
-    }
+  | ({ type: 'number'; constraints?: NumberConstraints } & OptionalPropPolicy)
   | {
       [K in 'boolean' | 'string']:
         | { type: K; default?: PropValues[K]; optional?: false; controlMode?: never; empty?: never }
@@ -304,21 +290,25 @@ type PropField =
             controlMode?: never;
             empty: 'fallback';
           }
-        | {
-            type: K;
-            optional: true;
-            controlMode?: 'fixed-instance' | 'dynamic';
-            default?: never;
-            empty?: never;
-          };
+        | ({ type: K } & OptionalPropPolicy);
     }['boolean' | 'string']
-  | { type: 'enum'; options: readonly [string, ...string[]]; default?: string; empty?: never }
+  | {
+      type: 'enum';
+      options: readonly [string, ...string[]];
+      default?: string;
+      optional?: false;
+      controlMode?: never;
+      empty?: never;
+    }
   | {
       type: 'enum';
       options: readonly [string, ...string[]];
       default: string;
+      optional?: false;
+      controlMode?: never;
       empty: 'fallback';
-    };
+    }
+  | ({ type: 'enum'; options: readonly [string, ...string[]] } & OptionalPropPolicy);
 type PropRead<F extends PropField> = F extends { type: 'string-list'; optional: true }
   ? Presence<readonly string[]>
   : F extends { type: 'string-list' }
@@ -328,7 +318,9 @@ type PropRead<F extends PropField> = F extends { type: 'string-list'; optional: 
       : F extends { type: 'number-list' }
         ? readonly number[]
         : F extends { type: 'enum'; options: readonly (infer K extends string)[] }
-          ? K
+          ? F extends { optional: true }
+            ? Presence<K>
+            : K
           : F extends { type: PartScalar; optional: true }
             ? Presence<PropValues[F['type']]>
             : F extends { type: PartScalar }

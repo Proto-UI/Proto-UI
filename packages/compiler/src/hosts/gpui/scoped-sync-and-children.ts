@@ -57,6 +57,7 @@ export function buildScopedSyncAndChildrenMethods(
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     hasEntries,
     sites,
     rawPropsName,
@@ -86,7 +87,10 @@ export function buildScopedSyncAndChildrenMethods(
       throw new Error(`Missing required child prop ${cp.name} for ${childBody.name}`);
     }
     const owned = x.own(b.value(sup.fn, 'self'), cp.type);
-    return cp.empty === 'fallback' ? rCall('Some', [rCall('Some', [owned])]) : owned;
+    if (cp.empty !== 'fallback') return owned;
+    return types.data(cp.type)?.kind === 'presence'
+      ? rMethod(owned, 'map', [rPath('Some')])
+      : rCall('Some', [rCall('Some', [owned])]);
   };
 
   const syncChangedThen: Block = changed
@@ -246,6 +250,7 @@ export function buildScopedSyncAndChildrenMethods(
         stmts: [
           retiredGuard(),
           ...(hasGeometry ? [stmt(rMethod(selfPath, '__pui_publish_geometry'))] : []),
+          ...(hasAxis ? [stmt(rMethod(selfPath, '__pui_publish_axis'))] : []),
           ...b.provides
             .filter((pr) => !pr.fixed)
             .map((pr) =>

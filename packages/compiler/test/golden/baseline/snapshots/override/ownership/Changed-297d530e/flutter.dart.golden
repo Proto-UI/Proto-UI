@@ -227,14 +227,14 @@ class ChangedState extends State<Changed> {
     if (!_observersReady) {
       _observed = _inputs.active;
       _observed_2 = _inputs.disabled;
-      _observed_3 = _obs_0_2();
+      _observed_3 = _levelShape();
       _observersReady = true;
       return;
     }
     _actions.run<void>(() {
       final next = _inputs.active;
       final next_2 = _inputs.disabled;
-      final next_3 = _obs_0_2();
+      final next_3 = _levelShape();
       final changed = !sameValue(_observed, next);
       final changed_2 = !sameValue(_observed_2, next_2);
       final changed_3 = !sameChangedData3(_observed_3, next_3);
@@ -251,10 +251,6 @@ class ChangedState extends State<Changed> {
         _levelChanged();
       }
     });
-  }
-
-  ChangedData1 _shape() {
-    return ChangedData1(zero: _left == 0.0);
   }
 
   ProtoActionDispatch<void> _activate() {
@@ -293,12 +289,12 @@ class ChangedState extends State<Changed> {
       pending_right = value + 1.0;
       final beforeCommit = _left;
       final beforeCommit_2 = _right;
-      final beforeCommit_3 = _obs_0();
+      final beforeCommit_3 = ChangedData1(zero: _left == 0.0);
       _left = pending_left;
       _right = pending_right;
       final afterCommit = _left;
       final afterCommit_2 = _right;
-      final afterCommit_3 = _obs_0();
+      final afterCommit_3 = ChangedData1(zero: _left == 0.0);
       final observerChanged =
           !sameNumber(beforeCommit, afterCommit) ||
           !sameNumber(beforeCommit_2, afterCommit_2);
@@ -327,10 +323,10 @@ class ChangedState extends State<Changed> {
       var pending_left = _left;
       pending_left = 9.0;
       final beforeCommit = _left;
-      final beforeCommit_2 = _obs_0();
+      final beforeCommit_2 = ChangedData1(zero: _left == 0.0);
       _left = pending_left;
       final afterCommit = _left;
-      final afterCommit_2 = _obs_0();
+      final afterCommit_2 = ChangedData1(zero: _left == 0.0);
       final observerChanged = !sameNumber(beforeCommit, afterCommit);
       if (observerChanged) {
         _observePair();
@@ -363,10 +359,6 @@ class ChangedState extends State<Changed> {
       });
       return;
     });
-  }
-
-  ChangedData1 _obs_0() {
-    return _shape();
   }
 
   ProtoActionDispatch<void> _observeActive() {
@@ -411,10 +403,6 @@ class ChangedState extends State<Changed> {
     });
   }
 
-  ChangedData3 _obs_0_2() {
-    return _levelShape();
-  }
-
   ProtoActionDispatch<void> _press() {
     return _actions.run<void>(() {
       var pending_pressed = _pressed;
@@ -446,10 +434,6 @@ class ChangedState extends State<Changed> {
     });
   }
 
-  String _text() {
-    return _active ? 'On' : 'Off';
-  }
-
   @override
   Widget build(BuildContext context) {
     return ProtoViewEpoch(
@@ -460,7 +444,7 @@ class ChangedState extends State<Changed> {
         onPointerDown: (_) {
           _press();
         },
-        child: Text(_text()),
+        child: Text(_active ? 'On' : 'Off'),
       ),
     );
   }

@@ -3,12 +3,6 @@ import { type PropType, defineComponent, h } from "vue";
 function add(a: number, b: number): number {
     return a + b;
 }
-function d(n_2: number): string {
-    return add(n_2, 10) === 11 ? "y" : "n";
-}
-function text(n_2: number): string {
-    return d(n_2);
-}
 const P = defineComponent({
     name: "P",
     props: {
@@ -18,10 +12,10 @@ const P = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const n = props.n as unknown === undefined ? 1 : readNumber(props.n, "P.n");
-            return h("span", null, [text(n)]);
-        })();
+            return h("span", null, [add(n, 10) === 11 ? "y" : "n"]);
+        };
     }
 });
 export { P };

@@ -176,6 +176,24 @@
       "@proto.ui/prototypes-base/dropdown/shortcut/proto": [
         "packages/prototypes/base/src/dropdown/shortcut.proto.ts"
       ],
+      "@proto.ui/prototypes-base/field/description/proto": [
+        "packages/prototypes/base/src/field/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/radio-group/indicator/proto": [
+        "packages/prototypes/base/src/radio-group/indicator.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/description/proto": [
+        "packages/prototypes/base/src/toast/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/title/proto": [
+        "packages/prototypes/base/src/toast/title.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/description/proto": [
+        "packages/prototypes/base/src/drawer/description.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/drawer/title/proto": [
+        "packages/prototypes/base/src/drawer/title.proto.ts"
+      ],
       "@proto.ui/prototypes-base/input-otp/separator/proto": [
         "packages/prototypes/base/src/input-otp/separator.proto.ts"
       ],
@@ -211,16 +229,16 @@
       "@proto.ui/prototypes-shadcn/*": ["packages/prototypes/shadcn/src/*/index.ts"],
       "@proto.ui/prototypes-lucide": ["packages/prototypes/lucide/src/index.ts"],
       "@proto.ui/prototypes-lucide/manifest": [
-        "packages/prototypes/lucide/src/manifest.generated.ts"
+        "packages/prototypes/lucide/src/generated/manifest.ts"
       ],
       "@proto.ui/prototypes-lucide/snippets": [
-        "packages/prototypes/lucide/src/snippets.generated.ts"
+        "packages/prototypes/lucide/src/generated/snippets.ts"
       ],
       "@proto.ui/prototypes-lucide/loaders": [
-        "packages/prototypes/lucide/src/loaders.generated.ts"
+        "packages/prototypes/lucide/src/generated/loader.ts"
       ],
       "@proto.ui/prototypes-lucide/all": [
-        "packages/prototypes/lucide/src/icons/index.generated.ts"
+        "packages/prototypes/lucide/src/generated/icon-exports.ts"
       ],
       "@proto.ui/prototypes-lucide/icons/*": ["packages/prototypes/lucide/src/icons/*.ts"],
       "@proto.ui/prototypes-lucide/*": ["packages/prototypes/lucide/src/*"],

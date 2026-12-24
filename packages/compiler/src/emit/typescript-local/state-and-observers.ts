@@ -18,6 +18,7 @@ import {
   lowerObserverDiff,
   tsBlock as block,
   tsParam as param,
+  tsReadParams as readParams,
   tsVariable as variable,
 } from '../typescript-flow.ts';
 import { controlledValue, fixedInputCheck } from '../typescript-input.ts';
@@ -39,6 +40,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
     localName,
     host,
     isPublicModule,
+    hasOwnerLease,
     names,
     publicOwner,
     captureInRender,
@@ -79,11 +81,12 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
     (!captureInRender || ir.fields.some(({ init }) => info.behaviors.get(init)!.readsInputs))
   )
     body.push(...inputs);
-  const initial = liveHostInputs ? names.take('$initialInputs') : '';
+  const initial = liveHostInputs && hasOwnerLease ? names.take('$initialInputs') : '';
   const reader =
-    joined || (publicOwner?.observe && inputObservers.length)
+    hasOwnerLease && (joined || (publicOwner?.observe && inputObservers.length))
       ? id(names.take('$readInputs'))
       : undefined;
+  let admitReader: ts.Identifier | undefined;
   if (publicOwner) {
     const prevParam = hasFallback
       ? f.createParameterDeclaration(
@@ -121,7 +124,12 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
       : undefined;
     if (published) body.push(variable(published, admitted ?? ownerInputs(inputPlaces)));
     let base: ts.Identifier | undefined;
-    if (reader) {
+    if (!hasOwnerLease) {
+      if (liveHostInputs) {
+        admitReader = id(names.take('$admitInputs'));
+        body.push(variable(admitReader, admitted ?? read));
+      }
+    } else if (reader) {
       // Only the watch samples an observed Context value: owner reads stay
       // lazy, and a rejected fixed candidate does not delay it.
       base = watching.length ? id(names.take('$accepted')) : undefined;
@@ -145,20 +153,18 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
           : (published ?? ownerInputs(inputPlaces));
       body.push(...publicOwner.initialize(snapshot, admitted ?? read));
     }
-    if (liveHostInputs)
-      body.push(
-        variable(
-          initial,
-          call(
-            (!joined && !host.reactiveInputSync ? base : undefined) ??
-              reader ??
-              member(publicOwner.expression, 'read')
-          )
-        )
-      );
+    if (liveHostInputs && hasOwnerLease)
+      ctx.initialRead = {
+        at: body.length,
+        read: call(
+          (!joined && !host.reactiveInputSync ? base : undefined) ??
+            reader ??
+            member(publicOwner.expression, 'read')
+        ),
+      };
     if (liveHostInputs || admitted) {
       for (const input of ir.props) {
-        live.set(input.id, member(published ?? id(initial), input.name));
+        if (published || initial) live.set(input.id, member(published ?? id(initial), input.name));
         rendered.set(input.id, member(published ?? id(renderInputs), input.name));
       }
     }
@@ -261,6 +267,7 @@ export function emitStateAndPublicationCells(ctx: LowerBodyContext): void {
 
   ctx.initial = initial;
   ctx.reader = reader;
+  ctx.admitReader = admitReader;
   ctx.cells = cells;
   ctx.inputKey = inputKey;
   ctx.record = record;
@@ -485,12 +492,13 @@ export function emitInputObserversAndPublication(ctx: LowerBodyContext): void {
         ...provided.notify(keys),
       ];
     }
+    const accept = publication(before, after, commit);
     body.push(
       ...publicOwner.observe!(
         reader,
         functionArrow(
-          [param(after.text), ...(prior ? [param(prior.text)] : [])],
-          publication(before, after, commit)
+          readParams([param(after.text), ...(prior ? [param(prior.text)] : [])], accept),
+          accept
         )
       )
     );
@@ -502,22 +510,20 @@ export function emitInputObserversAndPublication(ctx: LowerBodyContext): void {
       ...ir.props.map((input) => [input.id, input.name] as const),
       ...observedContexts,
     ].filter(([key]) => info.observers.inputDependencies.includes(key));
+    const accept = publication(
+      before,
+      after,
+      [],
+      (key) => fields.get(key)!.storage.previous,
+      (key) => (dynamic.has(key) ? fields.get(key)!.storage.rendered : undefined)
+    );
     body.push(
       publicOwner.published(
         f.createObjectLiteralExpression(
           watched.map(([key, name]) => property(name, live.get(key)!)),
           true
         ),
-        functionArrow(
-          [param(before.text), param(after.text)],
-          publication(
-            before,
-            after,
-            [],
-            (key) => fields.get(key)!.storage.previous,
-            (key) => (dynamic.has(key) ? fields.get(key)!.storage.rendered : undefined)
-          )
-        ),
+        functionArrow(readParams([param(before.text), param(after.text)], accept), accept),
         watched.map(([key]) => {
           const value = live.get(key)!;
           const input = ir.props.find((item) => item.id === key);

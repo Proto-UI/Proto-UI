@@ -1203,6 +1203,11 @@ function createAuthoringOwner(
       observer.last = next;
     }
     const notifications: Effect[] = [];
+    // An earlier notification may dispose this instance; its modules then take no more writes.
+    const notifyModules = (effect: Effect) =>
+      notifications.push(() => {
+        if (alive) effect();
+      });
     const wrapProvidedContext = (next: unknown): JsonObject =>
       next && typeof next === 'object' && !Array.isArray(next)
         ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
@@ -1211,21 +1216,21 @@ function createAuthoringOwner(
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
-        notifications.push(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
+        notifyModules(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
       }
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifications.push(() => entry.apply(next));
+        notifyModules(() => entry.apply(next));
       }
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
-    if (needsRender) notifications.push(() => runtime.update?.());
+    if (needsRender) notifyModules(() => runtime.update?.());
     if (shouldEmit) {
       for (const effect of effects) {
         notifications.push(() => {
@@ -2717,6 +2722,7 @@ function createAuthoringOwner(
               type: string;
               empty?: unknown;
               optional?: unknown;
+              controlMode?: unknown;
               default?: unknown;
               options?: readonly string[];
             };
@@ -2728,19 +2734,20 @@ function createAuthoringOwner(
                 `[Authoring] prop ${name}.empty must be one of: ${AUTHORING_PROP_EMPTY_MODES.join(', ')}`
               );
             }
-            if (rawSpec.optional) {
+            if (rawSpec.controlMode === 'fixed-instance') {
               throw new TypeError(
-                `[Authoring] prop ${name}.empty cannot be combined with optional`
+                `[Authoring] prop ${name}.empty cannot be combined with controlMode: 'fixed-instance'`
               );
             }
-            if (rawSpec.default === undefined) {
+            if (!rawSpec.optional && rawSpec.default === undefined) {
               throw new TypeError(
                 `[Authoring] prop ${name} with empty: 'fallback' requires a default`
               );
             }
             const d = rawSpec.default;
             if (
-              rawSpec.type === 'enum'
+              !rawSpec.optional &&
+              (rawSpec.type === 'enum'
                 ? typeof d !== 'string' ||
                   /[\uD800-\uDFFF]/u.test(d) ||
                   !rawSpec.options?.includes(d)
@@ -2756,7 +2763,7 @@ function createAuthoringOwner(
                             (item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)
                           )
                         : !Array.isArray(d) ||
-                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item))
+                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
             ) {
               throw new TypeError(
                 `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
@@ -2768,16 +2775,28 @@ function createAuthoringOwner(
           inputs.set(name, { spec: normalizedSpec, key });
           const defaults = 'default' in normalizedSpec ? { default: normalizedSpec.default } : {};
           const empty = normalizedSpec.empty === undefined ? {} : { empty: normalizedSpec.empty };
+          // A host cannot supply undefined as a value of an optional field: it means omitted.
+          // With empty: 'fallback' it is an empty value, which keeps the last accepted one.
+          const omission =
+            normalizedSpec.optional && normalizedSpec.empty === undefined
+              ? { omitUndefined: true }
+              : {};
           if (normalizedSpec.type === 'enum') {
             def.props.define({
-              [name]: { type: 'enum', options: normalizedSpec.options, ...defaults, ...empty },
+              [name]: {
+                type: 'enum',
+                options: normalizedSpec.options,
+                ...defaults,
+                ...empty,
+                ...omission,
+              },
             });
           } else {
             const type =
               normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
                 ? 'any'
                 : normalizedSpec.type;
-            def.props.define({ [name]: { type, ...defaults, ...empty } });
+            def.props.define({ [name]: { type, ...defaults, ...empty, ...omission } });
           }
         }
         return Object.freeze(fields) as Props<S>;
@@ -2952,12 +2971,13 @@ function createAuthoringOwner(
       },
       controlled(prop, request, local) {
         ensureSetup('expose.controlled');
-        if (
-          !events.has(request) ||
-          (local && !initializers.has(local)) ||
-          !Array.from(inputs.values()).some(({ key }) => key === prop)
-        )
+        const input = Array.from(inputs.values()).find(({ key }) => key === prop);
+        if (!events.has(request) || (local && !initializers.has(local)) || !input)
           throw new TypeError('[Authoring] controlled inputs require local declarations');
+        if (!local && input.spec.empty !== undefined)
+          throw new TypeError(
+            '[Authoring] a controlled input without local state is fixed-instance and cannot declare empty'
+          );
         controlled.set(prop, { request, local });
       },
     },

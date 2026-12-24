@@ -1,7 +1,7 @@
 import { fixtureContextTurn as waitTurn } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, createChild, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 const LEVEL = createElementContext<string>("level");
@@ -170,7 +170,7 @@ class LevelTask extends HTMLElement {
     #view: LevelTaskView | undefined;
     #open(): LevelTaskView {
         const context_level = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
@@ -211,7 +211,7 @@ class LevelTask extends HTMLElement {
                 return;
             observeNativeAction(start());
         });
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -229,7 +229,7 @@ class LevelTask extends HTMLElement {
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "LevelTask.styleProjection")?.(Object.freeze({
                 log: log
             })));
-            text_2.data = log;
+            text.data = log;
         };
         return this.#view = {
             root: _root_2,
@@ -254,32 +254,14 @@ class LevelTask extends HTMLElement {
     start(...args: Parameters<LevelTaskHandle["start"]>) {
         return (this.#view ?? this.#open()).handle.start(...args);
     }
-    #context0: () => string = missingProvider("level", "LevelTask.level");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("level", "LevelTask.level"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_4 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, LEVEL, () => $epoch_4 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, LEVEL, read => {
-            if ($epoch_4 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_4 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("level", "LevelTask.level");
         if (this.#root)
             return;
         let view_2 = this.#view;
@@ -292,7 +274,7 @@ class LevelTask extends HTMLElement {
     disconnectedCallback(): void {
         const _root_2 = this.#root;
         if (!_root_2) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch_3 = ++this.#epoch;
@@ -300,8 +282,7 @@ class LevelTask extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

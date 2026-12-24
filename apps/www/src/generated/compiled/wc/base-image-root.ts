@@ -36,12 +36,9 @@ function decorative(a11yMode_2: string): boolean {
 function source(source_3: string, a11yMode_2: string, alternativeText_2: string): string {
     const requested = source_3;
     const isDecorative = decorative(a11yMode_2);
-    const hasAlt = !(alternativeText_2 === "");
+    const hasAlt = alternativeText_2 !== "";
     const valid = isDecorative ? !hasAlt : hasAlt;
-    return !(requested === "") && valid ? requested : "";
-}
-function image_view_decorative(a11yMode_2: string): boolean {
-    return decorative(a11yMode_2);
+    return requested !== "" && valid ? requested : "";
 }
 export interface BaseImageRootProjection {
     readonly source: string;
@@ -161,12 +158,12 @@ class BaseImageRoot extends HTMLElement {
             fit: readFallbackEnum(this.#has_fit, this.#in_fit, prevProp($prev, "fit"), "contain", ["contain", "cover", "fill"])
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
-        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];
+        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, decorative($renderInputs.a11yMode), $renderInputs.fit];
         const $syncEffect = () => {
-            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: image_view_decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
+            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
         };
         let $prevDeps = $syncDeps();
         $syncEffect();

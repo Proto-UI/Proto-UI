@@ -4,6 +4,7 @@ import type { ComponentIR, ProtoTarget } from './ir.ts';
 import type { EmittedArtifact } from './sourcemap.ts';
 import type { ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
+import type { SharedFunctions, SharedPureModuleItem } from './shared-functions.ts';
 import type { EmitWarningOptions } from './targets/validate.ts';
 
 const require = createRequire(import.meta.url);
@@ -18,6 +19,8 @@ export interface TargetEmitOptions extends EmitWarningOptions {
   readonly trustedHostTypes: boolean;
   /** Where the module of each shared Context key and anatomy family is, by the declaration's id. */
   readonly shared?: SharedModules;
+  /** Pure derived functions declared in a shared module instead of locally (Web targets). */
+  readonly sharedFunctions?: SharedFunctions;
 }
 
 /** Public diagnostic fields describing an unexpected target emission failure. */
@@ -46,6 +49,8 @@ interface TargetEmitBinding {
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
   /** Loads the target's declaration-module printer. */
   readonly loadDeclaration: () => Promise<(component: ComponentIR, id: string) => string>;
+  /** Loads the target's shared pure-function module printer, when supported. */
+  readonly loadSharedFunctions?: () => Promise<(items: readonly SharedPureModuleItem[]) => string>;
   /** Names a declaration module that is written beside its users. By default `./<name>`. */
   readonly declarationModule?: (name: string) => DeclarationModule;
 }
@@ -60,15 +65,21 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     emitName: 'emitReact',
     sourceMapEmitName: 'emitReactWithSourceMap',
     loadSync: () => require('./targets/react.ts'),
-    emit: async (component, { bindings, minimumReact, shared, trustedHostTypes, onWarning }) =>
+    emit: async (
+      component,
+      { bindings, minimumReact, shared, sharedFunctions, trustedHostTypes, onWarning }
+    ) =>
       (await import('./targets/react.ts')).emitReact(component, {
         bindings: bindings.react,
         onWarning,
         shared,
+        sharedFunctions,
         trustedHostTypes,
         ...(minimumReact === undefined ? {} : { minimumReact }),
       }),
     loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
+    loadSharedFunctions: async () =>
+      (await import('./targets/react.ts')).emitReactSharedPureFunctions,
   },
   gpui: {
     emitName: 'emitGpui',
@@ -91,41 +102,50 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     emitName: 'emitVue2',
     sourceMapEmitName: 'emitVue2WithSourceMap',
     loadSync: () => require('./targets/vue2.ts'),
-    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
+    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue2.ts')).emitVue2(component, {
         bindings: bindings.vue2,
         onWarning,
         shared,
+        sharedFunctions,
         trustedHostTypes,
       }),
     loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
+    loadSharedFunctions: async () =>
+      (await import('./targets/vue2.ts')).emitVue2SharedPureFunctions,
   },
   vue3: {
     emitName: 'emitVue3',
     sourceMapEmitName: 'emitVue3WithSourceMap',
     loadSync: () => require('./targets/vue3.ts'),
-    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
+    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
       (await import('./targets/vue3.ts')).emitVue3(component, {
         bindings: bindings.vue3,
         onWarning,
         shared,
+        sharedFunctions,
         trustedHostTypes,
       }),
     loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
+    loadSharedFunctions: async () =>
+      (await import('./targets/vue3.ts')).emitVue3SharedPureFunctions,
   },
   'web-components': {
     emitName: 'emitWebComponents',
     sourceMapEmitName: 'emitWebComponentsWithSourceMap',
     loadSync: () => require('./targets/web-components.ts'),
-    emit: async (component, { bindings, shared, trustedHostTypes, onWarning }) =>
+    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
       (await import('./targets/web-components.ts')).emitWebComponents(component, {
         bindings: bindings['web-components'],
         onWarning,
         shared,
+        sharedFunctions,
         trustedHostTypes,
       }),
     loadDeclaration: async () =>
       (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
+    loadSharedFunctions: async () =>
+      (await import('./targets/web-components.ts')).emitWebComponentsSharedPureFunctions,
   },
   flutter: {
     emitName: 'emitFlutter',
@@ -155,6 +175,20 @@ export function loadTargetDeclarationEmitter(
   target: ProtoTarget
 ): Promise<(component: ComponentIR, id: string) => string> {
   return TARGET_EMIT_BINDINGS[target].loadDeclaration();
+}
+
+/** Return true when `target` supports importing hoisted pure functions from a shared module. */
+export function hasTargetSharedFunctions(target: ProtoTarget): boolean {
+  return TARGET_EMIT_BINDINGS[target].loadSharedFunctions !== undefined;
+}
+
+/** Load the shared pure-function module printer for `target`. */
+export function loadTargetSharedFunctionsEmitter(
+  target: ProtoTarget
+): Promise<(items: readonly SharedPureModuleItem[]) => string> {
+  const load = TARGET_EMIT_BINDINGS[target].loadSharedFunctions;
+  if (!load) throw new Error(`Target ${target} does not support shared pure function modules.`);
+  return load();
 }
 
 /** The file and specifier of the declaration module `name`, spelled for `target`. */

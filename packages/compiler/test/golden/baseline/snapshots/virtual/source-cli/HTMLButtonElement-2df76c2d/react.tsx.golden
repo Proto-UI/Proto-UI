@@ -24,9 +24,6 @@ function active(active_3: Data0, localActive_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : localActive_2;
 }
-function text(active_3: Data0, localActive_2: boolean): string {
-    return active(active_3, localActive_2) ? "On" : "Off";
-}
 export interface HTMLButtonElementProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -36,7 +33,7 @@ export interface HTMLButtonElementHandle extends HTMLButtonElementProjection {
 }
 const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "HTMLButtonElement.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "HTMLButtonElement.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "HTMLButtonElement.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "HTMLButtonElement.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "HTMLButtonElement.onActiveChange"),
@@ -91,6 +88,6 @@ const HTMLButtonElement = forwardRef<HTMLButtonElementHandle, HTMLButtonElementP
                 return;
             observeNativeAction(activate());
         }
-    }, text($published.active, localActive)));
+    }, active($published.active, localActive) ? "On" : "Off"));
 });
 export { HTMLButtonElement };

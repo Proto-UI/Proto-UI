@@ -24,7 +24,7 @@ This decision supersedes earlier 0.3 prerequisite and criterion-split assignment
 | **Brutalist / neo-brutalism** | All current exports (including Badge, Card, Skeleton, Spinner, theme); preserve flat/fade, reduced-motion, and native-anchor ownership. |
 | **Lucide** | Public Icon facility, manifest/snippets/loaders, and all 1,695 exported icon modules (source inventory, not 1,695 separate runtime cases). |
 
-### Finf-promised family delivery
+### Delivery-plan-promised family delivery
 
 Each group covers Base semantics, Shadcn and Brutalist projections, Lucide participation, package/CLI delivery, `apps/www` docs/demos, and supported Web-host consumption.
 

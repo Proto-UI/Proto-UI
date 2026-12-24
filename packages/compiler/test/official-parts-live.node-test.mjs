@@ -293,12 +293,16 @@ const parts = {
         ],
       },
       { ...preferring(noPreference), has: ['transition-all'] },
-      { ...hover, has: ['translate-x-1', 'shadow-[0_0_0_0_#000]', 'hit-envelope-translate-1'] },
+      {
+        ...hover,
+        has: ['translate-x-0.5', 'shadow-[2px_2px_0_0_#000]', 'hit-envelope-translate-1'],
+      },
       { ...press, events: 1 },
       {
         props: { variant: 'noShadow', color: 'mint', size: 'lg', wrap: true },
-        has: ['bg-mint', 'min-h-11', 'whitespace-normal'],
-        lacks: ['translate-x-1'],
+        // The pointer from the hover step is still over the button.
+        has: ['bg-mint/80', 'min-h-11', 'whitespace-normal'],
+        lacks: ['translate-x-0.5', 'translate-x-1'],
       },
       {
         props: { variant: 'surface', size: 'icon', disabled: true },
@@ -364,25 +368,20 @@ const parts = {
     steps: [
       {
         ...preferring(noPreference),
-        has: ['rounded-full', 'bg-secondary', 'transition-shadow'],
+        has: ['rounded-full', 'bg-secondary', 'px-3', 'py-1.5'],
         lacks: ['backdrop-blur'],
       },
       {
-        ...preferring({ 'prefers-reduced-motion': 'reduce' }),
-        has: ['transition-none'],
-        lacks: ['transition-shadow'],
-      },
-      {
         props: { variant: 'prominent', size: 'lg', wrap: true, material: 'opaque' },
-        has: ['bg-primary', 'whitespace-normal'],
+        has: ['bg-primary', 'whitespace-normal', 'px-5', 'py-3.5'],
       },
-      { ...hover, has: ['shadow-md'] },
-      { ...down, has: ['shadow-xs'] },
+      { ...hover, has: ['bg-primary'], lacks: ['shadow-md'] },
+      { ...down, has: ['bg-primary'], lacks: ['shadow-xs'] },
       { ...press, events: 1 },
       {
         props: { variant: 'prominent', disabled: true },
-        has: ['shadow-none', 'pointer-events-none'],
-        lacks: ['opacity-50'],
+        has: ['pointer-events-none'],
+        lacks: ['opacity-50', 'bg-primary'],
       },
       { ...press, events: 0 },
     ],
@@ -633,7 +632,7 @@ const parts = {
     {},
     {
       props: { size: 'xl', font: 'mono', emphasis: 'italic' },
-      has: ['text-xl', 'font-mono', 'italic'],
+      has: ['text-[1.375rem]', 'font-mono', 'italic'],
     },
   ]),
   'shadcn/live-region/root': slotRoot([
@@ -846,8 +845,8 @@ const compositions = {
   }),
   'liquid-glass/fieldset': fieldset('liquid-glass', {
     legend: { variant: 'label' },
-    has: ['font-semibold', 'text-sm'],
-    description: ['text-sm', 'text-muted-foreground'],
+    has: ['font-semibold', 'text-[0.9375rem]'],
+    description: ['text-[0.8125rem]', 'text-muted-foreground'],
     whenDisabled: [['text-muted-foreground'], ['cursor-not-allowed']],
   }),
   'shadcn/fieldset': fieldset('shadcn', {

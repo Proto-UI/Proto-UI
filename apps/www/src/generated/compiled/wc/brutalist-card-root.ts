@@ -3,15 +3,8 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { ElementProvider, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
-function when_2(size_2: string): boolean {
-    return size_2 === "default";
-}
-function when_3(size_2: string): boolean {
-    return size_2 === "sm";
-}
 type BrutalistCardRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -59,7 +52,7 @@ class BrutalistCardRoot extends HTMLElement {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm"])
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         this.#provide0 = () => {
             const $inputs = $owner.read();
             return $inputs.size;
@@ -78,7 +71,7 @@ class BrutalistCardRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "rounded-base", "border-2", "border-black", "bg-background", "text-foreground", "font-sans", "font-medium", "shadow-[4px_4px_0_0_#000]"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["flex flex-col rounded-base border-2 border-black bg-background text-foreground font-sans font-medium shadow-[4px_4px_0_0_#000]", $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

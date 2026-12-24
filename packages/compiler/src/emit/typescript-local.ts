@@ -3,10 +3,12 @@ import ts from 'typescript';
 import { capabilityOf, hasSlot, type ValueType } from '../ir.ts';
 import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import type { SharedFunctions } from '../shared-functions.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
 import {
   hasElementActivate,
   localModuleBlocker,
+  needsOwnerLease,
   ownsPublicInstance,
 } from '../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../targets/validate.ts';
@@ -65,6 +67,7 @@ import {
   type NativeInput,
   type NativePortalView,
   type NativeSignal,
+  type RenderInputs,
 } from './typescript-local/types.ts';
 import { assembleComponentModule, lowerViewTree } from './typescript-local/views.ts';
 
@@ -78,6 +81,7 @@ export type {
   NativeInput,
   NativePortalView,
   NativeSignal,
+  RenderInputs,
 };
 
 export function lowerLocalModule(
@@ -92,6 +96,7 @@ export function lowerLocalModule(
     trustedHostTypes?: boolean;
     reservedGlobals?: readonly string[];
     shared?: SharedModules;
+    sharedFunctions?: SharedFunctions;
   } = {}
 ): ts.SourceFile {
   const ir = unit.ir;
@@ -172,6 +177,7 @@ export function lowerLocalModule(
       hasChildren || body.props.length || info.reservedProps.length ? 'props' : '_props'
     );
     const isPublicModule = ownsPublicInstance(unit, body);
+    const hasOwnerLease = isPublicModule && needsOwnerLease(body);
     const host = bindHost({
       names,
       imports,
@@ -182,7 +188,7 @@ export function lowerLocalModule(
       props,
       hasChildren,
       hasEvents: Boolean(click || hasElementActivate(body)),
-      hasOwner: isPublicModule,
+      hasOwner: hasOwnerLease,
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
       trustedHostTypes: options.trustedHostTypes ?? false,
     });
@@ -198,6 +204,7 @@ export function lowerLocalModule(
       click,
       inputGroups,
       isPublicModule,
+      hasOwnerLease,
       hasHandle,
     };
   });
@@ -281,6 +288,7 @@ export function lowerLocalModule(
       componentNames,
       childBodies,
       trustedHostTypes: options.trustedHostTypes ?? false,
+      sharedFunctions: options.sharedFunctions,
     })
   );
   const partAliases = emitPartAliases(ir, data, anatomyFamilies);
@@ -338,7 +346,19 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
       .filter((fn) => info.reachedBehaviors.has(fn.binding.id))
       .map((fn) => [fn.binding.id, fn])
   );
-  const fnNames = new Map([...functions].map(([key, fn]) => [key, names.take(fn.binding.name)]));
+  const fnNames = new Map(
+    [...functions]
+      .filter(([key]) => !info.inlinedPureBehaviors.has(key))
+      .map(([key, fn]) => {
+        const shared = input.sharedFunctions?.get(key);
+        return [
+          key,
+          shared
+            ? imports.add(shared.specifier, shared.exportName, shared.exportName)
+            : names.take(fn.binding.name),
+        ];
+      })
+  );
   const grouped = new Set(isPublicModule ? info.publicationCells.flat() : []);
   const joined = inputCell(info);
   const dynamic = controlledInputs(ir, info);
@@ -419,6 +439,7 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     captured: () => [],
     live: new Map(),
     rendered: new Map(),
+    resolved: new Set(),
     contextReads: [],
     sources: [],
     observedValues: [],
@@ -435,10 +456,13 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     anatomySetup: [],
     declarations: [],
     body: [],
+    renderPreamble: [],
     viewGroups: [],
     retire: [],
     initial: '',
+    initialRead: undefined,
     reader: undefined,
+    admitReader: undefined,
     cells: new Map(),
     inputKey: '$inputs',
     record: () => emptyExpr,
@@ -481,7 +505,7 @@ function lowerLocalBody(input: LowerLocalBodyInput): readonly ts.Statement[] {
   emitStateAndPublicationCells(ctx);
   initSharedCapabilityState(ctx);
 
-  if (ctx.publicOwner) {
+  if (ctx.publicOwner && ctx.hasOwnerLease) {
     const controllers = initPublicCapabilityControllers(ctx);
     emitInputObserversAndPublication(ctx);
     const nativeControl = setupNativeControl(ctx);

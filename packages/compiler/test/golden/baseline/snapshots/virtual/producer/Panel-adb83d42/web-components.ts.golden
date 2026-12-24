@@ -3,12 +3,6 @@ import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/com
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
-function same(n_2: number): string {
-    return n_2 === 0 ? "own" : "n";
-}
-function text(n_2: number): string {
-    return same(n_2);
-}
 type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -63,8 +57,7 @@ class Panel extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             a: this.#in_a as unknown === undefined ? "x" : readText(this.#in_a, "Panel.a")
         }));
-        let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         const n: number = 0;
@@ -97,16 +90,13 @@ class Panel extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), undefined);
             $labelParticipant.attach(_root_2, $signal, { naming: false, activation: false });
         });
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -120,10 +110,10 @@ class Panel extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             this.#sync?.();
             _root.setAttribute("tabindex", String(0));
-            text_2.data = text(n);
+            text.data = n === 0 ? "own" : "n";
         };
         return this.#view = {
             root: _root,

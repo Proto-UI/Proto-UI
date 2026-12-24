@@ -39,7 +39,7 @@ type WcModuleParams = Parameters<LocalHost['module']>;
 function buildInputEffects(state: WcHostState, schedules: boolean) {
   const {
     syncs,
-    hoistedRenderInputs,
+    syncAfterInputs,
     synchronizer,
     windowResets,
     opened,
@@ -50,7 +50,7 @@ function buildInputEffects(state: WcHostState, schedules: boolean) {
     publishers,
   } = state;
   return (name: string): ts.Statement[] => [
-    ...(syncs.length && !hoistedRenderInputs.length ? [stmt(callIfSet(synchronizer))] : []),
+    ...(syncs.length && !syncAfterInputs ? [stmt(callIfSet(synchronizer))] : []),
     ...(windowResets.length && name === 'renderItem'
       ? [stmt(memberIfSet(opened, 'resetWindow'))]
       : []),
@@ -58,7 +58,7 @@ function buildInputEffects(state: WcHostState, schedules: boolean) {
       ? [stmt(memberIfSet(opened, 'publishView'))]
       : []),
     ...(schedules ? [stmt(callIfSet(scheduler))] : []),
-    ...(inputProviders.get(name) ?? []).map((at) => publishProvider(at)),
+    ...(inputProviders.get(name) ?? []).map((at) => publishProvider(state, at)),
     ...(inputObserver &&
     name !== 'styleProjection' &&
     name !== 'preferenceSource' &&
@@ -167,9 +167,10 @@ export function assembleWebComponentModule(
     unsubscribeAnatomy,
   } = buildElementLifecycle(state, lowered, scopedBody, rootSlot, handle, lifecycle);
 
-  const contextFields = buildContextAndAnatomyFields(state);
   const inputEffects = buildInputEffects(state, schedules);
   const setProps = buildSetProps(state, inputEffects);
+  // The effects of the inputs and of the lifecycle settle which providers are published.
+  const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
 
@@ -185,24 +186,34 @@ export function assembleWebComponentModule(
         ]),
       ],
       [
-        ...(inputs.length
+        ...(inputs.length || unpublished.length
           ? [
               f.createConstructorDeclaration(
                 undefined,
                 [],
                 block([
                   stmt(call(f.createSuper())),
-                  stmt(
-                    call(
-                      id(imports.add('@proto.ui/compiler/support/elements', 'upgradeProperties')),
-                      [
-                        f.createThis(),
-                        f.createArrayLiteralExpression(
-                          inputs.map(({ name }) => f.createStringLiteral(name))
+                  ...unpublished,
+                  ...(inputs.length
+                    ? [
+                        stmt(
+                          call(
+                            id(
+                              imports.add(
+                                '@proto.ui/compiler/support/elements',
+                                'upgradeProperties'
+                              )
+                            ),
+                            [
+                              f.createThis(),
+                              f.createArrayLiteralExpression(
+                                inputs.map(({ name }) => f.createStringLiteral(name))
+                              ),
+                            ]
+                          )
                         ),
                       ]
-                    )
-                  ),
+                    : []),
                 ])
               ),
             ]

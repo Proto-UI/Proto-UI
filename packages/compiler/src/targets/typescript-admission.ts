@@ -2,9 +2,9 @@
  * selection run first, so only the combinations these printers lack are decided here. */
 import { CAPABILITY_REGISTRY, isNativeControl, type CapabilityKind } from '../capabilities.ts';
 import { hasTsOperation } from '../emit/typescript-ast.ts';
-import { inputShape } from '../emit/typescript-input.ts';
 import {
   hasSlot,
+  inputShape,
   lookupDataType,
   viewNodes,
   type CapabilityUse,
@@ -17,9 +17,8 @@ import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 export const hasElementActivate = (body: ComponentBody): boolean =>
   [...viewNodes(body.view)].some((node) => node.kind === 'element' && node.activate);
 
-/** Whether a component needs one physical view and owner for its lifetime. An accessible name,
- * a label or a style rule only decorates the view. */
-function ownsInstance(body: ComponentBody): boolean {
+/** Whether a component needs a retained owner lease (beyond fallback/fixed input admission alone). */
+function coreOwnsInstance(body: ComponentBody): boolean {
   return Boolean(
     body.capabilities.some((cap) =>
       cap.kind === 'accessible'
@@ -31,15 +30,32 @@ function ownsInstance(body: ComponentBody): boolean {
     body.connections?.length ||
     body.observers?.length ||
     body.controlled?.length ||
-    body.props.some(
-      (input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback'
-    ) ||
     body.actions.length ||
     body.projections.length ||
     body.created.length ||
     body.unmounted?.length ||
     body.tasks.length ||
     hasElementActivate(body)
+  );
+}
+
+/** Whether a component that owns an instance also needs a retained owner lease (e.g. LiveInputs /
+ * useRetainedInputs), rather than pure fallback/fixed-instance input admission alone. */
+export function needsOwnerLease(body: ComponentBody): boolean {
+  return Boolean(
+    coreOwnsInstance(body) ||
+    body.capabilities.some((cap) => cap.kind === 'control-label') ||
+    body.fields.length ||
+    body.provides.length
+  );
+}
+
+/** Whether a component needs one physical view and owner for its lifetime. An accessible name,
+ * a label or a style rule only decorates the view. */
+function ownsInstance(body: ComponentBody): boolean {
+  return Boolean(
+    coreOwnsInstance(body) ||
+    body.props.some((input) => input.controlMode === 'fixed-instance' || input.empty === 'fallback')
   );
 }
 

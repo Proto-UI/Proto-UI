@@ -112,17 +112,13 @@ class LifecycleState extends State<Lifecycle> {
     });
   }
 
-  String _text() {
-    return _closed ? 'closed' : 'open';
-  }
-
   @override
   Widget build(BuildContext context) {
     return ProtoViewEpoch(
       key: _viewKey,
       onMounted: _beginView,
       onUnmounted: _endView,
-      child: Text(_text()),
+      child: Text(_closed ? 'closed' : 'open'),
     );
   }
 }

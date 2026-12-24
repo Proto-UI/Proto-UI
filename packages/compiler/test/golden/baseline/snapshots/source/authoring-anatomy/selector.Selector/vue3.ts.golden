@@ -72,7 +72,7 @@ const Group = defineComponent({
         const $owner_2 = new LiveInputs(() => ({
             wrap: props.wrap as unknown === undefined ? true : readBool(props.wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const active: string = "";
         const orderChanges: number = 0;
         const stateCell = shallowRef<{
@@ -80,7 +80,7 @@ const Group = defineComponent({
             readonly "st_orderChanges:3": number;
         }>(Object.freeze({ "st_active:1": active, "st_orderChanges:3": orderChanges }));
         function reconcile(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
@@ -98,7 +98,7 @@ const Group = defineComponent({
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let orderChanges_2: number = stateCell.value["st_orderChanges:3"];
                 let active_2: string = stateCell.value["st_active:1"];
                 let pendingEffect: [
@@ -149,7 +149,7 @@ const Group = defineComponent({
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const target = $part_fam_0.partsOf("choice")[2]!;
                 active_2 = target().label();
@@ -196,8 +196,8 @@ const Group = defineComponent({
             navigate: navigate,
             discard: discard
         });
-        return () => (() => {
-            const $renderInputs_2 = $owner_2.read();
+        return () => {
+            $owner_2.read();
             return h("section", {
                 ref: $bindView,
                 style: readCallback(props.styleProjection, "Group.styleProjection")?.(Object.freeze({
@@ -205,13 +205,10 @@ const Group = defineComponent({
                     orderChanges: stateCell.value["st_orderChanges:3"]
                 }))
             }, [...$slots_2.default?.() ?? []]);
-        })();
+        };
     }
 });
 export { Group };
-function tabIndex(label_2: string, current_choice: string): number {
-    return current_choice === label_2 ? 0 : -1;
-}
 export interface ChoiceProjection {
     readonly marks: number;
     readonly index: number;
@@ -253,7 +250,7 @@ const Choice = defineComponent({
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const marks = shallowRef<number>(0);
@@ -266,7 +263,7 @@ const Choice = defineComponent({
                 observeCallback(update());
         })));
         function reindex(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index.value;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 index.value = index_2;
@@ -282,7 +279,7 @@ const Choice = defineComponent({
             });
         }
         function update(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
                 return sendSignals($owner_3, () => {
                     operand().reconcile();
@@ -293,7 +290,7 @@ const Choice = defineComponent({
             if (!$owner_3.active())
                 return disposed;
             event = readData5(event, "Choice.keydown.event");
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let pendingEffect: [
                     Data3,
                     string
@@ -377,7 +374,7 @@ const Choice = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("button", {
                 ref: $bindView_2,
@@ -389,9 +386,9 @@ const Choice = defineComponent({
                     disabled: $renderInputs_3.disabled
                 })),
                 disabled: $renderInputs_3.disabled,
-                tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
+                tabindex: String(context_current_choice() === $renderInputs_3.label ? 0 : -1)
             }, [$renderInputs_3.label]);
-        })();
+        };
     }
 });
 export { Choice };

@@ -2,7 +2,6 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { bindPress, bindViewEpoch, createChild, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface GlassButtonEvents {
@@ -67,10 +66,6 @@ interface SceneSurface {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -130,42 +125,6 @@ class MaterialHarness extends HTMLElement {
     }
 }
 export { MaterialHarness };
-function when(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_2(variant_2: string): boolean {
-    return variant_2 === "regular" || variant_2 === "conflict";
-}
-function when_3(variant_2: string): boolean {
-    return variant_2 === "prominent";
-}
-function when_4(variant_2: string): boolean {
-    return variant_2 === "clear";
-}
-function when_5(preference_reducedMotion_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && preference_reducedMotion_2 === "no-preference";
-}
-function when_6(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && !pressed_2;
-}
-function when_7(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && pressed_2;
-}
-function when_8(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "prominent";
-}
-function when_9(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "clear";
-}
-function when_10(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function when_11(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function text(preference_reducedMotion_2: string): string {
-    return preference_reducedMotion_2 === "reduce" ? "Glass(Reduced)" : "Glass";
-}
 export interface GlassButtonProjection {
     readonly reducedMotion: string;
     readonly pressed: boolean;
@@ -278,7 +237,7 @@ class GlassButton extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs_2 = $owner_2.read();
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         let preference_reducedMotion: string = "unknown";
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";
@@ -402,26 +361,26 @@ class GlassButton extends HTMLElement {
                     }] });
             $geometry.attach(_root_7, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed), when_7($inputs_2.material, $inputs_2.variant, pressed), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $material.attach($geometry, _root_7, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_6($inputs_2.material, $inputs_2.variant, pressed)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_7($inputs_2.material, $inputs_2.variant, pressed)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_8($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "prominent") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
-                if (when_9($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "clear") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if (when_10($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if (when_11($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 return $candidates;
@@ -432,7 +391,7 @@ class GlassButton extends HTMLElement {
         const _root_2 = this.ownerDocument.createElement("button");
         _root_2.type = "button";
         let $styleKeys: string[] = [];
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -448,9 +407,9 @@ class GlassButton extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root_2.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
+            _root_2.className = ["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular" : $renderInputs_2.variant === "prominent" ? "surface-prominent" : $renderInputs_2.variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" ");
             if ($styleKeys.length)
                 Object.assign(_root_2.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
@@ -460,7 +419,7 @@ class GlassButton extends HTMLElement {
             }));
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root_2.style, $style);
-            text_2.data = text(preference_reducedMotion);
+            text.data = preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
             $geometry.commitRender($rendered);
         };
         return this.#view = {
@@ -536,9 +495,6 @@ class GlassButton extends HTMLElement {
     }
 }
 export { GlassButton };
-function when_12(pressed_3: boolean): boolean {
-    return !pressed_3;
-}
 type PressMaterialButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -649,10 +605,10 @@ class PressMaterialButton extends HTMLElement {
                     }] });
             $geometry_2.attach(_root_8, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(when_12(pressed_2), pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(!pressed_2, pressed_2, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $material_2.attach($geometry_2, _root_8, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (when_12(pressed_2)) {
+                if (!pressed_2) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 if (pressed_2) {
@@ -663,7 +619,7 @@ class PressMaterialButton extends HTMLElement {
         });
         const _root_3 = this.ownerDocument.createElement("button");
         _root_3.type = "button";
-        const text_4 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -677,10 +633,10 @@ class PressMaterialButton extends HTMLElement {
         };
         this.#invalidate = $invalidate_3;
         const $render_3 = () => {
-            const $rendered_2: readonly unknown[] = [when_12(pressed_2), pressed_2, "press-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered_2: readonly unknown[] = [!pressed_2, pressed_2, "press-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_2.land();
             _root_3.className = "press-root";
-            text_4.data = "Press";
+            text_2.data = "Press";
             $geometry_2.commitRender($rendered_2);
         };
         return this.#view = {
@@ -733,9 +689,6 @@ class PressMaterialButton extends HTMLElement {
     }
 }
 export { PressMaterialButton };
-function when_14(mode_2: string): boolean {
-    return mode_2 === "auto";
-}
 type BlurPanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -809,7 +762,7 @@ class BlurPanel extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs_4 = $owner_4.read();
-        const $initialInputs_2 = $owner_4.read();
+        $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         const $syncDeps_4 = () => [this.#in_preferenceSource, this.#in_materialProvider];
@@ -843,11 +796,11 @@ class BlurPanel extends HTMLElement {
         const $bindView_3 = bindViewEpoch((_root_9, $signal_4) => {
             $geometry_3.attach(_root_9, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs($inputs_4.mode === "auto", "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $material_3.attach($geometry_3, _root_9, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_14($inputs_4.mode)) {
+                if ($inputs_4.mode === "auto") {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -856,7 +809,7 @@ class BlurPanel extends HTMLElement {
             }, $inputs_4.preferenceSource, $inputs_4.materialProvider);
         });
         const _root_4 = this.ownerDocument.createElement("div");
-        const text_6 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -872,10 +825,10 @@ class BlurPanel extends HTMLElement {
         const $render_4 = () => {
             $renderInputs_4 = $owner_4.read();
             this.#sync?.();
-            const $rendered_3: readonly unknown[] = [when_14($renderInputs_4.mode), "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered_3: readonly unknown[] = [$renderInputs_4.mode === "auto", "blur-panel", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_3.land();
             _root_4.className = "blur-panel";
-            text_6.data = "Blur";
+            text_3.data = "Blur";
             $geometry_3.commitRender($rendered_3);
         };
         return this.#view = {
@@ -1030,7 +983,7 @@ class SceneSurface extends HTMLElement {
             }, $inputs_5.preferenceSource, $inputs_5.materialProvider);
         });
         const _root_5 = this.ownerDocument.createElement("section");
-        const text_8 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
+        const text_4 = _root_5.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_5 = false;
         const $invalidate_5 = () => {
             if ($stale_5 || this.#root !== _root_5)
@@ -1047,7 +1000,7 @@ class SceneSurface extends HTMLElement {
             const $rendered_4: readonly unknown[] = [true, "surface-regular", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry_4.land();
             _root_5.className = "surface-regular";
-            text_8.data = "Scene";
+            text_4.data = "Scene";
             $geometry_4.commitRender($rendered_4);
         };
         return this.#view = {

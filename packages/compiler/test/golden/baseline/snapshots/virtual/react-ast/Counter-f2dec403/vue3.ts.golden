@@ -15,12 +15,6 @@ function label(value: number): string {
     }
     return "four";
 }
-function text(_props_3: number): string {
-    return label(_props_3);
-}
-function text_2(reached_2: boolean): string {
-    return reached_2 ? ":yes" : ":no";
-}
 const Counter = defineComponent({
     name: "Counter",
     setup(_props) {
@@ -56,7 +50,7 @@ const Counter = defineComponent({
                     return;
                 increment();
             }
-        }, [text(_props_2.value), text_2(reached.value)]);
+        }, [label(_props_2.value), reached.value ? ":yes" : ":no"]);
     }
 });
 export { Counter };

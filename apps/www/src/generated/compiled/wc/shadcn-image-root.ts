@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
@@ -33,10 +33,6 @@ type Data0 = {
     readonly source: string;
     readonly status: string;
 };
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -49,59 +45,35 @@ function decorative(a11yMode_2: string): boolean {
 function source(source_3: string, a11yMode_2: string, alternativeText_2: string): string {
     const requested = source_3;
     const isDecorative = decorative(a11yMode_2);
-    const hasAlt = !(alternativeText_2 === "");
+    const hasAlt = alternativeText_2 !== "";
     const valid = isDecorative ? !hasAlt : hasAlt;
-    return !(requested === "") && valid ? requested : "";
-}
-function image_view_decorative(a11yMode_2: string): boolean {
-    return decorative(a11yMode_2);
+    return requested !== "" && valid ? requested : "";
 }
 function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Data3): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
 }
-function when_2(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
+function when(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
     const s = shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04);
     return radius_2 === "default" && (s === "lyra" || s === "sera");
 }
-function when_3(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
+function when_2(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
     const s = shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04);
     return radius_2 === "default" && (s === "vega" || s === "mira" || s === "new-york-v4");
 }
-function when_4(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return radius_2 === "default" && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_5(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
+function when_3(radius_2: string, styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
     const s = shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04);
     return radius_2 === "default" && (s === "maia" || s === "luma" || s === "rhea");
-}
-function when_6(radius_2: string): boolean {
-    return radius_2 === "none";
-}
-function when_7(radius_2: string): boolean {
-    return radius_2 === "sm";
-}
-function when_8(radius_2: string): boolean {
-    return radius_2 === "md";
-}
-function when_9(radius_2: string): boolean {
-    return radius_2 === "lg";
-}
-function when_10(radius_2: string): boolean {
-    return radius_2 === "xl";
-}
-function when_11(radius_2: string): boolean {
-    return radius_2 === "full";
 }
 export interface ShadcnImageRootProjection {
     readonly source: string;
@@ -110,6 +82,7 @@ export interface ShadcnImageRootProjection {
 }
 export interface ShadcnImageRootHandle extends ShadcnImageRootProjection {
 }
+const $tw = new Map<string, string>([["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
 type ShadcnImageRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -248,7 +221,7 @@ class ShadcnImageRoot extends HTMLElement {
     #open(): ShadcnImageRootView {
         const $host = this;
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             radius: readFallbackEnum(this.#has_radius, this.#in_radius, prevProp($prev, "radius"), "default", ["default", "none", "sm", "md", "lg", "xl", "full"]),
@@ -260,12 +233,12 @@ class ShadcnImageRoot extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
-        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];
+        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, decorative($renderInputs.a11yMode), $renderInputs.fit];
         const $syncEffect = () => {
-            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: image_view_decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
+            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
         };
         let $prevDeps = $syncDeps();
         $syncEffect();
@@ -323,8 +296,21 @@ class ShadcnImageRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push("block", "max-w-full", "h-auto");
+            if (when($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+                $t.push("rounded-none");
+            if (when_2($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+                $t.push("rounded-md");
+            if ($renderInputs.radius === "default" && shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "nova")
+                $t.push("rounded-lg");
+            if (when_3($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()))
+                $t.push("rounded-xl");
+            const $m = $tw.get($renderInputs.radius);
+            if ($m)
+                $t.push($m);
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "max-w-full", "h-auto"]) : []), ...(when_2($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_3($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-md"]) : []), ...(when_4($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-lg"]) : []), ...(when_5($renderInputs.radius, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-xl"]) : []), ...(when_6($renderInputs.radius) ? Object.freeze(["rounded-none"]) : []), ...(when_7($renderInputs.radius) ? Object.freeze(["rounded-sm"]) : []), ...(when_8($renderInputs.radius) ? Object.freeze(["rounded-md"]) : []), ...(when_9($renderInputs.radius) ? Object.freeze(["rounded-lg"]) : []), ...(when_10($renderInputs.radius) ? Object.freeze(["rounded-xl"]) : []), ...(when_11($renderInputs.radius) ? Object.freeze(["rounded-full"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0($t).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "ShadcnImageRoot.styleProjection")?.(Object.freeze({
@@ -368,36 +354,13 @@ class ShadcnImageRoot extends HTMLElement {
     get fit(): ShadcnImageRootHandle["fit"] {
         return (this.#view ?? this.#open()).handle.fit;
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -414,7 +377,7 @@ class ShadcnImageRoot extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -422,8 +385,7 @@ class ShadcnImageRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#sync = undefined;
             this.#root = undefined;
             _root.remove();

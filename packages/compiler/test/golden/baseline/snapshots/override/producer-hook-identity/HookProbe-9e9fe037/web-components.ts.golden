@@ -66,7 +66,6 @@ class HookProbe extends HTMLElement {
     #epoch = 0;
     #view: HookProbeView | undefined;
     #open(): HookProbeView {
-        const $host = this;
         const $owner = new LiveInputs(() => undefined);
         let count: number = 0;
         function increment(): ActionDispatch<number> {

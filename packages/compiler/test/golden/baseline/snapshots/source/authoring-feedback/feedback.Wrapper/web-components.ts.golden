@@ -1,6 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { bindContentSlot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 export interface WrapperProjection {
 }
@@ -47,7 +46,7 @@ class Wrapper extends HTMLElement {
         const $owner = new LiveInputs(() => ({
             label: this.#in_label as unknown === undefined ? "before" : readText(this.#in_label, "Wrapper.label")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let active: boolean = false;
         function toggle(): ActionDispatch<void> {
             if (!$owner.active())
@@ -63,12 +62,12 @@ class Wrapper extends HTMLElement {
         }
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("section");
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("div");
         const slotStart = node.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = node.appendChild(this.ownerDocument.createTextNode(""));
         _root.append(node);
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -83,9 +82,9 @@ class Wrapper extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(active ? Object.freeze(["active"]) : [])]).tokens.join(" ");
-            text_3.data = $renderInputs.label;
-            text_4.data = "after";
+            _root.className = active ? "active" : "";
+            text.data = $renderInputs.label;
+            text_2.data = "after";
         };
         return this.#view = {
             root: _root,

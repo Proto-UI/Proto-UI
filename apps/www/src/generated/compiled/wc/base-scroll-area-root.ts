@@ -18,9 +18,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function provide_base_scroll_area(): Data1 {
-    return Object.freeze({ family: "base-scroll-area" });
-}
 type BaseScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -29,6 +26,19 @@ type BaseScrollAreaRootView = {
     readonly retire: () => void;
 };
 class BaseScrollAreaRoot extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -40,7 +50,7 @@ class BaseScrollAreaRoot extends HTMLElement {
     #open(): BaseScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
-        this.#provide0 = () => provide_base_scroll_area();
+        this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -62,17 +72,7 @@ class BaseScrollAreaRoot extends HTMLElement {
         };
     }
     #provide0: (() => Data1) | undefined;
-    readonly #provider0 = new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_scroll_areaDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

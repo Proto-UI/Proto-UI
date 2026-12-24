@@ -1,8 +1,5 @@
 import { readEnum } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-function geo_sel(name_2: string): string {
-    return name_2 === "curve" ? "ring" : "curve";
-}
 const Dynamic = defineComponent({
     name: "Dynamic",
     props: {
@@ -12,7 +9,7 @@ const Dynamic = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const name = props.name as unknown === undefined ? "curve" : readEnum(props.name, ["curve", "ring"], "Dynamic.name");
             return h("svg", {
                 viewBox: "0 0 24 24",
@@ -39,8 +36,8 @@ const Dynamic = defineComponent({
                                 }, [])])];
                         default: return [];
                     }
-                })(geo_sel(name))]);
-        })();
+                })(name === "curve" ? "ring" : "curve")]);
+        };
     }
 });
 export { Dynamic };

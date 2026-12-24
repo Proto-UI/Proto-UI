@@ -44,7 +44,7 @@ function setupLiquidGlassItemRules(
   });
   def.rule({
     when: (w) => w.all(w.state(states.disabled).eq(false), w.prop('variant').eq('destructive')),
-    intent: (i) => i.feedback.style.use(tw('text-destructive')),
+    intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
   });
   if (states.checked) {
     const { checked, indeterminate } = states;
@@ -69,7 +69,7 @@ function setupLiquidGlassItemRules(
   def.rule({
     when: (w) =>
       w.all(w.state(states.disabled).eq(false), w.prop('variant').eq('destructive'), activeCond(w)),
-    intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive')),
+    intent: (i) => i.feedback.style.use(tw('bg-destructive/10 text-destructive-ink')),
   });
   def.rule({
     when: (w) =>

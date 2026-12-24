@@ -19,21 +19,18 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 function Panel(_props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $part_fam_0.attach(_root, $signal, {});
     }));
     useInsertionEffect(() => () => $bindView(null), [$bindView]);
     const [$part_fam_0] = useState(() => new PartParticipant<FParts, "root">("root", true));
-    const $owner = useRetainedInputs(undefined);
+    useRetainedInputs(undefined);
     const [a] = useState<number>(() => 1);
     return createElement(FDomain.Provider, {
         value: $part_fam_0.domain
     }, createElement("i", {
         ref: $bindView
-    }, text()));
+    }, depthOf(3) > 2 ? "deep" : "shallow"));
 }
 export { Panel };

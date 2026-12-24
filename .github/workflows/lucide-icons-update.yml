@@ -1,0 +1,68 @@
+name: Lucide generated icon update PR
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  lucide-icons-pr:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          activate-corepack: 'false'
+          ignore-scripts: 'true'
+
+      - name: Regenerate Lucide icon artifacts and verify reproducibility
+        run: |
+          corepack pnpm@10.32.1 --filter @proto.ui/prototypes-lucide run generate:icons
+          corepack pnpm@10.32.1 -s check:lucide-icons
+
+      - name: Open a Lucide-only update PR when generated files changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SCOPES=(
+            packages/prototypes/lucide/src/icons
+            packages/prototypes/lucide/src/shapes
+            packages/prototypes/lucide/src/generated
+            packages/prototypes/lucide/data
+          )
+          UNTRACKED="$(git ls-files --others --exclude-standard -- "${SCOPES[@]}")"
+          if git diff --quiet -- "${SCOPES[@]}" && [ -z "$UNTRACKED" ]; then
+            echo "Lucide generated artifacts already match lucide-static; nothing to publish."
+            exit 0
+          fi
+
+          BRANCH="bot/lucide-icons-update-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git checkout -b "$BRANCH"
+          git add -A -- "${SCOPES[@]}"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -s -m "chore(lucide): regenerate icon artifacts from lucide-static"
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+          BODY_FILE="$RUNNER_TEMP/lucide-icons-pr-body.md"
+          printf '%s\n' \
+            'Automated Lucide-only generated artifact update.' \
+            '' \
+            '- Generated solely by packages/prototypes/lucide/scripts/generate-icons.mjs from main' \
+            '- Reproducibility verified with generate-icons.mjs --check before commit' \
+            '- Diff restricted to generated icon, shape, index, and data directories' \
+            > "$BODY_FILE"
+
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pulls" \
+            -f "title=chore(lucide): update generated icon artifacts" \
+            -f "head=$BRANCH" \
+            -f "base=main" \
+            -f "body=$(cat "$BODY_FILE")"

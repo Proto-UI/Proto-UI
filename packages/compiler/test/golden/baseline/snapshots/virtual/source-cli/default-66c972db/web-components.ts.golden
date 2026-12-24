@@ -116,7 +116,7 @@ class Created extends HTMLElement {
         }
         let $created = false;
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -130,12 +130,12 @@ class Created extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Created.styleProjection")?.(Object.freeze({
                 phase: phase
             })));
-            text_2.data = phase;
+            text.data = phase;
         };
         return this.#view = {
             root: _root,

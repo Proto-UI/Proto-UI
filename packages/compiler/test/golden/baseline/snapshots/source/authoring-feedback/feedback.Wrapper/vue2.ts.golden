@@ -1,5 +1,4 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface WrapperProjection {
@@ -28,7 +27,7 @@ const Wrapper = Vue.extend({
         const $owner = new LiveInputs(() => ({
             label: $vm.label as unknown === undefined ? "before" : readText($vm.label, "Wrapper.label")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const active = Vue.observable({
             value: false as boolean
         });
@@ -45,12 +44,12 @@ const Wrapper = Vue.extend({
         }
         Object.defineProperty($vm, WrapperKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("section", {
-                        class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                        class: active.value ? "active" : ""
                     }, [$renderInputs.label, h("div", {}, [...$vm.$slots.default ?? []]), "after"]);
-                })(),
+                },
                 handle: Object.freeze({
                     toggle: toggle
                 }),

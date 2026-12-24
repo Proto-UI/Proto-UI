@@ -62,5 +62,16 @@
     "remark-parse": "^11.0.0",
     "tsx": "^4.0.0",
     "unified": "^11.0.0"
+  },
+  "private": true,
+  "status": "private",
+  "release": false,
+  "role": "docs-website-app",
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "app-local",
+      "publish": false,
+      "reason": "Private application version 0.0.1 is app-local metadata only and is never published to npm"
+    }
   }
 }

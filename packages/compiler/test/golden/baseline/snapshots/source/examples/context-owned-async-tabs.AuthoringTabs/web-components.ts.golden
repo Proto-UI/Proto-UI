@@ -1,21 +1,13 @@
 import { authoringLoadTab as loadTab } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, createChild, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
 import { ownMember, readCallback, readEnum, readObject, readText } from "@proto.ui/compiler/support/values";
 const TAB_SELECTION = createElementContext<Data0>("authoring-tab-selection");
 export { TAB_SELECTION };
 type Data0 = {
     readonly value: string;
-};
-type Data1 = {};
-type Data2 = {
-    readonly requested: string;
-};
-type Data3 = {
-    readonly selected: string;
-    readonly text: string;
 };
 type Data4 = "unavailable";
 type Data5 = {
@@ -25,14 +17,6 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ kind: readEnum(ownMember(o, "kind", $o), ["unavailable"], $o + ".kind"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-type Data6 = {
-    readonly failure: Data5;
-    readonly selected: string;
-};
-type Data7 = {
-    readonly current: string;
-    readonly requested: string;
-};
 type Data8 = {
     readonly kind: "cancelled";
 } | {
@@ -53,9 +37,6 @@ type Data8 = {
     readonly current: string;
     readonly requested: string;
 };
-type Data9 = {
-    readonly error: Data5;
-};
 type Data10 = {
     readonly kind: "err";
     readonly error: Data5;
@@ -72,9 +53,6 @@ function readData10($v: unknown, $o: string): Data10 {
     })(readObject($v, $o));
 }
 export type LoadTabResult = Data10;
-function provide_authoring_tab_selection(value_2: string): Data0 {
-    return Object.freeze({ value: value_2 });
-}
 export interface AuthoringTabsProjection {
     readonly value: string;
 }
@@ -152,9 +130,9 @@ class AuthoringTabs extends HTMLElement {
                 return;
             });
         }
-        this.#provide0 = () => provide_authoring_tab_selection(value);
+        this.#provide0 = () => Object.freeze({ value: value });
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let child_2: AsyncTabPanel | undefined;
         let $stale = false;
         const $invalidate = () => {
@@ -169,13 +147,13 @@ class AuthoringTabs extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             _root.className = "authoring-tabs";
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "AuthoringTabs.styleProjection")?.(Object.freeze({
                 value: value
             })));
-            text_2.data = value;
+            text.data = value;
             if (child_2 === undefined) {
                 child_2 = createChild(AsyncTabPanel, "panel");
                 _root.append(child_2);
@@ -267,9 +245,6 @@ function panelLabel(state: Data8): string {
 function label(panel_2: Data8): string {
     return panelLabel(panel_2);
 }
-function text_3(panel_2: Data8): string {
-    return label(panel_2);
-}
 type loadView = {
     "st_panel:2": Data8;
     "ctx_authoring-tab-selection:1": Data0;
@@ -319,7 +294,7 @@ class AsyncTabPanel extends HTMLElement {
     #view: AsyncTabPanelView | undefined;
     #open(): AsyncTabPanelView {
         const context_authoring_tab_selection = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_2 = new LiveInputs(() => ({
             context_authoring_tab_selection: context_authoring_tab_selection
@@ -334,7 +309,7 @@ class AsyncTabPanel extends HTMLElement {
             const arg: string = operand;
             return $task.await($signal_3 => checkTaskResult(loadTab(arg, $signal_3), $value => readData10($value, "authoring.load-tab")), ($view, $task, result) => {
                 const current = $view["ctx_authoring-tab-selection:1"].value;
-                if (!(current === requested)) {
+                if (current !== requested) {
                     $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
                     if (!Object.is(panel, panel = $view["st_panel:2"]))
                         $invalidate_2();
@@ -385,7 +360,7 @@ class AsyncTabPanel extends HTMLElement {
         }
         let $created_2 = false;
         const _root_2 = this.ownerDocument.createElement("section");
-        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -405,7 +380,7 @@ class AsyncTabPanel extends HTMLElement {
                 panel: panel,
                 label: label(panel)
             })));
-            text_4.data = text_3(panel);
+            text_2.data = label(panel);
         };
         return this.#view = {
             root: _root_2,
@@ -451,32 +426,14 @@ class AsyncTabPanel extends HTMLElement {
     cancel(...args: Parameters<AsyncTabPanelHandle["cancel"]>) {
         return (this.#view ?? this.#open()).handle.cancel(...args);
     }
-    #context0: () => Data0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_4 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, TAB_SELECTION, () => $epoch_4 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, TAB_SELECTION, read => {
-            if ($epoch_4 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_4 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("authoring-tab-selection", "AsyncTabPanel.authoring-tab-selection");
         let view_2 = this.#view;
         if (this.#root) {
             view_2!.mount(true);
@@ -492,7 +449,7 @@ class AsyncTabPanel extends HTMLElement {
     disconnectedCallback(): void {
         const _root_2 = this.#root;
         if (!_root_2) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch_3 = ++this.#epoch;
@@ -500,8 +457,7 @@ class AsyncTabPanel extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

@@ -4,10 +4,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_progressParts {
@@ -33,10 +32,6 @@ function sameData0(a: Data0, b: Data0): boolean {
 type Data1 = {
     readonly prominence: string;
 };
-type Data2 = {};
-type Data3 = {
-    readonly value: Data1;
-};
 type Data4 = {
     readonly kind: "none";
 } | {
@@ -45,23 +40,11 @@ type Data4 = {
 };
 function liquidGlassProgressProminence(prominence_2: string, liquid_glass_progress: Data4): string {
     const explicit = prominence_2;
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const context = liquid_glass_progress;
     return context.kind === "some" ? context.value.prominence : "regular";
-}
-function when_2(prominence_2: string, liquid_glass_progress: Data4): boolean {
-    return liquidGlassProgressProminence(prominence_2, liquid_glass_progress) === "regular";
-}
-function when_3(prominence_2: string, liquid_glass_progress: Data4): boolean {
-    return liquidGlassProgressProminence(prominence_2, liquid_glass_progress) === "prominent";
-}
-function when_4(prominence_2: string, liquid_glass_progress: Data4): boolean {
-    return liquidGlassProgressProminence(prominence_2, liquid_glass_progress) === "destructive";
-}
-function when_5(material_2: string): boolean {
-    return material_2 === "auto";
 }
 export interface LiquidGlassProgressTrackProjection {
     readonly value: number;
@@ -190,10 +173,10 @@ class LiquidGlassProgressTrack extends HTMLElement {
     #open(): LiquidGlassProgressTrackView {
         const $part_fam_0 = new PartParticipant<Base_progressParts, "track">("track", false);
         const context_base_progress = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_liquid_glass_progress = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             prominence: readFallbackEnum(this.#has_prominence, this.#in_prominence, prevProp($prev, "prominence"), "inherit", ["regular", "prominent", "destructive", "inherit"]),
@@ -206,7 +189,7 @@ class LiquidGlassProgressTrack extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "LiquidGlassProgressTrack.percentage");
         let indeterminate: boolean = false;
@@ -282,11 +265,11 @@ class LiquidGlassProgressTrack extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_5($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_5($inputs.material)) {
+                if ($inputs.material === "auto") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -308,9 +291,9 @@ class LiquidGlassProgressTrack extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_5($renderInputs.material), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "flex", "w-full", "items-center", "overflow-hidden", "rounded-full", "ring-1", "ring-inset", "shadow-inner"]) : []), ...(when_2($renderInputs.prominence, context_liquid_glass_progress()) ? Object.freeze(["h-2", "bg-muted", "text-foreground", "ring-foreground/10"]) : []), ...(when_3($renderInputs.prominence, context_liquid_glass_progress()) ? Object.freeze(["h-2.5", "bg-muted", "text-foreground", "ring-primary/25"]) : []), ...(when_4($renderInputs.prominence, context_liquid_glass_progress()) ? Object.freeze(["h-2", "bg-muted", "text-foreground", "ring-destructive/25"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden rounded-full ring-1 ring-inset shadow-inner", liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "regular" ? "h-2 bg-muted text-foreground ring-foreground/10" : liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "prominent" ? "h-2.5 bg-muted text-foreground ring-primary/25" : liquidGlassProgressProminence($renderInputs.prominence, context_liquid_glass_progress()) === "destructive" ? "h-2 bg-muted text-foreground ring-destructive/25" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassProgressTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
@@ -337,9 +320,9 @@ class LiquidGlassProgressTrack extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_3 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_3?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_progressDomain, read => {
                     $part_fam_0.bind(read());
@@ -387,26 +370,15 @@ class LiquidGlassProgressTrack extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-progress", "LiquidGlassProgressTrack.base-progress");
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<Data1> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "LiquidGlassProgressTrack.base-progress"));
+    readonly #ctx1 = new ContextSlot<ContextOption<Data1>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, PROGRESS_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, PROGRESS_CONTEXT, $live, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -414,27 +386,9 @@ class LiquidGlassProgressTrack extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-progress", "LiquidGlassProgressTrack.base-progress");
-            this.#view?.resetObserved();
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, LIQUID_GLASS_PROGRESS_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
+        if (!this.#ctx1.subscribeWith(this, LIQUID_GLASS_PROGRESS_CONTEXT, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -442,24 +396,8 @@ class LiquidGlassProgressTrack extends HTMLElement {
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
+        }))
             return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            const $obs_3 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_3?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -486,8 +424,8 @@ class LiquidGlassProgressTrack extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -501,10 +439,8 @@ class LiquidGlassProgressTrack extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
-                    this.#off1?.();
-                    this.#off1 = undefined;
+                    this.#ctx0.unsubscribe(true);
+                    this.#ctx1.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

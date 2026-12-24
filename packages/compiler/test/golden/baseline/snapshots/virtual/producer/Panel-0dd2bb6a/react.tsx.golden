@@ -14,9 +14,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 function Panel(_props: PanelProps) {
     const $owner = useRetainedInputs(undefined);
     const [a, set_a] = useState<number>(() => 1);
@@ -36,6 +33,6 @@ function Panel(_props: PanelProps) {
         observeNativeAction(inc());
         observeNativeAction(inc());
     });
-    return createElement("i", null, text());
+    return createElement("i", null, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

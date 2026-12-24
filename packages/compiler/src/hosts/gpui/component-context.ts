@@ -2,7 +2,7 @@
  * Explicit typed component lowering context shared across all GPUI component submodules.
  * Replaces the monolithic closure inside `hosts/gpui.ts::component()`.
  */
-import type { ChildView, ComponentBody, ValueType } from '../../ir.ts';
+import { capabilityOf, type ChildView, type ComponentBody, type ValueType } from '../../ir.ts';
 import { path, type Expr, type Item, type Stmt, type Type } from '../../emit/rust-ast.ts';
 import { rBorrow, rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-data.ts';
 import type { RustBody, RustModule } from '../../emit/rust-local.ts';
@@ -65,6 +65,7 @@ export interface GpuiComponentContext {
   readonly queued: boolean;
   readonly cleanup: boolean;
   readonly hasGeometry: boolean;
+  readonly hasAxis: boolean;
   readonly hasEntries: boolean;
   readonly hasFallback: boolean;
   readonly facade: boolean;
@@ -121,10 +122,17 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
   const focus = caps.focus;
   const slotNames = gpuiSlotNames(body, caps);
   const slotDoc = (name: string) =>
-    name === 'content' && slotNames
-      ? { doc: 'The text inside is the accessible name. Nested text must be a `gpui::Text`.' }
-      : {};
+    name !== 'content'
+      ? {}
+      : slotNames
+        ? { doc: 'The text inside is the accessible name. Nested text must be a `gpui::Text`.' }
+        : capabilityOf(body.capabilities, 'accessible')?.meta?.parts?.length
+          ? {
+              doc: 'The text inside can name the root of this part, where nested text must be a `gpui::Text`. Only a plain string can describe it.',
+            }
+          : {};
   const hasGeometry = Boolean(caps.geometry);
+  const hasAxis = Boolean(caps.axis);
   const storage = scoped ? undefined : gpuiEntityStorage(b, captures, caps);
   // A serialized body runs every entry and input publication behind one queue.
   const queued = b.info.serialized;
@@ -226,7 +234,8 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
 
   const repaint = repaintStmts(
     b.provides.some((p) => !p.fixed),
-    hasGeometry
+    hasGeometry,
+    hasAxis
   );
 
   // One accepted publication of new inputs, a new scope or a changed context value.
@@ -346,6 +355,7 @@ export function createComponentContext(b: RustBody, mod: RustModule): GpuiCompon
     queued,
     cleanup,
     hasGeometry,
+    hasAxis,
     hasEntries,
     hasFallback,
     facade,

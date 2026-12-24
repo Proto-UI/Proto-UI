@@ -34,6 +34,7 @@ import {
 } from '../emit/rust-ast.ts';
 import {
   rBin,
+  rBool,
   rBorrow,
   rCall,
   rDeref,
@@ -226,6 +227,9 @@ interface GpuiCapabilities {
   readonly accessibleOrientation: string | undefined;
   readonly accessibleLive: string | undefined;
   readonly accessibleAtomic: string | undefined;
+  /** The value of a range, and the bounds that it lies between. */
+  readonly accessibleRange: readonly { readonly set: string; readonly fn: string }[];
+  readonly accessibleValueText: string | undefined;
   /** Keeps the element on screen and takes it from assistive technology. */
   readonly treeHidden: string | undefined;
   /** Hides the element from everyone, as the HTML attribute does. */
@@ -242,6 +246,19 @@ interface GpuiCapabilities {
         readonly request?: string;
         readonly mode: 'exact' | 'at-least';
         readonly callback?: string;
+      }
+    | undefined;
+  readonly axis:
+    | {
+        readonly mode: 'horizontal' | 'vertical' | 'both';
+        readonly activation: 'immediate' | 'directional';
+        readonly contactBasis: 'preserve-start' | 'cancel-on-extent-change';
+        readonly reverse?: string;
+        readonly disabled?: string;
+        readonly readOnly?: string;
+        readonly direction?: string;
+        readonly epoch?: string;
+        readonly callback: string;
       }
     | undefined;
 }
@@ -263,6 +280,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
   const geometryRevision = capInput(geometry, 'revision');
+  const axis = capabilityOf(body.capabilities, 'axis');
   const styleRules = body.capabilities.flatMap((cap) => {
     if (cap.kind !== 'style-rule') return [];
     const when = capInput(cap, 'when');
@@ -308,6 +326,15 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleOrientation: capInput(accessible, 'orientation'),
     accessibleLive: capInput(accessible, 'live'),
     accessibleAtomic: capInput(accessible, 'atomic'),
+    accessibleRange: [
+      ['valueMin', 'aria_min_numeric_value'],
+      ['valueMax', 'aria_max_numeric_value'],
+      ['valueNow', 'aria_numeric_value'],
+    ].flatMap(([name, set]) => {
+      const fn = capInput(accessible, name!);
+      return fn ? [{ set: set!, fn }] : [];
+    }),
+    accessibleValueText: capInput(accessible, 'valueText'),
     treeHidden: capInput(accessible, 'treeHidden'),
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
@@ -330,7 +357,84 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
             callback: geometry.callback,
           }
         : undefined,
+    axis:
+      axis && axis.callback
+        ? {
+            mode:
+              axis.mode === 'horizontal' || axis.mode === 'vertical' || axis.mode === 'both'
+                ? axis.mode
+                : 'both',
+            activation: axis.policies?.activation === 'directional' ? 'directional' : 'immediate',
+            contactBasis:
+              axis.policies?.contactBasis === 'cancel-on-extent-change'
+                ? 'cancel-on-extent-change'
+                : 'preserve-start',
+            reverse: capInput(axis, 'reverse'),
+            disabled: capInput(axis, 'disabled'),
+            readOnly: capInput(axis, 'readOnly'),
+            direction: capInput(axis, 'direction'),
+            epoch: capInput(axis, 'epoch'),
+            callback: axis.callback,
+          }
+        : undefined,
   };
+}
+
+export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'self' | 'new'): Expr {
+  const axis = caps.axis!;
+  const directionRtl = (): Expr => {
+    if (!axis.direction) return rBool(false);
+    const value = b.value(axis.direction, at);
+    const text =
+      value.owned || b.types.data(value.t)?.kind === 'text-literal'
+        ? rMethod(value.e, 'as_str')
+        : value.e;
+    return rBin('==', text, rStr('rtl'));
+  };
+  return {
+    kind: 'struct',
+    path: path('p::view_axis::AxisOptions'),
+    fields: [
+      { name: 'reverse', value: axis.reverse ? b.value(axis.reverse, at).e : rBool(false) },
+      { name: 'disabled', value: axis.disabled ? b.value(axis.disabled, at).e : rBool(false) },
+      { name: 'read_only', value: axis.readOnly ? b.value(axis.readOnly, at).e : rBool(false) },
+      { name: 'direction_rtl', value: directionRtl() },
+      {
+        name: 'epoch',
+        value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiAxisInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
+  if (!caps.axis) return [];
+  const mode =
+    caps.axis.mode === 'horizontal'
+      ? 'p::view_axis::AxisMode::Horizontal'
+      : caps.axis.mode === 'vertical'
+        ? 'p::view_axis::AxisMode::Vertical'
+        : 'p::view_axis::AxisMode::Both';
+  const activation =
+    caps.axis.activation === 'directional'
+      ? 'p::view_axis::AxisActivation::Directional'
+      : 'p::view_axis::AxisActivation::Immediate';
+  const contactBasis =
+    caps.axis.contactBasis === 'cancel-on-extent-change'
+      ? 'p::view_axis::AxisContactBasis::CancelOnExtentChange'
+      : 'p::view_axis::AxisContactBasis::PreserveStart';
+  return [
+    {
+      kind: 'let',
+      pat: rIdent('view_axis'),
+      init: rCall('p::view_axis::ViewAxis::new', [
+        rPath(mode),
+        rPath(activation),
+        rPath(contactBasis),
+      ]),
+    },
+    gpuiStmt(rMethod(rPath('view_axis'), 'publish', [gpuiAxisOptionsExpr(b, caps, 'new')])),
+  ];
 }
 
 export function gpuiGeometryInitStmts(b: RustBody, caps: GpuiCapabilities): Stmt[] {
@@ -431,6 +535,7 @@ export function gpuiEntityStorage(
     ...(caps.geometry
       ? [{ name: 'view_geometry', type: rType('p::view_geometry::ViewGeometry') }]
       : []),
+    ...(caps.axis ? [{ name: 'view_axis', type: rType('p::view_axis::ViewAxis') }] : []),
     ...(caps.styled
       ? [
           {
@@ -469,6 +574,7 @@ export function gpuiEntityStorage(
     ...gpuiHostFields(caps).map(({ name, value }) => ({ name, value })),
     ...(caps.controlLabel ? [controlLabelInit] : []),
     ...(caps.geometry ? [{ name: 'view_geometry' }] : []),
+    ...(caps.axis ? [{ name: 'view_axis' }] : []),
     ...(caps.styled
       ? [{ name: 'resolve_token', value: rCall('Box::new', [rPath('resolve_token')]) }]
       : []),
@@ -490,7 +596,11 @@ export function gpuiNeedsStatefulId(
   return (
     isActivationSurface(el, root ? caps.accessible : undefined, presses) ||
     gpuiElementRole(el, root, presses, caps) !== undefined ||
-    (root && (caps.focus || Boolean(caps.boundary) || Boolean(caps.controlLabel)))
+    (root &&
+      (caps.focus ||
+        Boolean(caps.boundary) ||
+        Boolean(caps.controlLabel) ||
+        Boolean(caps.accessible?.meta?.parts?.length)))
   );
 }
 
@@ -766,6 +876,30 @@ function applyGpuiAccessible(
     );
     lines.push(bind, { kind: 'let', pat: rIdent('__pui_live'), init: match });
   }
+  // A value that is not finite is no value, as an indeterminate one is.
+  if (root)
+    for (const { set, fn } of caps.accessibleRange)
+      lines.push(
+        { kind: 'let', pat: rIdent('__pui_value'), init: b.value(fn, 'self').e },
+        gpuiStmt({
+          kind: 'if',
+          cond: rMethod(rPath('__pui_value'), 'is_finite'),
+          then: { stmts: [setNode(rMethod(node, set, [rPath('__pui_value')]))] },
+        })
+      );
+  if (root && caps.accessibleValueText)
+    lines.push(
+      {
+        kind: 'let',
+        pat: rIdent('__pui_value'),
+        init: rCall('Str::from', [b.value(caps.accessibleValueText, 'self').e]),
+      },
+      gpuiStmt({
+        kind: 'if',
+        cond: { kind: 'unary', op: '!', expr: rMethod(rPath('__pui_value'), 'is_empty') },
+        then: { stmts: [setNode(rMethod(node, 'aria_value', [rPath('__pui_value')]))] },
+      })
+    );
   if (root && caps.accessibleName) {
     lines.push(
       setNode(

@@ -3,26 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
-function role(decorative_2: boolean): string {
-    return decorative_2 ? "" : "separator";
-}
-function a11yOrientation(orientation_2: string, decorative_2: boolean): string {
-    return decorative_2 ? "" : orientation_2;
-}
-function acc_role(decorative_2: boolean): string {
-    return role(decorative_2);
-}
-function acc_orientation(orientation_2: string, decorative_2: boolean): string {
-    return a11yOrientation(orientation_2, decorative_2);
-}
-function when_2(orientation_2: string): boolean {
-    return orientation_2 === "horizontal";
-}
-function when_3(orientation_2: string): boolean {
-    return orientation_2 === "vertical";
-}
 export interface DuostrapSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -103,7 +84,7 @@ class DuostrapSeparatorRoot extends HTMLElement {
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
             decorative: readFallbackBool(this.#has_decorative, this.#in_decorative, prevProp($prev, "decorative"), true)
         })));
-        const $initialInputs = $owner.read();
+        $owner.read();
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -118,14 +99,14 @@ class DuostrapSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "border-0", "bg-border"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["w-full", "h-[1px]"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["w-[1px]", "self-stretch"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["block shrink-0 border-0 bg-border", $renderInputs.orientation === "horizontal" ? "w-full h-[1px]" : $renderInputs.orientation === "vertical" ? "w-[1px] self-stretch" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("role", ($renderInputs.decorative ? "" : "separator") || undefined);
             this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-orientation", ($renderInputs.decorative ? "" : $renderInputs.orientation) || undefined);
         };
         return this.#view = {
             root: this,

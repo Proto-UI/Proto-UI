@@ -20,9 +20,6 @@ function readData0($v: unknown, $o: string): Data0 {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.active === b.active;
 }
-function provide_active(active_2: boolean): Data0 {
-    return Object.freeze({ active: active_2 });
-}
 export interface ObservedProjection {
 }
 export interface ObservedHandle extends ObservedProjection {
@@ -52,7 +49,7 @@ const Observed = forwardRef<ObservedHandle, ObservedProps>((_props, ref) => {
             });
         });
     }
-    const contextValue = useProvidedContext(ACTIVE, provide_active(active), () => provide_active(activeRef.current));
+    const contextValue = useProvidedContext(ACTIVE, Object.freeze({ active: active }), () => Object.freeze({ active: activeRef.current }));
     useCreatedActions($owner, () => {
         observeNativeAction(boot());
     });

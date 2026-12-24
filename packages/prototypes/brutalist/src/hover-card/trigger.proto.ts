@@ -3,6 +3,7 @@ import { asHoverCardTrigger } from '@proto.ui/prototypes-base/hover-card';
 import {
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
+  BRUTALIST_HOVER_LIFT_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,
 } from '../style';
 import type { BrutalistHoverCardTriggerExposes, BrutalistHoverCardTriggerProps } from './types';
@@ -51,11 +52,7 @@ const hoverCardTrigger = definePrototype<
     def.rule({
       when: (w) => w.state(hovered).eq(true),
       intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            `translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out ${BRUTALIST_MOTION_HIT_TOKENS}`
-          )
-        ),
+        i.feedback.style.use(tw(`${BRUTALIST_HOVER_LIFT_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
     });
 
     def.rule({

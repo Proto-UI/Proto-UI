@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import {
   baselineDir,
   canonicalBytes,
@@ -78,6 +79,39 @@ for (const entry of MANIFEST) {
     assert.deepEqual(problems, [], `\n${problems.join('\n\n')}\n`);
   });
 }
+
+test('web goldens declare no compiler name that nothing reads', () => {
+  const files = new Map(
+    [...baseline].flatMap(([rel, text]) =>
+      /\.tsx?\.golden$/.test(rel) ? [[`/${rel.slice(0, -'.golden'.length)}`, text]] : []
+    )
+  );
+  const options = {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    noLib: true,
+    noResolve: true,
+    types: [],
+    noUnusedLocals: true,
+    noUnusedParameters: true,
+  };
+  const program = ts.createProgram([...files.keys()], options, {
+    ...ts.createCompilerHost(options),
+    fileExists: (name) => files.has(name),
+    readFile: (name) => files.get(name),
+    getSourceFile: (name, target) =>
+      files.has(name) ? ts.createSourceFile(name, files.get(name), target, true) : undefined,
+  });
+  const unread = new Map();
+  for (const name of files.keys()) {
+    const source = program.getSourceFile(name);
+    for (const { start, length, reportsUnnecessary } of program.getSemanticDiagnostics(source)) {
+      const text = source.text.slice(start, start + length).replace(/_\d+$/, '');
+      if (reportsUnnecessary && /^[$#]/.test(text) && !unread.has(text)) unread.set(text, name);
+    }
+  }
+  assert.deepEqual([...unread], []);
+});
 
 test('golden baseline canonical payload stays inside its size budget', () => {
   assert.ok(baselineBytes() <= MAX_BASELINE_STORAGE_BYTES);

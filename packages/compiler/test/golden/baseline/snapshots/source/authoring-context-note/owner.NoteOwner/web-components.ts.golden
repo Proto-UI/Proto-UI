@@ -1,12 +1,9 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, createChild, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, createChild, createElementContext } from "@proto.ui/compiler/support/elements";
 import { readText } from "@proto.ui/compiler/support/values";
 const SPAN = createElementContext<string>("span");
 export { SPAN };
-function provide_span(from_2: string, to_2: string): string {
-    return from_2 + ".." + to_2;
-}
 export interface NoteOwnerProjection {
 }
 export interface NoteOwnerHandle extends NoteOwnerProjection {
@@ -47,7 +44,7 @@ class NoteOwner extends HTMLElement {
                 return;
             });
         }
-        this.#provide0 = () => provide_span(from, to);
+        this.#provide0 = () => from + ".." + to;
         let $created = false;
         const _root = this.ownerDocument.createElement("div");
         let child_2: NoteReader | undefined;
@@ -142,7 +139,7 @@ class NoteReader extends HTMLElement {
     #view: NoteReaderView | undefined;
     #open(): NoteReaderView {
         const context_span = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_2 = new LiveInputs(() => ({
             context_span: context_span
@@ -171,7 +168,7 @@ class NoteReader extends HTMLElement {
                 return;
             observeNativeAction(note());
         });
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -185,7 +182,7 @@ class NoteReader extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
-            text_2.data = noted;
+            text.data = noted;
         };
         return this.#view = {
             root: _root_2,
@@ -196,32 +193,14 @@ class NoteReader extends HTMLElement {
             }
         };
     }
-    #context0: () => string = missingProvider("span", "NoteReader.span");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("span", "NoteReader.span"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_4 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, SPAN, () => $epoch_4 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, SPAN, read => {
-            if ($epoch_4 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_4 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("span", "NoteReader.span");
         if (this.#root)
             return;
         let view_2 = this.#view;
@@ -234,7 +213,7 @@ class NoteReader extends HTMLElement {
     disconnectedCallback(): void {
         const _root_2 = this.#root;
         if (!_root_2) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch_3 = ++this.#epoch;
@@ -242,8 +221,7 @@ class NoteReader extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

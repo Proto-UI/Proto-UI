@@ -128,7 +128,7 @@ const toolbarButton = definePrototype({
     // Destructive pill
     def.rule({
       when: (read) => read.get(props.variant) === 'destructive',
-      style: tw('bg-transparent text-destructive'),
+      style: tw('bg-transparent text-destructive-ink'),
     });
     def.rule({
       when: (read) =>

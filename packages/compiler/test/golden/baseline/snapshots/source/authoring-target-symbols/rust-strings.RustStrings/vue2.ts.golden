@@ -1,9 +1,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { readCallback } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function text(): string {
-    return "C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\";
-}
 export interface RustStringsProjection {
     readonly paths: string;
     readonly controls: string;
@@ -44,7 +41,7 @@ const RustStrings = Vue.extend({
                         lines: "a\r\nb\u2028c\u2029d",
                         empty: ""
                     }))
-                }, [text()]),
+                }, ["C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\"]),
                 handle: Object.freeze({
                     get paths(): string {
                         $owner.read();

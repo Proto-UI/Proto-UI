@@ -2,6 +2,9 @@
   "name": "@proto.ui/prototypes-brutalist",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-family",
   "type": "module",
   "sideEffects": false,
   "dependencies": {
@@ -358,6 +361,12 @@
       "thirdPartyNotices": [
         "THIRD_PARTY_NOTICES.md"
       ]
-    }
+    },
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Brutalist styled prototype family published independently so applications can adopt its visual style without other families."
   }
 }

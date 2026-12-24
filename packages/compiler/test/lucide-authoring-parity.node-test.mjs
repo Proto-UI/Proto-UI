@@ -3,19 +3,10 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import { createProtoProgram, analyzeProtoProgram } from '../src/frontend.ts';
+import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitReact } from '../src/targets/react.ts';
-import { emitVue2 } from '../src/targets/vue2.ts';
-import { emitVue3 } from '../src/targets/vue3.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
-import {
-  discoverFamilies,
-  measureEntry,
-  planEntries,
-} from './benchmarks/official-library-inventory.mjs';
-import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated as loadCompiledModule } from './fixtures/load-generated.mjs';
 
 const require = createRequire(import.meta.url);
@@ -43,75 +34,6 @@ function readSvgSnapshot(svg) {
     ]),
   };
 }
-
-test('PU-2: Lucide fixed icons across all 7 SVG tags and dynamic lucide-icon pass official measureEntry and strict 6-target lowering', async () => {
-  const inventory = discoverFamilies();
-  const lucide = inventory.families.find((family) => family.family === 'lucide');
-  assert.ok(lucide, 'lucide family present');
-  assert.equal(lucide.prototypeCount, 1696);
-  assert.equal(lucide.asHooks, 1696);
-  assert.equal(lucide.prototypeFiles, 1);
-
-  const plan = planEntries([lucide]);
-  // Verify official per-entry measureEntry on both a fixed icon and the 1,695-case dynamic lucide-icon.
-  for (const subpath of ['./icons/activity', '.']) {
-    const entry = plan.entries.find((item) => item.subpath === subpath);
-    assert.ok(entry, `missing planned entry for ${subpath}`);
-    const measured = await measureEntry(entry, inventory);
-    assert.equal(measured.frontend.sourceValid, true, `${entry.id}: sourceValid`);
-    assert.equal(measured.frontend.analysisComplete, true, `${entry.id}: analysisComplete`);
-    assert.equal(measured.producer.status, 'produced', `${entry.id}: producer status`);
-    for (const target of ['react', 'gpui', 'vue3', 'vue2', 'web-components']) {
-      assert.equal(measured.targets[target].sourceGenerated, true, `${entry.id}: ${target}`);
-    }
-    assert.equal(
-      measured.experimentalTargets.flutter.sourceGenerated,
-      true,
-      `${entry.id}: flutter`
-    );
-  }
-
-  // Strict TypeScript verification of emitted four Web modules across all 7 supported SVG tags:
-  // path (activity), circle+line (zoom-out), rect+polyline (album), ellipse (cone), polygon (navigation-2).
-  const fixedSubpaths = [
-    './icons/activity',
-    './icons/zoom-out',
-    './icons/album',
-    './icons/cone',
-    './icons/navigation-2',
-  ];
-  const fixedFiles = fixedSubpaths.map((subpath) => {
-    const entry = plan.entries.find((item) => item.subpath === subpath);
-    assert.ok(entry, `missing planned entry for ${subpath}`);
-    return path.resolve(repoRoot, entry.entry);
-  });
-  const program = createProtoProgram({ rootNames: fixedFiles, currentDirectory: repoRoot });
-  const analysis = analyzeProtoProgram(program);
-  assert.equal(analysis.sourceValid, true);
-  assert.equal(analysis.analysisComplete, true);
-  const components = fixedFiles.map((fileName) => {
-    const res = produceComponentIR(program, { fileName, exportName: 'default' });
-    assert.equal(res.status, 'produced', JSON.stringify(res.diagnostics));
-    return res.component;
-  });
-  for (const [target, emit] of [
-    ['react', emitReact],
-    ['vue3', emitVue3],
-    ['vue2', emitVue2],
-    ['web-components', emitWebComponents],
-  ]) {
-    typecheckNativeModule(
-      components.map((component) => emit(component)),
-      target
-    );
-  }
-
-  // Fixed icon output retains only its own geometry and excludes other icons' geometry.
-  const activityReact = emitReact(components[0]);
-  assert.match(activityReact, /M22 12h-2\.48/);
-  assert.doesNotMatch(activityReact, /16\.65/);
-  assert.doesNotThrow(() => emitGpui(components[0]));
-});
 
 test('PU-2: same Lucide author source renders identically across React Adapter, compiled React, Web Component Adapter, and compiled Web Components', async (t) => {
   const win = new Window({ url: 'http://localhost/' });

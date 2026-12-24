@@ -4,10 +4,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_meterParts {
@@ -28,9 +27,6 @@ type Data0 = {
 };
 function sameData0(a: Data0, b: Data0): boolean {
     return a.indeterminate === b.indeterminate && Object.is(a.percentage, b.percentage) && a.status === b.status && Object.is(a.value, b.value) && a.valueText === b.valueText;
-}
-function when_2(material_2: string): boolean {
-    return material_2 === "auto";
 }
 export interface LiquidGlassMeterTrackProjection {
     readonly value: number;
@@ -139,7 +135,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
     #open(): LiquidGlassMeterTrackView {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "track">("track", false);
         const context_base_meter = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
@@ -150,7 +146,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "LiquidGlassMeterTrack.percentage");
         let indeterminate: boolean = false;
@@ -226,11 +222,11 @@ class LiquidGlassMeterTrack extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_2($inputs.material), $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_2($inputs.material)) {
+                if ($inputs.material === "auto") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 return $candidates;
@@ -252,9 +248,9 @@ class LiquidGlassMeterTrack extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_2($renderInputs.material), this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "h-2.5", "w-full", "overflow-hidden", "rounded-full", "border", "border-border", "bg-muted", "text-foreground", "shadow-inner"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("block h-2.5 w-full overflow-hidden rounded-full border border-border bg-muted text-foreground shadow-inner");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
@@ -281,9 +277,9 @@ class LiquidGlassMeterTrack extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_meterDomain, read => {
                     $part_fam_0.bind(read());
@@ -331,24 +327,13 @@ class LiquidGlassMeterTrack extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-meter", "LiquidGlassMeterTrack.base-meter");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-meter", "LiquidGlassMeterTrack.base-meter"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, METER_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, METER_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -356,16 +341,8 @@ class LiquidGlassMeterTrack extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-meter", "LiquidGlassMeterTrack.base-meter");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -392,7 +369,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -406,8 +383,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

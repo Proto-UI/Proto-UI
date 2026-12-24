@@ -6,10 +6,6 @@ import { ownMember, readEnum, readNumber, readObject, readText, readTextList } f
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -100,7 +96,7 @@ const SceneSurface = Vue.extend({
         });
         Object.defineProperty($vm, SceneSurfaceKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     void $vm.preferenceSource;
                     void $vm.materialProvider;
                     $rendered = [true, "surface-regular", $vm.preferenceSource, $vm.materialProvider];
@@ -108,7 +104,7 @@ const SceneSurface = Vue.extend({
                     return h("section", {
                         class: "surface-regular"
                     }, ["Scene"]);
-                })(),
+                },
                 created() {
                     $vm.$watch(() => [$vm.preferenceSource, $vm.materialProvider], () => {
                         $material.update($vm.preferenceSource, $vm.materialProvider);

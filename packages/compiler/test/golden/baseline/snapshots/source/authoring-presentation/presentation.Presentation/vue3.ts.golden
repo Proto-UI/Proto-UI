@@ -73,18 +73,15 @@ const Presentation = defineComponent({
         }
     },
     setup(props, { slots: $slots }) {
-        return () => (() => {
+        return () => {
             const items = props.items as unknown === undefined ? missingInput("Presentation.items") : readTextList(props.items, "Presentation.items");
             return h("div", null, [h(Exact, { key: "e" }), h(Later, { key: "l" }), h(Axis, { key: "a" }), h(Rows, { key: "r", items: items }, {
                     item: $slots.item
                 }), h(Anchored, { key: "s" }), h(Fade, { key: "f" }), h(Quiet, { key: "q" })]);
-        })();
+        };
     }
 });
 export { Presentation };
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -163,19 +160,16 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => (() => {
+        return () => {
             $revision = revision.value;
             $geometry.publish(revision.value);
             return h("section", {
                 ref: $bindView
-            }, [text(revision.value)]);
-        })();
+            }, [revision.value === 1 ? "one" : "other"]);
+        };
     }
 });
 export { Exact };
-function text_2(revision_3: number): string {
-    return revision_3 === 1 ? "one" : "other";
-}
 export interface LaterProjection {
 }
 export interface LaterHandle extends LaterProjection {
@@ -254,13 +248,13 @@ const Later = defineComponent({
         $expose_2({
             advance: advance_2
         });
-        return () => (() => {
+        return () => {
             $revision_2 = revision_2.value;
             $geometry_2.publish(revision_2.value);
             return h("section", {
                 ref: $bindView_2
-            }, [text_2(revision_2.value)]);
-        })();
+            }, [revision_2.value === 1 ? "one" : "other"]);
+        };
     }
 });
 export { Later };
@@ -332,14 +326,14 @@ const Axis = defineComponent({
             $viewEpoch_3(null);
             $owner_4.release();
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_4 = $owner_4.read();
             $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
             $geometry_3.land();
             return h("section", {
                 ref: $bindView_3
             }, []);
-        })();
+        };
     }
 });
 export { Axis };
@@ -369,7 +363,7 @@ const Rows = defineComponent({
             extent: props_3.extent as unknown === undefined ? 20 : readNumber(props_3.extent, "Rows.extent"),
             position: props_3.position as unknown === undefined ? 0 : readNumber(props_3.position, "Rows.position")
         }));
-        const $initialInputs_2 = $owner_5.read();
+        $owner_5.read();
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refreshTick = shallowRef(0);
@@ -458,21 +452,19 @@ const Rows = defineComponent({
         });
         return () => {
             void $refreshTick.value;
-            return (() => {
-                const $renderInputs_5 = $owner_5.read();
-                const $req = $windowRequest = $window.request;
-                return h("section", {
-                    ref: $bindView_4
-                }, [h("div", {
-                        style: $window.trackStyle
-                    }, [...$req ? $req.keys.map(($k, $i) => h("div", {
-                            key: $k,
-                            "data-window-key": $k,
-                            style: $window.rowStyle($req.start + $i)
-                        }, [...$slots_5.item?.({
-                                key: $k
-                            }) ?? []])) : []])]);
-            })();
+            $owner_5.read();
+            const $req = $windowRequest = $window.request;
+            return h("section", {
+                ref: $bindView_4
+            }, [h("div", {
+                    style: $window.trackStyle
+                }, [...$req ? $req.keys.map(($k, $i) => h("div", {
+                        key: $k,
+                        "data-window-key": $k,
+                        style: $window.rowStyle($req.start + $i)
+                    }, [...$slots_5.item?.({
+                            key: $k
+                        }) ?? []])) : []])]);
         };
     }
 });
@@ -605,14 +597,12 @@ const Fade = defineComponent({
         });
         return () => {
             void $refreshTick_2.value;
-            return (() => {
-                const $renderInputs_7 = $owner_7.read();
-                $revision_3 = $renderInputs_7.noise;
-                $geometry_6.publish($renderInputs_7.noise);
-                return h("section", {
-                    ref: $bindView_6
-                }, [...($presence.keepsContent($renderInputs_7.shown) ? [h("span", null, [...$slots_7.default?.() ?? []])] : [])]);
-            })();
+            const $renderInputs_7 = $owner_7.read();
+            $revision_3 = $renderInputs_7.noise;
+            $geometry_6.publish($renderInputs_7.noise);
+            return h("section", {
+                ref: $bindView_6
+            }, [...($presence.keepsContent($renderInputs_7.shown) ? [h("span", null, [...$slots_7.default?.() ?? []])] : [])]);
         };
     }
 });
@@ -676,14 +666,12 @@ const Quiet = defineComponent({
         });
         return () => {
             void $refreshTick_3.value;
-            return (() => {
-                const $renderInputs_8 = $owner_8.read();
-                $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
-                $geometry_7.land();
-                return h("section", {
-                    ref: $bindView_7
-                }, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h("i", null, [])] : [])]);
-            })();
+            const $renderInputs_8 = $owner_8.read();
+            $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
+            $geometry_7.land();
+            return h("section", {
+                ref: $bindView_7
+            }, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h("i", null, [])] : [])]);
         };
     }
 });

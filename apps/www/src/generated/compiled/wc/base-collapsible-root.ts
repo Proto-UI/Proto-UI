@@ -67,9 +67,6 @@ function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
 }
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
-}
 export interface BaseCollapsibleRootProjection {
     readonly open: boolean;
     readonly disabled: boolean;
@@ -93,6 +90,11 @@ type BaseCollapsibleRootView = {
 class BaseCollapsibleRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["open", "defaultOpen", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -198,7 +200,7 @@ class BaseCollapsibleRoot extends HTMLElement {
             })))($after_2, $before_2);
         };
         function rejectDuplicateTrigger(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_1_exit: {
                     if ($part_fam_0.partsOf("trigger").length <= 1) {
                         break inline_1_exit;
@@ -209,7 +211,7 @@ class BaseCollapsibleRoot extends HTMLElement {
             });
         }
         function rejectDuplicateContent(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_2_exit: {
                     if ($part_fam_0.partsOf("content").length <= 1) {
                         break inline_2_exit;
@@ -360,7 +362,7 @@ class BaseCollapsibleRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -451,11 +453,6 @@ class BaseCollapsibleRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_collapsibleDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

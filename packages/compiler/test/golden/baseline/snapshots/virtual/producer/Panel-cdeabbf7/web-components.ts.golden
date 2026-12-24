@@ -16,9 +16,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 type PanelView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -27,6 +24,14 @@ type PanelView = {
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, FDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;
@@ -41,9 +46,9 @@ class Panel extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const _root = this.ownerDocument.createElement("i");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = text();
+            text.data = depthOf(3) > 2 ? "deep" : "shallow";
         };
         return this.#view = {
             root: _root,
@@ -56,11 +61,6 @@ class Panel extends HTMLElement {
         };
     }
     #anatomyProvide0: (() => PartDomain<FParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, FDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

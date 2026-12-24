@@ -18,9 +18,6 @@ export interface LevelReaderProps {
     readonly styleProjection?: (projection: LevelReaderProjection) => CSSProperties;
     readonly ref?: Ref<LevelReaderHandle>;
 }
-function provide_level_2(value_2: string): string {
-    return value_2;
-}
 export interface LevelOwnerProjection {
     readonly value: string;
 }
@@ -43,7 +40,7 @@ const LevelOwner = forwardRef<LevelOwnerHandle, LevelOwnerProps>((props, ref) =>
             return;
         });
     }
-    const contextValue = useProvidedContext(LEVEL, provide_level_2(value), () => provide_level_2(valueRef.current));
+    const contextValue = useProvidedContext(LEVEL, value, () => valueRef.current);
     const contextValue_2 = useProvidedContext(OTHER, "other", () => "other");
     const $handle = useRef<LevelOwnerHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
@@ -65,12 +62,6 @@ const LevelOwner = forwardRef<LevelOwnerHandle, LevelOwnerProps>((props, ref) =>
 export { LevelOwner };
 function init_initial(level: string): string {
     return level;
-}
-function visibleLevel(level: string): string {
-    return level;
-}
-function text_3(level: string): string {
-    return visibleLevel(level);
 }
 export interface LevelReaderProjection {
     readonly initial: string;
@@ -100,6 +91,6 @@ const LevelReader = forwardRef<LevelReaderHandle, LevelReaderProps>((_props, ref
             initial: initial,
             current: context_levelValue
         }))
-    }, initial, " / ", text_3(context_levelValue)));
+    }, initial, " / ", context_levelValue));
 });
 export { LevelReader };

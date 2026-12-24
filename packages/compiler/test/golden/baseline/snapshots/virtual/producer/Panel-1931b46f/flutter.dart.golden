@@ -14,12 +14,8 @@ class PanelState extends State<Panel> {
     return text + ' 🙂';
   }
 
-  String _text() {
-    return _decorate(widget.value);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_decorate(widget.value));
   }
 }

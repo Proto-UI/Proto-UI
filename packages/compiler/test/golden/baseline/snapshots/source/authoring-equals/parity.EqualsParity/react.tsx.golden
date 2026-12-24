@@ -28,18 +28,6 @@ type Data1 = {
 function equalData1(a: Data1, b: Data1): boolean {
     return a.label === b.label && a.score === b.score;
 }
-type Data2 = {
-    readonly value: number;
-};
-function equalData2(a: Data2, b: Data2): boolean {
-    return a.value === b.value;
-}
-type Data3 = {
-    readonly error: string;
-};
-function equalData3(a: Data3, b: Data3): boolean {
-    return a.error === b.error;
-}
 type Data4 = {
     readonly kind: "err";
     readonly error: string;
@@ -89,18 +77,6 @@ function branded(leftText_2: string, rightText_2: string): string {
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightText_2, debugName: "same" }), count: 1 });
     return equalData6(a, b) ? "1" : "0";
 }
-function text(leftNum_2: number, rightNum_2: number, leftText_2: string, rightText_2: string): string {
-    return records(leftNum_2, rightNum_2, leftText_2, rightText_2);
-}
-function text_2(optA_2: Data0, optB_2: Data0): string {
-    return presence(optA_2, optB_2);
-}
-function text_3(leftNum_2: number, rightNum_2: number, leftText_2: string, ok_2: boolean): string {
-    return outcome(leftNum_2, rightNum_2, leftText_2, ok_2);
-}
-function text_4(leftText_2: string, rightText_2: string): string {
-    return branded(leftText_2, rightText_2);
-}
 export interface EqualsParityProjection {
     readonly records: string;
     readonly presence: string;
@@ -114,8 +90,8 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
     const rightNum = Object.hasOwn(props, "rightNum") ? readNumber(props.rightNum, "EqualsParity.rightNum") : 0;
     const leftText = Object.hasOwn(props, "leftText") ? readText(props.leftText, "EqualsParity.leftText") : "a";
     const rightText = Object.hasOwn(props, "rightText") ? readText(props.rightText, "EqualsParity.rightText") : "a";
-    const optA = Object.hasOwn(props, "optA") ? presentInput(readText(props.optA, "EqualsParity.optA")) : omittedInput;
-    const optB = Object.hasOwn(props, "optB") ? presentInput(readText(props.optB, "EqualsParity.optB")) : omittedInput;
+    const optA = props.optA === undefined ? omittedInput : presentInput(readText(props.optA, "EqualsParity.optA"));
+    const optB = props.optB === undefined ? omittedInput : presentInput(readText(props.optB, "EqualsParity.optB"));
     const ok = Object.hasOwn(props, "ok") ? readBool(props.ok, "EqualsParity.ok") : true;
     const $owner = useRetainedInputs({
         leftNum: leftNum,
@@ -151,6 +127,6 @@ const EqualsParity = forwardRef<EqualsParityHandle, EqualsParityProps>((props, r
             outcome: outcome(leftNum, rightNum, leftText, ok),
             branded: branded(leftText, rightText)
         }))
-    }, text(leftNum, rightNum, leftText, rightText), text_2(optA, optB), text_3(leftNum, rightNum, leftText, ok), text_4(leftText, rightText)));
+    }, records(leftNum, rightNum, leftText, rightText), presence(optA, optB), outcome(leftNum, rightNum, leftText, ok), branded(leftText, rightText)));
 });
 export { EqualsParity };

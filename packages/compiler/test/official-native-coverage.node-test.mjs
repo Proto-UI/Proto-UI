@@ -82,6 +82,7 @@ const gpui = [
     `${library}/checkbox/indicator`,
     `${library}/dropdown/separator`,
     `${library}/live-region/root`,
+    `${library}/radio-group/indicator`,
   ]),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
@@ -107,6 +108,25 @@ const gpui = [
   'shadcn/scroll-area/thumb',
   'shadcn/separator/root',
   'shadcn/tabs/indicator',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/alert-dialog/description`,
+    `${library}/alert-dialog/title`,
+    `${library}/dialog/description`,
+    `${library}/dialog/title`,
+    `${library}/drawer/description`,
+    `${library}/drawer/title`,
+    `${library}/dropdown/label`,
+    `${library}/field/description`,
+    `${library}/fieldset/description`,
+    `${library}/fieldset/legend`,
+    `${library}/meter/label`,
+    `${library}/popover/description`,
+    `${library}/popover/title`,
+    `${library}/progress/label`,
+    `${library}/toast/description`,
+    `${library}/toast/title`,
+  ]),
+  ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
 ];
 const targets = {
   gpui: {
@@ -131,9 +151,14 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toolbar/separator`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/dropdown/group`,
+        `${library}/fieldset/root`,
+        `${library}/meter/root`,
+        `${library}/progress/root`,
+        `${library}/toolbar/separator`,
+      ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
     ],
   },
   flutter: {
@@ -156,9 +181,13 @@ const targets = {
         (library) => `${library}/tabs/indicator`
       ),
       'base/switch/thumb',
-      'base/checkbox/indicator',
-      'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/checkbox/indicator`,
+        `${library}/image/root`,
+        `${library}/radio-group/indicator`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/field/description`,
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
       ]),
@@ -166,6 +195,12 @@ const targets = {
         `${library}/meter/label`,
         `${library}/progress/label`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) =>
+        ['drawer', 'toast'].flatMap((family) => [
+          `${library}/${family}/description`,
+          `${library}/${family}/title`,
+        ])
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
@@ -244,7 +279,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 304;
+const partCount = 334;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = ['base/button/focus-retained-visibility', 'liquid-glass/surface/root'];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

@@ -100,7 +100,7 @@ class Row extends HTMLElement {
             label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Row.label")
         });
         const $owner = new LiveInputs($readInputs);
-        const $initialInputs = $readInputs();
+        $readInputs();
         let disabled: boolean = false;
         let index: number = -1;
         let noticed: number = -1;
@@ -132,7 +132,7 @@ class Row extends HTMLElement {
             });
         }
         function locate(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let index_2: number = index;
                 index_2 = $part_fam_0.indexOfSelf();
                 if (!Object.is(index, index = index_2))
@@ -149,7 +149,7 @@ class Row extends HTMLElement {
             });
         }
         function notice(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let noticed_2: number = noticed;
                 noticed_2 = $part_fam_0.indexOfSelf();
                 if (!Object.is(noticed, noticed = noticed_2))
@@ -165,7 +165,7 @@ class Row extends HTMLElement {
         });
         let $created = false;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -187,7 +187,7 @@ class Row extends HTMLElement {
                 disabled: disabled,
                 index: index
             })));
-            text_2.data = $renderInputs.label;
+            text.data = $renderInputs.label;
         };
         return this.#view = {
             root: _root,

@@ -3,9 +3,6 @@ import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function caption(label_2: string): string {
     return "shared " + label_2;
 }
-function text(label_2: string): string {
-    return caption(label_2);
-}
 const ProfileLabelKey = Symbol();
 const readProfileLabelOwner = (vm: object) => (vm as {
     [ProfileLabelKey]: {
@@ -24,10 +21,10 @@ const ProfileLabel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, ProfileLabelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "default" : readText($vm.label, "ProfileLabel.label");
-                    return h("span", {}, [text(label)]);
-                })()
+                    return h("span", {}, [caption(label)]);
+                }
             }
         });
         return {};

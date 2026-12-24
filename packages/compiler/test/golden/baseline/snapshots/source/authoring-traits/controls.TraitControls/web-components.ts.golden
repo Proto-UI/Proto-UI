@@ -57,9 +57,6 @@ class TraitControls extends HTMLElement {
     }
 }
 export { TraitControls };
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
-}
 function initialize_active(active_3: Data0): boolean {
     const matched = active_3;
     if (matched.kind === "present") {
@@ -354,7 +351,7 @@ class Toggle extends HTMLElement {
         _root_2.type = "button";
         _root_2.setAttribute("role", "button");
         _root_2.setAttribute("data-pui-a11y-actions", "activate");
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -370,7 +367,7 @@ class Toggle extends HTMLElement {
         const $render_2 = () => {
             $renderInputs_2 = $owner_2.read();
             this.#sync?.();
-            _root_2.className = mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(focused ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(focusVisible ? Object.freeze(["bg-green-500", "visible"]) : []), ...(active ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" ");
+            _root_2.className = mergeTwTokensV0(["bg-gray-500", "base", ...(focused ? ["bg-blue-500", "focused"] : []), ...(focusVisible ? ["bg-green-500", "visible"] : []), ...(active ? ["bg-red-500", "active"] : [])]).tokens.join(" ");
             _root_2.removeAttribute("style");
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Toggle.styleProjection")?.(Object.freeze({
                 focused: focused,
@@ -383,7 +380,7 @@ class Toggle extends HTMLElement {
             _root_2.setAttribute("tabindex", String($renderInputs_2.focusDisabled ? -1 : 0));
             _root_2.setAttribute("aria-pressed", active ? "true" : "false");
             _root_2.setAttribute("aria-disabled", $renderInputs_2.disabled ? "true" : "false");
-            text_2.data = text(active);
+            text.data = active ? "On" : "Off";
         };
         return this.#view = {
             root: _root_2,
@@ -590,7 +587,7 @@ class Button extends HTMLElement {
             puiTriggerParent: this.#in_puiTriggerParent
         }));
         let $renderInputs_3 = $owner_3.read();
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         let focused_2: boolean = false;
         let focusVisible_2: boolean = false;
         let count: number = 0;
@@ -680,7 +677,7 @@ class Button extends HTMLElement {
         const $render_3 = () => {
             $renderInputs_3 = $owner_3.read();
             this.#sync?.();
-            _root_3.className = mergeTwTokensV0([...Object.freeze(["anchor"]), ...(focused_2 ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" ");
+            _root_3.className = ["anchor", focused_2 ? "bg-blue-500 focused" : ""].filter(Boolean).join(" ");
             _root_3.removeAttribute("style");
             Object.assign(_root_3.style, readCallback(this.#in_styleProjection, "Button.styleProjection")?.(Object.freeze({
                 focused: focused_2,
@@ -831,7 +828,7 @@ class Label extends HTMLElement {
         });
         this.#bind = $bindView_3;
         const _root_4 = this.ownerDocument.createElement("span");
-        const text_4 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -845,7 +842,7 @@ class Label extends HTMLElement {
         };
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
-            text_4.data = "Enable alerts";
+            text_2.data = "Enable alerts";
         };
         this.#root = _root_4;
         this.append(_root_4);

@@ -18,6 +18,7 @@ export const FLUTTER_SVG_NAMES = [
   'AspectRatio',
   'Builder',
   'Canvas',
+  'Center',
   'Color',
   'CustomPaint',
   'CustomPainter',

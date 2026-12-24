@@ -25,13 +25,13 @@ Liquid Glass Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全�
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/text')}
   layout="browser"
   initialHost="wc"
-  label="Text 原型与目标代码映射"
+  label="Text 用法示例"
 />
 
 ### Liquid Glass 材质层次与可读性规范
@@ -41,7 +41,7 @@ Liquid Glass Text 基于 [Base Text](/zh-cn/ui-libraries/base/text/) 提供全�
 - **文字不叠加玻璃**：长正文和内容标题应落在清晰的不透明内容画布上；位于悬浮 Liquid Glass 控件或工具栏内的标签通过 `tone="inherit"` 继承外层前景色，切勿给 Text 自身套用玻璃材质或在玻璃表面内再次叠加玻璃（避免 glass-on-glass）。
 - **常规与强调层级**：常规透明控件（`material="auto"`）内部适合使用高对比度主色文字搭配弱化副标题（`tone="muted"`）；强调染色表面（`solid` / `prominent`）内部应使用 `tone="inherit"` 保持白色前景可读性。
 - **减弱透明度与高对比度回退**：当用户开启减少透明度、增强对比度或外层容器切换为 `material="opaque"` 时，依靠主题语义前景色与 `tone="inherit"` 即可平滑保持清晰对比度，无需依赖半透明降暗。
-- **行高、字距与选择策略**：`leading="size"` 保留字号内建行高，`leading="tighter"` 为 `1.1`，`tracking="tighter"` 为 `-0.05em`；Text 不覆盖 `user-select`，正文保持自然可选，标题与链接语义仍由外层原生 `h1`、`p`、`label`、`a` 或 `button` 负责。
+- **行高、字距与选择策略**：`leading="size"` 使用苹果文本样式的行高（`base` 即正文，17/22 px），`leading="tighter"` 为 `1.1`，`tracking="tighter"` 为 `-0.05em`；Text 不覆盖 `user-select`，正文保持自然可选，标题与链接语义仍由外层原生 `h1`、`p`、`label`、`a` 或 `button` 负责。
 
 ## 示例
 

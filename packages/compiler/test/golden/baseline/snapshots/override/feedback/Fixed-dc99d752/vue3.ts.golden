@@ -1,8 +1,5 @@
 import { readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-function svg_width(size_2: number): number {
-    return size_2 * 2;
-}
 const Fixed = defineComponent({
     name: "Fixed",
     props: {
@@ -24,14 +21,14 @@ const Fixed = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const size = props.size as unknown === undefined ? 24 : readNumber(props.size, "Fixed.size");
             const strokeWidth = props.strokeWidth as unknown === undefined ? 2 : readNumber(props.strokeWidth, "Fixed.strokeWidth");
             const stroke = props.stroke as unknown === undefined ? "currentColor" : readText(props.stroke, "Fixed.stroke");
             const fill = props.fill as unknown === undefined ? "none" : readText(props.fill, "Fixed.fill");
             return h("svg", {
                 viewBox: "0 0 24 24",
-                width: svg_width(size),
+                width: size * 2,
                 height: size,
                 "stroke-width": strokeWidth,
                 stroke: stroke,
@@ -61,7 +58,7 @@ const Fixed = defineComponent({
                     }, []), h("polygon", {
                         points: "1,2 3,4 5,6"
                     }, [])])]);
-        })();
+        };
     }
 });
 export { Fixed };

@@ -6,11 +6,8 @@ export interface ProfileLabelProps {
 function caption(label_2: string): string {
     return "nearest " + label_2;
 }
-function text(label_2: string): string {
-    return caption(label_2);
-}
 function ProfileLabel(props: ProfileLabelProps) {
     const label = Object.hasOwn(props, "label") ? readText(props.label, "ProfileLabel.label") : "default";
-    return createElement("span", null, text(label));
+    return createElement("span", null, caption(label));
 }
 export { ProfileLabel };

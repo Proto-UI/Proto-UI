@@ -142,10 +142,6 @@ class ControlledNumberState extends State<ControlledNumber> {
     });
   }
 
-  String _text() {
-    return _local == 0.0 ? 'zero' : 'nonzero';
-  }
-
   double _initialize_local() {
     if (widget.value case final accepted?) {
       return accepted;
@@ -156,7 +152,7 @@ class ControlledNumberState extends State<ControlledNumber> {
 
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_local == 0.0 ? 'zero' : 'nonzero');
   }
 }
 

@@ -30,20 +30,8 @@ type Data3 = {
 function sameData3(a: Data3, b: Data3): boolean {
     return a.quiet === b.quiet;
 }
-function shape(left_2: number): Data1 {
-    return Object.freeze({ zero: left_2 === 0 });
-}
-function obs_0_2(left_2: number): Data1 {
-    return shape(left_2);
-}
 function levelShape(level: number): Data3 {
     return Object.freeze({ quiet: level === 0 });
-}
-function obs_0_5(level: number): Data3 {
-    return levelShape(level);
-}
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
 }
 function initialize_active(active_3: Data0, initial_2: boolean): boolean {
     const matched = active_3;
@@ -128,12 +116,12 @@ const ObserverProbe = defineComponent({
             const previous = stateCell.value.$inputs.active;
             const previous_2 = stateCell.value["st_active:1"];
             const previous_3 = stateCell.value.$inputs.disabled;
-            const previous_4 = obs_0_5(stateCell.value.$inputs.context_levelValue);
+            const previous_4 = levelShape(stateCell.value.$inputs.context_levelValue);
             stateCell.value = Object.freeze({ $inputs: $after, "st_active:1": $after.active.kind === "present" && (stateCell.value.$inputs.active.kind === "omitted" || !(stateCell.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell.value["st_active:1"] });
             const changed = !sameData0(previous, $after.active);
             const changed_2 = !(previous_2 === stateCell.value["st_active:1"]);
             const changed_3 = !(previous_3 === $after.disabled);
-            const changed_4 = !sameData3(previous_4, obs_0_5($after.context_levelValue));
+            const changed_4 = !sameData3(previous_4, levelShape($after.context_levelValue));
             if (changed || changed_2)
                 observeCallback(observeActive());
             if (changed_3)
@@ -176,11 +164,11 @@ const ObserverProbe = defineComponent({
                 right_2 = value + 1;
                 const previous = stateCell_2.value["st_left:5"];
                 const previous_2 = stateCell_2.value["st_right:7"];
-                const previous_3 = obs_0_2(stateCell_2.value["st_left:5"]);
+                const previous_3 = Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 });
                 stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 });
                 const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
                 const changed_2 = !Object.is(previous_2, stateCell_2.value["st_right:7"]);
-                const changed_3 = !sameData1(previous_3, obs_0_2(stateCell_2.value["st_left:5"]));
+                const changed_3 = !sameData1(previous_3, Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 }));
                 if (changed || changed_2)
                     observeCallback(observePair());
                 if (changed_3)
@@ -197,10 +185,10 @@ const ObserverProbe = defineComponent({
                 let left_2: number = stateCell_2.value["st_left:5"];
                 left_2 = 9;
                 const previous = stateCell_2.value["st_left:5"];
-                const previous_2 = obs_0_2(stateCell_2.value["st_left:5"]);
+                const previous_2 = Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 });
                 stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell_2.value["st_right:7"] });
                 const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
-                const changed_2 = !sameData1(previous_2, obs_0_2(stateCell_2.value["st_left:5"]));
+                const changed_2 = !sameData1(previous_2, Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 }));
                 if (changed)
                     observeCallback(observePair());
                 if (changed_2)
@@ -324,7 +312,7 @@ const ObserverProbe = defineComponent({
             publish: publish,
             discard: discard
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("button", {
                 ref: $bindView,
@@ -335,8 +323,8 @@ const ObserverProbe = defineComponent({
                     left: stateCell_2.value["st_left:5"],
                     right: stateCell_2.value["st_right:7"]
                 }))
-            }, [text(stateCell.value["st_active:1"])]);
-        })();
+            }, [stateCell.value["st_active:1"] ? "On" : "Off"]);
+        };
     }
 });
 export { ObserverProbe };

@@ -14,16 +14,8 @@ class PState extends State<P> {
     return a + b;
   }
 
-  String _d() {
-    return _add(widget.n, 10.0) == 11.0 ? 'y' : 'n';
-  }
-
-  String _text() {
-    return _d();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_add(widget.n, 10.0) == 11.0 ? 'y' : 'n');
   }
 }

@@ -1,5 +1,4 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readNumber, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 const Feedback = defineComponent({
@@ -26,7 +25,7 @@ const Wrapper = defineComponent({
         const $owner_2 = new LiveInputs(() => ({
             label: props.label as unknown === undefined ? "before" : readText(props.label, "Wrapper.label")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const active = shallowRef<boolean>(false);
         function toggle(): ActionDispatch<void> {
             if (!$owner_2.active())
@@ -45,12 +44,12 @@ const Wrapper = defineComponent({
         $expose({
             toggle: toggle
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("section", {
-                class: mergeTwTokensV0([...(active.value ? Object.freeze(["active"]) : [])]).tokens.join(" ")
+                class: active.value ? "active" : ""
             }, [$renderInputs_2.label, h("div", null, [...$slots_2.default?.() ?? []]), "after"]);
-        })();
+        };
     }
 });
 export { Wrapper };
@@ -75,7 +74,7 @@ const Fixed = defineComponent({
         }
     },
     setup(props_2) {
-        return () => (() => {
+        return () => {
             const size = props_2.size as unknown === undefined ? 24 : readNumber(props_2.size, "Fixed.size");
             const strokeWidth = props_2.strokeWidth as unknown === undefined ? 2 : readNumber(props_2.strokeWidth, "Fixed.strokeWidth");
             const stroke = props_2.stroke as unknown === undefined ? "currentColor" : readText(props_2.stroke, "Fixed.stroke");
@@ -92,7 +91,7 @@ const Fixed = defineComponent({
             }, [h("path", {
                     d: "M1 2L9 10"
                 }, [])]);
-        })();
+        };
     }
 });
 export { Fixed };
@@ -105,7 +104,7 @@ const Dynamic = defineComponent({
         }
     },
     setup(props_3) {
-        return () => (() => {
+        return () => {
             const name = props_3.name as unknown === undefined ? "curve" : readEnum(props_3.name, ["curve", "ring"], "Dynamic.name");
             return h("svg", {
                 viewBox: "0 0 24 24",
@@ -133,7 +132,7 @@ const Dynamic = defineComponent({
                         default: return [];
                     }
                 })(name)]);
-        })();
+        };
     }
 });
 export { Dynamic };

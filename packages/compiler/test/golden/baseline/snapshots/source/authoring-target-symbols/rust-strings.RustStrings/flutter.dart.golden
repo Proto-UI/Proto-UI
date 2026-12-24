@@ -10,13 +10,9 @@ class RustStrings extends StatefulWidget {
 class RustStringsState extends State<RustStrings> {
   late final RustStringsHandle handle = RustStringsHandle._(this);
 
-  String _text() {
-    return 'C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text('C:\\foo|\\bar|\\u0041|\\u{41}|\\\\|ending\\');
   }
 }
 

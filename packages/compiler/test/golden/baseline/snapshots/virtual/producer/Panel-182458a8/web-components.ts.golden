@@ -1,6 +1,3 @@
-function text(): string {
-    return 1 === 1 ? "first" : "second";
-}
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -8,9 +5,9 @@ class Panel extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = text();
+            text.data = 1 === 1 ? "first" : "second";
         };
         this.#root = _root;
         this.append(_root);

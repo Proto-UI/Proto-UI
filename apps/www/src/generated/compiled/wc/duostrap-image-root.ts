@@ -4,7 +4,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum, readFallbackText, readText } from "@proto.ui/compiler/support/values";
 interface DuostrapImageRootEvents {
     readonly loadingStatusChange: globalThis.CustomEvent<Data0>;
@@ -37,24 +36,9 @@ function decorative(a11yMode_2: string): boolean {
 function source(source_3: string, a11yMode_2: string, alternativeText_2: string): string {
     const requested = source_3;
     const isDecorative = decorative(a11yMode_2);
-    const hasAlt = !(alternativeText_2 === "");
+    const hasAlt = alternativeText_2 !== "";
     const valid = isDecorative ? !hasAlt : hasAlt;
-    return !(requested === "") && valid ? requested : "";
-}
-function image_view_decorative(a11yMode_2: string): boolean {
-    return decorative(a11yMode_2);
-}
-function when_2(appearance_2: string): boolean {
-    return !(appearance_2 === "polaroid");
-}
-function when_3(appearance_2: string): boolean {
-    return appearance_2 === "rounded";
-}
-function when_4(appearance_2: string): boolean {
-    return appearance_2 === "polaroid";
-}
-function when_5(appearance_2: string): boolean {
-    return appearance_2 === "circle";
+    return requested !== "" && valid ? requested : "";
 }
 export interface DuostrapImageRootProjection {
     readonly source: string;
@@ -193,12 +177,12 @@ class DuostrapImageRoot extends HTMLElement {
             fit: readFallbackEnum(this.#has_fit, this.#in_fit, prevProp($prev, "fit"), "contain", ["contain", "cover", "fill"])
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let loadingStatus: string = "idle";
         const $nativeControl = createImageView();
-        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, image_view_decorative($renderInputs.a11yMode), $renderInputs.fit];
+        const $syncDeps = () => [$renderInputs.source, $renderInputs.alternativeText, decorative($renderInputs.a11yMode), $renderInputs.fit];
         const $syncEffect = () => {
-            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: image_view_decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
+            $nativeControl.update({ src: $renderInputs.source, alt: $renderInputs.alternativeText, decorative: decorative($renderInputs.a11yMode), fit: $renderInputs.fit });
         };
         let $prevDeps = $syncDeps();
         $syncEffect();
@@ -257,7 +241,7 @@ class DuostrapImageRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["max-w-full", "h-auto", "align-middle"]) : []), ...(when_2($renderInputs.appearance) ? Object.freeze(["border-0"]) : []), ...(when_3($renderInputs.appearance) ? Object.freeze(["rounded-[6px]"]) : []), ...(when_4($renderInputs.appearance) ? Object.freeze(["p-[4px]", "bg-white", "border", "border-[rgb(0_0_0/20%)]", "shadow-[0_1px_3px_rgb(0_0_0/10%)]"]) : []), ...(when_5($renderInputs.appearance) ? Object.freeze(["rounded-[500px]"]) : [])]).tokens.join(" ");
+            _root.className = ["max-w-full h-auto align-middle", $renderInputs.appearance !== "polaroid" ? "border-0" : "", $renderInputs.appearance === "rounded" ? "rounded-[6px]" : $renderInputs.appearance === "polaroid" ? "p-[4px] bg-white border border-[rgb(0_0_0/20%)] shadow-[0_1px_3px_rgb(0_0_0/10%)]" : $renderInputs.appearance === "circle" ? "rounded-[500px]" : ""].filter(Boolean).join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "DuostrapImageRoot.styleProjection")?.(Object.freeze({

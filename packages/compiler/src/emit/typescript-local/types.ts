@@ -8,6 +8,7 @@ import {
   type CapabilityUse,
   type ComponentBody,
   type ContextKeyIR,
+  type inputShape,
   type PartSubscription,
   type ValueType,
   trivialPureValue,
@@ -17,8 +18,9 @@ import type { ReservedHostProp } from '../../target-description.ts';
 import type { ImportBag, NameAllocator } from '../names.ts';
 import { factory as f } from '../typescript-ast.ts';
 import type { DataContext } from '../typescript-data.ts';
+import type { SharedFunctions } from '../../shared-functions.ts';
 import type { bindTaskExterns } from '../typescript-extern.ts';
-import type { domInputGroups, inputShape } from '../typescript-input.ts';
+import type { domInputGroups } from '../typescript-input.ts';
 
 export const capInputFn = (cap: CapabilityUse | undefined, name: string): string | undefined =>
   cap?.inputs.find((i) => i.name === name)?.fn;
@@ -183,6 +185,12 @@ export interface NativeViewCommit {
   ): readonly ts.Statement[];
 }
 
+/** The input read at the start of each render. Without a name, nothing uses its value. */
+export interface RenderInputs {
+  readonly name?: string;
+  readonly read: ts.Expression;
+}
+
 export interface LocalHost {
   input(spec: NativeInput): ts.Expression;
   /** Input callback (React) or instance-bound event delivery (Vue). */
@@ -289,7 +297,11 @@ export interface LocalHost {
   styleProjection(type: ts.TypeNode, origin: string): ts.Expression;
   declarations?: () => readonly ts.Statement[];
   /** Scope per-render input reads around the view. Defaults to an immediately invoked closure. */
-  render?(setup: readonly ts.Statement[], view: ts.Expression): ts.Expression;
+  render?(
+    setup: readonly ts.Statement[],
+    view: ts.Expression,
+    inputs?: RenderInputs
+  ): ts.Expression;
   /** Assemble only the native lifecycle/module shell around already compiled nodes. */
   module(
     body: readonly ts.Statement[],
@@ -357,6 +369,7 @@ export interface LowerLocalBodyInput {
   click: ReturnType<typeof buttonCommit>;
   inputGroups: ReturnType<typeof domInputGroups> | undefined;
   isPublicModule: boolean;
+  hasOwnerLease: boolean;
   hasHandle: boolean;
   names: NameAllocator;
   imports: ImportBag;
@@ -367,6 +380,8 @@ export interface LowerLocalBodyInput {
   componentNames: ReadonlyMap<string, string>;
   childBodies: ReadonlyMap<string, ComponentBody>;
   trustedHostTypes: boolean;
+  /** Pure derived behaviors imported from a shared module instead of emitted locally. */
+  readonly sharedFunctions?: SharedFunctions;
 }
 
 /** Explicit shared lowering state replacing the former 4,000-line `lowerLocalBody` closure. */
@@ -435,6 +450,8 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   captured: (fn: string) => readonly Binding[];
   live: Environment;
   rendered: Environment;
+  /** Every place a reference resolved to. An input record is declared only for its readers. */
+  readonly resolved: Set<ts.Expression>;
   contextReads: ts.Statement[];
   sources: ts.PropertyAssignment[];
   observedValues: ts.PropertyAssignment[];
@@ -454,12 +471,16 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   // Output statement accumulators
   readonly declarations: ts.Statement[];
   readonly body: ts.Statement[];
+  readonly renderPreamble: ts.Statement[];
   readonly viewGroups: ts.Statement[];
   readonly retire: ts.Statement[];
 
   // Populated by emitStateAndPublicationCells
   initial: string;
+  /** The first input read, and where the body has it. */
+  initialRead: { readonly at: number; readonly read: ts.Expression } | undefined;
   reader: ts.Identifier | undefined;
+  admitReader: ts.Identifier | undefined;
   cells: Map<string, PublicationCell>;
   inputKey: string;
   record: (

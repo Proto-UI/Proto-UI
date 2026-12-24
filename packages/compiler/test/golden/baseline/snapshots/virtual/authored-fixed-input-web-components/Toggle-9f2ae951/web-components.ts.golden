@@ -71,7 +71,7 @@ class Toggle extends HTMLElement {
             if ($before.active.kind !== $after.active.kind)
                 throw new HostValueError("the same input presence for this instance", "Toggle.active");
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         function activate(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const active_2 = $inputs.active;
@@ -90,7 +90,7 @@ class Toggle extends HTMLElement {
                 return;
             observeNativeAction(activate());
         });
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -104,8 +104,8 @@ class Toggle extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
-            text_2.data = "Toggle";
+            $owner.read();
+            text.data = "Toggle";
         };
         return this.#view = {
             root: _root,

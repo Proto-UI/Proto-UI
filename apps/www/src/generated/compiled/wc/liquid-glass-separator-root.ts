@@ -6,30 +6,6 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
-function role(decorative_2: boolean): string {
-    return decorative_2 ? "" : "separator";
-}
-function a11yOrientation(orientation_2: string, decorative_2: boolean): string {
-    return decorative_2 ? "" : orientation_2;
-}
-function acc_role(decorative_2: boolean): string {
-    return role(decorative_2);
-}
-function acc_orientation(orientation_2: string, decorative_2: boolean): string {
-    return a11yOrientation(orientation_2, decorative_2);
-}
-function when_2(material_2: string, preference_reducedTransparency_2: string, preference_contrast_2: string, preference_forcedColors_2: string): boolean {
-    return material_2 === "auto" && preference_reducedTransparency_2 === "no-preference" && preference_contrast_2 === "no-preference" && preference_forcedColors_2 === "none";
-}
-function when_3(preference_contrast_2: string, preference_forcedColors_2: string): boolean {
-    return preference_contrast_2 === "more" || preference_forcedColors_2 === "active";
-}
-function when_4(orientation_2: string): boolean {
-    return orientation_2 === "horizontal";
-}
-function when_5(orientation_2: string): boolean {
-    return orientation_2 === "vertical";
-}
 export interface LiquidGlassSeparatorRootProjection {
     readonly orientation: string;
     readonly decorative: boolean;
@@ -148,7 +124,7 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
@@ -206,15 +182,25 @@ class LiquidGlassSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push("block", "shrink-0", "bg-border");
+            if ($renderInputs.material === "auto" && preference_reducedTransparency === "no-preference" && preference_contrast === "no-preference" && preference_forcedColors === "none")
+                $t.push("bg-foreground/20");
+            else if (preference_contrast === "more" || preference_forcedColors === "active")
+                $t.push("bg-muted-foreground");
+            if ($renderInputs.orientation === "horizontal")
+                $t.push("h-px", "w-full");
+            else if ($renderInputs.orientation === "vertical")
+                $t.push("w-px", "self-stretch");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "bg-border"]) : []), ...(when_2($renderInputs.material, preference_reducedTransparency, preference_contrast, preference_forcedColors) ? Object.freeze(["bg-foreground/20"]) : []), ...(when_3(preference_contrast, preference_forcedColors) ? Object.freeze(["bg-muted-foreground"]) : []), ...(when_4($renderInputs.orientation) ? Object.freeze(["h-px", "w-full"]) : []), ...(when_5($renderInputs.orientation) ? Object.freeze(["w-px", "self-stretch"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("role", ($renderInputs.decorative ? "" : "separator") || undefined);
             this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-orientation", ($renderInputs.decorative ? "" : $renderInputs.orientation) || undefined);
         };
         return this.#view = {
             root: this,

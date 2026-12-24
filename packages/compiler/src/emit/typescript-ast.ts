@@ -49,6 +49,34 @@ export function getOrigin(node: ts.Node): NodeOrigin | undefined {
 
 export const factory = ts.factory;
 const f = factory;
+
+/** Whether a finished node reads `name`. A property name is no read, and a nested function that
+ * takes a parameter of that name reads its own. */
+export function readsName(name: string, node: ts.Node): boolean {
+  if (ts.isIdentifier(node) || ts.isPrivateIdentifier(node)) return node.text === name;
+  const declares = (child: ts.Node | undefined) =>
+    child !== undefined && ts.isIdentifier(child) && child.text === name;
+  if (ts.isFunctionLike(node) && node.parameters.some((item) => declares(item.name))) return false;
+  const { name: own, propertyName: key } = node as {
+    name?: ts.Node;
+    propertyName?: ts.Node;
+  };
+  // `this.#field` names what it reads; every other private name is a declaration.
+  const label =
+    ts.isShorthandPropertyAssignment(node) || own?.kind === ts.SyntaxKind.ComputedPropertyName
+      ? undefined
+      : ts.isPropertyAccessExpression(node) && ts.isPrivateIdentifier(node.name)
+        ? undefined
+        : ts.isQualifiedName(node)
+          ? node.right
+          : own;
+  return (
+    ts.forEachChild(
+      node,
+      (child) => (child !== label && child !== key && readsName(name, child)) || undefined
+    ) ?? false
+  );
+}
 const printer = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed });
 const empty = f.createSourceFile(
   [],
@@ -407,9 +435,13 @@ export function lowerExpression(expr: Expr, ops: ExpressionLowering): ts.Express
         right = lower(expr.right);
       if (expr.op === 'eq' || expr.op === 'neq') {
         const equal = ops.equal(expr, left, right);
-        return expr.op === 'neq'
-          ? f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal)
-          : equal;
+        if (expr.op !== 'neq') return equal;
+        if (
+          ts.isBinaryExpression(equal) &&
+          equal.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+        )
+          return f.createStrictInequality(equal.left, equal.right);
+        return f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, equal);
       }
       return f.createBinaryExpression(left, operators[expr.op], right);
     }

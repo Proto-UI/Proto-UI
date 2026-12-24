@@ -37,7 +37,7 @@ Replace `wc` with `react`, `vue`, or `vue2` to generate the facade for your targ
   usage={getPrototypeUsage('brutalist/components/select')}
   layout="browser"
   initialHost="wc"
-  label="Brutalist Select prototype-to-target code mapping"
+  label="Brutalist Select usage example"
 />
 
 ### Composition
@@ -52,7 +52,7 @@ BrutalistSelectRoot
     └── BrutalistSelectItem
 ```
 
-- **Appearance & motion**: The default `Trigger` renders flat. Setting `appearance="elevated"` adds a resting 4px hard black shadow that shifts +4px/+4px and flattens on hover or press (respecting `prefers-reduced-motion`). `Content` always stays flat with `popper` placement by default.
+- **Appearance & motion**: The default `Trigger` renders flat. Setting `appearance="elevated"` adds a resting 4px hard black shadow that shifts +2px/+2px on hover, then +4px/+4px and flat on press (respecting `prefers-reduced-motion`). `Content` always stays flat with `popper` placement by default.
 - **Keyboard & pointer**: Navigate with arrow keys or typeahead, commit with `Enter`, `Space`, or click, and press `Escape` to cancel and return focus to `Trigger`.
 
 ## Examples

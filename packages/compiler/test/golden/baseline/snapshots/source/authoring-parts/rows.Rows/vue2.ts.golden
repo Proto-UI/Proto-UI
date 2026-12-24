@@ -88,7 +88,7 @@ const List = Vue.extend({
             if (!$owner_2.active())
                 return disposed;
             readText(label, "List.survey.label");
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let count_2: number = stateCell.value["st_count:1"];
                 let place_2: number = stateCell.value["st_place:5"];
                 let first_2: string = stateCell.value["st_first:3"];
@@ -104,7 +104,7 @@ const List = Vue.extend({
             if (!$owner_2.active())
                 return disposed;
             readNumber(index, "List.pick.index");
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let count_2: number = stateCell.value["st_count:1"];
                 let first_2: string = stateCell.value["st_first:3"];
                 count_2 = -1;
@@ -264,7 +264,7 @@ const Row = (Vue as VueConstructor<Vue & {
             label: $vm_3.label as unknown === undefined ? "" : readText($vm_3.label, "Row.label")
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs = $readInputs();
+        $readInputs();
         const disabled = Vue.observable({
             value: false as boolean
         });
@@ -287,7 +287,7 @@ const Row = (Vue as VueConstructor<Vue & {
             });
         }
         function locate(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index.value.value;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 index.value = Object.freeze({
@@ -305,7 +305,7 @@ const Row = (Vue as VueConstructor<Vue & {
             });
         }
         function notice(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let noticed_2: number = noticed.value.value;
                 noticed_2 = $part_fam_0_2.indexOfSelf();
                 noticed.value = Object.freeze({
@@ -322,7 +322,7 @@ const Row = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_3, RowKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("span", {
                         style: readCallback($vm_3.styleProjection, "Row.styleProjection")?.(Object.freeze({
@@ -332,7 +332,7 @@ const Row = (Vue as VueConstructor<Vue & {
                             index: index.value.value
                         }))
                     }, [$renderInputs_3.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get noticed(): number {
                         $owner_3.read();

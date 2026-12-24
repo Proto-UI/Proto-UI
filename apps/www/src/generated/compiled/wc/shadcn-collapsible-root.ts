@@ -4,8 +4,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -65,10 +65,6 @@ type Data2 = {
     readonly disabled: boolean;
     readonly open: boolean;
 };
-type Data5 = {};
-type Data6 = {
-    readonly value: string;
-};
 type Data7 = {
     readonly kind: "none";
 } | {
@@ -79,22 +75,16 @@ function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
 }
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
-}
 function shadcnStyleScope(styleProfile_2: string, shadcn_style_scope_04: Data7): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
     return scope.kind === "some" ? scope.value : "inherit";
-}
-function provide_shadcn_style_scope_04(styleProfile_2: string, shadcn_style_scope_04: Data7): string {
-    return shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
 }
 export interface ShadcnCollapsibleRootProjection {
     readonly open: boolean;
@@ -121,6 +111,11 @@ type ShadcnCollapsibleRootView = {
 class ShadcnCollapsibleRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["open", "defaultOpen", "disabled", "styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -223,7 +218,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "root">("root", true);
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
             open: this.#in_open as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_open, "ShadcnCollapsibleRoot.open")),
@@ -265,7 +260,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             $lastInputs = undefined;
         };
         function rejectDuplicateTrigger(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_1_exit: {
                     if ($part_fam_0.partsOf("trigger").length <= 1) {
                         break inline_1_exit;
@@ -276,7 +271,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             });
         }
         function rejectDuplicateContent(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_2_exit: {
                     if ($part_fam_0.partsOf("content").length <= 1) {
                         break inline_2_exit;
@@ -427,11 +422,11 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         }
         this.#provide1 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -454,7 +449,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "w-full", "grid", "gap-2"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("min-w-0 max-w-full text-foreground w-full grid gap-2");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
@@ -517,8 +512,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     toggle(...args: Parameters<ShadcnCollapsibleRootHandle["toggle"]>) {
         return (this.#view ?? this.#open()).handle.toggle(...args);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #provide1: (() => string) | undefined;
     readonly #provider1 = new ElementProvider(this, SHADCN_STYLE_SCOPE_04, () => {
         if (!this.#view)
@@ -532,26 +526,11 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_collapsibleDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -562,27 +541,8 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            this.#provider1.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -607,7 +567,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -615,8 +575,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             view.retire();
         });

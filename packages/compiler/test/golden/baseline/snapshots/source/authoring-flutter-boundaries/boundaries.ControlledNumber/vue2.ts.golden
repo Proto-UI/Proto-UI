@@ -7,9 +7,6 @@ type Data0 = {
     readonly kind: "present";
     readonly value: number;
 };
-function text(local_2: number): string {
-    return local_2 === 0 ? "zero" : "nonzero";
-}
 function initialize_local(value_2: Data0): number {
     const matched = value_2;
     if (matched.kind === "present") {
@@ -98,14 +95,14 @@ const ControlledNumber = Vue.extend({
         }
         Object.defineProperty($vm, ControlledNumberKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
                             local: stateCell.value["st_local:1"]
                         }))
-                    }, [text(stateCell.value["st_local:1"])]);
-                })(),
+                    }, [stateCell.value["st_local:1"] === 0 ? "zero" : "nonzero"]);
+                },
                 handle: Object.freeze({
                     get local(): number {
                         $owner.read();

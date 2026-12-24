@@ -795,7 +795,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
   }
 });
 
-test('non-web targets: Flutter maps valueText natively and both fail closed on what they cannot express', () => {
+test('non-web targets: Flutter maps valueText natively and GPUI the range, and both fail closed on the rest', () => {
   const flutterValueTextIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -833,21 +833,30 @@ test('non-web targets: Flutter maps valueText natively and both fail closed on w
     );
   }
 
-  // GPUI has no range and no value text.
-  for (const [label, ir] of [
-    ['valueText', flutterValueTextIr],
-    ['valueMin/valueMax/valueNow', irs.MeterRange],
+  assert.match(
+    emitGpui(flutterValueTextIr),
+    /if !__pui_value\.is_empty\(\) \{\s+node = node\.aria_value/
+  );
+  const meter = structuredClone(irs.MeterRange);
+  const { source } = meter.capabilities[0];
+  delete meter.capabilities[0].meta;
+  const range = emitGpui(meter);
+  for (const property of ['numeric_value', 'min_numeric_value', 'max_numeric_value'])
+    assert.match(range, new RegExp(`is_finite\\(\\) \\{\\s+node = node\\.aria_${property}\\(`));
+
+  // AccessKit hands on no `controls`, and GPUI elements have no id that a relation could name.
+  for (const [key, message] of [
+    ['controls', /tells assistive technology nothing about a controls relation/],
+    ['labelledBy', /only a part of a family can name or describe it/],
   ]) {
-    const stripped = structuredClone(ir);
-    if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;
+    meter.capabilities[0].meta = { relations: [{ key, target: 'elsewhere' }] };
     assert.throws(
-      () => emitGpui(stripped),
+      () => emitGpui(meter),
       (error) =>
         error instanceof ComponentIRDiagnostic &&
         error.code === 'host-lowering' &&
-        error.category === 'backend-missing' &&
-        /gpui does not implement/.test(error.message),
-      `GPUI must fail closed on ${label}`
+        message.test(error.message) &&
+        error.source.start === source.start
     );
   }
 

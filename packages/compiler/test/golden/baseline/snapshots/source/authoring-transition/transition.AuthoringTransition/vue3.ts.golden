@@ -16,9 +16,6 @@ function init_generation(appear_2: boolean): number {
 function present(phase_2: string): boolean {
     return !(phase_2 === "closed");
 }
-function style(phase_2: string): readonly string[] {
-    return present(phase_2) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
-}
 type timerView = {
     "st_phase:1": string;
     "st_generation:3": number;
@@ -62,7 +59,7 @@ const AuthoringTransition = defineComponent({
             readonly "st_phase:1": string;
             readonly "st_generation:3": number;
         }>(Object.freeze({ "st_phase:1": phase, "st_generation:3": generation }));
-        function timer($view: timerView, $task: TaskControl<timerView, void>, expectedGeneration: number, kind: string): TaskExit<timerView, void> {
+        function timer(_$view: timerView, $task: TaskControl<timerView, void>, expectedGeneration: number, kind: string): TaskExit<timerView, void> {
             const operand = expectedGeneration;
             const operand_2 = kind;
             const arg: number = operand;
@@ -227,17 +224,17 @@ const AuthoringTransition = defineComponent({
             leave: leave,
             complete: complete
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
-                class: style(stateCell.value["st_phase:1"]).join(" "),
+                class: (present(stateCell.value["st_phase:1"]) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" "),
                 style: readCallback(props.styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
                     phase: stateCell.value["st_phase:1"],
                     present: present(stateCell.value["st_phase:1"]),
                     generation: stateCell.value["st_generation:3"]
                 }))
             }, [stateCell.value["st_phase:1"]]);
-        })();
+        };
     }
 });
 export { AuthoringTransition };

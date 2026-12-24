@@ -4,8 +4,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
     readonly root: {
@@ -83,7 +83,6 @@ type Data2 = {
 type Data5 = {
     readonly variant: string;
 };
-type Data6 = {};
 type Data7 = {
     readonly kind: "none";
 } | {
@@ -105,28 +104,16 @@ function init_pendingControlledActive(value_3: Data0): string {
     const controlled = value_3;
     return controlled.kind === "present" ? controlled.value : "";
 }
-function provide_base_tabs(value_3: Data0, orientation_3: string, activationMode_3: string, value_4: string, activeValue_2: string): Data2 {
-    return Object.freeze({ value: value_4, activeValue: activeValue_2, orientation: orientation_3, activationMode: activationMode_3, controlled: value_3.kind === "present" });
-}
-function provide_shadcn_tabs_list_variant(): Data5 {
-    return Object.freeze({ variant: "default" });
-}
 function shadcnStyleScope(styleProfile_2: string, shadcn_style_scope_04: Data7): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
     return scope.kind === "some" ? scope.value : "inherit";
-}
-function provide_shadcn_style_scope_04(styleProfile_2: string, shadcn_style_scope_04: Data7): string {
-    return shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
-}
-function when_2(orientation_3: string): boolean {
-    return orientation_3 === "horizontal";
 }
 export interface ShadcnTabsRootProjection {
     readonly value: string;
@@ -154,6 +141,16 @@ type ShadcnTabsRootView = {
 class ShadcnTabsRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, TABS_LIST_VARIANT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide1!();
+        });
+        new ElementProvider(this, Base_tabsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["value", "defaultValue", "orientation", "activationMode", "styleProfile", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -274,7 +271,7 @@ class ShadcnTabsRoot extends HTMLElement {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "root">("root", true);
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
             value: this.#in_value as unknown === undefined ? omittedInput : presentInput(readText(this.#in_value, "ShadcnTabsRoot.value")),
@@ -330,8 +327,8 @@ class ShadcnTabsRoot extends HTMLElement {
                 const enabled = parts.filter($p => $p().disabled() === false);
                 const isControlled = $inputs.value.kind === "present";
                 const pending = isControlled ? pendingControlledActive_2 : pendingDefaultValue_2;
-                const pendingFound = !(pending === "") && parts.findIndex($p => $p().value() === pending) >= 0;
-                const enabledPending = !(pending === "") && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
+                const pendingFound = pending !== "" && parts.findIndex($p => $p().value() === pending) >= 0;
+                const enabledPending = pending !== "" && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
                 if (pendingFound) {
                     if (isControlled) {
                         pendingControlledActive_2 = "";
@@ -341,17 +338,17 @@ class ShadcnTabsRoot extends HTMLElement {
                     }
                 }
                 const currentValue = value_3;
-                const valueEnabled = !(currentValue === "") && enabled.findIndex($p => $p().value() === currentValue) >= 0;
+                const valueEnabled = currentValue !== "" && enabled.findIndex($p => $p().value() === currentValue) >= 0;
                 const currentActive = activeValue_2;
-                const activeEnabled = !(currentActive === "") && enabled.findIndex($p => $p().value() === currentActive) >= 0;
+                const activeEnabled = currentActive !== "" && enabled.findIndex($p => $p().value() === currentActive) >= 0;
                 const firstEnabled = enabled.length > 0 ? enabled[0]!().value() : "";
                 const fallback = valueEnabled || firstEnabled === "" ? currentValue : firstEnabled;
                 const preferredActive = enabledPending === "" ? fallback : enabledPending;
                 const nextValue = isControlled ? currentValue : preferredActive;
-                if (!(nextValue === currentValue)) {
+                if (nextValue !== currentValue) {
                     value_3 = nextValue;
                 }
-                if (!(enabledPending === "") || !activeEnabled) {
+                if (enabledPending !== "" || !activeEnabled) {
                     activeValue_2 = preferredActive;
                 }
                 const provided = value;
@@ -470,7 +467,7 @@ class ShadcnTabsRoot extends HTMLElement {
                 const enabled = parts.filter($p => $p().disabled() === false);
                 const nextValue = controlled.kind === "present" ? controlled.value : prevValue;
                 const hasFocused = parts.filter($p => $p().focused() === true).length > 0;
-                const resetControlledActive = isControlled && !(nextValue === prevValue) && ($inputs.activationMode === "automatic" || !hasFocused);
+                const resetControlledActive = isControlled && nextValue !== prevValue && ($inputs.activationMode === "automatic" || !hasFocused);
                 const nextActive = resetControlledActive ? nextValue : activeValue_2;
                 const nextPendingControlled = isControlled ? resetControlledActive ? nextValue : pendingControlledActive_2 : "";
                 const nextPendingDefault = isControlled ? "" : pendingDefaultValue_2;
@@ -486,8 +483,8 @@ class ShadcnTabsRoot extends HTMLElement {
                     pendingControlledActive_2 = "";
                 }
                 const pending = isControlled ? nextPendingControlled : nextPendingDefault;
-                const pendingFound = !(pending === "") && parts.findIndex($p => $p().value() === pending) >= 0;
-                const enabledPending = !(pending === "") && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
+                const pendingFound = pending !== "" && parts.findIndex($p => $p().value() === pending) >= 0;
+                const enabledPending = pending !== "" && enabled.findIndex($p => $p().value() === pending) >= 0 ? pending : "";
                 if (pendingFound) {
                     if (isControlled) {
                         pendingControlledActive_2 = "";
@@ -496,16 +493,16 @@ class ShadcnTabsRoot extends HTMLElement {
                         pendingDefaultValue_2 = "";
                     }
                 }
-                const valueEnabled = !(nextValue === "") && enabled.findIndex($p => $p().value() === nextValue) >= 0;
-                const activeEnabled = !(nextActive === "") && enabled.findIndex($p => $p().value() === nextActive) >= 0;
+                const valueEnabled = nextValue !== "" && enabled.findIndex($p => $p().value() === nextValue) >= 0;
+                const activeEnabled = nextActive !== "" && enabled.findIndex($p => $p().value() === nextActive) >= 0;
                 const firstEnabled = enabled.length > 0 ? enabled[0]!().value() : "";
                 const fallback = valueEnabled || firstEnabled === "" ? nextValue : firstEnabled;
                 const preferredActive = enabledPending === "" ? fallback : enabledPending;
                 const resolvedValue = isControlled ? nextValue : preferredActive;
-                if (!(resolvedValue === nextValue)) {
+                if (resolvedValue !== nextValue) {
                     value_3 = resolvedValue;
                 }
-                if (!(enabledPending === "") || !activeEnabled) {
+                if (enabledPending !== "" || !activeEnabled) {
                     activeValue_2 = preferredActive;
                 }
                 const provided = value;
@@ -527,12 +524,12 @@ class ShadcnTabsRoot extends HTMLElement {
         }
         this.#provide2 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
-        this.#provide1 = () => provide_shadcn_tabs_list_variant();
+        this.#provide1 = () => Object.freeze({ variant: "default" });
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_tabs($inputs.value, $inputs.orientation, $inputs.activationMode, value, activeValue);
+            return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -561,7 +558,7 @@ class ShadcnTabsRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "gap-2"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["flex gap-2", $renderInputs.orientation === "horizontal" ? "flex-col" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnTabsRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 activeValue: activeValue,
@@ -636,8 +633,7 @@ class ShadcnTabsRoot extends HTMLElement {
     requestValue(...args: Parameters<ShadcnTabsRootHandle["requestValue"]>) {
         return (this.#view ?? this.#open()).handle.requestValue(...args);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #provide2: (() => string) | undefined;
     readonly #provider2 = new ElementProvider(this, SHADCN_STYLE_SCOPE_04, () => {
         if (!this.#view)
@@ -645,11 +641,6 @@ class ShadcnTabsRoot extends HTMLElement {
         return this.#provide2!();
     });
     #provide1: (() => Data5) | undefined;
-    readonly #provider1 = new ElementProvider(this, TABS_LIST_VARIANT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide1!();
-    });
     #provide0: (() => Data2) | undefined;
     readonly #provider0 = new ElementProvider(this, TABS_AUTHORING_CONTEXT, () => {
         if (!this.#view)
@@ -657,26 +648,11 @@ class ShadcnTabsRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_tabsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_tabsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -687,27 +663,8 @@ class ShadcnTabsRoot extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            this.#provider2.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -732,7 +689,7 @@ class ShadcnTabsRoot extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -740,8 +697,7 @@ class ShadcnTabsRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             view.retire();
         });

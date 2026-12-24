@@ -1,6 +1,6 @@
 /** Input, signal, context consumption, and anatomy participant initialization for local bodies. */
 import ts from 'typescript';
-import { capabilityOf, type Binding, type CapabilityUse } from '../../ir.ts';
+import { capabilityOf, inputShape, type Binding, type CapabilityUse } from '../../ir.ts';
 import {
   call,
   factory as f,
@@ -10,9 +10,10 @@ import {
   property,
   textType,
 } from '../typescript-ast.ts';
+import { canonicalCapturedBindings } from '../../shared-functions.ts';
 import { lowerEquality } from '../typescript-data.ts';
 import { tsBlock as block, tsVariable as variable } from '../typescript-flow.ts';
-import { inputSelector, inputShape, lowerInputRead } from '../typescript-input.ts';
+import { inputSelector, lowerInputRead } from '../typescript-input.ts';
 import {
   arrow,
   exprStmt,
@@ -38,6 +39,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
     contextKeys,
     trustedHostTypes,
     publicOwner,
+    hasOwnerLease,
     typeOf,
     support,
     readValue,
@@ -226,7 +228,9 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
     ...contexts,
   ];
   const captured = (fn: string) =>
-    bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
+    ctx.sharedFunctions?.has(fn)
+      ? canonicalCapturedBindings(ir.types, bindings, info.behaviors.get(fn)!.reads)
+      : bindings.filter((binding) => info.behaviors.get(fn)!.reads.has(binding.id));
   const live: Environment = new Map([
     ...inputPlaces,
     ...[...ctx.fields].map(([key, field]) => [key, field.storage.live] as const),
@@ -266,7 +270,7 @@ export function initInputsAndContexts(ctx: LowerBodyContext): void {
       contextReads.push(variable(display, read.rendered(reference)));
       value = id(display);
     } else value = read.value(reference);
-    if (publicOwner) sources.push(property(name, reference));
+    if (publicOwner && hasOwnerLease) sources.push(property(name, reference));
     if (observedReads.has(context.binding.id)) {
       let key = display ?? names.take(`${name}Value`);
       while (ir.props.some((p) => p.name === key)) key = names.take(key);

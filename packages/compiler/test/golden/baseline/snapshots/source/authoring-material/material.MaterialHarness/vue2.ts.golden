@@ -2,15 +2,10 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -60,42 +55,6 @@ const MaterialHarness = Vue.extend({
     }
 });
 export { MaterialHarness };
-function when(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_2(variant_2: string): boolean {
-    return variant_2 === "regular" || variant_2 === "conflict";
-}
-function when_3(variant_2: string): boolean {
-    return variant_2 === "prominent";
-}
-function when_4(variant_2: string): boolean {
-    return variant_2 === "clear";
-}
-function when_5(preference_reducedMotion_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && preference_reducedMotion_2 === "no-preference";
-}
-function when_6(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && !pressed_2;
-}
-function when_7(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && pressed_2;
-}
-function when_8(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "prominent";
-}
-function when_9(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "clear";
-}
-function when_10(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function when_11(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function text(preference_reducedMotion_2: string): string {
-    return preference_reducedMotion_2 === "reduce" ? "Glass(Reduced)" : "Glass";
-}
 export interface GlassButtonProjection {
     readonly reducedMotion: string;
     readonly pressed: boolean;
@@ -149,7 +108,7 @@ const GlassButton = Vue.extend({
             preferenceSource: $vm_2.preferenceSource,
             materialProvider: $vm_2.materialProvider
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const preference_reducedMotion = Vue.observable({
             value: "unknown" as string
         });
@@ -252,26 +211,26 @@ const GlassButton = Vue.extend({
                     }] });
             $geometry.attach(_root_2, $signal_2, undefined);
             const $inputs_2 = $owner_2.read();
-            $geometry.publishInputs(when_6($inputs_2.material, $inputs_2.variant, pressed.value), when_7($inputs_2.material, $inputs_2.variant, pressed.value), when_8($inputs_2.material, $inputs_2.variant), when_9($inputs_2.material, $inputs_2.variant), when_10($inputs_2.material, $inputs_2.variant), when_11($inputs_2.material, $inputs_2.variant), "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
+            $geometry.publishInputs($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value, $inputs_2.material === "auto" && $inputs_2.variant === "prominent", $inputs_2.material === "auto" && $inputs_2.variant === "clear", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", $inputs_2.material === "auto" && $inputs_2.variant === "conflict", "glass-root", $inputs_2.preferenceSource, $inputs_2.materialProvider);
             $material.attach($geometry, _root_2, $signal_2, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs_2 = $owner_2.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_6($inputs_2.material, $inputs_2.variant, pressed.value)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && !pressed.value) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_7($inputs_2.material, $inputs_2.variant, pressed.value)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "regular" && pressed.value) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_8($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "prominent") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
-                if (when_9($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "clear") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if (when_10($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if (when_11($inputs_2.material, $inputs_2.variant)) {
+                if ($inputs_2.material === "auto" && $inputs_2.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 return $candidates;
@@ -281,16 +240,16 @@ const GlassButton = Vue.extend({
         });
         Object.defineProperty($vm_2, GlassButtonKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
-                    void when_6($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
-                    void when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value);
+                    void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value);
+                    void ($renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value);
                     void $vm_2.preferenceSource;
                     void $vm_2.materialProvider;
-                    $rendered = [when_6($renderInputs_2.material, $renderInputs_2.variant, pressed.value), when_7($renderInputs_2.material, $renderInputs_2.variant, pressed.value), when_8($renderInputs_2.material, $renderInputs_2.variant), when_9($renderInputs_2.material, $renderInputs_2.variant), when_10($renderInputs_2.material, $renderInputs_2.variant), when_11($renderInputs_2.material, $renderInputs_2.variant), "glass-root", $vm_2.preferenceSource, $vm_2.materialProvider];
+                    $rendered = [$renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && !pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "regular" && pressed.value, $renderInputs_2.material === "auto" && $renderInputs_2.variant === "prominent", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "clear", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", $renderInputs_2.material === "auto" && $renderInputs_2.variant === "conflict", "glass-root", $vm_2.preferenceSource, $vm_2.materialProvider];
                     $geometry.land();
                     return h_2("button", {
-                        class: mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion.value) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs_2.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs_2.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs_2.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion.value, pressed.value) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" "),
+                        class: ["glass-root", preference_reducedMotion.value === "reduce" ? "reduced-motion" : "", $renderInputs_2.variant === "regular" || $renderInputs_2.variant === "conflict" ? "surface-regular" : $renderInputs_2.variant === "prominent" ? "surface-prominent" : $renderInputs_2.variant === "clear" ? "surface-clear" : "", pressed.value && preference_reducedMotion.value === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" "),
                         style: readCallback($vm_2.styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
                             reducedMotion: preference_reducedMotion.value,
                             pressed: pressed.value,
@@ -299,8 +258,8 @@ const GlassButton = Vue.extend({
                         attrs: {
                             type: "button"
                         }
-                    }, [text(preference_reducedMotion.value)]);
-                })(),
+                    }, [preference_reducedMotion.value === "reduce" ? "Glass(Reduced)" : "Glass"]);
+                },
                 handle: Object.freeze({
                     get reducedMotion(): string {
                         $owner_2.read();
@@ -375,9 +334,6 @@ const GlassButton = Vue.extend({
     }
 });
 export { GlassButton };
-function when_12(pressed_3: boolean): boolean {
-    return !pressed_3;
-}
 const PressMaterialButtonKey = Symbol();
 const readPressMaterialButtonOwner = (vm: object) => (vm as {
     [PressMaterialButtonKey]: {
@@ -449,10 +405,10 @@ const PressMaterialButton = Vue.extend({
                     }] });
             $geometry_2.attach(_root_3, $signal_3, undefined);
             const $inputs_3 = $owner_3.read();
-            $geometry_2.publishInputs(when_12(pressed_2.value), pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
+            $geometry_2.publishInputs(!pressed_2.value, pressed_2.value, "press-root", $inputs_3.preferenceSource, $inputs_3.materialProvider);
             $material_2.attach($geometry_2, _root_3, $signal_3, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
-                if (when_12(pressed_2.value)) {
+                if (!pressed_2.value) {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 if (pressed_2.value) {
@@ -463,11 +419,11 @@ const PressMaterialButton = Vue.extend({
         });
         Object.defineProperty($vm_3, PressMaterialButtonKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
-                    void when_12(pressed_2.value);
+                render: (h_3: CreateElement): VNode => {
+                    void !pressed_2.value;
                     void $vm_3.preferenceSource;
                     void $vm_3.materialProvider;
-                    $rendered_2 = [when_12(pressed_2.value), pressed_2.value, "press-root", $vm_3.preferenceSource, $vm_3.materialProvider];
+                    $rendered_2 = [!pressed_2.value, pressed_2.value, "press-root", $vm_3.preferenceSource, $vm_3.materialProvider];
                     $geometry_2.land();
                     return h_3("button", {
                         class: "press-root",
@@ -475,7 +431,7 @@ const PressMaterialButton = Vue.extend({
                             type: "button"
                         }
                     }, ["Press"]);
-                })(),
+                },
                 created() {
                     $vm_3.$watch(() => [$vm_3.preferenceSource, $vm_3.materialProvider], () => {
                         $material_2.update($vm_3.preferenceSource, $vm_3.materialProvider);
@@ -528,9 +484,6 @@ const PressMaterialButton = Vue.extend({
     }
 });
 export { PressMaterialButton };
-function when_14(mode_2: string): boolean {
-    return mode_2 === "auto";
-}
 const BlurPanelKey = Symbol();
 const readBlurPanelOwner = (vm: object) => (vm as {
     [BlurPanelKey]: {
@@ -567,7 +520,7 @@ const BlurPanel = Vue.extend({
             preferenceSource: $vm_4.preferenceSource,
             materialProvider: $vm_4.materialProvider
         }));
-        const $initialInputs_2 = $owner_4.read();
+        $owner_4.read();
         const $geometry_3 = new ViewGeometry();
         const $material_3 = new MaterialSurface();
         const $commitView_3 = () => {
@@ -587,11 +540,11 @@ const BlurPanel = Vue.extend({
         const $viewEpoch_3 = bindViewEpoch((_root_4, $signal_4) => {
             $geometry_3.attach(_root_4, $signal_4, undefined);
             const $inputs_4 = $owner_4.read();
-            $geometry_3.publishInputs(when_14($inputs_4.mode), "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
+            $geometry_3.publishInputs($inputs_4.mode === "auto", "blur-panel", $inputs_4.preferenceSource, $inputs_4.materialProvider);
             $material_3.attach($geometry_3, _root_4, $signal_4, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs_4 = $owner_4.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_14($inputs_4.mode)) {
+                if ($inputs_4.mode === "auto") {
                     $candidates.push({ intent: "adaptive-blur", tone: "light" });
                 }
                 return $candidates;
@@ -601,16 +554,16 @@ const BlurPanel = Vue.extend({
         });
         Object.defineProperty($vm_4, BlurPanelKey, {
             value: {
-                render: (h_4: CreateElement): VNode => (() => {
+                render: (h_4: CreateElement): VNode => {
                     const $renderInputs_4 = $owner_4.read();
                     void $vm_4.preferenceSource;
                     void $vm_4.materialProvider;
-                    $rendered_3 = [when_14($renderInputs_4.mode), "blur-panel", $vm_4.preferenceSource, $vm_4.materialProvider];
+                    $rendered_3 = [$renderInputs_4.mode === "auto", "blur-panel", $vm_4.preferenceSource, $vm_4.materialProvider];
                     $geometry_3.land();
                     return h_4("div", {
                         class: "blur-panel"
                     }, ["Blur"]);
-                })(),
+                },
                 created() {
                     $vm_4.$watch(() => [$vm_4.preferenceSource, $vm_4.materialProvider], () => {
                         $material_3.update($vm_4.preferenceSource, $vm_4.materialProvider);
@@ -726,7 +679,7 @@ const SceneSurface = Vue.extend({
         });
         Object.defineProperty($vm_5, SceneSurfaceKey, {
             value: {
-                render: (h_5: CreateElement): VNode => (() => {
+                render: (h_5: CreateElement): VNode => {
                     void $vm_5.preferenceSource;
                     void $vm_5.materialProvider;
                     $rendered_4 = [true, "surface-regular", $vm_5.preferenceSource, $vm_5.materialProvider];
@@ -734,7 +687,7 @@ const SceneSurface = Vue.extend({
                     return h_5("section", {
                         class: "surface-regular"
                     }, ["Scene"]);
-                })(),
+                },
                 created() {
                     $vm_5.$watch(() => [$vm_5.preferenceSource, $vm_5.materialProvider], () => {
                         $material_4.update($vm_5.preferenceSource, $vm_5.materialProvider);

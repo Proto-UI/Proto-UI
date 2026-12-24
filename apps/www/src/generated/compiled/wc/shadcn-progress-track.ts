@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_progressParts {
     readonly root: {};
@@ -27,10 +26,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.indeterminate === b.indeterminate && Object.is(a.percentage, b.percentage) && a.status === b.status && Object.is(a.value, b.value) && a.valueText === b.valueText;
 }
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -42,41 +37,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "luma";
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "vega";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "nova";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "maia";
-}
-function when_5(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra";
-}
-function when_6(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira";
-}
-function when_7(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma";
-}
-function when_8(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_9(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_10(styleProfile_2: string, shadcn_style_scope_04: Data3): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
 }
 export interface ShadcnProgressTrackProjection {
     readonly value: number;
@@ -86,6 +54,7 @@ export interface ShadcnProgressTrackProjection {
 }
 export interface ShadcnProgressTrackHandle extends ShadcnProgressTrackProjection {
 }
+const $tw = new Map<string, string>([["vega", "h-1.5 rounded-full bg-muted"], ["nova", "h-1 rounded-full bg-muted"], ["maia", "h-3 rounded-[var(--pui-radius-4xl)] bg-muted"], ["lyra", "h-1 rounded-none bg-muted"], ["mira", "h-1 rounded-md bg-muted"], ["luma", "h-3 rounded-full bg-muted"], ["sera", "h-0.5 rounded-none bg-muted"], ["rhea", "h-2 rounded-[var(--pui-radius-2xl)] bg-muted"], ["new-york-v4", "h-2 rounded-full bg-primary/20"]]);
 type ShadcnProgressTrackView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -151,10 +120,10 @@ class ShadcnProgressTrack extends HTMLElement {
     #open(): ShadcnProgressTrackView {
         const $part_fam_0 = new PartParticipant<Base_progressParts, "track">("track", false);
         const context_base_progress = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_shadcn_style_scope_04 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const $accepted = () => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnProgressTrack.styleProfile"),
@@ -163,7 +132,7 @@ class ShadcnProgressTrack extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_progressValue: context_base_progress() });
         const $owner = new LiveInputs($accepted);
-        const $initialInputs = $accepted();
+        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "ShadcnProgressTrack.percentage");
         let indeterminate: boolean = false;
@@ -234,7 +203,7 @@ class ShadcnProgressTrack extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "flex", "w-full", "items-center", "overflow-hidden"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-1.5", "rounded-full", "bg-muted"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-1", "rounded-full", "bg-muted"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-3", "rounded-[var(--pui-radius-4xl)]", "bg-muted"]) : []), ...(when_5($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-1", "rounded-none", "bg-muted"]) : []), ...(when_6($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-1", "rounded-md", "bg-muted"]) : []), ...(when_7($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-3", "rounded-full", "bg-muted"]) : []), ...(when_8($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-0.5", "rounded-none", "bg-muted"]) : []), ...(when_9($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-2", "rounded-[var(--pui-radius-2xl)]", "bg-muted"]) : []), ...(when_10($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-2", "rounded-full", "bg-primary/20"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["relative flex w-full items-center overflow-hidden", $tw.get(shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04())) ?? ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnProgressTrack.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
@@ -260,9 +229,9 @@ class ShadcnProgressTrack extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_3 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_3?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_progressDomain, read => {
                     $part_fam_0.bind(read());
@@ -310,26 +279,15 @@ class ShadcnProgressTrack extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-progress", "ShadcnProgressTrack.base-progress");
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<string> = absentContext;
-    #off1: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-progress", "ShadcnProgressTrack.base-progress"));
+    readonly #ctx1 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, PROGRESS_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, PROGRESS_CONTEXT, $live, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -337,27 +295,9 @@ class ShadcnProgressTrack extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-progress", "ShadcnProgressTrack.base-progress");
-            this.#view?.resetObserved();
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
+        if (!this.#ctx1.subscribeWith(this, SHADCN_STYLE_SCOPE_04, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -365,24 +305,8 @@ class ShadcnProgressTrack extends HTMLElement {
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
+        }))
             return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
-            const $obs_3 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_3?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -409,8 +333,8 @@ class ShadcnProgressTrack extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -419,10 +343,8 @@ class ShadcnProgressTrack extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

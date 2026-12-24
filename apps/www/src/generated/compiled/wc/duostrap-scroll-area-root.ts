@@ -4,7 +4,6 @@
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 interface Base_scroll_areaParts {
     readonly root: {};
     readonly viewport: {};
@@ -19,9 +18,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function provide_base_scroll_area(): Data1 {
-    return Object.freeze({ family: "base-scroll-area" });
-}
 type DuostrapScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -30,6 +26,19 @@ type DuostrapScrollAreaRootView = {
     readonly retire: () => void;
 };
 class DuostrapScrollAreaRoot extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #hostRoot = new HostRoot(this);
@@ -41,7 +50,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
     #open(): DuostrapScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
-        this.#provide0 = () => provide_base_scroll_area();
+        this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -49,7 +58,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "min-w-0", "min-h-0", "overflow-hidden", "rounded-[4px]", "border", "border-[#ccc]", "bg-[#fff]", "text-[#333]", "font-sans", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("relative min-w-0 min-h-0 overflow-hidden rounded-[4px] border border-[#ccc] bg-[#fff] text-[#333] font-sans shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]");
         };
         return this.#view = {
             root: this,
@@ -63,17 +72,7 @@ class DuostrapScrollAreaRoot extends HTMLElement {
         };
     }
     #provide0: (() => Data1) | undefined;
-    readonly #provider0 = new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_scroll_areaDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

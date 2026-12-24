@@ -39,13 +39,13 @@ React 示例通过向 `createReactAdapter` 传入 `react-dom` 的 `createPortal`
 
 ## 用法
 
-从包入口直接导入并通过目标 Adapter 挂载，或使用 `@proto.ui/compiler` 直接编译。
+直接从包入口导入并通过对应框架的 Adapter 渲染，也可编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('base/tooltip')}
   layout="browser"
   initialHost="wc"
-  label="Tooltip 原型与目标代码映射"
+  label="Tooltip 用法示例"
 />
 
 ### 交互与分组协调

@@ -4,12 +4,6 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-function same(n_2: number): string {
-    return n_2 === 0 ? "own" : "n";
-}
-function text(n_2: number): string {
-    return same(n_2);
-}
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -26,7 +20,7 @@ const Panel = defineComponent({
         const $owner = new LiveInputs(() => ({
             a: props.a as unknown === undefined ? "x" : readText(props.a, "Panel.a")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const n: number = 0;
@@ -67,13 +61,13 @@ const Panel = defineComponent({
             $viewEpoch(null);
             $owner.release();
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("div", {
                 ref: $bindView,
                 tabindex: String(0)
-            }, [text(n)]);
-        })();
+            }, [n === 0 ? "own" : "n"]);
+        };
     }
 });
 export { Panel };

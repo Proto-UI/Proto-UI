@@ -19,12 +19,6 @@ function badgeStyle(tone_2: string): readonly string[] {
 function labelTone(tone_2: string): string {
     return tone_2;
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(labelTone(tone_2));
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface BadgeProjection {
     readonly label: string;
     readonly tone: string;
@@ -70,13 +64,13 @@ const Badge = Vue.extend({
             label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "Badge.label"),
             tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "Badge.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, BadgeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        class: style_3($renderInputs.tone).join(" "),
+                        class: badgeStyle(labelTone($renderInputs.tone)).join(" "),
                         style: readCallback(publishedProps.value.styleProjection, "Badge.styleProjection")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
@@ -84,7 +78,7 @@ const Badge = Vue.extend({
                     }, [h("i", {
                             class: "shenko-status-dot"
                         }, []), $renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get label(): string {
                         const $inputs = $owner.read();

@@ -16,9 +16,6 @@ type Data0 = {
     readonly kind: "present";
     readonly value: number;
 };
-function text(local_2: number): string {
-    return local_2 === 0 ? "zero" : "nonzero";
-}
 function initialize_local(value_2: Data0): number {
     const matched = value_2;
     if (matched.kind === "present") {
@@ -46,7 +43,7 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
     const [localCell, local, localBefore] = useInputState($published, () => initialize_local(value), ($before, $after, $local) => $after.value.kind === "present" && ($before.value.kind === "omitted" || !Object.is($before.value.value, $after.value.value)) ? $after.value.value : $local);
     useInputPublication({
         value: value
-    }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+    }, () => observeCallback(dispatchAction($owner, () => {
         const previous = localBefore;
         const changed_2 = !Object.is(previous, local);
         if (changed_2)
@@ -94,6 +91,6 @@ const ControlledNumber = forwardRef<ControlledNumberHandle, ControlledNumberProp
         style: readCallback(props.styleProjection, "ControlledNumber.styleProjection")?.(Object.freeze({
             local: local
         }))
-    }, text(local)));
+    }, local === 0 ? "zero" : "nonzero"));
 });
 export { ControlledNumber };

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -18,15 +18,6 @@ interface Base_scroll_areaParts {
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_3(orientation_3: string): boolean {
-    return orientation_3 === "vertical";
-}
-function when_4(orientation_3: string): boolean {
-    return orientation_3 === "horizontal";
-}
 export interface ShadcnScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -129,7 +120,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     #open(): ShadcnScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "vertical", ["horizontal", "vertical"]),
@@ -138,7 +129,6 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         }));
         const $owner = new LiveInputs($readInputs);
-        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let preference_reducedMotion: string = "unknown";
         let orientation: string = $initialInputs.orientation;
@@ -201,10 +191,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
                 return;
             });
         }
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
+        this.#sync = $sync;
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0]));
@@ -224,9 +211,17 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
+            const $t: string[] = [];
+            $t.push(..."absolute flex touch-none p-px select-none transition-colors".split(" "));
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (orientation === "vertical")
+                $t.push(..."h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-2.5 top-0 right-0 border-l border-transparent".split(" "));
+            else if (orientation === "horizontal")
+                $t.push(..."w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] h-2.5 flex-col bottom-0 left-0 border-t border-transparent".split(" "));
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "p-px", "select-none", "transition-colors"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "w-2.5", "top-0", "right-0", "border-l", "border-transparent"]) : []), ...(when_4(orientation) ? Object.freeze(["w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "h-2.5", "flex-col", "bottom-0", "left-0", "border-t", "border-transparent"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
@@ -238,9 +233,9 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_scroll_areaDomain, read => {
                     $part_fam_0.bind(read());
@@ -267,24 +262,13 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     get orientation(): ShadcnScrollAreaScrollbarHandle["orientation"] {
         return (this.#view ?? this.#open()).handle.orientation;
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -292,24 +276,8 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -333,7 +301,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -347,8 +315,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

@@ -100,7 +100,7 @@ const Group = Vue.extend({
         const $owner_2 = new LiveInputs(() => ({
             wrap: $vm_2.wrap as unknown === undefined ? true : readBool($vm_2.wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const active: string = "";
         const orderChanges: number = 0;
         const stateCell = Vue.observable({
@@ -110,7 +110,7 @@ const Group = Vue.extend({
             }
         });
         function reconcile(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
@@ -128,7 +128,7 @@ const Group = Vue.extend({
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let orderChanges_2: number = stateCell.value["st_orderChanges:3"];
                 let active_2: string = stateCell.value["st_active:1"];
                 let pendingEffect: [
@@ -179,7 +179,7 @@ const Group = Vue.extend({
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = stateCell.value["st_active:1"];
                 const target = $part_fam_0.partsOf("choice")[2]!;
                 active_2 = target().label();
@@ -198,15 +198,15 @@ const Group = Vue.extend({
         });
         Object.defineProperty($vm_2, GroupKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
-                    const $renderInputs_2 = $owner_2.read();
+                render: (h_2: CreateElement): VNode => {
+                    $owner_2.read();
                     return h_2("section", {
                         style: readCallback($vm_2.styleProjection, "Group.styleProjection")?.(Object.freeze({
                             active: stateCell.value["st_active:1"],
                             orderChanges: stateCell.value["st_orderChanges:3"]
                         }))
                     }, [...$vm_2.$slots.default ?? []]);
-                })(),
+                },
                 provide() {
                     return {
                         [selection]: () => stateCell.value["st_active:1"],
@@ -269,9 +269,6 @@ const Group = Vue.extend({
     }
 });
 export { Group };
-function tabIndex(label_2: string, current_choice: string): number {
-    return current_choice === label_2 ? 0 : -1;
-}
 export interface ChoiceProjection {
     readonly marks: number;
     readonly index: number;
@@ -342,7 +339,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -361,7 +358,7 @@ const Choice = (Vue as VueConstructor<Vue & {
         });
         const $focusTarget = createFocusTarget();
         function reindex(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index.value.value;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 index.value = Object.freeze({
@@ -381,7 +378,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             });
         }
         function update(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
                 return sendSignals($owner_3, () => {
                     operand().reconcile();
@@ -392,7 +389,7 @@ const Choice = (Vue as VueConstructor<Vue & {
             if (!$owner_3.active())
                 return disposed;
             event = readData5(event, "Choice.keydown.event");
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let pendingEffect: [
                     Data3,
                     string
@@ -441,7 +438,7 @@ const Choice = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_3, ChoiceKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("button", {
                         style: readCallback(publishedProps.value.styleProjection, "Choice.styleProjection")?.(Object.freeze({
@@ -453,10 +450,10 @@ const Choice = (Vue as VueConstructor<Vue & {
                         attrs: {
                             type: "button",
                             disabled: $renderInputs_3.disabled,
-                            tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
+                            tabindex: String(context_current_choice() === $renderInputs_3.label ? 0 : -1)
                         }
                     }, [$renderInputs_3.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get marks(): number {
                         $owner_3.read();

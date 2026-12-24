@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -35,16 +35,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
 }
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -74,21 +64,6 @@ function readData7($v: unknown, $o: string): Data7 {
 type Data6 = () => Base_collapsibleParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " " && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-}
-function when_2(preference_colorScheme_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return !(preference_colorScheme_2 === "dark") && !hovered_2 && !pressed_2;
-}
-function when_3(preference_colorScheme_2: string, hovered_2: boolean, pressed_2: boolean): boolean {
-    return preference_colorScheme_2 === "dark" && !hovered_2 && !pressed_2;
-}
-function when_4(preference_colorScheme_2: string, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return !disabled_3 && (hovered_2 || pressed_2) && !(preference_colorScheme_2 === "dark");
-}
-function when_5(preference_colorScheme_2: string, disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return !disabled_3 && (hovered_2 || pressed_2) && preference_colorScheme_2 === "dark";
-}
-function when_6(disabled_3: boolean, pressed_2: boolean): boolean {
-    return !disabled_3 && pressed_2;
 }
 export interface DuostrapCollapsibleTriggerProjection {
     readonly expanded: boolean;
@@ -194,7 +169,7 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
     #open(): DuostrapCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
         const context_base_collapsible = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "DuostrapCollapsibleTrigger.disabled"),
@@ -204,7 +179,6 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
         });
         const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
@@ -356,7 +330,7 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             return dispatchAction($owner, () => {
                 let suppressCommit_2: boolean = suppressCommit;
                 let lastSource_2: string = lastSource;
-                if (!(event.key === "Enter") && !(event.key === " ")) {
+                if (event.key !== "Enter" && event.key !== " ") {
                     return;
                 }
                 if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -481,7 +455,6 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             $syncEffect_2();
         };
         this.#sync = () => {
-            $renderInputs = $owner.read();
             $sync();
             $sync_2();
         };
@@ -576,9 +549,33 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
+            const $t: string[] = [];
+            $t.push(..."block w-full min-w-0 max-w-full wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none px-[15px] py-[8px] text-[14px] leading-[20px] font-normal".split(" "));
+            if (!hovered) {
+                if (!pressed) {
+                    if (preference_colorScheme !== "dark")
+                        $t.push("text-[#08c]");
+                    else
+                        $t.push("text-ring");
+                }
+            }
+            if (!disabled) {
+                if (hovered || pressed) {
+                    if (preference_colorScheme !== "dark")
+                        $t.push("text-[#005580]", "underline");
+                    else
+                        $t.push("text-foreground", "underline");
+                }
+                if (pressed)
+                    $t.push("bg-muted/50");
+            }
+            if (focusVisible)
+                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("opacity-65", "pointer-events-none", "cursor-default");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "w-full", "min-w-0", "max-w-full", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "px-[15px]", "py-[8px]", "text-[14px]", "leading-[20px]", "font-normal"]) : []), ...(when_2(preference_colorScheme, hovered, pressed) ? Object.freeze(["text-[#08c]"]) : []), ...(when_3(preference_colorScheme, hovered, pressed) ? Object.freeze(["text-ring"]) : []), ...(when_4(preference_colorScheme, disabled, hovered, pressed) ? Object.freeze(["text-[#005580]", "underline"]) : []), ...(when_5(preference_colorScheme, disabled, hovered, pressed) ? Object.freeze(["text-foreground", "underline"]) : []), ...(when_6(disabled, pressed) ? Object.freeze(["bg-muted/50"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-65", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
@@ -610,9 +607,9 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_collapsibleDomain, read => {
                     $part_fam_0.bind(read());
@@ -680,24 +677,13 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
     focusSelf(...args: Parameters<DuostrapCollapsibleTriggerHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, COLLAPSIBLE_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, COLLAPSIBLE_CONTEXT, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -705,24 +691,8 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -748,7 +718,7 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -762,8 +732,7 @@ class DuostrapCollapsibleTrigger extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

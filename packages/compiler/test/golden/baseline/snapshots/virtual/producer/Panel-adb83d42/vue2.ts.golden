@@ -4,12 +4,6 @@ import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function same(n_2: number): string {
-    return n_2 === 0 ? "own" : "n";
-}
-function text(n_2: number): string {
-    return same(n_2);
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -38,7 +32,7 @@ const Panel = Vue.extend({
         const $owner = new LiveInputs(() => ({
             a: $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const focused = Vue.observable({
             value: false as boolean
         });
@@ -68,14 +62,14 @@ const Panel = Vue.extend({
         });
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("div", {
                         attrs: {
                             tabindex: String(0)
                         }
-                    }, [text(n)]);
-                })(),
+                    }, [n === 0 ? "own" : "n"]);
+                },
                 created() {
                     $vm.$watch(() => [$vm.instanceAssociations, $vm.instanceAssociations?.controlLabel], () => $labelParticipant.update($vm.instanceAssociations), {
                         immediate: true

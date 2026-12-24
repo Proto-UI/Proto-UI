@@ -3,7 +3,6 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
 export interface BrutalistAsyncRegionRootProjection {
     readonly busy: boolean;
@@ -110,8 +109,8 @@ class BrutalistAsyncRegionRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "font-sans", "text-foreground"]) : [])]).tokens.join(" "));
+            $owner.read();
+            this.#hostRoot.classes("block min-w-0 max-w-full font-sans text-foreground");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistAsyncRegionRoot.styleProjection")?.(Object.freeze({
                 busy: busy
             })));

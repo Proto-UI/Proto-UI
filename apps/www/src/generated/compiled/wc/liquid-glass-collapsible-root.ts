@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -67,9 +67,6 @@ function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
 }
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
-}
 export interface LiquidGlassCollapsibleRootProjection {
     readonly open: boolean;
     readonly disabled: boolean;
@@ -93,6 +90,11 @@ type LiquidGlassCollapsibleRootView = {
 class LiquidGlassCollapsibleRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["open", "defaultOpen", "disabled", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -198,7 +200,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
             })))($after_2, $before_2);
         };
         function rejectDuplicateTrigger(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_1_exit: {
                     if ($part_fam_0.partsOf("trigger").length <= 1) {
                         break inline_1_exit;
@@ -209,7 +211,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
             });
         }
         function rejectDuplicateContent(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_2_exit: {
                     if ($part_fam_0.partsOf("content").length <= 1) {
                         break inline_2_exit;
@@ -360,7 +362,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -383,7 +385,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "w-full", "grid", "gap-3"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes("min-w-0 max-w-full text-foreground w-full grid gap-3");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
@@ -451,11 +453,6 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_collapsibleDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

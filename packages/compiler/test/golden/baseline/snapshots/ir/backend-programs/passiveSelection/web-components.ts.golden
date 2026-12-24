@@ -74,7 +74,6 @@ class PassiveSelection extends HTMLElement {
     #epoch = 0;
     #view: PassiveSelectionView | undefined;
     #open(): PassiveSelectionView {
-        const $host = this;
         const $owner = new LiveInputs(() => ({
             selection: this.#in_selection as unknown === undefined ? omittedInput : presentInput(readText(this.#in_selection, "PassiveSelection.selection"))
         }));
@@ -95,7 +94,7 @@ class PassiveSelection extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
+            $owner.read();
             text.data = accepted;
         };
         return this.#view = {

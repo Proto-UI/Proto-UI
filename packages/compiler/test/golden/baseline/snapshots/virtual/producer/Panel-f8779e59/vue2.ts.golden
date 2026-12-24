@@ -18,7 +18,7 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const kind = $vm.kind as unknown === undefined ? "first" : readEnum($vm.kind, ["first", "second"], "Panel.kind");
                     return h("div", {}, [...((geometry: string) => {
                             switch (geometry) {
@@ -37,7 +37,7 @@ const Panel = Vue.extend({
                                 default: return [];
                             }
                         })(kind)]);
-                })()
+                }
             }
         });
         return {};

@@ -237,7 +237,7 @@ class ObserverProbeState extends State<ObserverProbe> {
       _observed = _inputs.active;
       _observed_2 = _active;
       _observed_3 = _inputs.disabled;
-      _observed_4 = _obs_0_2();
+      _observed_4 = _levelShape();
       _observersReady = true;
       return;
     }
@@ -245,7 +245,7 @@ class ObserverProbeState extends State<ObserverProbe> {
       final next = _inputs.active;
       final next_2 = _active;
       final next_3 = _inputs.disabled;
-      final next_4 = _obs_0_2();
+      final next_4 = _levelShape();
       final changed =
           !sameValue(_observed, next) || !sameValue(_observed_2, next_2);
       final changed_2 = !sameValue(_observed_3, next_3);
@@ -264,10 +264,6 @@ class ObserverProbeState extends State<ObserverProbe> {
         _levelChanged();
       }
     });
-  }
-
-  ObserverProbeData1 _shape() {
-    return ObserverProbeData1(zero: _left == 0.0);
   }
 
   ProtoActionDispatch<void> _activate() {
@@ -307,12 +303,12 @@ class ObserverProbeState extends State<ObserverProbe> {
       pending_right = value + 1.0;
       final beforeCommit = _left;
       final beforeCommit_2 = _right;
-      final beforeCommit_3 = _obs_0();
+      final beforeCommit_3 = ObserverProbeData1(zero: _left == 0.0);
       _left = pending_left;
       _right = pending_right;
       final afterCommit = _left;
       final afterCommit_2 = _right;
-      final afterCommit_3 = _obs_0();
+      final afterCommit_3 = ObserverProbeData1(zero: _left == 0.0);
       final observerChanged =
           !sameNumber(beforeCommit, afterCommit) ||
           !sameNumber(beforeCommit_2, afterCommit_2);
@@ -341,10 +337,10 @@ class ObserverProbeState extends State<ObserverProbe> {
       var pending_left = _left;
       pending_left = 9.0;
       final beforeCommit = _left;
-      final beforeCommit_2 = _obs_0();
+      final beforeCommit_2 = ObserverProbeData1(zero: _left == 0.0);
       _left = pending_left;
       final afterCommit = _left;
-      final afterCommit_2 = _obs_0();
+      final afterCommit_2 = ObserverProbeData1(zero: _left == 0.0);
       final observerChanged = !sameNumber(beforeCommit, afterCommit);
       if (observerChanged) {
         _observePair();
@@ -377,10 +373,6 @@ class ObserverProbeState extends State<ObserverProbe> {
       });
       return;
     });
-  }
-
-  ObserverProbeData1 _obs_0() {
-    return _shape();
   }
 
   ProtoActionDispatch<void> _observeActive() {
@@ -425,10 +417,6 @@ class ObserverProbeState extends State<ObserverProbe> {
     });
   }
 
-  ObserverProbeData3 _obs_0_2() {
-    return _levelShape();
-  }
-
   ProtoActionDispatch<void> _press() {
     return _actions.run<void>(() {
       var pending_pressed = _pressed;
@@ -460,10 +448,6 @@ class ObserverProbeState extends State<ObserverProbe> {
     });
   }
 
-  String _text() {
-    return _active ? 'On' : 'Off';
-  }
-
   bool _initialize_active() {
     if (_inputs.active case final accepted?) {
       return accepted;
@@ -482,7 +466,7 @@ class ObserverProbeState extends State<ObserverProbe> {
         onPointerDown: (_) {
           _press();
         },
-        child: Text(_text()),
+        child: Text(_active ? 'On' : 'Off'),
       ),
     );
   }

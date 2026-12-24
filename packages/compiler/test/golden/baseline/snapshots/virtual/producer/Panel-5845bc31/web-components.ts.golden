@@ -1,7 +1,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext } from "@proto.ui/compiler/support/elements";
 interface ProviderPartsParts {
     readonly root: {};
     readonly item: {};
@@ -17,6 +17,14 @@ type PanelView = {
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, ProviderPartsDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #invalidate: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -29,13 +37,13 @@ class Panel extends HTMLElement {
     #open(): PanelView {
         const $part_fam_0 = new PartParticipant<ProviderPartsParts, "root">("root", true);
         const context_provider_parts_count = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             context_provider_parts_count: context_provider_parts_count
         }));
         function readCount(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = $part_fam_0.partsOf("item").length;
                 return actionValue(committed, operand);
             });
@@ -83,38 +91,15 @@ class Panel extends HTMLElement {
             }
         };
     }
-    #context0: () => number = missingProvider("provider parts count", "Panel.provider parts count");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<number>(missingProvider("provider parts count", "Panel.provider parts count"));
     #anatomyProvide0: (() => PartDomain<ProviderPartsParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, ProviderPartsDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, count, () => $epoch_2 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, count, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("provider parts count", "Panel.provider parts count");
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -138,7 +123,7 @@ class Panel extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -146,8 +131,7 @@ class Panel extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             view.retire();
         });

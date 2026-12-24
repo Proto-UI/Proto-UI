@@ -3,9 +3,6 @@ import { type PropType, defineComponent, h } from "vue";
 function caption(label_2: string): string {
     return "preferred " + label_2;
 }
-function text(label_2: string): string {
-    return caption(label_2);
-}
 const ProfileLabel = defineComponent({
     name: "ProfileLabel",
     props: {
@@ -15,10 +12,10 @@ const ProfileLabel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const label = props.label as unknown === undefined ? "default" : readText(props.label, "ProfileLabel.label");
-            return h("span", null, [text(label)]);
-        })();
+            return h("span", null, [caption(label)]);
+        };
     }
 });
 export { ProfileLabel };

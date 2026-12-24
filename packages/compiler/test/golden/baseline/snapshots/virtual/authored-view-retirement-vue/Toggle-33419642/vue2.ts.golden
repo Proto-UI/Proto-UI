@@ -14,9 +14,6 @@ function active(active_3: Data0, localActive_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : localActive_2;
 }
-function text(active_3: Data0, localActive_2: boolean): string {
-    return active(active_3, localActive_2) ? "On" : "Off";
-}
 export interface ToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -102,7 +99,7 @@ const Toggle = Vue.extend({
         }
         Object.defineProperty($vm, ToggleKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("button", {
                         class: "authoring-toggle",
@@ -126,8 +123,8 @@ const Toggle = Vue.extend({
                             type: "button",
                             disabled: $renderInputs.disabled
                         }
-                    }, [text($renderInputs.active, localActive.value)]);
-                })(),
+                    }, [active($renderInputs.active, localActive.value) ? "On" : "Off"]);
+                },
                 handle: Object.freeze({
                     get active(): boolean {
                         const $inputs = $owner.read();

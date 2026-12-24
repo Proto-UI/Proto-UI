@@ -3,20 +3,8 @@ import { type PropType, defineComponent, h } from "vue";
 function select(value_2: string, prefix: string): string {
     return prefix + value_2;
 }
-function first(value_2: string): string {
-    return select(value_2, "1:");
-}
-function select_2(second_3: string, prefix: string): string {
-    return prefix + second_3;
-}
-function second(second_3: string): string {
-    return select_2(second_3, "2:");
-}
-function text(value_2: string): string {
-    return first(value_2);
-}
-function text_3(second_3: string): string {
-    return second(second_3);
+function select_2(second_2: string, prefix: string): string {
+    return prefix + second_2;
 }
 const Panel = defineComponent({
     name: "Panel",
@@ -31,11 +19,11 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const value = props.value as unknown === undefined ? "" : readText(props.value, "Panel.value");
-            const second_2 = props.second as unknown === undefined ? "right" : readText(props.second, "Panel.second");
-            return h("span", null, [text(value), "|", text_3(second_2)]);
-        })();
+            const second = props.second as unknown === undefined ? "right" : readText(props.second, "Panel.second");
+            return h("span", null, [select(value, "1:"), "|", select_2(second, "2:")]);
+        };
     }
 });
 export { Panel };

@@ -19,12 +19,6 @@ function describe(same: boolean): string {
     }
     return "different";
 }
-function label(first_2: Data0, second_2: Data0): string {
-    return describe(equalData0(first_2, second_2));
-}
-function text(first_2: Data0, second_2: Data0): string {
-    return label(first_2, second_2);
-}
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -42,11 +36,11 @@ const Panel = defineComponent({
         const b = props.b as unknown === undefined ? "x" : readText(props.b, "Panel.b");
         const first: Data0 = init_first(a);
         const second: Data0 = init_second(b);
-        return () => (() => {
+        return () => {
             const a = props.a as unknown === undefined ? "x" : readText(props.a, "Panel.a");
             const b = props.b as unknown === undefined ? "x" : readText(props.b, "Panel.b");
-            return h("span", null, [text(first, second)]);
-        })();
+            return h("span", null, [describe(equalData0(first, second))]);
+        };
     }
 });
 export { Panel };

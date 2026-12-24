@@ -25,13 +25,13 @@ Liquid Glass Slider 采用纤细连续轨道与高对比度胶囊滑块，支持
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/slider')}
   layout="browser"
   initialHost="wc"
-  label="Slider 原型与目标代码映射"
+  label="Slider 用法示例"
 />
 
 - **材质层级与安全**：单值 `Thumb` / `FieldThumb` 静止时保持清晰不透明胶囊形态，仅在按下拖拽期间请求瞬态 `liquid-glass` 材质。当滑块放置在已是玻璃材质的工具栏或浮层面板内时，可显式设置 `material="opaque"` 以避免玻璃叠玻璃，并在禁用态或系统降低透明度时自动回退至可读的不透明表面。

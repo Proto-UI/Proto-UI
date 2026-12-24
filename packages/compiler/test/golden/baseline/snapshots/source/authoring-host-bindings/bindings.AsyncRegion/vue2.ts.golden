@@ -1,8 +1,5 @@
 import { readBool, readText } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function text(loading_2: boolean): string {
-    return loading_2 ? "Loading" : "Ready";
-}
 const AsyncRegionKey = Symbol();
 const readAsyncRegionOwner = (vm: object) => (vm as {
     [AsyncRegionKey]: {
@@ -25,7 +22,7 @@ const AsyncRegion = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, AsyncRegionKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "Results" : readText($vm.label, "AsyncRegion.label");
                     const loading = $vm.loading as unknown === undefined ? false : readBool($vm.loading, "AsyncRegion.loading");
                     return h("div", {
@@ -34,8 +31,8 @@ const AsyncRegion = Vue.extend({
                             "aria-label": label || undefined,
                             "aria-busy": loading ? "true" : "false"
                         }
-                    }, [text(loading)]);
-                })()
+                    }, [loading ? "Loading" : "Ready"]);
+                }
             }
         });
         return {};

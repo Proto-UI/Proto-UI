@@ -4,8 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -22,12 +21,6 @@ function sameData0(a: Data0, b: Data0): boolean {
 }
 function init_disabled(base_fieldset: Data0): boolean {
     return base_fieldset.disabled;
-}
-function when_2(variant_2: string): boolean {
-    return variant_2 === "legend";
-}
-function when_3(variant_2: string): boolean {
-    return variant_2 === "label";
 }
 export interface BrutalistFieldsetLegendProjection {
     readonly disabled: boolean;
@@ -103,7 +96,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
     #open(): BrutalistFieldsetLegendView {
         const $part_fam_0 = new PartParticipant<Base_fieldsetParts, "legend">("legend", false);
         const context_base_fieldset = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "legend", ["legend", "label"]),
@@ -112,7 +105,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_base_fieldsetValue: context_base_fieldset() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let disabled: boolean = init_disabled(context_base_fieldset());
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
         const $captureObserved = (): (() => void) | undefined => {
@@ -185,7 +178,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["mb-1.5", "font-heading", "font-bold", "text-foreground"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["text-base"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["text-sm"]) : []), ...(disabled ? Object.freeze(["opacity-50"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["mb-1.5 font-heading font-bold text-foreground", $renderInputs.variant === "legend" ? "text-base" : $renderInputs.variant === "label" ? "text-sm" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
@@ -207,9 +200,9 @@ class BrutalistFieldsetLegend extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_fieldsetDomain, read => {
                     $part_fam_0.bind(read());
@@ -236,24 +229,13 @@ class BrutalistFieldsetLegend extends HTMLElement {
     get disabled() {
         return (this.#view ?? this.#open()).handle.disabled;
     }
-    #context0: () => Data0 = missingProvider("base-fieldset", "BrutalistFieldsetLegend.base-fieldset");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-fieldset", "BrutalistFieldsetLegend.base-fieldset"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, FIELDSET_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, FIELDSET_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -261,16 +243,8 @@ class BrutalistFieldsetLegend extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-fieldset", "BrutalistFieldsetLegend.base-fieldset");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -297,7 +271,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
         this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -306,8 +280,7 @@ class BrutalistFieldsetLegend extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#sync = undefined;

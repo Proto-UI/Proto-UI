@@ -2,7 +2,6 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallb
 import { bindPress, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { ownMember, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface GlassButtonEvents {
@@ -27,10 +26,6 @@ interface GlassButton {
     } | null, options?: boolean | globalThis.EventListenerOptions): void;
 }
 type Data0 = readonly string[];
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -57,42 +52,6 @@ type Data4 = {
 };
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ decision: readText(ownMember(o, "decision", $o), $o + ".decision"), diagnostics: readTextList(ownMember(o, "diagnostics", $o), $o + ".diagnostics"), effectiveMotion: readData3(ownMember(o, "effectiveMotion", $o), $o + ".effectiveMotion"), generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), requestedIntent: readData3(ownMember(o, "requestedIntent", $o), $o + ".requestedIntent"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), selectedBackend: readData3(ownMember(o, "selectedBackend", $o), $o + ".selectedBackend"), selectedProfile: readData3(ownMember(o, "selectedProfile", $o), $o + ".selectedProfile") }))(readObject($v, $o));
-}
-function when(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_2(variant_2: string): boolean {
-    return variant_2 === "regular" || variant_2 === "conflict";
-}
-function when_3(variant_2: string): boolean {
-    return variant_2 === "prominent";
-}
-function when_4(variant_2: string): boolean {
-    return variant_2 === "clear";
-}
-function when_5(preference_reducedMotion_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && preference_reducedMotion_2 === "no-preference";
-}
-function when_6(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && !pressed_2;
-}
-function when_7(material_2: string, variant_2: string, pressed_2: boolean): boolean {
-    return material_2 === "auto" && variant_2 === "regular" && pressed_2;
-}
-function when_8(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "prominent";
-}
-function when_9(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "clear";
-}
-function when_10(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function when_11(material_2: string, variant_2: string): boolean {
-    return material_2 === "auto" && variant_2 === "conflict";
-}
-function text(preference_reducedMotion_2: string): string {
-    return preference_reducedMotion_2 === "reduce" ? "Glass(Reduced)" : "Glass";
 }
 export interface GlassButtonProjection {
     readonly reducedMotion: string;
@@ -206,7 +165,7 @@ class GlassButton extends HTMLElement {
             materialProvider: this.#in_materialProvider
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         let preference_reducedTransparency: string = "unknown";
         let preference_contrast: string = "unknown";
@@ -330,26 +289,26 @@ class GlassButton extends HTMLElement {
                     }] });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs(when_6($inputs.material, $inputs.variant, pressed), when_7($inputs.material, $inputs.variant, pressed), when_8($inputs.material, $inputs.variant), when_9($inputs.material, $inputs.variant), when_10($inputs.material, $inputs.variant), when_11($inputs.material, $inputs.variant), "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto" && $inputs.variant === "regular" && !pressed, $inputs.material === "auto" && $inputs.variant === "regular" && pressed, $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.material === "auto" && $inputs.variant === "clear", $inputs.material === "auto" && $inputs.variant === "conflict", $inputs.material === "auto" && $inputs.variant === "conflict", "glass-root", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" }, content: "follows-glass" }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if (when_6($inputs.material, $inputs.variant, pressed)) {
+                if ($inputs.material === "auto" && $inputs.variant === "regular" && !pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
                 }
-                if (when_7($inputs.material, $inputs.variant, pressed)) {
+                if ($inputs.material === "auto" && $inputs.variant === "regular" && pressed) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
                 }
-                if (when_8($inputs.material, $inputs.variant)) {
+                if ($inputs.material === "auto" && $inputs.variant === "prominent") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
-                if (when_9($inputs.material, $inputs.variant)) {
+                if ($inputs.material === "auto" && $inputs.variant === "clear") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
-                if (when_10($inputs.material, $inputs.variant)) {
+                if ($inputs.material === "auto" && $inputs.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if (when_11($inputs.material, $inputs.variant)) {
+                if ($inputs.material === "auto" && $inputs.variant === "conflict") {
                     $candidates.push({ intent: "liquid-glass", variant: "clear" });
                 }
                 return $candidates;
@@ -360,7 +319,7 @@ class GlassButton extends HTMLElement {
         const _root = this.ownerDocument.createElement("button");
         _root.type = "button";
         let $styleKeys: string[] = [];
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -376,9 +335,9 @@ class GlassButton extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rendered: readonly unknown[] = [when_6($renderInputs.material, $renderInputs.variant, pressed), when_7($renderInputs.material, $renderInputs.variant, pressed), when_8($renderInputs.material, $renderInputs.variant), when_9($renderInputs.material, $renderInputs.variant), when_10($renderInputs.material, $renderInputs.variant), when_11($renderInputs.material, $renderInputs.variant), "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && $renderInputs.variant === "regular" && !pressed, $renderInputs.material === "auto" && $renderInputs.variant === "regular" && pressed, $renderInputs.material === "auto" && $renderInputs.variant === "prominent", $renderInputs.material === "auto" && $renderInputs.variant === "clear", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", $renderInputs.material === "auto" && $renderInputs.variant === "conflict", "glass-root", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = mergeTwTokensV0([...Object.freeze(["glass-root"]), ...(when(preference_reducedMotion) ? Object.freeze(["reduced-motion"]) : []), ...(when_2($renderInputs.variant) ? Object.freeze(["surface-regular"]) : []), ...(when_3($renderInputs.variant) ? Object.freeze(["surface-prominent"]) : []), ...(when_4($renderInputs.variant) ? Object.freeze(["surface-clear"]) : []), ...(when_5(preference_reducedMotion, pressed) ? Object.freeze(["is-pressed"]) : [])]).tokens.join(" ");
+            _root.className = ["glass-root", preference_reducedMotion === "reduce" ? "reduced-motion" : "", $renderInputs.variant === "regular" || $renderInputs.variant === "conflict" ? "surface-regular" : $renderInputs.variant === "prominent" ? "surface-prominent" : $renderInputs.variant === "clear" ? "surface-clear" : "", pressed && preference_reducedMotion === "no-preference" ? "is-pressed" : ""].filter(Boolean).join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
             const $style = readCallback(this.#in_styleProjection, "GlassButton.styleProjection")?.(Object.freeze({
@@ -388,7 +347,7 @@ class GlassButton extends HTMLElement {
             }));
             $styleKeys = $style ? Object.keys($style) : [];
             Object.assign(_root.style, $style);
-            text_2.data = text(preference_reducedMotion);
+            text.data = preference_reducedMotion === "reduce" ? "Glass(Reduced)" : "Glass";
             $geometry.commitRender($rendered);
         };
         return this.#view = {

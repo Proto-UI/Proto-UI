@@ -76,11 +76,6 @@ export interface WcAnatomyProvider {
   domain: ts.Expression;
 }
 
-export interface WcHoistedRenderInput {
-  name: string;
-  init: ts.Expression;
-}
-
 export interface WcHostState {
   readonly names: LocalHostContext['names'];
   readonly imports: LocalHostContext['imports'];
@@ -119,6 +114,8 @@ export interface WcHostState {
   readonly anatomyBindings: WcAnatomyBinding[];
   readonly anatomyProviders: WcAnatomyProvider[];
   readonly inputProviders: Map<string, number[]>;
+  /** The providers that something publishes. Any other one only answers requests. */
+  readonly publishedProviders: Set<number>;
   // Controlled inputs: the view member that publishes each write into local state.
   readonly publishers: Map<string, [string, ts.Expression]>;
   readonly renderSetup: ts.Statement[];
@@ -127,12 +124,14 @@ export interface WcHostState {
   readonly liveViewPublishes: ts.Statement[];
   readonly retireExtras: ts.Statement[];
   readonly windowResets: ts.Statement[];
-  // Live reads used by sync effects and patched views are bound in the open scope.
-  readonly hoistedRenderInputs: WcHoistedRenderInput[];
   readonly syncs: ts.Identifier[];
   invalidates: boolean;
   capturesHost: boolean;
   syncOnRender: boolean;
+  /** Native controls sync inside a render, after it has read the inputs. */
+  syncAfterInputs: boolean;
+  /** The render's input record, bound in the open scope when the sync reads it too. */
+  syncedInputs: { readonly name: string; readonly read: ts.Expression } | undefined;
   inputObserver: WcInputObserver | undefined;
 }
 
@@ -191,6 +190,7 @@ export function createWcHostState(
     anatomyBindings: [],
     anatomyProviders: [],
     inputProviders: new Map(),
+    publishedProviders: new Set(),
     publishers: new Map(),
     renderSetup: [],
     geometryBeforePaint: [],
@@ -198,11 +198,12 @@ export function createWcHostState(
     liveViewPublishes: [],
     retireExtras: [],
     windowResets: [],
-    hoistedRenderInputs: [],
     syncs: [],
     invalidates: false,
     capturesHost: false,
     syncOnRender: false,
+    syncAfterInputs: false,
+    syncedInputs: undefined,
     inputObserver: undefined,
   };
 }
@@ -215,10 +216,12 @@ export const elementsSupport = (state: WcHostState, name: string) =>
 
 // Storage is written inside function declarations, where only the captured host is the element.
 export const publishProvider = (
+  state: WcHostState,
   index: number,
   host: ts.Expression = f.createThis()
-): ts.Statement =>
-  stmt(
+): ts.Statement => {
+  state.publishedProviders.add(index);
+  return stmt(
     call(
       member(
         f.createPropertyAccessExpression(host, f.createPrivateIdentifier(`#provider${index}`)),
@@ -227,6 +230,7 @@ export const publishProvider = (
       []
     )
   );
+};
 
 export function registerInput(
   state: WcHostState,

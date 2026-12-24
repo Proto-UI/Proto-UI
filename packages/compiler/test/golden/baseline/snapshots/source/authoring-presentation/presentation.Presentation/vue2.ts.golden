@@ -82,14 +82,14 @@ const Presentation = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PresentationKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const items = $vm.items as unknown === undefined ? missingInput("Presentation.items") : readTextList($vm.items, "Presentation.items");
                     return h("div", {}, [h(Exact, { key: ":e" }), h(Later, { key: ":l" }), h(Axis, { key: ":a" }), h(Rows, { key: ":r", props: {
                                 items: items
                             }, scopedSlots: {
                                 item: $vm.$scopedSlots.item
                             } }), h(Anchored, { key: ":s" }), h(Fade, { key: ":f" }), h(Quiet, { key: ":q" })]);
-                })()
+                }
             }
         });
         return {};
@@ -99,9 +99,6 @@ const Presentation = Vue.extend({
     }
 });
 export { Presentation };
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -182,11 +179,11 @@ const Exact = Vue.extend({
         });
         Object.defineProperty($vm_2, ExactKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     $revision = revision.value.value;
                     $geometry.publish(revision.value.value);
-                    return h_2("section", {}, [text(revision.value.value)]);
-                })(),
+                    return h_2("section", {}, [revision.value.value === 1 ? "one" : "other"]);
+                },
                 handle: Object.freeze({
                     advance: advance
                 }),
@@ -237,9 +234,6 @@ const Exact = Vue.extend({
     }
 });
 export { Exact };
-function text_2(revision_3: number): string {
-    return revision_3 === 1 ? "one" : "other";
-}
 export interface LaterProjection {
 }
 export interface LaterHandle extends LaterProjection {
@@ -320,11 +314,11 @@ const Later = Vue.extend({
         });
         Object.defineProperty($vm_3, LaterKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     $revision_2 = revision_2.value.value;
                     $geometry_2.publish(revision_2.value.value);
-                    return h_3("section", {}, [text_2(revision_2.value.value)]);
-                })(),
+                    return h_3("section", {}, [revision_2.value.value === 1 ? "one" : "other"]);
+                },
                 handle: Object.freeze({
                     advance: advance_2
                 }),
@@ -435,12 +429,12 @@ const Axis = Vue.extend({
         });
         Object.defineProperty($vm_4, AxisKey, {
             value: {
-                render: (h_4: CreateElement): VNode => (() => {
+                render: (h_4: CreateElement): VNode => {
                     const $renderInputs_4 = $owner_4.read();
                     $rendered = [$renderInputs_4.reverse, $renderInputs_4.disabled];
                     $geometry_3.land();
                     return h_4("section", {}, []);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_3($vm_4.$el);
                     $commitView_3();
@@ -518,7 +512,7 @@ const Rows = Vue.extend({
             extent: $vm_5.extent as unknown === undefined ? 20 : readNumber($vm_5.extent, "Rows.extent"),
             position: $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position")
         }));
-        const $initialInputs_2 = $owner_5.read();
+        $owner_5.read();
         const $geometry_4 = new ViewGeometry();
         const $window = new WindowCoordinator();
         const $refresh = () => $vm_5.$forceUpdate();
@@ -574,8 +568,8 @@ const Rows = Vue.extend({
         });
         Object.defineProperty($vm_5, RowsKey, {
             value: {
-                render: (h_5: CreateElement): VNode => (() => {
-                    const $renderInputs_5 = $owner_5.read();
+                render: (h_5: CreateElement): VNode => {
+                    $owner_5.read();
                     const $req = $windowRequest = $window.request;
                     return h_5("section", {}, [h_5("div", {
                             style: $window.trackStyle
@@ -588,7 +582,7 @@ const Rows = Vue.extend({
                             }, [...$vm_5.$scopedSlots.item?.({
                                     key: $k
                                 }) ?? []])) : []])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_4($vm_5.$el);
                     $rendered_2 = [true, $vm_5.position as unknown === undefined ? 0 : readNumber($vm_5.position, "Rows.position")];
@@ -789,12 +783,12 @@ const Fade = Vue.extend({
         });
         Object.defineProperty($vm_7, FadeKey, {
             value: {
-                render: (h_7: CreateElement): VNode => (() => {
+                render: (h_7: CreateElement): VNode => {
                     const $renderInputs_7 = $owner_7.read();
                     $revision_3 = $renderInputs_7.noise;
                     $geometry_6.publish($renderInputs_7.noise);
                     return h_7("section", {}, [...($presence.keepsContent($renderInputs_7.shown) ? [h_7("span", {}, [...$vm_7.$slots.default ?? []])] : [])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_6($vm_7.$el);
                     $commitView_4();
@@ -886,12 +880,12 @@ const Quiet = Vue.extend({
         });
         Object.defineProperty($vm_8, QuietKey, {
             value: {
-                render: (h_8: CreateElement): VNode => (() => {
+                render: (h_8: CreateElement): VNode => {
                     const $renderInputs_8 = $owner_8.read();
                     $rendered_4 = [$renderInputs_8.shown, $renderInputs_8.ms];
                     $geometry_7.land();
                     return h_8("section", {}, [...($presence_2.keepsContent($renderInputs_8.shown) ? [h_8("i", {}, [])] : [])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_7($vm_8.$el);
                     $commitView_5();

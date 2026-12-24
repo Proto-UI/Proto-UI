@@ -19,12 +19,6 @@ function describe(same: boolean): string {
     }
     return "different";
 }
-function label(first_2: Data0, second_2: Data0): string {
-    return describe(equalData0(first_2, second_2));
-}
-function text(first_2: Data0, second_2: Data0): string {
-    return label(first_2, second_2);
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -51,11 +45,11 @@ const Panel = Vue.extend({
         const second: Data0 = init_second(b);
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const a = $vm.a as unknown === undefined ? "x" : readText($vm.a, "Panel.a");
                     const b = $vm.b as unknown === undefined ? "x" : readText($vm.b, "Panel.b");
-                    return h("span", {}, [text(first, second)]);
-                })()
+                    return h("span", {}, [describe(equalData0(first, second))]);
+                }
             }
         });
         return {};

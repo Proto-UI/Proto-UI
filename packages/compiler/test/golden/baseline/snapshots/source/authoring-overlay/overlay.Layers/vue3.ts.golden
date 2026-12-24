@@ -4,7 +4,7 @@ import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
-import { TriggerRoute, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
@@ -61,10 +61,10 @@ const Trigger = defineComponent({
             label: props.label as unknown === undefined ? "Open" : readText(props.label, "Trigger.label"),
             puiTriggerParent: props.puiTriggerParent
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const $triggerRoute = new TriggerRoute();
         function activate(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 return sendSignals($owner_2, () => {
                     operand().open();
@@ -91,13 +91,13 @@ const Trigger = defineComponent({
             $viewEpoch(null);
             $owner_2.release();
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("button", {
                 ref: $bindView,
                 type: "button"
             }, [$renderInputs_2.label]);
-        })();
+        };
     }
 });
 export { Trigger };
@@ -121,7 +121,7 @@ const Group = defineComponent({
             label: props_2.label as unknown === undefined ? "outer" : readText(props_2.label, "Group.label")
         });
         const $owner_3 = new LiveInputs($publishedInputs);
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const open_2 = shallowRef<boolean>(false);
         const reason = shallowRef<string>("");
         function open(): ActionDispatch<void> {
@@ -171,14 +171,14 @@ const Group = defineComponent({
             open: open,
             close: close
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
                 ref: $bindView_2
             }, [h("span", {
                     class: "reason"
                 }, [reason.value]), h(Trigger, { key: "trigger", label: $renderInputs_3.label }), ...$slots_3.default?.() ?? []]);
-        })();
+        };
     }
 });
 export { Group };
@@ -234,7 +234,7 @@ const Panel = defineComponent({
             if (!$owner_5.active())
                 return disposed;
             readText(reason_2, "Panel.dismiss.reason");
-            return dispatchAction($owner_5, $inputs_5 => {
+            return dispatchAction($owner_5, () => {
                 const operand = $part_fam_0_3.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_5, () => {
@@ -363,27 +363,25 @@ const Panel = defineComponent({
         return () => {
             void $refreshTick.value;
             $needsNativeCommit = true;
-            return (() => {
-                const $renderInputs_5 = $owner_5.read();
-                $rendered = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
-                $geometry.land();
-                return h("span", {
-                    ref: $portalOwner,
-                    style: {
-                        display: "contents"
-                    }
-                }, $portalOwner.value ? [(() => {
-                        const $portalTarget = $overlay.target($portalOwner.value);
-                        if (!$portalTarget.parentNode)
-                            $portalOwner.value.append($portalTarget);
-                        return h(Teleport, {
-                            to: $portalTarget
-                        }, [h("section", {
-                                ref: $bindView_3,
-                                class: "layer"
-                            }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
-                    })()] : []);
-            })();
+            const $renderInputs_5 = $owner_5.read();
+            $rendered = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
+            $geometry.land();
+            return h("span", {
+                ref: $portalOwner,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner.value ? [(() => {
+                    const $portalTarget = $overlay.target($portalOwner.value);
+                    if (!$portalTarget.parentNode)
+                        $portalOwner.value.append($portalTarget);
+                    return h(Teleport, {
+                        to: $portalTarget
+                    }, [h("section", {
+                            ref: $bindView_3,
+                            class: "layer"
+                        }, [...(context_open() || $presence.keepsContent(context_open()) ? [h(Label, { key: "caption" }), ...$slots_5.default?.() ?? []] : [])])]);
+                })()] : []);
         };
     }
 });
@@ -434,7 +432,7 @@ const Dialog = defineComponent({
             if (!$owner_6.active())
                 return disposed;
             readText(reason_2, "Dialog.dismiss.reason");
-            return dispatchAction($owner_6, $inputs_6 => {
+            return dispatchAction($owner_6, () => {
                 const operand = $part_fam_0_4.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_6, () => {
@@ -541,39 +539,31 @@ const Dialog = defineComponent({
         return () => {
             void $refreshTick_2.value;
             $needsNativeCommit_2 = true;
-            return (() => {
-                const $renderInputs_6 = $owner_6.read();
-                $rendered_2 = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
-                $geometry_2.land();
-                return h("span", {
-                    ref: $portalOwner_2,
-                    style: {
-                        display: "contents"
-                    }
-                }, $portalOwner_2.value ? [(() => {
-                        const $portalTarget_2 = $overlay_2.target($portalOwner_2.value);
-                        if (!$portalTarget_2.parentNode)
-                            $portalOwner_2.value.append($portalTarget_2);
-                        return h(Teleport, {
-                            to: $portalTarget_2
-                        }, [h("section", {
-                                ref: $bindView_4,
-                                class: "layer"
-                            }, [...(context_open_2() || $presence_2.keepsContent(context_open_2()) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
-                    })()] : []);
-            })();
+            const $renderInputs_6 = $owner_6.read();
+            $rendered_2 = [context_open_2(), true, $renderInputs_6.destination, context_open_2(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
+            $geometry_2.land();
+            return h("span", {
+                ref: $portalOwner_2,
+                style: {
+                    display: "contents"
+                }
+            }, $portalOwner_2.value ? [(() => {
+                    const $portalTarget_2 = $overlay_2.target($portalOwner_2.value);
+                    if (!$portalTarget_2.parentNode)
+                        $portalOwner_2.value.append($portalTarget_2);
+                    return h(Teleport, {
+                        to: $portalTarget_2
+                    }, [h("section", {
+                            ref: $bindView_4,
+                            class: "layer"
+                        }, [...(context_open_2() || $presence_2.keepsContent(context_open_2()) ? [h(Label, { key: "caption" }), ...$slots_6.default?.() ?? []] : [])])]);
+                })()] : []);
         };
     }
 });
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
-}
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text_4(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
 }
 const Search = defineComponent({
     name: "Search",
@@ -588,13 +578,13 @@ const Search = defineComponent({
         }
     },
     setup(props_5) {
-        return () => (() => {
+        return () => {
             const item = props_5.item as unknown === undefined ? "" : readText(props_5.item, "Search.item");
             const query = props_5.query as unknown === undefined ? "" : readText(props_5.query, "Search.query");
             return h("span", {
-                class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
-            }, [text_4(item, query)]);
-        })();
+                class: matches(item, query) ? "match" : ""
+            }, [matches(item, query) ? item : ""]);
+        };
     }
 });
 export { Search };

@@ -96,7 +96,7 @@ class TaskBranches extends HTMLElement {
             $body($view);
             return finishAction($owner);
         })));
-        function retried($view_2: retriedView, $task_2: TaskControl<retriedView, void>, duration: number): TaskExit<retriedView, void> {
+        function retried(_$view_2: retriedView, $task_2: TaskControl<retriedView, void>, duration: number): TaskExit<retriedView, void> {
             const operand = duration;
             const arg: number = operand;
             return $task_2.await($signal_2 => ownedDelay(arg, $signal_2), ($view_2, $task_2, first) => {
@@ -179,7 +179,7 @@ class TaskBranches extends HTMLElement {
             });
         }
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -197,7 +197,7 @@ class TaskBranches extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "TaskBranches.styleProjection")?.(Object.freeze({
                 status: status
             })));
-            text_2.data = status;
+            text.data = status;
         };
         return this.#view = {
             root: _root,

@@ -3,12 +3,6 @@ import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function init_n(size_2: number): number {
     return size_2 + 1;
 }
-function d(label_2: string, n_2: number): string {
-    return label_2 + ":" + (n_2 > 2 ? "big" : "small");
-}
-function text(label_2: string, n_2: number): string {
-    return d(label_2, n_2);
-}
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
     [PKey]: {
@@ -34,15 +28,15 @@ const P = Vue.extend({
         const n: number = init_n(size);
         Object.defineProperty($vm, PKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const label = $vm.label as unknown === undefined ? "hi" : readText($vm.label, "P.label");
                     const size = $vm.size as unknown === undefined ? 1 : readNumber($vm.size, "P.size");
                     return h("div", {
                         attrs: {
                             tabindex: String(0)
                         }
-                    }, [text(label, n), h("span", {}, [label])]);
-                })()
+                    }, [label + ":" + (n > 2 ? "big" : "small"), h("span", {}, [label])]);
+                }
             }
         });
         return {};

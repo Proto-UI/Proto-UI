@@ -17,9 +17,6 @@ const TraitControls = defineComponent({
     }
 });
 export { TraitControls };
-function text(active_3: boolean): string {
-    return active_3 ? "On" : "Off";
-}
 function initialize_active(active_3: Data0): boolean {
     const matched = active_3;
     if (matched.kind === "present") {
@@ -251,12 +248,12 @@ const Toggle = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("button", {
                 ref: $bindView,
                 type: "button",
-                class: mergeTwTokensV0([...Object.freeze(["bg-gray-500", "base"]), ...(stateCell.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : []), ...(stateCell.value["st_focusVisible:2"] ? Object.freeze(["bg-green-500", "visible"]) : []), ...(stateCell_2.value["st_active:11"] ? Object.freeze(["bg-red-500", "active"]) : [])]).tokens.join(" "),
+                class: mergeTwTokensV0(["bg-gray-500", "base", ...(stateCell.value["st_focused:1"] ? ["bg-blue-500", "focused"] : []), ...(stateCell.value["st_focusVisible:2"] ? ["bg-green-500", "visible"] : []), ...(stateCell_2.value["st_active:11"] ? ["bg-red-500", "active"] : [])]).tokens.join(" "),
                 style: readCallback(props.styleProjection, "Toggle.styleProjection")?.(Object.freeze({
                     focused: stateCell.value["st_focused:1"],
                     focusVisible: stateCell.value["st_focusVisible:2"],
@@ -270,8 +267,8 @@ const Toggle = defineComponent({
                 "aria-pressed": stateCell_2.value["st_active:11"] ? "true" : "false",
                 "aria-disabled": $renderInputs_2.disabled ? "true" : "false",
                 "data-pui-a11y-actions": "activate"
-            }, [text(stateCell_2.value["st_active:11"])]);
-        })();
+            }, [stateCell_2.value["st_active:11"] ? "On" : "Off"]);
+        };
     }
 });
 export { Toggle };
@@ -313,7 +310,7 @@ const Button = defineComponent({
             focusDisabled: props_2.focusDisabled as unknown === undefined ? false : readBool(props_2.focusDisabled, "Button.focusDisabled"),
             puiTriggerParent: props_2.puiTriggerParent
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2: boolean = false;
         const focusVisible_2: boolean = false;
         const count = shallowRef<number>(0);
@@ -409,18 +406,18 @@ const Button = defineComponent({
                 $focusTarget_2.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("div", {
                 ref: $bindView_2,
-                class: mergeTwTokensV0([...Object.freeze(["anchor"]), ...(stateCell_3.value["st_focused:1"] ? Object.freeze(["bg-blue-500", "focused"]) : [])]).tokens.join(" "),
+                class: ["anchor", stateCell_3.value["st_focused:1"] ? "bg-blue-500 focused" : ""].filter(Boolean).join(" "),
                 style: readCallback(props_2.styleProjection, "Button.styleProjection")?.(Object.freeze({
                     focused: stateCell_3.value["st_focused:1"],
                     focusVisible: stateCell_3.value["st_focusVisible:2"],
                     activationCount: count.value
                 }))
             }, [h(Toggle, { key: "surface", disabled: $renderInputs_3.disabled, puiTriggerParent: $triggerRoute_2 })]);
-        })();
+        };
     }
 });
 export { Button };

@@ -68,7 +68,7 @@ function nativeGeometry(root: HTMLElement, observeRead = () => {}) {
 }
 
 describe('CodeExample real legacy Tabs enhancement', () => {
-  it('uses real default Tabs prototype styling, retains source nodes, and restores native owners on cleanup', async () => {
+  it('uses unified underline (variant=line) Tabs prototype styling, retains source nodes, and restores native owners on cleanup', async () => {
     const { root, list, tabs, panels } = fixture();
     const source = panels.map((panel) => panel.querySelector('pre'));
     const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
@@ -84,9 +84,17 @@ describe('CodeExample real legacy Tabs enhancement', () => {
       expect(content?.getAttribute('aria-labelledby')).toBe(trigger.id);
     }
     expect(root.querySelectorAll('[data-code-example-projected-tab]')).toHaveLength(2);
-    expect(projectedList.getAttribute('data-pui-style')).toContain('bg-muted');
+    expect(projectedList.getAttribute('data-pui-style')).toContain('bg-transparent');
+    expect(projectedList.getAttribute('data-pui-style')).not.toContain('bg-muted');
+    expect(projectedList.style.overflowX).toBe('auto');
+    expect(projectedList.style.overflowY).toBe('hidden');
+    expect(projectedList.style.height).toBe('auto');
+    expect(projectedList.style.paddingBottom).toBe('0.5rem');
     expect(projectedList.style.minHeight).toBe('');
-    expect(triggers[0]!.getAttribute('data-pui-style')).toContain('bg-background');
+    expect(triggers[0]!.getAttribute('data-pui-style')).toContain('bg-transparent');
+    const decoration = triggers[0]!.querySelector<HTMLElement>('[data-pui-owned-decoration]');
+    expect(decoration).not.toBeNull();
+    expect(decoration!.getAttribute('data-pui-style')).toContain('opacity-100');
     expect(triggers[0]!.style.minHeight).toBe('');
     expect(triggers[0]!.style.whiteSpace).toBe('nowrap');
     expect(list.parentElement!.hidden).toBe(true);
@@ -101,7 +109,7 @@ describe('CodeExample real legacy Tabs enhancement', () => {
   });
 
   it.each(['shadcn', 'brutalist', 'duostrap', 'liquid-glass'] as const)(
-    'projects real %s family Tabs matching the active preview scope',
+    'projects unified underline %s family Tabs with zero vertical scrollability matching PrototypePreviewer',
     async (family) => {
       const { root, list, tabs, panels } = fixture();
       root.dataset.projectionFamily = family;
@@ -113,6 +121,9 @@ describe('CodeExample real legacy Tabs enhancement', () => {
       expect(projected?.tagName.toLowerCase()).toBe(`pui-code-example-${family}-tabs-root`);
       const projectedList = projected?.querySelector<HTMLElement>('[role="tablist"]');
       expect(projectedList?.tagName.toLowerCase()).toBe(`pui-code-example-${family}-tabs-list`);
+      expect(projectedList?.getAttribute('data-pui-style')).toContain('bg-transparent');
+      expect(projectedList?.style.overflowX).toBe('auto');
+      expect(projectedList?.style.overflowY).toBe('hidden');
       const projectedTabs = projected?.querySelectorAll('[role="tab"]');
       expect(projectedTabs).toHaveLength(2);
     }
@@ -266,15 +277,16 @@ it('reveals clipped tabs using only the strip horizontal scroll', () => {
   expect(list.scrollTop).toBe(31);
 });
 
-it('keeps the host strip on one scrollable row with native prototype sizing and no overflow hint', () => {
+it('keeps the host strip on one horizontally scrollable underline row with zero vertical scrollability', () => {
   const clock = frameClock();
   const { root, list, tabs, panels } = fixture();
   list.dataset.codeHostTabs = '';
   const projection = enhanceCodeExampleTabs({ list, tabs, panels, onSelect() {} });
   projections.push(projection);
   const projectedList = root.querySelector<HTMLElement>('[data-code-example-tablist="host"]')!;
-  expect(projectedList.getAttribute('data-pui-style')).toContain('bg-muted');
+  expect(projectedList.getAttribute('data-pui-style')).toContain('bg-transparent');
   expect(projectedList.style.overflowX).toBe('auto');
+  expect(projectedList.style.overflowY).toBe('hidden');
   expect(projectedList.style.flexWrap).toBe('nowrap');
   expect(projectedList.style.minHeight).toBe('');
   expect(root.querySelector('[data-code-host-overflow]')).toBeNull();

@@ -3,16 +3,11 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const CARD_DENSITY_04 = createElementContext<string>("shadcn-card-density-04");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -24,48 +19,15 @@ function shadcnStyleScope(styleProfile_2: string, shadcn_style_scope_04: Data2):
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
     return scope.kind === "some" ? scope.value : "inherit";
 }
-function provide_shadcn_style_scope_04(styleProfile_2: string, shadcn_style_scope_04: Data2): string {
-    return shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
-}
 function cardResolvedStyle(styleProfile_2: string, shadcn_style_scope_04: Data2): string {
     const next = shadcnStyleScope(styleProfile_2, shadcn_style_scope_04);
     return next === "inherit" ? "new-york-v4" : next;
-}
-function obs_0(styleProfile_2: string, shadcn_style_scope_04: Data2): string {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04);
-}
-function when_2(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma";
-}
-function when_5(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data2): boolean {
-    return (cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" || cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma") && !(preference_colorScheme_2 === "dark");
-}
-function when_6(styleProfile_2: string, preference_colorScheme_2: string, shadcn_style_scope_04: Data2): boolean {
-    return (cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" || cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma") && preference_colorScheme_2 === "dark";
-}
-function when_7(styleProfile_2: string, size_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "default";
-}
-function when_8(styleProfile_2: string, size_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "rhea" && size_2 === "sm";
-}
-function when_9(styleProfile_2: string, size_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "default";
-}
-function when_10(styleProfile_2: string, size_2: string, shadcn_style_scope_04: Data2): boolean {
-    return cardResolvedStyle(styleProfile_2, shadcn_style_scope_04) === "luma" && size_2 === "sm";
 }
 type ShadcnCardRootView = {
     readonly root: HTMLElement;
@@ -157,7 +119,7 @@ class ShadcnCardRoot extends HTMLElement {
     #view: ShadcnCardRootView | undefined;
     #open(): ShadcnCardRootView {
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             styleProfile: readFallbackEnum(this.#has_styleProfile, this.#in_styleProfile, prevProp($prev, "styleProfile"), "inherit", ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"]),
@@ -168,7 +130,7 @@ class ShadcnCardRoot extends HTMLElement {
         const $readInputs = () => ({ ...$accepted(), context_shadcn_style_scope_04Value: context_shadcn_style_scope_04() });
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
-        const $initialInputs = $accepted();
+        $accepted();
         let preference_colorScheme: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.colorScheme"]);
         const $syncDeps = () => [this.#in_preferenceSource];
@@ -195,9 +157,9 @@ class ShadcnCardRoot extends HTMLElement {
             $lastInputs = $after_2;
             return () => {
                 (($after, $before) => observeCallback(dispatchAction($owner, () => {
-                    const previous = obs_0($before.styleProfile, $before.context_shadcn_style_scope_04Value);
+                    const previous = cardResolvedStyle($before.styleProfile, $before.context_shadcn_style_scope_04Value);
                     const previous_2 = $before.size;
-                    const changed = !(previous === obs_0($after.styleProfile, $after.context_shadcn_style_scope_04Value));
+                    const changed = !(previous === cardResolvedStyle($after.styleProfile, $after.context_shadcn_style_scope_04Value));
                     const changed_2 = !(previous_2 === $after.size);
                     if (changed || changed_2)
                         observeCallback(validateCardStyle());
@@ -213,10 +175,10 @@ class ShadcnCardRoot extends HTMLElement {
         function validateCardStyle(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 const current = cardResolvedStyle($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
-                if (!(current === "new-york-v4") && !(current === "rhea") && !(current === "luma")) {
+                if (current !== "new-york-v4" && current !== "rhea" && current !== "luma") {
                     return { status: "failed", reason: "[shadcn-card] Unsupported style", source: { file: "packages/prototypes/shadcn/src/card/root.proto.ts", start: 1056, end: 1096 } };
                 }
-                if (current === "new-york-v4" && !($inputs.size === "default")) {
+                if (current === "new-york-v4" && $inputs.size !== "default") {
                     return { status: "failed", reason: "[shadcn-card] New York supports only default size", source: { file: "packages/prototypes/shadcn/src/card/root.proto.ts", start: 1189, end: 1247 } };
                 }
                 return;
@@ -240,7 +202,7 @@ class ShadcnCardRoot extends HTMLElement {
         };
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_shadcn_style_scope_04($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
+            return shadcnStyleScope($inputs.styleProfile, $inputs.context_shadcn_style_scope_04());
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
@@ -266,8 +228,9 @@ class ShadcnCardRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = cardResolvedStyle($renderInputs.styleProfile, context_shadcn_style_scope_04());
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "flex-col", "bg-card", "text-card-foreground"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "rounded-xl", "border", "border-border", "py-6", "shadow-sm"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[min(var(--pui-radius-4xl),24px)]", "text-sm", "shadow-sm", "ring-1"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["overflow-hidden", "rounded-[var(--pui-radius-4xl)]", "text-sm", "shadow-md", "ring-1"]) : []), ...(when_5($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/5"]) : []), ...(when_6($renderInputs.styleProfile, preference_colorScheme, context_shadcn_style_scope_04()) ? Object.freeze(["ring-foreground/10"]) : []), ...(when_7($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-5", "py-5"]) : []), ...(when_8($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : []), ...(when_9($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-6", "py-6"]) : []), ...(when_10($renderInputs.styleProfile, $renderInputs.size, context_shadcn_style_scope_04()) ? Object.freeze(["gap-4", "py-4"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["flex flex-col bg-card text-card-foreground", $s === "new-york-v4" ? "gap-6 rounded-xl border border-border py-6 shadow-sm" : $s === "rhea" ? "overflow-hidden rounded-[min(var(--pui-radius-4xl),24px)] text-sm shadow-sm ring-1" : $s === "luma" ? "overflow-hidden rounded-[var(--pui-radius-4xl)] text-sm shadow-md ring-1" : "", $s === "rhea" || $s === "luma" ? preference_colorScheme !== "dark" ? "ring-foreground/5" : "ring-foreground/10" : "", $s === "rhea" ? $renderInputs.size === "default" ? "gap-5 py-5" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : $s === "luma" ? $renderInputs.size === "default" ? "gap-6 py-6" : $renderInputs.size === "sm" ? "gap-4 py-4" : "" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,
@@ -293,8 +256,7 @@ class ShadcnCardRoot extends HTMLElement {
             resetObserved: $resetObserved
         };
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #provide1: (() => string) | undefined;
     readonly #provider1 = new ElementProvider(this, CARD_DENSITY_04, () => {
         if (!this.#view)
@@ -311,17 +273,7 @@ class ShadcnCardRoot extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -332,27 +284,8 @@ class ShadcnCardRoot extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            this.#provider0.publish();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.bind(this.#root);
@@ -376,7 +309,7 @@ class ShadcnCardRoot extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -389,8 +322,7 @@ class ShadcnCardRoot extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#sync = undefined;
                     this.#root = undefined;
                     view.retire();

@@ -68,12 +68,6 @@ function init_open(open_3: Data0, defaultOpen_2: boolean): boolean {
     const controlled = open_3;
     return controlled.kind === "present" ? controlled.value : defaultOpen_2;
 }
-function provide_base_collapsible(open_3: Data0, open_4: boolean, disabled_3: boolean): Data2 {
-    return Object.freeze({ open: open_4, controlled: open_3.kind === "present", disabled: disabled_3 });
-}
-function when_2(preference_colorScheme_2: string): boolean {
-    return preference_colorScheme_2 === "dark";
-}
 export interface DuostrapCollapsibleRootProjection {
     readonly open: boolean;
     readonly disabled: boolean;
@@ -97,6 +91,11 @@ type DuostrapCollapsibleRootView = {
 class DuostrapCollapsibleRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["open", "defaultOpen", "disabled", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -233,7 +232,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             })))($after_2, $before_2);
         };
         function rejectDuplicateTrigger(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_1_exit: {
                     if ($part_fam_0.partsOf("trigger").length <= 1) {
                         break inline_1_exit;
@@ -244,7 +243,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             });
         }
         function rejectDuplicateContent(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_2_exit: {
                     if ($part_fam_0.partsOf("content").length <= 1) {
                         break inline_2_exit;
@@ -407,7 +406,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return provide_base_collapsible($inputs.open, open, disabled);
+            return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
@@ -438,7 +437,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]"]) : []), ...(when_2(preference_colorScheme) ? Object.freeze(["border-border"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["min-w-0", "max-w-full", "bg-background", "text-foreground", "text-[14px]", "leading-[20px]", "block", "mb-[2px]", "rounded-[4px]", "border", "border-[#e5e5e5]", ...(preference_colorScheme === "dark" ? ["border-border"] : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
@@ -506,11 +505,6 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_collapsibleDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

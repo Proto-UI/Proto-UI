@@ -4,12 +4,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { createProtoProgram, analyzeProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { emitReact } from '../src/targets/react.ts';
-import { emitVue2 } from '../src/targets/vue2.ts';
-import { emitVue3 } from '../src/targets/vue3.ts';
-import { emitWebComponents } from '../src/targets/web-components.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
+import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { webEmitters } from './fixtures/web-hosts.mjs';
 import { discoverFamilies, planEntries } from './benchmarks/official-library-inventory.mjs';
 
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -61,101 +59,73 @@ function expectedUpstreamGeometry(iconName) {
   ]);
 }
 
-test('PU-2 full export inventory: all 1,696 Lucide identities pass source analysis, IR production, upstream geometry parity, and all six host lowerings', () => {
-  const inventory = discoverFamilies();
-  const lucide = inventory.families.find((family) => family.family === 'lucide');
-  assert.ok(lucide, 'lucide family discovered');
-  assert.equal(lucide.prototypeCount, 1696);
+test('every Lucide icon has the geometry of its upstream source, and prints on all six targets', () => {
+  const lucide = discoverFamilies().families.find(({ family }) => family === 'lucide');
   assert.equal(lucide.asHooks, 1696);
   assert.equal(lucide.prototypeFiles, 1);
+  const { entries } = planEntries([lucide]);
+  assert.equal(entries.length, 1696);
 
-  const plan = planEntries([lucide]);
-  assert.equal(plan.totalEntries, 1696);
-
-  const rootFiles = [...new Set(plan.entries.map((entry) => path.resolve(repoRoot, entry.entry)))];
-  const program = createProtoProgram({ rootNames: rootFiles, currentDirectory: repoRoot });
+  const fileOf = ({ entry }) => path.resolve(repoRoot, entry);
+  const program = createProtoProgram({
+    rootNames: [...new Set(entries.map(fileOf))],
+    currentDirectory: repoRoot,
+  });
   const analysis = analyzeProtoProgram(program);
-  assert.equal(analysis.sourceValid, true, JSON.stringify(analysis.diagnostics.slice(0, 5)));
-  assert.equal(analysis.analysisComplete, true, JSON.stringify(analysis.diagnostics.slice(0, 5)));
-  assert.equal(analysis.diagnostics.length, 0);
+  assert.deepEqual(analysis.diagnostics.slice(0, 5), []);
+  assert.ok(analysis.sourceValid && analysis.analysisComplete);
 
-  const counts = {
-    produced: 0,
-    react: 0,
-    vue3: 0,
-    vue2: 0,
-    'web-components': 0,
-    gpui: 0,
-    flutter: 0,
-  };
-
-  for (const entry of plan.entries) {
-    const fileName = path.resolve(repoRoot, entry.entry);
-    const result = produceComponentIR(program, {
-      fileName,
+  // Fixed icons share one factory. The printers see only the tags and attribute names that differ,
+  // so each combination prints once, and the dynamic icon prints the geometry of every icon.
+  const printed = new Set();
+  const fixed = [];
+  let dynamic;
+  for (const entry of entries) {
+    const { status, diagnostics, component } = produceComponentIR(program, {
+      fileName: fileOf(entry),
       exportName: entry.exportName,
       publicName: lucidePublicName(entry.name),
     });
-    assert.equal(
-      result.status,
-      'produced',
-      `${entry.id}: ${JSON.stringify(result.diagnostics.slice(0, 3))}`
-    );
-    counts.produced += 1;
-
-    // Verify IR geometry matches upstream lucide-static/icon-nodes.json for every single icon.
+    assert.equal(status, 'produced', `${entry.id}: ${JSON.stringify(diagnostics.slice(0, 3))}`);
+    const { kind, children } = component.view;
+    assert.equal(kind, 'svg');
+    const geometry = (nodes) => nodes.map((node) => irSvgNodeGeometry(component, node));
     if (entry.subpath.startsWith('./icons/')) {
-      const iconName = entry.subpath.slice('./icons/'.length);
-      assert.equal(result.component.view.kind, 'svg');
-      assert.equal(result.component.view.tag, 'svg');
-      const actual = result.component.view.children.map((child) =>
-        irSvgNodeGeometry(result.component, child)
-      );
-      assert.deepEqual(actual, expectedUpstreamGeometry(iconName), `IR geometry for ${iconName}`);
+      const icon = entry.subpath.slice('./icons/'.length);
+      const nodes = geometry(children);
+      assert.deepEqual(nodes, expectedUpstreamGeometry(icon), icon);
+      const shapes = nodes.map(([tag, attributes]) => [tag, ...Object.keys(attributes)].join(' '));
+      if (shapes.some((shape) => !printed.has(shape))) fixed.push(component);
+      shapes.forEach((shape) => printed.add(shape));
     } else {
       assert.equal(entry.exportName, 'lucideIcon');
-      assert.equal(result.component.view.kind, 'svg');
-      assert.equal(result.component.view.children.length, 1);
-      const choice = result.component.view.children[0];
-      assert.equal(choice.kind, 'geometry-choice');
-      assert.equal(choice.cases.length, 1695);
-      for (const arm of choice.cases) {
-        const actual = arm.children.map((child) => irSvgNodeGeometry(result.component, child));
-        assert.deepEqual(
-          actual,
-          expectedUpstreamGeometry(arm.key),
-          `dynamic IR geometry for ${arm.key}`
-        );
-      }
+      const [{ kind: choice, cases }] = children;
+      assert.equal(choice, 'geometry-choice');
+      assert.equal(cases.length, 1695);
+      for (const { key, children } of cases)
+        assert.deepEqual(geometry(children), expectedUpstreamGeometry(key), key);
+      dynamic = component;
     }
-
-    for (const [target, emit] of [
-      ['react', emitReact],
-      ['vue3', emitVue3],
-      ['vue2', emitVue2],
-      ['web-components', emitWebComponents],
-    ]) {
-      const output = emit(result.component);
-      assert.ok(typeof output === 'string' && output.length > 0, `${entry.id}:${target}`);
-      counts[target] += 1;
-    }
-
-    const gpui = emitGpui(result.component);
-    assert.ok(typeof gpui === 'string' && gpui.length > 0, `${entry.id}:gpui`);
-    counts.gpui += 1;
-
-    const flutter = emitFlutter(result.component);
-    assert.match(flutter, /extends CustomPainter/, `${entry.id}:flutter`);
-    counts.flutter += 1;
   }
+  assert.deepEqual([...new Set([...printed].map((shape) => shape.split(' ')[0]))].sort(), [
+    'circle',
+    'ellipse',
+    'line',
+    'path',
+    'polygon',
+    'polyline',
+    'rect',
+  ]);
 
-  assert.deepEqual(counts, {
-    produced: 1696,
-    react: 1696,
-    vue3: 1696,
-    vue2: 1696,
-    'web-components': 1696,
-    gpui: 1696,
-    flutter: 1696,
-  });
+  for (const [target, emit] of Object.entries(webEmitters)) {
+    typecheckNativeModule(
+      fixed.map((component) => emit(component)),
+      target
+    );
+    assert.ok(emit(dynamic));
+  }
+  for (const component of [...fixed, dynamic]) {
+    assert.ok(emitGpui(component));
+    assert.match(emitFlutter(component), /extends CustomPainter/);
+  }
 });

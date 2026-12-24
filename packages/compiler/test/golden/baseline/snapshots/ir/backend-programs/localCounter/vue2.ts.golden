@@ -48,14 +48,14 @@ const LocalCounter = Vue.extend({
         }
         Object.defineProperty($vm, LocalCounterKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
-                    const $renderInputs = $owner.read();
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
                     return h("span", {
                         style: readCallback($vm.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                             count: count.value.value
                         }))
                     }, []);
-                })(),
+                },
                 handle: Object.freeze({
                     get count(): number {
                         $owner.read();

@@ -24,12 +24,6 @@ function nestedEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string,
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 }), count: 1 });
     return equalData1(a, b) ? "1" : "0";
 }
-function text(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return tagEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
-function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
 const PanelKey = Symbol();
 const readPanelOwner = (vm: object) => (vm as {
     [PanelKey]: {
@@ -60,13 +54,13 @@ const Panel = Vue.extend({
         const $vm = this;
         Object.defineProperty($vm, PanelKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const leftBrand = $vm.leftBrand as unknown === undefined ? "ContextKey" : readText($vm.leftBrand, "Panel.leftBrand");
                     const rightBrand = $vm.rightBrand as unknown === undefined ? "ContextKey" : readText($vm.rightBrand, "Panel.rightBrand");
                     const leftName = $vm.leftName as unknown === undefined ? "same" : readText($vm.leftName, "Panel.leftName");
                     const rightName = $vm.rightName as unknown === undefined ? "same" : readText($vm.rightName, "Panel.rightName");
-                    return h("span", {}, [text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName)]);
-                })()
+                    return h("span", {}, [tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName)]);
+                }
             }
         });
         return {};

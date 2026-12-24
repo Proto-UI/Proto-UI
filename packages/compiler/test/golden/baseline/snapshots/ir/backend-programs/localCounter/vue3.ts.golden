@@ -41,14 +41,14 @@ const LocalCounter = defineComponent({
             },
             increment: increment
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 style: readCallback(props.styleProjection, "LocalCounter.styleProjection")?.(Object.freeze({
                     count: count.value
                 }))
             }, []);
-        })();
+        };
     }
 });
 export { LocalCounter };

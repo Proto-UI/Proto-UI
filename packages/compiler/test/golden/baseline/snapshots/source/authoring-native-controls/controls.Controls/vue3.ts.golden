@@ -5,10 +5,6 @@ import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, own
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTextList } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
-type Data1 = {};
-type Data2 = {
-    readonly value: string;
-};
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -31,9 +27,6 @@ type Data4 = {
 function readData4($v: unknown, $o: string): Data4 {
     return (o => Object.freeze({ direction: readText(ownMember(o, "direction", $o), $o + ".direction"), end: readNumber(ownMember(o, "end", $o), $o + ".end"), start: readNumber(ownMember(o, "start", $o), $o + ".start") }))(readObject($v, $o));
 }
-type Data5 = {
-    readonly value: Data4;
-};
 type Data6 = {
     readonly kind: "none";
 } | {
@@ -75,12 +68,6 @@ const Controls = defineComponent({
     }
 });
 export { Controls };
-function name(fieldName_2: string, suffix_2: string): string {
-    return fieldName_2 + suffix_2;
-}
-function text_control_name(fieldName_2: string, suffix_2: string): string {
-    return name(fieldName_2, suffix_2);
-}
 export interface SingleProjection {
 }
 export interface SingleHandle extends SingleProjection {
@@ -132,7 +119,7 @@ const Single = defineComponent({
             maxLength: props.maxLength as unknown === undefined ? 64 : readNumber(props.maxLength, "Single.maxLength"),
             fieldName: props.fieldName as unknown === undefined ? "" : readText(props.fieldName, "Single.fieldName")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const focused = shallowRef<boolean>(false);
         const focusVisible = shallowRef<boolean>(false);
         const suffix = shallowRef<string>("");
@@ -140,13 +127,13 @@ const Single = defineComponent({
         const $nativeControl = createTextControl(true);
         watch(() => [$owner_2.read()], () => {
             const $inputs_2 = $owner_2.read();
-            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: text_control_name($inputs_2.fieldName, suffix.value) });
+            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: $inputs_2.fieldName + suffix.value });
         }, {
             immediate: true
         });
         function $updateNativeControl(): void {
             const $inputs_2 = $owner_2.read();
-            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: text_control_name($inputs_2.fieldName, suffix.value) });
+            $nativeControl.update({ value: $inputs_2.value, defaultValue: $inputs_2.defaultValue, disabled: $inputs_2.disabled, readOnly: $inputs_2.readOnly, placeholder: $inputs_2.placeholder, maxLength: $inputs_2.maxLength, name: $inputs_2.fieldName + suffix.value });
         }
         function rename(next: string): ActionDispatch<void> {
             if (!$owner_2.active())
@@ -215,22 +202,16 @@ const Single = defineComponent({
                 $focusTarget.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_2 = $owner_2.read();
             return h("input", {
                 ref: $bindView,
                 tabindex: String($renderInputs_2.disabled ? -1 : 0)
             }, []);
-        })();
+        };
     }
 });
 export { Single };
-function name_2(fieldName_3: string, suffix_3: string): string {
-    return fieldName_3 + suffix_3;
-}
-function text_control_name_2(fieldName_3: string, suffix_3: string): string {
-    return name_2(fieldName_3, suffix_3);
-}
 export interface MultiProjection {
 }
 export interface MultiHandle extends MultiProjection {
@@ -282,7 +263,7 @@ const Multi = defineComponent({
             maxLength: props_2.maxLength as unknown === undefined ? 64 : readNumber(props_2.maxLength, "Multi.maxLength"),
             fieldName: props_2.fieldName as unknown === undefined ? "" : readText(props_2.fieldName, "Multi.fieldName")
         }));
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const focused_2 = shallowRef<boolean>(false);
         const focusVisible_2 = shallowRef<boolean>(false);
         const suffix_2 = shallowRef<string>("");
@@ -290,13 +271,13 @@ const Multi = defineComponent({
         const $nativeControl_2 = createTextControl(true);
         watch(() => [$owner_3.read()], () => {
             const $inputs_3 = $owner_3.read();
-            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: text_control_name_2($inputs_3.fieldName, suffix_2.value) });
+            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: $inputs_3.fieldName + suffix_2.value });
         }, {
             immediate: true
         });
         function $updateNativeControl_2(): void {
             const $inputs_3 = $owner_3.read();
-            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: text_control_name_2($inputs_3.fieldName, suffix_2.value) });
+            $nativeControl_2.update({ value: $inputs_3.value, defaultValue: $inputs_3.defaultValue, disabled: $inputs_3.disabled, readOnly: $inputs_3.readOnly, placeholder: $inputs_3.placeholder, maxLength: $inputs_3.maxLength, name: $inputs_3.fieldName + suffix_2.value });
         }
         function rename_2(next: string): ActionDispatch<void> {
             if (!$owner_3.active())
@@ -365,13 +346,13 @@ const Multi = defineComponent({
                 $focusTarget_2.focusSelf(options);
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs_3 = $owner_3.read();
             return h("textarea", {
                 ref: $bindView_2,
                 tabindex: String($renderInputs_3.disabled ? -1 : 0)
             }, []);
-        })();
+        };
     }
 });
 export { Multi };
@@ -405,7 +386,7 @@ const Picture = defineComponent({
             decorative: props_3.decorative as unknown === undefined ? false : readBool(props_3.decorative, "Picture.decorative"),
             fit: props_3.fit as unknown === undefined ? "contain" : readEnum(props_3.fit, ["contain", "cover", "fill"], "Picture.fit")
         }));
-        const $initialInputs_3 = $owner_4.read();
+        $owner_4.read();
         const $nativeControl_3 = createImageView();
         watch(() => [$owner_4.read()], () => {
             const $inputs_4 = $owner_4.read();
@@ -443,12 +424,12 @@ const Picture = defineComponent({
             $viewEpoch_3(null);
             $owner_4.release();
         });
-        return () => (() => {
-            const $renderInputs_4 = $owner_4.read();
+        return () => {
+            $owner_4.read();
             return h("img", {
                 ref: $bindView_3
             }, []);
-        })();
+        };
     }
 });
 export { Picture };
@@ -482,7 +463,7 @@ const Picker = defineComponent({
             multiple: props_4.multiple as unknown === undefined ? false : readBool(props_4.multiple, "Picker.multiple"),
             disabled: props_4.disabled as unknown === undefined ? false : readBool(props_4.disabled, "Picker.disabled")
         }));
-        const $initialInputs_4 = $owner_5.read();
+        $owner_5.read();
         const $nativeControl_4 = createFilePicker(true);
         watch(() => [$owner_5.read()], () => {
             const $inputs_5 = $owner_5.read();
@@ -527,13 +508,13 @@ const Picker = defineComponent({
                 $nativeControl_4.reset();
             }
         });
-        return () => (() => {
-            const $renderInputs_5 = $owner_5.read();
+        return () => {
+            $owner_5.read();
             return h("input", {
                 ref: $bindView_4,
                 type: "file"
             }, []);
-        })();
+        };
     }
 });
 export { Picker };

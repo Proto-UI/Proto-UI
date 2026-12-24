@@ -4,9 +4,8 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -18,10 +17,6 @@ interface Base_scroll_areaParts {
 }
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -33,23 +28,14 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
-}
-function when_2(preference_forcedColors_2: string): boolean {
-    return preference_forcedColors_2 === "active";
-}
-function when_3(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera";
-}
-function when_4(styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "lyra") && !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera");
 }
 type ShadcnScrollAreaThumbView = {
     readonly root: HTMLElement;
@@ -110,7 +96,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
     #open(): ShadcnScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(() => ({
             styleProfile: this.#in_styleProfile as unknown === undefined ? "inherit" : readEnum(this.#in_styleProfile, ["vega", "nova", "maia", "lyra", "mira", "luma", "sera", "rhea", "new-york-v4", "new-york", "inherit"], "ShadcnScrollAreaThumb.styleProfile"),
@@ -118,7 +104,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             context_shadcn_style_scope_04: context_shadcn_style_scope_04
         }));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_forcedColors: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.forcedColors"]);
         const $syncDeps = () => [this.#in_preferenceSource];
@@ -169,8 +155,9 @@ class ShadcnScrollAreaThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "bg-border"]) : []), ...(when_2(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-none"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["rounded-full"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["relative h-full w-full bg-border", preference_forcedColors === "active" ? "box-border border border-current" : "", $s === "lyra" || $s === "sera" ? "rounded-none" : "rounded-full"].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,
@@ -179,9 +166,9 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_scroll_areaDomain, read => {
                     $part_fam_0.bind(read());
@@ -196,37 +183,14 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             }
         };
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -249,7 +213,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -263,8 +227,7 @@ class ShadcnScrollAreaThumb extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

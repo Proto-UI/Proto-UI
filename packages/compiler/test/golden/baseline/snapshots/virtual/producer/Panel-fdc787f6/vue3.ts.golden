@@ -24,12 +24,6 @@ function nestedEq(leftBrand_2: string, rightBrand_2: string, leftName_2: string,
     const b = Object.freeze({ tag: Object.freeze({ __brand: rightBrand_2, debugName: rightName_2 }), count: 1 });
     return equalData1(a, b) ? "1" : "0";
 }
-function text(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return tagEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
-function text_3(leftBrand_2: string, rightBrand_2: string, leftName_2: string, rightName_2: string): string {
-    return nestedEq(leftBrand_2, rightBrand_2, leftName_2, rightName_2);
-}
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -51,13 +45,13 @@ const Panel = defineComponent({
         }
     },
     setup(props) {
-        return () => (() => {
+        return () => {
             const leftBrand = props.leftBrand as unknown === undefined ? "ContextKey" : readText(props.leftBrand, "Panel.leftBrand");
             const rightBrand = props.rightBrand as unknown === undefined ? "ContextKey" : readText(props.rightBrand, "Panel.rightBrand");
             const leftName = props.leftName as unknown === undefined ? "same" : readText(props.leftName, "Panel.leftName");
             const rightName = props.rightName as unknown === undefined ? "same" : readText(props.rightName, "Panel.rightName");
-            return h("span", null, [text(leftBrand, rightBrand, leftName, rightName), ",", text_3(leftBrand, rightBrand, leftName, rightName)]);
-        })();
+            return h("span", null, [tagEq(leftBrand, rightBrand, leftName, rightName), ",", nestedEq(leftBrand, rightBrand, leftName, rightName)]);
+        };
     }
 });
 export { Panel };

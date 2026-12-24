@@ -6,216 +6,7 @@ import { HostRoot, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/s
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readEnum, readFallbackBool, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
-function when(fade_2: boolean): boolean {
-    return fade_2 === true;
-}
-function when_2(transitionState_2: string, fade_2: boolean): boolean {
-    return fade_2 === true && (transitionState_2 === "closed" || transitionState_2 === "preparing" || transitionState_2 === "leaving");
-}
-function when_3(transitionState_2: string, fade_2: boolean): boolean {
-    return fade_2 === true && (transitionState_2 === "entering" || transitionState_2 === "entered");
-}
-function when_4(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "scrim";
-}
-function when_5(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "default";
-}
-function when_6(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "none";
-}
-function when_7(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "sm";
-}
-function when_8(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "md";
-}
-function when_9(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "lg";
-}
-function when_10(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "xl";
-}
-function when_11(radius_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && radius_2 === "full";
-}
-function when_12(variant_2: string, border_2: string, elevation_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && border_2 === "all" && !(variant_2 === "solid") && !(variant_2 === "outline" && elevation_2 === "raised");
-}
-function when_13(variant_2: string, border_2: string, elevation_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && border_2 === "all" && variant_2 === "outline" && elevation_2 === "raised";
-}
-function when_14(variant_2: string, border_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && border_2 === "all" && variant_2 === "solid";
-}
-function when_15(border_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && border_2 === "bottom";
-}
-function when_16(border_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && border_2 === "none";
-}
-function when_17(variant_2: string, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "default";
-}
-function when_18(variant_2: string, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "navbar";
-}
-function when_19(variant_2: string, hovered_2: boolean, pressed_2: boolean, current_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "navbar" && hovered_2 === false && pressed_2 === false && current_2 === false;
-}
-function when_20(variant_2: string, hovered_2: boolean, pressed_2: boolean, current_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "navbar" && hovered_2 === true && pressed_2 === false && current_2 === false;
-}
-function when_21(variant_2: string, pressed_2: boolean, current_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "navbar" && (pressed_2 === true || current_2 === true);
-}
-function when_22(variant_2: string, focusVisible_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "transparent" && colorContext_2 === "navbar" && focusVisible_2 === true;
-}
-function when_23(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "outline";
-}
-function when_24(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "secondary";
-}
-function when_25(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "muted";
-}
-function when_26(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "accent";
-}
-function when_27(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "solid";
-}
-function when_28(variant_2: string, elevation_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && elevation_2 === "raised" && !(variant_2 === "solid" || variant_2 === "outline");
-}
-function when_29(variant_2: string, elevation_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "outline" && elevation_2 === "raised";
-}
-function when_30(variant_2: string, elevation_2: string, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "solid" && elevation_2 === "raised" && pressed_2 === false;
-}
-function when_31(variant_2: string, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "solid" && pressed_2 === true;
-}
-function when_32(variant_2: string, focusVisible_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && focusVisible_2 === true && !(variant_2 === "transparent" && colorContext_2 === "navbar");
-}
-function when_33(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "solid" && (hovered_2 === true || focusVisible_2 === true) && pressed_2 === false;
-}
-function when_34(variant_2: string, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "solid" && pressed_2 === true;
-}
-function when_35(variant_2: string, pressed_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && pressed_2 === true && !(variant_2 === "solid") && !(variant_2 === "transparent" && colorContext_2 === "navbar");
-}
-function when_36(variant_2: string, hovered_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "none" && variant_2 === "secondary" && hovered_2 === true;
-}
-function when_37(variant_2: string, hovered_2: boolean, current_2: boolean, actionProfile_2: string, colorContext_2: string): boolean {
-    return actionProfile_2 === "none" && (variant_2 === "outline" || variant_2 === "transparent" && colorContext_2 === "default") && (hovered_2 === true || current_2 === true);
-}
-function when_38(actionProfile_2: string): boolean {
-    return actionProfile_2 === "button";
-}
-function when_39(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "solid";
-}
-function when_40(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "solid" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_41(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "solid" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_42(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "solid" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_43(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "solid" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_44(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "secondary";
-}
-function when_45(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "secondary" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_46(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "secondary" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_47(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "secondary" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_48(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "secondary" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_49(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "outline";
-}
-function when_50(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "outline" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_51(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "outline" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_52(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "outline" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_53(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "outline" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_54(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "muted";
-}
-function when_55(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "muted" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_56(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "muted" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_57(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "muted" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_58(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "muted" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_59(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "accent";
-}
-function when_60(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "accent" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_61(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "accent" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_62(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "accent" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_63(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "accent" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_64(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "scrim";
-}
-function when_65(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "scrim" && pressed_2 === false && hovered_2 === false && focusVisible_2 === false;
-}
-function when_66(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "scrim" && pressed_2 === false && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_67(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "scrim" && pressed_2 === true && hovered_2 === false && focusVisible_2 === false;
-}
-function when_68(variant_2: string, hovered_2: boolean, focusVisible_2: boolean, pressed_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "scrim" && pressed_2 === true && (hovered_2 === true || focusVisible_2 === true);
-}
-function when_69(variant_2: string, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && variant_2 === "transparent";
-}
-function when_70(focusVisible_2: boolean, actionProfile_2: string): boolean {
-    return actionProfile_2 === "button" && focusVisible_2 === true;
-}
+const $tw = new Map<string, string>([["default", "rounded-[4px]"], ["none", "rounded-none"], ["sm", "rounded-sm"], ["md", "rounded-md"], ["lg", "rounded-lg"], ["xl", "rounded-xl"], ["full", "rounded-full"]]);
 type DuostrapSurfaceRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -483,7 +274,7 @@ class DuostrapSurfaceRoot extends HTMLElement {
             preferenceSource: this.#in_preferenceSource
         })));
         let $renderInputs = $owner.read();
-        const $initialInputs = $owner.read();
+        $owner.read();
         let preference_reducedMotion: string = "unknown";
         const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
@@ -533,8 +324,185 @@ class DuostrapSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            if ($renderInputs.fade) {
+                $t.push("surface-fade");
+                if ($renderInputs.transitionState === "closed" || $renderInputs.transitionState === "preparing" || $renderInputs.transitionState === "leaving")
+                    $t.push("opacity-0");
+                else if ($renderInputs.transitionState === "entering" || $renderInputs.transitionState === "entered")
+                    $t.push("opacity-100");
+            }
+            if ($renderInputs.actionProfile === "none") {
+                if ($renderInputs.variant === "scrim")
+                    $t.push("bg-black/80");
+                const $m = $tw.get($renderInputs.radius);
+                if ($m)
+                    $t.push($m);
+                if ($renderInputs.border === "all") {
+                    if ($renderInputs.variant !== "solid" && !($renderInputs.variant === "outline" && $renderInputs.elevation === "raised"))
+                        $t.push("border", "border-border");
+                    if ($renderInputs.variant === "outline" && $renderInputs.elevation === "raised")
+                        $t.push("border", "border-[#ddd]");
+                    else if ($renderInputs.variant === "solid")
+                        $t.push("border");
+                }
+                else if ($renderInputs.border === "bottom")
+                    $t.push("border-b", "border-border");
+                else if ($renderInputs.border === "none")
+                    $t.push("border-0");
+                if ($renderInputs.variant === "transparent") {
+                    if ($renderInputs.colorContext === "default")
+                        $t.push("bg-transparent", "text-foreground");
+                    else if ($renderInputs.colorContext === "navbar") {
+                        $t.push("text-white");
+                        if (!$renderInputs.pressed) {
+                            if (!$renderInputs.current) {
+                                if (!$renderInputs.hovered)
+                                    $t.push("bg-transparent", "shadow-none");
+                                else
+                                    $t.push("bg-black/10", "shadow-none");
+                            }
+                        }
+                        if ($renderInputs.pressed || $renderInputs.current)
+                            $t.push("bg-black/20", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        if ($renderInputs.focusVisible)
+                            $t.push(..."forced-colors-focus-outline ring-2 ring-white ring-offset-0".split(" "));
+                    }
+                }
+                else if ($renderInputs.variant === "outline")
+                    $t.push("bg-background", "text-foreground");
+                else if ($renderInputs.variant === "secondary")
+                    $t.push("bg-secondary", "text-secondary-foreground");
+                else if ($renderInputs.variant === "muted")
+                    $t.push("bg-muted", "text-foreground");
+                else if ($renderInputs.variant === "accent")
+                    $t.push("bg-accent", "text-accent-foreground");
+                else if ($renderInputs.variant === "solid")
+                    $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+                if ($renderInputs.elevation === "raised") {
+                    if (!($renderInputs.variant === "solid" || $renderInputs.variant === "outline"))
+                        $t.push("shadow-sm");
+                    if ($renderInputs.variant === "outline")
+                        $t.push("shadow-[0_1px_3px_rgb(0_0_0/5.5%)]");
+                    else if ($renderInputs.variant === "solid" && !$renderInputs.pressed)
+                        $t.push("shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                }
+                if ($renderInputs.variant === "solid" && $renderInputs.pressed)
+                    $t.push("shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                if ($renderInputs.focusVisible && !($renderInputs.variant === "transparent" && $renderInputs.colorContext === "navbar"))
+                    $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                if ($renderInputs.variant === "solid") {
+                    if (($renderInputs.hovered || $renderInputs.focusVisible) && !$renderInputs.pressed)
+                        $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]");
+                    else if ($renderInputs.pressed)
+                        $t.push("bg-[#04c_none_0_0_repeat-x]");
+                }
+                else if ($renderInputs.pressed && !($renderInputs.variant === "transparent" && $renderInputs.colorContext === "navbar"))
+                    $t.push("translate-y-px", "shadow-none");
+                if ($renderInputs.variant === "secondary" && $renderInputs.hovered)
+                    $t.push("bg-muted", "text-foreground");
+                else if (($renderInputs.variant === "outline" || $renderInputs.variant === "transparent" && $renderInputs.colorContext === "default") && ($renderInputs.hovered || $renderInputs.current))
+                    $t.push("bg-muted", "text-foreground");
+            }
+            else if ($renderInputs.actionProfile === "button") {
+                $t.push(..."px-[12px] py-[4px] rounded-[4px] inline-flex items-center justify-center border select-none".split(" "));
+                if ($renderInputs.variant === "solid") {
+                    $t.push("text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#04c_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#04c_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "secondary") {
+                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "outline") {
+                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "muted") {
+                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "accent") {
+                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "scrim") {
+                    $t.push("text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]");
+                    if (!$renderInputs.pressed) {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                    else {
+                        if (!$renderInputs.hovered && !$renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                        else if ($renderInputs.hovered || $renderInputs.focusVisible)
+                            $t.push("bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+                    }
+                }
+                else if ($renderInputs.variant === "transparent")
+                    $t.push(..."bg-transparent text-foreground border-transparent shadow-none".split(" "));
+                if ($renderInputs.focusVisible)
+                    $t.push(..."forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            }
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.fade) ? Object.freeze(["surface-fade"]) : []), ...(when_2($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-0"]) : []), ...(when_3($renderInputs.transitionState, $renderInputs.fade) ? Object.freeze(["opacity-100"]) : []), ...(when_4($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-black/80"]) : []), ...(when_5($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-[4px]"]) : []), ...(when_6($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-none"]) : []), ...(when_7($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-sm"]) : []), ...(when_8($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-md"]) : []), ...(when_9($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-lg"]) : []), ...(when_10($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-xl"]) : []), ...(when_11($renderInputs.radius, $renderInputs.actionProfile) ? Object.freeze(["rounded-full"]) : []), ...(when_12($renderInputs.variant, $renderInputs.border, $renderInputs.elevation, $renderInputs.actionProfile) ? Object.freeze(["border", "border-border"]) : []), ...(when_13($renderInputs.variant, $renderInputs.border, $renderInputs.elevation, $renderInputs.actionProfile) ? Object.freeze(["border", "border-[#ddd]"]) : []), ...(when_14($renderInputs.variant, $renderInputs.border, $renderInputs.actionProfile) ? Object.freeze(["border"]) : []), ...(when_15($renderInputs.border, $renderInputs.actionProfile) ? Object.freeze(["border-b", "border-border"]) : []), ...(when_16($renderInputs.border, $renderInputs.actionProfile) ? Object.freeze(["border-0"]) : []), ...(when_17($renderInputs.variant, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["bg-transparent", "text-foreground"]) : []), ...(when_18($renderInputs.variant, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["text-white"]) : []), ...(when_19($renderInputs.variant, $renderInputs.hovered, $renderInputs.pressed, $renderInputs.current, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["bg-transparent", "shadow-none"]) : []), ...(when_20($renderInputs.variant, $renderInputs.hovered, $renderInputs.pressed, $renderInputs.current, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["bg-black/10", "shadow-none"]) : []), ...(when_21($renderInputs.variant, $renderInputs.pressed, $renderInputs.current, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["bg-black/20", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_22($renderInputs.variant, $renderInputs.focusVisible, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-white", "ring-offset-0"]) : []), ...(when_23($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-background", "text-foreground"]) : []), ...(when_24($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_25($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_26($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-accent", "text-accent-foreground"]) : []), ...(when_27($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_28($renderInputs.variant, $renderInputs.elevation, $renderInputs.actionProfile) ? Object.freeze(["shadow-sm"]) : []), ...(when_29($renderInputs.variant, $renderInputs.elevation, $renderInputs.actionProfile) ? Object.freeze(["shadow-[0_1px_3px_rgb(0_0_0/5.5%)]"]) : []), ...(when_30($renderInputs.variant, $renderInputs.elevation, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_31($renderInputs.variant, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_32($renderInputs.variant, $renderInputs.focusVisible, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_33($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]"]) : []), ...(when_34($renderInputs.variant, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]"]) : []), ...(when_35($renderInputs.variant, $renderInputs.pressed, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["translate-y-px", "shadow-none"]) : []), ...(when_36($renderInputs.variant, $renderInputs.hovered, $renderInputs.actionProfile) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_37($renderInputs.variant, $renderInputs.hovered, $renderInputs.current, $renderInputs.actionProfile, $renderInputs.colorContext) ? Object.freeze(["bg-muted", "text-foreground"]) : []), ...(when_38($renderInputs.actionProfile) ? Object.freeze(["px-[12px]", "py-[4px]", "rounded-[4px]", "inline-flex", "items-center", "justify-center", "border", "select-none"]) : []), ...(when_39($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]"]) : []), ...(when_40($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#006dcc_linear-gradient(#08c,#04c)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_41($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_42($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#04c_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_43($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#04c_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_44($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_45($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_46($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_47($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_48($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_49($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_50($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_51($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_52($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_53($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_54($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_55($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_56($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_57($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_58($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_59($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_60($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_61($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_62($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_63($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_64($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]", "border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]"]) : []), ...(when_65($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_66($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_67($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_68($renderInputs.variant, $renderInputs.hovered, $renderInputs.focusVisible, $renderInputs.pressed, $renderInputs.actionProfile) ? Object.freeze(["bg-[#e6e6e6_none_0_-15px_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(when_69($renderInputs.variant, $renderInputs.actionProfile) ? Object.freeze(["bg-transparent", "text-foreground", "border-transparent", "shadow-none"]) : []), ...(when_70($renderInputs.focusVisible, $renderInputs.actionProfile) ? Object.freeze(["forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
         };
         return this.#view = {
             root: this,

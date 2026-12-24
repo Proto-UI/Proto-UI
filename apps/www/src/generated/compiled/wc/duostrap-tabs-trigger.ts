@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -81,16 +81,6 @@ type Data3 = {
     readonly repeat: boolean;
     readonly shiftKey: boolean;
 };
-type Data4 = {};
-function sameData4(a: Data4, b: Data4): boolean {
-    return true;
-}
-type Data5 = {
-    readonly value: Data0;
-};
-function sameData5(a: Data5, b: Data5): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data6 = {
     readonly kind: "none";
 } | {
@@ -111,12 +101,6 @@ type Data7 = {
 function sameData7(a: Data7, b: Data7): boolean {
     return a.variant === b.variant;
 }
-type Data8 = {
-    readonly value: Data7;
-};
-function sameData8(a: Data8, b: Data8): boolean {
-    return sameData7(a.value, b.value);
-}
 type Data9 = {
     readonly kind: "none";
 } | {
@@ -134,99 +118,6 @@ function sameData9(a: Data9, b: Data9): boolean {
 type Data2 = () => Base_tabsParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
-}
-function when(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default";
-}
-function when_2(appearance_2: string, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "horizontal";
-}
-function when_3(appearance_2: string, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "vertical";
-}
-function when_4(appearance_2: string, preference_colorScheme_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && preference_colorScheme_2 === "dark";
-}
-function when_5(appearance_2: string, focused_2: boolean, selected_2: boolean, disabled_3: boolean, hovered_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "horizontal" && (hovered_2 || focused_2) && !selected_2 && !disabled_3;
-}
-function when_6(appearance_2: string, focused_2: boolean, selected_2: boolean, disabled_3: boolean, hovered_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "vertical" && (hovered_2 || focused_2) && !selected_2 && !disabled_3;
-}
-function when_7(appearance_2: string, focused_2: boolean, preference_colorScheme_2: string, selected_2: boolean, disabled_3: boolean, hovered_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && preference_colorScheme_2 === "dark" && (hovered_2 || focused_2) && !selected_2 && !disabled_3;
-}
-function when_8(appearance_2: string, selected_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "horizontal" && selected_2;
-}
-function when_9(appearance_2: string, selected_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "vertical" && selected_2;
-}
-function when_10(appearance_2: string, preference_colorScheme_2: string, selected_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && preference_colorScheme_2 === "dark" && orientation_2 === "horizontal" && selected_2;
-}
-function when_11(appearance_2: string, preference_colorScheme_2: string, selected_2: boolean, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && preference_colorScheme_2 === "dark" && orientation_2 === "vertical" && selected_2;
-}
-function when_12(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && focusVisible_2;
-}
-function when_13(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && disabled_3;
-}
-function when_14(appearance_2: string, preference_colorScheme_2: string, disabled_3: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && preference_colorScheme_2 === "dark" && disabled_3;
-}
-function when_15(appearance_2: string, focused_2: boolean, disabled_3: boolean, hovered_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "default" && disabled_3 && (hovered_2 || focused_2);
-}
-function when_16(appearance_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line";
-}
-function when_17(appearance_2: string, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_2 === "horizontal";
-}
-function when_18(appearance_2: string, orientation_2: string, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && orientation_2 === "vertical";
-}
-function when_19(appearance_2: string, selected_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && selected_2;
-}
-function when_20(appearance_2: string, preference_colorScheme_2: string, selected_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && preference_colorScheme_2 === "dark" && selected_2;
-}
-function when_21(appearance_2: string, disabled_3: boolean, hovered_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && hovered_2 && !disabled_3;
-}
-function when_22(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && focusVisible_2;
-}
-function when_23(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
-    return appearance_2 === "default" && variant_2 === "line" && disabled_3;
-}
-function when_24(appearance_2: string): boolean {
-    return appearance_2 === "underline";
-}
-function when_25(appearance_2: string, orientation_2: string): boolean {
-    return appearance_2 === "underline" && orientation_2 === "horizontal";
-}
-function when_26(appearance_2: string, orientation_2: string): boolean {
-    return appearance_2 === "underline" && orientation_2 === "vertical";
-}
-function when_27(appearance_2: string, selected_2: boolean): boolean {
-    return appearance_2 === "underline" && selected_2;
-}
-function when_28(appearance_2: string, preference_colorScheme_2: string, selected_2: boolean): boolean {
-    return appearance_2 === "underline" && preference_colorScheme_2 === "dark" && selected_2;
-}
-function when_29(appearance_2: string, disabled_3: boolean, hovered_2: boolean): boolean {
-    return appearance_2 === "underline" && hovered_2 && !disabled_3;
-}
-function when_30(appearance_2: string, focusVisible_2: boolean): boolean {
-    return appearance_2 === "underline" && focusVisible_2;
-}
-function when_31(appearance_2: string, disabled_3: boolean): boolean {
-    return appearance_2 === "underline" && disabled_3;
 }
 export interface DuostrapTabsTriggerProjection {
     readonly value: string;
@@ -369,13 +260,13 @@ class DuostrapTabsTrigger extends HTMLElement {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "trigger">("trigger", false);
         const context_base_tabs = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_base_tabs_2 = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const context_duostrap_tabs_list_variant = () => {
-            return this.#context2();
+            return this.#ctx2.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
@@ -472,9 +363,9 @@ class DuostrapTabsTrigger extends HTMLElement {
                 const isDisabled = $inputs.disabled;
                 const currentActive = next.activeValue === "" ? next.value : next.activeValue;
                 relationshipKey_2 = own;
-                selected_2 = !(own === "") && own === next.value;
+                selected_2 = own !== "" && own === next.value;
                 disabled_3 = isDisabled;
-                active_2 = !(own === "") && own === currentActive && !isDisabled;
+                active_2 = own !== "" && own === currentActive && !isDisabled;
                 if (isDisabled) {
                     hovered_2 = false;
                     pressed_2 = false;
@@ -495,7 +386,7 @@ class DuostrapTabsTrigger extends HTMLElement {
             });
         }
         function notifyValidation(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let pendingEffect: [
                     Data2
                 ] | undefined;
@@ -559,7 +450,7 @@ class DuostrapTabsTrigger extends HTMLElement {
                 }
                 pendingEffect = [roots[0]!, next];
                 const nextContext = $inputs.context_base_tabs();
-                if (nextContext.activationMode === "automatic" && !(next === nextContext.value)) {
+                if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
                     pendingEffect_2 = [roots[0]!, next];
                 }
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
@@ -773,8 +664,89 @@ class DuostrapTabsTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            if ($renderInputs.appearance === "default") {
+                if (variant === "default") {
+                    $t.push(..."inline-flex flex-none items-center justify-center gap-1.5 whitespace-nowrap px-[12px] py-[8px] border border-transparent text-[14px] leading-[20px] text-[#08c] select-none outline-none cursor-pointer".split(" "));
+                    if (orientation === "horizontal")
+                        $t.push("mr-[2px]", "mb-[-1px]", "rounded-t-[4px]");
+                    else if (orientation === "vertical")
+                        $t.push(..."w-full justify-start mb-[2px] mr-[-1px] rounded-l-[4px]".split(" "));
+                    if (preference_colorScheme === "dark")
+                        $t.push("text-ring");
+                    if (hovered || focused) {
+                        if (!selected) {
+                            if (!disabled) {
+                                if (orientation === "horizontal")
+                                    $t.push("bg-[#eee]", "text-[#005580]", "border-[#eee_#eee_#ddd]");
+                                else if (orientation === "vertical")
+                                    $t.push("bg-[#eee]", "text-[#005580]", "border-[#eee]");
+                                if (preference_colorScheme === "dark")
+                                    $t.push("bg-secondary", "text-foreground", "border-border");
+                            }
+                        }
+                    }
+                    if (selected) {
+                        if (orientation === "horizontal")
+                            $t.push(..."bg-white text-[#555] border-[#ddd] border-b-transparent cursor-default".split(" "));
+                        else if (orientation === "vertical")
+                            $t.push(..."bg-white text-[#555] border-[#eee_#fff_#eee_#eee] cursor-default".split(" "));
+                        if (preference_colorScheme === "dark") {
+                            if (orientation === "horizontal")
+                                $t.push(..."bg-background text-foreground border-border border-b-transparent cursor-default".split(" "));
+                            else if (orientation === "vertical")
+                                $t.push(..."bg-background text-foreground border-border cursor-default".split(" "));
+                        }
+                    }
+                    if (focusVisible)
+                        $t.push("outline-2", "outline-ring", "outline-offset-2");
+                    if (disabled) {
+                        $t.push("text-[#999]", "cursor-default");
+                        if (preference_colorScheme === "dark")
+                            $t.push("text-muted-foreground", "cursor-default");
+                        if (hovered || focused)
+                            $t.push("bg-transparent", "border-transparent");
+                    }
+                }
+                else if (variant === "line") {
+                    $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-[14px] leading-[20px] font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer".split(" "));
+                    if (orientation === "horizontal")
+                        $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                    else if (orientation === "vertical")
+                        $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                    if (selected) {
+                        $t.push("border-primary", "text-foreground", "cursor-default");
+                        if (preference_colorScheme === "dark")
+                            $t.push("border-ring", "text-foreground", "cursor-default");
+                    }
+                    if (hovered && !disabled)
+                        $t.push("text-foreground");
+                    if (focusVisible)
+                        $t.push("outline-2", "outline-ring", "outline-offset-2");
+                    if (disabled)
+                        $t.push("opacity-50", "cursor-not-allowed");
+                }
+            }
+            else if ($renderInputs.appearance === "underline") {
+                $t.push(..."relative inline-flex flex-none h-auto items-center gap-1.5 whitespace-nowrap rounded-none border-0 border-transparent bg-transparent text-[14px] leading-[20px] font-medium text-muted-foreground shadow-none select-none outline-none cursor-pointer".split(" "));
+                if (orientation === "horizontal")
+                    $t.push(..."justify-center border-b-2 px-0 py-1.5".split(" "));
+                else if (orientation === "vertical")
+                    $t.push(..."w-full justify-start border-l-2 pl-3 py-1.5".split(" "));
+                if (selected) {
+                    $t.push("border-primary", "text-foreground", "cursor-default");
+                    if (preference_colorScheme === "dark")
+                        $t.push("border-ring", "text-foreground", "cursor-default");
+                }
+                if (hovered && !disabled)
+                    $t.push("text-foreground");
+                if (focusVisible)
+                    $t.push("outline-2", "outline-ring", "outline-offset-2");
+                if (disabled)
+                    $t.push("opacity-50", "cursor-not-allowed");
+            }
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.appearance, variant) ? Object.freeze(["inline-flex", "flex-none", "items-center", "justify-center", "gap-1.5", "whitespace-nowrap", "px-[12px]", "py-[8px]", "border", "border-transparent", "text-[14px]", "leading-[20px]", "text-[#08c]", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.appearance, orientation, variant) ? Object.freeze(["mr-[2px]", "mb-[-1px]", "rounded-t-[4px]"]) : []), ...(when_3($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "mb-[2px]", "mr-[-1px]", "rounded-l-[4px]"]) : []), ...(when_4($renderInputs.appearance, preference_colorScheme, variant) ? Object.freeze(["text-ring"]) : []), ...(when_5($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee_#eee_#ddd]"]) : []), ...(when_6($renderInputs.appearance, focused, selected, disabled, hovered, orientation, variant) ? Object.freeze(["bg-[#eee]", "text-[#005580]", "border-[#eee]"]) : []), ...(when_7($renderInputs.appearance, focused, preference_colorScheme, selected, disabled, hovered, variant) ? Object.freeze(["bg-secondary", "text-foreground", "border-border"]) : []), ...(when_8($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#ddd]", "border-b-transparent", "cursor-default"]) : []), ...(when_9($renderInputs.appearance, selected, orientation, variant) ? Object.freeze(["bg-white", "text-[#555]", "border-[#eee_#fff_#eee_#eee]", "cursor-default"]) : []), ...(when_10($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "border-b-transparent", "cursor-default"]) : []), ...(when_11($renderInputs.appearance, preference_colorScheme, selected, orientation, variant) ? Object.freeze(["bg-background", "text-foreground", "border-border", "cursor-default"]) : []), ...(when_12($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_13($renderInputs.appearance, disabled, variant) ? Object.freeze(["text-[#999]", "cursor-default"]) : []), ...(when_14($renderInputs.appearance, preference_colorScheme, disabled, variant) ? Object.freeze(["text-muted-foreground", "cursor-default"]) : []), ...(when_15($renderInputs.appearance, focused, disabled, hovered, variant) ? Object.freeze(["bg-transparent", "border-transparent"]) : []), ...(when_16($renderInputs.appearance, variant) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_17($renderInputs.appearance, orientation, variant) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_18($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_19($renderInputs.appearance, selected, variant) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_20($renderInputs.appearance, preference_colorScheme, selected, variant) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_21($renderInputs.appearance, disabled, hovered, variant) ? Object.freeze(["text-foreground"]) : []), ...(when_22($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_23($renderInputs.appearance, disabled, variant) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : []), ...(when_24($renderInputs.appearance) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-[14px]", "leading-[20px]", "font-medium", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_25($renderInputs.appearance, orientation) ? Object.freeze(["justify-center", "border-b-2", "px-0", "py-1.5"]) : []), ...(when_26($renderInputs.appearance, orientation) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_27($renderInputs.appearance, selected) ? Object.freeze(["border-primary", "text-foreground", "cursor-default"]) : []), ...(when_28($renderInputs.appearance, preference_colorScheme, selected) ? Object.freeze(["border-ring", "text-foreground", "cursor-default"]) : []), ...(when_29($renderInputs.appearance, disabled, hovered) ? Object.freeze(["text-foreground"]) : []), ...(when_30($renderInputs.appearance, focusVisible) ? Object.freeze(["outline-2", "outline-ring", "outline-offset-2"]) : []), ...(when_31($renderInputs.appearance, disabled) ? Object.freeze(["opacity-50", "cursor-not-allowed"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
                 disabled: disabled,
@@ -808,9 +780,9 @@ class DuostrapTabsTrigger extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_4 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_4?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_tabsDomain, read => {
                     $part_fam_0.bind(read());
@@ -889,28 +861,16 @@ class DuostrapTabsTrigger extends HTMLElement {
     focusSelf(...args: Parameters<DuostrapTabsTriggerHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => Data0 = missingProvider("base-tabs", "DuostrapTabsTrigger.base-tabs");
-    #off0: (() => void) | undefined;
-    #context1: () => ContextOption<Data0> = absentContext;
-    #off1: (() => void) | undefined;
-    #context2: () => ContextOption<Data7> = absentContext;
-    #off2: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "DuostrapTabsTrigger.base-tabs"));
+    readonly #ctx1 = new ContextSlot<ContextOption<Data0>>(absentContext);
+    readonly #ctx2 = new ContextSlot<ContextOption<Data7>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, TABS_AUTHORING_CONTEXT, $live, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -918,27 +878,9 @@ class DuostrapTabsTrigger extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-tabs", "DuostrapTabsTrigger.base-tabs");
-            this.#view?.resetObserved();
-        }
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = someContext(read);
+        if (!this.#ctx1.subscribeWith(this, TABS_AUTHORING_CONTEXT, $live, someContext, () => {
             const $obs_2 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -946,16 +888,9 @@ class DuostrapTabsTrigger extends HTMLElement {
             $obs_2?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
+        }))
             return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = absentContext;
+        if (!this.#ctx2.subscribeWith(this, DUOSTRAP_TABS_LIST_VARIANT, $live, someContext, () => {
             const $obs_3 = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -963,43 +898,8 @@ class DuostrapTabsTrigger extends HTMLElement {
             $obs_3?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        }
-        {
-            const $previous_3 = this.#off2;
-            this.#off2 = undefined;
-            $previous_3?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        }))
             return;
-        const $off_3 = requestContext(this, DUOSTRAP_TABS_LIST_VARIANT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context2 = someContext(read);
-            const $obs_4 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_4?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_3?.();
-            return;
-        }
-        this.#off2 = $off_3;
-        if ($off_3 === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context2 = absentContext;
-            const $obs_5 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_5?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -1025,9 +925,9 @@ class DuostrapTabsTrigger extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
-            this.#off2?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
+            this.#ctx2.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -1041,12 +941,9 @@ class DuostrapTabsTrigger extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
-                    this.#off1?.();
-                    this.#off1 = undefined;
-                    this.#off2?.();
-                    this.#off2 = undefined;
+                    this.#ctx0.unsubscribe(true);
+                    this.#ctx1.unsubscribe(true);
+                    this.#ctx2.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

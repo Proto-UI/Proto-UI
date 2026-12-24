@@ -99,6 +99,10 @@ Flutter consumes shared commits and suspension plans. Real SDK consumers cover o
 
 Flutter remains a probe. Global keys, keyboard payloads, input-deadline responses, text-edit feedback, positioning and Unicode search folding still diagnose. The registry retains the other host capability boundaries.
 
+### Multi-part sharing
+
+`planMultiPartSharing` from `@proto.ui/compiler/multi-part` plans shared output for a set of compiled parts of one target (for example, the parts of a Card). Context declarations used by at least `minUsers` (default 2) parts move to a shared declaration module and each part receives `shared` context-key imports. On React, Vue 3, Vue 2 and Web Components, pure functions that meet the structural purity check (`pureFunctionShape` in `src/shared-functions.ts`) and have the same fingerprint across parts are emitted once into a `shared-pure-*.ts` module; each part receives `sharedFunctions` imports instead of redeclaring them. `compileUnits` in `packages/app/src/compile.ts` applies this plan to a batch of project units and returns shared modules separately from per-unit results. Single-unit emission is unchanged.
+
 ### Extern bindings
 
 Reached externs require a binding for the selected target. Pass `--bindings host-bindings.json` or the target emitter's `bindings` option. The binding document is selected and checked by `selectExternBindings` from `/targets/extern-bindings`.
@@ -138,6 +142,15 @@ No `[patch]` section is needed to build. GPUI's README lists forks that fix faul
 - `khronos-egl`: some EGL drivers cause a panic instead of an error.
 
 Style tokens keep their timing on native targets. On GPUI, an element whose tokens name a transition calls `transition` of the support crate, which moves opacity, colors, shadows and pixel insets from what is on screen to the new style; other elements get no code for it. GPUI has no transform, so a resolver draws `translate-` tokens as insets. On Flutter, `TokenTheme.animated` gives the theme the duration and curve for its implicitly animated widgets. Both change at once under reduced motion.
+
+GPUI cannot read what is painted below an element, so an application states the background that glass shows. `glass::scene(source, element)` of the support crate paints a colour or an opaque image below `element`, and `glass::glass` paints a part inside it from the same source. Content between the scene and the part does not show in the glass, and a deferred overlay outside the scene has no source. The application also states what GPUI cannot report, with `glass::Preferences { .. }.state(cx)`: transparency, contrast, forced colours and the scheme of its theme. A part without a source, a stated scheme or the needed preferences keeps its opaque background, and its report names the reason. Pass `lens::lens` as the optical model: it draws the [measured glass](../../internal/models/liquid-glass/README.md) at rest on the processor. Tint has no measured values yet and is refused, small glass keeps the scheme of the theme, and a pressed part looks as at rest. A part computes a new picture only when its place, size or source changes. The compiler still refuses `material` on GPUI.
+
+An unoptimized build draws glass many times slower. An application can optimize the support crate alone in its own manifest:
+
+```toml
+[profile.dev.package.proto-ui-gpui-support]
+opt-level = 3
+```
 
 Flutter consumers place both `support/flutter/proto_support.dart` and `support/flutter/proto_async.dart` beside generated Dart modules that import support. The latter contains typed dispatch and owned-task primitives. Components proven local-only import neither file.
 

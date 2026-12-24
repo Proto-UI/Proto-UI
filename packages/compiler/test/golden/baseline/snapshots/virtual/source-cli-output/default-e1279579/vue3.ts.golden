@@ -16,12 +16,6 @@ function badgeStyle(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface BadgeProjection {
     readonly label: string;
     readonly tone: string;
@@ -53,7 +47,7 @@ const Badge = defineComponent({
             label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "Badge.label"),
             tone: publishedProps.value!.tone as unknown === undefined ? "offline" : readText(publishedProps.value!.tone, "Badge.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         onBeforeUnmount(() => {
             $owner.release();
         });
@@ -67,10 +61,10 @@ const Badge = defineComponent({
                 return $inputs.tone;
             }
         });
-        return () => (() => {
+        return () => {
             const $renderInputs = $owner.read();
             return h("span", {
-                class: style_3($renderInputs.tone).join(" "),
+                class: badgeStyle($renderInputs.tone).join(" "),
                 style: readCallback(publishedProps.value!.styleProjection, "Badge.styleProjection")?.(Object.freeze({
                     label: $renderInputs.label,
                     tone: $renderInputs.tone
@@ -78,7 +72,7 @@ const Badge = defineComponent({
             }, [h("i", {
                     class: "shenko-status-dot"
                 }, []), $renderInputs.label]);
-        })();
+        };
     }
 });
 export { Badge };

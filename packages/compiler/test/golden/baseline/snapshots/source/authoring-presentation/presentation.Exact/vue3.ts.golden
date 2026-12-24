@@ -15,9 +15,6 @@ type Data0 = {
 function readData0($v: unknown, $o: string): Data0 {
     return (o => Object.freeze({ generation: readNumber(ownMember(o, "generation", $o), $o + ".generation"), height: readNumber(ownMember(o, "height", $o), $o + ".height"), measurable: readBool(ownMember(o, "measurable", $o), $o + ".measurable"), requested: readNumber(ownMember(o, "requested", $o), $o + ".requested"), revision: readNumber(ownMember(o, "revision", $o), $o + ".revision"), status: readText(ownMember(o, "status", $o), $o + ".status"), width: readNumber(ownMember(o, "width", $o), $o + ".width") }))(readObject($v, $o));
 }
-function text(revision_2: number): string {
-    return revision_2 === 1 ? "one" : "other";
-}
 export interface ExactProjection {
 }
 export interface ExactHandle extends ExactProjection {
@@ -96,13 +93,13 @@ const Exact = defineComponent({
         $expose({
             advance: advance
         });
-        return () => (() => {
+        return () => {
             $revision = revision.value;
             $geometry.publish(revision.value);
             return h("section", {
                 ref: $bindView
-            }, [text(revision.value)]);
-        })();
+            }, [revision.value === 1 ? "one" : "other"]);
+        };
     }
 });
 export { Exact };

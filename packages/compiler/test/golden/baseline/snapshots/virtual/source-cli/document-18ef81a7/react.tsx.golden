@@ -24,9 +24,6 @@ function active(active_3: Data0, localActive_2: boolean): boolean {
     const input = active_3;
     return input.kind === "present" ? input.value : localActive_2;
 }
-function text(active_3: Data0, localActive_2: boolean): string {
-    return active(active_3, localActive_2) ? "On" : "Off";
-}
 export interface documentProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -36,7 +33,7 @@ export interface documentHandle extends documentProjection {
 }
 const document = forwardRef<documentHandle, documentProps>((props, ref) => {
     const $published = useFixedInputs(props, () => ({
-        active: Object.hasOwn(props, "active") ? presentInput(readBool(props.active, "document.active")) : omittedInput,
+        active: props.active === undefined ? omittedInput : presentInput(readBool(props.active, "document.active")),
         defaultActive: Object.hasOwn(props, "defaultActive") ? readBool(props.defaultActive, "document.defaultActive") : false,
         disabled: Object.hasOwn(props, "disabled") ? readBool(props.disabled, "document.disabled") : false,
         $signal_activeChange: readCallback(props.onActiveChange, "document.onActiveChange"),
@@ -91,6 +88,6 @@ const document = forwardRef<documentHandle, documentProps>((props, ref) => {
                 return;
             observeNativeAction(activate());
         }
-    }, text($published.active, localActive)));
+    }, active($published.active, localActive) ? "On" : "Off"));
 });
 export { document };

@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface SelectorParts {
@@ -91,6 +91,11 @@ type GroupView = {
 class Group extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, SelectorDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["wrap", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -136,11 +141,11 @@ class Group extends HTMLElement {
         const $owner_2 = new LiveInputs(() => ({
             wrap: this.#in_wrap as unknown === undefined ? true : readBool(this.#in_wrap, "Group.wrap")
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         let active: string = "";
         let orderChanges: number = 0;
         function reconcile(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = active;
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
@@ -168,7 +173,7 @@ class Group extends HTMLElement {
         function sub_choice(parts: Data0): ActionDispatch<void> {
             if (!$owner_2.active())
                 return disposed;
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let orderChanges_2: number = orderChanges;
                 let active_2: string = active;
                 let pendingEffect: [
@@ -231,7 +236,7 @@ class Group extends HTMLElement {
             });
         }
         function discard(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 let active_2: string = active;
                 const target = $part_fam_0.partsOf("choice")[2]!;
                 active_2 = target().label();
@@ -275,7 +280,7 @@ class Group extends HTMLElement {
         };
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
-            const $renderInputs_2 = $owner_2.read();
+            $owner_2.read();
             _root_2.removeAttribute("style");
             Object.assign(_root_2.style, readCallback(this.#in_styleProjection, "Group.styleProjection")?.(Object.freeze({
                 active: active,
@@ -344,11 +349,6 @@ class Group extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<SelectorParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, SelectorDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
@@ -385,9 +385,6 @@ class Group extends HTMLElement {
     }
 }
 export { Group };
-function tabIndex(label_2: string, current_choice: string): number {
-    return current_choice === label_2 ? 0 : -1;
-}
 export interface ChoiceProjection {
     readonly marks: number;
     readonly index: number;
@@ -469,7 +466,7 @@ class Choice extends HTMLElement {
     #open(): ChoiceView {
         const $part_fam_0_2 = new PartParticipant<SelectorParts, "choice">("choice", false);
         const context_current_choice = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $readInputs = () => ({
             label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "Choice.label"),
@@ -477,7 +474,7 @@ class Choice extends HTMLElement {
             context_current_choice: context_current_choice
         });
         const $owner_3 = new LiveInputs($readInputs);
-        const $initialInputs_2 = $readInputs();
+        $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
         let marks: number = 0;
@@ -510,7 +507,7 @@ class Choice extends HTMLElement {
             $lastInputs = undefined;
         };
         function reindex(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let index_2: number = index;
                 index_2 = $part_fam_0_2.indexOfSelf();
                 if (!Object.is(index, index = index_2))
@@ -528,7 +525,7 @@ class Choice extends HTMLElement {
             });
         }
         function update(): ActionDispatch<void> {
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 const operand = $part_fam_0_2.partsOf("root")[0]!;
                 return sendSignals($owner_3, () => {
                     operand().reconcile();
@@ -539,7 +536,7 @@ class Choice extends HTMLElement {
             if (!$owner_3.active())
                 return disposed;
             event = readData5(event, "Choice.keydown.event");
-            return dispatchAction($owner_3, $inputs_3 => {
+            return dispatchAction($owner_3, () => {
                 let pendingEffect: [
                     Data3,
                     string
@@ -591,7 +588,7 @@ class Choice extends HTMLElement {
         let $created_2 = false;
         const _root_3 = this.ownerDocument.createElement("button");
         _root_3.type = "button";
-        const text_2 = _root_3.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_3.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_3 = false;
         const $invalidate_3 = () => {
             if ($stale_3 || this.#root !== _root_3)
@@ -614,8 +611,8 @@ class Choice extends HTMLElement {
                 disabled: $renderInputs_3.disabled
             })));
             _root_3.disabled = $renderInputs_3.disabled;
-            _root_3.setAttribute("tabindex", String(tabIndex($renderInputs_3.label, context_current_choice())));
-            text_2.data = $renderInputs_3.label;
+            _root_3.setAttribute("tabindex", String(context_current_choice() === $renderInputs_3.label ? 0 : -1));
+            text.data = $renderInputs_3.label;
         };
         return this.#view = {
             root: _root_3,
@@ -634,9 +631,9 @@ class Choice extends HTMLElement {
             bind: $bindView_2,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, SelectorDomain, read => {
                     $part_fam_0_2.bind(read());
@@ -693,24 +690,13 @@ class Choice extends HTMLElement {
     focusSelf(...args: Parameters<ChoiceHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => string = missingProvider("current choice", "Choice.current choice");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Choice.current choice"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_6 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_6 !== this.#epoch)
-            return;
-        const $off = requestContext(this, selection, read => {
-            if ($epoch_6 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, selection, () => $epoch_6 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_6 !== this.#epoch)
                 return;
@@ -718,16 +704,8 @@ class Choice extends HTMLElement {
             $obs?.();
             if ($epoch_6 !== this.#epoch)
                 return;
-        });
-        if ($epoch_6 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("current choice", "Choice.current choice");
-            this.#view?.resetObserved();
-        }
         let view_2 = this.#view;
         if (this.#root) {
             view_2!.rebindAnatomy();
@@ -748,7 +726,7 @@ class Choice extends HTMLElement {
     disconnectedCallback(): void {
         const _root_3 = this.#root;
         if (!_root_3) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -762,8 +740,7 @@ class Choice extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#root = undefined;
@@ -791,7 +768,7 @@ class Indicator extends HTMLElement {
     #open(): IndicatorView {
         const $part_fam_0_3 = new PartParticipant<SelectorParts, "indicator">("indicator", false);
         const context_current_choice_2 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_4 = new LiveInputs(() => ({
             context_current_choice_2: context_current_choice_2
@@ -800,7 +777,7 @@ class Indicator extends HTMLElement {
             $part_fam_0_3.attach(_root_8, $signal_4, {});
         });
         const _root_4 = this.ownerDocument.createElement("span");
-        const text_4 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -814,7 +791,7 @@ class Indicator extends HTMLElement {
         };
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
-            text_4.data = context_current_choice_2();
+            text_2.data = context_current_choice_2();
         };
         return this.#view = {
             root: _root_4,
@@ -823,9 +800,9 @@ class Indicator extends HTMLElement {
             bind: $bindView_3,
             rebindAnatomy: () => {
                 {
-                    const $previous_4 = this.#anatomyOff0;
+                    const $previous_2 = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_4?.();
+                    $previous_2?.();
                 }
                 this.#anatomyOff0 = requestContext(this, SelectorDomain, read => {
                     $part_fam_0_3.bind(read());
@@ -839,33 +816,15 @@ class Indicator extends HTMLElement {
             }
         };
     }
-    #context0: () => string = missingProvider("current choice", "Indicator.current choice");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("current choice", "Indicator.current choice"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_8 = ++this.#epoch;
-        {
-            const $previous_3 = this.#off0;
-            this.#off0 = undefined;
-            $previous_3?.();
-        }
-        if ($epoch_8 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, selection, () => $epoch_8 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off_2 = requestContext(this, selection, read => {
-            if ($epoch_8 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_8 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off0 = $off_2;
-        if ($off_2 === undefined)
-            this.#context0 = missingProvider("current choice", "Indicator.current choice");
         let view_3 = this.#view;
         if (this.#root) {
             view_3!.rebindAnatomy();
@@ -884,7 +843,7 @@ class Indicator extends HTMLElement {
         this.#view?.bind(null);
         const _root_4 = this.#root;
         if (!_root_4) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -893,8 +852,7 @@ class Indicator extends HTMLElement {
             if ($epoch_7 !== this.#epoch || this.isConnected)
                 return;
             const view_3 = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
             this.#root = undefined;

@@ -4,7 +4,7 @@ import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
-import { TriggerRoute, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
@@ -94,10 +94,10 @@ const Trigger = (Vue as VueConstructor<Vue & {
             label: $vm_2.label as unknown === undefined ? "Open" : readText($vm_2.label, "Trigger.label"),
             puiTriggerParent: $vm_2.puiTriggerParent
         }));
-        const $initialInputs = $owner_2.read();
+        $owner_2.read();
         const $triggerRoute = new TriggerRoute();
         function activate(): ActionDispatch<void> {
-            return dispatchAction($owner_2, $inputs_2 => {
+            return dispatchAction($owner_2, () => {
                 const operand = $part_fam_0.partsOf("root")[0]!;
                 return sendSignals($owner_2, () => {
                     operand().open();
@@ -112,14 +112,14 @@ const Trigger = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_2, TriggerKey, {
             value: {
-                render: (h_2: CreateElement): VNode => (() => {
+                render: (h_2: CreateElement): VNode => {
                     const $renderInputs_2 = $owner_2.read();
                     return h_2("button", {
                         attrs: {
                             type: "button"
                         }
                     }, [$renderInputs_2.label]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch($vm_2.$el);
                 },
@@ -187,7 +187,7 @@ const Group = Vue.extend({
             label: $vm_3.label as unknown === undefined ? "outer" : readText($vm_3.label, "Group.label")
         });
         const $owner_3 = new LiveInputs($publishedInputs);
-        const $initialInputs_2 = $owner_3.read();
+        $owner_3.read();
         const open_2 = Vue.observable({
             value: false as boolean
         });
@@ -219,14 +219,14 @@ const Group = Vue.extend({
         });
         Object.defineProperty($vm_3, GroupKey, {
             value: {
-                render: (h_3: CreateElement): VNode => (() => {
+                render: (h_3: CreateElement): VNode => {
                     const $renderInputs_3 = $owner_3.read();
                     return h_3("div", {}, [h_3("span", {
                             class: "reason"
                         }, [reason.value]), h_3(Trigger, { key: ":trigger", props: {
                                 label: $renderInputs_3.label
                             } }), ...$vm_3.$slots.default ?? []]);
-                })(),
+                },
                 provide() {
                     return {
                         [Caption]: () => {
@@ -375,7 +375,7 @@ const Panel = (Vue as VueConstructor<Vue & {
             if (!$owner_5.active())
                 return disposed;
             readText(reason_2, "Panel.dismiss.reason");
-            return dispatchAction($owner_5, $inputs_5 => {
+            return dispatchAction($owner_5, () => {
                 const operand = $part_fam_0_3.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_5, () => {
@@ -444,7 +444,7 @@ const Panel = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_5, PanelKey, {
             value: {
-                render: (h_5: CreateElement): VNode => (() => {
+                render: (h_5: CreateElement): VNode => {
                     const $renderInputs_5 = $owner_5.read();
                     $rendered = [context_open(), true, $renderInputs_5.destination, context_open(), $renderInputs_5.exitMs, true, true, true, false, true, 5, 2, 8, true];
                     $geometry.land();
@@ -456,7 +456,7 @@ const Panel = (Vue as VueConstructor<Vue & {
                             ref: "overlaySurface",
                             class: "layer"
                         }, [...(context_open() || $presence.keepsContent(context_open()) ? [h_5(Label, { key: ":caption" }), ...$vm_5.$slots.default ?? []] : [])])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_3($vm_5.$refs.overlaySurface as HTMLElement);
                     $commitView();
@@ -565,7 +565,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
             if (!$owner_6.active())
                 return disposed;
             readText(reason_2, "Dialog.dismiss.reason");
-            return dispatchAction($owner_6, $inputs_6 => {
+            return dispatchAction($owner_6, () => {
                 const operand = $part_fam_0_4.partsOf("root")[0]!;
                 const operand_2 = reason_2;
                 return sendSignals($owner_6, () => {
@@ -612,7 +612,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
         });
         Object.defineProperty($vm_6, DialogKey, {
             value: {
-                render: (h_6: CreateElement): VNode => (() => {
+                render: (h_6: CreateElement): VNode => {
                     const $renderInputs_6 = $owner_6.read();
                     $rendered_2 = [context_open_3(), true, $renderInputs_6.destination, context_open_3(), $renderInputs_6.exitMs, true, true, $renderInputs_6.focusDismiss, true, true];
                     $geometry_2.land();
@@ -624,7 +624,7 @@ const Dialog = (Vue as VueConstructor<Vue & {
                             ref: "overlaySurface",
                             class: "layer"
                         }, [...(context_open_3() || $presence_2.keepsContent(context_open_3()) ? [h_6(Label, { key: ":caption" }), ...$vm_6.$slots.default ?? []] : [])])]);
-                })(),
+                },
                 mounted() {
                     $viewEpoch_4($vm_6.$refs.overlaySurface as HTMLElement);
                     $commitView_2();
@@ -670,12 +670,6 @@ export { Dialog };
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text_4(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
-}
 const SearchKey = Symbol();
 const readSearchOwner = (vm: object) => (vm as {
     [SearchKey]: {
@@ -698,13 +692,13 @@ const Search = Vue.extend({
         const $vm_7 = this;
         Object.defineProperty($vm_7, SearchKey, {
             value: {
-                render: (h_7: CreateElement): VNode => (() => {
+                render: (h_7: CreateElement): VNode => {
                     const item = $vm_7.item as unknown === undefined ? "" : readText($vm_7.item, "Search.item");
                     const query = $vm_7.query as unknown === undefined ? "" : readText($vm_7.query, "Search.query");
                     return h_7("span", {
-                        class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
-                    }, [text_4(item, query)]);
-                })()
+                        class: matches(item, query) ? "match" : ""
+                    }, [matches(item, query) ? item : ""]);
+                }
             }
         });
         return {};

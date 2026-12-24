@@ -10,9 +10,6 @@ function mark(n_2: number): string {
     }
     return "n";
 }
-function text_2(): string {
-    return mark(1);
-}
 export interface PanelProjection {
     readonly bagged: number;
 }
@@ -38,12 +35,12 @@ const Panel = defineComponent({
     emits: {
         made: (_v: string) => true
     },
-    setup(props, { emit: $emit, expose: $expose }) {
+    setup(props, { expose: $expose }) {
         const $owner = new LiveInputs(() => ({
             label: props.label as unknown === undefined ? "a" : readText(props.label, "Panel.label"),
             size: props.size as unknown === undefined ? 2 : readNumber(props.size, "Panel.size")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         const n: number = 0;
         const a: number = 0;
         const $geometry = new ViewGeometry();
@@ -55,14 +52,12 @@ const Panel = defineComponent({
         let $rendered: readonly unknown[] = [true];
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
-            const $inputs = $owner.read();
             $geometry.publishInputs(true);
             bindScroll($geometry, _root, $signal, "vertical", () => {
-                const $inputs = $owner.read();
                 return {
                     preserveAnchor: true
                 };
-            }, $facts => {
+            }, () => {
                 observeNativeAction(on());
             });
         });
@@ -100,8 +95,8 @@ const Panel = defineComponent({
             },
             on: on
         });
-        return () => (() => {
-            const $renderInputs = $owner.read();
+        return () => {
+            $owner.read();
             return h("span", {
                 ref: $bindView,
                 style: readCallback(props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
@@ -114,8 +109,8 @@ const Panel = defineComponent({
                         d: "M0 0"
                     }, [])]), h("span", {
                     tabindex: String(1)
-                }, [text_2()])]);
-        })();
+                }, [mark(1)])]);
+        };
     }
 });
 export { Panel };

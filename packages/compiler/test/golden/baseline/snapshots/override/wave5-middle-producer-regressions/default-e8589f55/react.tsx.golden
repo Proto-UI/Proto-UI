@@ -28,18 +28,6 @@ function readData0($v: unknown, $o: string): Data0 {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && Object.is(a.value, b.value);
 }
-type Data1 = {
-    readonly value: number;
-};
-function sameData1(a: Data1, b: Data1): boolean {
-    return Object.is(a.value, b.value);
-}
-type Data2 = {
-    readonly error: string;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return a.error === b.error;
-}
 type Data3 = {
     readonly kind: "err";
     readonly error: string;

@@ -233,7 +233,7 @@ export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayEx
           w.state(states.rangeMiddle).eq(false),
           w.state(states.disabled).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-background text-primary font-semibold')),
+      intent: (i) => i.feedback.style.use(tw('bg-background text-primary-ink font-semibold')),
     });
     def.rule({
       when: (w) =>

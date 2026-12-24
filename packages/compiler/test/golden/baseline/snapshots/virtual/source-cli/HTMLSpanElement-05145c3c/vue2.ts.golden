@@ -16,12 +16,6 @@ function badgeStyle(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return badgeStyle(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface HTMLSpanElementProjection {
     readonly label: string;
     readonly tone: string;
@@ -67,13 +61,13 @@ const HTMLSpanElement = Vue.extend({
             label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "HTMLSpanElement.label"),
             tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "HTMLSpanElement.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, HTMLSpanElementKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        class: style_3($renderInputs.tone).join(" "),
+                        class: badgeStyle($renderInputs.tone).join(" "),
                         style: readCallback(publishedProps.value.styleProjection, "HTMLSpanElement.styleProjection")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
@@ -81,7 +75,7 @@ const HTMLSpanElement = Vue.extend({
                     }, [h("i", {
                             class: "shenko-status-dot"
                         }, []), $renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get label(): string {
                         const $inputs = $owner.read();

@@ -76,8 +76,8 @@ const AGENT_TRACE_FAST_PATTERN = /\bAgent:\s*dot\b|\bModelTrace:/i;
 const AGENT_TRACE_LINE_PATTERN = /\bAgent:\s*dot\b|\bModelTrace:/gi;
 
 const PACKAGE_MD_PATTERN = /^packages\/.*\.md$/;
-const FINF_FAST_PATTERN = /\bFinf\b/i;
-const FINF_LINE_PATTERN = /\bFinf\b/gi;
+const CAMPAIGN_CODENAME_FAST_PATTERN = /\bFinf\b/i;
+const CAMPAIGN_CODENAME_LINE_PATTERN = /\bFinf\b/gi;
 
 const PACKAGE_MANIFEST_PATTERN = /^packages\/(?:[^/]+\/)+package\.json$/;
 const USER_FACING_WEBSITE_DOC_PATTERN =
@@ -150,11 +150,11 @@ function scanAgentTraceText(file, text, errors) {
   }
 }
 
-function scanPublicDocFinfText(file, text, errors) {
-  if (!FINF_FAST_PATTERN.test(text)) return;
+function scanPublicDocCodenameText(file, text, errors) {
+  if (!CAMPAIGN_CODENAME_FAST_PATTERN.test(text)) return;
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
-    for (const match of lines[i].matchAll(FINF_LINE_PATTERN)) {
+    for (const match of lines[i].matchAll(CAMPAIGN_CODENAME_LINE_PATTERN)) {
       errors.push(
         `${file}:${i + 1}: public documentation contains internal codename "${match[0]}". Replace with public-facing terminology.`
       );
@@ -246,7 +246,7 @@ export function checkAgentTraceLeaks({ files, readText, skipFiles = AGENT_TRACE_
   return { errors, scanned };
 }
 
-export function checkPublicDocFinfLeaks({ files, readText }) {
+export function checkPublicDocCodenameLeaks({ files, readText }) {
   const errors = [];
   let scanned = 0;
   for (const file of files) {
@@ -256,7 +256,7 @@ export function checkPublicDocFinfLeaks({ files, readText }) {
     const text = readText(file);
     if (text === null) continue;
     scanned += 1;
-    scanPublicDocFinfText(file, text, errors);
+    scanPublicDocCodenameText(file, text, errors);
   }
   return { errors, scanned };
 }
@@ -300,7 +300,7 @@ export function runRepoHygieneCheck({
     tsSourceFiles: 0,
     contentDocsFiles: 0,
     agentTraceScannedFiles: 0,
-    publicDocFinfFiles: 0,
+    publicDocCodenameFiles: 0,
     internalPathLeakFiles: 0,
   };
 
@@ -321,11 +321,12 @@ export function runRepoHygieneCheck({
       AGENT_TRACE_SCOPE_PATTERN.test(file) &&
       !skipAgentTraceFiles.has(file) &&
       !isBinaryFile(file);
-    const needFinf = ROOT_PUBLIC_DOCS.has(file) || (!ignored && PACKAGE_MD_PATTERN.test(file));
+    const needCodenameScan =
+      ROOT_PUBLIC_DOCS.has(file) || (!ignored && PACKAGE_MD_PATTERN.test(file));
     const needInternalLeak =
       publicPackageReadmes.has(file) || USER_FACING_WEBSITE_DOC_PATTERN.test(file);
 
-    if (!needTs && !needTrace && !needFinf && !needInternalLeak) continue;
+    if (!needTs && !needTrace && !needCodenameScan && !needInternalLeak) continue;
 
     const text = readText(file);
     if (text === null) continue;
@@ -338,9 +339,9 @@ export function runRepoHygieneCheck({
       stats.agentTraceScannedFiles += 1;
       scanAgentTraceText(file, text, errors);
     }
-    if (needFinf) {
-      stats.publicDocFinfFiles += 1;
-      scanPublicDocFinfText(file, text, errors);
+    if (needCodenameScan) {
+      stats.publicDocCodenameFiles += 1;
+      scanPublicDocCodenameText(file, text, errors);
     }
     if (needInternalLeak) {
       stats.internalPathLeakFiles += 1;
@@ -362,7 +363,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = 1;
   } else {
     console.log(
-      `[repo-hygiene] OK (${elapsedMs}ms): ${result.stats.tsSourceFiles} TS sources, ${result.stats.contentDocsFiles} content-docs entries, ${result.stats.agentTraceScannedFiles} trace-checked files, ${result.stats.publicDocFinfFiles} package/root docs, ${result.stats.internalPathLeakFiles} user-facing public docs.`
+      `[repo-hygiene] OK (${elapsedMs}ms): ${result.stats.tsSourceFiles} TS sources, ${result.stats.contentDocsFiles} content-docs entries, ${result.stats.agentTraceScannedFiles} trace-checked files, ${result.stats.publicDocCodenameFiles} package/root docs, ${result.stats.internalPathLeakFiles} user-facing public docs.`
     );
   }
 }

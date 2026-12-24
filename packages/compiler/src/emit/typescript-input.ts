@@ -4,6 +4,7 @@ import type { NameAllocator } from './names.ts';
 import type { BodyAnalysis } from '../middle.ts';
 import type { NumberConstraints, NumberListConstraints } from '@proto.ui/core/internal';
 import {
+  inputShape,
   lookupDataType,
   numberBits,
   type Behavior,
@@ -83,14 +84,6 @@ export function projectsInputs(body: ComponentBody, facts: BodyAnalysis): boolea
   return (
     body.props.length > 1 && (body.projections.some(readsInputs) || body.provides.some(readsInputs))
   );
-}
-
-export function inputShape(ir: Pick<ComponentIR, 'types'>, input: InputBinding) {
-  const type = lookupDataType(ir.types, input.type);
-  const presence = type?.kind === 'presence';
-  const inner = presence ? type.value : input.type;
-  const domain = (presence ? lookupDataType(ir.types, inner) : type)?.kind ?? inner;
-  return { inner, presence, domain };
 }
 
 /** Compare only the mode. A supplied value may change throughout the instance. */
@@ -281,54 +274,36 @@ export function lowerInputRead(
     lowerReadValue(ir, support, type, value, label, options, trust, undefined, constraints),
   prev?: ts.Expression
 ): ts.Expression {
+  const { inner, presence } = inputShape(ir, input);
   if (input.empty === 'fallback') {
-    const { inner } = inputShape(ir, input);
     const check =
       absence === 'defined-value'
         ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))
         : raw;
     const present = own ?? f.createStrictInequality(check, id('undefined'));
-    const prevValue = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
-    const fallbackDefault = literalNode(input.default!);
-    if (input.options) {
-      return call(support('readFallbackEnum'), [
-        present,
-        raw,
-        prevValue,
-        fallbackDefault,
-        array(input.options),
-      ]);
-    }
-    if (inner === 'bool') {
-      return call(support('readFallbackBool'), [present, raw, prevValue, fallbackDefault]);
-    }
-    if (inner === 'number') {
-      return call(support('readFallbackNumber'), [
-        present,
-        raw,
-        prevValue,
-        fallbackDefault,
-        ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
-      ]);
-    }
-    if (inner === 'text') {
-      return call(support('readFallbackText'), [present, raw, prevValue, fallbackDefault]);
-    }
-    if (lookupDataType(ir.types, inner)?.kind === 'text-list') {
-      return call(support('readFallbackTextList'), [present, raw, prevValue, fallbackDefault]);
-    }
-    if (lookupDataType(ir.types, inner)?.kind === 'number-list') {
-      return call(support('readFallbackNumberList'), [
-        present,
-        raw,
-        prevValue,
-        fallbackDefault,
-        ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
-      ]);
-    }
+    const last = prev ? call(support('prevProp'), [prev, str(input.name)]) : id('undefined');
+    const kind = lookupDataType(ir.types, inner)?.kind;
+    const reader = input.options
+      ? 'readFallbackEnum'
+      : inner === 'bool'
+        ? 'readFallbackBool'
+        : inner === 'number'
+          ? 'readFallbackNumber'
+          : kind === 'text-list'
+            ? 'readFallbackTextList'
+            : kind === 'number-list'
+              ? 'readFallbackNumberList'
+              : 'readFallbackText';
+    const value = call(support(reader), [
+      present,
+      raw,
+      presence && prev ? call(support('acceptedInput'), [last]) : last,
+      input.default ? literalNode(input.default) : id('undefined'),
+      ...(input.options ? [array(input.options)] : []),
+      ...(input.constraints ? [constraintLiteral(input.constraints)] : []),
+    ]);
+    return presence ? call(support('recoveredInput'), [value]) : value;
   }
-  if (input.controlMode === 'dynamic') own = undefined;
-  const { inner, presence } = inputShape(ir, input);
   const trustScalar =
     trusted &&
     !input.constraints &&
@@ -359,7 +334,8 @@ export function lowerInputRead(
     : input.default
       ? literalNode(input.default)
       : missing();
-  if (own) return cond(own, present, omitted);
+  // A host cannot supply undefined as a value of an optional input: it means omitted.
+  if (own && !presence) return cond(own, present, omitted);
   const check =
     absence === 'defined-value'
       ? f.createAsExpression(raw, f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword))

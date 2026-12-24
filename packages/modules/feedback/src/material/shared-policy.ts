@@ -32,6 +32,11 @@ export type MaterialProviderFacts = Readonly<{
   maxSurfacePixels: number;
   /** Whether glass and content turn together, in the same frame. Absent means that they hold. */
   contentFollowsGlass?: boolean;
+  /**
+   * States that every admitted paint meets C-FEEDBACK-MATERIAL-0001-LEGIBILITY. No provider may state
+   * it before that bound has a number.
+   */
+  meetsLegibility?: boolean;
 }>;
 
 export type MaterialPolicyInput = Readonly<{
@@ -55,6 +60,10 @@ export type MaterialPolicyInput = Readonly<{
     reducedMotion: 'no-preference' | 'reduce' | 'unknown';
     contrast: 'no-preference' | 'more' | 'less' | 'custom' | 'unknown';
     forcedColors: 'none' | 'active' | 'unknown';
+    /** Stated by a host that cannot report the transparency preference; never inferred from `unknown`. */
+    transparencyUnreportable?: boolean;
+    /** The same statement for contrast. Only GPUI makes it; every engine of the Web reports contrast. */
+    contrastUnreportable?: boolean;
   }>;
   source: MaterialSourceFacts | null;
   provider: MaterialProviderFacts | null;
@@ -186,10 +195,14 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
   result.decision = 'opaque-fallback';
   if (!candidate || result.diagnostics.length) return finish();
   const preferences = input.preferences;
+  const transparencyUnreportable =
+    preferences.reducedTransparency === 'unknown' && preferences.transparencyUnreportable === true;
+  const contrastUnreportable =
+    preferences.contrast === 'unknown' && preferences.contrastUnreportable === true;
   if (
-    preferences.reducedTransparency !== 'no-preference' ||
+    (preferences.reducedTransparency !== 'no-preference' && !transparencyUnreportable) ||
     preferences.forcedColors !== 'none' ||
-    preferences.contrast !== 'no-preference'
+    (preferences.contrast !== 'no-preference' && !contrastUnreportable)
   ) {
     result.diagnostics.push('transparency-or-contrast-override');
     return finish();
@@ -276,6 +289,14 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
   ) {
     result.diagnostics.push('style-tint-unavailable');
     return finish();
+  }
+  if (transparencyUnreportable || contrastUnreportable) {
+    if (provider.meetsLegibility !== true) {
+      result.diagnostics.push('legibility-unproven');
+      return finish();
+    }
+    if (transparencyUnreportable) result.diagnostics.push('transparency-preference-unknown');
+    if (contrastUnreportable) result.diagnostics.push('contrast-preference-unknown');
   }
   if (
     slot.content === 'follows-glass' &&

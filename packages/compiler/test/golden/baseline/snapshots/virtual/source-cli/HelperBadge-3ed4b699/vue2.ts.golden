@@ -16,12 +16,6 @@ function document(tone_2: string): readonly string[] {
     }
     return Object.freeze(["shenko-status-chip"]);
 }
-function style(tone_2: string): readonly string[] {
-    return document(tone_2);
-}
-function style_3(tone_2: string): readonly string[] {
-    return style(tone_2);
-}
 export interface HelperBadgeProjection {
     readonly label: string;
     readonly tone: string;
@@ -67,13 +61,13 @@ const HelperBadge = Vue.extend({
             label: publishedProps.value.label as unknown === undefined ? "" : readText(publishedProps.value.label, "HelperBadge.label"),
             tone: publishedProps.value.tone as unknown === undefined ? "offline" : readText(publishedProps.value.tone, "HelperBadge.tone")
         }));
-        const $initialInputs = $owner.read();
+        $owner.read();
         Object.defineProperty($vm, HelperBadgeKey, {
             value: {
-                render: (h: CreateElement): VNode => (() => {
+                render: (h: CreateElement): VNode => {
                     const $renderInputs = $owner.read();
                     return h("span", {
-                        class: style_3($renderInputs.tone).join(" "),
+                        class: document($renderInputs.tone).join(" "),
                         style: readCallback(publishedProps.value.styleProjection, "HelperBadge.styleProjection")?.(Object.freeze({
                             label: $renderInputs.label,
                             tone: $renderInputs.tone
@@ -81,7 +75,7 @@ const HelperBadge = Vue.extend({
                     }, [h("i", {
                             class: "shenko-status-dot"
                         }, []), $renderInputs.label]);
-                })(),
+                },
                 handle: Object.freeze({
                     get label(): string {
                         const $inputs = $owner.read();

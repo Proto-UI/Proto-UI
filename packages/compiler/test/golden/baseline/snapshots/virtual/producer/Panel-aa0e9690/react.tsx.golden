@@ -20,9 +20,6 @@ function mark(n_2: number): string {
     }
     return "n";
 }
-function text_2(): string {
-    return mark(1);
-}
 export interface PanelProjection {
     readonly bagged: number;
 }
@@ -32,14 +29,12 @@ export interface PanelHandle extends PanelProjection {
 const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $geometry.attach(_root, $signal, undefined);
-        const $inputs = $owner.read();
         $geometry.publishInputs(true);
         bindScroll($geometry, _root, $signal, "vertical", () => {
-            const $inputs = $owner.read();
             return {
                 preserveAnchor: true
             };
-        }, $facts => {
+        }, () => {
             observeNativeAction(on());
         });
     }));
@@ -85,7 +80,7 @@ const Panel = forwardRef<PanelHandle, PanelProps>((props, ref) => {
         d: "M0 0"
     })), createElement("span", {
         tabIndex: 1
-    }, text_2())));
+    }, mark(1))));
 });
 export { Panel };
 function Kid(_props: KidProps) {
