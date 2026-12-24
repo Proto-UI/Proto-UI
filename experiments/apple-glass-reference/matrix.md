@@ -69,7 +69,11 @@ Each part starts with one press on every shape, and on two buttons without a vis
 ## Results so far
 
 - Tone does not depend on the place on the screen. Over `#404040` in light, all circles and buttons upright have 173, from the top edge to 38 points above the bottom edge. The brighter glass of the first trial has another cause.
-- The same glass over the same grey can come out in two tones. One of 39 circles had 228 instead of 173, and all 30 on a screen that lay on its side had 228. Over `#a0a0a0` it is 222 and 241; in dark 41 and 35, 97 and 59. What decides is open. A single frame is therefore no proof of a tone.
+- The same glass over the same grey can come out in two tones. One of 39 circles had 228 instead of 173, and all 30 on a screen that lay on its side had 228. Over `#a0a0a0` it is 222 and 241; in dark 41 and 35, 97 and 59. A single frame is therefore no proof of a tone.
+- Size decides between small and large glass. On the shorter side, 64 (240 × 64) and 65 (86 × 65) are small, 67 (67 × 102) and 68 (240 × 68) are large.
+- Fine lines, colours beside the glass and dark pages are where our glass differs most from the frames, apart from the rim.
+
+**Open: what decides between the two tones.** It strikes the sixth or seventh glass of a page more than the others. In the groups `words` and `thin`, six equal glasses lie over one plain colour, and only the sixth ever has the other tone: in 21 of 32 frames. The flip comes and goes between frames that differ in the letters on top alone. The sixth glass of `grey` in light (over `#323232` it has 226, its neighbours 34 and 170) fits this too. No rule from the picture under the glass can predict it, so no constant is fitted to it. Scores are given without the sixth and seventh glass of a page, and beside it with them.
 
 ## Not in this matrix
 
