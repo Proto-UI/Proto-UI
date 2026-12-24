@@ -96,13 +96,6 @@ private struct Pair: View {
   }
 }
 
-/// refraction.png, the background that every target shares, pixel for pixel.
-private func refraction() -> Image {
-  let file = Bundle.main.url(forResource: "refraction", withExtension: "png")!
-  let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
-  return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
-}
-
 private struct Backdrop: View {
   let name: String
   let dark: Bool
@@ -150,8 +143,8 @@ private struct Backdrop: View {
               endPoint: CGPoint(x: 0, y: h)))
         }
       }
-    } else if name == "refraction" {
-      refraction()
+    } else if let picture = stored(name) {
+      picture
     } else if name == "white" || name == "black" {
       Color(.sRGB, white: name == "white" ? 1 : 0)
     } else {
@@ -316,7 +309,7 @@ private struct Page: View {
         Backdrop(name: options.string(forKey: "backdrop") ?? "plain", dark: dark)
         Page(name: options.string(forKey: "page") ?? "others")
       }
-      .onAppear { try? Data().write(to: URL.temporaryDirectory.appending(path: "ready")) }
+      .onAppear { announce() }
       .ignoresSafeArea()
       .statusBarHidden()
       .persistentSystemOverlays(.hidden)
