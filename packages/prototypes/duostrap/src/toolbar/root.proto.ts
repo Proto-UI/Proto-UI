@@ -1,27 +1,25 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToolbarRoot,
-  type ToolbarRootProps,
-  type ToolbarRootExposes,
-} from '@proto.ui/prototypes-base/toolbar';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToolbarRoot } from '@proto.ui/prototypes-base/toolbar';
 
-export default definePrototype<ToolbarRootProps, ToolbarRootExposes>({
+const toolbarRoot = definePrototype({
   name: 'duostrap-toolbar-root',
-  modules: asToolbarRoot.modules,
   setup(def) {
-    const behavior = asToolbarRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[duostrap-toolbar] Root state unavailable.');
+    const { orientation } = asToolbarRoot();
 
-    def.feedback.style.use(tw('flex w-fit min-w-0 gap-[5px] my-[10px]'));
     def.rule({
-      when: (w) => w.state(state.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap items-center')),
+      when: () => true,
+      style: tw('flex w-fit min-w-0 gap-[5px] my-[10px]'),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col items-stretch')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row flex-wrap items-center'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col items-stretch'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toolbarRoot;

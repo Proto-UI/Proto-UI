@@ -23,7 +23,7 @@ it('retained Separator resolves its current Toolbar cross axis before a provider
   expect(separator.getAttribute('aria-orientation')).toBe('vertical');
 
   second.append(separator);
-  expect(second.firstElementChild).toBe(separator);
+  expect(separator.parentElement).toBe(second);
   expect(separator.getAttribute('aria-orientation')).toBe('horizontal');
   await flush();
   expect(separator.getAttribute('aria-orientation')).toBe('horizontal');
