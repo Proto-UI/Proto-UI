@@ -10,6 +10,7 @@ import {
   DEFAULT_FILENAME_RULES,
   evaluateChanges,
   collectChangesFromGit,
+  isGeneratedContent,
 } from '../check-change-budgets.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../check-change-budgets.mjs', import.meta.url));
@@ -70,6 +71,7 @@ test('DEFAULT_LIMITS values and partial overrides validate positive integer keys
     sourceMaxLines: 2500,
     generatedMaxLines: 8000,
     generatedMaxBytes: 1048576,
+    generatedWarnLines: 6000,
     prGeneratedGrowthMaxLines: 20000,
     testMaxLines: 1500,
   });
@@ -644,4 +646,61 @@ test('CLI --size-mode rejects unknown values and repeated flags with exit 64', (
     { encoding: 'utf8' }
   );
   assert.equal(repeated.status, 64);
+});
+
+test('generatedWarnLines warns above warning ceiling without failing enforce or report modes', (t) => {
+  const bigGenerated = rec('src/generated/large-index.ts', {
+    generated: true,
+    lines: 6500,
+    bytes: 200_000,
+    baseLines: 0,
+    baseBytes: 0,
+  });
+  const res = run([bigGenerated]);
+  assert.equal(res.ok, true);
+  assert.equal(res.violationCount, 0);
+  assert.equal(res.warningCount, 1);
+  assert.equal(res.warnings[0].rule, 'generatedWarnLines');
+  assert.equal(res.warnings[0].limit, 6000);
+
+  assert.equal(run([bigGenerated], { limits: { generatedWarnLines: 7000 } }).warningCount, 0);
+  assert.throws(() => run([], { limits: { generatedWarnLines: 0 } }), Error);
+
+  const tmp = makeTempDir(t, 'change-budgets-warn-cli-');
+  const filesJson = path.join(tmp, 'files.json');
+  const reportPath = path.join(tmp, 'report.json');
+  fs.writeFileSync(filesJson, JSON.stringify([bigGenerated]));
+  const args = [
+    SCRIPT,
+    '--files-json',
+    filesJson,
+    '--limits',
+    '{"generatedWarnLines":100}',
+    '--report',
+    reportPath,
+  ];
+  for (const extra of [[], ['--size-mode', 'report']]) {
+    const proc = spawnSync(process.execPath, [...args, ...extra], { encoding: 'utf8' });
+    assert.equal(proc.status, 0, proc.stderr);
+    assert.ok(proc.stdout.includes('[warn:generated] src/generated/large-index.ts'));
+    assert.ok(proc.stdout.includes('warnings=1'));
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    assert.equal(report.ok, true);
+    assert.equal(report.warningCount, 1);
+  }
+});
+
+test('isGeneratedContent classifies src/generated paths and self-declared JSON manifests as generated', () => {
+  assert.equal(
+    isGeneratedContent('packages/x/src/generated/loader.ts', 'export const x = 1;\n'),
+    true
+  );
+  assert.equal(
+    isGeneratedContent(
+      'packages/x/data/manifest.json',
+      '{\n  "generated": true,\n  "count": 1\n}\n'
+    ),
+    true
+  );
+  assert.equal(isGeneratedContent('packages/x/src/manual.ts', 'export const x = 1;\n'), false);
 });
