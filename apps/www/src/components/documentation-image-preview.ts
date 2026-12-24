@@ -396,15 +396,20 @@ export function mountDocumentationImagePreview(host: HTMLElement): () => void {
     dispose,
   }: Enhancement) => {
     dispose();
+    const slotHost =
+      surface.parentElement && trigger.contains(surface.parentElement)
+        ? surface.parentElement
+        : trigger;
     mediaSurface.replaceWith(...Array.from(mediaSurface.childNodes));
     surface.replaceWith(...Array.from(surface.childNodes));
     label.remove();
+    const restored = Array.from(slotHost.childNodes);
     if (original.localName === 'button') {
-      original.append(...Array.from(trigger.childNodes));
+      original.append(...restored);
       if (trigger.parentNode) trigger.replaceWith(original);
     } else if (trigger.parentNode) {
       // Preserve later-authored descendants (for example a newly added link).
-      trigger.replaceWith(...Array.from(trigger.childNodes));
+      trigger.replaceWith(...restored);
     }
   };
   const restoreTriggers = () => {
