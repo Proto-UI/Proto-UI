@@ -1,4 +1,4 @@
-import { createContextKey, tw, type DefHandle, type RunHandle } from '@proto.ui/core';
+import { tw, type DefHandle, type RunHandle } from '@proto.ui/core';
 import {
   SHADCN_STYLE_IDS,
   setupShadcnStyleScope,
@@ -6,12 +6,9 @@ import {
   type ShadcnStyleProps,
 } from '../style-scope';
 import type { CommandPresentationProps } from './types';
+import { COMMAND_INPUT_PAINT } from './paint-context';
+export { COMMAND_INPUT_PAINT };
 export const COMMAND_PROJECTED_STYLES = SHADCN_STYLE_IDS;
-/** Private owned composition fact; never inferred from wrapped editor DOM. */
-export const COMMAND_INPUT_PAINT = createContextKey<{
-  command: boolean;
-  presentation?: 'default' | 'menu';
-}>('shadcn-command-input-paint');
 
 /** MIT source-only mapping, shadcn-ui/ui@3d98900e9b73c45f035f8109e9d41ba6a51685e7,
  * style-*.css .cn-command*, base/ui/command.tsx and independent
