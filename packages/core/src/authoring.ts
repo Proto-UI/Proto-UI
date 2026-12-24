@@ -1203,6 +1203,11 @@ function createAuthoringOwner(
       observer.last = next;
     }
     const notifications: Effect[] = [];
+    // An earlier notification may dispose this instance; its modules then take no more writes.
+    const notifyModules = (effect: Effect) =>
+      notifications.push(() => {
+        if (alive) effect();
+      });
     const wrapProvidedContext = (next: unknown): JsonObject =>
       next && typeof next === 'object' && !Array.isArray(next)
         ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
@@ -1211,21 +1216,21 @@ function createAuthoringOwner(
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
-        notifications.push(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
+        notifyModules(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
       }
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifications.push(() => entry.apply(next));
+        notifyModules(() => entry.apply(next));
       }
     }
     for (const [index, projection] of projections.entries())
       projection.publish(projected[index], initial, notifications);
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
-    if (needsRender) notifications.push(() => runtime.update?.());
+    if (needsRender) notifyModules(() => runtime.update?.());
     if (shouldEmit) {
       for (const effect of effects) {
         notifications.push(() => {
