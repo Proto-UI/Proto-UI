@@ -44,6 +44,20 @@ const pressableLabel = `
   });
 `;
 
+const panel = `
+  import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+  export default definePrototype({
+    name: 'a11y-panel',
+    setup(def) {
+      const closed = def.state.define<boolean>('closed', { initialize: () => true });
+      asAccessible().state('hidden', closed);
+      const toggle = def.action('toggle', (run) => { run.set(closed, !run.get(closed)); });
+      def.expose.action('toggle', toggle);
+      return (view) => view.el('div', {}, [view.el('button', {}, ['Inside'])]);
+    },
+  });
+`;
+
 function produce(publicName, exportName, source) {
   const program = createProtoProgram({
     rootNames: [fileName],
@@ -55,9 +69,10 @@ function produce(publicName, exportName, source) {
   return result.component;
 }
 
-/** An accessible stateful button, the authored label, and a label that is itself a pressable button. */
+/** An accessible stateful button, a panel that hides itself, the authored label, and a label that is itself a pressable button. */
 export const a11yPrograms = () => ({
   button: produce('MuteButton', 'default', button),
+  panel: produce('ClosedPanel', 'default', panel),
   label: produce('Label', 'Label'),
   pressableLabel: produce('PressLabel', 'default', pressableLabel),
 });
