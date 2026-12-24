@@ -25,6 +25,7 @@ describe('Brutalist preset generator', () => {
         'packages/cli/src/services',
         'packages/cli/src/generated/lowered-variant-order.ts',
         'packages/prototypes/brutalist/src',
+        'packages/prototypes/base/package.json',
         'packages/prototypes/base/src',
       ]) {
         const target = path.join(fixture, relative);
