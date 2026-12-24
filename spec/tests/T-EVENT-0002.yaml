@@ -78,6 +78,7 @@ implementations:
       - T-EVENT-0002-CASE-HOST-BOUND
       - T-EVENT-0002-CASE-EXPOSE-EMIT
       - T-EVENT-0002-CASE-POINTER-FACTS
+      - T-EVENT-0002-CASE-PRESS-TIMELINE
   - id: module-event-type-validation-contract
     kind: module-test
     status: passing
@@ -157,7 +158,7 @@ implementations:
     consumesCases:
       - T-EVENT-0002-CASE-POINTER-FACTS
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/pointer-facts-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/pointer-facts-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
   - id: cross-leg-press-timeline
     kind: adapter-test
     status: passing
