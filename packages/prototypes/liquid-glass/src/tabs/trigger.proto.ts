@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsTrigger, TABS_CONTEXT, type TabsTriggerProps } from '@proto.ui/prototypes-base/tabs';
+import { BAR_FAMILY } from '../held-bar';
 import {
   COMMAND_DISABLED,
   COMMAND_FOCUS,
@@ -22,6 +23,14 @@ const tabsTrigger = definePrototype({
       },
     });
     const { selected, hovered, pressed, focusVisible, disabled } = asTabsTrigger();
+    def.anatomy.claim(BAR_FAMILY, { role: 'part' });
+    def.observe(
+      pressed,
+      def.action('tellBar', (run) => {
+        const bars = run.anatomy.order.partsOf(BAR_FAMILY, 'root');
+        if (bars.length > 0) bars.at(0).call('hold', run.get(pressed));
+      })
+    );
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const tabsContext = def.context.consumeOptional(TABS_CONTEXT);
     const variantContext = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);

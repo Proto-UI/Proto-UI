@@ -56,6 +56,7 @@ TabsRoot
 ```
 
 - **材质分层与回退**：仅 `TabsList` 在 `appearance="default"` 且 `material="auto"` 时声明 `liquid-glass` 材质候选；遇到降低透明度、高对比度或显式 `material="opaque"` 时自动回退到高对比度不透明表面。
+- **按住状态**：按住一个标签时，整条标签栏略微变大、跟随手指，并在手指处发亮。开启减弱动态效果后只保留发光。`line` 与 `underline` 列表没有这种响应。
 - **动效与无障碍**：选中与悬停过渡自动响应 `prefers-reduced-motion: reduce` 禁用过渡动效，焦点环采用内嵌高对比度轮廓并支持 `forced-colors`。
 
 ## 示例

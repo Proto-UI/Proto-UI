@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToolbarButton, type ToolbarButtonProps } from '@proto.ui/prototypes-base/toolbar';
+import { BAR_FAMILY } from '../held-bar';
 import { COMMAND_DISABLED, COMMAND_FOCUS, COMMAND_PRESS } from '../interactive-surface';
 
 export type LiquidGlassToolbarButtonVariant = 'regular' | 'prominent' | 'destructive';
@@ -32,6 +33,8 @@ const toolbarButton = definePrototype({
 
     const { disabled, focusVisible } = asToolbarButton();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
 
     const hovered = def.state.define<boolean>('liquidGlassToolbarHovered', {
       initialize: () => false,
@@ -73,6 +76,14 @@ const toolbarButton = definePrototype({
     );
     def.lifecycle.onUnmounted(clearPointer);
     def.observe(disabled, clearOnDisabled);
+    def.anatomy.claim(BAR_FAMILY, { role: 'part' });
+    def.observe(
+      pressed,
+      def.action('tellBar', (run) => {
+        const bars = run.anatomy.order.partsOf(BAR_FAMILY, 'root');
+        if (bars.length > 0) bars.at(0).call('hold', run.get(pressed));
+      })
+    );
 
     def.rule({
       when: () => true,
@@ -104,6 +115,18 @@ const toolbarButton = definePrototype({
         !read.get(disabled) &&
         (read.get(hovered) || read.get(pressed)),
       style: tw('bg-muted text-foreground'),
+    });
+
+    // A held command of Apple's bar group fades to this at once and the light of the group shows.
+    // People who ask for more contrast keep the fill instead.
+    def.rule({
+      when: (read) =>
+        read.get(props.variant) === 'regular' &&
+        !read.get(disabled) &&
+        read.get(pressed) &&
+        read.get(contrast) !== 'more' &&
+        read.get(forcedColors) !== 'active',
+      style: tw('bg-transparent opacity-[0.14] transition-none'),
     });
 
     // Prominent tinted pill for the primary action

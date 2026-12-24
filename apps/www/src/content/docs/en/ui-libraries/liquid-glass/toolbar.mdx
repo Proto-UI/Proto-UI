@@ -46,6 +46,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 - **No glass-on-glass stacking**: Only `Root` declares the `liquid-glass` material surface (opt out anytime via `material="opaque"`). Child `Button` and `Separator` parts stay optically neutral so foreground labels remain legible.
 - **Concentric geometry and prominence**: Horizontal toolbars pair a capsule (`rounded-full`) container with concentric pill controls, while vertical toolbars use `rounded-2xl`. Reserve `variant="prominent"` for the primary action and use borderless `regular` pills for secondary commands.
+- **Held state**: While a command is held, the whole group grows a little, follows the finger and lights up under it. The held `regular` command fades. Reduced motion keeps only the light and the fade.
 - **System preference fallbacks**: Reduced transparency and forced-colors preferences switch to crisp opaque surfaces with visible focus outlines; reduced motion disables transitions; disabled buttons preserve readable contrast without washing out fallback text via opacity fading.
 
 ## Examples
