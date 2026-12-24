@@ -240,11 +240,14 @@ class DuostrapSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "left-0", "top-1/2", "block", "w-5", "h-full", "-translate-y-1/2", "shrink-0", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "border", "border-[#b3b3b3]", "pointer-events-none", "rounded-none", "shadow-[inset_0_1px_0_rgb(255_255_255/20%),0_1px_2px_rgb(0_0_0/5%)]", "transition-transform", "duration-150", "ease-in-out", "translate-x-[calc((100%_-_2px)_*_var(--pui-percentage)/100)]"]) : []), ...(when_2(direction) ? Object.freeze(["left-auto", "right-0", "translate-x-[calc((2px_-_100%)_*_var(--pui-percentage)/100)]"]) : []), ...(dragging ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
-                checked: checked,
-                percentage: percentage,
-                dragging: dragging
-            })));
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "DuostrapSwitchThumb.styleProjection")?.(Object.freeze({
+                    checked: checked,
+                    percentage: percentage,
+                    dragging: dragging
+                })),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,

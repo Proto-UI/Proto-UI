@@ -240,11 +240,14 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "left-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)]", "top-1/2", "block", "size-6", "-translate-y-1/2", "rounded-full", "border", "border-border", "bg-primary-foreground", "shadow-sm", "pointer-events-none", "transition-all", "duration-150", "ease-in-out"]) : []), ...(when_2(direction) ? Object.freeze(["left-auto", "right-[calc(0.125rem_+_(100%_-_1.75rem)_*_var(--pui-percentage)_/_100)]"]) : []), ...(dragging ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
-                checked: checked,
-                percentage: percentage,
-                dragging: dragging
-            })));
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
+                    checked: checked,
+                    percentage: percentage,
+                    dragging: dragging
+                })),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
             root: this,

@@ -325,6 +325,8 @@ export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Te
   };
 }
 
+type HostStyles = Partial<CSSStyleDeclaration> & { readonly [name: `--${string}`]: string };
+
 const words = (text: string | null) => (text ?? '').split(/\s+/).filter(Boolean);
 
 /**
@@ -344,7 +346,7 @@ export class HostRoot {
   /** What the caller has under each name that the view writes. */
   readonly #attributes = new Map<string, { own: string | null; set: string }>();
   /** The caller's own styles, the same with those of the view on top, and the latter alone. */
-  #styles: { own: CSSStyleDeclaration; all: CSSStyleDeclaration; next: object } | undefined;
+  #styles: { own: CSSStyleDeclaration; all: CSSStyleDeclaration; next: HostStyles } | undefined;
   #input: AbortController | undefined;
   #writing = false;
 
@@ -409,7 +411,8 @@ export class HostRoot {
     }
   }
 
-  styles(next: Partial<CSSStyleDeclaration> = {}): void {
+  /** A `--*` key sets a custom property. */
+  styles(next: HostStyles = {}): void {
     if (!this.#styles && !Object.keys(next).length) return;
     const doc = this.#el.ownerDocument;
     const style = this.#el.style;
@@ -422,7 +425,9 @@ export class HostRoot {
     // A separate declaration expands shorthands, and keeps the priority of the caller's values.
     const all = doc.createElement('i').style;
     all.cssText = held.own.cssText;
-    Object.assign(all, next);
+    for (const [key, value] of Object.entries(next))
+      if (key.startsWith('--')) all.setProperty(key, String(value));
+      else Object.assign(all, { [key]: value });
     held.next = next;
     held.all = all;
     if (style.cssText !== all.cssText) this.#write(() => (style.cssText = all.cssText));

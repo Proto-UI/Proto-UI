@@ -17,10 +17,12 @@ import {
   capabilityActionIds,
   capabilityOf,
   componentBodies,
+  childExprs,
   inputFields,
   lookupDataType,
   rootBehaviorIds,
   viewNodes,
+  walkExpr,
   walkStmts,
   type CapabilityKind,
   type CapabilityUse,
@@ -37,6 +39,7 @@ import {
   type Stmt,
   type ValueType,
 } from './ir.ts';
+import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
 import {
   ComponentIRDiagnostic,
@@ -273,6 +276,8 @@ export interface LoweredUnit extends CheckedComponent {
   /** Per anatomy family, the roles some body of this module looks up. A part of any other role
    * has to register only when another module can look it up. */
   readRoles: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Per body, the number states its root publishes because a style reads them. */
+  styleVariables: ReadonlyMap<string, readonly StyleVariable[]>;
 }
 
 function readRoles(
@@ -373,43 +378,6 @@ export function factsRead(
     if (param) visit(behavior!.body);
   }
   return read;
-}
-
-function childExprs(expr: Expr): readonly Expr[] {
-  const out: Expr[] = [];
-  mapExpr(expr, (c) => (out.push(c), c));
-  return out;
-}
-
-function walkExpr(expr: Expr, visit: (node: Expr) => void): void {
-  visit(expr);
-  for (const child of childExprs(expr)) walkExpr(child, visit);
-}
-
-/** Rebuild `expr` with `f` applied to each direct child; the one structural walk that rewriting passes and printers share. */
-export function mapExpr(expr: Expr, f: (node: Expr) => Expr): Expr {
-  switch (expr.kind) {
-    case 'bin':
-      return { ...expr, left: f(expr.left), right: f(expr.right) };
-    case 'unary':
-    case 'field':
-    case 'tag':
-    case 'hasValue':
-      return { ...expr, value: f(expr.value) };
-    case 'record':
-      return { ...expr, fields: expr.fields.map((field) => ({ ...field, value: f(field.value) })) };
-    case 'tagged':
-      return { ...expr, payload: f(expr.payload) };
-    case 'list':
-      return { ...expr, items: expr.items.map(f) };
-    case 'cond':
-      return { ...expr, test: f(expr.test), then: f(expr.then), else: f(expr.else) };
-    case 'call':
-    case 'capOp':
-      return { ...expr, args: expr.args.map(f) };
-    default:
-      return expr;
-  }
 }
 
 export { expandActionHelpers } from './segments.ts';
@@ -1713,6 +1681,7 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     bodies,
     contextRequirements: contextRequirements(result.ir),
     readRoles: readRoles(result.ir, bodies),
+    styleVariables: styleVariables(result.ir),
   };
   if (contentKey !== undefined) {
     const entry = { contentKey, unit };

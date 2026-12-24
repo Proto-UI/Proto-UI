@@ -16,6 +16,7 @@ import {
   member,
   property,
   propertyName,
+  withStyleVariables,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -477,7 +478,17 @@ export function reactLocalBinding(
         f.createStringLiteral(tag),
         attributes.length
           ? f.createObjectLiteralExpression(
-              attributes.map(([n, v]) => property(n, narrowAriaEnum(n, v))),
+              withStyleVariables(attributes).map(([n, v]) =>
+                property(
+                  n,
+                  n === 'style' && ts.isObjectLiteralExpression(v)
+                    ? f.createAsExpression(
+                        v,
+                        f.createTypeReferenceNode(react('CSSProperties', true))
+                      )
+                    : narrowAriaEnum(n, v)
+                )
+              ),
               true
             )
           : f.createNull(),

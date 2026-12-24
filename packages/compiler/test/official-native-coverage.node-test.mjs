@@ -61,11 +61,9 @@ const gpui = [
   'duostrap/scroll-area/root',
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
-  'duostrap/switch/thumb',
   'duostrap/tabs/indicator',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
-  'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
@@ -112,7 +110,7 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
-      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/switch/thumb',
       'base/checkbox/indicator',
       'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [

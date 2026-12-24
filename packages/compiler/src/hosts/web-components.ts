@@ -22,6 +22,7 @@ import {
   member,
   propertyName,
   withOrigin,
+  withStyleVariables,
 } from '../emit/typescript-ast.ts';
 import {
   tsVariable as variable,
@@ -1234,6 +1235,10 @@ export function webComponentsLocalBinding({
           },
         ]).transformed[0]!;
       const hasGeometry = geometryBeforePaint.length > 0 || geometryAfterLayout.length > 0;
+      const setVariable = (node: ts.Expression, key: string, value: ts.Expression) =>
+        stmt(
+          call(member(member(node, 'style'), 'setProperty'), [f.createStringLiteral(key), value])
+        );
       /** Prints a role, `hidden` or an ARIA attribute; false for any other. */
       const setAria = (node: ts.Expression, key: string, value: ts.Expression): boolean => {
         const attribute = f.createStringLiteral(key);
@@ -1281,6 +1286,7 @@ export function webComponentsLocalBinding({
         );
         for (const [key, value] of attributes)
           if (key === 'ref') continue;
+          else if (key.startsWith('--')) patch.push(setVariable(node, key, value));
           else if (svg) patch.push(setAttribute(node, key, value));
           else if (key === 'type') build.push(assign(member(node, key), value));
           else if (key === 'onClick') {
@@ -1655,7 +1661,7 @@ export function webComponentsLocalBinding({
       };
       const schedules = inputs.length > 0 || readers.length > 0;
       const hostRoot = priv('#hostRoot');
-      const hostWrites = slotAttributes.get(view) ?? [];
+      const hostWrites = withStyleVariables(slotAttributes.get(view) ?? []);
       const writesHost = rootSlot && (hostWrites.length > 0 || !passThrough);
       const releaseHost = writesHost ? [stmt(call(member(hostRoot, 'release')))] : [];
       if (!rootSlot) create(view, root);

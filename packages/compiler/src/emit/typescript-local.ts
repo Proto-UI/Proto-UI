@@ -4443,6 +4443,11 @@ function lowerLocalBody({
     }
     return out;
   };
+  /** The number states a style reads, as text. A `--*` attribute is a custom property. */
+  const styleVariables = (): [string, ts.Expression][] =>
+    unit.styleVariables
+      .get(ir.id)!
+      .map(({ name, fn }) => [name, call(id('String'), [invoke(fn, [], rendered)])]);
   const view = (node: ViewNode): ts.Expression =>
     withOrigin(
       lowerViewNode(node),
@@ -4461,6 +4466,7 @@ function lowerLocalBody({
         if (!hasTriggerChild) {
           slotAttrs.push(...lowerRootA11yAttributes());
         }
+        slotAttrs.push(...styleVariables());
         if (slotAttrs.length) return host.slot(slotAttrs);
       }
       return host.slot();
@@ -4531,11 +4537,12 @@ function lowerLocalBody({
         lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
       ]);
     }
-    if (node.kind === 'svg')
+    if (node.kind === 'svg') {
       attributes.push(
         ...node.attributes.map((attr): [string, ts.Expression] => [attr.name, read(attr.fn)])
       );
-    else {
+      if (node === ir.view) attributes.push(...styleVariables());
+    } else {
       if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
       if (node === ir.view && nativeInputType)
         attributes.push(['type', f.createStringLiteral(nativeInputType)]);
@@ -4572,6 +4579,7 @@ function lowerLocalBody({
             ]
           ),
         ]);
+      if (node === ir.view) attributes.push(...styleVariables());
       if (node.disabled) attributes.push(['disabled', read(node.disabled)]);
       if (node.tabIndex) attributes.push(['tabIndex', read(node.tabIndex)]);
       else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
