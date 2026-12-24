@@ -1,5 +1,22 @@
 import type { RunHandle } from '@proto.ui/core';
-import { createAnatomyFamily, createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core';
+import {
+  SELECT_AUTHORING_CONTEXT,
+  SELECT_FAMILY,
+  SELECT_GROUP_FAMILY,
+  type SelectAuthoringContextValue,
+  type SelectFamily,
+  type SelectGroupFamily,
+} from './authoring';
+
+export {
+  SELECT_AUTHORING_CONTEXT,
+  SELECT_FAMILY,
+  SELECT_GROUP_FAMILY,
+  type SelectAuthoringContextValue,
+  type SelectFamily,
+  type SelectGroupFamily,
+};
 
 export type SelectFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 export type SelectOpenEntry = 'selected-or-first' | 'selected-or-last';
@@ -118,56 +135,4 @@ export function notifySelectItemSnapshotChanged(run: RunHandle<any>): void {
   }
 }
 
-export const SELECT_FAMILY = createAnatomyFamily('base-select', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 0, max: 1 } },
-    value: { cardinality: { min: 0, max: 1 } },
-    content: { cardinality: { min: 0, max: 1 } },
-    surface: { cardinality: { min: 0, max: 1 } },
-    viewport: { cardinality: { min: 0, max: 1 } },
-    'item-text': { cardinality: { min: 0, max: '*' } },
-    group: { cardinality: { min: 0, max: 100 } },
-    label: { cardinality: { min: 0, max: 100 } },
-    separator: { cardinality: { min: 0, max: 100 } },
-    item: { cardinality: { min: 0, max: '*' } },
-  },
-  relations: [
-    { kind: 'contains', parent: 'root', child: 'trigger' },
-    { kind: 'contains', parent: 'root', child: 'value' },
-    { kind: 'contains', parent: 'root', child: 'content' },
-    { kind: 'contains', parent: 'content', child: 'item' },
-    { kind: 'contains', parent: 'content', child: 'surface' },
-    { kind: 'contains', parent: 'surface', child: 'viewport' },
-    { kind: 'contains', parent: 'item', child: 'item-text' },
-    { kind: 'contains', parent: 'content', child: 'group' },
-    { kind: 'contains', parent: 'group', child: 'label' },
-    { kind: 'contains', parent: 'content', child: 'separator' },
-  ],
-  profiles: {
-    'item-aligned': {
-      roles: {
-        trigger: { cardinality: { min: 1 } },
-        value: { cardinality: { min: 1 } },
-        content: { cardinality: { min: 1 } },
-        surface: { cardinality: { min: 1 } },
-        viewport: { cardinality: { min: 1 } },
-      },
-      relations: [
-        { kind: 'contains', parent: 'trigger', child: 'value' },
-        { kind: 'contains', parent: 'viewport', child: 'item' },
-      ],
-    },
-  },
-});
-
 export const SELECT_CONTEXT = createContextKey<SelectContextValue>('base-select');
-
-/** Naming scopes only: Group owns the relation; SelectRoot is an isolation barrier. */
-export const SELECT_GROUP_FAMILY = createAnatomyFamily('base-select-group-scope', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    label: { cardinality: { min: 0, max: 1 } },
-  },
-  relations: [{ kind: 'contains', parent: 'root', child: 'label' }],
-});

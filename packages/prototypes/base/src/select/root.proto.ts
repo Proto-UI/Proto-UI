@@ -6,6 +6,7 @@ import { useOpenState } from '../tools';
 import {
   createSelectRootId,
   recordSelectFocusHandoff,
+  SELECT_AUTHORING_CONTEXT,
   SELECT_CONTEXT,
   SELECT_FAMILY,
   SELECT_GROUP_FAMILY,
@@ -77,6 +78,14 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
     requestEntry: null,
   };
   def.context.provide(SELECT_CONTEXT, initialContext);
+  def.context.provide(SELECT_AUTHORING_CONTEXT, {
+    value: {
+      open: initialContext.open,
+      value: initialContext.value,
+      textValue: initialContext.textValue,
+      disabled: initialContext.disabled,
+    },
+  });
 
   let submitOpenRequest = (
     _run: RunHandle<SelectRootProps>,
@@ -177,6 +186,16 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
     if (sameContext(published, next)) return;
     published = next;
     run.context.update(SELECT_CONTEXT, next);
+    if (currentRun) {
+      run.context.update(SELECT_AUTHORING_CONTEXT, {
+        value: {
+          open: next.open,
+          value: next.value,
+          textValue: next.textValue,
+          disabled: next.disabled,
+        },
+      });
+    }
   };
 
   // The Root remains observable while Content's opening view is being installed.

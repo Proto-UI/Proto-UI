@@ -1,17 +1,21 @@
-import { defineAsHook, definePrototype, type DefHandle, type RenderFn } from '@proto.ui/core';
-import { SELECT_FAMILY } from './shared';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { SELECT_FAMILY } from './authoring';
 
-function setupSelectSurface(def: DefHandle<{}>): RenderFn {
-  def.anatomy.claim(SELECT_FAMILY, { role: 'surface' });
-  return (renderer) => [renderer.r.slot()];
-}
+export { SELECT_AUTHORING_CONTEXT, type SelectAuthoringContextValue } from './authoring';
 
-export const asSelectSurface = defineAsHook({
+export const asSelectSurface: AsHook<void> = defineAsHook({
   name: 'as-select-surface',
-  setup: setupSelectSurface,
+  setup(def) {
+    def.anatomy.claim(SELECT_FAMILY, { role: 'surface' });
+  },
 });
 
-export default definePrototype({
+const selectSurface = definePrototype({
   name: 'base-select-surface',
-  setup: setupSelectSurface,
+  setup() {
+    asSelectSurface();
+    return (r) => r.slot();
+  },
 });
+
+export default selectSurface;

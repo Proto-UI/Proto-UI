@@ -1,18 +1,18 @@
-import type { ShadcnSelectItemTextProps } from './types';
-import { setupSelectStyle } from './style';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectItemText } from '@proto.ui/prototypes-base/select';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectItemText } from '@proto.ui/prototypes-base/select/item-text/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
-export default definePrototype<ShadcnSelectItemTextProps>({
+const selectItemText = definePrototype({
   name: 'shadcn-select-item-text',
   setup(def) {
-    const inherited = asSelectItemText();
-    const style = setupSelectStyle(def);
+    asSelectItemText();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
     def.rule({
-      when: (w) => w.not(w.state(style).eq('new-york-v4')),
-      intent: (i) =>
-        i.feedback.style.use(tw('flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap')),
+      when: (read) => read.get(style) !== 'new-york-v4',
+      style: tw('flex flex-1 items-center gap-2 shrink-0 whitespace-nowrap'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default selectItemText;

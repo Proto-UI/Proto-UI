@@ -1,19 +1,23 @@
-import type { ShadcnSelectGroupProps } from './types';
-import { setupSelectStyle } from './style';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectGroup } from '@proto.ui/prototypes-base/select';
-import { SELECT_GROUP_STYLE, SELECT_TRANSLUCENT_STYLES } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectGroup } from '@proto.ui/prototypes-base/select/group/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SELECT_GROUP_RECIPES } from './visual-authoring';
 
-export default definePrototype<ShadcnSelectGroupProps>({
+const selectGroup = definePrototype({
   name: 'shadcn-select-group',
   setup(def) {
-    const inherited = asSelectGroup();
-    const style = setupSelectStyle(def);
-    for (const profile of SELECT_TRANSLUCENT_STYLES)
+    asSelectGroup();
+    const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+    for (let i = 0; i < SELECT_GROUP_RECIPES.length; i++) {
+      const profile = SELECT_GROUP_RECIPES[i]![0];
+      const tokens = SELECT_GROUP_RECIPES[i]![1];
       def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(SELECT_GROUP_STYLE[profile])),
+        when: (read) => read.get(style) === profile,
+        style: tw(tokens),
       });
-    return inherited.render;
+    }
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default selectGroup;
