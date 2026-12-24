@@ -173,13 +173,24 @@ export function assembleWebComponentModule(
   const { fields: contextFields, unpublished } = buildContextAndAnatomyFields(state);
   const { bind, created = [] } = lifecycle ?? {};
   const disconnected = () => f.createLogicalNot(member(f.createThis(), 'isConnected'));
-  const nativeControlInputType = (name: string) =>
-    name === 'ariaLabel'
-      ? f.createUnionTypeNode([
-          f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-          f.createLiteralTypeNode(f.createNull()),
-        ])
-      : f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  const nativeControlInputType = (name: string) => {
+    const kind = NATIVE_CONTROL_INPUTS.get(name);
+    if (kind === 'nullable-string')
+      return f.createUnionTypeNode([
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        f.createLiteralTypeNode(f.createNull()),
+      ]);
+    if (kind === 'boolean') return f.createKeywordTypeNode(ts.SyntaxKind.BooleanKeyword);
+    return f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword);
+  };
+  const nativeControlInputFallback = (name: string) => {
+    const kind = NATIVE_CONTROL_INPUTS.get(name);
+    return kind === 'nullable-string'
+      ? f.createNull()
+      : kind === 'boolean'
+        ? f.createFalse()
+        : f.createStringLiteral('');
+  };
 
   return [
     ...types,
@@ -254,7 +265,7 @@ export function assembleWebComponentModule(
                         ? f.createBinaryExpression(
                             priv(key),
                             ts.SyntaxKind.QuestionQuestionToken,
-                            name === 'ariaLabel' ? f.createNull() : f.createStringLiteral('')
+                            nativeControlInputFallback(name)
                           )
                         : priv(key)
                     ),

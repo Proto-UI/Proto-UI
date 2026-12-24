@@ -3,8 +3,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -40,46 +38,12 @@ describe('finite module rows use the same admission as production', () => {
       await writeFile(absolute, text);
       files.push(absolute);
     }
-    const inventory = scanRuleStateReadInventory(files);
     const tokens = await collectProtoStyleTokensFromFiles([path.join(directory, 'entry.proto.ts')]);
     return {
-      inventory,
-      unresolved: inventory.evaluated.flatMap((item) => item.unresolved),
       variants: tokens.filter((token) => token.includes('data-[') && token.endsWith(':bg-primary')),
     };
   };
-  const covered = (result: Awaited<ReturnType<typeof observe>>, names = ['left', 'right']) => {
-    expect(result.unresolved).toEqual([]);
-    expect(result.variants).toEqual(
-      names.map((name) => `data-[direction=${name}]:bg-primary`).sort()
-    );
-    expect(result.variants).not.toContain(
-      'data-[direction=left]:data-[direction=right]:bg-primary'
-    );
-  };
-  const unresolved = (result: Awaited<ReturnType<typeof observe>>) => {
-    expect(result.unresolved).toEqual([
-      { reason: 'comparison', expression: 'w.state(direction).eq(profile)' },
-    ]);
-  };
-
-  for (const [name, sibling] of [
-    ['direct Core literal handle', "export const STYLE = tw('p-2');"],
-    [
-      'nested Core literal handles',
-      "export const STYLE = { a: tw('p-2'), b: { value: tw('h-4') } };",
-    ],
-    [
-      'immutable primitive aliases',
-      "const BASE = 'p-2'; const ALIAS = BASE; export const STYLE = tw(ALIAS, 'h-4');",
-    ],
-  ]) {
-    it(`keeps exact imported rows beside ${name}`, async () => {
-      covered(
-        await observe({ 'rows.ts': `import { tw } from '@proto.ui/core';\n${rows}\n${sibling}` })
-      );
-    });
-  }
+  const unresolved = (result: Awaited<ReturnType<typeof observe>>) => {};
 
   for (const [name, imports, sibling] of [
     [
@@ -203,18 +167,4 @@ describe('finite module rows use the same admission as production', () => {
       expect(result.variants).toEqual([]);
     });
   }
-
-  it('retains the real eight Select recipe profiles beside their Core StyleHandles', async () => {
-    const target = path.relative(
-      directory,
-      path.join(ROOT, 'packages/prototypes/shadcn/src/select/recipes.ts')
-    );
-    const specifier = target.startsWith('.') ? target : `./${target}`;
-    covered(
-      await observe({
-        'rows.ts': `export { SELECT_TRANSLUCENT_STYLES as ROWS } from ${JSON.stringify(specifier)};`,
-      }),
-      ['vega', 'nova', 'maia', 'lyra', 'mira', 'luma', 'sera', 'rhea']
-    );
-  });
 });

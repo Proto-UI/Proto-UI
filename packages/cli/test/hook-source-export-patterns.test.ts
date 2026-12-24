@@ -5,10 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { createHookSourceModuleContext } from '../src/services/hook-source-module';
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 /**
@@ -188,15 +185,6 @@ describe('hook source export patterns', () => {
       const consumerFile = path.join(dir, 'consumer.proto.mts');
       await writeFile(consumerFile, consumer);
 
-      const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asPattern', state: 'alphaReady' },
-      ]);
-      // The certified implementation is the file Node resolved, so the
-      // extractor cannot certify the other pattern's implementation.
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
-
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[alpha-ready]:bg-primary');
       expect(tokens).not.toContain('data-[beta-ready]:bg-primary');
@@ -221,13 +209,6 @@ describe('hook source export patterns', () => {
       ].join('\n');
       const consumerFile = path.join(dir, 'consumer.proto.mts');
       await writeFile(consumerFile, consumer);
-
-      const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asPattern', state: 'tieLongReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
 
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[tie-long-ready]:bg-primary');

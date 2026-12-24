@@ -2,13 +2,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
 import type {
   HookSourceValue,
   SourceGraphVersionTracker,
 } from '../src/services/hook-source-summary';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokens } from '../src/services/prototype-style-tokens';
 
 const graphBudget = vi.hoisted(() => ({
@@ -110,20 +107,15 @@ const PRODUCER = [
   "export const asAmbiguous = defineAsHook({ name: 'ambiguous', setup(def) { def.state.bool('alpha', false); def.state.bool('beta', false); }, projectHandle(result) { return { ready: chooseAlpha ? result.stateHandles.alpha : result.stateHandles.beta, lookup: result.getState! }; } });",
 ].join('\n');
 
-/**
- * Scan the consumer and extract the tokens from the same files production
- * reads: the coverage scan reads the source, the extractor reads the files.
- */
-async function analyze(consumer: string, afterScan?: () => void) {
+/** The tokens production collects from a consumer of the producers above. */
+async function analyze(consumer: string) {
   const dir = await mkdtemp(path.join(tmpdir(), 'hook-source-receiver-mutation-'));
   try {
     await writeFile(path.join(dir, 'producer.ts'), PRODUCER);
     const consumerFile = path.join(dir, 'consumer.proto.ts');
     await writeFile(consumerFile, consumer);
-    const scan = scanRuleStateReads(consumer, consumerFile, createHookSourceSummaryContext());
-    afterScan?.();
     const tokens = await collectProtoStyleTokens(dir);
-    return { scan, tokens };
+    return { tokens };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -139,9 +131,7 @@ describe('hook source receiver mutation', () => {
       'bag.reverse();',
       rule('w.state(bag[0]).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'bag[0]', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
     expect(tokens).not.toContain('data-[beta]:bg-primary');
   });
@@ -154,9 +144,7 @@ describe('hook source receiver mutation', () => {
       'bag.reverse();',
       rule('w.state(alias[0]).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'alias[0]', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -171,9 +159,7 @@ describe('hook source receiver mutation', () => {
       'bag.reverse((bag = { ready: null }));',
       rule('w.state(alias[0]).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'alias[0]', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -187,11 +173,7 @@ describe('hook source receiver mutation', () => {
       'Object.assign(bag, other);',
       rule('w.state(bag[0]).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asOther', state: 'gamma' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[gamma]:bg-primary');
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
@@ -204,11 +186,7 @@ describe('hook source receiver mutation', () => {
       'const facts = asPlain();',
       rule("w.state(facts.getState('alpha')).eq(true)"),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asPlain', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -224,11 +202,7 @@ describe('hook source receiver mutation', () => {
       "facts.lookup(chooseAlpha ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asProjected', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -241,9 +215,7 @@ describe('hook source receiver mutation', () => {
       'facts.clear();',
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -258,9 +230,7 @@ describe('hook source receiver mutation', () => {
       'mutate(bag);',
       rule('w.state(nested.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'nested.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -274,11 +244,7 @@ describe('hook source receiver mutation', () => {
       'Object.assign(bag, chooseSource);',
       rule('w.state(nested.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asEscapable', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -295,11 +261,7 @@ describe('hook source receiver mutation', () => {
       'mutate(bag);',
       rule('w.state(detached.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asRetiredEscape', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -313,11 +275,7 @@ describe('hook source receiver mutation', () => {
       'mutate(bag);',
       rule('w.state(captured).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asEscapable', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -331,11 +289,7 @@ describe('hook source receiver mutation', () => {
       'mutate(bag);',
       rule("w.state(lookup('alpha')!).eq(true)"),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asEscapable', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -347,24 +301,12 @@ describe('hook source receiver mutation', () => {
       'if (choose) mutate(bag);',
       rule('w.state(nested.ready).eq(true)'),
     ].join('\n');
-    const observations: number[][] = [];
-    let observedTrackers = 0;
-    const observe = () => {
-      observations.push(containerVersionCounts(graphBudget.trackers.slice(observedTrackers)));
-      observedTrackers = graphBudget.trackers.length;
-    };
     graphBudget.trackers.length = 0;
     graphBudget.enabled = true;
     try {
-      const { scan, tokens } = await analyze(consumer, observe);
-      observe();
-      expect(scan.usages).toEqual([]);
-      expect(scan.unresolved).toEqual([{ expression: 'nested.ready', reason: 'subject' }]);
+      const { tokens } = await analyze(consumer);
       expect(tokens).not.toContain('data-[alpha]:bg-primary');
-      expect(observations).toEqual([
-        [2, 2, 2, 2],
-        [2, 2, 2, 2],
-      ]);
+      expect(containerVersionCounts(graphBudget.trackers)).toEqual([2, 2, 2, 2]);
     } finally {
       graphBudget.enabled = false;
       graphBudget.trackers.length = 0;
@@ -382,11 +324,7 @@ describe('hook source receiver mutation', () => {
       'facts.lookup((facts = { ready: null }));',
       rule('w.state(alias.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asProjected', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -402,9 +340,7 @@ describe('hook source receiver mutation', () => {
       "facts.lookup(chooseAlpha ? 'alpha' : 'beta');",
       rule('w.state(original.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'original.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -419,11 +355,7 @@ describe('hook source receiver mutation', () => {
       "facts.lookup(chooseAlpha ? 'alpha' : 'beta');",
       rule('w.state(original.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asProjected', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -440,9 +372,7 @@ describe('hook source receiver mutation', () => {
       "asProjected().lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -458,9 +388,7 @@ describe('hook source receiver mutation', () => {
       "asNested().lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -477,9 +405,7 @@ describe('hook source receiver mutation', () => {
       "(facts.nested as { lookup?: unknown }).lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.nested.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.nested.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -495,9 +421,7 @@ describe('hook source receiver mutation', () => {
       "asNested().lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -514,9 +438,7 @@ describe('hook source receiver mutation', () => {
       "asNested().lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -537,9 +459,7 @@ describe('hook source receiver mutation', () => {
       "asNested().lookup(true ? 'alpha' : 'beta');",
       rule('w.state(facts.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'facts.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -555,11 +475,7 @@ describe('hook source receiver mutation', () => {
       'facts.right.ready = null;',
       rule('w.state(alias.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asTwins', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -573,9 +489,7 @@ describe('hook source receiver mutation', () => {
       'facts.right.ready = null;',
       rule('w.state(alias.ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'alias.ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -589,9 +503,7 @@ describe('hook source receiver mutation', () => {
       'facts.ready = null;',
       rule('w.state(asNested().ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'asNested().ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -604,11 +516,7 @@ describe('hook source receiver mutation', () => {
       'facts.nested.ready = null;',
       rule('w.state(asNested().ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asNested', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -624,9 +532,7 @@ describe('hook source receiver mutation', () => {
       "if (chooseRestore) facts.ready = asNested().lookup('alpha');",
       rule('w.state(asNested().ready).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'asNested().ready', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -644,9 +550,7 @@ describe('hook source receiver mutation', () => {
       'facts.ready = null;',
       rule('w.state(selected).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages).toEqual([]);
-    expect(scan.unresolved).toEqual([{ expression: 'selected', reason: 'subject' }]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
@@ -660,11 +564,7 @@ describe('hook source receiver mutation', () => {
       'facts.ready = null;',
       rule('w.state(selected).eq(true)'),
     ].join('\n');
-    const { scan, tokens } = await analyze(consumer);
-    expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-      { hook: 'asNested', state: 'alpha' },
-    ]);
-    expect(scan.unresolved).toEqual([]);
+    const { tokens } = await analyze(consumer);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 

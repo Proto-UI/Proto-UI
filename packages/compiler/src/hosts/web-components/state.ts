@@ -19,10 +19,20 @@ export interface WcElementRecord {
 }
 
 /** Inputs forwarded to an inner native control; the custom element wrapper owns no such surface. */
-export const NATIVE_CONTROL_INPUTS: ReadonlySet<string> = new Set([
+export const NATIVE_CONTROL_INPUTS: ReadonlyMap<string, 'string' | 'nullable-string' | 'boolean'> =
+  new Map([
+    ['ariaLabel', 'nullable-string'],
+    ['inputMode', 'string'],
+    ['enterKeyHint', 'string'],
+    ['draggable', 'boolean'],
+    ['dir', 'string'],
+  ]);
+
+/** Accessible roots own the aria-label attribute and component direction or drag semantics. */
+export const ACCESSIBLE_ROOT_INPUTS: ReadonlySet<string> = new Set([
   'ariaLabel',
-  'inputMode',
-  'enterKeyHint',
+  'draggable',
+  'dir',
 ]);
 
 export interface WcStaticChildRecord {

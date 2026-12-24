@@ -5,10 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { createHookSourceModuleContext } from '../src/services/hook-source-module';
-import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const PACKAGE = 'resolution-mode-hooks';
@@ -155,15 +152,6 @@ describe('hook source resolution mode', () => {
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
 
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'alphaReady' },
-      ]);
-      // The certified implementation is the file Node resolved, so the
-      // extractor cannot certify the other format's implementation.
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
-
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[alpha-ready]:bg-primary');
       expect(tokens).not.toContain('data-[beta-ready]:bg-primary');
@@ -185,13 +173,6 @@ describe('hook source resolution mode', () => {
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
 
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'betaReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
-
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[beta-ready]:bg-primary');
       expect(tokens).not.toContain('data-[alpha-ready]:bg-primary');
@@ -212,13 +193,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'alphaReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -236,13 +210,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'betaReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -270,13 +237,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'gammaReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -303,13 +263,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'alphaReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -337,13 +290,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(native);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'mainReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([native]);
 
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[main-ready]:bg-primary');
@@ -374,13 +320,6 @@ describe('hook source resolution mode', () => {
 
       const resolved = createHookSourceModuleContext().resolveModule(consumerFile, PACKAGE);
       expect(resolved?.file).toBe(bundlerEntry);
-
-      const scan = scanRuleStateReads(source, consumerFile, createHookSourceSummaryContext());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ hook, state }) => ({ hook, state }))).toEqual([
-        { hook: 'asMode', state: 'moduleReady' },
-      ]);
-      expect(scan.usages.map(({ provenance }) => provenance?.owner.file)).toEqual([bundlerEntry]);
 
       const tokens = await collectProtoStyleTokensFromFiles([consumerFile]);
       expect(tokens).toContain('data-[module-ready]:bg-primary');

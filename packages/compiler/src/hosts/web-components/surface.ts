@@ -6,7 +6,7 @@ import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../../targets/validate.ts';
 import { checkViewChildParents } from '../../targets/host-props.ts';
 import { htmlElementMembers } from '../../support/typescript-lib-members.ts';
-import { NATIVE_CONTROL_INPUTS } from './state.ts';
+import { ACCESSIBLE_ROOT_INPUTS, NATIVE_CONTROL_INPUTS } from './state.ts';
 import type {
   DeclarationBinding,
   LocalHostContext,
@@ -22,11 +22,14 @@ function checkWebComponentsName(
   source: ComponentBody['source'],
   binding: string,
   conflict = false,
-  nativeControlInput = false
+  nativeControlInput = false,
+  accessibleRoot = false
 ): void {
   if (
     conflict ||
-    (htmlElementMembers().has(name) && !(nativeControlInput && NATIVE_CONTROL_INPUTS.has(name))) ||
+    (htmlElementMembers().has(name) &&
+      !(nativeControlInput && NATIVE_CONTROL_INPUTS.has(name)) &&
+      !(accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(name))) ||
     name === 'setProps' ||
     reserved.includes(name)
   )
@@ -60,8 +63,19 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
   // A native control root renders inside the custom element, so its input properties do not
   // replace the host's own accessibility or input configuration; the inner control owns them.
   const nativeControlRoot = body.view.kind === 'element' && body.view.tag === 'native-control';
+  // An accessible root owns the generated aria-label attribute, so its ariaLabel input may
+  // replace the host reflection property while preserving the same accessibility contract.
+  const accessibleRoot = body.capabilities.some((capability) => capability.kind === 'accessible');
   for (const p of body.props)
-    checkWebComponentsName(p.name, hostReserved, p.source, p.id, false, nativeControlRoot);
+    checkWebComponentsName(
+      p.name,
+      hostReserved,
+      p.source,
+      p.id,
+      false,
+      nativeControlRoot,
+      accessibleRoot
+    );
   for (const p of body.projections)
     checkWebComponentsName(p.name, hostReserved, sourceOf(p.fn), p.fn);
   for (const a of body.actions)
