@@ -10,7 +10,10 @@ export class MaterialSurface extends BaseMaterialSurface {
     super((doc) => {
       const source = createDefaultWebPreferenceSource(undefined, doc);
       return (
-        source && { ...source, transparencyUnreportable: transparencyUnreportable(doc.defaultView) }
+        source && {
+          ...source,
+          transparencyUnreportable: transparencyUnreportable(doc?.defaultView),
+        }
       );
     });
   }
