@@ -152,6 +152,8 @@ const gpui = {
   'material-rule': missing('There is no material candidate binding.'),
 } as const satisfies TargetCapabilities;
 
+const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
+
 const flutter = {
   overlay: { ...native, inputs: ['open'], metadata: [] },
   positioning: missing('OverlayPortal does not resolve the authored coordinates or placement.'),
@@ -196,13 +198,13 @@ const flutter = {
     ],
     hostLimits: {
       busy: 'Flutter Semantics has no busy property.',
-      orientation: 'Flutter Semantics has no orientation property.',
+      orientation: FLUTTER_NO_ORIENTATION,
     },
     unexpressed: [
       {
         role: 'tablist',
         input: 'orientation',
-        reason: 'Flutter Semantics has no orientation property.',
+        reason: FLUTTER_NO_ORIENTATION,
       },
       {
         role: 'tabpanel',
