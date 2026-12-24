@@ -997,7 +997,7 @@
     "source/authoring-host-bindings/bindings.BusyPanel/vue2.ts.golden",
     "source/authoring-host-bindings/bindings.BusyPanel/vue3.ts.golden",
     "source/authoring-host-bindings/bindings.BusyPanel/web-components.ts.golden",
-    "source/authoring-host-bindings/bindings.Choice/flutter.rejected.json.golden",
+    "source/authoring-host-bindings/bindings.Choice/flutter.dart.golden",
     "source/authoring-host-bindings/bindings.Choice/gpui.rs.golden",
     "source/authoring-host-bindings/bindings.Choice/ir.json.golden",
     "source/authoring-host-bindings/bindings.Choice/react.tsx.golden",

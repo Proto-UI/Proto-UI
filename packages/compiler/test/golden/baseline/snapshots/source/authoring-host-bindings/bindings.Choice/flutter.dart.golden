@@ -1,0 +1,107 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Choice extends StatefulWidget {
+  const Choice({super.key, this.label = 'Remember me', this.disabled = false});
+
+  final String label;
+  final bool disabled;
+
+  @override
+  State<Choice> createState() => ChoiceState();
+}
+
+class ChoiceState extends State<Choice> {
+  bool _viewRetiring = false;
+  late final ChoiceHandle handle = ChoiceHandle._(this);
+  bool _created = false;
+  bool _checked = false;
+  double _mounts = 0.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_created) {
+      _created = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _mounted();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    try {
+      _viewRetiring = true;
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    try {
+      super.dispose();
+    } catch (error, stack) {
+      errors.add(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'proto_ui',
+        ),
+      );
+    }
+    for (final error in errors) {
+      FlutterError.reportError(error);
+    }
+  }
+
+  ProtoActionDispatch<void> _mounted() {
+    _mounts = _mounts + 1.0;
+    return ProtoActionDispatch<void>.completed(null);
+  }
+
+  void _toggle() {
+    _checked = !_checked;
+    if (!_viewRetiring) {
+      setState(() {});
+    }
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: _checked,
+      enabled: !widget.disabled,
+      onTap: () => _toggle(),
+      child: Text(widget.label),
+    );
+  }
+}
+
+class ChoiceHandle {
+  ChoiceHandle._(this._state);
+
+  final ChoiceState _state;
+
+  bool get checked {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._checked;
+  }
+
+  double get mounts {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._mounts;
+  }
+}

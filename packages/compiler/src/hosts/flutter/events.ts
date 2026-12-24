@@ -212,6 +212,9 @@ export function wrapLocalEvents(
     .filter((group) => group.list.length > 0);
   if (pressGroups.length) {
     const gestureArgs: Arg[] = [named('behavior', member(name(fw('HitTestBehavior')), 'opaque'))];
+    // Two tap actions cannot merge: the accessible one would lose the content that names it.
+    if (ctx.capOf('accessible')?.callback)
+      gestureArgs.push(named('excludeFromSemantics', { kind: 'bool', value: true }));
     for (const group of pressGroups) {
       const handler = pressHandler(ctx, group);
       gestureArgs.push(

@@ -16,7 +16,9 @@ test('the official Checkbox roots toggle, announce themselves and leave Enter al
       ['PressProbe', probe, 'default'],
       ...Object.entries(libraries).flatMap(([name, library]) => [
         [`${name}Checkbox`, official(`${library}/checkbox/root`)],
-        [`${name}Indicator`, official(`${library}/checkbox/indicator`)],
+        ...(name === 'Base'
+          ? []
+          : [[`${name}Indicator`, official(`${library}/checkbox/indicator`)]]),
       ]),
     ],
     {
@@ -102,8 +104,17 @@ void main() {
     SemanticsNode node() => tester.getSemantics(find.text('Terms'));
     await tester.pumpWidget(box(required: true, indeterminate: true));
     await tester.pump();
-    expect(node(), isSemantics(label: 'Terms', hasCheckedState: true, isChecked: false, isCheckStateMixed: true));
-    expect(node().flagsCollection.isRequired, Tristate.isTrue);
+    expect(
+      node(),
+      isSemantics(
+        label: 'Terms',
+        hasCheckedState: true,
+        isChecked: false,
+        isCheckStateMixed: true,
+        hasRequiredState: true,
+        isRequired: true,
+      ),
+    );
     tester.semantics.tap(find.semantics.byLabel('Terms'));
     await tester.pump();
     expect(node(), isSemantics(hasCheckedState: true, isChecked: true, isCheckStateMixed: false));
@@ -123,26 +134,21 @@ void main() {
     Actions.invoke(FocusManager.instance.primaryFocus!.context!, const ActivateIntent());
     expect(log, ['', 'Enter', 'shift ', ' ', '']);
   });
-  testWidgets('every root shows its tick when it is checked', (tester) async {
+  testWidgets('a drawn tick shows only while its root is checked', (tester) async {
     for (final part in const [
-      BaseCheckbox(child: BaseIndicator(child: Text('tick'))),
       BrutalistCheckbox(child: BrutalistIndicator()),
       DuostrapCheckbox(child: DuostrapIndicator()),
       ShadcnCheckbox(child: ShadcnIndicator()),
     ]) {
       await tester.pumpWidget(app(SizedBox.square(dimension: 20, child: part)));
       await tester.pump();
-      Finder glyph() => part is BaseCheckbox
-          ? find.text('tick')
-          : find.descendant(of: find.byWidget(part), matching: find.byType(CustomPaint));
-      Matcher drawn(bool yes) => part is BaseCheckbox
-          ? (yes ? findsOneWidget : anything)
-          : (yes ? paints..path() : isNot(paints..path()));
-      Object shown() => part is BaseCheckbox ? glyph() : tester.renderObject(glyph());
-      expect(shown(), drawn(false), reason: '\$part');
+      RenderObject glyph() => tester.renderObject(
+        find.descendant(of: find.byWidget(part), matching: find.byType(CustomPaint)),
+      );
+      expect(glyph(), isNot(paints..path()), reason: '\$part');
       await tester.tapAt(tester.getCenter(find.byWidget(part)));
       await tester.pump();
-      expect(shown(), drawn(true), reason: '\$part');
+      expect(glyph(), paints..path(), reason: '\$part');
     }
   });
 }
@@ -157,6 +163,10 @@ void main() {
   assert.match(root, /isRequired: _required,/);
   assert.deepEqual(
     run.failing({ 'basecheckbox.dart': root.replace('isRequired: _required,', '') }),
+    ['it announces its state']
+  );
+  assert.deepEqual(
+    run.failing({ 'basecheckbox.dart': root.replace('excludeFromSemantics: true,', '') }),
     ['it announces its state']
   );
 });

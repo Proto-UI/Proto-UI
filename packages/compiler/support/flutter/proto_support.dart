@@ -12,6 +12,7 @@ import 'package:flutter/services.dart'
         KeyDownEvent,
         KeyEvent,
         KeyRepeatEvent,
+        KeyUpEvent,
         LogicalKeyboardKey,
         kWebLocationMap,
         kWebToLogicalKey,
