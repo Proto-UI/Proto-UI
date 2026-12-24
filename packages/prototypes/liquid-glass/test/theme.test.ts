@@ -28,4 +28,11 @@ describe('Liquid Glass theme contrast', () => {
       }
     }
   );
+  it.each(['light', 'dark'] as const)('%s fields and the strong switch are readable', (mode) => {
+    for (const fill of ['field', 'field-disabled'])
+      for (const ink of ['foreground', 'placeholder'])
+        expect(contrast(mode, fill, ink), `${ink} on ${fill}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(mode, 'stepper', 'foreground')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(mode, 'switch-on-strong', 'strong-foreground')).toBeGreaterThanOrEqual(4.5);
+  });
 });

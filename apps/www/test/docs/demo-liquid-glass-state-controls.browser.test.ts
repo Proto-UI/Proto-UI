@@ -53,6 +53,8 @@ type FixtureWindow = Window & { liquidStateControlsFixture: Fixture };
 
 const paletteColor = (theme: 'light' | 'dark', token: keyof typeof THEME.light) => {
   const value = THEME[theme][token];
+  const alpha = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(value);
+  if (alpha) return `rgba(${alpha.slice(1).join(', ')})`;
   if (!/^#[a-f0-9]{6}$/i.test(value)) throw new Error(`Not an sRGB fixture color: ${token}`);
   return `rgb(${[1, 3, 5].map((offset) => parseInt(value.slice(offset, offset + 2), 16)).join(', ')})`;
 };
@@ -610,10 +612,10 @@ describe
           expect(checkbox.color).toBe(paletteColor(theme, 'foreground'));
           expect(indicator.width).toBe('16px');
           expect(indicator.height).toBe('16px');
-          expect(switchRoot.width).toBe('48px');
+          expect(switchRoot.width).toBe('63px');
           expect(switchRoot.height).toBe('28px');
-          expect(switchRoot.background).toBe(paletteColor(theme, 'muted'));
-          expect(thumb.width).toBe('24px');
+          expect(switchRoot.background).toBe(paletteColor(theme, 'switch-off'));
+          expect(thumb.width).toBe('37px');
           expect(thumb.height).toBe('24px');
           expect(thumb.background).toBe(paletteColor(theme, 'primary-foreground'));
           for (const value of [switchRoot, thumb, toggle]) {

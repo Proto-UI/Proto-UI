@@ -278,31 +278,23 @@ export default {
   `);
 };
 
-const heroRowSnippet = (
-  family: 'brutalist' | 'duostrap' | 'liquid-glass',
-  runtime: RuntimeId
-) => {
+const heroRowSnippet = (family: 'brutalist' | 'duostrap' | 'liquid-glass', runtime: RuntimeId) => {
   const prefix =
-    family === 'brutalist'
-      ? 'Brutalist'
-      : family === 'duostrap'
-        ? 'Bootstrap'
-        : 'LiquidGlass';
+    family === 'brutalist' ? 'Brutalist' : family === 'duostrap' ? 'Bootstrap' : 'LiquidGlass';
   const tagPrefix = `proto-ui-${family}`;
-  const extraProps = family === 'liquid-glass' ? ' material="auto"' : '';
 
   if (runtime === 'wc') {
     return formatCode(`
 <div class="flex flex-wrap items-center gap-6">
   <div class="inline-flex items-center gap-2.5">
-    <${tagPrefix}-switch-root${extraProps}>
+    <${tagPrefix}-switch-root>
       <${tagPrefix}-switch-thumb></${tagPrefix}-switch-thumb>
       <span class="sr-only">Airplane Mode</span>
     </${tagPrefix}-switch-root>
     <span class="text-sm font-medium">Airplane Mode</span>
   </div>
   <div class="inline-flex items-center gap-2.5">
-    <${tagPrefix}-switch-root default-checked${extraProps}>
+    <${tagPrefix}-switch-root default-checked>
       <${tagPrefix}-switch-thumb></${tagPrefix}-switch-thumb>
       <span class="sr-only">Release alerts</span>
     </${tagPrefix}-switch-root>
@@ -329,14 +321,14 @@ export function SwitchDemo() {
   return (
     <div className="flex flex-wrap items-center gap-6">
       <div className="inline-flex items-center gap-2.5">
-        <${prefix}SwitchRoot${extraProps}>
+        <${prefix}SwitchRoot>
           <${prefix}SwitchThumb />
           <span className="sr-only">Airplane Mode</span>
         </${prefix}SwitchRoot>
         <span className="text-sm font-medium">Airplane Mode</span>
       </div>
       <div className="inline-flex items-center gap-2.5">
-        <${prefix}SwitchRoot defaultChecked${extraProps}>
+        <${prefix}SwitchRoot defaultChecked>
           <${prefix}SwitchThumb />
           <span className="sr-only">Release alerts</span>
         </${prefix}SwitchRoot>
@@ -363,14 +355,14 @@ import { ${imports} } from '${pkg}';
 <template>
   <div class="flex flex-wrap items-center gap-6">
     <div class="inline-flex items-center gap-2.5">
-      <${prefix}SwitchRoot${extraProps}>
+      <${prefix}SwitchRoot>
         <${prefix}SwitchThumb />
         <span class="sr-only">Airplane Mode</span>
       </${prefix}SwitchRoot>
       <span class="text-sm font-medium">Airplane Mode</span>
     </div>
     <div class="inline-flex items-center gap-2.5">
-      <${prefix}SwitchRoot :default-checked="true"${extraProps}>
+      <${prefix}SwitchRoot :default-checked="true">
         <${prefix}SwitchThumb />
         <span class="sr-only">Release alerts</span>
       </${prefix}SwitchRoot>
@@ -399,14 +391,14 @@ export default {
 <template>
   <div class="flex flex-wrap items-center gap-6">
     <div class="inline-flex items-center gap-2.5">
-      <${prefix}SwitchRoot${extraProps}>
+      <${prefix}SwitchRoot>
         <${prefix}SwitchThumb />
         <span class="sr-only">Airplane Mode</span>
       </${prefix}SwitchRoot>
       <span class="text-sm font-medium">Airplane Mode</span>
     </div>
     <div class="inline-flex items-center gap-2.5">
-      <${prefix}SwitchRoot :default-checked="true"${extraProps}>
+      <${prefix}SwitchRoot :default-checked="true">
         <${prefix}SwitchThumb />
         <span class="sr-only">Release alerts</span>
       </${prefix}SwitchRoot>
@@ -508,12 +500,6 @@ function buildRuntimeMap(runtime: RuntimeId): Record<string, string> {
     'demo-liquid-glass-switch-description': fieldSwitchSnippet('liquid-glass', runtime, {
       label: 'Share across devices',
       description: 'Focus is shared across devices, and turns off when you leave the app.',
-    }),
-    'demo-liquid-glass-switch-material': fieldSwitchSnippet('liquid-glass', runtime, {
-      label: 'Opaque surface',
-      description: 'Opts out of translucency for dense forms or glass containers.',
-      switchProps:
-        runtime === 'wc' ? 'material="opaque" default-checked' : 'material="opaque" defaultChecked',
     }),
     'demo-liquid-glass-switch-disabled': fieldSwitchSnippet('liquid-glass', runtime, {
       fieldProps: 'disabled',

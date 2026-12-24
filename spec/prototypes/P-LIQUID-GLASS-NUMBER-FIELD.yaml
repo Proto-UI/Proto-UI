@@ -13,7 +13,7 @@ criteria:
       en: Invoke asNumberField* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-NUMBER-FIELD-VISUAL
     text:
-      en: 'Root/Label/Input/Control/Increment/Decrement preserve the single numeric editor, draft/commit and step requests; no part owns an optical surface. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
+      en: 'Root/Label/Input/Control/Increment/Decrement preserve the single numeric editor, draft/commit and step requests; no part owns an optical surface. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content. Decrement directly before Increment draws one stepper capsule with a dividing line.'
   - id: P-LIQUID-GLASS-NUMBER-FIELD-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply paint.
@@ -42,6 +42,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Removed glass and the material prop. The part is flat content paint, as in Apple's grouped forms.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Decrement and Increment join into one stepper capsule.
 tags:
   - prototype
   - liquid-glass

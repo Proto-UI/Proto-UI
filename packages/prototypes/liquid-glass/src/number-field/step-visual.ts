@@ -6,10 +6,14 @@ import type {
 import { FIELD_FOCUS } from '../content-surface';
 import { TYPE_BODY } from '../type-scale';
 
-/** Shared pointer feedback; Number Field retains value, activation and focus ownership. */
+/**
+ * One half of Apple's stepper. Decrement followed by Increment is one capsule of 94 x 32
+ * with a line of 1 x 24 between them. Number Field owns the value, activation and focus.
+ */
 export function setupNumberFieldStepVisual(
   def: DefHandle<NumberFieldPartProps, NumberFieldStepExposes>,
-  state: { disabled: State<boolean>; focusVisible: State<boolean> }
+  state: { disabled: State<boolean>; focusVisible: State<boolean> },
+  side: 'start' | 'end'
 ) {
   const pressed = def.state.bool('stepPointerPressed', false);
   const release = () => pressed.set(false, 'reason: step pointer press ended');
@@ -28,7 +32,8 @@ export function setupNumberFieldStepVisual(
 
   def.feedback.style.use(
     tw(
-      'inline-flex h-8 min-w-[47px] shrink-0 items-center justify-center rounded-full border border-transparent bg-muted px-2 font-sans text-foreground select-none outline-none',
+      'relative inline-flex h-8 w-[47px] shrink-0 items-center justify-center bg-stepper font-sans text-foreground select-none outline-none',
+      side === 'start' ? 'rounded-s-full' : 'rounded-e-full',
       TYPE_BODY
     )
   );
@@ -42,7 +47,7 @@ export function setupNumberFieldStepVisual(
   });
   def.rule({
     when: (w) => w.state(state.focusVisible).eq(true),
-    intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS)),
+    intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS, 'z-10')),
   });
   def.rule({
     when: (w) => w.state(state.disabled).eq(true),

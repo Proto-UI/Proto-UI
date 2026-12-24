@@ -3,7 +3,7 @@
 // publishes: https://developer.apple.com/design/human-interface-guidelines/color
 // Label inks, the disabled pairs, fill, dim and the slider, switch and
 // segmented colours were measured on Apple's own
-// controls in the iOS 26.2 simulator. White on primary or destructive is about
+// controls in the iOS 26.2 simulator, and so were the field and stepper colours. White on primary or destructive is about
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
 // WCAG AA for text of that size. The strong pairs are Apple's published colours
 // for increased contrast; their labels reach 4.5:1.
@@ -12,6 +12,8 @@
 // inks are ours, because Apple's strong blue and red reach only 4.1:1 on the
 // grouped background.
 // So is the light muted-foreground: #6c6c70 reaches only 4.2:1 on muted.
+// placeholder is ours too: Apple's has a contrast of about 1.7:1. These are the faintest
+// greys that still reach 4.5:1 on a field, also when it is disabled.
 // destructive-glass is red text on glass. Apple mixes its red with what is behind
 // the glass; these values lie between the two backgrounds that were measured and
 // are at most 7 of 255 away from either in any channel.
@@ -57,6 +59,12 @@ export const THEME = {
     'disabled-fill-foreground': '#b7b7b8',
     'slider-track': 'rgb(21 21 21 / 0.11)',
     'switch-on': '#34c759',
+    'switch-on-strong': '#008932',
+    placeholder: '#737377',
+    field: '#ffffff',
+    'field-border': '#cccccc',
+    'field-disabled': '#fafafa',
+    stepper: '#eeeeef',
     'switch-off': 'rgb(87 87 93 / 0.35)',
     'switch-on-disabled': '#99e3ac',
     'segmented': 'rgb(128 128 136 / 0.13)',
@@ -100,6 +108,12 @@ export const THEME = {
     'disabled-fill-foreground': '#575758',
     'slider-track': 'rgb(255 255 255 / 0.1)',
     'switch-on': '#30d158',
+    'switch-on-strong': '#4ad968',
+    placeholder: '#7c7c80',
+    field: '#000000',
+    'field-border': '#333333',
+    'field-disabled': '#050505',
+    stepper: '#121213',
     'switch-off': 'rgb(229 229 239 / 0.31)',
     'switch-on-disabled': '#18692c',
     'segmented': 'rgb(118 118 131 / 0.24)',
