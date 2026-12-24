@@ -25,6 +25,7 @@ const shapes = [
   { x: 40, y: 60, width: 240, height: 56, radius: 28, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'clear' },
+  { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
 ] as const;
 
 it('draws the pixels of the optical model and computes a blur once', async () => {
@@ -84,13 +85,21 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         scale,
       }
     );
-    // Small, large and clear glass need a local blur each, and the two regular sizes a wide one.
-    expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
+    // Small, large and clear glass need a blur each, and only large regular glass a wide one.
+    expect(drawn.counts).toMatchObject({ blurs: 4, paints: 2 * frames.length });
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
       const expected = reference({ ...frame, scene, scale });
       const found = difference(image, expected);
-      console.info('[glass]', frame.width, frame.height, frame.variant, frame.scheme, found);
+      console.info(
+        '[glass]',
+        frame.width,
+        frame.height,
+        frame.variant,
+        frame.scheme,
+        'tint' in frame,
+        found
+      );
       expect(found.inside.rms).toBeLessThan(1);
       expect(found.rim.rms).toBeLessThan(1.5);
     });

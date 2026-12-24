@@ -7,7 +7,8 @@ import {
   rim,
   shift,
   withRim,
-} from '../../../../internal/models/liquid-glass/optics.mjs';
+  withTintRim,
+} from '../../../../../internal/models/liquid-glass/optics.mjs';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -37,7 +38,7 @@ export function blur({ width, height, pixels }, sigma) {
   return down.map((value) => value / 255);
 }
 
-export function reference({ scene, x, y, width, height, radius, scale, scheme, variant }) {
+export function reference({ scene, x, y, width, height, radius, scale, scheme, variant, tint }) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
   const local = blur(scene, sizes.blur * scale);
@@ -91,7 +92,8 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
     side < optics.constants['turn-side'][0]
       ? clamp(average, optics.constants['turn-light'][0], optics.constants['turn-dark'][0] - 1e-6)
       : average;
-  if (variant === 'regular' && held !== average) throw new Error('This backdrop would turn it');
+  if (variant === 'regular' && !tint && held !== average)
+    throw new Error('This backdrop would turn it');
 
   const columns = Math.round(width * scale);
   const rows = Math.round(height * scale);
@@ -105,12 +107,18 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
       const inside = Math.max(0, depth);
       const to = direction(variant, inward, place, { width, height });
       const length = shift(sizes, inside);
+      const light = rim(side, inside, inward);
+      if (tint) {
+        colours.set(withTintRim(look, tint, light), 3 * (row * columns + column));
+        depths[row * columns + column] = depth;
+        continue;
+      }
       const glass = colour(
         { variant, scheme, side, average },
         sample(local, x + left + to.x * length, y + top + to.y * length),
         sample(wide, x + left, y + top)
       );
-      colours.set(withRim(look, glass, rim(side, inside, inward)), 3 * (row * columns + column));
+      colours.set(withRim(look, glass, light), 3 * (row * columns + column));
       depths[row * columns + column] = depth;
     }
   return {
