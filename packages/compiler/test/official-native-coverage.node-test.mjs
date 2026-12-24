@@ -50,11 +50,9 @@ const gpui = [
   'duostrap/scroll-area/root',
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
-  'duostrap/switch/thumb',
   'duostrap/tabs/indicator',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',
-  'liquid-glass/switch/thumb',
   'liquid-glass/tabs/indicator',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
@@ -103,12 +101,16 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/indicator`
       ),
-      ...['base', 'duostrap', 'liquid-glass'].map((library) => `${library}/switch/thumb`),
+      'base/switch/thumb',
       'base/checkbox/indicator',
       'liquid-glass/checkbox/indicator',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/fieldset/description`,
         `${library}/fieldset/legend`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/label`,
+        `${library}/progress/label`,
       ]),
       'base/tabs/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -192,12 +194,16 @@ const webTargets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/fieldset/root`
         ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/meter/root`,
+          `${library}/progress/root`,
+        ]),
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 148;
+const partCount = 194;
 /** Sources that are not a part: a helper's default export, and a root the IR itself rejects. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

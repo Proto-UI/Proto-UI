@@ -17,7 +17,7 @@ import {
 import { isScalarText } from '../../support/value-domain.ts';
 import { literalType } from './literal.ts';
 
-export interface BehaviorValidationContext {
+interface BehaviorValidationContext {
   expanded?: boolean;
   realized?: boolean;
   expressionTypes?: Map<Expr, ValueType>;

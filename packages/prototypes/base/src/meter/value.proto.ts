@@ -1,71 +1,64 @@
-import { defineAsHook, definePrototype, type DefHandle, type RendererHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { METER_FAMILY, METER_CONTEXT } from './shared';
-import type { MeterPartProps, MeterPartExposes, MeterRootAsHookContract } from './types';
-function setup(def: DefHandle<MeterPartProps, MeterPartExposes>) {
-  def.anatomy.claim(METER_FAMILY, { role: 'value' });
-  asAccessible().tree({ hidden: true });
-  const states = {
-    value: def.state.numberDiscrete('value', 0),
-    percentage: def.state.numberRange('percentage', 0, { min: 0, max: 100 }),
-    indeterminate: def.state.bool('indeterminate', false),
-    status: def.state.string('status', ''),
-  };
-  for (const key of Object.keys(states) as (keyof typeof states)[])
-    def.expose.state(key, states[key]);
-  let mounted = false;
-  let renderMissed = false;
-  let syncRevision = 0;
-  let text = '';
-  const sync = (
-    run: import('@proto.ui/core').RunHandle<MeterPartProps>,
-    requestRender: boolean
-  ) => {
-    const rev = ++syncRevision;
-    const next = run.context.read(METER_CONTEXT);
-    for (const key of Object.keys(states) as (keyof typeof states)[]) {
-      if (rev !== syncRevision) return false;
-      states[key].set(next[key] as never, 'reason: meter part context');
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { METER_CONTEXT, METER_FAMILY, type MeterContext } from './shared';
+import type { MeterValueHookResult } from './types';
+
+export const asMeterValue: AsHook<MeterValueHookResult> = defineAsHook<MeterValueHookResult>({
+  name: 'as-meter-value',
+  setup(def) {
+    def.anatomy.claim(METER_FAMILY, { role: 'value' });
+    asAccessible().tree({ hidden: true });
+    const value = def.state.define<number>('value', { initialize: () => 0 });
+    const percentage = def.state.define<number>('percentage', {
+      initialize: () => 0,
+      constraints: { min: 0, max: 100 },
+    });
+    const indeterminate = def.state.define<boolean>('indeterminate', { initialize: () => false });
+    const status = def.state.define<string>('status', { initialize: () => '' });
+    const valueText = def.state.define<string>('valueText', { initialize: () => '' });
+    const context = def.context.consume(METER_CONTEXT);
+    const syncContext = def.action('syncContext', (run) => {
+      const next: MeterContext = run.get(context);
+      run.set(value, next.value);
+      run.set(percentage, next.percentage);
+      run.set(indeterminate, next.indeterminate);
+      run.set(status, next.status);
+      run.set(valueText, next.valueText);
+    });
+    def.observe(context, syncContext);
+    def.lifecycle.onCreated(syncContext);
+
+    def.expose.state('value', value);
+    def.expose.state('percentage', percentage);
+    def.expose.state('indeterminate', indeterminate);
+    def.expose.state('status', status);
+
+    return { value, percentage, indeterminate, status, valueText };
+  },
+  projectHandle(captured, setupResult) {
+    const textState = captured.getState?.('valueText') as
+      | {
+          get(): string;
+          watch?(cb: (run: { update?: () => void }, ev: { type: string }) => void): () => void;
+        }
+      | undefined;
+    if (typeof textState?.watch === 'function') {
+      textState.watch((run, ev) => {
+        if (ev.type === 'next') run.update?.();
+      });
     }
-    if (rev !== syncRevision) return false;
-    if (text === next.valueText) return false;
-    text = next.valueText;
-    if (!requestRender) return true;
-    if (mounted) run.update();
-    else renderMissed = true;
-    return true;
-  };
-  def.context.subscribe(METER_CONTEXT, (run) => {
-    sync(run, true);
-  });
-  def.lifecycle.onCreated((run) => {
-    sync(run, false);
-  });
-  def.lifecycle.onMounted((run) => {
-    mounted = true;
-    const hadMissed = renderMissed;
-    renderMissed = false;
-    const changed = sync(run, true);
-    if (!changed && hadMissed) {
-      run.update();
-    }
-  });
-  def.lifecycle.onUpdated((run) => {
-    sync(run, true);
-  });
-  def.lifecycle.onUnmounted(() => {
-    mounted = false;
-    renderMissed = false;
-    syncRevision++;
-  });
-  def.lifecycle.onBeforeDispose(() => {
-    mounted = false;
-    renderMissed = false;
-    syncRevision++;
-  });
-  return (r: RendererHandle<any>) => text;
-}
-export const asMeterValue = defineAsHook<MeterPartProps, MeterPartExposes, MeterRootAsHookContract>(
-  { name: 'as-meter-value', setup }
-);
-export default definePrototype({ name: 'base-meter-value', setup });
+    return {
+      ...setupResult,
+      render: () => (typeof textState?.get === 'function' ? textState.get() : ''),
+    } as MeterValueHookResult;
+  },
+});
+
+const meterValue = definePrototype({
+  name: 'base-meter-value',
+  setup() {
+    const part = asMeterValue();
+    return (r) => r.el('div', {}, [r.get(part.valueText)]);
+  },
+});
+
+export default meterValue;

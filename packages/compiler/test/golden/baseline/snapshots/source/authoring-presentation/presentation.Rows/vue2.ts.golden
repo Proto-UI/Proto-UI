@@ -88,7 +88,7 @@ const Rows = Vue.extend({
                 });
             });
         }
-        let $revision = $geometry.revisionFor(true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position"));
+        let $rendered: readonly unknown[] = [true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position")];
         let $windowRequest = $window.request;
         const $viewEpoch = bindViewEpoch((_root, $signal) => {
             $geometry.attach(_root, $signal, undefined);
@@ -135,17 +135,17 @@ const Rows = Vue.extend({
                 })(),
                 mounted() {
                     $viewEpoch($vm.$el);
-                    $revision = $geometry.revisionFor(true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position"));
-                    $geometry.publishInputs(true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position"));
-                    $geometry.commit($revision);
+                    $rendered = [true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position")];
+                    $geometry.land();
+                    $geometry.commitRender($rendered);
                     $window.commitDOM($windowRequest, Boolean($vm.$scopedSlots.item));
                 },
                 beforeUpdate() {
-                    $revision = $geometry.revisionFor(true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position"));
-                    $geometry.publishInputs(true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position"));
+                    $rendered = [true, $vm.position as unknown === undefined ? 0 : readNumber($vm.position, "Rows.position")];
+                    $geometry.land();
                 },
                 updated() {
-                    $geometry.commit($revision);
+                    $geometry.commitRender($rendered);
                     $window.commitDOM($windowRequest, Boolean($vm.$scopedSlots.item));
                 },
                 activated() {

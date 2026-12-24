@@ -1,38 +1,35 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  type MeterPartProps as BaseMeterPartProps,
-  type MeterPartExposes,
-  asMeterTrack,
-} from '@proto.ui/prototypes-base/meter';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asMeterTrack } from '@proto.ui/prototypes-base/meter/track/proto';
 
-export type LiquidGlassMeterTrackProps = BaseMeterPartProps & {
-  material?: 'auto' | 'opaque';
-};
+const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
-export default definePrototype<LiquidGlassMeterTrackProps, MeterPartExposes>({
+const meterTrack = definePrototype({
   name: 'liquid-glass-meter-track',
-  modules: asMeterTrack.modules,
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const props = def.props.define({
+      material: {
+        type: 'enum',
+        options: MATERIAL_MODES,
+        default: 'auto',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ material: 'auto' });
-    const inherited = asMeterTrack();
-    def.feedback.style.use(
-      tw(
+    asMeterTrack();
+    def.rule({
+      when: () => true,
+      style: tw(
         'block h-2.5 w-full overflow-hidden rounded-full border border-border bg-muted text-foreground shadow-inner'
-      )
-    );
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
+      ),
+    });
+    def.view.material({
       source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
     });
     def.rule({
-      when: (w) => w.prop('material').eq('auto'),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'regular' }),
+      when: (read) => read.get(props.material) === 'auto',
+      material: { intent: 'liquid-glass', variant: 'regular' },
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default meterTrack;

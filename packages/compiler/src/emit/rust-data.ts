@@ -19,7 +19,7 @@ export const rType = (text: string, args?: GenericArg[]): Type => ({
   kind: 'path',
   path: path(text, args),
 });
-export const rRef = (to: Type, lifetime?: string): Type => ({ kind: 'ref', to, lifetime });
+const rRef = (to: Type, lifetime?: string): Type => ({ kind: 'ref', to, lifetime });
 export const rCall = (fn: string | Expr, args: Expr[] = []): Expr => ({
   kind: 'call',
   fn: typeof fn === 'string' ? rPath(fn) : fn,

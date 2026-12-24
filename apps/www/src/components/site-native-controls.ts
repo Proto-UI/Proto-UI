@@ -2,13 +2,12 @@ import {
   withNativeContentLease,
   registerNativeContentContainer,
 } from './PrototypePreviewer/native-content-lease';
-import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import ShadcnSurface from '@proto.ui/prototypes-shadcn/surface';
-import BrutalistSurface from '@proto.ui/prototypes-brutalist/surface';
-import ShadcnText from '@proto.ui/prototypes-shadcn/text';
-import BrutalistText from '@proto.ui/prototypes-brutalist/text';
-import BootstrapSurface from '@proto.ui/prototypes-duostrap/surface';
-import BootstrapText from '@proto.ui/prototypes-duostrap/text';
+import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { BrutalistSurfaceRoot } from '../generated/compiled/wc/brutalist-surface-root';
+import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
+import { BrutalistTextRoot } from '../generated/compiled/wc/brutalist-text-root';
+import { DuostrapTextRoot } from '../generated/compiled/wc/duostrap-text-root';
 import {
   linkSurfaceProps,
   navbarLinkContext,
@@ -27,6 +26,52 @@ import { resolveSiteLibraryFamily, type SiteLibraryFamily } from './site-library
 import { resolveProjectionThemeSurfaceStyle } from './PrototypePreviewer/projection-theme';
 
 const bindings = new WeakMap<HTMLElement, () => void>();
+const appliedSurfaceStyles = new WeakMap<HTMLElement, Map<string, string>>();
+
+type CompiledSiteControlElement = HTMLElement & {
+  setProps?: (props: Record<string, unknown>) => void;
+};
+
+function toCssPropertyName(key: string): string {
+  return key.startsWith('--') ? key : key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+}
+
+function applyCompiledSurfaceStyle(
+  target: HTMLElement,
+  surfaceStyle: Record<string, unknown> | undefined
+): void {
+  const previous = appliedSurfaceStyles.get(target) ?? new Map<string, string>();
+  const next = new Map<string, string>();
+  if (surfaceStyle) {
+    for (const [rawKey, rawValue] of Object.entries(surfaceStyle)) {
+      if (rawValue === undefined || rawValue === null) continue;
+      const cssName = toCssPropertyName(rawKey);
+      const cssValue = String(rawValue);
+      next.set(cssName, cssValue);
+      if (previous.get(cssName) !== cssValue) {
+        target.style.setProperty(cssName, cssValue);
+      }
+    }
+  }
+  for (const cssName of previous.keys()) {
+    if (!next.has(cssName)) target.style.removeProperty(cssName);
+  }
+  appliedSurfaceStyles.set(target, next);
+}
+
+function applySiteControlProps(
+  target: CompiledSiteControlElement,
+  next: Record<string, unknown>
+): void {
+  const { surfaceStyle, ...elementProps } = next;
+  applyCompiledSurfaceStyle(
+    target,
+    surfaceStyle && typeof surfaceStyle === 'object'
+      ? (surfaceStyle as Record<string, unknown>)
+      : undefined
+  );
+  if (typeof target.setProps === 'function') target.setProps(elementProps);
+}
 
 /** Read authored navigation hierarchy, never infer depth from the enhanced wrappers. */
 export function siteSidebarTextRole(link: HTMLElement): SidebarTextRole | undefined {
@@ -111,21 +156,23 @@ export function initSiteNativeControls(
   if (!document) return () => {};
   const view = document.defaultView;
   if (!view) return () => {};
-  for (const [family, surface, text] of [
-    ['shadcn', ShadcnSurface, ShadcnText],
-    ['brutalist', BrutalistSurface, BrutalistText],
-    ['duostrap', BootstrapSurface, BootstrapText],
-  ] as const) {
-    for (const [part, proto] of [
-      ['surface', surface],
-      ['text', text],
+  const compiledConstructors: ReadonlyArray<
+    readonly [SiteLibraryFamily, CustomElementConstructor, CustomElementConstructor]
+  > = [
+    ['shadcn', ShadcnSurfaceRoot, ShadcnTextRoot],
+    ['brutalist', BrutalistSurfaceRoot, BrutalistTextRoot],
+    ['duostrap', DuostrapSurfaceRoot, DuostrapTextRoot],
+  ];
+  for (const [family, SurfaceCtor, TextCtor] of compiledConstructors) {
+    for (const [part, BaseCtor] of [
+      ['surface', SurfaceCtor],
+      ['text', TextCtor],
     ] as const) {
       const tag = `wc-site-${family}-${part}`;
       if (!view.customElements.get(tag))
-        view.customElements.define(
-          tag,
-          AdaptToWebComponent(proto, { register: false, registerAs: tag })
-        );
+        // Subclass each compiled WC constructor so wc-site-* tags never collide
+        // with PrototypePreviewer's wc-*-surface-root / wc-*-text-root tags.
+        view.customElements.define(tag, class extends BaseCtor {});
     }
   }
   const ranges = [...scope.querySelectorAll<HTMLElement>('[data-site-toc-highlight]')].filter(
@@ -182,7 +229,11 @@ export function initSiteNativeControls(
       const needsRefresh = factsNeedRefresh;
       factsNeedRefresh = false;
       factsSampled = false;
-      if (needsRefresh) refreshTheme();
+      if (needsRefresh) {
+        queueMicrotask(() => {
+          if (batchAlive) refreshTheme();
+        });
+      }
     });
     return refreshTheme();
   };
@@ -210,11 +261,8 @@ export function initSiteNativeControls(
     });
     const apply = () => {
       if (!alive) return false;
-      const target = surface as HTMLElement & {
-        setProps?: (props: Record<string, unknown>) => void;
-      };
-      if (target.isConnected && target.setProps) target.setProps(props());
-      else setElementProps(target, props());
+      const target = surface as CompiledSiteControlElement;
+      applySiteControlProps(target, props());
       return alive && surface === target;
     };
     const update = () => {
@@ -337,34 +385,31 @@ export function initSiteNativeControls(
       const owner = surface;
       const revision = ++propsRevision;
       const ownsSnapshot = () => alive && surface === owner && propsRevision === revision;
-      const targets: Array<
-        [
-          HTMLElement & { setProps?: (props: Record<string, unknown>) => void },
-          Record<string, unknown>,
-        ]
-      > = [
+      const targets: Array<[CompiledSiteControlElement, Record<string, unknown>]> = [
         [surface, props],
-        ...texts.map((text): [HTMLElement, Record<string, unknown>] => [text, textProps]),
+        ...texts.map((text): [CompiledSiteControlElement, Record<string, unknown>] => [
+          text,
+          textProps,
+        ]),
       ];
       for (const [target, next] of targets) {
         // A real setter may synchronously publish newer native facts, replace
         // this family or release the binding. Never continue its stale batch.
         if (!ownsSnapshot()) return () => {};
-        // Pre-connected raw props are consumed by the Adapter's first mount.
-        // Existing instances use the public setter once: it also updates the
-        // controller, so a separate raw write plus replay would repeat styles.
-        if (target.isConnected && typeof target.setProps === 'function') target.setProps(next);
-        else setElementProps(target, next);
+        // Compiled WCs accept setProps both pre-connect (seeding #in_* fields
+        // for a single first mount render) and post-connect (coalesced update).
+        applySiteControlProps(target, next);
       }
       return () => {
         if (!ownsSnapshot()) return;
-        // Normal registered elements expose setProps synchronously on connect.
+        // Normal registered elements expose setProps synchronously on creation.
         // Retain a bounded upgrade fallback only when that method is missing,
         // and never replay a retired family, binding or superseded snapshot.
         for (const [target, next] of targets) {
           if (typeof target.setProps === 'function') continue;
+          const { surfaceStyle: _surfaceStyle, ...elementProps } = next;
           queueMicrotask(() => {
-            if (ownsSnapshot() && target.isConnected) target.setProps?.(next);
+            if (ownsSnapshot() && target.isConnected) target.setProps?.(elementProps);
           });
         }
       };

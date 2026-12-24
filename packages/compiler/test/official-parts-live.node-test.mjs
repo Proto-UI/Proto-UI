@@ -760,8 +760,31 @@ const tabs = (library, indicator, content = {}) => ({
     { at: 'Other', is: { role: 'tabpanel' }, has: ['hidden'] },
   ],
 });
+/** The thumb takes its place from a number state that the part publishes. */
+const switches = (library) => ({
+  uses: { Root: `${library}/switch/root`, Thumb: `${library}/switch/thumb` },
+  // The Web Components target rejects Root, which exposes `draggable`.
+  targets: frameworks,
+  tree: node('Root', {}, [node('Thumb', {}, ['Thumb'])]),
+  steps: [
+    { at: 'Thumb', state: { percentage: 0 } },
+    { ...press },
+    { at: 'Thumb', state: { percentage: 100 } },
+  ],
+});
 /** Parts that share a Context or an anatomy family. The key is the directory of their module. */
 const compositions = {
+  'base/checkbox': {
+    uses: { Root: 'base/checkbox/root', Indicator: 'base/checkbox/indicator' },
+    tree: node('Root', { defaultIndeterminate: true }, [node('Indicator', {}, ['Mark'])]),
+    find: { Root: '[role="checkbox"]', Indicator: '[role="checkbox"] div' },
+    steps: [
+      { is: { 'aria-checked': 'mixed' } },
+      { at: 'Indicator', state: { indeterminate: true, checked: false } },
+      { ...space, is: { 'aria-checked': 'true' } },
+      { at: 'Indicator', state: { indeterminate: false, checked: true } },
+    ],
+  },
   'shadcn/collapsible': collapsible('shadcn', {
     root: { styleProfile: 'lyra' },
     trigger: { variant: 'outline', size: 'sm' },
@@ -803,6 +826,8 @@ const compositions = {
       { at: 'Trigger', props: { variant: 'prominent', material: 'opaque' }, has: ['bg-primary'] },
     ],
   }),
+  'duostrap/switch': switches('duostrap'),
+  'liquid-glass/switch': switches('liquid-glass'),
   'brutalist/tabs': tabs('brutalist', false),
   'duostrap/tabs': tabs('duostrap', true),
   'liquid-glass/tabs': tabs('liquid-glass', true),
@@ -890,6 +915,14 @@ function snapshot(root, nameOfId) {
         .filter(([name, value]) => name !== 'tabindex' || value !== '-1' || !isDisabled)
     ),
     fit: root.style?.objectFit ?? '',
+    // What the styles read from the part. The Adapter also publishes states that no style reads.
+    variables: Object.fromEntries(
+      [
+        ...tokens(root)
+          .join(' ')
+          .matchAll(/var\((--pui-[\w-]+)/g),
+      ].map(([, name]) => [name, root.style?.getPropertyValue(name) ?? ''])
+    ),
     text: root.textContent,
     // Without the plain span that the Adapter puts inside a span root.
     decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [

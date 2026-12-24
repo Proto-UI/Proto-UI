@@ -229,14 +229,14 @@ export interface DartHost {
   signal(id: string, value?: Expr): Expr;
 }
 
-export interface DartAction {
+interface DartAction {
   name: string;
   member: string;
   params: Param[];
   ret: Type;
 }
 
-export interface DartContext {
+interface DartContext {
   id: string;
   key: string;
   name: string;

@@ -155,7 +155,7 @@ test('parts compiled into separate modules share their Context and anatomy famil
       const dragged = target !== 'web-components';
       const names = Object.keys(PARTS).filter((name) => dragged || name.startsWith('Tabs'));
       const { modules, imports } = compile(target, names);
-      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, imports), {
+      assert.deepEqual(await inputTraces(browser, target, names, modules, trace, { imports }), {
         parts: {
           ...expected,
           ...(dragged && { switch: 'false', 'thumb dragged': 'true', 'switch pressed': 'false' }),

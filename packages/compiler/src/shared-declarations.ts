@@ -12,7 +12,7 @@ import {
 /** Where the module of a shared declaration is, by the declaration's id in the component. */
 export type SharedModules = ReadonlyMap<string, string>;
 
-export type SharedDeclaration = {
+type SharedDeclaration = {
   readonly types: readonly DataType[];
   /** The declaration's own type for each component type it uses. A nominal host names it there. */
   readonly moved: ReadonlyMap<ValueType, ValueType>;

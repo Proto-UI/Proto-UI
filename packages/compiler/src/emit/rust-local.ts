@@ -57,53 +57,24 @@ import {
   type RustPartRole,
 } from './rust-anatomy.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import {
+  GPUI_CAPABILITIES,
+  GPUI_CAP_OPS,
+  GPUI_GLOBAL_POINTER_EVENTS,
+  GPUI_KEY_EVENTS,
+  GPUI_POINTER_EVENTS,
+  GPUI_PRESS_EVENTS,
+  isGpuiGeometrySampleRecord,
+} from '../targets/gpui-capabilities.ts';
 
-/** Capability realizations a body may use here; every other kind stays with its old printer. */
-const CAPABILITIES = new Set([
-  'focus',
-  'positioning',
-  'accessible',
-  'style-rule',
-  'overlay',
-  'boundary',
-  'geometry',
-  'control-label',
-  'trigger',
-  'preferences',
-  'anatomy',
-]);
-const OPERATIONS = new Set([
-  'text.contains',
-  'text.fromNumber',
-  'clock.now',
-  ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
-]);
-const GEOMETRY_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
-  generation: 'number',
-  revision: 'number',
-  requested: 'number',
-  status: 'text',
-  measurable: 'bool',
-  width: 'number',
-  height: 'number',
-};
-const GEOMETRY_SAMPLE_FIELD_COUNT = Object.keys(GEOMETRY_SAMPLE_FIELDS).length;
+/** Capability operations lowered in Rust: shared expression ops plus action/task anatomy lookups. */
+const OPERATIONS = new Set([...GPUI_CAP_OPS, ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`)]);
 
 function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
   if (!fn) return false;
   if (fn.params.length === 0) return true;
   if (fn.params.length !== 1) return false;
-  const payload = lookupDataType(ir.types, fn.params[0]!.type);
-  return (
-    payload?.kind === 'record' &&
-    payload.fields.length === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    new Set(payload.fields.map((field) => field.name)).size === GEOMETRY_SAMPLE_FIELD_COUNT &&
-    payload.fields.every(
-      (field) =>
-        Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
-        field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
-    )
-  );
+  return isGpuiGeometrySampleRecord(ir.types, fn.params[0]!.type);
 }
 
 function supportsRustCapability(
@@ -113,7 +84,7 @@ function supportsRustCapability(
   c: CapabilityUse,
   scoped: boolean
 ): boolean {
-  if (!CAPABILITIES.has(c.kind)) return false;
+  if (!GPUI_CAPABILITIES.has(c.kind)) return false;
   if (c.callback === undefined) return true;
   const fn = body.behaviors.find((behavior) => behavior.binding.id === c.callback);
   if (c.kind === 'control-label') return fn !== undefined && fn.params.length === 0;
@@ -129,25 +100,6 @@ function supportsRustCapability(
   return false;
 }
 
-/** Local pointer events a native host binds through mouse listeners. */
-export const NATIVE_POINTER_EVENTS = new Set([
-  'pointer.down',
-  'pointer.move',
-  'pointer.up',
-  'pointer.enter',
-  'pointer.leave',
-  'pointer.cancel',
-]);
-
-/** Window-scoped pointer events a native host binds through global pointer boundaries. */
-export const NATIVE_GLOBAL_POINTER_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
-
-/** Press outcomes a native host reports without facts. */
-const NATIVE_PRESS_EVENTS = new Set(['press.commit', 'press.cancel']);
-
-/** Local key events a native host binds through key listeners. */
-export const NATIVE_KEY_EVENTS = new Set(['key.down', 'key.up']);
-
 /** Whether one event connection is inside the native Rust cohort; decided from structure only. */
 function supportsRustConnection(
   ir: ComponentIR,
@@ -157,14 +109,11 @@ function supportsRustConnection(
   const fn = body.behaviors.find((behavior) => behavior.binding.id === connection.fn);
   if (!fn) return false;
   if (connection.scope) {
-    if (!NATIVE_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
+    if (!GPUI_GLOBAL_POINTER_EVENTS.has(connection.event) && connection.event !== 'key.down')
       return false;
-  } else if (NATIVE_PRESS_EVENTS.has(connection.event)) {
+  } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  } else if (
-    !NATIVE_POINTER_EVENTS.has(connection.event) &&
-    !NATIVE_KEY_EVENTS.has(connection.event)
-  ) {
+  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
@@ -276,7 +225,7 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
 }
 
 /** One private entry method; public actions and input connections may share it. */
-export interface RustEntry {
+interface RustEntry {
   index: number;
   params: Param[];
   args: Expr[];
@@ -286,12 +235,12 @@ export interface RustEntry {
   body: Block;
 }
 
-export interface RustAction extends RustEntry {
+interface RustAction extends RustEntry {
   /** Public facade name. */
   name: string;
 }
 
-export interface RustTaskInfo {
+interface RustTaskInfo {
   readonly index: number;
   readonly fnIndex: number;
   readonly name: string;
@@ -303,7 +252,7 @@ export interface RustTaskInfo {
 }
 
 /** Where storage is read: the instance, a listener's view, or the new props at construction. */
-export type Receiver = 'self' | 'view' | 'new';
+type Receiver = 'self' | 'view' | 'new';
 
 /** One lowered component, read by its host. */
 export interface RustBody {
@@ -589,7 +538,6 @@ function lowerBody(
     staged: ReadonlySet<string> = new Set()
   ): RustEnv => ({
     locals: new Map(),
-    narrowed: new Map(),
     read: (id) => {
       const p = places.get(id)!;
       const t = p.type;
@@ -956,7 +904,6 @@ function lowerBody(
       locals: new Map(
         fn.params.map((p, j) => [p.id, { e: rPath(argument(j)), t: p.type, owned: copy(p.type) }])
       ),
-      narrowed: new Map(),
       read: (r) => {
         const p = places.get(r)!;
         return { e: rPath(`${p.kind}${p.index}`), t: p.type, owned: copy(p.type) };

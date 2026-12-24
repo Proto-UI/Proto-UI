@@ -1,16 +1,26 @@
 // The architecture ratchet: each rule counts a shape that internal/compiler/review-rules.md forbids.
 // Forbidden shapes have zero remaining occurrences. R3 positively requires one validation boundary.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
 const at = (rel) => new URL(`../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(at(rel), 'utf8');
-const printers = readdirSync(at('src/emit')).map((f) => `src/emit/${f}`);
-const hosts = readdirSync(at('src/hosts')).map((f) => `src/hosts/${f}`);
-const targets = readdirSync(at('src/targets'))
-  .filter((f) => f.endsWith('.ts'))
-  .map((f) => `src/targets/${f}`);
+const listSources = (dir) => {
+  const target = at(dir);
+  if (!existsSync(target)) return [];
+  return readdirSync(target, { withFileTypes: true })
+    .flatMap((entry) => {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return listSources(rel);
+      return /\.(?:ts|mjs)$/.test(entry.name) ? [rel] : [];
+    })
+    .sort();
+};
+const printers = listSources('src/emit');
+const hosts = listSources('src/hosts');
+const targets = listSources('src/targets');
+const producerSources = ['src/producer.ts', ...listSources('src/producer')];
 
 const RULES = [
   // R1: a value is read through its declaration, never chosen by its type.
@@ -45,7 +55,7 @@ const RULES = [
   {
     id: 'R3-produce-validates',
     pattern: /validateComponent\(/g,
-    scope: ['src/producer.ts'],
+    scope: producerSources,
     baseline: { 'src/producer.ts': 1 },
   },
   // R4: printers print what the middle end decided; they do not search behavior bodies for facts
@@ -66,7 +76,7 @@ const RULES = [
     id: 'R4-codewriter-retired',
     pattern: /code-writer|class CodeWriter|new CodeWriter/g,
     scope: [
-      'src/producer.ts',
+      ...producerSources,
       'src/frontend.ts',
       'src/middle.ts',
       ...printers,
@@ -77,10 +87,10 @@ const RULES = [
   },
 ];
 const DEFAULT_SCOPE = [
-  'src/producer.ts',
+  ...producerSources,
   'src/frontend.ts',
   'src/middle.ts',
-  'src/targets/validate.ts',
+  ...targets,
   ...printers,
 ];
 

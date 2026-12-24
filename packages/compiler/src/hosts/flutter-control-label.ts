@@ -6,7 +6,7 @@ import type { ControlLabelFact } from '../middle.ts';
 import type { Arg, Expr, Member, Param, Stmt } from '../emit/dart-ast.ts';
 
 /** The reserved widget parameter that carries the association, apart from authored inputs. */
-export const ASSOCIATIONS = 'instanceAssociations';
+const ASSOCIATIONS = 'instanceAssociations';
 
 const name = (value: string): Expr => ({ kind: 'name', name: value });
 const member = (on: Expr, key: string, nullAware = false): Expr => ({
@@ -26,7 +26,7 @@ export const associationsField = (support: (name: string) => string): Member => 
   name: ASSOCIATIONS,
 });
 
-export interface FlutterControlLabelInput {
+interface FlutterControlLabelInput {
   readonly fact: ControlLabelFact;
   /** The content that the root renders. */
   readonly content: Expr;

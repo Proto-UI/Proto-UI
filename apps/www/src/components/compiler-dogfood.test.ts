@@ -61,6 +61,7 @@ import { DuostrapScrollAreaRoot } from '../generated/compiled/wc/duostrap-scroll
 import { DuostrapScrollAreaScrollbar } from '../generated/compiled/wc/duostrap-scroll-area-scrollbar';
 import { DuostrapScrollAreaThumb } from '../generated/compiled/wc/duostrap-scroll-area-thumb';
 import { DuostrapSurfaceRoot } from '../generated/compiled/wc/duostrap-surface-root';
+import { DuostrapTextRoot } from '../generated/compiled/wc/duostrap-text-root';
 import { DuostrapSwitchThumb } from '../generated/compiled/wc/duostrap-switch-thumb';
 import { DuostrapTabsIndicator } from '../generated/compiled/wc/duostrap-tabs-indicator';
 import { DuostrapTabsRoot } from '../generated/compiled/wc/duostrap-tabs-root';
@@ -82,6 +83,7 @@ import { LiquidGlassTabsIndicator } from '../generated/compiled/wc/liquid-glass-
 import { LiquidGlassTabsList } from '../generated/compiled/wc/liquid-glass-tabs-list';
 import { LiquidGlassTabsRoot } from '../generated/compiled/wc/liquid-glass-tabs-root';
 import { LiquidGlassTabsTrigger } from '../generated/compiled/wc/liquid-glass-tabs-trigger';
+import { LiquidGlassTextRoot } from '../generated/compiled/wc/liquid-glass-text-root';
 import { LiquidGlassToggle } from '../generated/compiled/wc/liquid-glass-toggle';
 import { LucideArchiveIcon } from '../generated/compiled/wc/lucide-archive-icon';
 import { LucideArrowDownIcon } from '../generated/compiled/wc/lucide-arrow-down-icon';
@@ -113,6 +115,7 @@ import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
 import { ShadcnCardContent } from '../generated/compiled/wc/shadcn-card-content';
 import { ShadcnCardFooter } from '../generated/compiled/wc/shadcn-card-footer';
 import { ShadcnCardHeader } from '../generated/compiled/wc/shadcn-card-header';
+import { ShadcnCardRoot } from '../generated/compiled/wc/shadcn-card-root';
 import { ShadcnCheckboxIndicator } from '../generated/compiled/wc/shadcn-checkbox-indicator';
 import { ShadcnCollapsibleRoot } from '../generated/compiled/wc/shadcn-collapsible-root';
 import { ShadcnCollapsibleTrigger } from '../generated/compiled/wc/shadcn-collapsible-trigger';
@@ -124,10 +127,14 @@ import { ShadcnScrollAreaThumb } from '../generated/compiled/wc/shadcn-scroll-ar
 import { ShadcnSeparatorRoot } from '../generated/compiled/wc/shadcn-separator-root';
 import { ShadcnStyleScope } from '../generated/compiled/wc/shadcn-style-scope';
 import { ShadcnSurfaceRoot } from '../generated/compiled/wc/shadcn-surface-root';
+import { ShadcnTextRoot } from '../generated/compiled/wc/shadcn-text-root';
 import { ShadcnTabsIndicator } from '../generated/compiled/wc/shadcn-tabs-indicator';
 import { ShadcnTabsRoot } from '../generated/compiled/wc/shadcn-tabs-root';
 import { ShadcnToggle } from '../generated/compiled/wc/shadcn-toggle';
 import { enhanceCodeExampleTree } from './code-example-tree';
+import { initLibraryCards } from './library-card-client';
+import { WEBSITE_SHADCN_THEME_TOKENS } from './PrototypePreviewer/projection-theme';
+import { initSiteNativeControls } from './site-native-controls';
 import type { DemoRuntimeApi } from './PrototypePreviewer/demo-types';
 import { loadPrototype } from './PrototypePreviewer/prototype-modules';
 import { renderDemoWc } from './PrototypePreviewer/renderers/wc';
@@ -152,16 +159,17 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 2E compiled, live, staged, and IR-guarded prototype inventory', () => {
+  it('tracks Slice 3A compiled, live, staged, and IR-guarded prototype inventory', () => {
     expect(COMPILED_WC_ENTRIES).toHaveLength(158);
     expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(30);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
-    ).toHaveLength(88);
+    ).toHaveLength(89);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(70);
+    ).toHaveLength(69);
     for (const id of [
+      'shadcn-card-root',
       'duostrap-image-root',
       'base-live-region-root',
       'base-checkbox-root',
@@ -1922,5 +1930,111 @@ describe('apps/www compiler dogfood Slice 1 & 1b', () => {
     for (const notify of tabsSubs) notify();
     await settle();
     expect(tabInner.className).toContain('border-l-2');
+  });
+
+  it('Slice 3A: cuts over site-native-controls (6/6) and library-card-client (17/18) to compiled WCs', async () => {
+    // Static source invariants: site-native-controls.ts and library-style-seed.ts
+    // must have zero @proto.ui/adapter-* or @proto.ui/prototypes-* imports.
+    for (const file of [
+      'apps/www/src/components/site-native-controls.ts',
+      'apps/www/src/components/library-style-seed.ts',
+    ]) {
+      const source = readFileSync(path.resolve(file), 'utf8');
+      expect(source, file).not.toContain('@proto.ui/adapter-');
+      expect(source, file).not.toContain('@proto.ui/prototypes-');
+      expect(source, file).not.toContain('AdaptToWebComponent');
+    }
+    // library-card-client.ts retains only the single blocked liquid-glass-surface
+    // prototype (ir-shape: presentation capability on slot root, proto-compiler/slim-90).
+    const librarySource = readFileSync(
+      path.resolve('apps/www/src/components/library-card-client.ts'),
+      'utf8'
+    );
+    expect(librarySource).not.toContain('@proto.ui/prototypes-base');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-brutalist');
+    expect(librarySource).not.toContain('@proto.ui/prototypes-duostrap');
+    expect(librarySource).not.toContain('./library-card-prototypes');
+
+    // 1. site-native-controls: all 3 families (shadcn, brutalist, duostrap) mount compiled WCs.
+    for (const token of WEBSITE_SHADCN_THEME_TOKENS) {
+      document.documentElement.style.setProperty(`--pui-${token}`, '#222222');
+    }
+    cleanups.push(() => {
+      document.documentElement.removeAttribute('style');
+      delete document.documentElement.dataset.siteLibraryFamily;
+    });
+    for (const [family, SurfaceCtor, TextCtor] of [
+      ['shadcn', ShadcnSurfaceRoot, ShadcnTextRoot],
+      ['brutalist', BrutalistSurfaceRoot, BrutalistTextRoot],
+      ['duostrap', DuostrapSurfaceRoot, DuostrapTextRoot],
+    ] as const) {
+      document.documentElement.dataset.siteLibraryFamily = family;
+      const nav = document.createElement('nav');
+      nav.innerHTML = '<a data-site-native-link href="/docs/"><span>Docs</span></a>';
+      document.body.append(nav);
+      const release = initSiteNativeControls(nav);
+      cleanups.push(release);
+      await settle();
+
+      const surface = nav.querySelector<HTMLElement>(`wc-site-${family}-surface`)!;
+      const text = nav.querySelector<HTMLElement>(`wc-site-${family}-text`)!;
+      expect(surface).toBeInstanceOf(SurfaceCtor);
+      expect(text).toBeInstanceOf(TextCtor);
+      expect(surface.hasAttribute('data-pui-root')).toBe(false);
+      expect(text.hasAttribute('data-pui-root')).toBe(false);
+      expect(surface.className.length).toBeGreaterThan(0);
+      const textClasses =
+        family === 'brutalist' ? text.firstElementChild!.className : text.className;
+      expect(textClasses.length).toBeGreaterThan(0);
+      release();
+      nav.remove();
+    }
+    delete document.documentElement.dataset.siteLibraryFamily;
+
+    // 2. library-card-client: 17 of 18 library card parts (including shadcn-card)
+    // mount as compiled WCs with zero runtime adapter host markers.
+    // Register custom elements first so Happy DOM 15 upgrades elem-root slots
+    // with intact child parentNode pointers (real browsers upgrade in-place).
+    initLibraryCards(document.createElement('div'))();
+    const gallery = document.createElement('section');
+    const checks = [
+      ['base-surface', BaseSurfaceRoot],
+      ['base-text', BaseTextRoot],
+      ['shadcn-card', ShadcnCardRoot],
+      ['shadcn-header', ShadcnCardHeader],
+      ['shadcn-content', ShadcnCardContent],
+      ['shadcn-footer', ShadcnCardFooter],
+      ['shadcn-surface', ShadcnSurfaceRoot],
+      ['shadcn-text', ShadcnTextRoot],
+      ['brutalist-card', BrutalistCardRoot],
+      ['brutalist-header', BrutalistCardHeader],
+      ['brutalist-content', BrutalistCardContent],
+      ['brutalist-footer', BrutalistCardFooter],
+      ['brutalist-surface', BrutalistSurfaceRoot],
+      ['brutalist-text', BrutalistTextRoot],
+      ['duostrap-surface', DuostrapSurfaceRoot],
+      ['duostrap-text', DuostrapTextRoot],
+      ['liquid-glass-text', LiquidGlassTextRoot],
+    ] as const;
+    for (const [part] of checks) {
+      const el = document.createElement(`wc-library-${part}`);
+      el.dataset.libraryPart = part;
+      el.dataset.libraryProps = JSON.stringify({});
+      const child = document.createElement('span');
+      child.textContent = part;
+      el.append(child);
+      gallery.append(el);
+    }
+    document.body.append(gallery);
+    const releaseCards = initLibraryCards(gallery);
+    cleanups.push(releaseCards);
+    await settle();
+
+    for (const [part, Ctor] of checks) {
+      const el = gallery.querySelector<HTMLElement>(`wc-library-${part}`)!;
+      expect(el, part).toBeInstanceOf(Ctor);
+      expect(el.hasAttribute('data-pui-root'), part).toBe(false);
+    }
   });
 });

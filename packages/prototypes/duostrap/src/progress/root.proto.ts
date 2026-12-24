@@ -1,51 +1,48 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { type ProgressRootExposes, asProgressRoot } from '@proto.ui/prototypes-base/progress';
-import {
-  DUOSTRAP_PROGRESS_CONTEXT,
-  DUOSTRAP_PROGRESS_VARIANTS,
-  type DuostrapProgressRootProps,
-} from './shared';
-export default definePrototype<DuostrapProgressRootProps, ProgressRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asProgressRoot } from '@proto.ui/prototypes-base/progress/root/proto';
+import { DUOSTRAP_PROGRESS_CONTEXT, DUOSTRAP_PROGRESS_VARIANTS } from './context';
+
+const PROGRESS_DIRECTIONS = ['', 'ltr', 'rtl'] as const;
+
+const progressRoot = definePrototype({
   name: 'duostrap-progress-root',
-  modules: asProgressRoot.modules,
   setup(def) {
-    const inherited = asProgressRoot();
-    def.props.define({
+    asProgressRoot();
+    const props = def.props.define({
       variant: {
         type: 'enum',
-        options: [...DUOSTRAP_PROGRESS_VARIANTS],
+        options: DUOSTRAP_PROGRESS_VARIANTS,
+        default: 'default',
         empty: 'fallback',
       },
-      dir: { type: 'enum', options: ['ltr', 'rtl'], empty: 'fallback' },
+      dir: {
+        type: 'enum',
+        options: PROGRESS_DIRECTIONS,
+        default: '',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ variant: 'default' });
-    def.context.provide(DUOSTRAP_PROGRESS_CONTEXT, { variant: 'default' });
-    const syncVariant = (run: RunHandle<DuostrapProgressRootProps>) => {
-      const next = run.props.get().variant ?? 'default';
-      if (run.context.tryRead(DUOSTRAP_PROGRESS_CONTEXT)?.variant !== next) {
-        run.context.update(DUOSTRAP_PROGRESS_CONTEXT, { variant: next });
-      }
-    };
-    def.context.trySubscribe(DUOSTRAP_PROGRESS_CONTEXT);
-    def.props.watch(['variant'], syncVariant);
-    def.lifecycle.onCreated(syncVariant);
-    def.lifecycle.onMounted(syncVariant);
-    def.lifecycle.onUpdated(syncVariant);
+    def.context.provide(DUOSTRAP_PROGRESS_CONTEXT, (read) => ({
+      variant: read.get(props.variant),
+    }));
     // The semantic Root also carries .progress's 20px outer spacing. Label
     // and Value are Proto accessibility/readout parts, not upstream classes.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'flex w-full min-w-0 flex-wrap items-center gap-[5px] mb-[20px] font-sans text-[14px] leading-[20px] text-foreground'
-      )
-    );
-    def.rule({
-      when: (w) => w.prop('dir').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      ),
     });
     def.rule({
-      when: (w) => w.prop('dir').eq('ltr'),
-      intent: (i) => i.feedback.style.use(tw('direction-ltr')),
+      when: (read) => read.get(props.dir) === 'rtl',
+      style: tw('direction-rtl'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(props.dir) === 'ltr',
+      style: tw('direction-ltr'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default progressRoot;

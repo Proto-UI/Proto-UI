@@ -395,12 +395,6 @@ class LiquidGlassTabsList extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        const $pubView = (): number => {
-            const $inputs = $owner.read();
-            const $rev_2 = $geometry.revisionFor(when_9($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), when_10($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), $inputs.preferenceSource, $inputs.materialProvider);
-            $geometry.publishInputs(when_9($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), when_10($inputs.appearance, $inputs.variant, $inputs.material, $inputs.prominence), $inputs.preferenceSource, $inputs.materialProvider);
-            return $rev_2;
-        };
         function syncContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let orientation_3: string = orientation;
@@ -504,7 +498,8 @@ class LiquidGlassTabsList extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            const $rev = $pubView();
+            const $rendered: readonly unknown[] = [when_9($renderInputs.appearance, $renderInputs.variant, $renderInputs.material, $renderInputs.prominence), when_10($renderInputs.appearance, $renderInputs.variant, $renderInputs.material, $renderInputs.prominence), this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             _root.className = mergeTwTokensV0([...(when($renderInputs.appearance, $renderInputs.variant) ? Object.freeze(["inline-flex", "w-fit", "max-w-full", "overflow-x-auto", "items-center", "gap-1", "border", "border-border", "bg-secondary", "p-1", "text-secondary-foreground", "ring-1", "ring-inset", "ring-foreground/10", "shadow-sm"]) : []), ...(when_2($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["rounded-full"]) : []), ...(when_3($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["shrink-0", "flex-col", "items-stretch", "rounded-2xl"]) : []), ...(when_4($renderInputs.appearance, $renderInputs.variant, $renderInputs.prominence) ? Object.freeze(["bg-muted", "text-foreground", "border-primary/40", "ring-primary/20"]) : []), ...(when_5($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_6($renderInputs.appearance, $renderInputs.variant, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_7($renderInputs.appearance, orientation) ? Object.freeze(["flex", "w-full", "min-w-0", "h-auto", "flex-nowrap", "items-center", "justify-start", "gap-6", "overflow-x-auto", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : []), ...(when_8($renderInputs.appearance, orientation) ? Object.freeze(["flex", "min-w-0", "shrink-0", "h-auto", "flex-col", "items-stretch", "justify-start", "gap-2", "border-0", "rounded-none", "bg-transparent", "p-0", "text-muted-foreground", "shadow-none"]) : [])]).tokens.join(" ");
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
@@ -524,7 +519,7 @@ class LiquidGlassTabsList extends HTMLElement {
                 _root.removeAttribute("aria-orientation");
             else
                 _root.setAttribute("aria-orientation", String($aria_2));
-            $geometry.commit($rev);
+            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: _root,

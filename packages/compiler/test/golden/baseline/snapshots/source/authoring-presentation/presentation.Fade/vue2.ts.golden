@@ -41,12 +41,12 @@ const Fade = Vue.extend({
     },
     data() {
         const $vm = this;
+        let $revision: number;
         const $owner = new LiveInputs(() => ({
             shown: $vm.shown as unknown === undefined ? true : readBool($vm.shown, "Fade.shown"),
             ms: $vm.ms as unknown === undefined ? 80 : readNumber($vm.ms, "Fade.ms"),
             noise: $vm.noise as unknown === undefined ? 0 : readNumber($vm.noise, "Fade.noise")
         }));
-        let $renderInputs = $owner.read();
         const $initialInputs = $owner.read();
         const $geometry = new ViewGeometry();
         const $presence = new StructuralPresence();
@@ -63,8 +63,6 @@ const Fade = Vue.extend({
             });
         }
         const $commitView = () => {
-            const $revision = $renderInputs.noise;
-            $geometry.publish($renderInputs.noise);
             $geometry.commit($revision);
         };
         $geometry.publish($initialInputs.noise);
@@ -82,7 +80,9 @@ const Fade = Vue.extend({
         Object.defineProperty($vm, FadeKey, {
             value: {
                 render: (h: CreateElement): VNode => (() => {
-                    $renderInputs = $owner.read();
+                    const $renderInputs = $owner.read();
+                    $revision = $renderInputs.noise;
+                    $geometry.publish($renderInputs.noise);
                     return h("section", {}, [...($presence.keepsContent($renderInputs.shown) ? [h("span", {}, [...$vm.$slots.default ?? []])] : [])]);
                 })(),
                 mounted() {

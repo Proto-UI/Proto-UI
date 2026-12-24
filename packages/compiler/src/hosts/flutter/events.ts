@@ -1,0 +1,479 @@
+/** Local/global input event lowering, key/pointer facts, focus wrapping, and focus-sync methods. */
+import type { EventConnection, ValueType, ViewNode } from '../../ir.ts';
+import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
+import {
+  bin,
+  call,
+  capInputExpr,
+  createHostLocals,
+  gateExpr,
+  member,
+  name,
+  named,
+  semanticsWidget,
+  type FlutterBodyContext,
+} from './ast.ts';
+
+export interface PressGroup {
+  readonly event: 'press.commit' | 'press.start' | 'press.end' | 'press.cancel';
+  readonly prop: 'onTap' | 'onTapDown' | 'onTapUp' | 'onTapCancel';
+  readonly takesArg: boolean;
+  readonly list: readonly EventConnection[];
+}
+
+export function pointerFact(
+  ctx: FlutterBodyContext,
+  payloadType: ValueType,
+  eventExpr: Expr
+): Expr {
+  return call(name(ctx.lowered.type(payloadType).name), [
+    named(
+      'pointerType',
+      call(name(ctx.host.support('protoPointerType')), [member(eventExpr, 'kind')])
+    ),
+    named('pointerButtons', {
+      kind: 'cond',
+      test: bin('==', member(eventExpr, 'buttons'), { kind: 'int', value: 0 }),
+      then: { kind: 'string', value: 'none' },
+      else: { kind: 'string', value: 'active' },
+    }),
+  ]);
+}
+
+export function invokeConns(
+  ctx: FlutterBodyContext,
+  list: readonly EventConnection[],
+  eventExpr?: Expr
+): Stmt[] {
+  return list.map((conn) => ({
+    kind: 'expr',
+    expr: call(
+      ctx.lowered.entry(conn.fn),
+      conn.payload && eventExpr ? [pointerFact(ctx, conn.payload, eventExpr)] : []
+    ),
+  }));
+}
+
+function keyFact(ctx: FlutterBodyContext, payloadType: ValueType, event: Expr): Expr {
+  const modifier = (key: string) =>
+    member(member(name('HardwareKeyboard'), 'instance'), `is${key}Pressed`);
+  return call(name(ctx.lowered.type(payloadType).name), [
+    named('key', call(name(ctx.host.support('protoKey')), [event])),
+    named('code', call(name(ctx.host.support('protoKeyCode')), [event])),
+    named('repeat', { kind: 'is', expr: event, type: { name: 'KeyRepeatEvent' } }),
+    named('altKey', modifier('Alt')),
+    named('ctrlKey', modifier('Control')),
+    named('metaKey', modifier('Meta')),
+    named('shiftKey', modifier('Shift')),
+  ]);
+}
+
+/** Run one key event's listeners. Every predicate reads the state before the first action. */
+export function keyBranches(
+  ctx: FlutterBodyContext,
+  list: readonly EventConnection[],
+  event: Expr
+): Stmt[] {
+  const { body, lowered } = ctx;
+  return (['key.down', 'key.up'] as const).flatMap((eventName): Stmt[] => {
+    const selected = list.filter((conn) => conn.event === eventName);
+    if (!selected.length) return [];
+    const is = (typeName: string): Expr => ({
+      kind: 'is',
+      expr: event,
+      type: { name: typeName },
+    });
+    const locals = createHostLocals(ctx);
+    const readsFacts = (fn: string) =>
+      body.behaviors.find((behavior) => behavior.binding.id === fn)!.params.length > 0;
+    const payload = selected.find(
+      ({ fn, response }) => readsFacts(fn) || (response && readsFacts(response.when))
+    )?.payload;
+    const facts = payload ? locals.take('facts') : '';
+    const args = (fn: string) => (readsFacts(fn) ? [name(facts)] : []);
+    const tests = selected.flatMap(({ response }) =>
+      response ? [{ fn: response.when, local: locals.take('prevented') }] : []
+    );
+    return [
+      {
+        kind: 'if',
+        cond:
+          eventName === 'key.down'
+            ? bin('||', is('KeyDownEvent'), is('KeyRepeatEvent'))
+            : is('KeyUpEvent'),
+        then: [
+          ...(payload
+            ? [{ kind: 'final' as const, name: facts, init: keyFact(ctx, payload, event) }]
+            : []),
+          ...tests.map(({ fn, local }) => ({
+            kind: 'final' as const,
+            name: local,
+            init: lowered.value(fn, undefined, args(fn)),
+          })),
+          ...selected.map(({ fn }) => ({
+            kind: 'expr' as const,
+            expr: call(lowered.entry(fn), args(fn)),
+          })),
+          ...(tests.length
+            ? [
+                {
+                  kind: 'return' as const,
+                  value: tests
+                    .map(({ local }) => name(local))
+                    .reduce((left, right) => bin('||', left, right)),
+                },
+              ]
+            : []),
+        ],
+      },
+    ];
+  });
+}
+
+function pressHandler(ctx: FlutterBodyContext, group: PressGroup): Expr {
+  return !group.takesArg && group.list.length === 1
+    ? ctx.lowered.entry(group.list[0]!.fn)
+    : {
+        kind: 'closure',
+        ...(group.takesArg ? { params: [{ name: '_' }] } : {}),
+        body: invokeConns(ctx, group.list),
+      };
+}
+
+export function wrapLocalEvents(
+  ctx: FlutterBodyContext,
+  initialTree: Expr,
+  root: Extract<ViewNode, { kind: 'element' }> | undefined
+): { tree: Expr; pressGroups: PressGroup[] } {
+  const {
+    lib: { fw },
+    localConnections,
+    hasViewEpoch,
+    viewKey,
+    beginView,
+    endView,
+    detachInputs,
+    host,
+    lowered,
+  } = ctx;
+  let tree = initialTree;
+  const pressPairs = [
+    ['press.commit', 'onTap', false],
+    ['press.start', 'onTapDown', true],
+    ['press.end', 'onTapUp', true],
+    ['press.cancel', 'onTapCancel', false],
+  ] as const;
+  const pressGroups: PressGroup[] = pressPairs
+    .map(([event, prop, takesArg]) => ({
+      event,
+      prop,
+      takesArg,
+      list: localConnections.filter((conn) => conn.event === event),
+    }))
+    .filter((group) => group.list.length > 0);
+  if (pressGroups.length) {
+    const gestureArgs: Arg[] = [named('behavior', member(name(fw('HitTestBehavior')), 'opaque'))];
+    for (const group of pressGroups) {
+      const handler = pressHandler(ctx, group);
+      gestureArgs.push(
+        named(
+          group.prop,
+          group.event === 'press.commit' ? gateExpr(lowered, root?.disabled, handler) : handler
+        )
+      );
+    }
+    gestureArgs.push(named('child', tree));
+    tree = call(name(fw('GestureDetector')), gestureArgs);
+    // An activated root or accessible capability already announces itself.
+    if (root?.tag === 'button' && !root.activate && !ctx.capOf('accessible')) {
+      tree = semanticsWidget(fw, lowered, true, root.disabled, tree);
+    }
+  }
+  const pointerArgs = (pairs: readonly (readonly [event: string, prop: string])[]): Arg[] =>
+    pairs.flatMap(([event, prop]) => {
+      const list = localConnections.filter((conn) => conn.event === event);
+      if (!list.length) return [];
+      const hasPayload = list.some((conn) => conn.payload);
+      const paramName = hasPayload ? 'e' : '_';
+      return [
+        named(prop, {
+          kind: 'closure',
+          params: [{ name: paramName }],
+          body: invokeConns(ctx, list, hasPayload ? name(paramName) : undefined),
+        }),
+      ];
+    });
+  const listenerArgs = pointerArgs([
+    ['pointer.down', 'onPointerDown'],
+    ['pointer.move', 'onPointerMove'],
+    ['pointer.up', 'onPointerUp'],
+    ['pointer.cancel', 'onPointerCancel'],
+  ]);
+  if (listenerArgs.length) {
+    tree = call(name(fw('Listener')), [...listenerArgs, named('child', tree)]);
+  }
+  const mouseArgs = pointerArgs([
+    ['pointer.enter', 'onEnter'],
+    ['pointer.leave', 'onExit'],
+    ['pointer.move', 'onHover'],
+  ]);
+  if (mouseArgs.length) {
+    tree = call(name(fw('MouseRegion')), [...mouseArgs, named('child', tree)]);
+  }
+  if (hasViewEpoch) {
+    tree = call(name(host.support('ProtoViewEpoch')), [
+      named('key', name(viewKey)),
+      named('onMounted', name(beginView)),
+      named('onUnmounted', name(endView)),
+      ...(detachInputs ? [named('onDetached', name(detachInputs))] : []),
+      named('child', tree),
+    ]);
+  }
+  return { tree, pressGroups };
+}
+
+export function wrapFocusAndKeys(
+  ctx: FlutterBodyContext,
+  initialTree: Expr,
+  root: Extract<ViewNode, { kind: 'element' }> | undefined,
+  pressGroups: readonly PressGroup[]
+): Expr {
+  const {
+    lib: { fw },
+    focusCap,
+    focusNode,
+    keyDown,
+    keyUp,
+    host,
+    lowered,
+  } = ctx;
+  let tree = initialTree;
+  const hasLocalKeys = keyDown.length > 0 || keyUp.length > 0;
+  if (!focusCap && !hasLocalKeys) return tree;
+  const focusDisabled = capInputExpr(lowered, focusCap, 'disabled');
+  const args: Arg[] = [];
+  if (focusDisabled)
+    args.push(named('canRequestFocus', { kind: 'unary', op: '!', expr: focusDisabled }));
+  if (focusNode) args.push(named('focusNode', name(focusNode)));
+  if (hasLocalKeys) {
+    args.push(
+      named('onKeyEvent', {
+        kind: 'closure',
+        params: [{ name: '_' }, { name: 'e' }],
+        body: [
+          ...keyBranches(ctx, [...keyDown, ...keyUp], name('e')),
+          { kind: 'return', value: member(name(fw('KeyEventResult')), 'ignored') },
+        ],
+      })
+    );
+  }
+  args.push(named('child', tree));
+  // A node that computes its stop must not be read by the widget that builds it.
+  const computed =
+    capInputExpr(lowered, focusCap, 'selected') ?? capInputExpr(lowered, focusCap, 'active');
+  tree = call(name(hasLocalKeys || computed ? host.support('ProtoFocus') : fw('Focus')), args);
+  // A focused surface takes the keys the app maps to activation, as Flutter's buttons do.
+  const press = pressGroups.find((group) => group.event === 'press.commit');
+  if (focusCap && (press || root?.activate))
+    tree = call(name(host.support('ProtoPress')), [
+      named(
+        'onPress',
+        gateExpr(
+          lowered,
+          root?.disabled,
+          press ? pressHandler(ctx, press) : lowered.entry(root!.activate!)
+        )
+      ),
+      named('child', tree),
+    ]);
+  return tree;
+}
+
+export function globalRoutes(ctx: FlutterBodyContext, op: 'add' | 'remove'): Stmt[] {
+  const { globalPointer, globalKey, host } = ctx;
+  return [
+    ...(globalPointer
+      ? [
+          {
+            kind: 'expr' as const,
+            expr: call(
+              member(
+                member(member(name('GestureBinding'), 'instance'), 'pointerRouter'),
+                `${op}GlobalRoute`
+              ),
+              [name(globalPointer)]
+            ),
+          },
+        ]
+      : []),
+    ...(globalKey
+      ? [
+          {
+            kind: 'expr' as const,
+            expr: call(member(name(host.support('ProtoKeys')), op), [name(globalKey)]),
+          },
+        ]
+      : []),
+  ];
+}
+
+export function buildGlobalInputMethods(ctx: FlutterBodyContext): Member[] {
+  const {
+    globalAttached,
+    globalPointer,
+    globalKey,
+    globalViewId,
+    detachInputs,
+    pointerGlobals,
+    keyGlobals,
+    retiring,
+  } = ctx;
+  if (!globalAttached) return [];
+  const eventParam = 'event';
+  const branches: Stmt[] = [];
+  const eventTests: readonly (readonly [string, Expr])[] = [
+    ['pointer.down', { kind: 'is', expr: name(eventParam), type: { name: 'PointerDownEvent' } }],
+    [
+      'pointer.move',
+      bin(
+        '||',
+        { kind: 'is', expr: name(eventParam), type: { name: 'PointerMoveEvent' } },
+        { kind: 'is', expr: name(eventParam), type: { name: 'PointerHoverEvent' } }
+      ),
+    ],
+    ['pointer.up', { kind: 'is', expr: name(eventParam), type: { name: 'PointerUpEvent' } }],
+    [
+      'pointer.cancel',
+      { kind: 'is', expr: name(eventParam), type: { name: 'PointerCancelEvent' } },
+    ],
+  ];
+  for (const [eventName, cond] of eventTests) {
+    const selected = pointerGlobals.filter((conn) => conn.event === eventName);
+    if (!selected.length) continue;
+    branches.push({
+      kind: 'if',
+      cond,
+      then: invokeConns(ctx, selected, name(eventParam)),
+    });
+  }
+  const guardParts: Expr[] = [
+    { kind: 'unary', op: '!', expr: name('mounted') },
+    ...(retiring ? [name(retiring)] : []),
+    { kind: 'unary', op: '!', expr: name(globalAttached) },
+  ];
+  const guardCond = guardParts.slice(1).reduce((acc, part) => bin('||', acc, part), guardParts[0]!);
+  return [
+    {
+      kind: 'method',
+      ret: { name: 'void' },
+      name: detachInputs,
+      body: [
+        {
+          kind: 'if',
+          cond: { kind: 'unary', op: '!', expr: name(globalAttached) },
+          then: [{ kind: 'return' }],
+        },
+        {
+          kind: 'expr',
+          expr: bin('=', name(globalAttached), { kind: 'bool', value: false }),
+        },
+        ...globalRoutes(ctx, 'remove'),
+      ],
+    },
+    ...(globalPointer
+      ? [
+          {
+            kind: 'method' as const,
+            ret: { name: 'void' },
+            name: globalPointer,
+            params: [{ name: eventParam, type: { name: 'PointerEvent' } }],
+            body: [
+              {
+                kind: 'if' as const,
+                cond: bin(
+                  '||',
+                  guardCond,
+                  bin('!=', member(name(eventParam), 'viewId'), name(globalViewId))
+                ),
+                then: [{ kind: 'return' as const }],
+              },
+              ...branches,
+            ],
+          },
+        ]
+      : []),
+    ...(globalKey
+      ? [
+          {
+            kind: 'method' as const,
+            ret: { name: 'bool' },
+            name: globalKey,
+            params: [{ name: eventParam, type: { name: 'KeyEvent' } }],
+            body: [
+              {
+                kind: 'if' as const,
+                cond: guardCond,
+                then: [{ kind: 'return' as const, value: { kind: 'bool', value: false } }],
+              },
+              ...keyBranches(ctx, keyGlobals, name(eventParam)),
+              { kind: 'return' as const, value: { kind: 'bool', value: false } },
+            ] as Stmt[],
+          },
+        ]
+      : []),
+  ];
+}
+
+export function buildFocusSyncMethods(ctx: FlutterBodyContext): Member[] {
+  const {
+    lib: { fw },
+    syncFocus,
+    focusPublish,
+    focusNode,
+    highlightChanged,
+    lowered,
+  } = ctx;
+  if (!syncFocus || !focusPublish) return [];
+  const focused = createHostLocals(ctx).take('focused');
+  return [
+    {
+      kind: 'method',
+      ret: { name: 'void' },
+      name: syncFocus,
+      body: [
+        {
+          kind: 'if',
+          cond: { kind: 'unary', op: '!', expr: name('mounted') },
+          then: [{ kind: 'return' }],
+        },
+        {
+          kind: 'final',
+          name: focused,
+          init: member(name(focusNode), 'hasPrimaryFocus'),
+        },
+        {
+          kind: 'expr',
+          expr: call(lowered.entry(focusPublish), [
+            name(focused),
+            bin(
+              '&&',
+              name(focused),
+              bin(
+                '==',
+                member(member(name(fw('FocusManager')), 'instance'), 'highlightMode'),
+                member(name(fw('FocusHighlightMode')), 'traditional')
+              )
+            ),
+          ]),
+        },
+      ],
+    },
+    {
+      kind: 'method',
+      ret: { name: 'void' },
+      name: highlightChanged,
+      params: [{ name: '_', type: { name: fw('FocusHighlightMode') } }],
+      body: call(name(syncFocus)),
+    },
+  ];
+}

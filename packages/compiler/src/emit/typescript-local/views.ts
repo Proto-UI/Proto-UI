@@ -1,0 +1,512 @@
+/** View tree lowering, context/anatomy wrapping, render setup, and final component module assembly. */
+import ts from 'typescript';
+import { trivialPureValue, type ViewNode } from '../../ir.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  property,
+  textType,
+  withOrigin,
+} from '../typescript-ast.ts';
+import { tsBlock as block, tsParam as param, tsVariable as variable } from '../typescript-flow.ts';
+import {
+  lowerRootA11yAttributes,
+  lowerStyleRuleClassName,
+  lowerStyleVariables,
+} from './a11y-and-style.ts';
+import { invokeBehavior, readBehavior } from './expressions.ts';
+import {
+  arrow,
+  capInputFn,
+  exprStmt,
+  functionArrow,
+  staticChildKey,
+  type LowerBodyContext,
+} from './types.ts';
+
+export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
+  const {
+    ir,
+    unit,
+    info,
+    host,
+    click,
+    names,
+    componentNames,
+    childBodies,
+    publicOwner,
+    focus,
+    windowCap,
+    windowName,
+    windowRenderRequestName,
+    windowRenderItem,
+    typeOf,
+    actions,
+    functions,
+    hasTrigger,
+    current,
+    live,
+    rendered,
+    lifecycle,
+    accepted,
+    triggerRoute,
+    hasTriggerChild,
+    publicAppearance,
+    presenceGate,
+    nativeCap,
+    nativeControlTag,
+    nativeInputType,
+    overlayOpen,
+  } = ctx;
+
+  const view = (node: ViewNode): ts.Expression =>
+    withOrigin(
+      lowerViewNode(node),
+      node.source,
+      node.kind === 'element' || node.kind === 'svg' ? node.tag : node.kind
+    );
+
+  const lowerViewNode = (node: ViewNode): ts.Expression => {
+    if (node.kind === 'text') return readBehavior(ctx, node.value);
+    if (node.kind === 'slot') {
+      if (node === ir.view) {
+        const slotAttrs: [string, ts.Expression][] = [];
+        const rules = ir.capabilities.filter((cap) => cap.kind === 'style-rule');
+        if (rules.length) {
+          slotAttrs.push(['className', lowerStyleRuleClassName(ctx, undefined, rules)]);
+        }
+        if (!hasTriggerChild) {
+          slotAttrs.push(...lowerRootA11yAttributes(ctx));
+        }
+        slotAttrs.push(...lowerStyleVariables(ctx));
+        if (slotAttrs.length) return host.slot(slotAttrs);
+      }
+      return host.slot();
+    }
+    if (node.kind === 'child') {
+      const name = componentNames.get(node.component);
+      const key = staticChildKey(trivialPureValue(functions.get(node.key)));
+      if (!name) throw new TypeError('Expected an admitted native keyed child.');
+      const childBody = childBodies.get(node.component);
+      if (!childBody) throw new TypeError('Expected an admitted native keyed child.');
+      const props = node.props.map((prop): [string, ts.Expression] => {
+        const input = childBody.props.find((candidate) => candidate.name === prop.name);
+        if (!input) throw new TypeError(`Expected an admitted child prop ${prop.name}.`);
+        const value = readBehavior(ctx, prop.fn);
+        return [
+          prop.name,
+          input.options?.length
+            ? f.createAsExpression(
+                f.createParenthesizedExpression(value),
+                f.createUnionTypeNode(input.options.map(textType))
+              )
+            : value,
+        ];
+      });
+      if (unit.bodies.get(node.component)?.rendersWindow) {
+        if (!windowRenderItem) throw new TypeError('Expected an admitted window renderer prop.');
+        props.push(['renderItem', windowRenderItem]);
+      }
+      if (
+        hasTrigger &&
+        triggerRoute &&
+        childBody.capabilities.some((cap) => cap.kind === 'trigger')
+      )
+        props.push(['puiTriggerParent', triggerRoute]);
+      if (key !== undefined && host.keyedChild) return host.keyedChild(id(name), key, props);
+      if (!node.props.length && host.keyedChild)
+        return host.keyedChild(id(name), key ?? readBehavior(ctx, node.key));
+      if (!host.child) throw new TypeError('Expected an admitted native keyed child.');
+      return host.child(id(name), readBehavior(ctx, node.key), props);
+    }
+    if (node.kind === 'geometry-choice') {
+      const selector = names.take('geometry');
+      const cases: ts.CaseOrDefaultClause[] = node.cases.map((arm) =>
+        f.createCaseClause(f.createStringLiteral(arm.key), [
+          f.createReturnStatement(f.createArrayLiteralExpression(arm.children.map(view))),
+        ])
+      );
+      cases.push(
+        f.createDefaultClause([f.createReturnStatement(f.createArrayLiteralExpression())])
+      );
+      return call(
+        f.createArrowFunction(
+          undefined,
+          undefined,
+          [param(selector, typeOf('text'))],
+          undefined,
+          undefined,
+          block([f.createSwitchStatement(id(selector), f.createCaseBlock(cases))])
+        ),
+        [readBehavior(ctx, node.selector)]
+      );
+    }
+    const attributes: [string, ts.Expression][] = [];
+    if (node === ir.view && lifecycle?.bind) {
+      const epoch = id(lifecycle.bind.name);
+      attributes.push([
+        'ref',
+        lifecycle.bind.cleanup ? (host.reattachableRoot?.(epoch) ?? epoch) : epoch,
+      ]);
+    }
+    if (node.kind === 'svg') {
+      attributes.push(
+        ...node.attributes.map((attr): [string, ts.Expression] => [
+          attr.name,
+          readBehavior(ctx, attr.fn),
+        ])
+      );
+      if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
+    } else {
+      if (node.tag === 'button') attributes.push(['type', f.createStringLiteral('button')]);
+      if (node === ir.view && nativeInputType)
+        attributes.push(['type', f.createStringLiteral(nativeInputType)]);
+      if (
+        node === ir.view &&
+        nativeControlTag === 'textarea' &&
+        host.textareaDefaultValue &&
+        nativeCap
+      ) {
+        const defaultValueInput = nativeCap.inputs.find((input) => input.name === 'defaultValue');
+        if (defaultValueInput)
+          attributes.push(['defaultValue', readBehavior(ctx, defaultValueInput.fn, rendered)]);
+      }
+      // Rules contribute to the root in authored order; a withdrawn rule restores earlier tokens.
+      const rules =
+        node === ir.view ? ir.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+      if (node.style || rules.length) {
+        attributes.push(['className', lowerStyleRuleClassName(ctx, node.style, rules)]);
+      }
+      if (node === ir.view && publicAppearance)
+        attributes.push([
+          'style',
+          f.createCallChain(
+            publicAppearance,
+            f.createToken(ts.SyntaxKind.QuestionDotToken),
+            undefined,
+            [
+              call(member(id('Object'), 'freeze'), [
+                f.createObjectLiteralExpression(
+                  ir.projections.map((item) =>
+                    property(item.name, invokeBehavior(ctx, item.fn, [], rendered))
+                  ),
+                  true
+                ),
+              ]),
+            ]
+          ),
+        ]);
+      if (node === ir.view) attributes.push(...lowerStyleVariables(ctx));
+      if (node.disabled) attributes.push(['disabled', readBehavior(ctx, node.disabled)]);
+      if (node.tabIndex) attributes.push(['tabIndex', readBehavior(ctx, node.tabIndex)]);
+      else if (node === ir.view && focus && node.tag !== 'button' && !hasTriggerChild) {
+        const focusDisabled = capInputFn(focus, 'disabled');
+        const disabled = [node.disabled, focusDisabled]
+          .filter((fn): fn is string => fn !== undefined)
+          .map((fn) => readBehavior(ctx, fn))
+          .filter((expr) => expr.kind !== ts.SyntaxKind.FalseKeyword);
+        attributes.push([
+          'tabIndex',
+          disabled.some((expr) => expr.kind === ts.SyntaxKind.TrueKeyword)
+            ? f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1))
+            : disabled.length
+              ? f.createConditionalExpression(
+                  disabled.reduce((left, right) => f.createLogicalOr(left, right)),
+                  undefined,
+                  f.createPrefixUnaryExpression(
+                    ts.SyntaxKind.MinusToken,
+                    f.createNumericLiteral(1)
+                  ),
+                  undefined,
+                  f.createNumericLiteral(0)
+                )
+              : f.createNumericLiteral(0),
+        ]);
+      } else if (
+        node === ir.view &&
+        focus &&
+        node.tag === 'button' &&
+        !hasTriggerChild &&
+        capInputFn(focus, 'disabled')
+      )
+        attributes.push([
+          'tabIndex',
+          f.createConditionalExpression(
+            readBehavior(ctx, capInputFn(focus, 'disabled')!),
+            undefined,
+            f.createPrefixUnaryExpression(ts.SyntaxKind.MinusToken, f.createNumericLiteral(1)),
+            undefined,
+            f.createNumericLiteral(0)
+          ),
+        ]);
+      if (node === ir.view && !hasTriggerChild) attributes.push(...lowerRootA11yAttributes(ctx));
+      const action = node.activate ?? (node === ir.view ? click?.fn : undefined);
+      if (action) {
+        const steps: ts.Statement[] = [];
+        if (host.inactive)
+          steps.push(f.createIfStatement(host.inactive, f.createReturnStatement()));
+        if (publicOwner)
+          steps.push(
+            f.createIfStatement(
+              f.createPrefixUnaryExpression(
+                ts.SyntaxKind.ExclamationToken,
+                call(member(publicOwner.expression, 'active'))
+              ),
+              f.createReturnStatement()
+            )
+          );
+        if (node.disabled) {
+          if (publicOwner && info.behaviors.get(node.disabled)!.readsInputs)
+            steps.push(variable(current, call(member(publicOwner.expression, 'read'))));
+          steps.push(
+            f.createIfStatement(
+              readBehavior(ctx, node.disabled, accepted),
+              f.createReturnStatement()
+            )
+          );
+        }
+        const dispatch = invokeBehavior(ctx, action, [], live);
+        steps.push(
+          withOrigin(
+            exprStmt(publicOwner ? call(actions('observeNativeAction'), [dispatch]) : dispatch),
+            node.source,
+            functions.get(action)?.binding.name
+          )
+        );
+        attributes.push(['onClick', arrow(block(steps))]);
+      }
+    }
+    let children = node.children.map((child) =>
+      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
+    if (
+      node === ir.view &&
+      windowCap &&
+      windowName &&
+      windowRenderRequestName &&
+      windowRenderItem
+    ) {
+      if (host.windowTrack) {
+        children = [host.windowTrack(id(windowName), windowRenderItem)];
+      } else {
+        const k = names.scope().take('$k');
+        const i = names.scope().take('$i');
+        const request = id(windowRenderRequestName);
+        const itemView = host.windowItem
+          ? host.windowItem(windowRenderItem, id(k))
+          : f.createCallChain(
+              windowRenderItem,
+              f.createToken(ts.SyntaxKind.QuestionDotToken),
+              undefined,
+              [id(k)]
+            );
+        const row = host.element(
+          'div',
+          false,
+          [
+            ['key', id(k)],
+            ['data-window-key', id(k)],
+            [
+              'style',
+              call(member(id(windowName), 'rowStyle'), [
+                f.createBinaryExpression(member(request, 'start'), ts.SyntaxKind.PlusToken, id(i)),
+              ]),
+            ],
+          ],
+          [host.flattenSlots ? f.createSpreadElement(itemView) : itemView]
+        );
+        const trackChildren = f.createConditionalExpression(
+          request,
+          undefined,
+          call(member(member(request, 'keys'), 'map'), [functionArrow([param(k), param(i)], row)]),
+          undefined,
+          f.createArrayLiteralExpression([])
+        );
+        const track = host.element(
+          'div',
+          false,
+          [['style', member(id(windowName), 'trackStyle')]],
+          [host.flattenSlots ? f.createSpreadElement(trackChildren) : trackChildren]
+        );
+        children = [track];
+      }
+    }
+    return host.element(
+      node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
+      node.kind === 'svg',
+      attributes,
+      node === ir.view && presenceGate && children.length
+        ? [
+            f.createSpreadElement(
+              f.createParenthesizedExpression(
+                f.createConditionalExpression(
+                  presenceGate,
+                  undefined,
+                  f.createArrayLiteralExpression(children),
+                  undefined,
+                  f.createArrayLiteralExpression([])
+                )
+              )
+            ),
+          ]
+        : node === ir.view && overlayOpen && children.length
+          ? [
+              f.createSpreadElement(
+                f.createParenthesizedExpression(
+                  f.createConditionalExpression(
+                    overlayOpen(),
+                    undefined,
+                    f.createArrayLiteralExpression(children),
+                    undefined,
+                    f.createArrayLiteralExpression([])
+                  )
+                )
+              ),
+            ]
+          : children
+    );
+  };
+
+  return view(ir.view);
+}
+
+export function assembleComponentModule(
+  ctx: LowerBodyContext,
+  rootView: ts.Expression
+): readonly ts.Statement[] {
+  const {
+    ir,
+    info,
+    publicName,
+    localName,
+    host,
+    contextKeys,
+    trustedHostTypes,
+    publicOwner,
+    captureInRender,
+    windowCap,
+    windowName,
+    windowRequestName,
+    windowRenderRequestName,
+    fixed,
+    providerReads,
+    inputs,
+    material,
+    preferenceSourceRaw,
+    materialProviderRaw,
+    liveHostInputs,
+    renderInputs,
+    current,
+    rendered,
+    claims,
+    declarations,
+    body,
+    lifecycle,
+    accepted,
+    publicHandle,
+    publicAppearance,
+    overlayWrap,
+  } = ctx;
+
+  let wrappedView = rootView;
+  if (overlayWrap) wrappedView = overlayWrap(wrappedView);
+  for (const [index, provide] of [...ir.provides.entries()].toReversed()) {
+    const key = contextKeys.get(provide.key)!,
+      reads = providerReads[index]!,
+      currentValue = readBehavior(ctx, provide.fn, accepted),
+      reader =
+        publicOwner && info.behaviors.get(provide.fn)!.readsInputs
+          ? arrow(
+              block([
+                variable(
+                  current,
+                  host.contextInputs?.() ?? call(member(publicOwner.expression, 'read'))
+                ),
+                f.createReturnStatement(currentValue),
+              ])
+            )
+          : arrow(currentValue);
+    const provider = host.contextProvide(key, readBehavior(ctx, provide.fn), reader, {
+      index,
+      inputs: ir.props.flatMap((input) => (reads.has(input.id) ? [input.name] : [])),
+      contexts: ir.consumes.flatMap((item, at) => (reads.has(item.binding.id) ? [at] : [])),
+    });
+    body.push(...provider.setup);
+    wrappedView = provider.wrap(wrappedView);
+  }
+  if (host.anatomy) {
+    for (const claim of claims) {
+      if (claim.role === 'root') {
+        wrappedView = host.anatomy.provide(
+          claim.family.channel,
+          member(id(claim.partName), 'domain'),
+          wrappedView
+        );
+      }
+    }
+  }
+  // A reactive host renders only for what its render reads, and commits the view after a render.
+  const followedReads = host.reactiveInputSync
+    ? [
+        ...info.undrawnInputs.map((fn) => readBehavior(ctx, fn, rendered)),
+        ...(material ? [preferenceSourceRaw, materialProviderRaw] : []),
+      ].flatMap((value) => (value ? [exprStmt(f.createVoidExpression(value))] : []))
+    : [];
+  const renderSetup = [
+    ...(liveHostInputs && publicOwner
+      ? [variable(renderInputs, call(member(publicOwner.expression, 'read')))]
+      : captureInRender
+        ? inputs
+        : []),
+    ...followedReads,
+    ...(windowCap &&
+    windowName &&
+    windowRequestName &&
+    windowRenderRequestName &&
+    host.dynamicGeometryRevision
+      ? [
+          host.windowTrack
+            ? exprStmt(f.createAssignment(id(windowRequestName), member(id(windowName), 'request')))
+            : variable(
+                windowRenderRequestName,
+                f.createAssignment(id(windowRequestName), member(id(windowName), 'request'))
+              ),
+        ]
+      : []),
+    ...(ir.view.kind === 'slot' && publicAppearance && !fixed.length && !trustedHostTypes
+      ? [exprStmt(publicAppearance)]
+      : []),
+  ];
+  if (windowCap && windowName && windowRequestName)
+    body.push(
+      variable(
+        windowRequestName,
+        member(id(windowName), 'request'),
+        undefined,
+        host.dynamicGeometryRevision === true
+      )
+    );
+  const result = host.render
+    ? host.render(renderSetup, wrappedView)
+    : renderSetup.length
+      ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
+      : wrappedView;
+  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
+  const exports = f.createExportDeclaration(
+    undefined,
+    false,
+    f.createNamedExports([
+      f.createExportSpecifier(
+        false,
+        localName === publicName ? undefined : id(localName),
+        id(publicName)
+      ),
+    ])
+  );
+  return [...declarations, ...components, exports];
+}
