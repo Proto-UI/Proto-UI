@@ -311,14 +311,28 @@ export function isGeneratedContent(filePath, text) {
     name.includes('.gen.')
   )
     return true;
-  const header = text.split('\n', 10).join('\n').toLowerCase();
-  return (
-    header.includes('do not edit') ||
-    header.includes('@generated') ||
-    header.includes('auto-generated') ||
-    header.includes('"generated": true') ||
-    header.includes('"generated":true')
-  );
+  const isJson = lowerPath.endsWith('.json');
+  for (const rawLine of String(text).split('\n').slice(0, 10)) {
+    if (isJson) {
+      if (/"generated"\s*:\s*true\b/.test(rawLine) || /do not edit/i.test(rawLine)) return true;
+      continue;
+    }
+    const line = rawLine.trim().toLowerCase();
+    const isCommentLine =
+      line.startsWith('//') ||
+      line.startsWith('/*') ||
+      line.startsWith('*') ||
+      line.startsWith('#') ||
+      line.startsWith('<!--');
+    if (!isCommentLine) continue;
+    if (
+      line.includes('do not edit') ||
+      line.includes('@generated') ||
+      line.includes('auto-generated')
+    )
+      return true;
+  }
+  return false;
 }
 
 export function collectChangesFromGit({ baseRef, headRef = 'HEAD', cwd } = {}) {

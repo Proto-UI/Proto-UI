@@ -2,10 +2,18 @@
   "name": "@proto.ui/spec-engine",
   "version": "0.1.0",
   "private": true,
+  "status": "private",
+  "release": false,
+  "role": "spec-engine-tool",
   "type": "module",
   "protoUi": {
     "release": {
       "scan": false
+    },
+    "versionPolicy": {
+      "policy": "private-fixed",
+      "publish": false,
+      "reason": "Still-used internal spec tooling package pinned at legacy 0.1.0 and never published to npm; workspace consumers use it directly"
     }
   },
   "dependencies": {
