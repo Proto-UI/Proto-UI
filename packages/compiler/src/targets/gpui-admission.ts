@@ -236,6 +236,21 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         'GPUI: focus-roving member status is unsupported by the native host.',
         [body.id, memberStatus.fn]
       );
+    for (const cap of body.capabilities) {
+      const source =
+        cap.kind === 'material'
+          ? (cap.meta?.material?.source?.kind ?? 'in-app-backdrop')
+          : undefined;
+      const reason =
+        source === 'behind-window'
+          ? 'glass cannot show what is behind the window.'
+          : source === 'owned-scene'
+            ? 'a scene that the application states has no name, so no part can ask for one by name.'
+            : cap.kind === 'material-rule' && cap.meta?.candidate.intent === 'adaptive-blur'
+              ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
+              : undefined;
+      if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
+    }
     const role = accessible?.inputs.find((input) => input.name === 'role');
     if (role && !gpuiRoleChoices(unit.ir.types, body, role.fn))
       reject(

@@ -476,6 +476,20 @@ export function buildProjectionFn(ctx: GpuiComponentContext): Item {
   });
 }
 
+/** Reads what the glass of the root showed last. */
+export const buildGlassReport = (ctx: GpuiComponentContext): Item[] =>
+  ctx.caps.material
+    ? [
+        pubFn(
+          'glass_report',
+          [selfRef()],
+          rType('Option', [rType('p::glass::Report')]),
+          { stmts: [], tail: rMethod(rField(selfPath, 'glass'), 'report') },
+          { doc: 'What the material of this part showed in its last frame, and why.' }
+        ),
+      ]
+    : [];
+
 /** Direct (non-scoped, non-rooted) `new` and `with_<capture>` constructors. */
 export function buildDirectConstructionMethods(ctx: GpuiComponentContext): Item[] {
   const { b, captures, caps, storage, resolvePropsInit, slotDoc } = ctx;
