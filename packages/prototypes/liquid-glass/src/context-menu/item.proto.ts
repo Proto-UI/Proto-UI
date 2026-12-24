@@ -5,6 +5,7 @@ import {
   type ContextMenuItemProps as BaseContextMenuItemProps,
   type ContextMenuItemExposes,
 } from '@proto.ui/prototypes-base/context-menu';
+import { MENU_INSET, MENU_INSET_MARK, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
 
 export type ContextMenuItemProps = BaseContextMenuItemProps & {
   inset?: boolean;
@@ -27,27 +28,23 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     const focusVisible = behavior.getState!('focusVisible')!;
     const active = behavior.getState!('active')!;
 
-    // Concentric 12px (rounded-xl) item inside 16px (rounded-2xl) + 4px (p-1) floating glass panel.
-    def.feedback.style.use(
-      tw(
-        'relative flex w-full min-w-0 cursor-default select-none items-center gap-2 rounded-xl pr-3 py-2 text-sm font-medium outline-none break-words'
-      )
-    );
+    def.feedback.style.use(tw(MENU_ROW));
     def.rule({
       when: (w) => w.prop('inset').eq(false),
-      intent: (i) => i.feedback.style.use(tw('pl-3')),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET)),
     });
     def.rule({
       when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw('pl-8')),
+      intent: (i) => i.feedback.style.use(tw(MENU_INSET_MARK)),
     });
     def.rule({
       when: (w) => w.all(w.prop('variant').eq('destructive'), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, 'text-muted-foreground')),
+      intent: (i) =>
+        i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, 'text-disabled-foreground')),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),
@@ -56,20 +53,10 @@ export default definePrototype<ContextMenuItemProps, ContextMenuItemExposes>({
     def.rule({
       when: (w) =>
         w.all(
-          w.prop('variant').eq('default'),
           w.state(disabled).eq(false),
           w.any(w.state(active).eq(true), w.state(focused).eq(true), w.state(focusVisible).eq(true))
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('variant').eq('destructive'),
-          w.state(disabled).eq(false),
-          w.any(w.state(active).eq(true), w.state(focused).eq(true), w.state(focusVisible).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-destructive text-destructive-foreground')),
+      intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
     });
     return behavior.render;
   },

@@ -1,12 +1,15 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import { asPopoverClose, type PopoverCloseExposes } from '@proto.ui/prototypes-base/popover';
 import type { PopoverCloseProps } from './types';
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_PRESSED,
+  FILL_PROMINENT,
+  FLAT_COMMAND,
+} from '../overlay-surface';
 
 export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
   name: 'liquid-glass-popover-close',
@@ -17,46 +20,42 @@ export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
       prominence: { type: 'enum', empty: 'fallback', options: ['regular', 'prominent'] },
     });
     def.props.setDefaults({ prominence: 'regular' });
-    // Concentric rounded-xl inner button inside rounded-2xl PopoverContent;
-    // intentionally stays opaque to avoid stacking glass-on-glass.
-    def.feedback.style.use(
-      tw(
-        'inline-flex items-center justify-center rounded-xl border px-3.5 py-1.5 text-sm font-medium font-sans cursor-pointer outline-none select-none'
-      )
-    );
+    def.feedback.style.use(tw(FLAT_COMMAND));
     def.rule({
       when: (w) => w.prop('prominence').eq('regular'),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-border bg-secondary text-secondary-foreground shadow-xs')),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT)),
     });
     def.rule({
       when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-transparent bg-primary text-primary-foreground shadow-sm')),
-    });
-    def.rule({
-      when: (w) => w.not(w.meta('preference.reducedMotion').eq('reduce')),
-      intent: (i) => i.feedback.style.use(tw('transition-[color,box-shadow,background-color]')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
     });
     const state = behavior.getState!;
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state('hovered')!).eq(true),
-          w.state(state('pressed')!).eq(false),
-          w.state(state('focusVisible')!).eq(false),
+          w.prop('prominence').eq('regular'),
+          w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
     });
     def.rule({
       when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+        w.all(
+          w.prop('prominence').eq('prominent'),
+          w.state(state('pressed')!).eq(true),
+          w.state(state('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
@@ -64,7 +63,7 @@ export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
     });
     def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
     });
     return behavior.render;
   },

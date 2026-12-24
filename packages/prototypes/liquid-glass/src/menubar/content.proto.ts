@@ -4,6 +4,7 @@ import {
   type MenubarContentProps as BaseMenubarContentProps,
   type MenubarContentExposes,
 } from '@proto.ui/prototypes-base/menubar';
+import { EDGE, MENU } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {
   /** Opaque retains the same surface geometry and fallback colors without requesting glass material. */
@@ -21,9 +22,19 @@ export default definePrototype<MenubarContentProps, MenubarContentExposes>({
     const behavior = asMenubarContent();
     def.feedback.style.use(
       tw(
-        'rounded-2xl border border-border bg-secondary text-secondary-foreground ring-1 ring-inset ring-border shadow-md z-50 min-w-44 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto p-1 outline-none'
+        MENU,
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
       )
     );
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },

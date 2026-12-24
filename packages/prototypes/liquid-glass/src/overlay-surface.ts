@@ -1,7 +1,7 @@
 // Shared paint of floating panels, their triggers and the flat commands inside
 // them. Sizes were measured on Apple's own controls in the iOS 26.2 simulator.
 // One point is one CSS pixel. Fills are the opaque fallback of the glass.
-import { TYPE_BODY, TYPE_HEADLINE } from './type-scale';
+import { TYPE_BODY, TYPE_HEADLINE, TYPE_SUBHEAD } from './type-scale';
 
 /** Panel of an alert or dialog. Commands sit 16px from the edge. */
 export const PANEL = 'rounded-[34px] bg-secondary text-secondary-foreground px-4 pt-[22px] pb-4';
@@ -23,3 +23,20 @@ export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
 export const FILL_FLAT = 'bg-fill text-foreground';
 export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';
 export const FILL_FLAT_PRESSED = 'bg-fill-pressed';
+
+/** Menu panel. A Menu is 250px wide and its rows start 10px from every edge. */
+export const MENU_SURFACE =
+  'box-border rounded-[32px] shadow-xl bg-secondary text-secondary-foreground';
+export const MENU = `${MENU_SURFACE} p-2.5 w-[250px]`;
+/** Menu row, 42px high. Its corners are concentric with the panel. */
+export const MENU_ROW = `relative flex box-border min-w-0 w-full items-center gap-4 rounded-[22px] pr-[18px] py-2.5 font-sans font-normal whitespace-normal wrap-anywhere text-start cursor-default select-none outline-none ${TYPE_BODY}`;
+export const MENU_INSET = 'pl-[18px]';
+/** Lines up with rows that show a 16px mark in front of their label. */
+export const MENU_INSET_MARK = 'pl-[50px]';
+export const MENU_ROW_ACTIVE = 'bg-fill';
+export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
+export const MENU_SEPARATOR = 'mx-[18px] my-2.5 h-px bg-fill';
+
+/** Popover panel. Apple's radius is 27px; the text sits 16px from the edge. */
+export const POPOVER =
+  'box-border rounded-[27px] shadow-xl bg-secondary text-secondary-foreground p-4';

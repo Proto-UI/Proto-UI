@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSelectLabel } from '@proto.ui/prototypes-base/select/label/proto';
+import { MENU_INSET_MARK, MENU_LABEL } from '../overlay-surface';
 
 // Group-local accessible name only; family typography mirrors the Dropdown Label.
 const selectLabel = definePrototype({
@@ -8,7 +9,7 @@ const selectLabel = definePrototype({
     asSelectLabel();
     def.rule({
       when: () => true,
-      style: tw('px-3 py-1 text-xs font-medium text-muted-foreground'),
+      style: tw(MENU_LABEL, MENU_INSET_MARK),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

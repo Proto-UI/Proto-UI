@@ -1,16 +1,17 @@
-import {
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-  COMMAND_FOCUS_INSET,
-  COMMAND_DISABLED_FOCUSABLE,
-  COMMAND_FOCUSED_ELEVATION,
-} from '../interactive-surface';
+import { COMMAND_FOCUS_INSET, COMMAND_DISABLED_FOCUSABLE } from '../interactive-surface';
 import { definePrototype, tw } from '@proto.ui/core';
 import {
   asDropdownTrigger,
   type DropdownTriggerProps as BaseDropdownTriggerProps,
   type DropdownTriggerExposes,
 } from '@proto.ui/prototypes-base/dropdown';
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_PROMINENT,
+  FILL_REGULAR,
+  GLASS_COMMAND,
+} from '../overlay-surface';
 
 export interface DropdownTriggerProps extends BaseDropdownTriggerProps {
   /** Opaque retains the same command paint without requesting optical material. */
@@ -36,6 +37,15 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
     if (!state) throw new Error('Dropdown Trigger capture missing');
     // One shared optical slot consumes the existing Dropdown command state.
     // Unsupported source/host/preferences retain the complete opaque recipe.
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -65,40 +75,10 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
         });
       }
     }
-    def.feedback.style.use(
-      tw(
-        'inline-flex min-w-0 items-center justify-center gap-2 rounded-full border border-border bg-secondary text-secondary-foreground px-5 py-2 text-sm font-medium select-none shadow-sm'
-      )
-    );
+    def.feedback.style.use(tw(GLASS_COMMAND, FILL_REGULAR, 'min-w-0'));
     def.rule({
       when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-primary bg-primary text-primary-foreground shadow-md')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.hovered).eq(true),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false),
-          w.state(state.focusVisible).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
-    // Retain pointer/programmatic focus elevation separately from hover and keyboard focus.
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.focused).eq(true),
-          w.state(state.focusVisible).eq(false),
-          w.state(state.pressed).eq(false),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUSED_ELEVATION)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
     });
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
@@ -108,7 +88,7 @@ export default definePrototype<DropdownTriggerProps, DropdownTriggerExposes>({
       when: (w) => w.state(state.disabled).eq(true),
       // Preserve the complete opaque fallback and governed foreground contrast.
       // Whole-host opacity composites both over an uncontrolled backdrop.
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED_FOCUSABLE, FILL_DISABLED)),
     });
     def.props.watch(['indicator'], (run) => {
       run.update();
