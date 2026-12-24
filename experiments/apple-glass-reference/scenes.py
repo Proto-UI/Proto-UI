@@ -295,6 +295,21 @@ def app():
     return o.image
 
 
+def soft(hue, dark):
+    """Three flat hills of one hue under an even sky: low contrast, no detail, as behind the demos of the website."""
+    y, x = grid()
+    light = {"blue": (196, 220, 246), "green": (206, 232, 204)}[hue]
+    deep = {"blue": (40, 66, 104), "green": (36, 78, 54)}[hue]
+    base = np.array(deep if dark else light, float)
+    v = base * (0.62 if dark else 1.03) * np.ones(y.shape + (3,))
+    for i in range(3):
+        hill = 300 + 170 * i + 60 * np.sin(x / 90 + 2.1 * i)
+        depth = np.clip((y - hill) / 300, 0, 1)[..., None]
+        v = np.where((y > hill)[..., None], base * ((0.8 + 0.12 * i) if dark else (0.94 - 0.07 * i)) * (1 - 0.18 * depth), v)
+    pattern = np.mod(np.arange(W * S)[None] * 0.754877666 + np.arange(H * S)[:, None] * 0.569840291, 1)[..., None]
+    return Image.fromarray(np.floor(np.clip(v + pattern, 0, 255)).astype(np.uint8))
+
+
 def gradient(angle):
     """From dark blue over orange to near white, along an angle in degrees."""
     y, x = grid()
@@ -311,6 +326,8 @@ DRAWN = {
     **{name: (lambda name=name: camera(name)) for name in CAMERA},
     "chat-light": chat, "chat-dark": lambda: chat(True), "list-light": rows, "list-dark": lambda: rows(True),
     "map": map_, "app": app,
+    **{f"soft-{hue}-{look}": (lambda hue=hue, look=look: soft(hue, look == "dark"))
+       for hue in ("blue", "green") for look in ("light", "dark")},
     **{f"gradient-{a}": (lambda a=a: gradient(a)) for a in (0, 45, 90, 135)},
 }
 

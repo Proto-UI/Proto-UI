@@ -8,6 +8,8 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 | --- | --- | --- |
 | `photo`, `photo-clear` | five photographs from a camera: raccoon, coffee, cat, rocket, gravel; six computed ones: landscape, skin tones, night, foliage, street, flowers | Real content with fine detail; regular and clear glass |
 | `page` | chat, list, map, coloured app; chat and list at four scroll offsets | Content of real apps |
+| `soft` | two smooth pages of one hue; bare panels, menu, alert, sheet | How much colour a large panel takes from the page |
+| `reach` | a blue that begins 0 to 80 points beyond a panel | From how far that colour comes |
 | `gradient` | four directions | Which way the glass reads the page |
 | `grey` | 40 to 64 in light, 170 to 255 in dark, with a label | Where glass and label turn |
 | `hue`, `hue-large` | seven hues at four levels | Colour of small and large glass, and the turn |
@@ -28,7 +30,7 @@ Each group changes one property around the same base: a button of 91 × 50, a ci
 
 ## Blind frames
 
-`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
+`matrix.py` draws them with a fixed seed, before the first capture: two of the five photographs from a camera and two of the six computed ones, wherever they appear, one of the two `soft` pages, and 22 of the 67 `mix` pages. They are uploaded apart, as `apple-glass-matrix-blind-*`. Nobody opens them or fits to them. A finished term is scored on them once, and that number is the one to report. A term that gets better on the other frames but not there is not merged.
 
 Report per group: the median, the worst tenth and the worst case. An average alone hides the faults.
 

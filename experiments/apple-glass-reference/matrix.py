@@ -11,11 +11,13 @@ SEED, PARTS = 20261224, 5
 PHOTOS = ["landscape", "skin", "night", "foliage", "street", "flowers"]
 # Taken with a camera; scenes.py says where they come from.
 CAMERA = ["raccoon", "coffee", "cat", "rocket", "gravel"]
+SOFT = ["blue", "green"]
 PAGES = {"light": ["chat-light", "list-light", "map", "app"], "dark": ["chat-dark", "list-dark", "map", "app"]}
 SCROLLED = {"chat-light", "chat-dark", "list-light", "list-dark"}
 draw = random.Random(SEED)
 # Drawn before the first capture. These frames are scored once per finished term and never fitted or looked at.
 BLIND_PHOTOS = set(draw.sample(PHOTOS, 2)) | set(random.Random(SEED + 1).sample(CAMERA, 2))
+BLIND_SOFT = random.Random(SEED + 2).choice(SOFT)
 SHAPES = "91,50,25 56,56,28 350,62,31 250,293,32"
 frames = []
 
@@ -50,6 +52,19 @@ for scheme in SCHEMES:
             shapes("page", f"{page}-{scroll}", f"image:{page}", SHAPES, scheme, "-scroll", str(scroll))
     for angle in (0, 45, 90, 135):
         shapes("gradient", str(angle), f"image:gradient-{angle}", SHAPES, scheme)
+
+    # Smooth pages of one hue, where a panel shows which area its colour comes from.
+    for hue in SOFT:
+        scene, hide = f"soft-{hue}-{scheme}", hue == BLIND_SOFT
+        shapes("soft", hue, f"image:{scene}", SHAPES, scheme, blind=hide)
+        shapes("soft", f"{hue}-panels", f"image:{scene}", "320,152,35 340,300,34 160,160,28", scheme, blind=hide)
+        for page, app in (("menu", "Stills"), ("alert", "Controls"), ("sheet", "Controls")):
+            frame("soft", f"{hue}-{page}-{scheme}", "-page", page, "-scheme", scheme, "-backdrop", scene, "-open", "1", app=app, blind=hide)
+    # A second colour that begins 0 to 80 points beyond the panel.
+    near, far = ("ffffff", "2060e0") if scheme == "light" else ("202020", "2060e0")
+    for size in ("240,120,24", "250,200,32"):
+        for reach in (0, 10, 20, 40, 80):
+            shapes("reach", f"{size.split(',')[1]}-{reach}", f"patch:{near}:{far}:{reach}", size + ",y=130", scheme)
 
     # 2. Gaps of the synthetic scenes. The words show when a label turns.
     greys = range(40, 65, 2) if scheme == "light" else range(170, 256, 5)
@@ -153,7 +168,7 @@ if __name__ == "__main__":
             print("blind" if item["blind"] else "open", item["film"], item["name"], item["app"], item["screen"],
                   item["setting"], *item["arguments"], sep="\t")
     else:
-        print("blind photographs:", *sorted(BLIND_PHOTOS))
+        print("blind pictures:", *sorted(BLIND_PHOTOS), "soft-" + BLIND_SOFT)
         for key in ("group", "part"):
             names = list(dict.fromkeys(f[key] for f in frames))
             for name in sorted(names) if key == "part" else names:
