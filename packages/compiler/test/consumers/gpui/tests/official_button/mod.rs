@@ -76,7 +76,7 @@ impl Harness {
     }
 
     /// Types one key and tells whether the platform may still act on it.
-    fn key(&mut self, key: &str) -> bool {
+    fn key(&mut self, key: &'static str) -> bool {
         let keystroke = Keystroke::parse(key).unwrap();
         let down = PlatformInput::KeyDown(KeyDownEvent {
             keystroke: keystroke.clone(),
@@ -272,7 +272,7 @@ fn it_reports_no_focus_while_it_is_hidden(cx: &mut TestAppContext) {
     let mut t = Harness::new(cx);
     t.ui.simulate_click(point(px(20.), px(20.)), Modifiers::default());
     let app = t.app.clone();
-    let mut show = |t: &mut Harness, button| {
+    let show = |t: &mut Harness, button| {
         app.update(&mut t.ui, |app, cx| {
             app.button = button;
             cx.notify();

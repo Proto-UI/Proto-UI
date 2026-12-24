@@ -1610,9 +1610,9 @@ test('C59: compatibility-and-migration.md stays aligned with package manifests, 
   // Version & manifest consistency.
   const gpuiEdition = /edition\s*=\s*"([^"]+)"/.exec(gpuiCargo)?.[1];
   const gpuiSupportVersion = /version\s*=\s*"([^"]+)"/.exec(gpuiCargo)?.[1];
-  const gpuiDepVersion = /gpui\s*=\s*\{\s*version\s*=\s*"([^"]+)"/.exec(gpuiCargo)?.[1];
-  const gpuiRev = /rev\s*=\s*"([0-9a-f]+)"/.exec(gpuiCargo)?.[1];
-  assert.ok(gpuiEdition && gpuiSupportVersion && gpuiDepVersion && gpuiRev);
+  const gpuiDepVersion = /^gpui = \{ version = "=([^"]+)"/m.exec(gpuiCargo)?.[1];
+  const gpuiRust = /^rust-version = "([^"]+)"/m.exec(gpuiCargo)?.[1];
+  assert.ok(gpuiEdition && gpuiSupportVersion && gpuiDepVersion && gpuiRust);
 
   const vue2Locked = String(compilerPkg.devDependencies.vue2).replace(/^npm:vue@/, '');
   const { dir, tsconfigPath } = createTempProject(t, {
@@ -1637,7 +1637,7 @@ export default definePrototype({ name: 'doc-check', setup: () => (r) => r.el('di
     gpuiEdition,
     gpuiSupportVersion,
     gpuiDepVersion,
-    gpuiRev.slice(0, 12),
+    `Rust \`${gpuiRust}\` or later`,
     COMPILER_STATUS.frontend.languageVersion,
     COMPILER_STATUS.legacyImplementation,
     analysis.ruleSetVersion,

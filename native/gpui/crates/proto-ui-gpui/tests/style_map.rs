@@ -401,7 +401,7 @@ const EXPECTED_UNMAPPED: [&str; 86] = [
     "background-image",
     "border-top-color",
     // Shadcn Card Header's implicit min-content rows have no Style field at
-    // GPUI 62e5991. Explicit `auto auto` rows cannot be represented by its
+    // GPUI 0.3.0. Explicit `auto auto` rows cannot be represented by its
     // GridTemplate either: it only lowers repeat/minmax tracks, not auto.
     // Keep both runtime diagnostics; see the Card row regression below and
     // internal/records/2026-10-09-gpui-card-grid-row-gaps.md for pinned evidence.

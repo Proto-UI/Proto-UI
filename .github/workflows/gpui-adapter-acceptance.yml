@@ -22,7 +22,6 @@ jobs:
       CARGO_BUILD_JOBS: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
-      RUSTUP_TOOLCHAIN: 1.98.1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +42,7 @@ jobs:
           sw_vers > "$EVIDENCE/platform.txt"
           xcrun --sdk macosx --show-sdk-version >> "$EVIDENCE/platform.txt"
           node --version > "$EVIDENCE/node.txt"
-          rustup toolchain install 1.98.1 --profile minimal
+          rustup toolchain install
           rustc --version --verbose > "$EVIDENCE/rustc.txt"
       - name: Install frozen JavaScript dependencies
         run: |
@@ -55,8 +54,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             native/gpui/target
-          key: gpui-adapter-macos-15-rust-1.98.1-${{ hashFiles('native/gpui/Cargo.lock') }}
-          restore-keys: gpui-adapter-macos-15-rust-1.98.1-
+          key: gpui-adapter-macos-15-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('native/gpui/Cargo.lock') }}
+          restore-keys: gpui-adapter-macos-15-${{ hashFiles('rust-toolchain.toml') }}-
       - name: Check the peer and the shared source vectors
         run: |
           set -euo pipefail

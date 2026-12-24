@@ -1,0 +1,7 @@
+# The Rust release for all Rust in this repository. GPUI supports only the latest
+# stable Rust; gpui 0.3.0 needs 1.100 or later. The workflows and the compiler
+# tests read this file.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

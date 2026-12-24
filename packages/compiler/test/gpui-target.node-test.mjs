@@ -57,40 +57,12 @@ import {
   lifecycleCounter,
   localCounter,
 } from './fixtures/backend-programs.ts';
+import { gpuiVersion, writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import { loadProgram } from './golden/harness.mjs';
 import { MANIFEST } from './golden/manifest.mjs';
 
-const sdkRepository = 'https://github.com/zed-industries/zed';
-const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
-const sdkSource = `git+${sdkRepository}?rev=${sdkRevision}#${sdkRevision}`;
+const sdkSource = 'registry+https://github.com/rust-lang/crates.io-index';
 const consumerSource = new URL('./consumers/gpui/', import.meta.url);
-const support = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const seedLock = new URL('../../../native/gpui/Cargo.lock', import.meta.url);
-
-function manifest(packageName) {
-  return `[package]
-name = "${packageName}"
-version = "0.1.0"
-edition = "2021"
-publish = false
-
-[lib]
-name = "generated_gpui_consumer"
-
-[workspace]
-resolver = "2"
-
-[workspace.dependencies]
-gpui = { git = "${sdkRepository}", rev = "${sdkRevision}", default-features = false }
-
-[dependencies]
-gpui.workspace = true
-proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
-
-[dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
-`;
-}
 
 // Cargo writes one [[package]] table per resolved package, including the local root.
 function packageTables(lock) {
@@ -590,13 +562,12 @@ test('external Rust consumer renders and interacts with generated views in headl
   );
   const cargoToml = join(crate, 'Cargo.toml');
   const cargoLock = join(crate, 'Cargo.lock');
-  writeFileSync(cargoToml, manifest(packageName), { flag: 'wx' });
-  if (existsSync(seedLock)) {
-    const lock = readFileSync(seedLock, 'utf8');
-    const sources = packageSources(packageTables(lock), 'gpui');
-    if (sources.length === 1 && sources[0] === sdkSource)
-      writeFileSync(cargoLock, lock, { flag: 'wx' });
-  }
+  writeGpuiPackage(crate, {
+    name: packageName,
+    lib: 'generated_gpui_consumer',
+    // The version that GPUI names in its test renderer.
+    devDependencies: 'image = { version = "0.25", default-features = false }\n',
+  });
 
   const authoredInput = authoredBadgeSource();
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
@@ -1207,7 +1178,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test tabs_source::pending_panel_reads_the_current_provider_after_an_equal_rebind \.\.\. ok\r?$/m,
     /^test tabs_source::latest_reload_and_explicit_cancel_have_distinct_terminal_outcomes \.\.\. ok\r?$/m,
     /^test tabs_source::released_panel_cannot_submit_a_late_file_result_to_its_replacement \.\.\. ok\r?$/m,
-    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui \.\.\. ok\r?$/m,
+    /^test svg_geometry::circle_ellipse_and_rounded_rect_record_exact_cubic_arguments \.\.\. ok\r?$/m,
+    /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_generated_and_handwritten_toggle_match_independent_uncontrolled_and_controlled_traces \.\.\. ok\r?$/m,
     /^test handwritten_baseline::gpui_toggle_baseline_harness_rejects_broken_negative_control \.\.\. ok\r?$/m,
@@ -1270,6 +1242,6 @@ test('external Rust consumer renders and interacts with generated views in headl
     'Cargo must resolve this unique consumer'
   );
   assert.deepEqual(packageSources(resolved, 'gpui'), [sdkSource]);
-  t.diagnostic(`Resolved GPUI: ${sdkSource}`);
+  t.diagnostic(`Resolved GPUI: ${sdkSource}#gpui@${gpuiVersion}`);
   if (!retainedRoot) rmSync(crate, { recursive: true });
 });

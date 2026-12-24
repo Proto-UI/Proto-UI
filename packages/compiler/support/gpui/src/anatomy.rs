@@ -522,14 +522,6 @@ struct Watched<E, W> {
     watch: W,
 }
 
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<E: Element, W: Watch> IntoElement for Watched<E, W> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<E: Element, W: Watch> Element for Watched<E, W> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;

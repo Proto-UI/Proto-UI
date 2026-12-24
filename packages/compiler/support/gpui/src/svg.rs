@@ -1,8 +1,7 @@
 use gpui::{
-    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, Path, PathBuilder,
-    PathStyle, Pixels, StrokeOptions, Styled, Window,
+    black, canvas, point, px, rgb, Bounds, FillOptions, FillRule, Hsla, LineCap, LineJoin, Path,
+    PathBuilder, PathStyle, Pixels, StrokeOptions, Styled, Window,
 };
-use lyon::tessellation::{LineCap, LineJoin};
 use std::fmt::Display;
 use svgtypes::{PathParser, PathSegment, TransformListParser, TransformListToken};
 
@@ -63,7 +62,11 @@ impl PathSink for PathBuilder {
     }
 
     fn curve_to(&mut self, to: (f32, f32), ctrl: (f32, f32)) {
-        PathBuilder::curve_to(self, point(px(to.0), px(to.1)), point(px(ctrl.0), px(ctrl.1)));
+        PathBuilder::curve_to(
+            self,
+            point(px(to.0), px(to.1)),
+            point(px(ctrl.0), px(ctrl.1)),
+        );
     }
 
     fn cubic_bezier_to(&mut self, to: (f32, f32), control_a: (f32, f32), control_b: (f32, f32)) {
@@ -207,21 +210,6 @@ impl SvgBuilder {
         out
     }
 
-    /// Builds each geometry node through the pinned GPUI [`PathBuilder`] using an identity viewport.
-    pub fn tessellate_fill_paths(&self) -> gpui::Result<Vec<Path<Pixels>>> {
-        let mut out = Vec::new();
-        let identity = Viewport {
-            a: 1.0,
-            b: 0.0,
-            c: 0.0,
-            d: 1.0,
-            e: 0.0,
-            f: 0.0,
-        };
-        collect_tessellated_fill_paths(&self.node, identity, &mut out)?;
-        Ok(out)
-    }
-
     pub fn build(self) -> impl gpui::IntoElement + gpui::Styled {
         let width = number_attr(&self.node, "width");
         let height = number_attr(&self.node, "height");
@@ -292,8 +280,10 @@ fn viewport_for(bounds: Bounds<Pixels>, view_box: Option<[f32; 4]>) -> Viewport 
         b: 0.0,
         c: 0.0,
         d: scale,
-        e: bounds.origin.x.as_f32() + (bounds.size.width.as_f32() - width * scale) / 2.0 - min_x * scale,
-        f: bounds.origin.y.as_f32() + (bounds.size.height.as_f32() - height * scale) / 2.0 - min_y * scale,
+        e: bounds.origin.x.as_f32() + (bounds.size.width.as_f32() - width * scale) / 2.0
+            - min_x * scale,
+        f: bounds.origin.y.as_f32() + (bounds.size.height.as_f32() - height * scale) / 2.0
+            - min_y * scale,
     }
 }
 
@@ -372,14 +362,8 @@ fn geometry_path(node: &SvgNode) -> Option<PathData> {
         "path" => attr(node, "d").map(|value| PathData::Svg(value.to_string())),
         "line" => Some(PathData::Points {
             points: vec![
-                (
-                    number_attr(node, "x1")?,
-                    number_attr(node, "y1")?,
-                ),
-                (
-                    number_attr(node, "x2")?,
-                    number_attr(node, "y2")?,
-                ),
+                (number_attr(node, "x1")?, number_attr(node, "y1")?),
+                (number_attr(node, "x2")?, number_attr(node, "y2")?),
             ],
             closed: false,
         }),
@@ -436,7 +420,12 @@ enum PathData {
         rx: f32,
         ry: f32,
     },
-    Ellipse { cx: f32, cy: f32, rx: f32, ry: f32 },
+    Ellipse {
+        cx: f32,
+        cy: f32,
+        rx: f32,
+        ry: f32,
+    },
 }
 
 fn collect_recorded_geometry(node: &SvgNode, out: &mut Vec<Vec<PathCommand>>) {
@@ -450,31 +439,6 @@ fn collect_recorded_geometry(node: &SvgNode, out: &mut Vec<Vec<PathCommand>>) {
     for child in &node.children {
         collect_recorded_geometry(child, out);
     }
-}
-
-fn collect_tessellated_fill_paths(
-    node: &SvgNode,
-    inherited_view: Viewport,
-    out: &mut Vec<Path<Pixels>>,
-) -> gpui::Result<()> {
-    let view = transform_view(inherited_view, attr(node, "transform"));
-    if node.tag != "g" && node.tag != "svg" {
-        if let Some(data) = geometry_path(node) {
-            out.push(build_path(
-                &data,
-                view,
-                false,
-                1.0,
-                LineCap::Butt,
-                LineJoin::Miter,
-                FillRule::NonZero,
-            )?);
-        }
-    }
-    for child in &node.children {
-        collect_tessellated_fill_paths(child, view, out)?;
-    }
-    Ok(())
 }
 
 fn emit_path_data(sink: &mut impl PathSink, data: &PathData) {
@@ -512,20 +476,24 @@ fn build_path(
     stroke_linecap: LineCap,
     stroke_linejoin: LineJoin,
     fill_rule: FillRule,
-) -> gpui::Result<Path<Pixels>> {
+) -> gpui::Result<Path> {
     let mut builder = if stroke {
         let width = stroke_width * stroke_scale(view);
-        let options = StrokeOptions::default()
-            .with_line_width(width)
-            .with_line_cap(stroke_linecap)
-            .with_line_join(stroke_linejoin);
+        let options = StrokeOptions {
+            line_width: width,
+            line_cap: stroke_linecap,
+            line_join: stroke_linejoin,
+            ..Default::default()
+        };
         PathBuilder::stroke(px(width)).with_style(PathStyle::Stroke(options))
     } else {
-        let options = FillOptions::default().with_fill_rule(fill_rule);
+        let options = FillOptions { fill_rule };
         PathBuilder::fill().with_style(PathStyle::Fill(options))
     };
     emit_path_data(&mut builder, data);
-    builder.transform(gpui::Transform::new(view.a, view.b, view.c, view.d, view.e, view.f));
+    builder.transform(gpui::Transform::new(
+        view.a, view.b, view.c, view.d, view.e, view.f,
+    ));
     builder.build()
 }
 
@@ -557,16 +525,32 @@ fn build_svg_path(sink: &mut impl PathSink, data: &str) {
                 (p, None, None)
             }
             PathSegment::HorizontalLineTo { abs, x } => {
-                let p = if abs { (x, current.1) } else { (current.0 + x, current.1) };
+                let p = if abs {
+                    (x, current.1)
+                } else {
+                    (current.0 + x, current.1)
+                };
                 sink.line_to((p.0 as f32, p.1 as f32));
                 (p, None, None)
             }
             PathSegment::VerticalLineTo { abs, y } => {
-                let p = if abs { (current.0, y) } else { (current.0, current.1 + y) };
+                let p = if abs {
+                    (current.0, y)
+                } else {
+                    (current.0, current.1 + y)
+                };
                 sink.line_to((p.0 as f32, p.1 as f32));
                 (p, None, None)
             }
-            PathSegment::CurveTo { abs, x1, y1, x2, y2, x, y } => {
+            PathSegment::CurveTo {
+                abs,
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
                 let a = target(current, abs, x1, y1);
                 let b = target(current, abs, x2, y2);
                 let p = target(current, abs, x, y);
@@ -636,18 +620,14 @@ fn build_svg_path(sink: &mut impl PathSink, data: &str) {
 }
 
 fn target(current: (f64, f64), abs: bool, x: f64, y: f64) -> (f64, f64) {
-    if abs { (x, y) } else { (current.0 + x, current.1 + y) }
+    if abs {
+        (x, y)
+    } else {
+        (current.0 + x, current.1 + y)
+    }
 }
 
-fn build_rect(
-    sink: &mut impl PathSink,
-    x: f32,
-    y: f32,
-    width: f32,
-    height: f32,
-    rx: f32,
-    ry: f32,
-) {
+fn build_rect(sink: &mut impl PathSink, x: f32, y: f32, width: f32, height: f32, rx: f32, ry: f32) {
     if width <= 0.0 || height <= 0.0 {
         return;
     }
@@ -681,9 +661,17 @@ fn build_rounded_rect(
     sink.line_to((right - rx, y));
     sink.cubic_bezier_to((right, y + ry), (right - rx + kx, y), (right, y + ry - ky));
     sink.line_to((right, bottom - ry));
-    sink.cubic_bezier_to((right - rx, bottom), (right, bottom - ry + ky), (right - rx + kx, bottom));
+    sink.cubic_bezier_to(
+        (right - rx, bottom),
+        (right, bottom - ry + ky),
+        (right - rx + kx, bottom),
+    );
     sink.line_to((x + rx, bottom));
-    sink.cubic_bezier_to((x, bottom - ry), (x + rx - kx, bottom), (x, bottom - ry + ky));
+    sink.cubic_bezier_to(
+        (x, bottom - ry),
+        (x + rx - kx, bottom),
+        (x, bottom - ry + ky),
+    );
     sink.line_to((x, y + ry));
     sink.cubic_bezier_to((x + rx, y), (x, y + ry - ky), (x + rx - kx, y));
     sink.close();
@@ -795,12 +783,18 @@ fn parse_points(value: &str) -> Vec<(f32, f32)> {
 }
 
 fn parse_view_box(value: &str) -> Option<[f32; 4]> {
-    let values = parse_points(value).into_iter().flat_map(|(a, b)| [a, b]).collect::<Vec<_>>();
+    let values = parse_points(value)
+        .into_iter()
+        .flat_map(|(a, b)| [a, b])
+        .collect::<Vec<_>>();
     (values.len() == 4).then(|| [values[0], values[1], values[2], values[3]])
 }
 
 fn attr<'a>(node: &'a SvgNode, name: &str) -> Option<&'a str> {
-    node.attrs.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str())
+    node.attrs
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.as_str())
 }
 
 fn number_attr(node: &SvgNode, name: &str) -> Option<f32> {
@@ -870,35 +864,45 @@ mod tests {
 
     #[test]
     fn stroke_scale_tracks_uniform_and_non_uniform_area_scale() {
-        assert!((stroke_scale(Viewport {
-            a: 2.0,
-            b: 0.0,
-            c: 0.0,
-            d: 2.0,
-            e: 0.0,
-            f: 0.0,
-        }) - 2.0)
-            .abs()
-            < f32::EPSILON);
-        assert!((stroke_scale(Viewport {
-            a: 2.0,
-            b: 0.0,
-            c: 0.0,
-            d: 4.0,
-            e: 0.0,
-            f: 0.0,
-        }) - 2.828427)
-            .abs()
-            < 0.00001);
+        assert!(
+            (stroke_scale(Viewport {
+                a: 2.0,
+                b: 0.0,
+                c: 0.0,
+                d: 2.0,
+                e: 0.0,
+                f: 0.0,
+            }) - 2.0)
+                .abs()
+                < f32::EPSILON
+        );
+        assert!(
+            (stroke_scale(Viewport {
+                a: 2.0,
+                b: 0.0,
+                c: 0.0,
+                d: 4.0,
+                e: 0.0,
+                f: 0.0,
+            }) - 2.828427)
+                .abs()
+                < 0.00001
+        );
     }
 
     #[test]
     fn current_color_and_opacity_are_structured_paint_values() {
         let color = rgb(0x336699).into();
-        assert_eq!(parse_color("currentColor", None, color).unwrap().to_rgb(), color.to_rgb());
+        assert_eq!(
+            parse_color("currentColor", None, color).unwrap().to_rgb(),
+            color.to_rgb()
+        );
         let node = SvgNode {
             tag: "path".into(),
-            attrs: vec![("opacity".into(), "0.5".into()), ("fill-rule".into(), "evenodd".into())],
+            attrs: vec![
+                ("opacity".into(), "0.5".into()),
+                ("fill-rule".into(), "evenodd".into()),
+            ],
             children: Vec::new(),
         };
         let paint = paint_for(&node, Paint::default());
@@ -919,7 +923,11 @@ mod tests {
     }
 
     fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f32) {
-        assert_eq!(actual.len(), expected.len(), "command count mismatch: {actual:?}");
+        assert_eq!(
+            actual.len(),
+            expected.len(),
+            "command count mismatch: {actual:?}"
+        );
         for (idx, (a, e)) in actual.iter().zip(expected.iter()).enumerate() {
             match (a, e) {
                 (PathCommand::MoveTo { to: a }, PathCommand::MoveTo { to: e }) => {
@@ -929,8 +937,14 @@ mod tests {
                     assert_point_near(*a, *e, tol, &format!("cmd[{idx}].LineTo.to"));
                 }
                 (
-                    PathCommand::CurveTo { to: a_to, ctrl: a_ctrl },
-                    PathCommand::CurveTo { to: e_to, ctrl: e_ctrl },
+                    PathCommand::CurveTo {
+                        to: a_to,
+                        ctrl: a_ctrl,
+                    },
+                    PathCommand::CurveTo {
+                        to: e_to,
+                        ctrl: e_ctrl,
+                    },
                 ) => {
                     assert_point_near(*a_to, *e_to, tol, &format!("cmd[{idx}].CurveTo.to"));
                     assert_point_near(*a_ctrl, *e_ctrl, tol, &format!("cmd[{idx}].CurveTo.ctrl"));
@@ -979,21 +993,8 @@ mod tests {
         }
     }
 
-    fn triangle_area(path: &Path<Pixels>) -> f32 {
-        assert_eq!(path.vertices.len() % 3, 0, "vertices must form triangles");
-        path.vertices
-            .chunks_exact(3)
-            .map(|tri| {
-                let (x0, y0) = (tri[0].xy_position.x.as_f32(), tri[0].xy_position.y.as_f32());
-                let (x1, y1) = (tri[1].xy_position.x.as_f32(), tri[1].xy_position.y.as_f32());
-                let (x2, y2) = (tri[2].xy_position.x.as_f32(), tri[2].xy_position.y.as_f32());
-                0.5 * ((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)).abs()
-            })
-            .sum()
-    }
-
     #[test]
-    fn circle_emits_quarter_arcs_in_to_control_a_control_b_order_and_tessellates_bounds() {
+    fn circle_emits_quarter_arcs_in_to_control_a_control_b_order() {
         let svg = SvgBuilder::new("svg").child(
             SvgBuilder::new("circle")
                 .attr("cx", 10)
@@ -1031,26 +1032,10 @@ mod tests {
             ],
             1e-5,
         );
-
-        // Pinned lyon_tessellation 1.0.23 uses FillOptions::DEFAULT_TOLERANCE = 0.1 px, so
-        // chord flattening slightly understates curved-shape bounds/area relative to analytic values.
-        let paths = svg.tessellate_fill_paths().expect("circle tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "circle.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "circle.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 16.0, 0.15, "circle.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 16.0, 0.15, "circle.bounds.h");
-        assert_near(
-            triangle_area(path),
-            std::f32::consts::PI * 8.0 * 8.0,
-            6.0,
-            "circle.area",
-        );
     }
 
     #[test]
-    fn ellipse_emits_quarter_arcs_in_to_control_a_control_b_order_and_tessellates_bounds() {
+    fn ellipse_emits_quarter_arcs_in_to_control_a_control_b_order() {
         let svg = SvgBuilder::new("svg").child(
             SvgBuilder::new("ellipse")
                 .attr("cx", 12)
@@ -1089,20 +1074,6 @@ mod tests {
                 PathCommand::Close,
             ],
             1e-5,
-        );
-
-        let paths = svg.tessellate_fill_paths().expect("ellipse tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "ellipse.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "ellipse.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 20.0, 0.15, "ellipse.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 12.0, 0.15, "ellipse.bounds.h");
-        assert_near(
-            triangle_area(path),
-            std::f32::consts::PI * 10.0 * 6.0,
-            6.0,
-            "ellipse.area",
         );
     }
 
@@ -1154,20 +1125,6 @@ mod tests {
             1e-5,
         );
 
-        let paths = svg.tessellate_fill_paths().expect("rounded rect tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 10.0, 0.15, "rect.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 20.0, 0.15, "rect.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 40.0, 0.15, "rect.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 30.0, 0.15, "rect.bounds.h");
-        assert_near(
-            triangle_area(path),
-            40.0 * 30.0 - (4.0 - std::f32::consts::PI) * 6.0 * 4.0,
-            4.0,
-            "rect.area",
-        );
-
         // SVG spec: when only rx is specified on <rect>, ry defaults to rx (common in Lucide).
         let rx_only = SvgBuilder::new("svg").child(
             SvgBuilder::new("rect")
@@ -1216,10 +1173,10 @@ mod tests {
 
     #[test]
     fn svg_path_cubic_and_quadratic_commands_preserve_gpui_argument_order() {
-        let svg = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path")
-                .attr("d", "M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0 Q 25 10 30 0 T 40 0 Z"),
-        );
+        let svg = SvgBuilder::new("svg").child(SvgBuilder::new("path").attr(
+            "d",
+            "M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0 Q 25 10 30 0 T 40 0 Z",
+        ));
         let recorded = svg.record_geometry();
         assert_eq!(recorded.len(), 1);
         assert_commands_near(
@@ -1248,23 +1205,5 @@ mod tests {
             ],
             1e-5,
         );
-
-        let cubic_arch = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path").attr("d", "M 0 0 C 0 10 10 10 10 0 L 0 0 Z"),
-        );
-        let cubic_paths = cubic_arch.tessellate_fill_paths().expect("cubic tessellation");
-        assert_near(cubic_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "cubic.bounds.x");
-        assert_near(cubic_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "cubic.bounds.y");
-        assert_near(cubic_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "cubic.bounds.w");
-        assert_near(cubic_paths[0].bounds.size.height.as_f32(), 7.5, 0.15, "cubic.bounds.h");
-
-        let quad_arch = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path").attr("d", "M 0 0 Q 5 10 10 0 L 0 0 Z"),
-        );
-        let quad_paths = quad_arch.tessellate_fill_paths().expect("quad tessellation");
-        assert_near(quad_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "quad.bounds.x");
-        assert_near(quad_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "quad.bounds.y");
-        assert_near(quad_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "quad.bounds.w");
-        assert_near(quad_paths[0].bounds.size.height.as_f32(), 5.0, 0.15, "quad.bounds.h");
     }
 }

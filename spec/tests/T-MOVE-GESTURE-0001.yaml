@@ -58,7 +58,7 @@ implementations:
     notes:
       - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/fixtures/gpui-ordinary-values/consumer.rs (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
       - The checked-in move_gesture_* tests exercise actual generated owners through GPUI framework dispatch, including early attachment, local samples, continuation outside initial bounds, release ordering, cancellation and restart, cross-window isolation, duplicate ownership refusal, replacement and disposal. No fresh passing execution is claimed by this record.
-      - The producer and README bind the default SDK to GPUI 62e5991dd0f0c8a3af8d5e7e9c4652490d468db8; this spec change does not change that pin. Physical touch-device input, pen, thresholds, velocity, keyboard movement and general recognizer competition require separate evidence.
+      - The default SDK is gpui 0.3.0 from crates.io. Physical touch-device input, pen, thresholds, velocity, keyboard movement and general recognizer competition require separate evidence.
   - id: gpui-native-direct-touch-claim
     kind: fixture
     status: missing
