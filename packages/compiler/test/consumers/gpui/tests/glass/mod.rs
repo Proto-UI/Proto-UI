@@ -1,0 +1,284 @@
+//! Where glass takes its background from, and what a part shows when it cannot be glass.
+
+use crate::support::ObservedText;
+use gpui::{
+    deferred, div, point, prelude::*, px, rgb, rgba, size, Bounds, Context, DevicePixels, Div,
+    HeadlessAppContext, HeadlessAtlas, Hsla, PlatformAtlas, PlatformHeadlessRenderer, ScaledPixels,
+    Size, Window, WindowHandle,
+};
+use image::{Rgba as Pixel, RgbaImage};
+use proto_ui_gpui_support::glass::*;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
+
+const PLATE: u32 = 0x336699;
+
+thread_local! {
+    /// What the model was asked to draw.
+    static DRAWN: RefCell<Vec<Input>> = const { RefCell::new(Vec::new()) };
+}
+/// Not an optical model: records its input and draws one grey with an outset of 4.
+fn model(input: &Input) -> Picture {
+    DRAWN.with_borrow_mut(|drawn| drawn.push(input.clone()));
+    let side = |length: f32| (length * input.scale).round() as u32 + 8;
+    let (width, height) = (side(input.size.width), side(input.size.height));
+    Picture {
+        rgba: RgbaImage::from_pixel(width, height, Pixel([9, 9, 9, 255])),
+        outset: 4,
+    }
+}
+
+/// Keeps the images and the filled boxes of a captured scene.
+#[derive(Clone, Default)]
+struct Painted {
+    atlas: Arc<HeadlessAtlas>,
+    images: Rc<RefCell<Vec<Bounds<ScaledPixels>>>>,
+    fills: Rc<RefCell<Vec<Option<Hsla>>>>,
+}
+impl PlatformHeadlessRenderer for Painted {
+    fn render_scene(&mut self, _: &gpui::Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
+        Ok(())
+    }
+    fn render_scene_to_image(
+        &mut self,
+        scene: &gpui::Scene,
+        size: Size<DevicePixels>,
+    ) -> gpui::Result<RgbaImage> {
+        self.images.replace(
+            scene
+                .polychrome_sprites
+                .iter()
+                .map(|sprite| sprite.bounds)
+                .collect(),
+        );
+        self.fills.replace(
+            scene
+                .quads
+                .iter()
+                .map(|quad| quad.background.as_solid())
+                .collect(),
+        );
+        Ok(RgbaImage::new(size.width.0 as u32, size.height.0 as u32))
+    }
+    fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
+        self.atlas.clone()
+    }
+}
+
+struct Page {
+    source: Option<Rc<Source>>,
+    pressed: bool,
+    deferred: bool,
+    style: fn(Div) -> Div,
+    kept: Kept,
+    outcomes: Rc<RefCell<Vec<Outcome>>>,
+}
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let part = (self.style)(div().w(px(40.)).h(px(20.)).bg(rgb(PLATE)).rounded_full());
+        let request = Request {
+            variant: Variant::Regular,
+            tint: false,
+            pressed: self.pressed,
+        };
+        let outcomes = self.outcomes.clone();
+        let part = glass(
+            part,
+            request,
+            self.kept.clone(),
+            model,
+            move |outcome, _| outcomes.borrow_mut().push(outcome),
+        );
+        let part = if self.deferred {
+            deferred(part).into_any_element()
+        } else {
+            part.into_any_element()
+        };
+        let room = div().size(px(100.)).pt(px(30.)).pl(px(50.)).child(part);
+        div().p(px(10.)).child(match &self.source {
+            Some(source) => scene(source.clone(), room).into_any_element(),
+            None => room.into_any_element(),
+        })
+    }
+}
+
+struct Stage {
+    cx: HeadlessAppContext,
+    window: WindowHandle<Page>,
+    painted: Painted,
+}
+impl Stage {
+    fn new(preferences: Option<Preferences>, change: impl FnOnce(&mut Page)) -> Self {
+        DRAWN.take();
+        let painted = Painted::default();
+        let slot = painted.clone();
+        let mut cx = HeadlessAppContext::with_platform(
+            Arc::new(ObservedText::default()),
+            Arc::new(()),
+            move || Ok(Some(Box::new(slot.clone()))),
+        );
+        if let Some(preferences) = preferences {
+            cx.update(|cx| preferences.state(cx));
+        }
+        let mut page = Page {
+            source: Some(Source::color([0.5; 3])),
+            pressed: false,
+            deferred: false,
+            style: |part| part,
+            kept: Kept::default(),
+            outcomes: Rc::default(),
+        };
+        change(&mut page);
+        let window = cx
+            .open_window(size(px(200.), px(200.)), |_, cx| cx.new(|_| page))
+            .unwrap();
+        let mut stage = Self {
+            cx,
+            window,
+            painted,
+        };
+        stage.show(|_| {});
+        stage
+    }
+    fn show(&mut self, change: impl FnOnce(&mut Page)) {
+        let window = self.window;
+        window
+            .update(&mut self.cx, |page, _, cx| {
+                change(page);
+                cx.notify();
+            })
+            .unwrap();
+        self.cx.run_until_parked();
+        self.cx.capture_screenshot(window.into()).unwrap();
+        self.cx.run_until_parked();
+    }
+    fn has_plate(&self) -> bool {
+        self.painted
+            .fills
+            .borrow()
+            .contains(&Some(rgb(PLATE).into()))
+    }
+    fn outcomes(&mut self) -> Vec<Outcome> {
+        self.window
+            .update(&mut self.cx, |page, _, _| page.outcomes.borrow().clone())
+            .unwrap()
+    }
+}
+fn allowed() -> Option<Preferences> {
+    let none = Preference::NoPreference;
+    Some(Preferences {
+        transparency: none,
+        contrast: none,
+        forced_colors: none,
+        scheme: Some(Scheme::Dark),
+    })
+}
+
+#[test]
+fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
+    // Red grows to the right and green grows down, one level for each pixel of the scene.
+    let ramp = RgbaImage::from_fn(100, 100, |x, y| Pixel([x as u8, y as u8, 0, 255]));
+    let mut stage = Stage::new(allowed(), |page| {
+        page.source = Some(Source::image(ramp).unwrap())
+    });
+    let scale = stage
+        .cx
+        .update_window(stage.window.into(), |_, w, _| w.scale_factor())
+        .unwrap();
+    let [input] = &DRAWN.take()[..] else {
+        panic!("expected one picture")
+    };
+    assert_eq!((input.size, input.radius), (size(40., 20.), 10.));
+    assert_eq!(
+        (input.origin, input.scene),
+        (point(50., 30.), size(100., 100.))
+    );
+    assert_eq!(
+        (input.scheme, input.tint, input.pressed),
+        (Scheme::Dark, None, false)
+    );
+    let level = |rgb: Rgb| rgb.map(|v| (v * 255. * 100.).round() / 100.);
+    assert_eq!(level(input.behind(0.5, 0.5)), [50., 30., 0.]);
+    assert_eq!(level(input.behind(8., 4.)), [57.5, 33.5, 0.]);
+    assert_eq!(level(input.behind(500., -500.)), [99., 0., 0.]);
+
+    // The picture lies around the box of the part, in place of its background.
+    let edge = |v: f32| px(v).scale(scale);
+    let outset = ScaledPixels::from(4.);
+    let part = Bounds::new(point(edge(60.), edge(40.)), size(edge(40.), edge(20.)));
+    let room = Bounds::new(point(edge(10.), edge(10.)), size(edge(100.), edge(100.)));
+    assert_eq!(*stage.painted.images.borrow(), [room, part.dilate(outset)]);
+    assert!(!stage.has_plate());
+
+    stage.show(|_| {});
+    assert_eq!(DRAWN.take().len(), 0, "nothing changed");
+    stage.show(|page| page.pressed = true);
+    assert_eq!(DRAWN.take().len(), 1);
+    stage.show(|page| page.source = Some(Source::color([0.; 3])));
+    assert_eq!(DRAWN.take()[0].behind(3., 3.), [0.; 3]);
+    assert_eq!(stage.outcomes(), [Ok(())], "reported once");
+}
+
+#[test]
+fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
+    let state = |change: fn(&mut Preferences)| {
+        let mut preferences = allowed().unwrap();
+        change(&mut preferences);
+        Some(preferences)
+    };
+    type Change = fn(&mut Page);
+    let cases: [(Option<Preferences>, Change, Refusal); 7] = [
+        (None, |_| {}, Refusal::Preference("reduced-transparency")),
+        (
+            state(|stated| stated.transparency = Preference::Restricted),
+            |_| {},
+            Refusal::Preference("reduced-transparency"),
+        ),
+        (
+            state(|stated| stated.contrast = Preference::Unknown),
+            |_| {},
+            Refusal::Preference("contrast"),
+        ),
+        (
+            allowed(),
+            |page| page.source = None,
+            Refusal::SourceUnavailable,
+        ),
+        (
+            allowed(),
+            |page| page.deferred = true,
+            Refusal::SourceUnavailable,
+        ),
+        (
+            allowed(),
+            |page| page.style = |part| part.rounded_tl_none(),
+            Refusal::CornersUnequal,
+        ),
+        (
+            allowed(),
+            |page| page.style = |part| part.bg(rgba(0x33669980)),
+            Refusal::FallbackMissing,
+        ),
+    ];
+    for (index, (preferences, change, refusal)) in cases.into_iter().enumerate() {
+        let mut stage = Stage::new(preferences, change);
+        assert_eq!(stage.outcomes(), [Err(refusal)], "case {index}");
+        assert_eq!(DRAWN.take().len(), 0, "case {index}");
+        assert!(stage.painted.images.borrow().is_empty(), "case {index}");
+        assert!(
+            stage.has_plate() || refusal == Refusal::FallbackMissing,
+            "case {index}"
+        );
+    }
+    // Glass comes back and goes away with the preference.
+    let mut stage = Stage::new(allowed(), |_| {});
+    stage.cx.update(|cx| Preferences::default().state(cx));
+    stage.show(|_| {});
+    assert!(stage.has_plate());
+    assert_eq!(
+        stage.outcomes(),
+        [Ok(()), Err(Refusal::Preference("reduced-transparency"))]
+    );
+
+    let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
+    assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
+}

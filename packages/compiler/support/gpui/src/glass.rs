@@ -1,0 +1,453 @@
+//! Glass over a background that the application states.
+//!
+//! GPUI cannot sample what is painted below an element. The application therefore states its
+//! background with [`scene`], which also paints it. A glass part inside computes its picture from
+//! that source and paints it as an image. Only the source shows through the glass: other content
+//! between the scene and the part, and other glass, do not. A part that is painted outside the
+//! scene, such as a deferred overlay, has no source and keeps its opaque background.
+//!
+//! GPUI does not draw a cached view again when the scene around it changes. Notify that view.
+use crate::{B, G, I};
+use gpui::{accesskit as ak, *};
+use image::{Frame, RgbaImage};
+use std::{cell::RefCell, fmt, panic::Location, rc::Rc, sync::Arc};
+
+/// Opaque sRGB channels from 0 to 1.
+pub type Rgb = [f32; 3];
+
+/// Why a part shows its opaque background instead of glass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// No scene around the part, or a source with transparent pixels.
+    SourceUnavailable,
+    SourceTooLarge,
+    CornersUnequal,
+    /// The part has no opaque background of one colour, which glass falls back to.
+    FallbackMissing,
+    /// This preference asks for no glass, or nobody has stated it.
+    Preference(&'static str),
+}
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SourceUnavailable => f.write_str("source-unavailable"),
+            Self::SourceTooLarge => f.write_str("source-too-large"),
+            Self::CornersUnequal => f.write_str("corners-unequal"),
+            Self::FallbackMissing => f.write_str("fallback-missing"),
+            Self::Preference(name) => write!(f, "preference: {name}"),
+        }
+    }
+}
+impl std::error::Error for Refusal {}
+
+/// A background that the application states.
+pub struct Source(Pixmap);
+enum Pixmap {
+    Color(Rgb),
+    Image {
+        rgba: RgbaImage,
+        painted: Arc<RenderImage>,
+    },
+}
+/// The largest side of a texture that WebGPU guarantees.
+const LARGEST: u32 = 8192;
+
+impl Source {
+    pub fn color(color: Rgb) -> Rc<Self> {
+        Rc::new(Self(Pixmap::Color(color)))
+    }
+    /// An opaque sRGB image. The scene stretches it over its box.
+    pub fn image(rgba: RgbaImage) -> Result<Rc<Self>, Refusal> {
+        if rgba.width().max(rgba.height()) > LARGEST {
+            return Err(Refusal::SourceTooLarge);
+        }
+        if rgba.is_empty() || rgba.pixels().any(|pixel| pixel[3] != 255) {
+            return Err(Refusal::SourceUnavailable);
+        }
+        let painted = painted(rgba.clone());
+        Ok(Rc::new(Self(Pixmap::Image { rgba, painted })))
+    }
+    /// The colour at a place in the scene, where both coordinates go from 0 to 1. A place outside
+    /// has the colour of the nearest edge.
+    pub fn at(&self, x: f32, y: f32) -> Rgb {
+        let rgba = match &self.0 {
+            Pixmap::Color(color) => return *color,
+            Pixmap::Image { rgba, .. } => rgba,
+        };
+        let axis = |v: f32, length: u32| {
+            let v = (v * length as f32 - 0.5).clamp(0., length as f32 - 1.);
+            (v as u32, (v as u32 + 1).min(length - 1), v.fract())
+        };
+        let (left, right, fx) = axis(x, rgba.width());
+        let (top, bottom, fy) = axis(y, rgba.height());
+        std::array::from_fn(|c| {
+            let row = |y| {
+                let [a, b] = [left, right].map(|x| f32::from(rgba.get_pixel(x, y)[c]));
+                a + (b - a) * fx
+            };
+            (row(top) + (row(bottom) - row(top)) * fy) / 255.
+        })
+    }
+}
+
+/// GPUI takes blue first and multiplies by alpha itself.
+fn painted(mut rgba: RgbaImage) -> Arc<RenderImage> {
+    rgba.pixels_mut().for_each(|pixel| pixel.0.swap(0, 2));
+    Arc::new(RenderImage::new([Frame::new(rgba)]))
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Preference {
+    #[default]
+    Unknown,
+    NoPreference,
+    /// Less transparency, more contrast, or forced colours.
+    Restricted,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scheme {
+    Light,
+    Dark,
+}
+
+/// What GPUI cannot report. The application states it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Preferences {
+    pub transparency: Preference,
+    pub contrast: Preference,
+    pub forced_colors: Preference,
+    /// For an application with its own theme. Otherwise the appearance of the window counts.
+    pub scheme: Option<Scheme>,
+}
+impl Global for Preferences {}
+impl Preferences {
+    /// States the preferences and draws every window again.
+    pub fn state(self, cx: &mut App) {
+        cx.set_global(self);
+        cx.refresh_windows();
+    }
+    /// The only place that decides what an unstated preference means.
+    fn admit(self) -> Result<(), Refusal> {
+        for (name, preference) in [
+            ("reduced-transparency", self.transparency),
+            ("contrast", self.contrast),
+            ("forced-colors", self.forced_colors),
+        ] {
+            if preference != Preference::NoPreference {
+                return Err(Refusal::Preference(name));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The scenes around the element that GPUI prepaints now, the nearest last.
+#[derive(Default)]
+struct Scenes(Vec<(Rc<Source>, Bounds<Pixels>)>);
+impl Global for Scenes {}
+
+/// Paints `source` below `element` and states it to the glass inside. `element` must not have a
+/// background of its own.
+pub fn scene<E: IntoElement>(source: Rc<Source>, element: E) -> impl IntoElement {
+    Scene(source, element.into_element())
+}
+struct Scene<E>(Rc<Source>, E);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Variant {
+    Regular,
+    Clear,
+}
+
+/// Everything that a picture of glass depends on. Lengths are logical pixels.
+#[derive(Clone)]
+pub struct Input {
+    /// The box of the part. GPUI has put its edges on device pixels.
+    pub size: Size<f32>,
+    pub radius: f32,
+    /// Device pixels for each logical pixel.
+    pub scale: f32,
+    pub variant: Variant,
+    pub scheme: Scheme,
+    pub tint: Option<Rgb>,
+    pub fallback: Rgb,
+    pub pressed: bool,
+    pub source: Rc<Source>,
+    /// The top left of the part in the scene.
+    pub origin: Point<f32>,
+    pub scene: Size<f32>,
+}
+impl Input {
+    /// What the scene shows at a place of the part.
+    pub fn behind(&self, x: f32, y: f32) -> Rgb {
+        self.source.at(
+            (self.origin.x + x) / self.scene.width,
+            (self.origin.y + y) / self.scene.height,
+        )
+    }
+    fn same(&self, other: &Self) -> bool {
+        let rest = |i: &Self| {
+            (
+                (i.size, i.radius, i.scale, i.origin, i.scene),
+                (i.variant, i.scheme, i.tint, i.fallback, i.pressed),
+            )
+        };
+        Rc::ptr_eq(&self.source, &other.source) && rest(self) == rest(other)
+    }
+}
+/// sRGB with straight alpha: opaque in the shape, with alpha for the shadow and rim outside it.
+pub struct Picture {
+    pub rgba: RgbaImage,
+    /// Device pixels around the box of the part, on every side.
+    pub outset: u32,
+}
+/// The optical model.
+pub type Draw = fn(&Input) -> Picture;
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Request {
+    pub variant: Variant,
+    /// Whether the glass takes the background colour of the part.
+    pub tint: bool,
+    pub pressed: bool,
+}
+
+/// What a part shows. Glass always comes from the stated scene, whatever source the part asks
+/// for, and it holds the appearance of the scheme.
+pub type Outcome = Result<(), Refusal>;
+
+/// The picture of one part. Its view keeps it between frames.
+#[derive(Clone, Default)]
+pub struct Kept(Rc<RefCell<State>>);
+#[derive(Default)]
+struct State {
+    picture: Option<(Input, Arc<RenderImage>, u32)>,
+    reported: Option<Outcome>,
+}
+
+/// Paints glass in place of the background of `element`, or leaves the background when it cannot.
+/// `report` runs after the update when the outcome changes.
+pub fn glass<E: Element + Styled>(
+    element: E,
+    request: Request,
+    kept: Kept,
+    draw: Draw,
+    report: impl Fn(Outcome, &mut App) + 'static,
+) -> impl Element {
+    Glass {
+        element,
+        request,
+        kept,
+        draw,
+        report: Rc::new(report),
+    }
+}
+struct Glass<E> {
+    element: E,
+    request: Request,
+    kept: Kept,
+    draw: Draw,
+    report: Rc<dyn Fn(Outcome, &mut App)>,
+}
+impl<E: Element + Styled> Glass<E> {
+    fn input(&mut self, bounds: B, window: &Window, cx: &App) -> Result<Input, Refusal> {
+        let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
+        preferences.admit()?;
+        let (source, scene) = cx
+            .try_global::<Scenes>()
+            .and_then(|scenes| scenes.0.last().cloned())
+            .ok_or(Refusal::SourceUnavailable)?;
+        let style = self.element.style();
+        let fallback = style
+            .background
+            .as_ref()
+            .and_then(|fill| fill.color()?.as_solid())
+            .filter(|color| color.a == 1.)
+            .ok_or(Refusal::FallbackMissing)?;
+        let Rgba { r, g, b, .. } = fallback.into();
+        let corners = &style.corner_radii;
+        let [radius, others @ ..] = [
+            corners.top_left,
+            corners.top_right,
+            corners.bottom_right,
+            corners.bottom_left,
+        ]
+        .map(|corner| corner.map_or(px(0.), |corner| corner.to_pixels(window.rem_size())));
+        if others.iter().any(|other| *other != radius) {
+            return Err(Refusal::CornersUnequal);
+        }
+        let size = bounds.size.map(Pixels::as_f32);
+        Ok(Input {
+            size,
+            radius: radius.as_f32().min(size.width.min(size.height) / 2.),
+            scale: window.scale_factor(),
+            variant: self.request.variant,
+            scheme: preferences.scheme.unwrap_or(match window.appearance() {
+                WindowAppearance::Dark | WindowAppearance::VibrantDark => Scheme::Dark,
+                WindowAppearance::Light | WindowAppearance::VibrantLight => Scheme::Light,
+            }),
+            tint: self.request.tint.then_some([r, g, b]),
+            fallback: [r, g, b],
+            pressed: self.request.pressed,
+            source,
+            origin: (bounds.origin - scene.origin).map(Pixels::as_f32),
+            scene: scene.size.map(Pixels::as_f32),
+        })
+    }
+    /// Brings the kept picture up to date.
+    fn place(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
+        let input = self.input(bounds, window, cx);
+        let mut state = self.kept.0.borrow_mut();
+        let outcome = input.as_ref().map(|_| ()).map_err(|refusal| *refusal);
+        if state.reported != Some(outcome) {
+            state.reported = Some(outcome);
+            let report = self.report.clone();
+            cx.defer(move |cx| report(outcome, cx));
+        }
+        let current = |input: &Input| {
+            state
+                .picture
+                .as_ref()
+                .is_some_and(|kept| kept.0.same(input))
+        };
+        if input.as_ref().is_ok_and(current) {
+            return;
+        }
+        // An empty box, as in a hidden part, has nothing to draw.
+        let next = input
+            .ok()
+            .filter(|input| input.size.width > 0. && input.size.height > 0.);
+        let next = next.map(|input| {
+            let Picture { rgba, outset } = (self.draw)(&input);
+            (input, painted(rgba), outset)
+        });
+        if let Some((_, old, _)) = std::mem::replace(&mut state.picture, next) {
+            // GPUI drops it after the last frame that shows it.
+            let _ = window.drop_image(old);
+        }
+    }
+}
+
+type Prepaint<E> = <E as Element>::PrepaintState;
+type Layout<E> = <E as Element>::RequestLayoutState;
+
+/// The members that a wrapper passes on.
+macro_rules! forward {
+    ($field:tt) => {
+        type RequestLayoutState = Layout<E>;
+        type PrepaintState = Prepaint<E>;
+        fn id(&self) -> Option<ElementId> {
+            self.$field.id()
+        }
+        fn source_location(&self) -> Option<&'static Location<'static>> {
+            self.$field.source_location()
+        }
+        fn a11y_role(&self) -> Option<ak::Role> {
+            self.$field.a11y_role()
+        }
+        fn write_a11y_info(&self, node: &mut ak::Node) {
+            self.$field.write_a11y_info(node);
+        }
+        fn request_layout(
+            &mut self,
+            id: G,
+            inspector: I,
+            window: &mut Window,
+            cx: &mut App,
+        ) -> (LayoutId, Layout<E>) {
+            self.$field.request_layout(id, inspector, window, cx)
+        }
+    };
+}
+
+impl<E: Element> Element for Scene<E> {
+    forward!(1);
+    fn prepaint(
+        &mut self,
+        id: G,
+        inspector: I,
+        bounds: B,
+        layout: &mut Layout<E>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Prepaint<E> {
+        cx.default_global::<Scenes>()
+            .0
+            .push((self.0.clone(), bounds));
+        let state = self.1.prepaint(id, inspector, bounds, layout, window, cx);
+        cx.default_global::<Scenes>().0.pop();
+        state
+    }
+    fn paint(
+        &mut self,
+        id: G,
+        inspector: I,
+        bounds: B,
+        layout: &mut Layout<E>,
+        state: &mut Prepaint<E>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        match &self.0 .0 {
+            Pixmap::Color([r, g, b]) => {
+                window.paint_quad(fill(
+                    bounds,
+                    Rgba {
+                        r: *r,
+                        g: *g,
+                        b: *b,
+                        a: 1.,
+                    },
+                ));
+            }
+            Pixmap::Image { painted, .. } => {
+                paint(bounds, painted, window);
+            }
+        }
+        self.1
+            .paint(id, inspector, bounds, layout, state, window, cx);
+    }
+}
+
+/// Whether the atlas had room for the image.
+fn paint(bounds: B, image: &Arc<RenderImage>, window: &mut Window) -> bool {
+    window
+        .paint_image(bounds, bounds, Corners::default(), image.clone(), 0, false)
+        .is_ok()
+}
+
+impl<E: Element + Styled> Element for Glass<E> {
+    forward!(element);
+    fn prepaint(
+        &mut self,
+        id: G,
+        inspector: I,
+        bounds: B,
+        layout: &mut Layout<E>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Prepaint<E> {
+        self.place(bounds, window, cx);
+        self.element
+            .prepaint(id, inspector, bounds, layout, window, cx)
+    }
+    fn paint(
+        &mut self,
+        id: G,
+        inspector: I,
+        bounds: B,
+        layout: &mut Layout<E>,
+        state: &mut Prepaint<E>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some((input, image, outset)) = &self.kept.0.borrow().picture {
+            let area = bounds.dilate(px(*outset as f32 / input.scale));
+            if paint(area, image, window) {
+                self.element.style().background = None;
+            }
+        }
+        self.element
+            .paint(id, inspector, bounds, layout, state, window, cx);
+    }
+}
