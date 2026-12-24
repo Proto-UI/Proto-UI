@@ -11,6 +11,7 @@ import { datePickerRoot, datePickerContent, datePickerDay } from '../src/date-pi
 import { alertDialogRoot, alertDialogMask } from '../src/alert-dialog';
 import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
 import { meterRoot, meterIndicator } from '../src/meter';
+import { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem } from '../src/dropdown';
 
 for (const proto of [
   separatorRoot,
@@ -34,6 +35,10 @@ for (const proto of [
   collapsibleContent,
   meterRoot,
   meterIndicator,
+  dropdownRoot,
+  dropdownTrigger,
+  dropdownContent,
+  dropdownItem,
 ]) {
   if (proto && !customElements.get(proto.name)) AdaptToWebComponent(proto as any);
 }
@@ -134,6 +139,46 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await flush();
     expect(tokens(line)).toContain('bg-border');
     expect(tokens(line)).not.toContain('bg-foreground/20');
+  });
+
+  it('fills a menu row only for the pointer or the keyboard, and keeps the strong red where contrast needs it', async () => {
+    const change = stubMatchMedia({ '(prefers-contrast: no-preference)': true });
+    const root = document.createElement(dropdownRoot.name);
+    const trigger = document.createElement(dropdownTrigger.name);
+    const content = document.createElement(dropdownContent.name);
+    const rows = ['a', 'b'].map((value) => {
+      const row = document.createElement(dropdownItem.name);
+      setElementProps(row, { value, textValue: value, variant: 'destructive' });
+      return row;
+    });
+    content.append(...rows);
+    root.append(trigger, content);
+    document.body.append(root);
+    await flush();
+    const filled = () => rows.map((row) => tokens(row).includes('bg-fill'));
+
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    trigger.click();
+    await flush();
+    expect(document.activeElement).toBe(rows[0]);
+    expect(filled()).toEqual([false, false]);
+    expect(tokens(rows[0]!)).toContain('text-destructive');
+
+    rows[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await flush();
+    expect(document.activeElement).toBe(rows[1]);
+    expect(filled()).toEqual([false, true]);
+    expect(tokens(rows[1]!)).toContain('text-destructive-ink');
+
+    const mouse = { bubbles: true, pointerType: 'mouse', buttons: 0 };
+    rows[0]!.dispatchEvent(new PointerEvent('pointerenter', mouse));
+    rows[0]!.dispatchEvent(new PointerEvent('pointermove', mouse));
+    await flush();
+    expect(filled()).toEqual([true, false]);
+
+    await change({ '(prefers-contrast: no-preference)': false, '(prefers-contrast: more)': true });
+    expect(tokens(rows[1]!)).toContain('text-destructive-ink');
+    expect(tokens(rows[1]!)).not.toContain('text-destructive');
   });
 
   it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {

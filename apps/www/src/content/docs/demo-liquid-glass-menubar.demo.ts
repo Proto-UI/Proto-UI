@@ -32,7 +32,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs tracking-widest opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     attrs: { 'aria-hidden': 'true' },
                     children: ['⌘T'],
                   },
@@ -47,7 +47,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs tracking-widest opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     attrs: { 'aria-hidden': 'true' },
                     children: ['⌘N'],
                   },
@@ -61,7 +61,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {
@@ -73,7 +73,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs tracking-widest opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     attrs: { 'aria-hidden': 'true' },
                     children: ['⌘P'],
                   },
@@ -106,7 +106,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {
@@ -159,7 +159,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {

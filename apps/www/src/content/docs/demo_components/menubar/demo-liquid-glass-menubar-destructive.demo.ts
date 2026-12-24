@@ -36,7 +36,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {
@@ -72,7 +72,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {

@@ -13,13 +13,12 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-trigger',
-            className: 'h-36 w-72 border-dashed bg-secondary/70',
+            className: 'h-36 w-72',
             children: ['Right click here'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-content',
-            className: 'w-48',
             children: [
               {
                 kind: 'proto',
@@ -36,7 +35,7 @@ export default {
               {
                 kind: 'box',
                 attrs: { role: 'separator' },
-                className: 'mx-2 my-1 h-px bg-border/60',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
               },
               {
                 kind: 'proto',

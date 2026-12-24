@@ -1,6 +1,6 @@
 ---
 title: 'Menubar'
-description: 'A keyboard-coordinated Liquid Glass menu bar with concentric geometry, floating glass menu panels, and high-contrast opaque fallbacks.'
+description: 'A keyboard-coordinated Liquid Glass menu bar with glass menu panels and opaque fallbacks.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-A Liquid Glass horizontal menu bar with concentric corner radii (`rounded-2xl` outer containers with `p-1` padding and `rounded-xl` inner controls), applying optical glass material exclusively to open floating panels to avoid glass-on-glass stacking while preserving high-contrast opaque fallbacks.
+A horizontal menu bar whose menus open as glass panels with the sizes of the iOS 26 menu: 250px wide, 32px corners and rows 42px high. The bar and its triggers have no glass, so glass never lies on glass.
 
 ## Preview
 
@@ -37,17 +37,17 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Composition & Material Hierarchy
 
 ```text
-MenubarRoot (rounded-2xl p-1)
-├── MenubarTrigger (rounded-xl, prominent active fill)
-├── MenubarContent (rounded-2xl p-1, liquid-glass material when open)
-│   ├── MenubarItem (rounded-xl concentric highlight)
+MenubarRoot
+├── MenubarTrigger
+├── MenubarContent (glass while open)
+│   ├── MenubarItem
 │   └── MenubarItem
 └── ...
 ```
 
-- `Root` and `Trigger` stay ordinary non-glass controls so glass is never stacked on glass; expanded triggers elevate into a prominent primary fill.
-- `Content` declares a `liquid-glass` material candidate with a subtle inset specular rim when open and `material="auto"`, or renders its complete opaque surface when `material="opaque"`.
-- `Item` uses concentric `rounded-xl` geometry and preserves opaque readable text when disabled rather than dimming the entire surface with `opacity-50`.
+- `Root` and `Trigger` stay ordinary controls without glass. The trigger of the open menu has a flat gray fill.
+- `Content` is glass while open with `material="auto"`, and an opaque surface with `material="opaque"`. It has no border; a line appears only for increased contrast or forced colors.
+- The current `Item` is a flat gray fill whose corners are concentric with the panel. A disabled item uses muted text, not `opacity-50`.
 
 ### Keyboard and accessibility
 
@@ -59,7 +59,7 @@ MenubarRoot (rounded-2xl p-1)
 
 ### Destructive Actions
 
-Mark destructive commands with `variant="destructive"` for high-contrast red emphasis on focus.
+Mark destructive commands with `variant="destructive"` for a red label. Destructive labels use Apple's normal red, about 3.4:1 on light glass, which is not WCAG AA for text of this size. The strong red replaces it on a filled row, with `prefers-contrast: more`, and on hosts that cannot report the preference.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-menubar-destructive"

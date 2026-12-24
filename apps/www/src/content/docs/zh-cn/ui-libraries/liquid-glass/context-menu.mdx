@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Context Menu 将悬浮菜单置于内容层之上的控制层，仅在 `Content` 展开时声明 Liquid Glass 材质并搭配同心圆角（外层 `16px` + `4px` 内边距对应菜单项 `12px`），同时保留普通非玻璃 `Trigger` 避免玻璃叠玻璃，并在减少透明度、高对比度或减少动态效果偏好下自动回退至清晰不透明表面。
+Liquid Glass Context Menu 在指针位置打开玻璃面板，尺寸取自 iOS 26 菜单：宽 250px、圆角 32px、行高 42px。`Trigger` 保持不带玻璃的普通表面。在减少透明度、增强对比度或 `material="opaque"` 时，`Content` 回退为不透明表面。
 
 ## 预览
 
@@ -40,11 +40,13 @@ Liquid Glass Context Menu 将悬浮菜单置于内容层之上的控制层，仅
 ContextMenuRoot
 ├── ContextMenuTrigger (ordinary surface)
 └── ContextMenuContent (Liquid Glass floating layer)
-    ├── ContextMenuItem (concentric rounded-xl)
-    └── ContextMenuItem (concentric rounded-xl)
+    ├── ContextMenuItem
+    └── ContextMenuItem
 ```
 
 - **层级与同心几何**：`Trigger` 保持普通内容表面，仅浮层 `Content` 在展开时进入 Liquid Glass 通道；禁用态不依赖降低不透明度，确保回退表面对比度稳定。
+- **当前行**：平面灰色填充。用指针打开菜单时，焦点会移到第一行，但不显示填充；只有指针悬停或开始使用键盘后才显示。
+- **红色文字**：危险操作的文字使用 Apple 的常规红色，在浅色玻璃上约为 3.4:1，未达到该字号的 WCAG AA。在有填充的行上、`prefers-contrast: more` 时，以及无法报告该偏好的宿主上，改用加深的红色。
 - **动态与无障碍回退**：展开与收起动画遵循 `reducedMotion` 偏好自动停用；可通过 `material="opaque"` 显式关闭玻璃材质。
 
 ## 示例

@@ -36,7 +36,7 @@ export default {
                     kind: 'box',
                     tag: 'span',
                     ref: 'bookmarksMark',
-                    className: 'inline-block w-4 text-center',
+                    className: 'inline-block w-4 shrink-0 text-center',
                     attrs: { 'aria-hidden': 'true' },
                     children: [''],
                   },
@@ -57,7 +57,7 @@ export default {
                     kind: 'box',
                     tag: 'span',
                     ref: 'urlsMark',
-                    className: 'inline-block w-4 text-center',
+                    className: 'inline-block w-4 shrink-0 text-center',
                     attrs: { 'aria-hidden': 'true' },
                     children: ['✓'],
                   },
@@ -66,7 +66,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: '-mx-1 my-1 h-px bg-border',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
                 attrs: { role: 'separator' },
               },
               {

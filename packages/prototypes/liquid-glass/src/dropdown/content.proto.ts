@@ -4,6 +4,7 @@ import {
   type DropdownContentProps as BaseDropdownContentProps,
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
+import { EDGE, MENU } from '../overlay-surface';
 
 export interface DropdownContentProps extends BaseDropdownContentProps {
   /** Opaque suppresses optical glass when nested inside another glass surface. */
@@ -22,12 +23,21 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
     // Keep the existing entry animation within Base's finite perceptual phase.
     // A forwards-filled identity transform must not survive into optical rest.
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 0 });
-    // Concentric radii: rounded-2xl (16px) outer - p-2 (8px) = rounded-lg (8px) items.
     def.feedback.style.use(
       tw(
-        'z-50 min-w-32 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none rounded-2xl border border-border ring-1 ring-inset ring-border bg-secondary text-secondary-foreground p-2 shadow-lg'
+        MENU,
+        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
       )
     );
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },

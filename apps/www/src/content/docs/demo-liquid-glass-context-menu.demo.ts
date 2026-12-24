@@ -13,13 +13,12 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-trigger',
-            className: 'h-36 w-72 border-dashed bg-secondary/70',
+            className: 'h-36 w-72',
             children: ['Right click here'],
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-context-menu-content',
-            className: 'w-52',
             children: [
               {
                 kind: 'proto',
@@ -30,7 +29,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     children: ['⌘['],
                   },
                 ],
@@ -44,7 +43,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     children: ['⌘]'],
                   },
                 ],
@@ -58,7 +57,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs opacity-70',
+                    className: 'ml-auto text-[0.9375rem] leading-5 text-muted-foreground',
                     children: ['⌘R'],
                   },
                 ],
@@ -66,7 +65,7 @@ export default {
               {
                 kind: 'box',
                 attrs: { role: 'separator' },
-                className: 'mx-2 my-1 h-px bg-border/60',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
               },
               {
                 kind: 'proto',
@@ -83,7 +82,7 @@ export default {
               {
                 kind: 'box',
                 attrs: { role: 'separator' },
-                className: 'mx-2 my-1 h-px bg-border/60',
+                className: 'mx-[18px] my-2.5 h-px bg-foreground/10',
               },
               {
                 kind: 'proto',
@@ -94,7 +93,7 @@ export default {
                   {
                     kind: 'box',
                     tag: 'span',
-                    className: 'ml-auto text-xs',
+                    className: 'ml-auto text-[0.9375rem] leading-5',
                     children: ['⌫'],
                   },
                 ],

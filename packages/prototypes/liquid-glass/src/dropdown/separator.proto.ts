@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDropdownSeparator } from '@proto.ui/prototypes-base/dropdown/separator/proto';
+import { MENU_SEPARATOR } from '../overlay-surface';
 
 const dropdownSeparator = definePrototype({
   name: 'liquid-glass-dropdown-separator',
@@ -7,7 +8,7 @@ const dropdownSeparator = definePrototype({
     asDropdownSeparator();
     def.rule({
       when: () => true,
-      style: tw('mx-2 my-1 h-px bg-border'),
+      style: tw(MENU_SEPARATOR),
     });
     return () => null;
   },

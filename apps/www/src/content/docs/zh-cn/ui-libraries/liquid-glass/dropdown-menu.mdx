@@ -34,7 +34,8 @@ Liquid Glass Dropdown Menu 将下拉命令列表投影到浮动光学表面之�
   label="Dropdown Menu 用法示例"
 />
 
-- **同心几何与材质层次**：菜单容器使用外层 `rounded-2xl` 配合 `p-2` 内边距与 `rounded-lg` 菜单项保持同心圆角关系；菜单项本身不重复叠加玻璃层，避免玻璃叠玻璃。
+- **几何**：尺寸取自 iOS 26 菜单：宽 250px、圆角 32px，行高 42px、文字 17px，行与面板各边相距 10px。菜单项自身不使用玻璃；当前行是一块平面灰色填充，圆角与面板同心。用指针打开菜单时，焦点会移到第一行，但不显示填充；只有指针悬停或开始使用键盘后才显示。
+- **红色文字**：危险操作的文字使用 Apple 的常规红色，在浅色玻璃上约为 3.4:1，未达到该字号的 WCAG AA。在有填充的行上、`prefers-contrast: more` 时，以及无法报告该偏好的宿主上，改用加深的红色。
 - **材质自动回退与显式控制**：`Trigger` 与 `Content` 默认在可用画布背景上请求 `liquid-glass` 光学材质，并在无画布源、浮层传送至画布外或对比度偏好要求不透明时自动保持高对比度不透明表面；也可通过 `material="opaque"` 主动关闭玻璃材质。
 
 ## 示例
@@ -61,7 +62,7 @@ Liquid Glass Dropdown Menu 将下拉命令列表投影到浮动光学表面之�
 
 ### 不透明材质回退
 
-当触发器或浮层位于另一层玻璃工具栏内时，设置 `material="opaque"` 抑制玻璃叠加；禁用态触发器同样自动撤回光学材质并保持可读对比度。
+当触发器或浮层位于另一层玻璃工具栏内时，设置 `material="opaque"` 抑制玻璃叠加；禁用的 `regular` 触发器保留玻璃并把文字变灰，禁用的 `prominent` 触发器变为平面灰色填充。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-dropdown-menu-opaque"
