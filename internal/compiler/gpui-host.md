@@ -8,7 +8,7 @@ This page covers the GPUI target only. [Library coverage](library-coverage.md) c
 
 ## Anatomy parts
 
-On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
+On GPUI, a part whose role nothing in its module looks up needs no registration, so the claim prints nothing. ScrollArea parts, the Base Switch thumb and the Checkbox and Tabs indicators compile this way. [Authoring, IR and GPUI tests](../../packages/compiler/test/anatomy.node-test.mjs)
 
 ### Order and timing
 

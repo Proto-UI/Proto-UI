@@ -247,6 +247,7 @@ class DuostrapSwitchThumb extends HTMLElement {
                 percentage: percentage,
                 dragging: dragging
             })));
+            _root.style.setProperty("--pui-percentage", String(percentage));
         };
         return this.#view = {
             root: _root,
