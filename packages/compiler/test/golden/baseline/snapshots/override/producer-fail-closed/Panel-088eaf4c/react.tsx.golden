@@ -8,10 +8,6 @@ import { createElement, useInsertionEffect, useLayoutEffect, useRef, useState } 
 export interface PanelProps {
     readonly instanceAssociations?: InstanceAssociations;
 }
-type Data0 = "Control";
-function acc_name(): Data0 {
-    return "Control";
-}
 function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
@@ -75,7 +71,7 @@ function Panel(props: PanelProps) {
         ref: $bindView,
         tabIndex: 0,
         role: "heading",
-        "aria-label": acc_name() || undefined,
+        "aria-label": "Control",
         "aria-disabled": flag ? "true" : "false",
         "data-pui-a11y-actions": "activate"
     });

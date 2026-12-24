@@ -17,9 +17,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
         $preferences.attach(_root, $signal, $preferenceValues => {
@@ -49,6 +46,6 @@ function Panel(props: PanelProps) {
     }
     return createElement("i", {
         ref: $bindView
-    }, text());
+    }, depthOf(3) > 2 ? "deep" : "shallow");
 }
 export { Panel };

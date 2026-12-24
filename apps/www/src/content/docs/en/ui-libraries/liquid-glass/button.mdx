@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Button'
-description: 'A layered capsule button with selective prominent tint, optical material intent, and accessible opaque fallbacks.'
+description: 'A capsule button on glass with the sizes, type and colours of the Apple control.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Button distinguishes floating controls from content using capsule geometry, edge contrast, and V2 optical material intent: `regular` for everyday actions, `prominent` for a single selective primary action, and `destructive` for irreversible actions, with interaction and accessibility owned by Base Button.
+Liquid Glass Button has the sizes, type and colours that we measured on the glass buttons in the iOS 26.2 simulator. Use `regular` for everyday actions, `prominent` for the one main action of a group, and `destructive` for an action that cannot be undone. Base Button owns interaction and accessibility.
 
 ## Preview
 
@@ -51,8 +51,10 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 Design choices follow Apple's [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Color](https://developer.apple.com/design/human-interface-guidelines/color), and [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) guidance:
 
 - **Prominence hierarchy**: Reserve `variant="prominent"` for one primary action per group and keep remaining controls `regular`. Never stack glass buttons directly on top of another glass surface.
-- **Optical intent & opt-out**: `material="auto"` submits V2 liquid-glass optical intent with press deformation when the host supports a visible backdrop; `material="opaque"` explicitly opts into the high-contrast opaque surface.
-- **Accessibility preferences**: Reduced motion disables transitions and elastic press deformation while keeping static material. Reduced transparency, increased contrast, and forced colors fall back to readable opaque surfaces. Disabled buttons preserve full label and border legibility without fading the whole host.
+- **Glass and opaque**: `material="auto"` asks for glass where the host has a backdrop for it. `material="opaque"` always uses the solid fill.
+- **Contrast**: By default, prominent and destructive buttons use Apple's own colours. Their white label has a contrast of about 3.5:1, which does not reach WCAG AA for text of this size. When the reader asks for more contrast, the buttons use Apple's stronger colours, whose labels reach 4.5:1, and get an outline.
+- **Reduced motion and transparency**: Reduced motion keeps the glass still. Reduced transparency, increased contrast and forced colours use the solid fill.
+- **Touch size**: Apple recommends a target of at least 44 px. `lg` is 50 px high; `sm` and `default` are 28 and 34 px and suit a pointer, or a dense row with space around it.
 
 ## Examples
 
@@ -88,7 +90,13 @@ Use `variant="destructive"` for irreversible actions paired with a regular cance
 
 ### Sizes
 
-Choose from `sm`, `default`, `lg`, and circular `icon` button sizes.
+| Size      | Height | Side padding | Label |
+| --------- | ------ | ------------ | ----- |
+| `sm`      | 28 px  | 10 px        | 15 px |
+| `default` | 34 px  | 12 px        | 17 px |
+| `lg`      | 50 px  | 20 px        | 17 px |
+
+`icon-sm`, `icon` and `icon-lg` are circles of the same heights.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button-sizes"
@@ -108,7 +116,7 @@ Compare default `material="auto"` against explicit `material="opaque"` for surfa
 
 ### Disabled
 
-Disabled buttons withdraw optical candidates and suppress activation while retaining clear text and border contrast without whole-host opacity fade.
+A disabled `regular` button asks for glass like the others and has a grey label. Disabled `prominent` and `destructive` buttons are grey. None of them reacts to input.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button-disabled"
@@ -128,7 +136,7 @@ Disabled buttons withdraw optical candidates and suppress activation while retai
     },
     {
       name: 'size',
-      type: "'sm' | 'default' | 'lg' | 'icon'",
+      type: "'sm' | 'default' | 'lg' | 'icon-sm' | 'icon' | 'icon-lg'",
       default: 'default',
     },
     {

@@ -10,9 +10,6 @@ function mark(n_2: number): string {
     }
     return "n";
 }
-function text_2(): string {
-    return mark(1);
-}
 export interface PanelProjection {
     readonly bagged: number;
 }
@@ -112,7 +109,7 @@ const Panel = defineComponent({
                         d: "M0 0"
                     }, [])]), h("span", {
                     tabindex: String(1)
-                }, [text_2()])]);
+                }, [mark(1)])]);
         };
     }
 });

@@ -88,16 +88,11 @@ class PanelState extends State<Panel> {
         : PanelData2_busy(PanelData1(label: label));
   }
 
-  String _text() {
-    return _describe(_levelOf(widget.label), widget.fallback);
-  }
-
-  String _text_2() {
-    return _text();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return TokenStyle(tokens: const <String>['chip'], child: Text(_text_2()));
+    return TokenStyle(
+      tokens: const <String>['chip'],
+      child: Text(_describe(_levelOf(widget.label), widget.fallback)),
+    );
   }
 }

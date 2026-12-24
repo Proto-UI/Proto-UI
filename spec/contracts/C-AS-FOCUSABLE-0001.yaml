@@ -46,6 +46,10 @@ criteria:
     text:
       zh-CN: 对已由宿主观察为当前 focus owner 的同一 target，成功且未被取代的 native target-self request 必须刷新该 owner 的 focusVisible 观察，即使宿主没有再次报告 focus。支持原生 visibility 查询时保留查询的 true 或 false，仅在无法查询时使用当前输入 modality fallback；不得为了指针输入强行清除仍为 true 的原生结果。采样期间的新请求、owner/target 变更或取消必须阻止旧采样写回。仅有 request 成功、逻辑 focused 或 retargeted host 的活动状态不得被用来伪造新 owner，也不得被视为省略必要原生 focus 效果的充分证明。
       en: For the same target already observed by the host as the current focus owner, a successful, unsuperseded native target-self request must refresh that owner's focusVisible observation even when the host reports no new focus event. Preserve either true or false from a supported native visibility query and use current input-modality fallback only when the query is unavailable; pointer input must not force a true native result to false. A newer request, owner or target change, or cancellation during sampling must prevent a stale write. Request success alone, logical focused state, or activity of a retargeted host must neither fabricate a new owner nor suffice to omit a necessary native focus effect.
+  - id: C-AS-FOCUSABLE-0001-I
+    text:
+      zh-CN: 由指针操作引发的 focus request 必须以 `reason 'pointer'` 说明来源。能够区分可见焦点的 Web host 必须把它投射为原生 `focusVisible false`，使脚本聚焦与原生指针按下一致，不显示键盘焦点环；其他 reason 不得附加该选项，仍由浏览器自行判断。
+      en: A focus request caused by a pointer must say so with `reason 'pointer'`. A Web host that can state focus visibility must project it as the native option `focusVisible false`, so that a scripted focus shows no keyboard focus ring, like a native pointer press. Requests with any other reason must not carry the option and leave the decision to the browser.
 sources:
   - path: internal/contracts/focus/base-text/as-focusable.v0.md
   - path: packages/hooks/src/as-focusable.ts
@@ -119,6 +123,9 @@ revisions:
   - version: 0.1.10
     change: refined
     summary: Required navParticipation none to preserve programmatic focusability for non-native Web targets.
+  - version: 0.4.0
+    change: refined
+    summary: Required pointer-caused focus requests to show no keyboard focus ring on the Web.
 tags:
   - focus
   - as-hook

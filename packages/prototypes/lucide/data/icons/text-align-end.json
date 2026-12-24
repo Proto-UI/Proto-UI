@@ -1,0 +1,1 @@
+{"generated":true,"name":"text-align-end","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M21 5H3"}],["path",{"d":"M21 12H9"}],["path",{"d":"M21 19H7"}]]}

@@ -29,12 +29,6 @@ type Data2 = {
 function readData2($v: unknown, $o: string): Data2 {
     return (o => readEnum(ownMember(o, "kind", $o), ["omitted", "present"], $o) === "omitted" ? omittedInput : presentInput(readData1(ownMember(o, "value", $o), $o + ".value")))(readObject($v, $o));
 }
-type Data3 = {
-    readonly value: Data1;
-};
-type Data4 = {
-    readonly error: string;
-};
 type Data5 = {
     readonly kind: "err";
     readonly error: string;
@@ -56,16 +50,13 @@ function caption(record: Data1, presence: Data2, result: Data5): string {
     const t = result;
     return r.details.label + "|" + (p.kind === "present" ? p.value.details.label : "omitted") + "|" + (t.kind === "ok" ? t.value.details.label : t.error);
 }
-function text(record: Data1, presence: Data2, result: Data5): string {
-    return caption(record, presence, result);
-}
 const Readers = defineComponent({
     name: "Readers",
     setup(_props) {
         const context_record = requireContextReader(inject(RECORD, undefined), "record", "Readers.record", $contextValue => readData1($contextValue, "Context \"record\""));
         const context_presence = requireContextReader(inject(PRESENCE, undefined), "presence", "Readers.presence", $contextValue => readData2($contextValue, "Context \"presence\""));
         const context_result = requireContextReader(inject(RESULT, undefined), "result", "Readers.result", $contextValue => readData5($contextValue, "Context \"result\""));
-        return () => h("span", null, [text(context_record(), context_presence(), context_result())]);
+        return () => h("span", null, [caption(context_record(), context_presence(), context_result())]);
     }
 });
 export { Readers };

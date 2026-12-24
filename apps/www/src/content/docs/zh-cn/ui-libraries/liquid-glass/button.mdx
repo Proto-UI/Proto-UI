@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Button'
-description: '遵循层次化透明材质与克制主操作染色的 Liquid Glass 胶囊按钮组件。'
+description: '玻璃胶囊按钮，尺寸、字体和颜色与苹果控件一致。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Button 以胶囊几何、边缘高光与可选的光学材质层次将操作控件与内容区分开：`regular` 用于日常操作，`prominent` 以克制染色突出单一主操作，`destructive` 标识破坏性动作，交互与无障碍行为由 Base Button 统一提供。
+Liquid Glass Button 的尺寸、字体和颜色取自 iOS 26.2 模拟器中玻璃按钮的实测值。日常操作用 `regular`，一组操作中唯一的主操作用 `prominent`，不可撤销的操作用 `destructive`。交互与无障碍行为由 Base Button 提供。
 
 ## 预览
 
@@ -48,8 +48,10 @@ Liquid Glass Button 以胶囊几何、边缘高光与可选的光学材质层次
 设计取舍参考 Apple [Materials](https://developer.apple.com/design/human-interface-guidelines/materials)、[Color](https://developer.apple.com/design/human-interface-guidelines/color) 与 [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) 指南：
 
 - **层级与克制染色**：同一组操作中只使用一个 `variant="prominent"` 突出主操作，其余操作保持 `regular`；避免在玻璃容器内再叠加玻璃按钮（不堆叠 glass-on-glass）。
-- **材质回退**：`material="auto"` 在宿主支持且具备可见背景源时提交 V2 光学材质意图并响应按压形变；设为 `material="opaque"` 或处于普通 DOM 背景时，保持高对比度不透明表面。
-- **系统偏好适配**：系统开启减弱动态效果时关闭过渡与按压形变并保留静态材质；开启减少透明度、增强对比度或强制颜色模式时自动回退至可读的不透明配色。禁用态保持前景与轮廓可读（不降低整体不透明度），同时拦截所有激活事件。
+- **玻璃与不透明**：`material="auto"` 在宿主有可用背景时使用玻璃；`material="opaque"` 始终使用实色。
+- **对比度**：默认情况下，主操作和危险操作按钮使用苹果自己的颜色，白色文字的对比度约为 3.5:1，达不到这个字号的 WCAG AA 要求。读者要求增强对比度时，按钮改用苹果的增强对比度配色，文字对比度达到 4.5:1，并加上轮廓线。
+- **减弱动态效果与透明度**：减弱动态效果时玻璃保持静止；减少透明度、增强对比度或强制颜色时使用实色。
+- **触摸尺寸**：苹果建议点按区域至少为 44 px。`lg` 高 50 px；`sm` 和 `default` 高 28 和 34 px，适合指针操作，或四周留有空间的紧凑排列。
 
 ## 示例
 
@@ -85,7 +87,13 @@ Liquid Glass Button 以胶囊几何、边缘高光与可选的光学材质层次
 
 ### 尺寸（Sizes）
 
-支持 `sm`、`default`、`lg` 三种文本胶囊尺寸以及正圆 `icon` 图标按钮。
+| 尺寸      | 高度  | 左右内边距 | 文字  |
+| --------- | ----- | ---------- | ----- |
+| `sm`      | 28 px | 10 px      | 15 px |
+| `default` | 34 px | 12 px      | 17 px |
+| `lg`      | 50 px | 20 px      | 17 px |
+
+`icon-sm`、`icon`、`icon-lg` 是同样高度的圆形按钮。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button-sizes"
@@ -105,7 +113,7 @@ Liquid Glass Button 以胶囊几何、边缘高光与可选的光学材质层次
 
 ### 禁用（Disabled）
 
-禁用状态撤回光学候选并阻止激活，同时保留清晰的文字与边界而不对整个按钮施加半透明淡出。
+禁用的 `regular` 按钮同样请求玻璃，文字变灰；禁用的 `prominent` 和 `destructive` 按钮整体变灰。它们都不响应输入。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-button-disabled"
@@ -125,7 +133,7 @@ Liquid Glass Button 以胶囊几何、边缘高光与可选的光学材质层次
     },
     {
       name: 'size',
-      type: "'sm' | 'default' | 'lg' | 'icon'",
+      type: "'sm' | 'default' | 'lg' | 'icon-sm' | 'icon' | 'icon-lg'",
       default: 'default',
     },
     {

@@ -99,6 +99,10 @@ Flutter consumes shared commits and suspension plans. Real SDK consumers cover o
 
 Flutter remains a probe. Global keys, keyboard payloads, input-deadline responses, text-edit feedback, positioning and Unicode search folding still diagnose. The registry retains the other host capability boundaries.
 
+### Multi-part sharing
+
+`planMultiPartSharing` from `@proto.ui/compiler/multi-part` plans shared output for a set of compiled parts of one target (for example, the parts of a Card). Context declarations used by at least `minUsers` (default 2) parts move to a shared declaration module and each part receives `shared` context-key imports. On React, Vue 3, Vue 2 and Web Components, pure functions that meet the structural purity check (`pureFunctionShape` in `src/shared-functions.ts`) and have the same fingerprint across parts are emitted once into a `shared-pure-*.ts` module; each part receives `sharedFunctions` imports instead of redeclaring them. `compileUnits` in `packages/app/src/compile.ts` applies this plan to a batch of project units and returns shared modules separately from per-unit results. Single-unit emission is unchanged.
+
 ### Extern bindings
 
 Reached externs require a binding for the selected target. Pass `--bindings host-bindings.json` or the target emitter's `bindings` option. The binding document is selected and checked by `selectExternBindings` from `/targets/extern-bindings`.

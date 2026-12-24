@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asDropdownShortcut } from '@proto.ui/prototypes-base/dropdown/shortcut/proto';
+import { TYPE_SUBHEAD } from '../type-scale';
 
 const dropdownShortcut = definePrototype({
   name: 'liquid-glass-dropdown-shortcut',
@@ -7,7 +8,7 @@ const dropdownShortcut = definePrototype({
     const { active } = asDropdownShortcut();
     def.rule({
       when: () => true,
-      style: tw('ml-auto text-xs text-muted-foreground'),
+      style: tw('ml-auto font-sans text-muted-foreground', TYPE_SUBHEAD),
     });
     def.rule({
       when: (read) => read.get(active),

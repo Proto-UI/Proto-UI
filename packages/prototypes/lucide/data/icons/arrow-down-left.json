@@ -1,0 +1,1 @@
+{"generated":true,"name":"arrow-down-left","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M17 7 7 17"}],["path",{"d":"M17 17H7V7"}]]}

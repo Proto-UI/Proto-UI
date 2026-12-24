@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 const Flag = createElementContext<boolean>("flag");
 export { Flag };
@@ -13,12 +13,6 @@ type Data0 = {
 } | {
     readonly kind: "present";
     readonly value: number;
-};
-type Data1 = {
-    readonly value: number;
-};
-type Data2 = {
-    readonly error: string;
 };
 type Data3 = {
     readonly kind: "err";
@@ -69,13 +63,13 @@ class Input extends HTMLElement {
     #view: InputView | undefined;
     #open(): InputView {
         const context_flag = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const context_maybe = () => {
-            return this.#context1();
+            return this.#ctx1.read();
         };
         const context_outcome = () => {
-            return this.#context2();
+            return this.#ctx2.read();
         };
         const $owner = new LiveInputs(() => ({
             context_flag: context_flag,
@@ -152,76 +146,23 @@ class Input extends HTMLElement {
     probe(...args: Parameters<InputHandle["probe"]>) {
         return (this.#view ?? this.#open()).handle.probe(...args);
     }
-    #context0: () => boolean = missingProvider("flag", "Input.flag");
-    #off0: (() => void) | undefined;
-    #context1: () => Data0 = missingProvider("maybe", "Input.maybe");
-    #off1: (() => void) | undefined;
-    #context2: () => Data3 = missingProvider("outcome", "Input.outcome");
-    #off2: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<boolean>(missingProvider("flag", "Input.flag"));
+    readonly #ctx1 = new ContextSlot<Data0>(missingProvider("maybe", "Input.maybe"));
+    readonly #ctx2 = new ContextSlot<Data3>(missingProvider("outcome", "Input.outcome"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        const $live = () => $epoch_2 === this.#epoch;
+        if (!this.#ctx0.subscribe(this, Flag, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, Flag, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        if (!this.#ctx1.subscribe(this, Maybe, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("flag", "Input.flag");
-        {
-            const $previous_2 = this.#off1;
-            this.#off1 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx2.subscribe(this, Outcome, $live, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off_2 = requestContext(this, Maybe, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context1 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_2?.();
-            return;
-        }
-        this.#off1 = $off_2;
-        if ($off_2 === undefined)
-            this.#context1 = missingProvider("maybe", "Input.maybe");
-        {
-            const $previous_3 = this.#off2;
-            this.#off2 = undefined;
-            $previous_3?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off_3 = requestContext(this, Outcome, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context2 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off_3?.();
-            return;
-        }
-        this.#off2 = $off_3;
-        if ($off_3 === undefined)
-            this.#context2 = missingProvider("outcome", "Input.outcome");
         if (this.#root)
             return;
         let view = this.#view;
@@ -234,9 +175,9 @@ class Input extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
-            this.#off1?.();
-            this.#off2?.();
+            this.#ctx0.unsubscribe();
+            this.#ctx1.unsubscribe();
+            this.#ctx2.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -244,12 +185,9 @@ class Input extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
-            this.#off1?.();
-            this.#off1 = undefined;
-            this.#off2?.();
-            this.#off2 = undefined;
+            this.#ctx0.unsubscribe(true);
+            this.#ctx1.unsubscribe(true);
+            this.#ctx2.unsubscribe(true);
             this.#root = undefined;
             _root.remove();
             view.retire();

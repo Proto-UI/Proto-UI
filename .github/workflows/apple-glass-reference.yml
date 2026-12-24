@@ -2,6 +2,25 @@ name: Apple Liquid Glass reference
 
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: The frames to capture
+        type: choice
+        options:
+          [
+            rest,
+            controls,
+            stills,
+            refraction,
+            motion,
+            flick,
+            magnet,
+            pointer,
+            parts,
+            trial,
+            behaviour,
+          ]
+        default: rest
 
 permissions:
   contents: read
@@ -9,15 +28,17 @@ permissions:
 jobs:
   capture:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Capture the system effect
-        run: experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames"
+        env:
+          SET: ${{ inputs.set }}
+        run: experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames" "$SET"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: apple-glass-reference
+          name: apple-glass-reference-${{ inputs.set }}
           path: ${{ runner.temp }}/frames

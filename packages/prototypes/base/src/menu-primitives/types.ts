@@ -64,6 +64,8 @@ export type MenuItemExposes = {
   disabled: ExposeState<boolean>;
   focused: ExposeState<boolean>;
   focusVisible: ExposeState<boolean>;
+  hovered: ExposeState<boolean>;
+  pressed: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   select: ExposeEvent<{ value: string; menuValue: string }>;
 };
@@ -72,6 +74,8 @@ export type MenuItemAsHookContract = {
     disabled: State<boolean>;
     focused: ObservedStateHandle<boolean, MenuItemProps>;
     focusVisible: ObservedStateHandle<boolean, MenuItemProps>;
+    hovered: State<boolean>;
+    pressed: State<boolean>;
   };
 };
 export interface MenuLinkProps extends MenuItemProps {

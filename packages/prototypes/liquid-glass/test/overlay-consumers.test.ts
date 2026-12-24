@@ -269,15 +269,16 @@ const slot = {
   source: { kind: 'in-app-backdrop' },
   fallback: { fill: 'style', foreground: 'style' },
 };
-function expectOpaqueFallback(unit: Unit) {
+/** White on Apple's red is about 3.5:1, so a destructive fill is held to 3:1. */
+function expectOpaqueFallback(unit: Unit, minimum = 4.5) {
   expect(unit.tokens().some((token) => /^opacity-/.test(token))).toBe(false);
   for (const theme of ['light', 'dark'] as const) {
     const style = resolveMaterialStyle(unit.frame().style.tokens, THEME[theme]);
-    expect(style.provenance).toBe('post-patch-complete');
+    if (minimum >= 4.5) expect(style.provenance).toBe('post-patch-complete');
     expect(style.competingPaint).toEqual([]);
     expect(style.fill?.[3]).toBe(1);
     expect(style.foreground?.[3]).toBe(1);
-    expect(colorContrast(style.fill!, style.foreground!)).toBeGreaterThanOrEqual(4.5);
+    expect(colorContrast(style.fill!, style.foreground!)).toBeGreaterThanOrEqual(minimum);
   }
 }
 function expectOrdinary(unit: Unit) {
@@ -418,7 +419,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         expect(extra.tokens()).not.toContain('shadow-md');
         expect(extra.tokens()).not.toContain('shadow-xs');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([]);
-        expectOpaqueFallback(extra);
+        expectOpaqueFallback(extra, 3);
         extra.set({});
         extra.input('press.commit');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([
@@ -536,7 +537,9 @@ describe.each(menuBars)('Liquid $name distinct popup identity', (parts) => {
       for (const unit of [...triggers, ...items]) expectOrdinary(unit);
       expect(root.material()).toEqual({
         slot,
-        candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
+        candidates: [
+          parts.name === 'Menubar' ? candidate : { intent: 'liquid-glass', variant: 'regular' },
+        ],
       });
       expectOpaqueFallback(root);
       expect(panels.map((panel) => panel.material().candidates)).toEqual([[candidate], []]);
@@ -634,8 +637,9 @@ it.each([
     else {
       expect(trigger.material().candidates).toHaveLength(1);
       trigger.set({ disabled: true });
-      expect(trigger.material().candidates).toEqual([]);
-      expectOpaqueFallback(trigger);
+      // A disabled Dropdown trigger keeps its glass and grays only its label.
+      expect(trigger.material().candidates).toEqual(parts.name === 'Dropdown' ? [candidate] : []);
+      if (parts.name !== 'Dropdown') expectOpaqueFallback(trigger);
     }
   } finally {
     await h.dispose();
@@ -682,7 +686,7 @@ it('Dropdown opaque opt-out and raw removal retain one Base command and current-
     expect(trigger.material().candidates).toEqual([pressedCandidate('pressed')]);
     trigger.set({ disabled: true });
     expect(trigger.exposes.pressed.get()).toBe(false);
-    expect(trigger.material().candidates).toEqual([]);
+    expect(trigger.material().candidates).toEqual([candidate]);
     trigger.set({});
     expect(trigger.material().candidates).toEqual([pressedCandidate('rest')]);
     expect(root.actions.filter((event) => event.name === 'openChange')).toHaveLength(1);

@@ -3,12 +3,8 @@ import type {
   SelectTriggerAsHookContract,
   SelectTriggerProps,
 } from '@proto.ui/prototypes-base/select';
-import {
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-  COMMAND_FOCUS,
-  COMMAND_DISABLED,
-} from '../interactive-surface';
+import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
+import { EDGE, FILL_DISABLED_GLASS, FILL_REGULAR, GLASS_COMMAND } from '../overlay-surface';
 
 /** Shared liquid-glass Select trigger projection; Base owns interaction, Field owns invalid. */
 export function setupSelectTriggerVisual(
@@ -16,7 +12,7 @@ export function setupSelectTriggerVisual(
   state: SelectTriggerAsHookContract['state'],
   invalid?: State<boolean>
 ): RenderFn {
-  const { hovered, pressed, focusVisible, disabled, placeholder } = state;
+  const { pressed, focusVisible, disabled } = state;
   // Shared typed optical intent; host realization is independently evidenced.
   // Never substitute adaptive/native blur for an explicit liquid-glass request.
   def.feedback.material.declare({
@@ -44,26 +40,19 @@ export function setupSelectTriggerVisual(
 
   def.feedback.style.use(
     tw(
-      'inline-flex min-w-0 max-w-full items-center justify-between gap-2 rounded-xl border border-border bg-secondary text-secondary-foreground px-4 py-2 text-sm font-medium whitespace-normal text-start select-none cursor-pointer shadow-sm'
+      GLASS_COMMAND,
+      FILL_REGULAR,
+      'min-w-0 max-w-full justify-between whitespace-normal text-start'
     )
   );
+  // The glass draws its own edge. Without it the shape needs a line.
   def.rule({
     when: (w) =>
-      w.all(
-        w.state(hovered).eq(true),
-        w.state(pressed).eq(false),
-        w.state(disabled).eq(false),
-        w.state(focusVisible).eq(false)
+      w.any(
+        w.meta('preference.contrast').eq('more'),
+        w.meta('preference.forcedColors').eq('active')
       ),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-  });
-  def.rule({
-    when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-  });
-  def.rule({
-    when: (w) => w.state(placeholder).eq(true),
-    intent: (i) => i.feedback.style.use(tw('text-foreground')),
+    intent: (i) => i.feedback.style.use(tw(EDGE)),
   });
   def.rule({
     when: (w) => w.state(focusVisible).eq(true),
@@ -71,7 +60,12 @@ export function setupSelectTriggerVisual(
   });
   def.rule({
     when: (w) => w.state(disabled).eq(true),
-    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+    intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED_GLASS)),
+  });
+  // A disabled glass command stays glass and does not react to touch.
+  def.rule({
+    when: (w) => w.state(disabled).eq(true),
+    intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
   });
   if (invalid) {
     def.rule({
@@ -96,7 +90,7 @@ export function setupSelectTriggerVisual(
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
         },
-        renderer.svg.path({ d: 'm6 9 6 6 6-6' })
+        renderer.svg.path({ d: 'm7 15 5 5 5-5M7 9l5-5 5 5' })
       )
     ),
   ];

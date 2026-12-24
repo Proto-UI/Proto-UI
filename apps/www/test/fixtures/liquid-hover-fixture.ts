@@ -5,9 +5,9 @@ import type {
   DemoSpec,
 } from '../../src/components/PrototypePreviewer/demo-types';
 
-/** Test application composition only. All interaction and material are the real prototypes. */
+/** Test application composition only. All interaction and material are the real prototypes.
+ * Button has no hover recipe, so it is not one of these parts. */
 export const LIQUID_HOVER_PARTS = [
-  'button',
   'toggle',
   'submit',
   'reset',
@@ -16,7 +16,8 @@ export const LIQUID_HOVER_PARTS = [
   'select',
   'dropdown',
 ] as const;
-export type LiquidHoverPart = (typeof LIQUID_HOVER_PARTS)[number];
+/** The prominent tint suite composes Button through the same fixture. */
+export type LiquidHoverPart = (typeof LIQUID_HOVER_PARTS)[number] | 'button';
 export const LIQUID_HOVER_NEGATIVES = [
   'source-edge',
   'authored-before',

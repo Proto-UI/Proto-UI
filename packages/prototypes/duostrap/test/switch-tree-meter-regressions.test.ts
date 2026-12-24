@@ -1,10 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { fieldRoot, fieldSwitch } from '../src/field';
+import { switchRoot, switchThumb } from '../src/switch';
 import { meterRoot, meterIndicator } from '../src/meter';
 import { treeRoot, treeItem } from '../src/tree';
 
-for (const proto of [fieldRoot, fieldSwitch, meterRoot, meterIndicator, treeRoot, treeItem]) {
+for (const proto of [
+  fieldRoot,
+  fieldSwitch,
+  switchRoot,
+  switchThumb,
+  meterRoot,
+  meterIndicator,
+  treeRoot,
+  treeItem,
+]) {
   if (!customElements.get(proto.name)) AdaptToWebComponent(proto as any);
 }
 
@@ -77,5 +87,32 @@ describe('duostrap switch invalid focus, tree contrast, and meter reduced-motion
     await flush();
 
     expect(tokens(indicator)).toContain('transition-none');
+  });
+
+  it('uses authentic Bootstrap gray/blue borders instead of border-foreground on Duostrap Switch', async () => {
+    const root = document.createElement(switchRoot.name);
+    const thumb = document.createElement(switchThumb.name);
+    root.append(thumb);
+    document.body.append(root);
+    await flush();
+
+    const uncheckedTokens = tokens(root);
+    expect(uncheckedTokens).toContain('border-[#b3b3b3]');
+    expect(uncheckedTokens).not.toContain('border-foreground');
+    expect(tokens(thumb)).toContain('border-[#ccc]');
+
+    setElementProps(root, { checked: true });
+    await flush();
+    const checkedTokens = tokens(root);
+    expect(checkedTokens).toContain('border-primary');
+    expect(checkedTokens).not.toContain('border-foreground');
+
+    const field = document.createElement(fieldRoot.name);
+    const fsw = document.createElement(fieldSwitch.name);
+    field.append(fsw);
+    document.body.append(field);
+    await flush();
+    expect(tokens(fsw)).toContain('border-[#b3b3b3]');
+    expect(tokens(fsw)).not.toContain('border-foreground');
   });
 });

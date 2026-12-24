@@ -1,11 +1,13 @@
 import type { ComponentIR } from '../ir.ts';
 import type { EmittedArtifact, SourceMapEmitOptions } from '../sourcemap.ts';
 import type { SharedModules } from '../shared-declarations.ts';
+import type { SharedPureModuleItem, SharedFunctions } from '../shared-functions.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
 import { lowerLocalModule } from '../emit/typescript-local.ts';
 import { emitSharedModule } from '../emit/typescript-local/module-declarations.ts';
+import { emitSharedPureFunctionsModule } from '../emit/typescript-local/shared-pure.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactDeclarations, reactLocalBinding } from '../hosts/react.ts';
@@ -21,6 +23,8 @@ export interface ReactEmitOptions extends EmitWarningOptions {
   readonly minimumReact?: string;
   /** Modules that declare a Context key or anatomy family of this component, by its id. */
   readonly shared?: SharedModules;
+  /** Pure derived functions declared in a shared module instead of locally. */
+  readonly sharedFunctions?: SharedFunctions;
 }
 
 export type EmitReactOptions = ReactEmitOptions;
@@ -56,6 +60,7 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
     publicName: options.componentName,
     bindings: options.bindings,
     shared: options.shared,
+    sharedFunctions: options.sharedFunctions,
     identifierExports: true,
     trustedHostTypes: options.trustedHostTypes,
   });
@@ -64,6 +69,11 @@ function lowerReactFile(authored: ComponentIR, options: EmitReactOptions) {
 /** Emit a typed React module directly from Structured HIR (IR_VERSION). */
 export function emitReact(authored: ComponentIR, options: EmitReactOptions = {}): string {
   return printFile(lowerReactFile(authored, options));
+}
+
+/** Emit the shared module that exports hoisted pure functions for React consumers. */
+export function emitReactSharedPureFunctions(items: readonly SharedPureModuleItem[]): string {
+  return printFile(emitSharedPureFunctionsModule(items));
 }
 
 /** Emit the module that declares one Context key or anatomy family of `authored`. */

@@ -10,6 +10,7 @@ import {
   DEFAULT_FILENAME_RULES,
   evaluateChanges,
   collectChangesFromGit,
+  isGeneratedContent,
 } from '../check-change-budgets.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../check-change-budgets.mjs', import.meta.url));
@@ -70,6 +71,7 @@ test('DEFAULT_LIMITS values and partial overrides validate positive integer keys
     sourceMaxLines: 2500,
     generatedMaxLines: 8000,
     generatedMaxBytes: 1048576,
+    generatedWarnLines: 6000,
     prGeneratedGrowthMaxLines: 20000,
     testMaxLines: 1500,
   });
@@ -590,4 +592,179 @@ test('CLI usage and input errors exit 64 on stderr without writing report or sca
     assert.equal(fs.existsSync(reportPath), false, args.join(' '));
   }
   assert.ok(!fs.readdirSync(tmp).some((name) => name.endsWith('.tmp')));
+});
+test('CLI --size-mode report blocks filename violations while reporting size budget overflows', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'change-budgets-size-mode-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const reportPath = path.join(dir, 'report.json');
+  const sizeOverflowFiles = [
+    { path: 'packages/sample/test/oversized.test.mjs', status: 'added', lines: 4000, bytes: 40000 },
+  ];
+  const sizeJson = path.join(dir, 'size-only.json');
+  fs.writeFileSync(sizeJson, JSON.stringify(sizeOverflowFiles), 'utf8');
+
+  const reportSize = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', sizeJson, '--size-mode', 'report', '--report', reportPath],
+    { encoding: 'utf8' }
+  );
+  assert.equal(reportSize.status, 0, reportSize.stderr);
+  assert.match(reportSize.stdout, /test=1/);
+  const savedReport = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  assert.equal(savedReport.categoryCounts.test, 1);
+
+  const enforceSize = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', sizeJson, '--size-mode', 'enforce'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(enforceSize.status, 1, 'enforce mode still fails size overflow');
+
+  const badNameFiles = [
+    { path: 'scripts/wave9-helper.mjs', status: 'added', lines: 10, bytes: 100 },
+  ];
+  const nameJson = path.join(dir, 'name.json');
+  fs.writeFileSync(nameJson, JSON.stringify(badNameFiles), 'utf8');
+  const blockedName = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', nameJson, '--size-mode', 'report'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(blockedName.status, 1, 'report size mode must still block blacklisted filenames');
+  assert.match(blockedName.stdout, /filename=1/);
+});
+
+test('CLI --size-mode rejects unknown values and repeated flags with exit 64', () => {
+  const badValue = spawnSync(process.execPath, [SCRIPT, '--size-mode', 'warn'], {
+    encoding: 'utf8',
+  });
+  assert.equal(badValue.status, 64);
+  const repeated = spawnSync(
+    process.execPath,
+    [SCRIPT, '--size-mode', 'report', '--size-mode', 'enforce'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(repeated.status, 64);
+});
+
+test('generatedWarnLines warns above warning ceiling without failing enforce or report modes', (t) => {
+  const bigGenerated = rec('src/generated/large-index.ts', {
+    generated: true,
+    lines: 6500,
+    bytes: 200_000,
+    baseLines: 0,
+    baseBytes: 0,
+  });
+  const res = run([bigGenerated]);
+  assert.equal(res.ok, true);
+  assert.equal(res.violationCount, 0);
+  assert.equal(res.warningCount, 1);
+  assert.equal(res.warnings[0].rule, 'generatedWarnLines');
+  assert.equal(res.warnings[0].limit, 6000);
+
+  assert.equal(run([bigGenerated], { limits: { generatedWarnLines: 7000 } }).warningCount, 0);
+  assert.throws(() => run([], { limits: { generatedWarnLines: 0 } }), Error);
+
+  const tmp = makeTempDir(t, 'change-budgets-warn-cli-');
+  const filesJson = path.join(tmp, 'files.json');
+  const reportPath = path.join(tmp, 'report.json');
+  fs.writeFileSync(filesJson, JSON.stringify([bigGenerated]));
+  const args = [
+    SCRIPT,
+    '--files-json',
+    filesJson,
+    '--limits',
+    '{"generatedWarnLines":100}',
+    '--report',
+    reportPath,
+  ];
+  for (const extra of [[], ['--size-mode', 'report']]) {
+    const proc = spawnSync(process.execPath, [...args, ...extra], { encoding: 'utf8' });
+    assert.equal(proc.status, 0, proc.stderr);
+    assert.ok(proc.stdout.includes('[warn:generated] src/generated/large-index.ts'));
+    assert.ok(proc.stdout.includes('warnings=1'));
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    assert.equal(report.ok, true);
+    assert.equal(report.warningCount, 1);
+  }
+});
+
+test('isGeneratedContent classifies src/generated paths and self-declared JSON manifests as generated', () => {
+  assert.equal(
+    isGeneratedContent('packages/x/src/generated/loader.ts', 'export const x = 1;\n'),
+    true
+  );
+  assert.equal(
+    isGeneratedContent(
+      'packages/x/data/manifest.json',
+      '{\n  "generated": true,\n  "count": 1\n}\n'
+    ),
+    true
+  );
+  assert.equal(isGeneratedContent('packages/x/src/manual.ts', 'export const x = 1;\n'), false);
+});
+
+test('isGeneratedContent ignores auto-generated strings embedded in code literals but honors comment headers', () => {
+  assert.equal(
+    isGeneratedContent(
+      'scripts/release/smoke-host.mjs',
+      "const PREFIX = '/* This file is auto-generated by tool. */\n';\n"
+    ),
+    false
+  );
+  assert.equal(
+    isGeneratedContent(
+      'scripts/release/smoke-host.mjs',
+      '// Generated host. DO NOT EDIT by hand.\nexport const x = 1;\n'
+    ),
+    true
+  );
+  assert.equal(isGeneratedContent('data/items.json', '{"generated":true,"items":[]}\n'), true);
+  assert.equal(isGeneratedContent('data/items.json', '{"generated":false}\n'), false);
+});
+
+test('noNewInternalRecords blocks added and renamed-into records paths in both size modes with allow-path escape hatch', (t) => {
+  for (const mode of ['enforce', 'report']) {
+    const added = run([rec('internal/records/2026-12-24-one-off-debug.md')], { sizeMode: mode });
+    assert.equal(added.ok, false, mode);
+    assert.equal(added.categoryCounts['records-policy'], 1, mode);
+    assert.equal(added.violations[0].rule, 'noNewInternalRecords');
+
+    const renamed = run(
+      [rec('internal/records/moved.md', { status: 'renamed', oldPath: 'docs/moved.md' })],
+      { sizeMode: mode }
+    );
+    assert.equal(renamed.categoryCounts['records-policy'], 1, mode);
+  }
+
+  // Modified existing records and files outside internal/records are unaffected.
+  assert.equal(run([rec('internal/records/README.md', { status: 'modified' })]).ok, true);
+  assert.equal(run([rec('internal/governance/intake-rule-doc.md')]).ok, true);
+
+  // Explicit allow-path review hatch permits a reviewed ADR record.
+  const allowed = run([rec('internal/records/2026-12-24-reviewed-adr.md')], {
+    filenamePolicy: { allowedPaths: ['internal/records/2026-12-24-reviewed-adr.md'] },
+  });
+  assert.equal(allowed.ok, true, JSON.stringify(allowed.violations));
+
+  // End-to-end CLI in --size-mode report must exit 1 on new records (matches CI Step 8 usage).
+  const tmp = makeTempDir(t, 'cb-records-intake-');
+  const goodJson = path.join(tmp, 'good.json');
+  const badJson = path.join(tmp, 'bad.json');
+  fs.writeFileSync(goodJson, JSON.stringify([rec('internal/governance/intake-rule-doc.md')]));
+  fs.writeFileSync(badJson, JSON.stringify([rec('internal/records/2026-12-24-debug.md')]));
+  const goodCli = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', goodJson, '--size-mode', 'report'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(goodCli.status, 0, goodCli.stderr + goodCli.stdout);
+  const badCli = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', badJson, '--size-mode', 'report'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(badCli.status, 1, badCli.stderr + badCli.stdout);
+  assert.match(badCli.stdout, /noNewInternalRecords/);
 });

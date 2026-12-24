@@ -36,7 +36,7 @@ const tabsList = definePrototype({
         read.get(props.appearance) === 'default' &&
         read.get(props.variant) === 'default' &&
         read.get(orientation) === 'horizontal',
-      style: tw('flex min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]'),
+      style: tw('flex w-full min-w-0 max-w-full flex-wrap items-end border-b border-[#ddd]'),
     });
     def.rule({
       when: (read) =>

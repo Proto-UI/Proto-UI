@@ -122,28 +122,16 @@ class PanelState extends State<Panel> {
     return a == b ? '1' : '0';
   }
 
-  String _text() {
-    return _recEq();
-  }
-
-  String _text_2() {
-    return _presEq();
-  }
-
-  String _text_3() {
-    return _resEq();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(_text()),
+        Text(_recEq()),
         Text(','),
-        Text(_text_2()),
+        Text(_presEq()),
         Text(','),
-        Text(_text_3()),
+        Text(_resEq()),
       ],
     );
   }

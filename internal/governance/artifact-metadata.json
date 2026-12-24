@@ -1,0 +1,1278 @@
+{
+  "schemaVersion": 1,
+  "generatedRules": [
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "lucide-icons-artifacts",
+      "pathPrefixes": [
+        "packages/prototypes/lucide/data/icons/",
+        "packages/prototypes/lucide/src/generated/",
+        "packages/prototypes/lucide/src/icons/",
+        "packages/prototypes/lucide/src/shapes/"
+      ],
+      "excludePaths": ["packages/prototypes/lucide/src/icons/index.ts"],
+      "paths": ["packages/prototypes/lucide/data/manifest.json"],
+      "command": "node packages/prototypes/lucide/scripts/generate-icons.mjs",
+      "inputs": [
+        "lucide-static icon-nodes.json resolved via pnpm-lock.yaml",
+        "packages/prototypes/lucide/scripts/generate-icons.mjs"
+      ],
+      "version": "lucide-static@1.8.0 (dependency version locked in pnpm-lock.yaml)",
+      "checkCommand": "node packages/prototypes/lucide/scripts/generate-icons.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "website-compiled-wc-artifacts",
+      "pathPrefixes": ["apps/www/src/generated/compiled/wc/"],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate:compiled",
+      "inputs": [
+        "Prototype .proto.ts sources listed in apps/www/scripts/generate-compiled-components.mjs",
+        "packages/compiler producer and web-components target"
+      ],
+      "version": "git revision of prototype .proto.ts sources and compiler frontend/producer",
+      "checkCommand": "node --import tsx apps/www/scripts/generate-compiled-components.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "website-shadcn-motion-palette",
+      "paths": ["apps/www/src/generated/shadcn-motion-palette.ts"],
+      "command": "node --import tsx scripts/styles/generate-shadcn-motion-palette.ts",
+      "inputs": ["packages/cli/src/legacy/type.ts SHADCN_THEME_VARIABLES_CSS literal"],
+      "version": "git revision of packages/cli/src/legacy/type.ts",
+      "checkCommand": "node --import tsx scripts/styles/generate-shadcn-motion-palette.ts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "brutalist-style-tokens",
+      "paths": [
+        "packages/cli/src/generated/brutalist-style-tokens.ts",
+        "packages/cli/src/generated/brutalist-theme.ts"
+      ],
+      "command": "node --import tsx scripts/styles/generate-brutalist-style-tokens.ts",
+      "inputs": ["packages/prototypes/brutalist/src component and theme sources"],
+      "version": "git revision of packages/prototypes/brutalist/src",
+      "checkCommand": "node --import tsx scripts/styles/generate-brutalist-style-tokens.ts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "draft-family-style-tokens",
+      "paths": ["packages/cli/src/generated/draft-family-style-tokens.ts"],
+      "command": "node --import tsx scripts/styles/generate-draft-family-style-tokens.ts",
+      "inputs": [
+        "packages/prototypes/duostrap/src style closure",
+        "packages/prototypes/liquid-glass/src style closure",
+        "packages/prototypes/base/src shared tokens"
+      ],
+      "version": "git revision of the draft prototype families and base token sources",
+      "checkCommand": "node --import tsx scripts/styles/generate-draft-family-style-tokens.ts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "shadcn-style-tokens",
+      "paths": ["packages/cli/src/generated/shadcn-style-tokens.ts"],
+      "command": "node --import tsx scripts/styles/generate-shadcn-style-tokens.ts",
+      "inputs": ["packages/prototypes/shadcn/src component style sources"],
+      "version": "git revision of packages/prototypes/shadcn/src",
+      "checkCommand": "node --import tsx scripts/styles/generate-shadcn-style-tokens.ts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "lowered-variant-order-consumers",
+      "paths": [
+        "packages/cli/src/generated/lowered-variant-order.ts",
+        "packages/modules/rule-expose-state-web/src/generated/lowered-variant-order.ts"
+      ],
+      "command": "node --import tsx scripts/styles/generate-lowered-variant-order.ts",
+      "inputs": ["scripts/styles/lowered-variant-order.canonical.ts"],
+      "version": "git revision of scripts/styles/lowered-variant-order.canonical.ts",
+      "checkCommand": "node --import tsx scripts/styles/generate-lowered-variant-order.ts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "shadcn-component-presets-cli-projection",
+      "paths": ["packages/cli/src/registry/shadcn-component-presets.generated.ts"],
+      "command": "node --import tsx scripts/components/generate-shadcn-component-presets.mjs",
+      "inputs": ["packages/prototypes/shadcn/src/component-presets.ts"],
+      "version": "git revision of packages/prototypes/shadcn/src/component-presets.ts",
+      "checkCommand": "node --import tsx scripts/components/generate-shadcn-component-presets.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "liquidgl-web-material-kernel",
+      "paths": ["packages/adapters/base/src/material/liquidgl-kernel.generated.ts"],
+      "command": "node scripts/build/generate-web-material-kernel.mjs",
+      "inputs": [
+        "Upstream liquidGL WebGL shader literal pinned by scripts/build/generate-web-material-kernel.mjs"
+      ],
+      "version": "liquidGL upstream commit 88f681ab7035fd55b04f63edff1841e32c4199e9",
+      "checkCommand": "node scripts/build/generate-web-material-kernel.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "liquid-glass-optics-kernels",
+      "pathPrefixes": ["internal/models/liquid-glass/generated/"],
+      "paths": ["packages/compiler/support/gpui/src/optics.rs"],
+      "command": "node internal/models/liquid-glass/generate.mjs",
+      "inputs": ["internal/models/liquid-glass/optics.json"],
+      "version": "optics.json status=provisional and git revision of optics.json",
+      "checkCommand": "node internal/models/liquid-glass/generate.mjs --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "gpui-event-types-fixture",
+      "paths": ["native/gpui/fixtures/event-types.json"],
+      "command": "node --import tsx scripts/gpui/generate-event-fixture.mts",
+      "inputs": ["packages/spec/fixtures/src/event/type-payload.ts"],
+      "version": "git revision of packages/spec/fixtures/src/event/type-payload.ts",
+      "checkCommand": "node --import tsx scripts/gpui/generate-event-fixture.mts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "gpui-protocol-messages-fixture",
+      "paths": ["native/gpui/fixtures/protocol-messages.json"],
+      "command": "node --import tsx scripts/gpui/generate-message-fixture.mts",
+      "inputs": [
+        "packages/host-protocol/test/message-examples.ts",
+        "packages/host-protocol/src/messages.ts"
+      ],
+      "version": "git revision of packages/host-protocol message envelopes and examples",
+      "checkCommand": "node --import tsx scripts/gpui/generate-message-fixture.mts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "gpui-base-session-fixtures",
+      "paths": [
+        "native/gpui/fixtures/base-button-session.json",
+        "native/gpui/fixtures/base-checkbox-session.json",
+        "native/gpui/fixtures/base-label-session.json",
+        "native/gpui/fixtures/base-switch-session.json",
+        "native/gpui/fixtures/base-toggle-session.json"
+      ],
+      "command": "node --import tsx scripts/gpui/generate-session-fixtures.mts",
+      "inputs": [
+        "packages/adapters/gpui-peer createPeerSession",
+        "Base Label, Button, Toggle, Switch, and Checkbox prototypes"
+      ],
+      "version": "git revision of Base prototypes and packages/adapters/gpui-peer",
+      "checkCommand": "node --import tsx scripts/gpui/generate-session-fixtures.mts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "gpui-style-token-fixtures",
+      "paths": ["native/gpui/fixtures/style-tokens.json", "native/gpui/fixtures/theme-tokens.json"],
+      "command": "node --import tsx scripts/gpui/generate-style-fixture.mts",
+      "inputs": [
+        "packages/cli/src/services/proto-style-css.ts",
+        "brutalist and shadcn theme sources"
+      ],
+      "version": "git revision of CLI style token compiler and theme sources",
+      "checkCommand": "node --import tsx scripts/gpui/generate-style-fixture.mts --check",
+      "checkKind": "freshness"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "native-gpui-cargo-lockfile",
+      "paths": ["native/gpui/Cargo.lock"],
+      "command": "cargo generate-lockfile --manifest-path native/gpui/Cargo.toml",
+      "inputs": ["native/gpui/Cargo.toml and workspace crate manifests"],
+      "version": "Cargo lock format version 4 resolved from manifest version requirements",
+      "checkCommand": "cargo metadata --format-version 1 --locked --manifest-path native/gpui/Cargo.toml",
+      "checkKind": "toolchain-locked"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "website-proto-ui-style-css",
+      "paths": ["apps/www/src/styles/proto-ui-style.css"],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate:proto-ui-style",
+      "inputs": [
+        "CLI shadcn theme CSS and website prototype token CSS generated in the same script chain"
+      ],
+      "version": "git revision of proto-ui CLI style service and website token sources",
+      "checkCommand": "corepack pnpm@10.32.1 exec vitest run apps/www/src/components/prototype-usage.test.ts",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "website-prototype-usage-page-data",
+      "paths": ["apps/www/src/components/prototype-usage-page-data.ts"],
+      "command": "node --import tsx apps/www/scripts/generate-prototype-usage-pages.mts",
+      "inputs": [
+        "CLI component registry",
+        "repository prototype sources and demo trees",
+        "apps/www MDX Usage pages"
+      ],
+      "version": "git revision of MDX Usage pages, prototype sources, and CLI registry",
+      "checkCommand": "node --test scripts/docs/test/usage-mapping-pages.test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "website-button-code-example",
+      "paths": ["apps/www/src/content/docs/demo_components/button/buttonCode.ts"],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate-code",
+      "inputs": ["apps/www/src/content/docs/demo_components/button/authored-code.ts"],
+      "version": "git revision of demo authored-code.ts and example_code_generation scripts",
+      "checkCommand": "corepack pnpm@10.32.1 exec vitest run apps/www/test/example-code-generation.test.ts",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
+      "id": "benchmark-discovery-source-snapshot",
+      "paths": ["scripts/benchmark/test/fixtures/discovery-sources.json"],
+      "command": "node scripts/benchmark/generate-discovery-test-sources.mjs",
+      "inputs": [
+        "benchmark interaction dataset and scoring sources",
+        "spec entities pinned at the study sourceRevision"
+      ],
+      "version": "schemaVersion 1 with pinned sourceRevision recorded inside the JSON snapshot",
+      "checkCommand": "node --test scripts/benchmark/test/discovery-study.test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "id": "local-agent-understanding-projection",
+      "paths": ["internal/agent/PROJECT-UNDERSTANDING.zh-CN.md"],
+      "command": "corepack pnpm@10.32.1 -s spec:docs:agent",
+      "inputs": ["spec entities and repository agent projection sources"],
+      "version": "git revision of spec entities",
+      "committed": false,
+      "manualEdit": false,
+      "checkCommand": "corepack pnpm@10.32.1 -s check:agent-doc",
+      "checkKind": "freshness"
+    },
+    {
+      "id": "local-website-token-sheets",
+      "paths": [
+        "apps/www/src/styles/proto-ui-tokens.generated.css",
+        "apps/www/src/styles/proto-ui-shadow-style.generated.js",
+        "apps/www/src/styles/proto-ui-shadow-style.generated.d.ts"
+      ],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate:proto-ui-tokens:cli",
+      "inputs": [
+        "prototype package tokens",
+        "apps/www prototype token definitions",
+        "built @proto.ui/cli style token services"
+      ],
+      "version": "git revision of package and website tokens and @proto.ui/cli package version",
+      "committed": false,
+      "manualEdit": false,
+      "checkCommand": "node --test apps/www/scripts/contrast-provenance.test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "id": "local-website-shadcn-theme-css",
+      "paths": ["apps/www/src/styles/shadcn-theme.css"],
+      "command": "corepack pnpm@10.32.1 --filter apps-www run generate:proto-ui-style",
+      "inputs": ["packages/cli theme shadcn variable source"],
+      "version": "git revision of CLI shadcn theme source",
+      "committed": false,
+      "manualEdit": false,
+      "checkCommand": "node --test apps/www/scripts/contrast-provenance.test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "id": "local-cli-init-output-projection",
+      "paths": ["apps/www/src/generated/cli-init.generated.json"],
+      "command": "node apps/www/scripts/generate-cli-init-docs.mjs",
+      "inputs": [
+        "packages/cli/bin/proto-ui.js init --no-interactive --no-install --prototypes shadcn execution"
+      ],
+      "version": "@proto.ui/cli package version and git revision of CLI init command",
+      "committed": false,
+      "manualEdit": false,
+      "checkCommand": "node --test apps/www/scripts/generate-cli-init-docs.test.mjs",
+      "checkKind": "invariant-test"
+    }
+  ],
+  "fixtureRules": [
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-golden-ir-snapshots",
+      "pathPrefixes": ["packages/compiler/test/golden/baseline/snapshots/ir/"],
+      "behavior": "Byte-level expected ComponentIR JSON and six-target emitter outputs for hand-built ComponentIR fixture programs from shared IR modules, compared by the golden capture harness."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-golden-override-snapshots",
+      "pathPrefixes": ["packages/compiler/test/golden/baseline/snapshots/override/"],
+      "behavior": "Byte-level expected ComponentIR and target baselines for authored programs evaluated with a test-specific source override, locking IR names and emitted target code."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-golden-source-snapshots",
+      "pathPrefixes": ["packages/compiler/test/golden/baseline/snapshots/source/"],
+      "behavior": "Byte-level expected ComponentIR and target baselines for authored .proto.ts.txt programs on disk (including authoring fixtures and compiler examples)."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-golden-virtual-snapshots",
+      "pathPrefixes": ["packages/compiler/test/golden/baseline/snapshots/virtual/"],
+      "behavior": "Byte-level expected baselines for virtual projects replayed in memory from the files each compiler build read, pinning IR and target output determinism."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-golden-snapshot-index",
+      "paths": ["packages/compiler/test/golden/baseline/snapshots.index.json"],
+      "behavior": "Sorted logical filename index of the plain-text compiler golden snapshot set, validated for exact membership and canonical UTF-8 by storage and snapshot tests."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-anatomy-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-anatomy/"],
+      "behavior": "Authored source program fixture (selector.proto.ts.txt) with TypeScript project config exercising component part anatomy and selector structure, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-app-records-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-app-records/"],
+      "behavior": "Authored source program fixture (app.proto.ts.txt) with TypeScript project config exercising application-level record declarations, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-bidi-text-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-bidi-text/"],
+      "behavior": "Authored source program fixture (text.proto.ts.txt) with TypeScript project config exercising bidirectional text layout and Unicode bidi handling, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-context-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-context/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising context provider and reader ownership semantics, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-context-commit-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-context-commit/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising context value commit timing on updates, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-context-note-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-context-note/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising context note publication semantics, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-context-relay-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-context-relay/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising context relay forwarding across nested owners, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-context-task-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-context-task/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising context access inside asynchronous task callbacks, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-controlled-switch-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-controlled-switch/"],
+      "behavior": "Authored source program fixture (switch.proto.ts.txt) with TypeScript project config exercising controlled selection and switch input handling, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-created-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-created/"],
+      "behavior": "Authored source program fixture (created.proto.ts.txt) with TypeScript project config exercising created-lifecycle hook and disposal ordering, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-equals-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-equals/"],
+      "behavior": "Authored source program fixture (parity.proto.ts.txt) with TypeScript project config exercising value equality comparison and setup dependency caching, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-feedback-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-feedback/"],
+      "behavior": "Authored source program fixture (feedback.proto.ts.txt) with TypeScript project config exercising feedback style and state request propagation, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-flutter-boundaries-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-flutter-boundaries/"],
+      "behavior": "Authored source program fixture (boundaries.proto.ts.txt) with TypeScript project config exercising Flutter target capability and ownership boundaries, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-flutter-composite-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-flutter-composite/"],
+      "behavior": "Authored source program fixture (composite.proto.ts.txt, nested-tagged.proto.ts.txt) with TypeScript project config exercising Flutter composite children and nested tagged nodes, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-host-bindings-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-host-bindings/"],
+      "behavior": "Authored source program fixture (bindings.proto.ts.txt) with TypeScript project config exercising host property and event binding declarations, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-input-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-input/"],
+      "behavior": "Authored source program fixture (input.proto.ts.txt) with TypeScript project config exercising controlled and uncontrolled input value semantics, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-keyed-tasks-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-keyed-tasks/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising keyed asynchronous task identity and retirement, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-literal-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-literal/"],
+      "behavior": "Authored source program fixture (tone.proto.ts.txt) with TypeScript project config exercising literal attribute and tone value preservation, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-material-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-material/"],
+      "behavior": "Authored source program fixture (material.proto.ts.txt) with TypeScript project config exercising material surface and optical token declarations, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-native-controls-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-native-controls/"],
+      "behavior": "Authored source program fixture (controls.proto.ts.txt) with TypeScript project config exercising native control traits and observer publication, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-native-traits-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-native-traits/"],
+      "behavior": "Authored source program fixture (traits.proto.ts.txt) with TypeScript project config exercising portable native traits and accessibility defaults, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-overlay-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-overlay/"],
+      "behavior": "Authored source program fixture (overlay.proto.ts.txt) with TypeScript project config exercising overlay positioning and content host projection, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-ownership-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-ownership/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising logical owner versus physical view ownership, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-pair-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-pair/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising paired host control binding behavior, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-parts-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-parts/"],
+      "behavior": "Authored source program fixture (rows.proto.ts.txt) with TypeScript project config exercising multi-row parts and compound item projection, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-pointer-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-pointer/"],
+      "behavior": "Authored source program fixture (panel.proto.ts.txt, pressable.proto.ts.txt) with TypeScript project config exercising pointer press connections and handwritten equivalence, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-presentation-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-presentation/"],
+      "behavior": "Authored source program fixture (presentation.proto.ts.txt) with TypeScript project config exercising presentation capability declarations and geometry tokens, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-shelf-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-shelf/"],
+      "behavior": "Authored source program fixture (shelf.proto.ts.txt) with TypeScript project config exercising shelf layout structure declarations, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-sync-retirement-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-sync-retirement/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising synchronous task and subtree retirement, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-target-symbols-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-target-symbols/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt, rust-strings.proto.ts.txt) with TypeScript project config exercising target symbol naming and rust string representation, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-task-branches-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-task-branches/"],
+      "behavior": "Authored source program fixture (branches.proto.ts.txt) with TypeScript project config exercising asynchronous task branching control flow, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-task-helper-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-task-helper/"],
+      "behavior": "Authored source program fixture (task-helper.proto.ts.txt) with TypeScript project config exercising task helper functions and closure capture, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-task-policies-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-task-policies/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising task scheduling and execution policy defaults, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-traits-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-traits/"],
+      "behavior": "Authored source program fixture (controls.proto.ts.txt) with TypeScript project config exercising shared accessibility, focus, and native traits, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-transition-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-transition/"],
+      "behavior": "Authored source program fixture (transition.proto.ts.txt) with TypeScript project config exercising authored transition lifecycle and presence, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-utf16-order-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-utf16-order/"],
+      "behavior": "Authored source program fixture (order.proto.ts.txt) with TypeScript project config exercising UTF-16 string code-unit ordering semantics, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-authoring-vue-task-policies-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-vue-task-policies/"],
+      "behavior": "Authored source program fixture (owner.proto.ts.txt) with TypeScript project config exercising Vue 3 specific task policy lowering behavior, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": true,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-external-03-project-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/c59-external-03-project/"],
+      "behavior": "External 0.3 consumer project source tree, package manifest, README, and expected ABI digest lock used to verify version migration on real external code rather than inline strings."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-differential-fuzz-helper-fixtures",
+      "pathPrefixes": ["packages/compiler/test/fixtures/stage5/"],
+      "behavior": "Differential and property-based compiler verification helper modules (AST program generator, counterexample minimizer, and differential runner) imported by systematic fuzz tests."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-root-flutter-fixture-modules",
+      "paths": [
+        "packages/compiler/test/fixtures/flutter-parts.mjs",
+        "packages/compiler/test/fixtures/flutter-sdk.mjs",
+        "packages/compiler/test/fixtures/flutter-segment-programs.ts"
+      ],
+      "behavior": "Flutter target compiler fixture programs, part trees, and SDK stub modules consumed by Flutter emitter and parity tests."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-root-gpui-fixture-modules",
+      "paths": [
+        "packages/compiler/test/fixtures/gpui-consumer.mjs",
+        "packages/compiler/test/fixtures/gpui-longitudinal.rs",
+        "packages/compiler/test/fixtures/gpui-segments.rs",
+        "packages/compiler/test/fixtures/gpui-v6-programs.ts"
+      ],
+      "behavior": "GPUI native target consumer programs, Rust segment/longitudinal sources, and program fixtures used by native GPUI compiler tests."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-root-shared-host-program-fixtures",
+      "paths": [
+        "packages/compiler/test/fixtures/a11y-programs.mjs",
+        "packages/compiler/test/fixtures/authored-badge-host.mjs",
+        "packages/compiler/test/fixtures/authored-created-host.mjs",
+        "packages/compiler/test/fixtures/authored-model-switch-host.mjs",
+        "packages/compiler/test/fixtures/authored-toggle-host.mjs",
+        "packages/compiler/test/fixtures/authored-transition-task-host.mjs",
+        "packages/compiler/test/fixtures/authoring-source.d.mts",
+        "packages/compiler/test/fixtures/authoring-source.mjs",
+        "packages/compiler/test/fixtures/backend-programs.ts",
+        "packages/compiler/test/fixtures/browser-page.mjs",
+        "packages/compiler/test/fixtures/c01-edge-rows.mjs",
+        "packages/compiler/test/fixtures/c45-app-fixture.mjs",
+        "packages/compiler/test/fixtures/direct-pair.mjs",
+        "packages/compiler/test/fixtures/dom-gestures.mjs",
+        "packages/compiler/test/fixtures/emit-behavior.mjs",
+        "packages/compiler/test/fixtures/handle-read.mjs",
+        "packages/compiler/test/fixtures/input-consumer.mjs",
+        "packages/compiler/test/fixtures/installed-consumer.mjs",
+        "packages/compiler/test/fixtures/ledger-trace.json",
+        "packages/compiler/test/fixtures/load-generated.mjs",
+        "packages/compiler/test/fixtures/native-inputs.mjs",
+        "packages/compiler/test/fixtures/native-lifecycle.mjs",
+        "packages/compiler/test/fixtures/native-observers.mjs",
+        "packages/compiler/test/fixtures/native-semantics.ts",
+        "packages/compiler/test/fixtures/open-vue-consumer.mjs",
+        "packages/compiler/test/fixtures/operation-sequences.mjs",
+        "packages/compiler/test/fixtures/ordered-ledger-host.mjs",
+        "packages/compiler/test/fixtures/preference-source.mjs",
+        "packages/compiler/test/fixtures/public-action-values.mjs",
+        "packages/compiler/test/fixtures/reference-authoring.mjs",
+        "packages/compiler/test/fixtures/rust-tools.mjs",
+        "packages/compiler/test/fixtures/structured-task-flow.ts",
+        "packages/compiler/test/fixtures/style-rule-source.mjs",
+        "packages/compiler/test/fixtures/switch-programs.mjs",
+        "packages/compiler/test/fixtures/typecheck-native.mjs",
+        "packages/compiler/test/fixtures/vue-backend-programs.ts",
+        "packages/compiler/test/fixtures/web-hosts.mjs"
+      ],
+      "behavior": "Shared compiler host and program fixture modules covering accessibility programs, authored host scripts, backend programs, DOM gestures, native lifecycle/input/observer semantics, ledger traces, and module loaders."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-liquid-material-loose-fixtures",
+      "paths": [
+        "apps/www/test/fixtures/liquid-hover-fixture.ts",
+        "apps/www/test/fixtures/liquid-prominent-tint-capture.ts",
+        "apps/www/test/fixtures/liquid-prominent-tint-fixture.ts",
+        "apps/www/test/fixtures/liquid-prominent-tint-test-harness.ts",
+        "apps/www/test/fixtures/liquid-tint-profile4-fixture.ts",
+        "apps/www/test/fixtures/liquid-tint-stage-diagnostic.ts",
+        "apps/www/test/fixtures/liquid-toggle-detail-probe.ts",
+        "apps/www/test/fixtures/liquid-toggle-tint-probe.ts",
+        "apps/www/test/fixtures/liquid-visible-refraction-diagnostic.ts"
+      ],
+      "behavior": "Liquid material hover, prominent tint, profile, and stage diagnostic TypeScript fixture modules and capture helpers for website optical browser tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-root-component-repair-fixtures",
+      "paths": [
+        "apps/www/test/fixtures/button-boundary-fixture.ts",
+        "apps/www/test/fixtures/component-consumer-repairs.ts",
+        "apps/www/test/fixtures/popover-nova-fixture.ts",
+        "apps/www/test/fixtures/search-browser-inventory.json",
+        "apps/www/test/fixtures/shadcn-card-new-york.ts",
+        "apps/www/test/fixtures/slider-upstream-fixture.ts",
+        "apps/www/test/fixtures/table-react19.ts"
+      ],
+      "behavior": "Button boundary and component consumer repair fixture modules consumed by website component and boundary browser tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-liquid-stage-input-frames",
+      "pathPrefixes": ["apps/www/test/fixtures/liquid-tint-stage-inputs/"],
+      "behavior": "Pinned SHA-256-named PNG input frames consumed by liquid tint optical stage comparison and capture harnesses."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-button-view-lifetime",
+      "pathPrefixes": ["apps/www/test/fixtures/button-view-lifetime/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for button view mount and unmount lifetime behavior tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-chatui-message",
+      "pathPrefixes": ["apps/www/test/fixtures/chatui-message/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for chat message list and streaming content updates tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-color-scheme",
+      "pathPrefixes": ["apps/www/test/fixtures/color-scheme/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (host-probes.ts, index.html, main.ts, vite.config.ts) serving as an isolated page host for color scheme inheritance and host color probes tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-preferences",
+      "pathPrefixes": ["apps/www/test/fixtures/preferences/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for user preference propagation and reactive updates tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-radio-group-entry",
+      "pathPrefixes": ["apps/www/test/fixtures/radio-group-entry/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (index.html, main.ts, vite.config.ts) serving as an isolated page host for radio group keyboard entry and selection navigation tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-template-style",
+      "pathPrefixes": ["apps/www/test/fixtures/template-style/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (env.d.ts, index.html, main.ts, ownership.ts, tokens.ts, vite.config.ts) serving as an isolated page host for template style projection and CSS application tests."
+    },
+    {
+      "productLayer": "docs-site",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "website-browser-page-fixture-tree-navigation",
+      "pathPrefixes": ["apps/www/test/fixtures/tree-navigation/"],
+      "behavior": "Standalone Vite HTML/TypeScript browser fixture page (activation-snapshot.ts, index.html, main.ts, vite.config.ts) serving as an isolated page host for tree view keyboard navigation and item expansion tests."
+    },
+    {
+      "productLayer": "benchmarks",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "interaction-benchmark-html-fixtures",
+      "pathPrefixes": ["benchmarks/interaction/fixtures/"],
+      "behavior": "Handwritten static HTML pages for Dialog, Select, and Tabs cases used to calibrate the interaction benchmark measurement plumbing in a real browser."
+    },
+    {
+      "productLayer": "prototypes",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": true,
+      "id": "upstream-shadcn-style-source-fixtures",
+      "pathPrefixes": ["internal/fixtures/shadcn-style-source/"],
+      "behavior": "Pinned upstream shadcn style registry and theme source files used purely as source inputs to style token extraction and preset parity verification."
+    },
+    {
+      "productLayer": "prototypes",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": true,
+      "id": "upstream-shadcn-tabs-source-fixtures",
+      "pathPrefixes": ["internal/fixtures/shadcn-tabs-style/"],
+      "behavior": "Upstream Tabs implementation source snapshots (Aria, Base UI, new-york v4, Radix variants) and coverage.json manifest fed into tabs style extraction coverage checks."
+    },
+    {
+      "productLayer": "native-gpui",
+      "permanentContract": true,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "gpui-event-types-conformance-fixture",
+      "paths": ["native/gpui/fixtures/event-types.json"],
+      "behavior": "GPUI host event payload conformance fixture generated from spec event type-payload definitions, pinning core and optional event kinds for peer protocol tests."
+    },
+    {
+      "productLayer": "native-gpui",
+      "permanentContract": true,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "gpui-protocol-messages-envelope-fixture",
+      "paths": ["native/gpui/fixtures/protocol-messages.json"],
+      "behavior": "Host-to-peer and peer-to-host protocol envelope examples fixture (14 host kinds, 20 peer kinds, 50 examples) pinning message serialization contracts for GPUI tests."
+    },
+    {
+      "productLayer": "native-gpui",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "gpui-base-session-replay-fixtures",
+      "pathPrefixes": [],
+      "paths": [
+        "native/gpui/fixtures/base-button-session.json",
+        "native/gpui/fixtures/base-checkbox-session.json",
+        "native/gpui/fixtures/base-label-session.json",
+        "native/gpui/fixtures/base-switch-session.json",
+        "native/gpui/fixtures/base-toggle-session.json"
+      ],
+      "behavior": "Recorded GPUI peer session message traces for Base Label, Button, Toggle, Switch, and Checkbox replayed by native session and GPUI script tests."
+    },
+    {
+      "productLayer": "native-gpui",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "gpui-style-and-theme-token-fixtures",
+      "paths": ["native/gpui/fixtures/style-tokens.json", "native/gpui/fixtures/theme-tokens.json"],
+      "behavior": "Compiled style token and theme token projections consumed by native GPUI style bridge tests and gpui:style-fixture verification."
+    },
+    {
+      "productLayer": "adapter",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "base-adapter-conformance-fixtures",
+      "pathPrefixes": ["packages/adapters/base/test/fixtures/"],
+      "behavior": "Base adapter conformance scenario modules and expected anatomy, focus, context, collection, and feedback vectors imported by adapter contract and behavior tests."
+    },
+    {
+      "productLayer": "adapter",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "react-adapter-focus-fixtures",
+      "pathPrefixes": ["packages/adapters/react/test/fixtures/"],
+      "behavior": "React native focus-entry and focus-intent mount fixture modules used by browser focus entry readiness tests."
+    },
+    {
+      "productLayer": "adapter",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "vue-adapter-focus-fixture",
+      "pathPrefixes": ["packages/adapters/vue/test/fixtures/"],
+      "behavior": "Vue native focus-request fixture module mounted by browser focus request readiness tests."
+    },
+    {
+      "productLayer": "adapter",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "web-component-adapter-fixtures",
+      "pathPrefixes": ["packages/adapters/web-component/test/fixtures/"],
+      "behavior": "Web Component native width, shadow-split runtime, and view-operation evidence fixture modules consumed by browser width and view operation tests."
+    },
+    {
+      "productLayer": "runtime",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "core-material-intent-vectors",
+      "pathPrefixes": ["packages/core/test/fixtures/"],
+      "behavior": "Material intent translation vector fixtures (material-intent-vectors.json) verifying core material intent normalization and resolution."
+    },
+    {
+      "productLayer": "prototypes",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "base-select-legacy-slot-fixture",
+      "pathPrefixes": ["packages/prototypes/base/test/fixtures/"],
+      "behavior": "Base Select legacy slot authoring fixture verifying backward-compatible slot projection and diagnostics."
+    },
+    {
+      "productLayer": "prototypes",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "shadcn-drawer-entry-fixtures",
+      "pathPrefixes": ["packages/prototypes/shadcn/test/fixtures/drawer-"],
+      "behavior": "Shadcn Drawer entry build, projector probe, presence source, and style fixture modules used by drawer presence, public entry, and diagnostic tests."
+    },
+    {
+      "productLayer": "prototypes",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "shadcn-tabs-underline-order-fixture",
+      "paths": ["packages/prototypes/shadcn/test/fixtures/tabs-trigger-before-underline.ts"],
+      "behavior": "Shadcn Tabs trigger before-underline layout fixture module consumed by packages/prototypes/shadcn/test/tabs-appearance-equivalence.test.ts."
+    },
+    {
+      "productLayer": "runtime",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "runtime-shader-owner-fixtures",
+      "pathPrefixes": ["packages/runtime/test/fixtures/"],
+      "behavior": "Runtime shader presentation, scene, and static-data owner .proto.ts fixtures verifying shader presentation ownership and lifecycle rules."
+    },
+    {
+      "productLayer": "spec",
+      "permanentContract": true,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "spec-protocol-schema-fixtures",
+      "pathPrefixes": ["packages/spec/fixtures/src/"],
+      "behavior": "Normative spec fixture sources for context identity/runtime surface, event registration/payload, expose surfaces, feedback style, lifecycle order, JSON value boundary, table structure, and template authoring."
+    },
+    {
+      "productLayer": "adapter",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "web-conformance-browser-fixtures",
+      "pathPrefixes": ["packages/web-conformance/test/fixtures/"],
+      "behavior": "Web conformance search menu, select group, and select target alignment fixture modules consumed by browser conformance suites."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "declarative-agent-ui-json-fixtures",
+      "pathPrefixes": ["scripts/analysis/declarative-agent-ui/fixtures/"],
+      "behavior": "Sample declarative agent UI payloads (function-rpc.json and settings.json) used as input documents for declarative agent UI analysis tests."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": true,
+      "generatorInput": false,
+      "id": "analysis-browser-probe-fixtures",
+      "paths": [
+        "scripts/analysis/fixtures/bootstrap-collapse-browser.ts",
+        "scripts/analysis/fixtures/collections-recipes-browser.ts",
+        "scripts/analysis/fixtures/component-capabilities-browser.ts",
+        "scripts/analysis/fixtures/form-select-recipes-browser.ts",
+        "scripts/analysis/fixtures/shadow-split-focus-browser.ts",
+        "scripts/analysis/fixtures/shadow-split-input-browser.ts",
+        "scripts/analysis/fixtures/shadow-split-prototypes-browser.ts",
+        "scripts/analysis/fixtures/shadow-split-runtime-browser.ts"
+      ],
+      "behavior": "Browser analysis probe input modules for bootstrap collapse, collection recipes, capabilities, and split-runtime/focus/input checks."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "analysis-static-input-fixtures",
+      "paths": [
+        "scripts/analysis/fixtures/consumer-light-button.ts",
+        "scripts/analysis/fixtures/consumer-shadow-button.ts",
+        "scripts/analysis/fixtures/recipe-input-observation.ts",
+        "scripts/analysis/fixtures/self-hit-region.d.mts",
+        "scripts/analysis/fixtures/self-hit-region.mjs",
+        "scripts/analysis/fixtures/static-hit-inset.ts"
+      ],
+      "behavior": "Static analysis input modules for consumer button recipes, hit-region self-hit insets, type declarations, and recipe input observation checks."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "analysis-motion-paint-fixture",
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s2/"],
+      "behavior": "Motion and paint analysis input module (motion.ts) consumed by static style analysis regression checks."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "analysis-admission-invariant-fixtures",
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s3/"],
+      "behavior": "Admission and invariant analysis input modules (admission.ts and i1.ts) consumed by static analysis checks."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "analysis-dialog-cleanup-fixture",
+      "pathPrefixes": ["scripts/analysis/fixtures/shadow-s4/"],
+      "behavior": "Dialog paint and cleanup analysis input module (dialog.ts) consumed by runtime paint cleanup analysis tests."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "docs-version-markdown-fixtures",
+      "pathPrefixes": ["scripts/docs/test/fixtures/"],
+      "behavior": "Markdown document and route fixtures (current/archived release candidate notes, mismatched core version doc, placeholder, and en/start route) for docs consistency tests."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "test-orchestrator-browser-cost-snapshots",
+      "pathPrefixes": ["scripts/test/fixtures/browser-suite-costs-"],
+      "behavior": "Captured browser suite timing cost JSON snapshots from CI runs used by regression baseline and runtime test planning tests."
+    },
+    {
+      "productLayer": "governance-tooling",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "compiler-analysis-report-process-fixtures",
+      "pathPrefixes": ["scripts/test/fixtures/compiler-analysis-report/"],
+      "behavior": "Child-process fixture scripts simulating pass and fail-after-output exit behavior for compiler analysis report runner tests."
+    },
+    {
+      "productLayer": "benchmarks",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "benchmark-discovery-source-fixture",
+      "pathPrefixes": ["scripts/benchmark/test/fixtures/"],
+      "behavior": "Pinned offline snapshot of benchmark dataset, scoring, README, and spec inputs at a fixed sourceRevision, read by discovery study tests without network access."
+    },
+    {
+      "productLayer": "runtime",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "native-link-module-test-fixture",
+      "paths": ["packages/modules/native-link/test/fixture.ts"],
+      "behavior": "Native link module test helper fixture imported by native link adapter and website integration tests."
+    },
+    {
+      "productLayer": "runtime",
+      "permanentContract": false,
+      "deletable": true,
+      "requiresBrowser": false,
+      "generatorInput": false,
+      "id": "orphan-rule-matrix-dimension-fixture",
+      "paths": ["packages/runtime/test/contract/rule.matrix.fixture.ts"],
+      "behavior": "Legacy Rule when-dimension and intent-dimension expectation matrix data (126 lines) defining props/state/context and intent expectation strings; has zero code importers and is queued for archival deletion once confirmed unused."
+    }
+  ]
+}

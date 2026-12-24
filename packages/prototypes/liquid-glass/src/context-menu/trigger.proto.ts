@@ -1,15 +1,12 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  COMMAND_BLOCKED,
-  COMMAND_FOCUS_INSET,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_BLOCKED, COMMAND_FOCUS_INSET } from '../interactive-surface';
 import {
   asContextMenuTrigger,
   type ContextMenuTriggerProps,
   type ContextMenuTriggerExposes,
 } from '@proto.ui/prototypes-base/context-menu';
+import { EDGE, FILL_DISABLED } from '../overlay-surface';
+import { TYPE_BODY } from '../type-scale';
 
 export default definePrototype<ContextMenuTriggerProps, ContextMenuTriggerExposes>({
   name: 'liquid-glass-context-menu-trigger',
@@ -17,33 +14,27 @@ export default definePrototype<ContextMenuTriggerProps, ContextMenuTriggerExpose
   setup(def) {
     const behavior = asContextMenuTrigger();
     const disabled = behavior.getState!('disabled')!;
-    const hovered = behavior.getState!('hovered')!;
-    const pressed = behavior.getState!('pressed')!;
     const focusVisible = behavior.getState!('focusVisible')!;
 
-    // Trigger stays an ordinary non-glass content surface so the floating menu never stacks glass-on-glass.
+    // An area of the page, not a control, so it is content and has no glass.
     def.feedback.style.use(
       tw(
-        'rounded-xl border border-border inline-flex min-w-0 items-center justify-center px-3 py-2 text-sm font-medium text-foreground outline-none whitespace-normal select-none'
+        'rounded-[26px] inline-flex box-border min-w-0 items-center justify-center px-5 py-3.5 font-sans bg-secondary text-foreground outline-none whitespace-normal select-none',
+        TYPE_BODY
       )
     );
+    // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false)
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, FILL_DISABLED)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

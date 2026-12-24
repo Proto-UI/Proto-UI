@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -189,7 +189,7 @@ class BaseTabsTrigger extends HTMLElement {
         const $host = this;
         const $part_fam_0 = new PartParticipant<Base_tabsParts, "trigger">("trigger", false);
         const context_base_tabs = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             value: this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "BaseTabsTrigger.value"),
@@ -261,9 +261,9 @@ class BaseTabsTrigger extends HTMLElement {
                 const isDisabled = $inputs.disabled;
                 const currentActive = next.activeValue === "" ? next.value : next.activeValue;
                 relationshipKey_2 = own;
-                selected_2 = !(own === "") && own === next.value;
+                selected_2 = own !== "" && own === next.value;
                 disabled_3 = isDisabled;
-                active_2 = !(own === "") && own === currentActive && !isDisabled;
+                active_2 = own !== "" && own === currentActive && !isDisabled;
                 if (isDisabled) {
                     hovered_2 = false;
                     pressed_2 = false;
@@ -348,7 +348,7 @@ class BaseTabsTrigger extends HTMLElement {
                 }
                 pendingEffect = [roots[0]!, next];
                 const nextContext = $inputs.context_base_tabs();
-                if (nextContext.activationMode === "automatic" && !(next === nextContext.value)) {
+                if (nextContext.activationMode === "automatic" && next !== nextContext.value) {
                     pendingEffect_2 = [roots[0]!, next];
                 }
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
@@ -565,9 +565,9 @@ class BaseTabsTrigger extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_tabsDomain, read => {
                     $part_fam_0.bind(read());
@@ -646,24 +646,13 @@ class BaseTabsTrigger extends HTMLElement {
     focusSelf(...args: Parameters<BaseTabsTriggerHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => Data0 = missingProvider("base-tabs", "BaseTabsTrigger.base-tabs");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-tabs", "BaseTabsTrigger.base-tabs"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, TABS_AUTHORING_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, TABS_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -671,16 +660,8 @@ class BaseTabsTrigger extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-tabs", "BaseTabsTrigger.base-tabs");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -706,7 +687,7 @@ class BaseTabsTrigger extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -720,8 +701,7 @@ class BaseTabsTrigger extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

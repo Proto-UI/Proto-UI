@@ -113,16 +113,8 @@ class PanelState extends State<Panel> {
     return (first as PanelData2_ok).payload.value;
   }
 
-  String _label() {
-    return _describe(_first, _second);
-  }
-
-  String _text() {
-    return _label();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_describe(_first, _second));
   }
 }

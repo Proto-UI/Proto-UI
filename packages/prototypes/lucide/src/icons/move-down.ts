@@ -1,5 +1,6 @@
 // AUTO-GENERATED FILE. DO NOT EDIT.
-// Source: packages/prototypes/lucide/icons.config.json + lucide-static/icon-nodes.json
+// Source: lucide-static@1.8.0 icon-nodes.json (license ISC) + icons.config.json
+// Command: pnpm --filter @proto.ui/prototypes-lucide run generate:icons
 
 import { createLucideFixedIcon } from '../icon/fixed';
 import type { LucideShapeFactory, SvgRendererHandle } from '../icon/contracts';

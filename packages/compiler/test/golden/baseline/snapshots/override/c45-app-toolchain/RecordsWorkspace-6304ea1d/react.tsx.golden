@@ -24,13 +24,9 @@ export interface RecordEditorProps {
     readonly styleProjection?: (projection: RecordEditorProjection) => CSSProperties;
     readonly ref?: Ref<RecordEditorHandle>;
 }
-type Data0 = {};
 type Data1 = {
     readonly id: string;
     readonly label: string;
-};
-type Data2 = {
-    readonly value: Data1;
 };
 type Data3 = {
     readonly kind: "none";
@@ -55,13 +51,6 @@ function readData5($v: unknown, $o: string): Data5 {
 function sameData5(a: Data5, b: Data5): boolean {
     return a.activeTab === b.activeTab && Object.is(a.rowCount, b.rowCount) && a.screen === b.screen && a.selectedId === b.selectedId;
 }
-type Data6 = {
-    readonly requested: string;
-};
-type Data7 = {
-    readonly selected: string;
-    readonly text: string;
-};
 type Data8 = {
     readonly code: string;
     readonly message: string;
@@ -69,14 +58,6 @@ type Data8 = {
 function readData8($v: unknown, $o: string): Data8 {
     return (o => Object.freeze({ code: readText(ownMember(o, "code", $o), $o + ".code"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-type Data9 = {
-    readonly failure: Data8;
-    readonly selected: string;
-};
-type Data10 = {
-    readonly current: string;
-    readonly requested: string;
-};
 type Data11 = {
     readonly kind: "cancelled";
 } | {
@@ -96,12 +77,6 @@ type Data11 = {
     readonly kind: "stale";
     readonly current: string;
     readonly requested: string;
-};
-type Data12 = {
-    readonly value: string;
-};
-type Data13 = {
-    readonly error: Data8;
 };
 type Data14 = {
     readonly kind: "err";
@@ -127,17 +102,11 @@ type Data15 = {
 function readData15($v: unknown, $o: string): Data15 {
     return (o => Object.freeze({ id: readText(ownMember(o, "id", $o), $o + ".id"), priority: readNumber(ownMember(o, "priority", $o), $o + ".priority"), status: readText(ownMember(o, "status", $o), $o + ".status"), title: readText(ownMember(o, "title", $o), $o + ".title") }))(readObject($v, $o));
 }
-type Data16 = {
-    readonly value: Data15;
-};
 type Data17 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data15;
-};
-type Data18 = {
-    readonly summary: string;
 };
 type Data19 = {
     readonly kind: "cancelled";
@@ -209,17 +178,8 @@ function formatRowIds(slots: Data4): string {
 function rowIds(rows_2: Data4): string {
     return formatRowIds(rows_2);
 }
-function editorRecordId(selectedId_2: string, screen_2: string): string {
-    return screen_2 === "detail" ? selectedId_2 : "";
-}
-function editorKey(selectedId_2: string, screen_2: string): string {
-    return screen_2 === "detail" ? "detail:" + selectedId_2 : "list-idle";
-}
 function workspaceSummary(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): string {
     return screen_2 + "|" + selectedId_2 + "|" + activeTab_2 + "|" + rowIds(rows_2);
-}
-function provide_c45_workspace_context(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): Data5 {
-    return Object.freeze({ activeTab: activeTab_2, rowCount: rowCount(rows_2), screen: screen_2, selectedId: selectedId_2 });
 }
 function hasRow(slots: Data4, id: string): boolean {
     const s0 = slots.slot0;
@@ -315,15 +275,6 @@ function firstRowId(slots: Data4): string {
         }
     }
     return "";
-}
-function text(rows_2: Data4, selectedId_2: string, screen_2: string, activeTab_2: string): string {
-    return workspaceSummary(rows_2, selectedId_2, screen_2, activeTab_2);
-}
-function child_key_2(selectedId_2: string, screen_2: string): string {
-    return editorKey(selectedId_2, screen_2);
-}
-function cp_recordId(selectedId_2: string, screen_2: string): string {
-    return editorRecordId(selectedId_2, screen_2);
 }
 export interface RecordsWorkspaceProjection {
     readonly rows: Data4;
@@ -423,7 +374,7 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
             return;
         });
     }
-    const contextValue = useProvidedContext(WORKSPACE_CTX, provide_c45_workspace_context(rows, selectedId, screen, activeTab), () => provide_c45_workspace_context(rowsRef.current, selectedIdRef.current, screenRef.current, activeTabRef.current));
+    const contextValue = useProvidedContext(WORKSPACE_CTX, Object.freeze({ activeTab: activeTab, rowCount: rowCount(rows), screen: screen, selectedId: selectedId }), () => Object.freeze({ activeTab: activeTabRef.current, rowCount: rowCount(rowsRef.current), screen: screenRef.current, selectedId: selectedIdRef.current }));
     const $handle = useRef<RecordsWorkspaceHandle | null>(null);
     return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
         get rows(): Data4 {
@@ -472,7 +423,7 @@ const RecordsWorkspace = forwardRef<RecordsWorkspaceHandle, RecordsWorkspaceProp
             rowIds: rowIds(rows),
             workspaceSummary: workspaceSummary(rows, selectedId, screen, activeTab)
         }))
-    }, text(rows, selectedId, screen, activeTab), createElement(AsyncTabPanel, { key: "tabs" }), createElement(RecordEditor, { key: child_key_2(selectedId, screen), recordId: cp_recordId(selectedId, screen) }))));
+    }, workspaceSummary(rows, selectedId, screen, activeTab), createElement(AsyncTabPanel, { key: "tabs" }), createElement(RecordEditor, { key: screen === "detail" ? "detail:" + selectedId : "list-idle", recordId: screen === "detail" ? selectedId : "" }))));
 });
 export { RecordsWorkspace };
 function init_panel(): Data11 {
@@ -503,9 +454,6 @@ function tabLabel(state: Data11): string {
 function label(panel_2: Data11): string {
     return tabLabel(panel_2);
 }
-function text_2(panel_2: Data11): string {
-    return label(panel_2);
-}
 type loadView = {
     "st_panel:2": Data11;
     "ctx_c45-workspace-context:1": Data5;
@@ -534,7 +482,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
         const arg: string = operand;
         return $task.await($signal_3 => checkTaskResult(loadTabExtern(arg, $signal_3), $value => readData14($value, "app.load-tab")), ($view, $task, result) => {
             const current = $view["ctx_c45-workspace-context:1"].activeTab;
-            if (!(current === requested)) {
+            if (current !== requested) {
                 $view["st_panel:2"] = Object.freeze({ kind: "stale" as const, requested: requested, current: current });
                 set_panel(panelRef.current = $view["st_panel:2"]);
                 return $task.complete(undefined);
@@ -603,7 +551,7 @@ const AsyncTabPanel = forwardRef<AsyncTabPanelHandle, AsyncTabPanelProps>((_prop
             panel: panel,
             label: label(panel)
         }))
-    }, text_2(panel)), true);
+    }, label(panel)), true);
 });
 export { AsyncTabPanel };
 function init_committed(): Data17 {
@@ -625,7 +573,7 @@ function validateRecordDraft(title: string, priority: number, status: string): D
     if (status === "archived") {
         return Object.freeze({ kind: "invalid" as const, code: "archived-locked", message: "Archived records cannot be edited" });
     }
-    if (!(status === "draft") && !(status === "active")) {
+    if (status !== "draft" && status !== "active") {
         return Object.freeze({ kind: "invalid" as const, code: "invalid-status", message: "Status must be draft or active" });
     }
     return Object.freeze({ kind: "valid" as const });
@@ -634,7 +582,7 @@ function draftValidation(draftTitle_2: string, draftPriority_2: number, draftSta
     return validateRecordDraft(draftTitle_2, draftPriority_2, draftStatus_2);
 }
 function canSave(mode_2: string, draftTitle_2: string, draftPriority_2: number, draftStatus_2: string): boolean {
-    return draftValidation(draftTitle_2, draftPriority_2, draftStatus_2).kind === "valid" && !(mode_2 === "loading") && !(mode_2 === "saving");
+    return draftValidation(draftTitle_2, draftPriority_2, draftStatus_2).kind === "valid" && mode_2 !== "loading" && mode_2 !== "saving";
 }
 function workspaceSelected(c45_workspace_context: Data5): string {
     return c45_workspace_context.selectedId;
@@ -702,9 +650,6 @@ function editorLabel(recordId_2: string, mode_2: string, committed_2: Data17, fe
 }
 function statusLabel(recordId_2: string, mode_2: string, committed_2: Data17, feedback_2: Data19): string {
     return editorLabel(recordId_2, mode_2, committed_2, feedback_2);
-}
-function text_3(recordId_2: string, mode_2: string, committed_2: Data17, feedback_2: Data19): string {
-    return statusLabel(recordId_2, mode_2, committed_2, feedback_2);
 }
 type loadView_2 = {
     "st_mode:2": string;
@@ -1021,6 +966,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props_2,
             workspaceSelected: workspaceSelected(context_c45_workspace_context_2Value),
             statusLabel: statusLabel(recordId, mode, committed, feedback)
         }))
-    }, text_3(recordId, mode, committed, feedback)), true);
+    }, statusLabel(recordId, mode, committed, feedback)), true);
 });
 export { RecordEditor };

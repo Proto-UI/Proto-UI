@@ -7,6 +7,7 @@ import {
   isLevelOpenFromContexts,
   isMenuLevelOpen,
   shouldCloseMenuItem,
+  trackMenuItemPointer,
   type MenuExtensionsEnv,
   type MenuRadioGroupContext,
 } from './extensions-item-helpers';
@@ -130,6 +131,7 @@ export function setupMenuCheckboxItem<ParentCtx extends Record<string, any>>(
   def.expose.state('disabled', disabled);
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
+  const pointer = trackMenuItemPointer(def);
   def.expose.method('focusSelf', (options) => {
     if (focusableWhenDisabled || !disabled.get()) focus.focusSelf(options);
   });
@@ -172,6 +174,7 @@ export function setupMenuCheckboxItem<ParentCtx extends Record<string, any>>(
     focus.setDisabled(focusableWhenDisabled ? false : isDisabled);
     const levelOpen = isLevelOpenFromContexts(env, parentCtx, panelCtx, subCtx);
     focus.setNavParticipation(levelOpen ? 'auto' : 'none');
+    pointer.sync(levelOpen && !isDisabled);
   };
 
   def.context.subscribe(parentContext, (run) => sync(run));
@@ -352,6 +355,7 @@ export function setupMenuRadioItem<ParentCtx extends Record<string, any>>(
   def.expose.state('disabled', disabled);
   def.expose.state('focused', focus.focused);
   def.expose.state('focusVisible', focus.focusVisible);
+  const pointer = trackMenuItemPointer(def);
   def.expose.method('focusSelf', (options) => {
     if (focusableWhenDisabled || !disabled.get()) focus.focusSelf(options);
   });
@@ -382,6 +386,7 @@ export function setupMenuRadioItem<ParentCtx extends Record<string, any>>(
     focus.setDisabled(focusableWhenDisabled ? false : isDisabled);
     const levelOpen = isLevelOpenFromContexts(env, parentCtx, panelCtx, subCtx);
     focus.setNavParticipation(levelOpen ? 'auto' : 'none');
+    pointer.sync(levelOpen && !isDisabled);
   };
 
   def.context.subscribe(parentContext, sync);

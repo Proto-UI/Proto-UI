@@ -1,6 +1,21 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTextRoot } from '@proto.ui/prototypes-base/text/proto';
 
+// iOS text styles at the default size, Large, from Apple's Typography page:
+// Caption 1, Subhead, Body, Title 3, Title 2, Title 1 and Large Title, then two
+// display sizes of our own, because iOS has no larger text style.
+const SIZES = [
+  { size: 'xs', font: 'text-[0.75rem]', line: 'leading-[1rem]' },
+  { size: 'sm', font: 'text-[0.9375rem]', line: 'leading-[1.25rem]' },
+  { size: 'base', font: 'text-[1.0625rem]', line: 'leading-[1.375rem]' },
+  { size: 'lg', font: 'text-[1.25rem]', line: 'leading-[1.5625rem]' },
+  { size: 'xl', font: 'text-[1.375rem]', line: 'leading-[1.75rem]' },
+  { size: '2xl', font: 'text-[1.75rem]', line: 'leading-[2.125rem]' },
+  { size: '3xl', font: 'text-[2.125rem]', line: 'leading-[2.5625rem]' },
+  { size: '4xl', font: 'text-[2.5rem]', line: 'leading-[3rem]' },
+  { size: '5xl', font: 'text-[3rem]', line: 'leading-[3.5rem]' },
+] as const;
+
 export default definePrototype({
   name: 'liquid-glass-text-root',
   setup(def) {
@@ -8,15 +23,16 @@ export default definePrototype({
     // No selection override: document text is selectable, control text inherits
     // its actual owner's selection policy, including inside portaled controls.
     const text = asTextRoot();
-    def.rule({ when: (read) => read.get(text.size) === 'xs', style: tw('text-xs') });
-    def.rule({ when: (read) => read.get(text.size) === 'sm', style: tw('text-sm') });
-    def.rule({ when: (read) => read.get(text.size) === 'base', style: tw('text-base') });
-    def.rule({ when: (read) => read.get(text.size) === 'lg', style: tw('text-lg') });
-    def.rule({ when: (read) => read.get(text.size) === 'xl', style: tw('text-xl') });
-    def.rule({ when: (read) => read.get(text.size) === '2xl', style: tw('text-2xl') });
-    def.rule({ when: (read) => read.get(text.size) === '3xl', style: tw('text-3xl') });
-    def.rule({ when: (read) => read.get(text.size) === '4xl', style: tw('text-4xl') });
-    def.rule({ when: (read) => read.get(text.size) === '5xl', style: tw('text-5xl') });
+    for (let i = 0; i < SIZES.length; i++) {
+      const { size, font, line } = SIZES[i]!;
+      def.rule({ when: (read) => read.get(text.size) === size, style: tw(font) });
+      // The line height applies only with leading=size: two line heights on one
+      // subject have no defined winner on every host.
+      def.rule({
+        when: (read) => read.get(text.size) === size && read.get(text.leading) === 'size',
+        style: tw(line),
+      });
+    }
     def.rule({ when: (read) => read.get(text.tone) === 'default', style: tw('text-foreground') });
     def.rule({
       when: (read) => read.get(text.tone) === 'muted',
@@ -30,7 +46,6 @@ export default definePrototype({
     def.rule({ when: (read) => read.get(text.font) === 'body', style: tw('font-sans') });
     def.rule({ when: (read) => read.get(text.font) === 'heading', style: tw('font-heading') });
     def.rule({ when: (read) => read.get(text.font) === 'mono', style: tw('font-mono') });
-    // leading=size keeps the selected size token's line box without an override.
     def.rule({ when: (read) => read.get(text.leading) === 'tighter', style: tw('leading-[1.1]') });
     def.rule({ when: (read) => read.get(text.leading) === 'tight', style: tw('leading-tight') });
     def.rule({ when: (read) => read.get(text.leading) === 'snug', style: tw('leading-snug') });

@@ -2,6 +2,9 @@
   "name": "@proto.ui/module-context",
   "version": "0.4.0-alpha.0",
   "private": false,
+  "status": "public",
+  "release": true,
+  "role": "prototype-module",
   "type": "module",
   "sideEffects": false,
   "dependencies": {
@@ -49,5 +52,13 @@
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/module-context",
     "prepack": "pnpm run build"
+  },
+  "protoUi": {
+    "versionPolicy": {
+      "policy": "lockstep-public",
+      "publish": true,
+      "reason": "Public @proto.ui package on exact VERSION lockstep release train and published to npm"
+    },
+    "publicRationale": "Prototype context provision and consumption rules used by compound component scopes and host adapters."
   }
 }

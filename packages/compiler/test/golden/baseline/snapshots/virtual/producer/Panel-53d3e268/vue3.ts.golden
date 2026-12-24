@@ -1,11 +1,5 @@
 import { readBool } from "@proto.ui/compiler/support/values";
 import { type PropType, defineComponent, h } from "vue";
-type Data0 = {
-    readonly value: string;
-};
-type Data1 = {
-    readonly error: string;
-};
 type Data2 = {
     readonly kind: "err";
     readonly error: string;
@@ -40,12 +34,6 @@ function describe(first_2: Data2, second_2: Data2): string {
     }
     return first_2.value;
 }
-function label(first_2: Data2, second_2: Data2): string {
-    return describe(first_2, second_2);
-}
-function text(first_2: Data2, second_2: Data2): string {
-    return label(first_2, second_2);
-}
 const Panel = defineComponent({
     name: "Panel",
     props: {
@@ -66,7 +54,7 @@ const Panel = defineComponent({
         return () => {
             const left = props.left as unknown === undefined ? false : readBool(props.left, "Panel.left");
             const right = props.right as unknown === undefined ? false : readBool(props.right, "Panel.right");
-            return h("span", null, [text(first, second)]);
+            return h("span", null, [describe(first, second)]);
         };
     }
 });

@@ -1,8 +1,5 @@
 import { readEnum } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
-function geo_sel(name_2: string): string {
-    return name_2 === "curve" ? "ring" : "curve";
-}
 const DynamicKey = Symbol();
 const readDynamicOwner = (vm: object) => (vm as {
     [DynamicKey]: {
@@ -58,7 +55,7 @@ const Dynamic = Vue.extend({
                                         }, [])])];
                                 default: return [];
                             }
-                        })(geo_sel(name))]);
+                        })(name === "curve" ? "ring" : "curve")]);
                 }
             }
         });

@@ -179,7 +179,6 @@ export default {
                 ],
               },
             ],
-            surfaceStyle: 'w-44',
           },
         ],
       },

@@ -1,14 +1,11 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { readCallback, readText as readText_2 } from "@proto.ui/compiler/support/values";
+import { ContextSlot, ElementProvider, createChild, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { readCallback, readText } from "@proto.ui/compiler/support/values";
 const OTHER = createElementContext<string>("level");
 export { OTHER };
 const LEVEL = createElementContext<string>("level");
 export { LEVEL };
-function provide_level_2(value_2: string): string {
-    return value_2;
-}
 export interface LevelOwnerProjection {
     readonly value: string;
 }
@@ -73,14 +70,14 @@ class LevelOwner extends HTMLElement {
     #open(): LevelOwnerView {
         const $host = this;
         const $owner = new LiveInputs(() => ({
-            seed: this.#in_seed as unknown === undefined ? "first" : readText_2(this.#in_seed, "LevelOwner.seed")
+            seed: this.#in_seed as unknown === undefined ? "first" : readText(this.#in_seed, "LevelOwner.seed")
         }));
         const $initialInputs = $owner.read();
         let value: string = $initialInputs.seed;
         function select(next: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
-            readText_2(next, "LevelOwner.select.next");
+            readText(next, "LevelOwner.select.next");
             return dispatchAction($owner, () => {
                 const provided = value;
                 if (!Object.is(value, value = next))
@@ -91,7 +88,7 @@ class LevelOwner extends HTMLElement {
                 return;
             });
         }
-        this.#provide1 = () => provide_level_2(value);
+        this.#provide1 = () => value;
         this.#provide0 = () => "other";
         const _root = this.ownerDocument.createElement("div");
         let child_2: LevelReader | undefined;
@@ -180,12 +177,6 @@ export { LevelOwner };
 function init_initial(level: string): string {
     return level;
 }
-function visibleLevel(level: string): string {
-    return level;
-}
-function text_3(level: string): string {
-    return visibleLevel(level);
-}
 export interface LevelReaderProjection {
     readonly initial: string;
     readonly current: string;
@@ -228,16 +219,16 @@ class LevelReader extends HTMLElement {
     #view: LevelReaderView | undefined;
     #open(): LevelReaderView {
         const context_level = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_2 = new LiveInputs(() => ({
             context_level: context_level
         }));
         const initial: string = init_initial(context_level());
         const _root_2 = this.ownerDocument.createElement("span");
-        const text_4 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
-        const text_5 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
-        const text_6 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -256,9 +247,9 @@ class LevelReader extends HTMLElement {
                 initial: initial,
                 current: context_level()
             })));
-            text_4.data = initial;
-            text_5.data = " / ";
-            text_6.data = text_3(context_level());
+            text.data = initial;
+            text_2.data = " / ";
+            text_3.data = context_level();
         };
         return this.#view = {
             root: _root_2,
@@ -285,32 +276,14 @@ class LevelReader extends HTMLElement {
     get current() {
         return (this.#view ?? this.#open()).handle.current;
     }
-    #context0: () => string = missingProvider("level", "LevelReader.level");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("level", "LevelReader.level"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_4 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_4 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, LEVEL, () => $epoch_4 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, LEVEL, read => {
-            if ($epoch_4 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_4 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("level", "LevelReader.level");
         if (this.#root)
             return;
         let view_2 = this.#view;
@@ -323,7 +296,7 @@ class LevelReader extends HTMLElement {
     disconnectedCallback(): void {
         const _root_2 = this.#root;
         if (!_root_2) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch_3 = ++this.#epoch;
@@ -331,8 +304,7 @@ class LevelReader extends HTMLElement {
             if ($epoch_3 !== this.#epoch || this.isConnected)
                 return;
             const view_2 = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             _root_2.remove();
             view_2.retire();

@@ -6,9 +6,6 @@ export interface PanelProps {
     readonly styleProjection?: (projection: PanelProjection) => CSSProperties;
     readonly ref?: Ref<PanelHandle>;
 }
-function text(count_2: number): string {
-    return count_2 > 0 ? "Positive" : "Zero";
-}
 export interface PanelProjection {
     readonly count: number;
 }
@@ -42,6 +39,6 @@ const Panel = forwardRef<PanelHandle, PanelProps>((_props, ref) => {
         style: readCallback(_props.styleProjection, "Panel.styleProjection")?.(Object.freeze({
             count: count
         }))
-    }, text(count)));
+    }, count > 0 ? "Positive" : "Zero"));
 });
 export { Panel };

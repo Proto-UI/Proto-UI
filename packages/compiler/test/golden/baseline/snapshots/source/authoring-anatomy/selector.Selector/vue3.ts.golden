@@ -209,9 +209,6 @@ const Group = defineComponent({
     }
 });
 export { Group };
-function tabIndex(label_2: string, current_choice: string): number {
-    return current_choice === label_2 ? 0 : -1;
-}
 export interface ChoiceProjection {
     readonly marks: number;
     readonly index: number;
@@ -389,7 +386,7 @@ const Choice = defineComponent({
                     disabled: $renderInputs_3.disabled
                 })),
                 disabled: $renderInputs_3.disabled,
-                tabindex: String(tabIndex($renderInputs_3.label, context_current_choice()))
+                tabindex: String(context_current_choice() === $renderInputs_3.label ? 0 : -1)
             }, [$renderInputs_3.label]);
         };
     }

@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
 import { createAnatomyFamily, definePrototype, type AxisInputSample } from '@proto.ui/core';
+import {
+  createAnatomyFamily as createAuthoredFamily,
+  definePrototype as defineAuthored,
+  type AxisSample,
+} from '@proto.ui/core/authoring';
 import { asAxisInput } from '@proto.ui/hooks';
 import type { ScrollMount, ScrollTree } from './scroll-catalog-conformance';
 
@@ -95,6 +100,65 @@ export function axisInputConformance(
       const count = samples.length;
       await m.dispatch(input, pointer('pointerup', 30, 10));
       expect(samples).toHaveLength(count);
+    } finally {
+      await m.unmount();
+    }
+  });
+  it(`${name}: an authored axis mode that follows state turns the gesture`, async () => {
+    const samples: (readonly [string, string, number, number])[] = [];
+    const family = createAuthoredFamily(`axis-mode-${name}`, { roles: { root: {} } });
+    const proto = defineAuthored({
+      name: `axis-mode-${name}`,
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const mode = def.state.define<'horizontal' | 'vertical'>('mode', {
+          initialize: () => 'horizontal',
+        });
+        def.event.on(
+          'key.down',
+          def.action('turn', (run) => run.set(mode, 'vertical'))
+        );
+        def.view.axis({
+          mode,
+          family,
+          onSample: def.action<[AxisSample], void>('sample', (_run, sample) => {
+            samples.push([sample.phase, sample.reason, sample.ratioX, sample.ratioY]);
+          }),
+        });
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const m = await mount([{ proto: proto as unknown as ScrollTree['proto'] }]);
+    try {
+      await m.flush();
+      const root = m.host.querySelector<HTMLElement>('[data-pui-root]')!;
+      root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 200 }) as DOMRect;
+      root.setPointerCapture = () => {};
+      const pointer = (type: string, clientX: number, clientY: number) =>
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 9,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          clientX,
+          clientY,
+        });
+      await m.dispatch(root, pointer('pointerdown', 25, 50));
+      await m.flush();
+      await m.dispatch(root, new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+      await m.flush();
+      await m.dispatch(root, pointer('pointerup', 25, 50));
+      await m.dispatch(root, pointer('pointerdown', 25, 50));
+      await m.dispatch(root, pointer('pointerup', 25, 150));
+      await m.flush();
+      expect(samples.map(([phase, , x, y]) => [phase, x, y])).toEqual([
+        ['start', 0.25, 0],
+        ['cancel', 0, 0],
+        ['start', 0, 0.25],
+        ['end', 0, 0.75],
+      ]);
     } finally {
       await m.unmount();
     }

@@ -8,12 +8,8 @@ class Panel extends StatefulWidget {
 }
 
 class PanelState extends State<Panel> {
-  String _text() {
-    return 1.0 == 1.0 ? 'first' : 'second';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(1.0 == 1.0 ? 'first' : 'second');
   }
 }

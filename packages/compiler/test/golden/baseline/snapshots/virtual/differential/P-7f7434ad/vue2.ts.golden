@@ -3,12 +3,6 @@ import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function add(a: number, b: number): number {
     return a + b;
 }
-function d(n_2: number): string {
-    return add(n_2, 10) === 11 ? "y" : "n";
-}
-function text(n_2: number): string {
-    return d(n_2);
-}
 const PKey = Symbol();
 const readPOwner = (vm: object) => (vm as {
     [PKey]: {
@@ -29,7 +23,7 @@ const P = Vue.extend({
             value: {
                 render: (h: CreateElement): VNode => {
                     const n = $vm.n as unknown === undefined ? 1 : readNumber($vm.n, "P.n");
-                    return h("span", {}, [text(n)]);
+                    return h("span", {}, [add(n, 10) === 11 ? "y" : "n"]);
                 }
             }
         });

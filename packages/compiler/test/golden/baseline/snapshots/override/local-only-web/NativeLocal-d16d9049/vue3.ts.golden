@@ -1,19 +1,10 @@
 import { defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef } from "vue";
-function disabled(count_2: number): boolean {
-    return count_2 >= 4;
-}
 function label(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
     const c = count_2;
     const n = value_2;
     const step = c === 0 ? "zero" : c === 1 ? "one" : c === 2 ? "two" : c === 3 ? "three" : "four";
-    const numeric = !(n === n) ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
+    const numeric = n !== n ? "NaN" : 1 / n === -Number.POSITIVE_INFINITY ? "-0" : "+0";
     return step + ":" + numeric + ":" + (copied_2 === c ? "copied" : "stale") + ":" + (active_2 ? "active" : "idle");
-}
-function text(count_2: number, copied_2: number, value_2: number, active_2: boolean): string {
-    return label(count_2, copied_2, value_2, active_2);
-}
-function disabled_2(count_2: number): boolean {
-    return disabled(count_2);
 }
 const NativeLocal = defineComponent({
     name: "NativeLocal",
@@ -58,15 +49,15 @@ const NativeLocal = defineComponent({
         });
         return () => h("button", {
             type: "button",
-            disabled: disabled_2(count.value),
+            disabled: count.value >= 4,
             onClick: () => {
                 if (!$viewActive)
                     return;
-                if (disabled_2(count.value))
+                if (count.value >= 4)
                     return;
                 advance();
             }
-        }, [text(count.value, copied.value, value.value, active.value)]);
+        }, [label(count.value, copied.value, value.value, active.value)]);
     }
 });
 export { NativeLocal };

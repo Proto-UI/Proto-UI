@@ -3,15 +3,12 @@ import { createElement, useState } from "react";
 export interface PanelProps {
     readonly value?: string;
 }
-function decorate(text_2: string): string {
-    return "first " + text_2;
-}
-function text(value_2: string): string {
-    return decorate(value_2);
+function decorate(text: string): string {
+    return "first " + text;
 }
 function Panel(props: PanelProps) {
     const value = Object.hasOwn(props, "value") ? readText(props.value, "Panel.value") : "";
     const [count] = useState<number>(() => 0);
-    return createElement("span", null, text(value));
+    return createElement("span", null, decorate(value));
 }
 export { Panel };

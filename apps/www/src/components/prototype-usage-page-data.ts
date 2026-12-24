@@ -11907,18 +11907,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'tag': '',
             'isProto': true,
             'itemIdx': 0,
-            'props': {
-              'a11yLabel': 'Editing commands',
-            },
+            'props': {},
             'children': [
               {
                 'kind': 'element',
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'value': 'undo',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -11939,9 +11935,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'value': 'redo',
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -11954,9 +11948,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 1,
-                'props': {
-                  'disabled': true,
-                },
+                'props': {},
                 'children': [
                   {
                     'kind': 'text',
@@ -37010,13 +37002,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 0,
-                'props': {
-                  'source': '/images/base-image/portrait.svg',
-                  'a11yMode': 'informative',
-                  'alternativeText': 'Portrait illustration with Duostrap default appearance',
-                  'fit': 'cover',
-                  'appearance': 'default',
-                },
+                'props': {},
                 'children': [],
               },
               {
@@ -37048,13 +37034,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 0,
-                'props': {
-                  'source': '/images/base-image/portrait.svg',
-                  'a11yMode': 'informative',
-                  'alternativeText': 'Portrait illustration with Duostrap rounded appearance',
-                  'fit': 'cover',
-                  'appearance': 'rounded',
-                },
+                'props': {},
                 'children': [],
               },
               {
@@ -37086,13 +37066,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 0,
-                'props': {
-                  'source': '/images/base-image/portrait.svg',
-                  'a11yMode': 'informative',
-                  'alternativeText': 'Portrait illustration with Duostrap polaroid appearance',
-                  'fit': 'cover',
-                  'appearance': 'polaroid',
-                },
+                'props': {},
                 'children': [],
               },
               {
@@ -37124,13 +37098,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'tag': '',
                 'isProto': true,
                 'itemIdx': 0,
-                'props': {
-                  'source': '/images/base-image/portrait.svg',
-                  'a11yMode': 'informative',
-                  'alternativeText': 'Portrait illustration with Duostrap circle appearance',
-                  'fit': 'cover',
-                  'appearance': 'circle',
-                },
+                'props': {},
                 'children': [],
               },
               {
@@ -46543,48 +46511,62 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex flex-wrap items-center gap-6 liquid-functional-demo',
+        'className': 'flex flex-col items-center gap-4 liquid-functional-demo',
         'children': [
           {
             'kind': 'element',
-            'tag': '',
-            'isProto': true,
-            'itemIdx': 0,
+            'tag': 'div',
+            'isProto': false,
+            'itemIdx': -1,
             'props': {},
+            'className': 'flex flex-wrap items-center justify-center gap-4',
             'children': [
               {
-                'kind': 'text',
-                'text': 'Back',
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 0,
+                'props': {
+                  'size': 'lg',
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Back',
+                  },
+                ],
               },
-            ],
-          },
-          {
-            'kind': 'element',
-            'tag': '',
-            'isProto': true,
-            'itemIdx': 0,
-            'props': {
-              'variant': 'prominent',
-            },
-            'children': [
               {
-                'kind': 'text',
-                'text': 'Continue',
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 0,
+                'props': {
+                  'variant': 'prominent',
+                  'size': 'lg',
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Continue',
+                  },
+                ],
               },
-            ],
-          },
-          {
-            'kind': 'element',
-            'tag': '',
-            'isProto': true,
-            'itemIdx': 0,
-            'props': {
-              'disabled': true,
-            },
-            'children': [
               {
-                'kind': 'text',
-                'text': 'Unavailable',
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 0,
+                'props': {
+                  'size': 'lg',
+                  'disabled': true,
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Unavailable',
+                  },
+                ],
               },
             ],
           },

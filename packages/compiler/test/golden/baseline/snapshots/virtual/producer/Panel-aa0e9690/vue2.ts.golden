@@ -10,9 +10,6 @@ function mark(n_2: number): string {
     }
     return "n";
 }
-function text_2(): string {
-    return mark(1);
-}
 export interface PanelProjection {
     readonly bagged: number;
 }
@@ -98,7 +95,7 @@ const Panel = Vue.extend({
                             attrs: {
                                 tabindex: String(1)
                             }
-                        }, [text_2()])]);
+                        }, [mark(1)])]);
                 },
                 handle: Object.freeze({
                     get bagged(): number {

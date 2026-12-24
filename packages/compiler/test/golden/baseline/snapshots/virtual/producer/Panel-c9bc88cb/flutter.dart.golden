@@ -92,22 +92,10 @@ class Panel extends StatefulWidget {
 }
 
 class PanelState extends State<Panel> {
-  PanelData0 _record() {
-    return PanelData0(other: 2.0, value: 3.0);
-  }
-
-  double? _presence() {
-    return 4.0;
-  }
-
-  PanelData4 _tagged() {
-    return PanelData4_a(PanelData2(value: 5.0));
-  }
-
   String _label() {
-    final r = _record();
-    final p = _presence();
-    final t = _tagged();
+    final r = PanelData0(other: 2.0, value: 3.0);
+    final p = 4.0;
+    final t = PanelData4_a(PanelData2(value: 5.0));
     if (p != null && t.kind == 'a') {
       return r.value == 3.0 &&
               r.other == 2.0 &&
@@ -119,12 +107,8 @@ class PanelState extends State<Panel> {
     return 'missing';
   }
 
-  String _text() {
-    return _label();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_label());
   }
 }

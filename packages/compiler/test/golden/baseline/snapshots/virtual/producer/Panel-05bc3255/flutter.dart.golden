@@ -19,12 +19,8 @@ class PanelState extends State<Panel> {
     }
   }
 
-  String _text() {
-    return _label();
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Text(_text());
+    return Text(_label());
   }
 }
