@@ -6,7 +6,7 @@ import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../../targets/validate.ts';
 import { checkViewChildParents } from '../../targets/host-props.ts';
 import { htmlElementMembers } from '../../support/typescript-lib-members.ts';
-import { NATIVE_CONTROL_INPUTS } from './state.ts';
+import { ACCESSIBLE_ROOT_INPUTS, NATIVE_CONTROL_INPUTS } from './state.ts';
 import type {
   DeclarationBinding,
   LocalHostContext,
@@ -29,7 +29,7 @@ function checkWebComponentsName(
     conflict ||
     (htmlElementMembers().has(name) &&
       !(nativeControlInput && NATIVE_CONTROL_INPUTS.has(name)) &&
-      !(accessibleRoot && name === 'ariaLabel')) ||
+      !(accessibleRoot && ACCESSIBLE_ROOT_INPUTS.has(name))) ||
     name === 'setProps' ||
     reserved.includes(name)
   )
