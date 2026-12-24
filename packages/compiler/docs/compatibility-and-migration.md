@@ -92,7 +92,7 @@ Locked workspace versions are verified by `packages/compiler/test/c55-cross-os-m
 | Vue 3 | `3.5.31` | `packages/compiler/package.json` (`devDependencies.vue`) | Composition API `defineComponent` target |
 | Vue 2 | `2.6.14` | `packages/compiler/package.json` (`devDependencies.vue2`) | Options API `Vue.extend` target |
 | Web Components | Custom Elements v1 DOM | Standard `HTMLElement` + `CustomEvent` + `MutationObserver` | Native element lifecycle without framework runtime |
-| Rust / GPUI | Rust edition `2021`, `gpui` `0.2.2` | `packages/compiler/support/gpui/Cargo.toml` (`0.4.0`, rev `62e5991dd0f0`) | Emitting `.rs` needs only Node; compiling needs Rust + GPUI crate |
+| Rust / GPUI | Rust `1.100` or later, edition `2021`, `gpui` `0.3.0` | `packages/compiler/support/gpui/Cargo.toml` (`0.4.0`), `rust-toolchain.toml` | Emitting `.rs` needs only Node; compiling needs Rust and the `gpui` crate from crates.io |
 | Flutter / Qt probes | Non-official probes | Optional SDK verification lanes | Reported separately from the 5 official targets |
 
 ## Deprecation and Fail-Closed Policy

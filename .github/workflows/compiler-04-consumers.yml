@@ -22,7 +22,6 @@ jobs:
     env:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       DRIVER_SHA: ${{ github.workflow_sha }}
-      RUSTUP_TOOLCHAIN: 1.98.1
       CARGO_BUILD_JOBS: '1'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_PROFILE_TEST_DEBUG: '0'
@@ -85,7 +84,8 @@ jobs:
           {
             sudo apt-get update
             sudo apt-get install --no-install-recommends -y build-essential pkg-config libssl-dev
-            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+            cd candidate
+            rustup toolchain install
             rustc --version --verbose
             rustfmt --version
             cargo --version

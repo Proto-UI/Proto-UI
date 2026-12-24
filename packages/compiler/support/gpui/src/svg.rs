@@ -206,21 +206,6 @@ impl SvgBuilder {
         out
     }
 
-    /// Builds each geometry node through the pinned GPUI [`PathBuilder`] using an identity viewport.
-    pub fn tessellate_fill_paths(&self) -> gpui::Result<Vec<Path>> {
-        let mut out = Vec::new();
-        let identity = Viewport {
-            a: 1.0,
-            b: 0.0,
-            c: 0.0,
-            d: 1.0,
-            e: 0.0,
-            f: 0.0,
-        };
-        collect_tessellated_fill_paths(&self.node, identity, &mut out)?;
-        Ok(out)
-    }
-
     pub fn build(self) -> impl gpui::IntoElement + gpui::Styled {
         let width = number_attr(&self.node, "width");
         let height = number_attr(&self.node, "height");
@@ -449,31 +434,6 @@ fn collect_recorded_geometry(node: &SvgNode, out: &mut Vec<Vec<PathCommand>>) {
     for child in &node.children {
         collect_recorded_geometry(child, out);
     }
-}
-
-fn collect_tessellated_fill_paths(
-    node: &SvgNode,
-    inherited_view: Viewport,
-    out: &mut Vec<Path>,
-) -> gpui::Result<()> {
-    let view = transform_view(inherited_view, attr(node, "transform"));
-    if node.tag != "g" && node.tag != "svg" {
-        if let Some(data) = geometry_path(node) {
-            out.push(build_path(
-                &data,
-                view,
-                false,
-                1.0,
-                LineCap::Butt,
-                LineJoin::Miter,
-                FillRule::NonZero,
-            )?);
-        }
-    }
-    for child in &node.children {
-        collect_tessellated_fill_paths(child, view, out)?;
-    }
-    Ok(())
 }
 
 fn emit_path_data(sink: &mut impl PathSink, data: &PathData) {
@@ -980,21 +940,8 @@ mod tests {
         }
     }
 
-    fn triangle_area(path: &Path) -> f32 {
-        assert_eq!(path.vertices.len() % 3, 0, "vertices must form triangles");
-        path.vertices
-            .chunks_exact(3)
-            .map(|tri| {
-                let (x0, y0) = (tri[0].xy_position.x.as_f32(), tri[0].xy_position.y.as_f32());
-                let (x1, y1) = (tri[1].xy_position.x.as_f32(), tri[1].xy_position.y.as_f32());
-                let (x2, y2) = (tri[2].xy_position.x.as_f32(), tri[2].xy_position.y.as_f32());
-                0.5 * ((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)).abs()
-            })
-            .sum()
-    }
-
     #[test]
-    fn circle_emits_quarter_arcs_in_to_control_a_control_b_order_and_tessellates_bounds() {
+    fn circle_emits_quarter_arcs_in_to_control_a_control_b_order() {
         let svg = SvgBuilder::new("svg").child(
             SvgBuilder::new("circle")
                 .attr("cx", 10)
@@ -1032,26 +979,10 @@ mod tests {
             ],
             1e-5,
         );
-
-        // Pinned lyon_tessellation 1.0.23 uses FillOptions::DEFAULT_TOLERANCE = 0.1 px, so
-        // chord flattening slightly understates curved-shape bounds/area relative to analytic values.
-        let paths = svg.tessellate_fill_paths().expect("circle tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "circle.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "circle.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 16.0, 0.15, "circle.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 16.0, 0.15, "circle.bounds.h");
-        assert_near(
-            triangle_area(path),
-            std::f32::consts::PI * 8.0 * 8.0,
-            6.0,
-            "circle.area",
-        );
     }
 
     #[test]
-    fn ellipse_emits_quarter_arcs_in_to_control_a_control_b_order_and_tessellates_bounds() {
+    fn ellipse_emits_quarter_arcs_in_to_control_a_control_b_order() {
         let svg = SvgBuilder::new("svg").child(
             SvgBuilder::new("ellipse")
                 .attr("cx", 12)
@@ -1090,20 +1021,6 @@ mod tests {
                 PathCommand::Close,
             ],
             1e-5,
-        );
-
-        let paths = svg.tessellate_fill_paths().expect("ellipse tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 2.0, 0.15, "ellipse.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 12.0, 0.15, "ellipse.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 20.0, 0.15, "ellipse.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 12.0, 0.15, "ellipse.bounds.h");
-        assert_near(
-            triangle_area(path),
-            std::f32::consts::PI * 10.0 * 6.0,
-            6.0,
-            "ellipse.area",
         );
     }
 
@@ -1155,19 +1072,6 @@ mod tests {
             1e-5,
         );
 
-        let paths = svg.tessellate_fill_paths().expect("rounded rect tessellation");
-        assert_eq!(paths.len(), 1);
-        let path = &paths[0];
-        assert_near(path.bounds.origin.x.as_f32(), 10.0, 0.15, "rect.bounds.x");
-        assert_near(path.bounds.origin.y.as_f32(), 20.0, 0.15, "rect.bounds.y");
-        assert_near(path.bounds.size.width.as_f32(), 40.0, 0.15, "rect.bounds.w");
-        assert_near(path.bounds.size.height.as_f32(), 30.0, 0.15, "rect.bounds.h");
-        assert_near(
-            triangle_area(path),
-            40.0 * 30.0 - (4.0 - std::f32::consts::PI) * 6.0 * 4.0,
-            4.0,
-            "rect.area",
-        );
 
         // SVG spec: when only rx is specified on <rect>, ry defaults to rx (common in Lucide).
         let rx_only = SvgBuilder::new("svg").child(
@@ -1249,23 +1153,5 @@ mod tests {
             ],
             1e-5,
         );
-
-        let cubic_arch = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path").attr("d", "M 0 0 C 0 10 10 10 10 0 L 0 0 Z"),
-        );
-        let cubic_paths = cubic_arch.tessellate_fill_paths().expect("cubic tessellation");
-        assert_near(cubic_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "cubic.bounds.x");
-        assert_near(cubic_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "cubic.bounds.y");
-        assert_near(cubic_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "cubic.bounds.w");
-        assert_near(cubic_paths[0].bounds.size.height.as_f32(), 7.5, 0.15, "cubic.bounds.h");
-
-        let quad_arch = SvgBuilder::new("svg").child(
-            SvgBuilder::new("path").attr("d", "M 0 0 Q 5 10 10 0 L 0 0 Z"),
-        );
-        let quad_paths = quad_arch.tessellate_fill_paths().expect("quad tessellation");
-        assert_near(quad_paths[0].bounds.origin.x.as_f32(), 0.0, 0.15, "quad.bounds.x");
-        assert_near(quad_paths[0].bounds.origin.y.as_f32(), 0.0, 0.15, "quad.bounds.y");
-        assert_near(quad_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "quad.bounds.w");
-        assert_near(quad_paths[0].bounds.size.height.as_f32(), 5.0, 0.15, "quad.bounds.h");
     }
 }

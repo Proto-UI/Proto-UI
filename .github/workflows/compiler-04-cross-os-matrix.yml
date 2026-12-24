@@ -243,7 +243,6 @@ jobs:
           - os: windows
             runner: windows-latest
     env:
-      RUSTUP_TOOLCHAIN: 1.98.1
       PROTO_UI_REQUIRE_RUST_TOOLS: '1'
       CARGO_BUILD_JOBS: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -268,7 +267,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install --no-install-recommends -y build-essential pkg-config libssl-dev
           fi
-          rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal --component rustfmt
+          rustup toolchain install
           rustc --version --verbose
           rustfmt --version
           cargo --version
@@ -281,8 +280,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ${{ runner.temp }}/c55-cargo-target
-          key: c55-gpui-${{ matrix.os }}-rust-1.98.1-${{ hashFiles('packages/compiler/support/gpui/Cargo.toml', 'native/gpui/Cargo.lock') }}
-          restore-keys: c55-gpui-${{ matrix.os }}-rust-1.98.1-
+          key: c55-gpui-${{ matrix.os }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('packages/compiler/support/gpui/Cargo.toml', 'native/gpui/Cargo.lock') }}
+          restore-keys: c55-gpui-${{ matrix.os }}-${{ hashFiles('rust-toolchain.toml') }}-
 
       - name: Build compiler workspace dependencies
         shell: bash

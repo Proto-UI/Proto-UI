@@ -34,6 +34,7 @@ import {
   C45_RULES_V2,
   materializeC45AppSources,
 } from './fixtures/c45-app-fixture.mjs';
+import { writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import { findRustTool, isRustToolsRequired, resolveRustTools } from './fixtures/rust-tools.mjs';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -42,8 +43,6 @@ const require = createRequire(import.meta.url);
 const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const compilerCli = fileURLToPath(new URL('../src/cli-entry.mjs', import.meta.url));
 const appCli = fileURLToPath(new URL('../../app/src/cli-entry.mjs', import.meta.url));
-const gpuiSupportPath = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const gpuiSeedLock = fileURLToPath(new URL('../../../native/gpui/Cargo.lock', import.meta.url));
 const tabsExample = readFileSync(
   path.join(repoRoot, 'internal/compiler/examples/context-owned-async-tabs.proto.ts.txt'),
   'utf8'
@@ -52,9 +51,6 @@ const badgeExample = readFileSync(
   path.join(repoRoot, 'internal/compiler/examples/readonly-badge.proto.ts.txt'),
   'utf8'
 );
-
-const GPUI_SDK_REPO = 'https://github.com/zed-industries/zed';
-const GPUI_SDK_REV = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
 
 function shellWord(value) {
   return process.platform === 'win32'
@@ -1386,35 +1382,7 @@ test('GPUI application compiles via @proto.ui/app, propagates shared rules.ts ed
   resolveRustTools(t, ['rustfmt', 'cargo'], 'C45 GPUI app build/run/package');
 
   const pkgName = `proto-c45-gpui-app-${randomUUID()}`;
-  writeFileSync(
-    path.join(root, 'Cargo.toml'),
-    `[package]
-name = "${pkgName}"
-version = "0.1.0"
-edition = "2021"
-publish = false
-
-[lib]
-name = "c45_gpui_app"
-
-[workspace]
-resolver = "2"
-
-[workspace.dependencies]
-gpui = { git = "${GPUI_SDK_REPO}", rev = "${GPUI_SDK_REV}", default-features = false }
-
-[dependencies]
-gpui.workspace = true
-proto-ui-gpui-support = { path = ${JSON.stringify(gpuiSupportPath)} }
-
-[dev-dependencies]
-gpui = { workspace = true, features = ["test-support"] }
-`,
-    'utf8'
-  );
-  if (existsSync(gpuiSeedLock)) {
-    writeFileSync(path.join(root, 'Cargo.lock'), readFileSync(gpuiSeedLock, 'utf8'), 'utf8');
-  }
+  writeGpuiPackage(root, { name: pkgName, lib: 'c45_gpui_app' });
   writeFileSync(
     path.join(root, 'src/lib.rs'),
     `#[path = "generated/RecordEditor.rs"]

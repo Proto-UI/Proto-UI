@@ -124,7 +124,7 @@ test('locked workspace exposes distinct real React current/previous, Vue 3, Vue 
   assert.match(String(versions.happyDom), /^\d+\.\d+\.\d+$/);
   assert.match(String(versions.esbuild), /^\d+\.\d+\.\d+$/);
   assert.match(String(versions.playwright), /^\d+\.\d+\.\d+$/);
-  assert.match(String(versions.gpuiPin), /^0\.2\.2@[0-9a-f]{12}$/);
+  assert.match(String(versions.gpuiPin), /^0\.3\.0$/);
   for (const dir of [
     versions.reactCurrentDir,
     versions.reactPreviousDir,
@@ -284,8 +284,8 @@ test('matrix aggregator prevents single-OS substitution, separates probes, and r
       vue3: '3.5.31',
       vue2: '2.6.14',
       chromium: 'Chromium 135',
-      rustc: 'rustc 1.98.1',
-      gpuiPin: '0.2.2@62e5991dd0f0',
+      rustc: 'rustc 1.100.1',
+      gpuiPin: '0.3.0',
     },
     ...overrides,
   });
