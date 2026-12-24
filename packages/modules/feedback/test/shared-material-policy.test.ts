@@ -39,6 +39,32 @@ function input(): MaterialPolicyInput {
 }
 
 describe('shared material policy (eligibility, never paint evidence)', () => {
+  it('reports held content without giving up the glass', () => {
+    const data = input();
+    const slot = { ...data.slot!, content: 'follows-glass' as const };
+    const turning = {
+      ...data.provider!,
+      contentFollowsGlass: true,
+      styleTintVariants: ['regular'],
+    };
+    const outcome = (provider: object, candidate: object = {}) => {
+      const { decision, diagnostics } = resolveMaterialPolicy({
+        ...data,
+        slot,
+        provider: provider as MaterialPolicyInput['provider'],
+        candidates: [{ intent: 'liquid-glass', ...candidate }],
+      });
+      return { decision, diagnostics };
+    };
+    const held = { decision: 'eligible', diagnostics: ['appearance-held'] };
+    const silent = { decision: 'eligible', diagnostics: [] };
+    expect(outcome(data.provider!)).toEqual(held);
+    expect(outcome(turning)).toEqual(silent);
+    expect(outcome(turning, { tint: 'style-fill' })).toEqual(held);
+    expect(outcome(data.provider!, { variant: 'clear' })).toEqual(silent);
+    expect(resolveMaterialPolicy(data).diagnostics).toEqual([]);
+  });
+
   it('requires a current reservation only for an explicitly opted-in slot and retains all source guards', () => {
     const data = input();
     const declared = { ...data, slot: { ...data.slot!, paintReservation: 'required' as const } };

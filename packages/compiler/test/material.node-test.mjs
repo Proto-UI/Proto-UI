@@ -364,6 +364,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     // Values outside core's literal domains are rejected at the source, not later by the host snapshot.
     for (const [opts, material, code] of [
       [`{ source: { kind: 'not-a-source' } }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
+      [`{ content: 'held' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
       [`{ paintReservation: 'maybe' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
       [
         `{}`,
