@@ -752,8 +752,6 @@ const fieldset = (
     Legend: `${library}/fieldset/legend`,
     Description: `${library}/fieldset/description`,
   },
-  // The Web Components target rejects Root, which exposes `disabled`.
-  targets: frameworks,
   tree: node('Root', { ariaLabel: 'Address' }, [
     node('Legend', legend, ['Legend']),
     node('Description', {}, ['Description']),
