@@ -32,13 +32,13 @@ import { asyncRegionRoot } from '@proto.ui/prototypes-duostrap/async-region';
 
 ## 用法
 
-当前通过工作区包引入，或使用 `@proto.ui/compiler` 直接编译到目标平台。
+当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('duostrap/async-region')}
   layout="browser"
   initialHost="wc"
-  label="Duostrap Async Region 原型与目标代码映射"
+  label="Duostrap Async Region 用法示例"
 />
 
 - **语义投射**：Duostrap 历史版本本身不包含 Async Region 控件，因此 `duostrap-async-region-root` 仅透传 Base 的 `busy` 状态与 `aria-busy` 属性，不向宿主注入额外视觉样式或 jQuery 插件接口。

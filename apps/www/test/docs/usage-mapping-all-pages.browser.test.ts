@@ -61,8 +61,6 @@ function unexpectedPageErrors(errors: readonly PageErrorRecord[]): PageErrorReco
       .slice(1)
       .map((f) => f.trim())
       .filter((f) => f.startsWith('at '));
-    // Production build inlines Starlight's minified TOC walker into the HTML document itself;
-    // require every frame to come from that document URL (module bundles under /_astro/ never match).
     const allDocumentInline = frames.every(
       (f) => f.includes(pagePath + ':') && !f.includes('/_astro/')
     );
@@ -89,7 +87,7 @@ async function newPage(viewport: { width: number; height: number }): Promise<{
   return { page, pageErrors, close: () => context.close() };
 }
 
-/** Geometric Copy-button vs custom scrollbar clearance (comment 7968042262). */
+/** Geometric Copy-button vs custom scrollbar clearance. */
 async function expectCopyScrollbarClearance(page: Page, label: string): Promise<void> {
   const result = await page.evaluate(() => {
     const visible = (el: Element) => {
@@ -140,16 +138,75 @@ async function expectCopyScrollbarClearance(page: Page, label: string): Promise<
   ).toBeGreaterThanOrEqual(6);
 }
 
-async function expectInlineCodeNoBackticks(rootLocator: Locator) {
-  const summary = rootLocator.locator('[data-code-mapping-summary]').first();
-  const guidance = rootLocator.locator('[data-code-example-guidance]').first();
-  const hint = rootLocator.locator('[data-code-file-panel]:visible [data-code-panel-hint]').first();
-  await expect.poll(() => summary.locator('code').count(), { timeout: 10_000 }).toBeGreaterThan(0);
-  for (const item of [summary, guidance, hint]) {
-    const text = await item.textContent();
-    expect(text?.trim().length).toBeGreaterThan(5);
-    expect(text).not.toContain('`');
+/** Verify underline tab strip has zero vertical scrollability and 100% visible active indicator. */
+async function expectZeroVerticalTabScroll(
+  page: Page,
+  tablistLocator: Locator,
+  label: string
+): Promise<void> {
+  await expect.poll(() => tablistLocator.count(), { timeout: 20_000 }).toBeGreaterThan(0);
+  const tablist = tablistLocator.first();
+  await tablist.scrollIntoViewIfNeeded();
+  const box = await tablist.boundingBox();
+  expect(box, `${label}: tablist visible bounding box`).not.toBeNull();
+  if (box) {
+    await page.mouse.move(box.x + Math.min(40, box.width / 2), box.y + box.height / 2);
+    await page.mouse.wheel(0, 120);
   }
+  const metrics = await tablist.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const listRect = el.getBoundingClientRect();
+    const activeTab = el.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const activeRect = activeTab?.getBoundingClientRect() ?? null;
+    const decoration = activeTab?.querySelector<HTMLElement>('[data-pui-owned-decoration]') ?? null;
+    const decorationRect = decoration?.getBoundingClientRect() ?? null;
+    const wrapper = el.closest<HTMLElement>(
+      '.pui-runtime-tabs-control, .proto-previewer__runtime-tabs, .code-example__strip'
+    );
+    return {
+      overflowY: cs.overflowY,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      scrollTop: el.scrollTop,
+      wrapperScrollHeight: wrapper?.scrollHeight ?? 0,
+      wrapperClientHeight: wrapper?.clientHeight ?? 0,
+      wrapperScrollTop: wrapper?.scrollTop ?? 0,
+      listBottom: listRect.bottom,
+      activeBottom: activeRect?.bottom ?? 0,
+      decorationBottom: decorationRect?.bottom ?? null,
+    };
+  });
+  expect(metrics.overflowY, `${label}: tablist overflowY hidden`).toBe('hidden');
+  expect(
+    metrics.scrollHeight,
+    `${label}: tablist scrollHeight (${metrics.scrollHeight}) <= clientHeight (${metrics.clientHeight})`
+  ).toBeLessThanOrEqual(metrics.clientHeight);
+  expect(metrics.scrollTop, `${label}: tablist scrollTop remains 0`).toBe(0);
+  if (metrics.wrapperClientHeight > 0) {
+    expect(
+      metrics.wrapperScrollHeight,
+      `${label}: wrapper scrollHeight <= clientHeight`
+    ).toBeLessThanOrEqual(metrics.wrapperClientHeight);
+    expect(metrics.wrapperScrollTop, `${label}: wrapper scrollTop remains 0`).toBe(0);
+  }
+  expect(
+    metrics.activeBottom,
+    `${label}: active tab fits inside tablist bottom`
+  ).toBeLessThanOrEqual(metrics.listBottom + 0.5);
+  if (metrics.decorationBottom !== null) {
+    expect(
+      metrics.decorationBottom,
+      `${label}: active underline decoration is 100% unclipped inside tablist`
+    ).toBeLessThanOrEqual(metrics.listBottom + 0.5);
+  }
+}
+
+async function expectCleanGuidanceNoBackticks(rootLocator: Locator) {
+  const guidance = rootLocator.locator('[data-code-example-guidance]').first();
+  await expect.poll(() => guidance.locator('code').count(), { timeout: 10_000 }).toBeGreaterThan(0);
+  const text = await guidance.textContent();
+  expect(text?.trim().length).toBeGreaterThan(5);
+  expect(text).not.toContain('`');
 }
 
 /** Click a host target tab without racing native-to-projected progressive enhancement. */
@@ -179,12 +236,38 @@ async function clickHostTargetTab(ce: Locator, host: string, tabLabel: string): 
     .toBe(host);
 }
 
-async function verifyMappedPage(
-  page: Page,
-  key: string,
-  route: string,
-  options: { narrow?: boolean } = {}
-): Promise<void> {
+/** Select a file by canonical path through the visible file tree or native links. */
+async function selectFileByPath(visPanel: Locator, filePath: string): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const treeCount = await visPanel.locator('[data-code-example-tree]').count();
+        const nativeVisible = await visPanel.locator('[data-code-file-tabs]:visible').count();
+        return treeCount > 0 || nativeVisible > 0;
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+
+  const treeItem = visPanel.locator(
+    `[data-code-tree-path="${filePath}"][data-code-tree-kind="file"]`
+  );
+  if ((await treeItem.count()) > 0) {
+    await treeItem.locator('[data-code-tree-label]').first().click();
+    await expect
+      .poll(() => treeItem.getAttribute('aria-selected'), { timeout: 10_000 })
+      .toBe('true');
+    return;
+  }
+
+  const nativeTab = visPanel.locator(`[data-code-file-tab][data-code-file-path="${filePath}"]`);
+  await nativeTab.press('Enter');
+  await expect
+    .poll(() => nativeTab.getAttribute('aria-selected'), { timeout: 10_000 })
+    .toBe('true');
+}
+
+async function verifyUsagePage(page: Page, key: string, route: string): Promise<void> {
   const spec = specs[key];
   expect(spec, `catalog spec exists for ${key}`).toBeTruthy();
   const expectedSource = readFileSync(path.join(root, spec.primarySource.sourcePath), 'utf8');
@@ -204,6 +287,17 @@ async function verifyMappedPage(
   expect(await ce.locator('[data-code-example-wip]').count()).toBe(0);
   expect(await ce.locator('[data-code-host="qt"]').count()).toBe(0);
 
+  // Deleted legacy file-mapping card and per-file prose hint banner must never appear.
+  expect(await page.locator('[data-code-example-mapping]').count()).toBe(0);
+  expect(await page.locator('[data-code-panel-hint]').count()).toBe(0);
+
+  // Unified underline host tab strip must never vertically scroll or clip its active underline.
+  await expectZeroVerticalTabScroll(
+    page,
+    ce.locator('[data-code-example-tablist="host"]'),
+    `${route} CodeExample host tabs`
+  );
+
   for (const { host, tabLabel, appPattern } of HOST_CASES) {
     await clickHostTargetTab(ce, host, tabLabel);
 
@@ -218,8 +312,6 @@ async function verifyMappedPage(
       .poll(() => visPanel.locator('[data-code-file-panel]:visible').count(), { timeout: 10_000 })
       .toBe(1);
 
-    // App file step selects target-specific application code from the local facade or package Adapter.
-    await visPanel.locator('[data-code-mapping-step] a[data-code-mapping-jump]').last().click();
     const visibleCode = visPanel
       .locator('[data-code-file-panel]:visible code[data-raw-code]')
       .first();
@@ -229,133 +321,33 @@ async function verifyMappedPage(
       })
       .toMatch(appPattern);
 
-    await expectInlineCodeNoBackticks(visPanel);
+    await expectCleanGuidanceNoBackticks(visPanel);
 
-    // Source step jumps to exact real prototype source bytes and syncs file tree selection.
-    const sourceJump = visPanel.locator('[data-code-mapping-step="0"] a[data-code-mapping-jump]');
-    await sourceJump.click();
+    // Command bar is present only in cli mode for Web hosts.
+    if (spec.mode === 'cli') {
+      const cmdCode = await visPanel
+        .locator('[data-code-example-command] code[data-raw-code]')
+        .first()
+        .getAttribute('data-raw-code');
+      expect(cmdCode?.trim()).toBe(`npx @proto.ui/cli@0.3.0 add ${host} ${spec.cliComponent}`);
+    } else {
+      expect(await visPanel.locator('[data-code-example-command]').count()).toBe(0);
+    }
+
+    // Select prototype source file in the file explorer -> exact source bytes & GitHub header link.
+    await selectFileByPath(visPanel, spec.primarySource.fileName);
     await expect
       .poll(async () => ((await visibleCode.getAttribute('data-raw-code')) ?? '').trim(), {
         timeout: 10_000,
       })
       .toBe(expectedSource.trim());
-    await expect
-      .poll(() => sourceJump.getAttribute('data-mapping-current'), { timeout: 10_000 })
-      .toBe('true');
-    await expect
-      .poll(() => sourceJump.getAttribute('aria-current'), { timeout: 10_000 })
-      .toBe('true');
-
-    // Command step links to real @proto.ui/cli terminal command for cli mode, and is absent otherwise.
-    if (spec.mode === 'cli') {
-      const cmdLink = visPanel.locator('[data-code-command-jump]').first();
-      expect(await cmdLink.count()).toBe(1);
-      await cmdLink.click();
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const el = document.activeElement;
-            return !!el && el.hasAttribute('data-code-example-command');
-          })
-        )
-        .toBe(true);
-      const cmdCode = await visPanel
-        .locator('[data-code-example-command] code[data-raw-code]')
-        .first()
-        .getAttribute('data-raw-code');
-      expect(cmdCode).toContain(`@proto.ui/cli@0.3.0 add ${host} ${spec.cliComponent}`);
-      expect(cmdCode?.trim()).toBe(`npx @proto.ui/cli@0.3.0 add ${host} ${spec.cliComponent}`);
-      // Clicking the command jump leaves the selected source file untouched.
-      expect((await visibleCode.getAttribute('data-raw-code'))?.trim() ?? '').toBe(
-        expectedSource.trim()
-      );
-    } else {
-      expect(await visPanel.locator('[data-code-example-command]').count()).toBe(0);
-      expect(await visPanel.locator('[data-code-command-jump]').count()).toBe(0);
-    }
-
-    // Contextual concept card opens with per-target summary and closes on Escape.
-    const concept = visPanel.locator('proto-concept').first();
-    const trigger = concept.locator('button.proto-concept__trigger');
-    await expect.poll(() => trigger.count()).toBe(1);
-    await trigger.click();
-    await expect
-      .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 10_000 })
-      .toBe('true');
-    const card = concept.locator('[role="note"]');
-    await expect.poll(() => card.getAttribute('aria-hidden'), { timeout: 10_000 }).toBe('false');
-    const cardSummary = await concept.locator('.proto-concept__summary').textContent();
-    expect(cardSummary?.trim().length).toBeGreaterThan(30);
-    expect(cardSummary).not.toContain('`');
-    expect(cardSummary).toContain(spec.primarySource.fileName);
-    if (options.narrow) {
-      const cardRect = await card.boundingBox();
-      expect(cardRect).not.toBeNull();
-      expect(cardRect!.x).toBeGreaterThanOrEqual(0);
-      expect(cardRect!.x + cardRect!.width).toBeLessThanOrEqual(390);
-    }
-    await trigger.press('Escape');
-    await expect
-      .poll(() => trigger.getAttribute('aria-expanded'), { timeout: 10_000 })
-      .toBe('false');
-    await expect.poll(() => card.getAttribute('aria-hidden'), { timeout: 10_000 }).toBe('true');
-
-    // Free file selection through the visible file tree (projected Tree or native links).
-    await expect
-      .poll(
-        async () => {
-          const treeCount = await visPanel.locator('[data-code-example-tree]').count();
-          const nativeVisible = await visPanel.locator('[data-code-file-tabs]:visible').count();
-          return treeCount > 0 || nativeVisible > 0;
-        },
-        { timeout: 20_000 }
-      )
-      .toBe(true);
-
-    const treeItems = visPanel.locator('[data-code-tree-kind="file"]:visible');
-    if ((await treeItems.count()) > 1) {
-      const currentPath = spec.primarySource.fileName;
-      const paths = await treeItems.evaluateAll((nodes) =>
-        nodes.map((n) => n.getAttribute('data-code-tree-path') ?? '')
-      );
-      const nextIndex = paths.findIndex((p) => p && p !== currentPath);
-      expect(nextIndex).toBeGreaterThanOrEqual(0);
-      const chosen = treeItems.nth(nextIndex);
-      const controls = await chosen.getAttribute('aria-controls');
-      await chosen.locator('[data-code-tree-label]').first().click();
-      expect(controls).toBeTruthy();
-      await expect
-        .poll(() =>
-          visPanel
-            .locator(`[data-code-file-panel][id="${controls}"]`)
-            .evaluate(
-              (p) => p instanceof HTMLElement && !p.hidden && p.getBoundingClientRect().height > 0
-            )
-        )
-        .toBe(true);
-      await expect
-        .poll(() => chosen.getAttribute('aria-selected'), { timeout: 10_000 })
-        .toBe('true');
-    } else {
-      const nativeTabs = visPanel.locator('[data-code-file-tab]:visible');
-      expect(await nativeTabs.count()).toBeGreaterThan(1);
-      const nativeTarget = nativeTabs.nth(1);
-      const nativeControls = await nativeTarget.getAttribute('aria-controls');
-      // Native fallback links live inside a custom ScrollArea whose bottom track
-      // overlays partial rows; activate with real keyboard focus + Enter.
-      expect(await nativeTarget.isVisible()).toBe(true);
-      await nativeTarget.press('Enter');
-      expect(nativeControls).toBeTruthy();
-      await expect
-        .poll(() =>
-          visPanel
-            .locator(`[data-code-file-panel][id="${nativeControls}"]`)
-            .evaluate(
-              (p) => p instanceof HTMLElement && !p.hidden && p.getBoundingClientRect().height > 0
-            )
-        )
-        .toBe(true);
-    }
+    const sourceLinkHref = await visPanel
+      .locator('[data-code-file-panel]:visible [data-code-source-link]')
+      .first()
+      .getAttribute('href');
+    expect(sourceLinkHref).toBe(
+      `https://github.com/Proto-UI/Proto-UI/blob/main/${spec.primarySource.sourcePath}`
+    );
   }
 
   for (const { host, tabLabel } of [
@@ -377,6 +369,12 @@ async function verifyMappedPage(
       .first()
       .getAttribute('data-raw-code');
     expect((srcCode ?? '').trim()).toBe(expectedSource.trim());
+
+    // Single-file native target omits the empty left sidebar completely!
+    if (spec.extraSources.length === 0) {
+      expect(await visPanel.locator('[data-code-file-browser][data-single-file]').count()).toBe(1);
+      expect(await visPanel.locator('[data-code-files]').count()).toBe(0);
+    }
   }
 
   // Layout geometry + Copy/scrollbar spacing on current viewport.
@@ -393,27 +391,6 @@ async function verifyMappedPage(
   expect(layout.left).toBeGreaterThanOrEqual(0);
   expect(layout.right).toBeLessThanOrEqual(layout.innerW + 1);
 
-  if (options.narrow) {
-    // Narrow flowchart: every arrow sits above its own card and below the previous card.
-    const flowOk = await ce
-      .locator('[data-code-host-panel]:visible .code-example__mapping-steps')
-      .evaluate((list) => {
-        const items = [...list.querySelectorAll(':scope > li')];
-        for (let i = 1; i < items.length; i++) {
-          const arrow = items[i].querySelector('.code-example__mapping-arrow');
-          const card = items[i].querySelector('a, div');
-          const prevCard = items[i - 1].querySelector('a, div');
-          if (!arrow || !card || !prevCard) return false;
-          const ar = arrow.getBoundingClientRect();
-          const cr = card.getBoundingClientRect();
-          const pr = prevCard.getBoundingClientRect();
-          if (!(ar.bottom <= cr.top + 1 && ar.top >= pr.bottom - 1)) return false;
-        }
-        return true;
-      });
-    expect(flowOk).toBe(true);
-  }
-
   await expectCopyScrollbarClearance(page, route);
 }
 
@@ -422,7 +399,7 @@ const SUITE_GROUPS: ReadonlyArray<{
   cases: ReadonlyArray<{ key: string; route: string }>;
 }> = [
   {
-    name: 'zh-cn cli family pages across base, shadcn, brutalist (non-Button)',
+    name: 'zh-cn cli family pages across base, shadcn, brutalist',
     cases: [
       { key: 'shadcn/dialog', route: '/zh-cn/ui-libraries/shadcn/dialog/' },
       { key: 'base/switch', route: '/zh-cn/ui-libraries/base/switch/' },
@@ -466,24 +443,15 @@ for (const group of SUITE_GROUPS) {
       for (const item of group.cases) {
         const { page, pageErrors, close } = await newPage({ width: 1280, height: 1000 });
         try {
-          await verifyMappedPage(page, item.key, item.route);
+          await verifyUsagePage(page, item.key, item.route);
           if (item.key === 'lucide/index') {
-            // Usage contains one unified mapped browser carrying the authored Check + Saved example.
             expect(await page.locator('main [data-code-example]').count()).toBe(1);
             const ce = page.locator('[data-code-example][data-usage-mode]').first();
             const visPanel = ce.locator('[data-code-host-panel]:visible').first();
-            await visPanel
-              .locator('[data-code-mapping-step] a[data-code-mapping-jump]')
-              .last()
-              .click();
-            const raw = await visPanel
-              .locator('[data-code-file-panel]:visible code[data-raw-code]')
-              .first()
-              .getAttribute('data-raw-code');
-            expect(raw).toContain('lucideCheckIcon');
             const allCodes = await visPanel
               .locator('[data-code-file-panel] code[data-raw-code]')
               .evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-raw-code') ?? ''));
+            expect(allCodes.some((code) => code.includes('lucideCheckIcon'))).toBe(true);
             expect(allCodes.some((code) => code.includes('Saved'))).toBe(true);
           }
           expect(unexpectedPageErrors(pageErrors), `${item.route} unexpected page errors`).toEqual(
@@ -498,7 +466,41 @@ for (const group of SUITE_GROUPS) {
   );
 }
 
-it('quick-start walkthrough in both locales maps button.proto.ts, facade, app and Vue 2 (no Vue 2 WIP)', async () => {
+it('unified underline tabs across all 4 library families have zero vertical scrollability on both Previewer and CodeExample', async () => {
+  const familyRoutes = [
+    { family: 'shadcn', route: '/zh-cn/ui-libraries/shadcn/button/' },
+    { family: 'brutalist', route: '/zh-cn/ui-libraries/brutalist/components/button/' },
+    { family: 'duostrap', route: '/zh-cn/ui-libraries/duostrap/button/' },
+    { family: 'liquid-glass', route: '/zh-cn/ui-libraries/liquid-glass/button/' },
+  ];
+  for (const { family, route } of familyRoutes) {
+    const { page, pageErrors, close } = await newPage({ width: 1280, height: 1000 });
+    try {
+      const response = await page.goto(`${baseUrl}${route}`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 90_000,
+      });
+      expect(response?.ok(), `${route} responds OK`).toBe(true);
+      await expectZeroVerticalTabScroll(
+        page,
+        page.locator(
+          '[data-runtime-tabs] [role="tablist"], [data-runtime-tabs-root] [role="tablist"]'
+        ),
+        `${family} PrototypePreviewer tabs`
+      );
+      await expectZeroVerticalTabScroll(
+        page,
+        page.locator('[data-code-example] [data-code-example-tablist="host"]'),
+        `${family} CodeExample tabs`
+      );
+      expect(unexpectedPageErrors(pageErrors), `${route} page errors`).toEqual([]);
+    } finally {
+      await close();
+    }
+  }
+}, 240_000);
+
+it('quick-start walkthrough in both locales exposes clean single/multi-file browsing with Vue 2 ready', async () => {
   const buttonSource = readFileSync(
     path.join(root, 'packages/prototypes/shadcn/src/button/button.proto.ts'),
     'utf8'
@@ -516,7 +518,7 @@ it('quick-start walkthrough in both locales maps button.proto.ts, facade, app an
         .poll(() => ce.getAttribute('data-code-example-init'), { timeout: 20_000 })
         .toBe('1');
       expect(await ce.getAttribute('data-usage-mode')).toBe('cli');
-      expect(await ce.locator('[data-code-example-mapping]').count()).toBeGreaterThanOrEqual(4);
+      expect(await ce.locator('[data-code-example-mapping]').count()).toBe(0);
 
       // Authored WC guidance override survives alongside built guidance for other hosts.
       const wcPanel = ce.locator('[data-code-host-panel][data-code-host="wc"]');
@@ -529,7 +531,6 @@ it('quick-start walkthrough in both locales maps button.proto.ts, facade, app an
         const visPanel = ce.locator('[data-code-host-panel]:visible').first();
         expect(await visPanel.locator('[data-code-example-wip]').count()).toBe(0);
 
-        await visPanel.locator('[data-code-mapping-step] a[data-code-mapping-jump]').last().click();
         const appCode = await visPanel
           .locator('[data-code-file-panel]:visible code[data-raw-code]')
           .first()
@@ -544,9 +545,9 @@ it('quick-start walkthrough in both locales maps button.proto.ts, facade, app an
           expect(appCode).toContain('Proto UI');
         }
         if (host === 'vue2') expect(appCode).toContain('../proto-ui/components/vue2');
-        await expectInlineCodeNoBackticks(visPanel);
+        await expectCleanGuidanceNoBackticks(visPanel);
 
-        await visPanel.locator('[data-code-mapping-step="0"] a[data-code-mapping-jump]').click();
+        await selectFileByPath(visPanel, 'button.proto.ts');
         const srcCode = await visPanel
           .locator('[data-code-file-panel]:visible code[data-raw-code]')
           .first()
@@ -560,7 +561,7 @@ it('quick-start walkthrough in both locales maps button.proto.ts, facade, app an
   }
 }, 300_000);
 
-it('390px narrow viewport: non-Button mapping flow, concept cards, Copy clearance and zero overflow', async () => {
+it('390px narrow viewport: clean code browsing, Copy clearance, and zero horizontal overflow', async () => {
   const routes = [
     { key: 'shadcn/dialog', route: '/zh-cn/ui-libraries/shadcn/dialog/' },
     { key: 'duostrap/select', route: '/en/ui-libraries/duostrap/select/' },
@@ -569,78 +570,10 @@ it('390px narrow viewport: non-Button mapping flow, concept cards, Copy clearanc
   for (const item of routes) {
     const { page, pageErrors, close } = await newPage({ width: 390, height: 844 });
     try {
-      await verifyMappedPage(page, item.key, item.route, { narrow: true });
+      await verifyUsagePage(page, item.key, item.route);
       expect(unexpectedPageErrors(pageErrors)).toEqual([]);
     } finally {
       await close();
     }
   }
 }, 360_000);
-
-it('mapping jumps expand collapsed tree folders and reveal deep facade file in scrollport', async () => {
-  for (const route of ['/zh-cn/ui-libraries/shadcn/dialog/', '/en/ui-libraries/duostrap/select/']) {
-    const { page, pageErrors, close } = await newPage({ width: 1280, height: 1000 });
-    try {
-      await page.goto(`${baseUrl}${route}`, {
-        waitUntil: 'domcontentloaded',
-        timeout: 90_000,
-      });
-      const ce = page.locator('[data-code-example][data-usage-mode]').first();
-      await ce.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => ce.getAttribute('data-code-example-init'), { timeout: 20_000 })
-        .toBe('1');
-      await clickHostTargetTab(ce, 'react', 'React');
-      await page.evaluate(() => {
-        const active = document.activeElement;
-        if (active instanceof HTMLElement) active.blur();
-      });
-      const visPanel = ce.locator('[data-code-host-panel]:visible').first();
-      await expect
-        .poll(() => visPanel.locator('[data-code-example-tree]').count(), { timeout: 30_000 })
-        .toBeGreaterThan(0);
-
-      const facadePath = 'proto-ui/components/react/index.ts';
-      const folder = visPanel.locator(
-        '[data-code-tree-path="proto-ui"][data-code-tree-kind="folder"]'
-      );
-      await expect.poll(() => folder.count(), { timeout: 10_000 }).toBe(1);
-      if ((await folder.getAttribute('aria-expanded')) !== 'false') {
-        await folder.locator('[data-code-tree-label]').first().click();
-        await expect
-          .poll(() => folder.getAttribute('aria-expanded'), { timeout: 10_000 })
-          .toBe('false');
-      }
-      const facadeItem = visPanel.locator(`[data-code-tree-path="${facadePath}"]`);
-      await expect.poll(() => facadeItem.isVisible(), { timeout: 10_000 }).toBe(false);
-
-      const facadeJump = visPanel.locator(`[data-code-mapping-jump="${facadePath}"]`).first();
-      await facadeJump.scrollIntoViewIfNeeded();
-      await facadeJump.click();
-      await expect
-        .poll(() => facadeItem.getAttribute('aria-selected'), { timeout: 10_000 })
-        .toBe('true');
-      await expect.poll(() => facadeItem.isVisible(), { timeout: 10_000 }).toBe(true);
-      await expect
-        .poll(() =>
-          facadeItem.evaluate((el) => {
-            const port =
-              el.closest('[data-code-scroll-viewport]') ?? el.closest('[data-code-tree-scroll]');
-            if (!port) return false;
-            const r = el.getBoundingClientRect();
-            const p = port.getBoundingClientRect();
-            return r.height > 0 && r.top >= p.top - 2 && r.bottom <= p.bottom + 2;
-          })
-        )
-        .toBe(true);
-      const facadeCode = await visPanel
-        .locator('[data-code-file-panel]:visible code[data-raw-code]')
-        .first()
-        .getAttribute('data-raw-code');
-      expect(facadeCode).toContain('adapter-react');
-      expect(unexpectedPageErrors(pageErrors)).toEqual([]);
-    } finally {
-      await close();
-    }
-  }
-}, 240_000);

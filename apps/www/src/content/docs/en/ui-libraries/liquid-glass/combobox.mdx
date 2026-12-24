@@ -25,13 +25,13 @@ Combobox is available from workspace source only (not published on npm; `@proto.
 
 ## Usage
 
-This component is currently consumed from the workspace package, or compiled directly with `@proto.ui/compiler`.
+Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/combobox')}
   layout="browser"
   initialHost="wc"
-  label="Combobox prototype-to-target code mapping"
+  label="Combobox usage example"
 />
 
 - **Single glass layer**: Only the open `Content` surface requests `liquid-glass` material; `Input`, `Trigger`, and `Item` remain solid content-layer surfaces so glass is never stacked on glass.
