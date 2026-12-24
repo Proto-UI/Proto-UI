@@ -7,7 +7,7 @@ use gpui::{
     Size, Window, WindowHandle,
 };
 use image::{Rgba as Pixel, RgbaImage};
-use proto_ui_gpui_support::glass::*;
+use proto_ui_gpui_support::{glass::*, lens::lens};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 const PLATE: u32 = 0x336699;
@@ -302,4 +302,65 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
     assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
+}
+
+#[test]
+fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
+    let draw = |variant, scheme, side: f32, source| {
+        lens(&Input {
+            size: size(240., side),
+            radius: 24.,
+            scale: 1.,
+            variant,
+            scheme,
+            source,
+            origin: point(0., 0.),
+            scene: size(240., side),
+        })
+    };
+    // The values of internal/models/liquid-glass/optics.test.mjs, without glass that turns.
+    use {Scheme::*, Variant::*};
+    for (variant, scheme, side, backdrop, expected) in [
+        (Clear, Light, 120., 0x000000, [19, 19, 19]),
+        (Clear, Dark, 120., 0x808080, [152, 152, 152]),
+        (Regular, Light, 120., 0xc08080, [254, 211, 214]),
+        (Regular, Light, 120., 0x408040, [183, 222, 184]),
+        (Regular, Dark, 120., 0x8080c0, [59, 57, 97]),
+        (Regular, Light, 56., 0x80c080, [202, 239, 202]),
+        (Regular, Dark, 56., 0x804040, [86, 46, 46]),
+    ] {
+        let color = rgb(backdrop);
+        let picture = draw(
+            variant,
+            scheme,
+            side,
+            Source::color([color.r, color.g, color.b]),
+        );
+        let (width, height) = picture.rgba.dimensions();
+        let shown = picture.rgba.get_pixel(width / 2, height / 2);
+        assert_eq!(shown[3], 255);
+        for channel in 0..3 {
+            let error = i32::from(shown[channel]) - expected[channel];
+            assert!(error.abs() <= 5, "{side} over {backdrop:06x}: {shown:?}");
+        }
+        // Only regular glass casts a shadow. It ends inside the picture.
+        assert_eq!(picture.outset > 0, variant == Regular);
+        if variant == Regular {
+            let shadow = picture
+                .rgba
+                .get_pixel(width / 2, height - picture.outset + 4)[3];
+            assert!(shadow > 10 && shadow < 80, "{shadow}");
+            assert_eq!(picture.rgba.get_pixel(0, height / 2)[3], 0);
+        }
+    }
+    // One level for each pixel, so that a colour names the place that it comes from.
+    let ramp = RgbaImage::from_fn(240, 1, |x, _| Pixel([x as u8, x as u8, x as u8, 255]));
+    let ramp = Source::image(ramp).unwrap();
+    for (side, x, shift) in [(56., 8, 11.3), (120., 4, 24.)] {
+        let picture = draw(Clear, Light, side, ramp.clone());
+        let level = f32::from(picture.rgba.get_pixel(x, side as u32 / 2)[0]);
+        let place = (level - 0.0741 * 255.) / 1.0405;
+        let error = place - x as f32 - shift;
+        assert!(error.abs() <= 2.5, "{side} at {x}: {error}");
+    }
 }
