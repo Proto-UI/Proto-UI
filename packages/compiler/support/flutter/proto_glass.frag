@@ -71,8 +71,10 @@ vec3 largeColor(vec3 near, vec3 far, float side) {
       vec4(GLASS_LARGE_LIFT_DARK_B, GLASS_LARGE_LUMA_DARK_B, GLASS_LARGE_BEND_DARK_B, GLASS_LARGE_WIDE_LUMA_DARK_B),
       share);
   vec2 chroma = mix(
-      vec2(GLASS_LARGE_CHROMA_LIGHT, GLASS_LARGE_WIDE_CHROMA_LIGHT),
-      vec2(GLASS_LARGE_CHROMA_DARK, GLASS_LARGE_WIDE_CHROMA_DARK),
+      mix(vec2(GLASS_LARGE_CHROMA_LIGHT_A, GLASS_LARGE_WIDE_CHROMA_LIGHT_A),
+          vec2(GLASS_LARGE_CHROMA_LIGHT_B, GLASS_LARGE_WIDE_CHROMA_LIGHT_B), share),
+      mix(vec2(GLASS_LARGE_CHROMA_DARK_A, GLASS_LARGE_WIDE_CHROMA_DARK_A),
+          vec2(GLASS_LARGE_CHROMA_DARK_B, GLASS_LARGE_WIDE_CHROMA_DARK_B), share),
       u_dark);
   float tone = luma(near), around = luma(far);
   return dot(mix(light, dark, u_dark), vec4(1.0, tone, tone * tone, around)) +
