@@ -38,13 +38,13 @@ for (const kind of ['action', 'close'] as const) {
     await settle();
     expect(tokens(command)).toContain('translate-x-1');
     expect(tokens(command)).toContain('translate-y-1');
-    expect(tokens(command)).toContain('shadow-none');
+    expect(tokens(command)).toContain('shadow-[0_0_0_0_#000]');
     expect(changes).toHaveLength(0);
     expect(actions).toHaveLength(0);
     pointer(command, 'pointercancel');
     await settle();
     expect(tokens(command)).not.toContain('translate-x-1');
-    expect(tokens(command)).not.toContain('shadow-none');
+    expect(tokens(command)).not.toContain('shadow-[0_0_0_0_#000]');
 
     pointer(command, 'pointerdown');
     await settle();

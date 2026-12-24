@@ -1,8 +1,12 @@
 use super::support::ObservedText;
 use generated_gpui_consumer::svg::{dynamic_svg, static_svg};
-use gpui::{Path, Pixels, TestAppContext, TestDispatcher};
+use gpui::{
+    px, size, AppContext, Context, DevicePixels, HeadlessAppContext, HeadlessAtlas, IntoElement,
+    PathPaint, PlatformAtlas, PlatformHeadlessRenderer, Render, Scene, Size, TestAppContext,
+    TestDispatcher, Window,
+};
 use proto_ui_gpui_support::svg::{PathCommand, SvgBuilder};
-use std::sync::Arc;
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 const KAPPA: f32 = 0.55228475;
 
@@ -19,7 +23,11 @@ fn assert_point_near(actual: (f32, f32), expected: (f32, f32), tol: f32, label: 
 }
 
 fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f32) {
-    assert_eq!(actual.len(), expected.len(), "command count mismatch: {actual:?}");
+    assert_eq!(
+        actual.len(),
+        expected.len(),
+        "command count mismatch: {actual:?}"
+    );
     for (idx, (a, e)) in actual.iter().zip(expected.iter()).enumerate() {
         match (a, e) {
             (PathCommand::MoveTo { to: a }, PathCommand::MoveTo { to: e }) => {
@@ -29,8 +37,14 @@ fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f
                 assert_point_near(*a, *e, tol, &format!("cmd[{idx}].LineTo.to"));
             }
             (
-                PathCommand::CurveTo { to: a_to, ctrl: a_ctrl },
-                PathCommand::CurveTo { to: e_to, ctrl: e_ctrl },
+                PathCommand::CurveTo {
+                    to: a_to,
+                    ctrl: a_ctrl,
+                },
+                PathCommand::CurveTo {
+                    to: e_to,
+                    ctrl: e_ctrl,
+                },
             ) => {
                 assert_point_near(*a_to, *e_to, tol, &format!("cmd[{idx}].CurveTo.to"));
                 assert_point_near(*a_ctrl, *e_ctrl, tol, &format!("cmd[{idx}].CurveTo.ctrl"));
@@ -57,21 +71,8 @@ fn assert_commands_near(actual: &[PathCommand], expected: &[PathCommand], tol: f
     }
 }
 
-fn triangle_area(path: &Path<Pixels>) -> f32 {
-    assert_eq!(path.vertices.len() % 3, 0, "vertices must form triangles");
-    path.vertices
-        .chunks_exact(3)
-        .map(|tri| {
-            let (x0, y0) = (tri[0].xy_position.x.as_f32(), tri[0].xy_position.y.as_f32());
-            let (x1, y1) = (tri[1].xy_position.x.as_f32(), tri[1].xy_position.y.as_f32());
-            let (x2, y2) = (tri[2].xy_position.x.as_f32(), tri[2].xy_position.y.as_f32());
-            0.5 * ((x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)).abs()
-        })
-        .sum()
-}
-
 #[test]
-fn circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_in_gpui() {
+fn circle_ellipse_and_rounded_rect_record_exact_cubic_arguments() {
     let circle = SvgBuilder::new("svg").child(
         SvgBuilder::new("circle")
             .attr("cx", 0)
@@ -107,14 +108,6 @@ fn circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_i
         ],
         1e-5,
     );
-    // Pinned lyon_tessellation 1.0.23 uses FillOptions::DEFAULT_TOLERANCE = 0.1 px, so
-    // chord flattening slightly understates curved-shape bounds/area relative to analytic values.
-    let circle_path = &circle.tessellate_fill_paths().expect("circle tessellation")[0];
-    assert_near(circle_path.bounds.origin.x.as_f32(), -10.0, 0.15, "circle.x");
-    assert_near(circle_path.bounds.origin.y.as_f32(), -10.0, 0.15, "circle.y");
-    assert_near(circle_path.bounds.size.width.as_f32(), 20.0, 0.15, "circle.w");
-    assert_near(circle_path.bounds.size.height.as_f32(), 20.0, 0.15, "circle.h");
-    assert_near(triangle_area(circle_path), std::f32::consts::PI * 100.0, 10.0, "circle.area");
 
     let ellipse = SvgBuilder::new("svg").child(
         SvgBuilder::new("ellipse")
@@ -153,12 +146,6 @@ fn circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_i
         ],
         1e-5,
     );
-    let ellipse_path = &ellipse.tessellate_fill_paths().expect("ellipse tessellation")[0];
-    assert_near(ellipse_path.bounds.origin.x.as_f32(), 2.0, 0.15, "ellipse.x");
-    assert_near(ellipse_path.bounds.origin.y.as_f32(), 12.0, 0.15, "ellipse.y");
-    assert_near(ellipse_path.bounds.size.width.as_f32(), 20.0, 0.15, "ellipse.w");
-    assert_near(ellipse_path.bounds.size.height.as_f32(), 12.0, 0.15, "ellipse.h");
-    assert_near(triangle_area(ellipse_path), std::f32::consts::PI * 60.0, 6.0, "ellipse.area");
 
     let rounded_rect = SvgBuilder::new("svg").child(
         SvgBuilder::new("rect")
@@ -203,27 +190,148 @@ fn circle_ellipse_and_rounded_rect_record_exact_cubic_arguments_and_tessellate_i
         ],
         1e-5,
     );
-    let rect_path = &rounded_rect.tessellate_fill_paths().expect("rounded rect tessellation")[0];
-    assert_near(rect_path.bounds.origin.x.as_f32(), 10.0, 0.15, "rect.x");
-    assert_near(rect_path.bounds.origin.y.as_f32(), 20.0, 0.15, "rect.y");
-    assert_near(rect_path.bounds.size.width.as_f32(), 40.0, 0.15, "rect.w");
-    assert_near(rect_path.bounds.size.height.as_f32(), 30.0, 0.15, "rect.h");
-    assert_near(
-        triangle_area(rect_path),
-        40.0 * 30.0 - (4.0 - std::f32::consts::PI) * 6.0 * 4.0,
-        4.0,
-        "rect.area",
-    );
+}
 
-    let path_curves = SvgBuilder::new("svg")
-        .child(SvgBuilder::new("path").attr("d", "M 0 0 C 0 10 10 10 10 0 L 0 0 Z"))
-        .child(SvgBuilder::new("path").attr("d", "M 0 0 Q 5 10 10 0 L 0 0 Z"));
-    let curve_paths = path_curves.tessellate_fill_paths().expect("path curves tessellation");
-    assert_eq!(curve_paths.len(), 2);
-    assert_near(curve_paths[0].bounds.size.width.as_f32(), 10.0, 0.15, "cubic.w");
-    assert_near(curve_paths[0].bounds.size.height.as_f32(), 7.5, 0.15, "cubic.h");
-    assert_near(curve_paths[1].bounds.size.width.as_f32(), 10.0, 0.15, "quad.w");
-    assert_near(curve_paths[1].bounds.size.height.as_f32(), 5.0, 0.15, "quad.h");
+/// GPUI's own test renderer slot, filled with one that keeps the paths of a captured scene.
+#[derive(Clone, Default)]
+struct PaintedPaths {
+    atlas: Arc<HeadlessAtlas>,
+    paths: Rc<RefCell<Vec<PathPaint>>>,
+}
+
+impl PlatformHeadlessRenderer for PaintedPaths {
+    fn render_scene(&mut self, _: &Scene, _: Size<DevicePixels>) -> gpui::Result<()> {
+        Ok(())
+    }
+
+    fn render_scene_to_image(
+        &mut self,
+        scene: &Scene,
+        size: Size<DevicePixels>,
+    ) -> gpui::Result<image::RgbaImage> {
+        let mut paths = Vec::new();
+        for path in &scene.paths {
+            path.append_to(&mut paths, &mut Vec::new(), &mut Vec::new());
+        }
+        self.paths.replace(paths);
+        Ok(image::RgbaImage::new(
+            size.width.0 as u32,
+            size.height.0 as u32,
+        ))
+    }
+
+    fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
+        self.atlas.clone()
+    }
+}
+
+type Shape = (&'static str, Vec<(&'static str, &'static str)>);
+struct Drawing(Shape);
+
+impl Render for Drawing {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let (tag, attributes) = &self.0;
+        let shape = attributes
+            .iter()
+            .fold(SvgBuilder::new(tag), |shape, (name, value)| {
+                shape.attr(name, value)
+            });
+        SvgBuilder::new("svg")
+            .attr("width", 80)
+            .attr("height", 80)
+            .attr("viewBox", "0 0 40 40")
+            .child(shape)
+            .build()
+    }
+}
+
+/// Draws `shape` in a 40 by 40 view box on an 80 by 80 element. Returns the left, top, width and
+/// height of the one painted path in logical pixels, and whether it fills by the even-odd rule.
+fn painted(shape: Shape) -> ([f32; 4], bool) {
+    let renderer = PaintedPaths::default();
+    let slot = renderer.clone();
+    let mut cx = HeadlessAppContext::with_platform(
+        Arc::new(ObservedText::default()),
+        Arc::new(()),
+        move || Ok(Some(Box::new(slot.clone()))),
+    );
+    let window = cx
+        .open_window(size(px(80.), px(80.)), |_, cx| cx.new(|_| Drawing(shape)))
+        .unwrap();
+    cx.run_until_parked();
+    cx.capture_screenshot(window.into()).unwrap();
+    let scale = cx
+        .update_window(window.into(), |_, window, _| window.scale_factor())
+        .unwrap();
+    let paths = renderer.paths.borrow();
+    let [path] = paths.as_slice() else {
+        panic!("expected one painted path, got {}", paths.len());
+    };
+    let bounds = path.bounds;
+    let extent = [
+        bounds.origin.x,
+        bounds.origin.y,
+        bounds.size.width,
+        bounds.size.height,
+    ];
+    (
+        extent.map(|value| value.as_f32() / scale),
+        path.even_odd.as_bool(),
+    )
+}
+
+#[test]
+fn gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule() {
+    let path = |d| ("path", vec![("d", d)]);
+    let circle = |name, value| {
+        (
+            "circle",
+            vec![("cx", "10"), ("cy", "20"), ("r", "8"), (name, value)],
+        )
+    };
+    let rect = vec![
+        ("x", "10"),
+        ("y", "20"),
+        ("width", "20"),
+        ("height", "10"),
+        ("rx", "6"),
+        ("ry", "4"),
+    ];
+    let line = |name, value| {
+        let mut attributes = vec![("x1", "10"), ("y1", "20"), ("x2", "30"), ("y2", "20")];
+        attributes.extend([("fill", "none"), ("stroke", "black"), ("stroke-width", "4")]);
+        attributes.push((name, value));
+        ("line", attributes)
+    };
+    let cases = [
+        (circle("fill-rule", "nonzero"), [4., 24., 32., 32.], false),
+        (circle("fill-rule", "evenodd"), [4., 24., 32., 32.], true),
+        (
+            circle("transform", "translate(1 2)"),
+            [6., 28., 32., 32.],
+            false,
+        ),
+        (
+            circle("transform", "scale(0.5)"),
+            [2., 12., 16., 16.],
+            false,
+        ),
+        (("rect", rect), [20., 40., 40., 20.], false),
+        (path("M 0 0 C 0 10 10 10 10 0 Z"), [0., 0., 20., 15.], false),
+        (path("M 0 0 Q 5 10 10 0 Z"), [0., 0., 20., 10.], false),
+        (line("stroke-linecap", "butt"), [20., 36., 40., 8.], false),
+        (line("stroke-linecap", "square"), [16., 36., 48., 8.], false),
+        (line("stroke-linecap", "round"), [16., 36., 48., 8.], false),
+        (line("transform", "scale(0.5)"), [10., 18., 20., 4.], false),
+    ];
+    for (shape, expected, even_odd) in cases {
+        let label = format!("{shape:?}");
+        let (extent, painted_even_odd) = painted(shape);
+        for (actual, expected) in extent.into_iter().zip(expected) {
+            assert_near(actual, expected, 0.05, &label);
+        }
+        assert_eq!(painted_even_odd, even_odd, "{label}");
+    }
 }
 
 #[test]
@@ -243,8 +351,12 @@ fn generated_static_and_dynamic_svg_components_render_in_headless_gpui() {
         })
     });
     cx.run_until_parked();
-    static_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
-    dynamic_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
+    static_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
+    dynamic_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
     cx.run_until_parked();
     let static_root = static_window.root(&mut cx).expect("static svg root");
     let dynamic_root = dynamic_window.root(&mut cx).expect("dynamic svg root");
@@ -258,7 +370,9 @@ fn generated_static_and_dynamic_svg_components_render_in_headless_gpui() {
             cx,
         );
     });
-    dynamic_window.update(&mut cx, |_, window, _| window.refresh()).unwrap();
+    dynamic_window
+        .update(&mut cx, |_, window, _| window.refresh())
+        .unwrap();
     cx.run_until_parked();
     drop((static_root, dynamic_root));
     cx.quit();

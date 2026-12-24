@@ -4,6 +4,7 @@ import type {
   BrutalistRadioGroupIndicatorExposes,
   BrutalistRadioGroupIndicatorProps,
 } from './types';
+import { setupBrutalistFlatMotion } from '../motion';
 
 // Source: neobrutalism-components radio-group.tsx@3306a802 — a Lucide Circle
 // rendered `size-2 fill-current text-current`. The host-neutral SVG dot is
@@ -27,6 +28,7 @@ const radioGroupIndicator = definePrototype<
     const { checked } = state;
 
     def.feedback.style.use(tw(INDICATOR_SURFACE_TOKENS));
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (when) => when.state(checked).eq(true),
       intent: (intent) => intent.feedback.style.use(tw('opacity-100')),

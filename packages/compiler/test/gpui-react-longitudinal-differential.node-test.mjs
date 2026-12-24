@@ -12,7 +12,6 @@ import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
   cpSync,
-  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -31,14 +30,11 @@ import ts from 'typescript';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { emitReact } from '@proto.ui/compiler/targets/react';
 import { authoredSource } from './fixtures/authoring-source.mjs';
+import { writeGpuiPackage } from './fixtures/gpui-consumer.mjs';
 import { openTabsServer } from './consumers/react/tabs-server.mjs';
 
 const require = createRequire(import.meta.url);
 const compiler = fileURLToPath(new URL('../', import.meta.url));
-const support = fileURLToPath(new URL('../support/gpui/', import.meta.url));
-const sdkRepository = 'https://github.com/zed-industries/zed';
-const sdkRevision = '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8';
-const seedLock = new URL('../../../native/gpui/Cargo.lock', import.meta.url);
 const input = 'context-owned-async-tabs.proto.ts.txt';
 const loaderName = 'authoring.load-tab';
 const staleLabel = 'Selection changed; reload requested content';
@@ -377,26 +373,11 @@ function createGpuiWorkspace(t) {
     path.join(directory, 'src', 'lib.rs'),
     'pub mod async_tab_panel;\npub mod tabs_loader;\npub mod tabs_owner;\n'
   );
-  writeFileSync(
-    path.join(directory, 'Cargo.toml'),
-    `[package]
-name = "gpui-longitudinal-consumer"
-version = "0.1.0"
-edition = "2021"
-
-[lib]
-name = "generated_gpui_consumer"
-
-[dependencies]
-gpui = { version = "0.2.2", git = "${sdkRepository}", rev = "${sdkRevision}", default-features = false, features = ["test-support"] }
-proto-ui-gpui-support = { path = ${JSON.stringify(support)} }
-
-[dev-dependencies]
-serde_json = "1"
-`
-  );
-  if (existsSync(seedLock))
-    copyFileSync(seedLock, path.join(directory, 'Cargo.lock'));
+  writeGpuiPackage(directory, {
+    name: 'gpui-longitudinal-consumer',
+    lib: 'generated_gpui_consumer',
+    devDependencies: 'serde_json = "1"\n',
+  });
   writeGpuiSources(directory, { owner: gpuiOwner, panel: gpuiPanel });
   return directory;
 }

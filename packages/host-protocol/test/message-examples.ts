@@ -48,7 +48,7 @@ export const HOST_TO_PEER_EXAMPLES: ExamplesByKind<HostToPeerMessage> = {
       host: {
         name: 'proto-ui-gpui',
         topology: 'T0',
-        gpuiRevision: '62e5991dd0f0c8a3af8d5e7e9c4652490d468db8',
+        gpuiRevision: '531fd5df2f7fb9c6f8406f885c5254dfa5755ba9',
         platform: 'macos',
         backend: 'metal',
       },

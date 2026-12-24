@@ -89,8 +89,8 @@ function createProject(t, manifest, sources) {
 
 /** The generated module of the shared declaration `name`. */
 function sharedFile(root, name) {
-  const files = readdirSync(path.join(root, 'src/generated')).filter((file) =>
-    file.startsWith(`${name}-`)
+  const files = readdirSync(path.join(root, 'src/generated')).filter(
+    (file) => /^[-_]/.test(file.slice(name.length)) && file.startsWith(name)
   );
   assert.equal(files.length, 1, `${name}: ${files}`);
   return files[0];
@@ -345,14 +345,17 @@ export const LEVEL = createContextKey<{ label: string }>('level');
     'src/owner.proto.ts': owner,
     'src/reader.proto.ts': reader,
   };
-  const dart = createProject(t, `{ target: 'flutter' }`, sources);
-  assert.ok((await build(await loadProject(dart.root))).ok);
-  const library = sharedFile(dart.root, 'LEVEL');
-  for (const output of ['Owner.dart', 'Reader.dart'])
-    assert.ok(
-      dart.read(`src/generated/${output}`).includes(`import '${library}' as shared;`),
-      output
-    );
+  const targets = {
+    gpui: { ext: 'rs', use: (file) => `super::${path.parse(file).name}::Key` },
+    flutter: { ext: 'dart', use: (file) => `import '${file}' as shared;` },
+  };
+  for (const [target, { ext, use }] of Object.entries(targets)) {
+    const native = createProject(t, `{ target: '${target}' }`, sources);
+    assert.ok((await build(await loadProject(native.root))).ok);
+    const library = sharedFile(native.root, 'LEVEL');
+    for (const output of [`Owner.${ext}`, `Reader.${ext}`])
+      assert.ok(native.read(`src/generated/${output}`).includes(use(library)), output);
+  }
 
   const { root, put, read, at } = createProject(t, `{ target: 'react' }`, sources);
   const project = await loadProject(root);

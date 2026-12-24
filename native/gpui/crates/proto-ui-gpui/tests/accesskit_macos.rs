@@ -660,7 +660,7 @@ mod macos {
             ))
             .collect();
             let bounds = Bounds::centered(None, size(px(300.), px(300.)), cx);
-            let window = cx
+            let opening = cx
                 .open_window(
                     WindowOptions {
                         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -717,30 +717,33 @@ mod macos {
                             view
                         })
                     },
-                )
-                .expect("a window opens; this test needs a window server");
-
-            window
-                .update(cx, |view, window, cx| {
-                    for message in enabled_messages
-                        .into_iter()
-                        .chain(disabled_messages)
-                        .chain(toggle_off_messages)
-                        .chain(toggle_on_messages)
-                        .chain(switch_off_messages)
-                        .chain(switch_off_thumb_messages)
-                        .chain(switch_on_messages)
-                        .chain(switch_on_thumb_messages)
-                        .chain(tabs_messages)
-                        .chain(checkbox_messages)
-                    {
-                        view.receive(message, window, cx);
-                    }
-                    view.take_outbox();
-                })
-                .expect("the view replays the recording");
+                );
 
             cx.spawn(async move |cx| {
+                let window = opening
+                    .await
+                    .expect("a window opens; this test needs a window server");
+
+                window
+                    .update(cx, |view, window, cx| {
+                        for message in enabled_messages
+                            .into_iter()
+                            .chain(disabled_messages)
+                            .chain(toggle_off_messages)
+                            .chain(toggle_on_messages)
+                            .chain(switch_off_messages)
+                            .chain(switch_off_thumb_messages)
+                            .chain(switch_on_messages)
+                            .chain(switch_on_thumb_messages)
+                            .chain(tabs_messages)
+                            .chain(checkbox_messages)
+                        {
+                            view.receive(message, window, cx);
+                        }
+                        view.take_outbox();
+                    })
+                    .expect("the view replays the recording");
+
                 let mut run = Run { window, passed: 0, capture_failures: Vec::new() };
 
                 // The first question a screen reader asks starts AccessKit.

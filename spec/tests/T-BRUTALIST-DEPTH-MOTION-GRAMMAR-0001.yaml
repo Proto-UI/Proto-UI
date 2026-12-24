@@ -51,7 +51,27 @@ cases:
     title: Generated CLI Brutalist style-token closure still projects the governed hard-shadow vocabulary
     covers: [D-CLI-BRUTALIST-PRESET-CLOSURE-0001-B]
     expectation: brutalist-grammar-cli-hard-shadow-token-closure
+  - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-TIMING
+    title: Raised and flat controls carry the family timing when motion is allowed
+    covers: [D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION]
+    expectation: brutalist-grammar-family-timing
+  - id: T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-REDUCED
+    title: Raised controls carry no transition when motion is reduced
+    covers: [D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION]
+    expectation: brutalist-grammar-family-reduced-motion
 implementations:
+  - id: brutalist-family-reduced-motion
+    kind: module-test
+    status: passing
+    path: packages/prototypes/brutalist/test/family-reduced-motion.test.ts
+    required: true
+    consumesCases:
+      - T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-REDUCED
+    exercises:
+      - P-BRUTALIST-BUTTON
+      - P-BRUTALIST-DIALOG-TRIGGER
+    notes:
+      - Mounts each raised control through the Web Component adapter with reduced motion requested.
   - id: brutalist-depth-motion-grammar-contract
     kind: module-test
     status: passing
@@ -79,11 +99,27 @@ implementations:
       - P-BRUTALIST-SWITCH-THUMB
     notes:
       - Actual prototypes mounted through the Web Component adapter or executed with a real Runtime host. Token-level visual evidence in Light and Dark; physical browser frame progression remains owned by existing per-component evidence.
+  - id: brutalist-family-motion
+    kind: module-test
+    status: passing
+    path: packages/prototypes/brutalist/test/family-motion.test.ts
+    required: true
+    consumesCases:
+      - T-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-CASE-FAMILY-TIMING
+    exercises:
+      - P-BRUTALIST-BUTTON
+      - P-BRUTALIST-DIALOG-TRIGGER
+      - P-BRUTALIST-TOGGLE
+      - P-BRUTALIST-TABS-TRIGGER
+    notes:
+      - Mounts each control through the Web Component adapter and reads its projected timing tokens.
 verifies:
   decisions:
     - D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001
 exercises:
   prototypes:
+    - P-BRUTALIST-BUTTON
+    - P-BRUTALIST-DIALOG-TRIGGER
     - P-BRUTALIST-BADGE
     - P-BRUTALIST-SKELETON
     - P-BRUTALIST-CARD
@@ -95,8 +131,12 @@ exercises:
     - P-BRUTALIST-SWITCH-THUMB
 revisions:
   - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added the family timing case.
+  - version: 0.3.0-alpha.1
     change: introduced
     summary: >-
       Introduced executable coverage for every typed depth/motion category named in Issue 398, with Light/Dark passive and panel cases plus state-gated Toggle, Tabs Trigger, and Switch exception cases.
+
 
 tags: [test, brutalist, depth, motion, typed-grammar]

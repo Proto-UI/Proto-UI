@@ -1,6 +1,6 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
-import { capabilityOf, hasSlot, type ComponentIR, type ValueType } from '../ir.ts';
+import { capabilityOf, hasSlot, type ValueType } from '../ir.ts';
 import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
@@ -38,7 +38,6 @@ import { initAnatomySetup, initInputsAndContexts } from './typescript-local/inpu
 import {
   contextValue,
   emitPartAliases,
-  emitSharedModule,
   familyNames,
   moduleData,
   moduleNames,
@@ -80,17 +79,6 @@ export type {
   NativePortalView,
   NativeSignal,
 };
-
-/** Print the module that declares one Context key or anatomy family for its users. */
-export function lowerSharedModule(
-  ir: ComponentIR,
-  declaration: string,
-  bindHost: DeclarationBinding,
-  fileExtension: string,
-  reservedGlobals?: readonly string[]
-): ts.SourceFile {
-  return emitSharedModule(ir, declaration, bindHost, fileExtension, reservedGlobals);
-}
 
 export function lowerLocalModule(
   unit: LoweredUnit,

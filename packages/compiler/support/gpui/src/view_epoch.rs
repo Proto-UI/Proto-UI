@@ -90,14 +90,6 @@ struct Mounted<T: 'static, E> {
     unmounted: fn(&mut T, &mut Context<T>),
 }
 
-#[cfg(not(feature = "gpui-blanket-into-element"))]
-impl<T: 'static, E: Element> IntoElement for Mounted<T, E> {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl<T: 'static, E: Element> Element for Mounted<T, E> {
     type RequestLayoutState = E::RequestLayoutState;
     type PrepaintState = E::PrepaintState;

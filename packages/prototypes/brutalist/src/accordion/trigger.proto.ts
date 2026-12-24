@@ -4,6 +4,7 @@ import {
   type AccordionTriggerProps,
   type AccordionTriggerExposes,
 } from '@proto.ui/prototypes-base/accordion';
+import { setupBrutalistFlatMotion } from '../motion';
 export default definePrototype<AccordionTriggerProps, AccordionTriggerExposes>({
   name: 'brutalist-accordion-trigger',
   modules: asAccordionTrigger.modules,
@@ -14,6 +15,7 @@ export default definePrototype<AccordionTriggerProps, AccordionTriggerExposes>({
         'flex w-full min-w-0 items-center justify-between gap-4 p-4 text-start text-base font-heading font-bold bg-main text-main-foreground border-border leading-relaxed whitespace-normal break-words cursor-pointer select-none outline-none'
       )
     );
+    setupBrutalistFlatMotion(def);
     def.rule({
       when: (w) => w.state(state.focusVisible).eq(true),
       intent: (i) =>

@@ -12,9 +12,26 @@ export const BRUTALIST_CONTROL_TOKENS = `${BRUTALIST_STRUCTURE_TOKENS} bg-second
 /** Popup/menu surface: upstream panels do not all receive Button elevation. */
 export const BRUTALIST_PANEL_TOKENS = `rounded-base border-2 border-black bg-background text-foreground ${BRUTALIST_TEXT_TOKENS}`;
 
+/**
+ * One motion vocabulary for the family (D-BRUTALIST-DEPTH-MOTION-GRAMMAR-0001-MOTION).
+ *
+ * CSS takes the timing of the state it is going to. The resting tokens therefore time the release
+ * and the engage tokens time the hover or press.
+ */
+
+/** Release of a raised control: 200ms, and it rebounds slightly past its rest position. */
+export const BRUTALIST_ACTION_MOTION_TOKENS =
+  'transition-all duration-200 ease-[cubic-bezier(0.34,1.8,0.64,1)]';
+
+/** Paint of a control that does not move. Layout and position are never interpolated. */
+export const BRUTALIST_FLAT_MOTION_TOKENS =
+  'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-150';
+
 /** Legacy export retained for consumers; the canonical default now settles into its shadow. */
-export const BRUTALIST_HOVER_LIFT_TOKENS = 'translate-x-1 translate-y-1 shadow-none';
-export const BRUTALIST_PRESS_TOKENS = 'translate-x-1 translate-y-1 shadow-none';
+export const BRUTALIST_HOVER_LIFT_TOKENS =
+  'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out';
+export const BRUTALIST_PRESS_TOKENS =
+  'translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out';
 export const BRUTALIST_DISABLED_TOKENS = 'pointer-events-none opacity-50';
 
 /** A translated interactive body must retain the original pointer envelope.

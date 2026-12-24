@@ -431,3 +431,16 @@ ${extra}
     });
   }
 );
+
+test('the native workspace and the compiler support crate use one GPUI release', () => {
+  const read = (file) => readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+  const pin = (text, pattern) => pattern.exec(text)?.[1];
+  const support = read('packages/compiler/support/gpui/Cargo.toml');
+  const native = read('native/gpui/Cargo.toml');
+  const release = pin(support, /^gpui = \{ version = "=([^"]+)"/m);
+  assert.ok(release);
+  assert.equal(pin(native, /^gpui = "=([^"]+)"/m), release);
+  assert.equal(pin(native, /^gpui_platform = \{ version = "=([^"]+)"/m), release);
+  const rust = /^rust-version = "([^"]+)"/m;
+  assert.equal(pin(native, rust), pin(support, rust));
+});

@@ -4,7 +4,8 @@ import type { SharedModules } from '../shared-declarations.ts';
 import type { ReactExternBindings } from './extern-bindings.ts';
 
 import { analyzeComponent } from '../middle.ts';
-import { lowerLocalModule, lowerSharedModule } from '../emit/typescript-local.ts';
+import { lowerLocalModule } from '../emit/typescript-local.ts';
+import { emitSharedModule } from '../emit/typescript-local/module-declarations.ts';
 import { printFile, printFileWithSourceMap } from '../emit/typescript-ast.ts';
 import { validateReactProps } from './host-props.ts';
 import { reactDeclarations, reactLocalBinding } from '../hosts/react.ts';
@@ -67,7 +68,7 @@ export function emitReact(authored: ComponentIR, options: EmitReactOptions = {})
 
 /** Emit the module that declares one Context key or anatomy family of `authored`. */
 export function emitReactDeclaration(authored: ComponentIR, declaration: string): string {
-  return printFile(lowerSharedModule(authored, declaration, reactDeclarations, '.ts'));
+  return printFile(emitSharedModule(authored, declaration, reactDeclarations, '.ts'));
 }
 
 /** Emit a typed React module alongside its Source Map v3 and authored origin table. */

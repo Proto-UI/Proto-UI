@@ -46,6 +46,7 @@ import {
 } from './rust-flow.ts';
 import { rBorrow, rCall, rDeref, rField, rIdent, rMethod, rPath, RustTypes } from './rust-data.ts';
 import { argument, memberName, rustName } from './rust-names.ts';
+import { rustShared, type RustShared } from './rust-shared.ts';
 import {
   ANATOMY_LOOKUPS,
   privatePartItems,
@@ -67,10 +68,7 @@ import {
 } from '../targets/gpui-capabilities.ts';
 
 /** Capability operations lowered in Rust: shared expression ops plus action/task anatomy lookups. */
-const OPERATIONS = new Set([
-  ...GPUI_CAP_OPS,
-  ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
-]);
+const OPERATIONS = new Set([...GPUI_CAP_OPS, ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`)]);
 
 function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
   if (!fn) return false;
@@ -115,10 +113,7 @@ function supportsRustConnection(
       return false;
   } else if (GPUI_PRESS_EVENTS.has(connection.event)) {
     return !connection.payload && !connection.response && fn.params.length === 0;
-  } else if (
-    !GPUI_POINTER_EVENTS.has(connection.event) &&
-    !GPUI_KEY_EVENTS.has(connection.event)
-  ) {
+  } else if (!GPUI_POINTER_EVENTS.has(connection.event) && !GPUI_KEY_EVENTS.has(connection.event)) {
     return false;
   }
   if (connection.payload !== undefined) {
@@ -159,10 +154,10 @@ const ROOTED_CAPABILITIES = new Set(['geometry', 'accessible', 'control-label', 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
  * `rooted` mounts one body into a context scope. `scoped` adds the style resolver, focus handle,
- * tasks, keyed children and registered anatomy parts to that scope.
+ * tasks, keyed children, registered anatomy parts and shared Context keys to that scope.
  */
-function rustShape({ ir }: LoweredUnit, registersParts: boolean): 'plain' | 'rooted' | 'scoped' {
-  if (ir.components.length || ir.tasks.length || registersParts) return 'scoped';
+function rustShape({ ir }: LoweredUnit, shares: boolean): 'plain' | 'rooted' | 'scoped' {
+  if (ir.components.length || ir.tasks.length || shares) return 'scoped';
   if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
     ![...viewNodes(ir.view)].some((node) => node.kind === 'element' && node.style)
@@ -174,7 +169,9 @@ function rustShape({ ir }: LoweredUnit, registersParts: boolean): 'plain' | 'roo
 export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): boolean {
   const ir = unit.ir;
   const bodies = componentBodies(ir);
-  const scoped = rustShape(unit, rustPartRoles(unit, shared).length > 0) === 'scoped';
+  const shares =
+    rustPartRoles(unit, shared).length > 0 || ir.keys.some((key) => shared?.has(key.binding.id));
+  const scoped = rustShape(unit, shares) === 'scoped';
   const byId = new Map(bodies.map((b) => [b.id, b]));
   return bodies.every((body) => {
     const info = unit.bodies.get(body.id);
@@ -346,6 +343,7 @@ export interface RustModule {
   readonly externPaths: ReadonlyMap<string, string>;
   /** Anatomy roles whose parts register. */
   readonly partRoles: readonly RustPartRole[];
+  readonly shared: RustShared;
   readonly bodies: readonly RustBody[];
   body(id: string): RustBody;
 }
@@ -1076,7 +1074,8 @@ export function lowerRustModule(
   const partRoles = rustPartRoles(unit, shared);
   const rawBodies = componentBodies(unit.ir);
   const hasTasks = rawBodies.some((b) => b.tasks.length > 0);
-  const shape = rustShape(unit, partRoles.length > 0);
+  const imports = rustShared(unit.ir, shared);
+  const shape = rustShape(unit, partRoles.length > 0 || imports.keys.size > 0);
   const scoped = shape === 'scoped';
   const rootName = rustName(unit.ir.name);
   const extIdx = new Map(unit.ir.externs.map((e, i) => [e.binding.id, i]));
@@ -1092,7 +1091,8 @@ export function lowerRustModule(
     rootName,
     reachedExterns,
     (family, role) =>
-      partRoles.find((entry) => entry.family === family && entry.role === role)!.part
+      partRoles.find((entry) => entry.family === family && entry.role === role)!.part,
+    { imported: imports.types }
   );
   const sitesByBody = rawBodies.map((body) =>
     [...viewNodes(body.view)].filter((n): n is ChildView => n.kind === 'child')
@@ -1148,6 +1148,7 @@ export function lowerRustModule(
     reachedExterns,
     externPaths,
     partRoles,
+    shared: imports,
     bodies: loweredBodies,
     body: (id) => {
       const found = byId.get(id);

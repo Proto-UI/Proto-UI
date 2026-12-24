@@ -12,7 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::{self as p, anatomy as an, ActionOutcome};
+    use ::proto_ui_gpui_support::{self as p, anatomy as an, context as pc, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -43,24 +43,24 @@ mod __pui_generated {
 
     #[derive(Clone)]
     pub struct ContextScope {
-        anatomy: an::Domains,
+        shared: pc::Shared,
     }
 
     impl Default for ContextScope {
         fn default() -> Self {
             Self {
-                anatomy: an::Domains::default(),
+                shared: pc::Shared::default(),
             }
         }
     }
 
     impl ContextScope {
         fn same(&self, o: &Self) -> bool {
-            self.anatomy == o.anatomy
+            self.shared == o.shared
         }
 
         fn withdraw(&mut self, cx: &mut g::App) {
-            self.anatomy = an::Domains::default();
+            self.shared = pc::Shared::default();
         }
     }
 
@@ -162,7 +162,7 @@ mod __pui_generated {
 
         pub fn child_scope(&self) -> ContextScope {
             ContextScope {
-                anatomy: self.scope.anatomy.clone(),
+                shared: self.scope.shared.clone(),
             }
         }
 
@@ -526,7 +526,7 @@ mod __pui_generated {
 
         pub fn child_scope(&self) -> ContextScope {
             ContextScope {
-                anatomy: self.scope.anatomy.with(&self.parts_0_1),
+                shared: self.scope.shared.with(&self.parts_0_1),
             }
         }
 
@@ -1013,7 +1013,7 @@ mod __pui_generated {
 
         pub fn child_scope(&self) -> ContextScope {
             ContextScope {
-                anatomy: self.scope.anatomy.clone(),
+                shared: self.scope.shared.clone(),
             }
         }
 
@@ -1085,7 +1085,7 @@ mod __pui_generated {
             if self.retired {
                 return;
             }
-            if let Some(parts) = self.scope.anatomy.get::<__PuiPart0_1>() {
+            if let Some(parts) = self.scope.shared.get::<an::Parts<__PuiPart0_1>>() {
                 let owner = cx.entity_id();
                 let state = __PuiPart0_1 {
                     label: String::from(self.props.label.as_str()),
@@ -1182,7 +1182,7 @@ mod __pui_generated {
                 return ActionOutcome::Disposed;
             }
             let mut pending_1 = p::PendingWrite::new(&self.field_1);
-            pending_1.write(match self.scope.anatomy.get::<__PuiPart0_1>() {
+            pending_1.write(match self.scope.shared.get::<an::Parts<__PuiPart0_1>>() {
                 Some(parts) => parts.read(cx).index_of(cx.entity_id()),
                 None => {
                     return ActionOutcome::Failed(p::SegmentFailure {
@@ -1223,7 +1223,7 @@ mod __pui_generated {
                 return ActionOutcome::Disposed;
             }
             let mut pending_2 = p::PendingWrite::new(&self.field_2);
-            pending_2.write(match self.scope.anatomy.get::<__PuiPart0_1>() {
+            pending_2.write(match self.scope.shared.get::<an::Parts<__PuiPart0_1>>() {
                 Some(parts) => parts.read(cx).index_of(cx.entity_id()),
                 None => {
                     return ActionOutcome::Failed(p::SegmentFailure {
@@ -1254,8 +1254,8 @@ mod __pui_generated {
             }
             if !self
                 .scope
-                .anatomy
-                .get::<__PuiPart0_1>()
+                .shared
+                .get::<an::Parts<__PuiPart0_1>>()
                 .is_none_or(|parts| parts.read(cx).placed(window))
             {
                 cx.notify();
@@ -1307,8 +1307,8 @@ mod __pui_generated {
                 |cx| {
                     vec![self
                         .scope
-                        .anatomy
-                        .get::<__PuiPart0_1>()
+                        .shared
+                        .get::<an::Parts<__PuiPart0_1>>()
                         .map(|parts| an::hold(&parts, cx))]
                 },
                 Self::__pui_placed,
@@ -1325,7 +1325,7 @@ mod __pui_generated {
             } else {
                 an::part(
                     node,
-                    self.scope.anatomy.get::<__PuiPart0_1>(),
+                    self.scope.shared.get::<an::Parts<__PuiPart0_1>>(),
                     cx.entity_id(),
                     __PuiPart0_1 {
                         label: String::from(self.props.label.as_str()),

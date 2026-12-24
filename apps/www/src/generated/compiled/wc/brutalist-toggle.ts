@@ -4,8 +4,9 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface BrutalistToggleEvents {
     readonly activeChange: globalThis.CustomEvent<Data1>;
 }
@@ -54,28 +55,31 @@ function init_active(active_3: Data0, defaultActive_2: boolean): boolean {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when_2(size_2: string): boolean {
-    return size_2 === "default";
+function when_2(preference_reducedMotion_2: string): boolean {
+    return preference_reducedMotion_2 === "no-preference";
 }
 function when_3(size_2: string): boolean {
-    return size_2 === "sm";
+    return size_2 === "default";
 }
 function when_4(size_2: string): boolean {
+    return size_2 === "sm";
+}
+function when_5(size_2: string): boolean {
     return size_2 === "lg";
 }
-function when_5(variant_2: string, active_3: boolean): boolean {
+function when_6(variant_2: string, active_3: boolean): boolean {
     return variant_2 === "outline" && !active_3;
 }
-function when_7(active_3: boolean, pressed_2: boolean): boolean {
+function when_8(active_3: boolean, pressed_2: boolean): boolean {
     return active_3 && !pressed_2;
 }
-function when_8(active_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
+function when_9(active_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
     return hovered_2 && !active_3 && !pressed_2;
 }
-function when_9(active_3: boolean, pressed_2: boolean): boolean {
+function when_10(active_3: boolean, pressed_2: boolean): boolean {
     return pressed_2 && !active_3;
 }
-function when_10(active_3: boolean, pressed_2: boolean): boolean {
+function when_11(active_3: boolean, pressed_2: boolean): boolean {
     return active_3 && pressed_2;
 }
 export interface BrutalistToggleProjection {
@@ -103,7 +107,7 @@ type BrutalistToggleView = {
 class BrutalistToggle extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "styleProjection", "instanceAssociations"]);
+        upgradeProperties(this, ["active", "defaultActive", "disabled", "variant", "size", "puiTriggerParent", "preferenceSource", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -158,6 +162,14 @@ class BrutalistToggle extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
     #in_styleProjection: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -181,6 +193,7 @@ class BrutalistToggle extends HTMLElement {
         variant: ("default" | "outline") | undefined;
         size: ("default" | "sm" | "lg") | undefined;
         puiTriggerParent: TriggerRoute | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
     }>): void {
@@ -227,6 +240,12 @@ class BrutalistToggle extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -251,19 +270,33 @@ class BrutalistToggle extends HTMLElement {
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistToggle.disabled"),
             variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "outline"]),
             size: readFallbackEnum(this.#has_size, this.#in_size, prevProp($prev, "size"), "default", ["default", "sm", "lg"]),
-            puiTriggerParent: this.#in_puiTriggerParent
+            puiTriggerParent: this.#in_puiTriggerParent,
+            preferenceSource: this.#in_preferenceSource
         }));
         const $owner = new LiveInputs($readInputs);
         let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_reducedMotion: string = "unknown";
         let active: boolean = init_active($initialInputs.active, $initialInputs.defaultActive);
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
+        const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -407,27 +440,43 @@ class BrutalistToggle extends HTMLElement {
                 return;
             });
         }
-        const $labelParticipant = createLabelParticipant();
-        const $syncDeps = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
-        const $syncEffect = () => $labelParticipant.update(this.#in_instanceAssociations);
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "BrutalistToggle.publishPreferences.value0");
+            return dispatchAction($owner, () => {
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_reducedMotion_2 = value0;
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
                 return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
+            });
+        }
+        const $labelParticipant = createLabelParticipant();
+        const $syncDeps_2 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_2 = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
+            $sync_2();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs = $owner.read();
                 return !(disabled || $inputs.disabled);
             }, $triggerRoute);
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
                 const snap_2 = focused;
@@ -501,7 +550,7 @@ class BrutalistToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_5($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_7(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_8(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_9(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_3($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-10", "min-w-10", "px-3", "text-sm"]) : []), ...(when_4($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-9", "min-w-9", "px-2.5", "text-[0.8rem]"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["group/brutalist-toggle", "rounded-base", "border-2", "border-black", "bg-secondary-background", "text-foreground", "inline-flex", "shrink-0", "items-center", "justify-center", "gap-2", "font-heading", "font-bold", "whitespace-nowrap", "select-none", "cursor-pointer", "h-11", "min-w-11", "px-4", "text-sm"]) : []), ...(when_6($renderInputs.variant, active) ? Object.freeze(["bg-transparent"]) : []), ...(active ? Object.freeze(["bg-main", "text-main-foreground"]) : []), ...(when_8(active, pressed) ? Object.freeze(["shadow-[inset_0_0_0_2px_#000]"]) : []), ...(when_9(active, hovered, pressed) ? Object.freeze(["bg-muted", "text-foreground", "border-black"]) : []), ...(when_10(active, pressed) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_11(active, pressed) ? Object.freeze(["border-black", "shadow-[inset_0_0_0_2px_#000]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistToggle.styleProjection")?.(Object.freeze({
                 active: active,

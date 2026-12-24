@@ -83,8 +83,8 @@ sources:
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/src/gpui-native-sdk.ts
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/test/fixtures/gpui-ordinary-values/consumer.rs
   - path: https://github.com/Proto-UI/Proto-UI/blob/67fd94f58372cf35fa929f24ef731416b5817e31/packages/compiler/test/fixtures/gpui-ordinary-values/README.md
-  - path: https://github.com/zed-industries/zed/blob/62e5991dd0f0c8a3af8d5e7e9c4652490d468db8/crates/gpui/src/gestures.rs
-    label: GPUI touch gesture arena at the unchanged default SDK pin
+  - path: https://github.com/zed-industries/gpui/blob/531fd5df2f7fb9c6f8406f885c5254dfa5755ba9/crates/gpui/src/gestures.rs
+    label: GPUI touch gesture arena in gpui 0.3.0, the default SDK
   - path: https://github.com/zed-industries/zed/blob/48741fd17d0dec28be6ad664b0a06dc7202086be/crates/gpui/src/gestures.rs
     label: GPUI touch gesture arena at the workspace-selected revision
 revisions:

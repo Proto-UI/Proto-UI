@@ -6,6 +6,7 @@ import { type PartDomain, PartParticipant, createAccessiblePartRelations } from 
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
@@ -134,70 +135,73 @@ type Data2 = () => Base_tabsParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
-function when(appearance_2: string, variant_2: string): boolean {
+function when(preference_reducedMotion_2: string): boolean {
+    return preference_reducedMotion_2 === "no-preference";
+}
+function when_2(appearance_2: string, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default";
 }
-function when_2(appearance_2: string, orientation_2: string, variant_2: string): boolean {
+function when_3(appearance_2: string, orientation_2: string, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && orientation_2 === "vertical";
 }
-function when_3(appearance_2: string, selected_2: boolean, variant_2: string): boolean {
+function when_4(appearance_2: string, selected_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && selected_2;
 }
-function when_4(appearance_2: string, selected_2: boolean, pressed_2: boolean, variant_2: string): boolean {
+function when_5(appearance_2: string, selected_2: boolean, pressed_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && selected_2 && !pressed_2;
 }
-function when_5(appearance_2: string, selected_2: boolean, hovered_2: boolean, pressed_2: boolean, variant_2: string): boolean {
+function when_6(appearance_2: string, selected_2: boolean, hovered_2: boolean, pressed_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && hovered_2 && !selected_2 && !pressed_2;
 }
-function when_6(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
+function when_7(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && focusVisible_2;
 }
-function when_7(appearance_2: string, pressed_2: boolean, variant_2: string): boolean {
+function when_8(appearance_2: string, pressed_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && pressed_2;
 }
-function when_8(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
+function when_9(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "default" && disabled_3;
 }
-function when_9(appearance_2: string, variant_2: string): boolean {
+function when_10(appearance_2: string, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line";
 }
-function when_10(appearance_2: string, orientation_2: string, variant_2: string): boolean {
+function when_11(appearance_2: string, orientation_2: string, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && orientation_2 === "horizontal";
 }
-function when_11(appearance_2: string, orientation_2: string, variant_2: string): boolean {
+function when_12(appearance_2: string, orientation_2: string, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && orientation_2 === "vertical";
 }
-function when_12(appearance_2: string, selected_2: boolean, variant_2: string): boolean {
+function when_13(appearance_2: string, selected_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && selected_2;
 }
-function when_13(appearance_2: string, selected_2: boolean, disabled_3: boolean, hovered_2: boolean, variant_2: string): boolean {
+function when_14(appearance_2: string, selected_2: boolean, disabled_3: boolean, hovered_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && hovered_2 && !selected_2 && !disabled_3;
 }
-function when_14(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
+function when_15(appearance_2: string, focusVisible_2: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && focusVisible_2;
 }
-function when_15(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
+function when_16(appearance_2: string, disabled_3: boolean, variant_2: string): boolean {
     return appearance_2 === "default" && variant_2 === "line" && disabled_3;
 }
-function when_16(appearance_2: string): boolean {
+function when_17(appearance_2: string): boolean {
     return appearance_2 === "underline";
 }
-function when_17(appearance_2: string, orientation_2: string): boolean {
+function when_18(appearance_2: string, orientation_2: string): boolean {
     return appearance_2 === "underline" && orientation_2 === "horizontal";
 }
-function when_18(appearance_2: string, orientation_2: string): boolean {
+function when_19(appearance_2: string, orientation_2: string): boolean {
     return appearance_2 === "underline" && orientation_2 === "vertical";
 }
-function when_19(appearance_2: string, selected_2: boolean): boolean {
+function when_20(appearance_2: string, selected_2: boolean): boolean {
     return appearance_2 === "underline" && selected_2;
 }
-function when_20(appearance_2: string, disabled_3: boolean, hovered_2: boolean): boolean {
+function when_21(appearance_2: string, disabled_3: boolean, hovered_2: boolean): boolean {
     return appearance_2 === "underline" && hovered_2 && !disabled_3;
 }
-function when_21(appearance_2: string, focusVisible_2: boolean): boolean {
+function when_22(appearance_2: string, focusVisible_2: boolean): boolean {
     return appearance_2 === "underline" && focusVisible_2;
 }
-function when_22(appearance_2: string, disabled_3: boolean): boolean {
+function when_23(appearance_2: string, disabled_3: boolean): boolean {
     return appearance_2 === "underline" && disabled_3;
 }
 export interface BrutalistTabsTriggerProjection {
@@ -231,7 +235,7 @@ type BrutalistTabsTriggerView = {
 class BrutalistTabsTrigger extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["appearance", "value", "disabled", "puiTriggerParent", "styleProjection"]);
+        upgradeProperties(this, ["appearance", "value", "disabled", "puiTriggerParent", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -266,6 +270,14 @@ class BrutalistTabsTrigger extends HTMLElement {
         this.#in_puiTriggerParent = value;
         this.#invalidate?.();
     }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
     #in_styleProjection: ((projection: BrutalistTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: BrutalistTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -279,6 +291,7 @@ class BrutalistTabsTrigger extends HTMLElement {
         value: string | undefined;
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "appearance"))
@@ -309,6 +322,12 @@ class BrutalistTabsTrigger extends HTMLElement {
             this.#in_puiTriggerParent = undefined;
             this.#invalidate?.();
         }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: BrutalistTabsTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -336,6 +355,7 @@ class BrutalistTabsTrigger extends HTMLElement {
             value: this.#in_value as unknown === undefined ? "" : readText(this.#in_value, "BrutalistTabsTrigger.value"),
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistTabsTrigger.disabled"),
             puiTriggerParent: this.#in_puiTriggerParent,
+            preferenceSource: this.#in_preferenceSource,
             context_base_tabs: context_base_tabs,
             context_base_tabs_2: context_base_tabs_2,
             context_brutalist_tabs_list_variant: context_brutalist_tabs_list_variant
@@ -346,6 +366,7 @@ class BrutalistTabsTrigger extends HTMLElement {
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_reducedMotion: string = "unknown";
         let selected: boolean = false;
         let active: boolean = false;
         let relationshipKey: string = $initialInputs.value;
@@ -357,6 +378,18 @@ class BrutalistTabsTrigger extends HTMLElement {
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
         const $focusRovingMember = createFocusRovingMember();
+        const $preferences = new PreferenceObserver(["preference.reducedMotion"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
         const $captureObserved = (): (() => void) | undefined => {
             if (!$owner.active())
@@ -594,21 +627,34 @@ class BrutalistTabsTrigger extends HTMLElement {
                 return;
             });
         }
-        const $partRelations = createAccessiblePartRelations();
-        const $syncDeps = () => [relationshipKey, relationshipKey];
-        const $syncEffect = () => $partRelations.sync(relationshipKey, [{ kind: "part", family: "fam:0", attribute: "aria-controls", role: "content", targetKey: relationshipKey, mode: "append" }]);
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "BrutalistTabsTrigger.publishPreferences.value0");
+            return dispatchAction($owner, () => {
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_reducedMotion_2 = value0;
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
                 return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
+            });
+        }
+        const $partRelations = createAccessiblePartRelations();
+        const $syncDeps_2 = () => [relationshipKey, relationshipKey];
+        const $syncEffect_2 = () => $partRelations.sync(relationshipKey, [{ kind: "part", family: "fam:0", attribute: "aria-controls", role: "content", targetKey: relationshipKey, mode: "append" }]);
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
+            $sync_2();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
@@ -619,6 +665,9 @@ class BrutalistTabsTrigger extends HTMLElement {
                 selected: selected,
                 active: active
             }));
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
                 const snap_2 = focused;
@@ -684,7 +733,7 @@ class BrutalistTabsTrigger extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.appearance, variant) ? Object.freeze(["inline-flex", "items-center", "justify-center", "gap-1.5", "whitespace-nowrap", "rounded-base", "border-2", "border-transparent", "px-3", "py-1.5", "text-sm", "font-heading", "font-bold", "outline-none", "text-foreground", "select-none"]) : []), ...(when_2($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start"]) : []), ...(when_3($renderInputs.appearance, selected, variant) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_4($renderInputs.appearance, selected, pressed, variant) ? Object.freeze(["border-black"]) : []), ...(when_5($renderInputs.appearance, selected, hovered, pressed, variant) ? Object.freeze(["bg-secondary-background", "border-black"]) : []), ...(when_6($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_7($renderInputs.appearance, pressed, variant) ? Object.freeze(["border-black"]) : []), ...(when_8($renderInputs.appearance, disabled, variant) ? Object.freeze(["pointer-events-none", "opacity-50"]) : []), ...(when_9($renderInputs.appearance, variant) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_10($renderInputs.appearance, orientation, variant) ? Object.freeze(["justify-center", "border-b-2", "px-1", "pt-1", "pb-1.5"]) : []), ...(when_11($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_12($renderInputs.appearance, selected, variant) ? Object.freeze(["border-foreground", "text-foreground", "cursor-default"]) : []), ...(when_13($renderInputs.appearance, selected, disabled, hovered, variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_14($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_15($renderInputs.appearance, disabled, variant) ? Object.freeze(["pointer-events-none", "opacity-50"]) : []), ...(when_16($renderInputs.appearance) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none"]) : []), ...(when_17($renderInputs.appearance, orientation) ? Object.freeze(["justify-center", "border-b-2", "px-0", "pt-1", "pb-1.5"]) : []), ...(when_18($renderInputs.appearance, orientation) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_19($renderInputs.appearance, selected) ? Object.freeze(["border-foreground", "text-foreground"]) : []), ...(when_20($renderInputs.appearance, disabled, hovered) ? Object.freeze(["text-foreground"]) : []), ...(when_21($renderInputs.appearance, focusVisible) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_22($renderInputs.appearance, disabled) ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
+            _root.className = mergeTwTokensV0([...(when(preference_reducedMotion) ? Object.freeze(["transition-[color,background-color,border-color,box-shadow,transform,opacity]", "duration-150"]) : []), ...(when_2($renderInputs.appearance, variant) ? Object.freeze(["inline-flex", "items-center", "justify-center", "gap-1.5", "whitespace-nowrap", "rounded-base", "border-2", "border-transparent", "px-3", "py-1.5", "text-sm", "font-heading", "font-bold", "outline-none", "text-foreground", "select-none"]) : []), ...(when_3($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start"]) : []), ...(when_4($renderInputs.appearance, selected, variant) ? Object.freeze(["bg-main", "text-main-foreground", "border-black"]) : []), ...(when_5($renderInputs.appearance, selected, pressed, variant) ? Object.freeze(["border-black"]) : []), ...(when_6($renderInputs.appearance, selected, hovered, pressed, variant) ? Object.freeze(["bg-secondary-background", "border-black"]) : []), ...(when_7($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_8($renderInputs.appearance, pressed, variant) ? Object.freeze(["border-black"]) : []), ...(when_9($renderInputs.appearance, disabled, variant) ? Object.freeze(["pointer-events-none", "opacity-50"]) : []), ...(when_10($renderInputs.appearance, variant) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none", "cursor-pointer"]) : []), ...(when_11($renderInputs.appearance, orientation, variant) ? Object.freeze(["justify-center", "border-b-2", "px-1", "pt-1", "pb-1.5"]) : []), ...(when_12($renderInputs.appearance, orientation, variant) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_13($renderInputs.appearance, selected, variant) ? Object.freeze(["border-foreground", "text-foreground", "cursor-default"]) : []), ...(when_14($renderInputs.appearance, selected, disabled, hovered, variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_15($renderInputs.appearance, focusVisible, variant) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_16($renderInputs.appearance, disabled, variant) ? Object.freeze(["pointer-events-none", "opacity-50"]) : []), ...(when_17($renderInputs.appearance) ? Object.freeze(["relative", "inline-flex", "flex-none", "h-auto", "items-center", "gap-1.5", "whitespace-nowrap", "rounded-none", "border-0", "border-transparent", "bg-transparent", "text-sm", "font-heading", "font-bold", "text-muted-foreground", "shadow-none", "select-none", "outline-none"]) : []), ...(when_18($renderInputs.appearance, orientation) ? Object.freeze(["justify-center", "border-b-2", "px-0", "pt-1", "pb-1.5"]) : []), ...(when_19($renderInputs.appearance, orientation) ? Object.freeze(["w-full", "justify-start", "border-l-2", "pl-3", "py-1.5"]) : []), ...(when_20($renderInputs.appearance, selected) ? Object.freeze(["border-foreground", "text-foreground"]) : []), ...(when_21($renderInputs.appearance, disabled, hovered) ? Object.freeze(["text-foreground"]) : []), ...(when_22($renderInputs.appearance, focusVisible) ? Object.freeze(["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(when_23($renderInputs.appearance, disabled) ? Object.freeze(["pointer-events-none", "opacity-50"]) : [])]).tokens.join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistTabsTrigger.styleProjection")?.(Object.freeze({
                 value: $renderInputs.value,
