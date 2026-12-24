@@ -6,6 +6,7 @@ import {
   validateNumberConstraintsSpec,
   validateNumberListConstraintsSpec,
 } from '@proto.ui/core/internal';
+import { isScalarText } from '@proto.ui/core/value-equality';
 import { PREFERENCE_KEYS } from '../../capabilities.ts';
 import {
   bitsToNumber,
@@ -23,7 +24,6 @@ import {
   type SourceSpan,
   type ValueType,
 } from '../../ir.ts';
-import { isScalarText } from '../../support/value-domain.ts';
 import { reject, type BodyFail, type ValidateOptions } from './diagnostic.ts';
 import { literalType, validSequence } from './literal.ts';
 import {
