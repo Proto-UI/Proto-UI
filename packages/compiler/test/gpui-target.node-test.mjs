@@ -965,7 +965,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     join(separate, 'mod.rs'),
     `#![allow(non_snake_case)]\n${[...separateFiles.keys()].map((name) => `pub mod ${name};\n`).join('')}`
   );
-  // The official parts, from their unchanged sources. Two Buttons are driven; the others compile.
+  // The official parts, from their unchanged sources. The tests drive some; the others compile.
   const repository = new URL('../../../', import.meta.url);
   const parts = ['base', 'brutalist', 'duostrap', 'shadcn']
     .flatMap((library) => [`${library}/button`, `${library}/toggle`])
@@ -977,7 +977,21 @@ test('external Rust consumer renders and interacts with generated views in headl
         publicName: name[0].toUpperCase() + name.slice(1),
         fileName: fileURLToPath(new URL(file, repository)),
       };
-    });
+    })
+    .concat(
+      ['base/separator', 'base/live-region', 'brutalist/skeleton', 'brutalist/spinner'].map(
+        (part) => {
+          const [library, name] = part.split('/');
+          return {
+            module: name.replace('-', '_'),
+            publicName: name.replace(/(?:^|-)(\w)/g, (_, letter) => letter.toUpperCase()),
+            fileName: fileURLToPath(
+              new URL(`packages/prototypes/${library}/src/${name}/root.proto.ts`, repository)
+            ),
+          };
+        }
+      )
+    );
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),
@@ -1124,6 +1138,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,
     /^test official_button::it_leaves_the_tab_order_while_disabled_and_the_keyboard_once_unmounted \.\.\. ok\r?$/m,
+    /^test host_bindings::a_hidden_button_takes_no_space_input_or_focus \.\.\. ok\r?$/m,
     /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
     /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
     /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,

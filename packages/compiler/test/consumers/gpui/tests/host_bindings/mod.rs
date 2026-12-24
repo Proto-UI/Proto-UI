@@ -10,8 +10,9 @@ use generated_gpui_consumer::host_bindings::{
     region::{Region, RegionProps},
     shortcut::Shortcut,
 };
+use generated_gpui_consumer::official::{live_region, separator, skeleton};
 use gpui::{
-    accesskit, div, point, prelude::*, px, AnyView, Element, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
+    accesskit, div, point, prelude::*, px, AnyView, Element, Entity, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
     MouseButton, Overflow, PlatformInput, ScrollDelta, ScrollEvent, TestAppContext,
     VisualTestContext, Window,
 };
@@ -82,6 +83,51 @@ fn accessible_activation_toggles_a_named_checkbox_until_it_is_disabled(cx: &mut 
     click(&mut ui);
     check(&mut ui, accesskit::Toggled::True, true);
     choice.read_with(&ui, |view, _| assert_eq!(view.projection().mounts(), 1.));
+}
+
+#[gpui::test]
+fn a_changing_role_and_the_facts_gpui_cannot_build_reach_the_node(cx: &mut TestAppContext) {
+    use accesskit::{Live, Orientation, Role};
+    use live_region::{LiveRegion, LiveRegionProps};
+    use separator::{Separator, SeparatorProps};
+
+    let cx = cx.add_empty_window();
+    let separator = |orientation: &str, decorative| SeparatorProps {
+        orientation: Some(Some(orientation.into())),
+        decorative: Some(Some(decorative)),
+    };
+    let view = cx.update(|_, cx| cx.new(|_| Separator::new(separator("vertical", false))));
+    let mut read = |props| {
+        view.update_in(cx, |view, window, cx| {
+            view.set_props(props, cx);
+            let node = accessible(view.render(window, cx));
+            (node.role(), node.orientation(), node.is_hidden())
+        })
+    };
+    let vertical = read(separator("vertical", false));
+    assert_eq!(vertical, (Role::Splitter, Some(Orientation::Vertical), false));
+    assert_eq!(read(separator("vertical", true)), (Role::Group, None, true));
+    let horizontal = read(separator("horizontal", false));
+    assert_eq!(horizontal, (Role::Splitter, Some(Orientation::Horizontal), false));
+
+    for (politeness, atomic, role, live) in [
+        ("polite", true, Role::Status, Live::Polite),
+        ("assertive", false, Role::Alert, Live::Assertive),
+    ] {
+        let props = LiveRegionProps {
+            politeness: Some(Some(politeness.into())),
+            atomic: Some(Some(atomic)),
+        };
+        let view = cx.update(|_, cx| cx.new(|_| LiveRegion::new(props)));
+        let node = view.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
+        assert_eq!((node.role(), node.live()), (role, Some(live)));
+        assert_eq!(node.is_live_atomic(), atomic);
+    }
+    let skeleton = cx.update(|_, cx| {
+        cx.new(|_| skeleton::Skeleton::new(Default::default(), |_, _| {}))
+    });
+    let node = skeleton.update_in(cx, |view, window, cx| accessible(view.render(window, cx)));
+    assert!(node.is_hidden());
 }
 
 #[gpui::test]
@@ -163,7 +209,7 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
     ui.simulate_event(KeyUpEvent { keystroke: Keystroke::parse("enter").unwrap() });
     assert_eq!(counts(&ui), (1., 1.), "the button still has the focus");
     for disabled in [true, false] {
-        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled }, cx));
+        press.update(&mut ui, |view, cx| view.set_props(PlainPressProps { disabled, hidden: false }, cx));
         ui.run_until_parked();
         assert!(ui.update(|window, app| window.focused(app).is_none()), "disabling gives it up");
     }
@@ -192,4 +238,40 @@ fn a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place(cx: &mut 
         ui.run_until_parked();
         assert_eq!(ui.debug_bounds("mark").unwrap().origin.y, px(-80.));
     }
+}
+
+#[gpui::test]
+fn a_hidden_button_takes_no_space_input_or_focus(cx: &mut TestAppContext) {
+    struct Beside(Entity<PlainPress>);
+    impl gpui::Render for Beside {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let mark = div().size(px(10.)).debug_selector(|| "mark".into());
+            div().flex().child(self.0.clone()).child(mark)
+        }
+    }
+    let press = cx.new(|cx| {
+        PlainPress::new(Default::default(), cx).with_style_projection(|_, style| {
+            style.display = Some(gpui::Display::Flex);
+            style.size.width = Some(px(40.).into());
+            style.size.height = Some(px(40.).into());
+        })
+    });
+    let window = cx.add_window(|_, _| Beside(press.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    let mark = |ui: &mut VisualTestContext| ui.debug_bounds("mark").unwrap().origin.x;
+    let focused = |ui: &mut VisualTestContext| ui.update(|window, app| window.focused(app).is_some());
+    let next = |ui: &mut VisualTestContext| ui.update(|window, app| window.focus_next(app));
+    next(&mut ui);
+    assert_eq!((mark(&mut ui), focused(&mut ui)), (px(40.), true));
+    for (hidden, side) in [(true, px(0.)), (false, px(40.))] {
+        press.update(&mut ui, |view, cx| {
+            view.set_props(PlainPressProps { disabled: false, hidden }, cx)
+        });
+        ui.run_until_parked();
+        assert_eq!((mark(&mut ui), focused(&mut ui)), (side, false));
+        ui.simulate_click(point(px(15.), px(15.)), Modifiers::default());
+        next(&mut ui);
+        assert_eq!(focused(&mut ui), !hidden);
+    }
+    press.read_with(&ui, |view, _| assert_eq!(view.projection().pressed(), 1.));
 }

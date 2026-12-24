@@ -4,6 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
+import { GPUI_ROLES } from '../targets/gpui-roles.ts';
 import {
   capabilityOf,
   hasSlot,
@@ -17,6 +18,7 @@ import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
   gpuiNamedByDescendants,
   gpuiRole,
+  gpuiRoleChoices,
   isActivationSurface,
 } from '../targets/gpui-admission.ts';
 import {
@@ -218,6 +220,16 @@ interface GpuiCapabilities {
   readonly accessibleSelected: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleBusy: string | undefined;
+  readonly accessibleRole: string | undefined;
+  readonly accessibleOrientation: string | undefined;
+  readonly accessibleLive: string | undefined;
+  readonly accessibleAtomic: string | undefined;
+  /** Keeps the element on screen and takes it from assistive technology. */
+  readonly treeHidden: string | undefined;
+  /** Hides the element from everyone, as the HTML attribute does. */
+  readonly hidden: string | undefined;
+  /** Each of these takes the focus away. */
+  readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
@@ -269,10 +281,12 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
   const rootDisabled =
     (body.view.kind === 'element' ? body.view.disabled : undefined) ??
     capInput(accessible, 'disabled');
+  const focusDisabled = focusHeld ? rootDisabled : capInput(focus, 'disabled');
+  const hidden = capInput(accessible, 'hidden');
   return {
     focus: focusHeld || info.realizations.has('focus'),
     focusHeld,
-    focusDisabled: focusHeld ? rootDisabled : capInput(focus, 'disabled'),
+    focusDisabled,
     focusPublish: focus?.meta?.publish,
     focusCommand: focus?.meta?.command,
     preferences:
@@ -288,6 +302,13 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleBusy: capInput(accessible, 'busy'),
+    accessibleRole: capInput(accessible, 'role'),
+    accessibleOrientation: capInput(accessible, 'orientation'),
+    accessibleLive: capInput(accessible, 'live'),
+    accessibleAtomic: capInput(accessible, 'atomic'),
+    treeHidden: capInput(accessible, 'treeHidden'),
+    hidden,
+    focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
@@ -564,6 +585,48 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean): Stmt[] {
   ];
 }
 
+/** Choose by the text a behaviour returns, which is bound first to keep the match short. */
+function matchText(
+  b: RustBody,
+  fn: string,
+  bound: string,
+  arms: Readonly<Record<string, Expr>>,
+  otherwise: Expr
+): [Stmt, Expr] {
+  const value = b.value(fn, 'self');
+  const local = rPath(bound);
+  return [
+    { kind: 'let', pat: rIdent(bound), init: value.e },
+    {
+      kind: 'match',
+      on:
+        value.owned || b.types.data(value.t)?.kind === 'text-literal'
+          ? rMethod(local, 'as_str')
+          : local,
+      arms: [
+        ...Object.entries(arms).map(([key, body]) => ({
+          pat: { kind: 'lit' as const, value: { kind: 'str' as const, value: key } },
+          body,
+        })),
+        { pat: { kind: 'wild' as const }, body: otherwise },
+      ],
+    },
+  ];
+}
+
+/** Bind a root's changing role. It is the element's own role while it is empty. */
+export function gpuiChangingRole(b: RustBody, role: string, fn: string, local: string): Stmt[] {
+  const choices = gpuiRoleChoices(b.unit.ir.types, b.body, fn)!;
+  const [bind, match] = matchText(
+    b,
+    fn,
+    local,
+    Object.fromEntries(choices.map((key) => [key, rPath(`g::Role::${GPUI_ROLES[key]}`)])),
+    rPath(`g::Role::${role}`)
+  );
+  return [bind, { kind: 'let', pat: rIdent(local), init: match }];
+}
+
 /** Bind the root's accessible state and name; a name comes from the element's own text otherwise. */
 function applyGpuiAccessible(
   b: RustBody,
@@ -634,6 +697,37 @@ function applyGpuiAccessible(
     lines.push(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
     );
+  }
+  if (root && caps.accessibleOrientation) {
+    const oriented = (orientation: string): Expr => ({
+      kind: 'block',
+      block: {
+        stmts: [
+          setNode(rMethod(node, 'aria_orientation', [rPath(`g::Orientation::${orientation}`)])),
+        ],
+      },
+    });
+    const [bind, match] = matchText(
+      b,
+      caps.accessibleOrientation,
+      '__pui_orientation',
+      { horizontal: oriented('Horizontal'), vertical: oriented('Vertical') },
+      { kind: 'block', block: { stmts: [] } }
+    );
+    lines.push(bind, gpuiStmt(match));
+  }
+  if (root && caps.accessibleLive) {
+    const [bind, match] = matchText(
+      b,
+      caps.accessibleLive,
+      '__pui_live',
+      {
+        polite: rPath('g::accesskit::Live::Polite'),
+        assertive: rPath('g::accesskit::Live::Assertive'),
+      },
+      rPath('g::accesskit::Live::Off')
+    );
+    lines.push(bind, { kind: 'let', pat: rIdent('__pui_live'), init: match });
   }
   if (root && caps.accessibleName) {
     lines.push(
@@ -959,11 +1053,19 @@ export function wrapGpuiElement(
   caps: GpuiCapabilities,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
-  const announced: Expr =
-    root && caps.accessibleBusy
-      ? rCall('p::accessible_busy', [node, b.value(caps.accessibleBusy, 'self').e])
-      : node;
-  return present(
+  let announced: Expr = node;
+  if (root && caps.accessibleBusy)
+    announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
+  if (root && caps.accessibleLive)
+    announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
+  if (root && caps.accessibleAtomic)
+    announced = rCall('p::accessible_atomic', [
+      announced,
+      b.value(caps.accessibleAtomic, 'self').e,
+    ]);
+  if (root && caps.treeHidden)
+    announced = rCall('p::accessible_hidden', [announced, b.value(caps.treeHidden, 'self').e]);
+  const shown = present(
     disabledFn
       ? rCall(pressable ? 'p::button_availability' : 'p::accessible_disabled', [
           announced,
@@ -971,6 +1073,7 @@ export function wrapGpuiElement(
         ])
       : announced
   );
+  return root && caps.hidden ? rCall('p::hidden', [shown, b.value(caps.hidden, 'self').e]) : shown;
 }
 
 /** Defers a portalled root. It goes last, since a type-erased element has no id. */

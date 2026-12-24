@@ -1,5 +1,6 @@
 /** Compact structural IR checks and extern reachability validator for Structured HIR (IR_VERSION). */
 import { componentBodies, type ComponentIR, type SourceSpan } from '../ir.ts';
+import { textChoices } from '../semantic/text-choices.ts';
 import { validateBehaviors } from './validation/behavior.ts';
 import {
   validateBodyCapabilities,
@@ -15,11 +16,7 @@ import {
 } from './validation/diagnostic.ts';
 import { sourceSpanOf, validateRootShape, validateViewShape } from './validation/shape.ts';
 import { validateBodyBindings, validateTypesAndExterns } from './validation/types-and-bindings.ts';
-import {
-  collectReachedExterns,
-  createChoiceKeysAnalyzer,
-  validateBodyViewNodes,
-} from './validation/views.ts';
+import { collectReachedExterns, validateBodyViewNodes } from './validation/views.ts';
 
 export {
   ComponentIRDiagnostic,
@@ -70,7 +67,8 @@ export function validateComponent(ir: ComponentIR, options: ValidateOptions = {}
     });
 
     validatePrivatePublisherCalls(body, privatePublishers, fail);
-    const choiceKeys = createChoiceKeysAnalyzer(unit, ctx);
+    // Geometry selectors and child enum inputs need a finite range for every returned value.
+    const choiceKeys = textChoices(ir.types, body);
     validatePostBehaviorCapabilities(ctx, choiceKeys);
     validateBodyViewNodes(unit, ctx, bodies, nodes, choiceKeys);
     collectReachedExterns(body, unit.externs, unit.externalCount, reached);
