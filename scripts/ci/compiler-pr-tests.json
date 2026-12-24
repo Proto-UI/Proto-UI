@@ -533,27 +533,7 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
-      "file": "packages/compiler/test/handwritten-react-pressable-equivalence.node-test.mjs",
-      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/handwritten-react-toggle-equivalence.node-test.mjs",
-      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/handwritten-vue2-pressable-equivalence.node-test.mjs",
-      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/handwritten-vue2-toggle-equivalence.node-test.mjs",
-      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/handwritten-vue3-equivalence.node-test.mjs",
-      "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
-    },
-    {
-      "file": "packages/compiler/test/handwritten-vue3-pressable-equivalence.node-test.mjs",
+      "file": "packages/compiler/test/handwritten-equivalence.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
