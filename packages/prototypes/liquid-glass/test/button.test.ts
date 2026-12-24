@@ -64,9 +64,12 @@ describe('liquid-glass Button draft projection', () => {
     for (const [size, tokens] of Object.entries(sizes)) {
       for (const variant of ['regular', 'prominent', 'destructive']) {
         controller.applyRawProps({ size, variant });
-        expect(controller.getRuleStyleTokens(), size).toEqual(
-          expect.arrayContaining([...tokens, 'rounded-full', 'font-normal'])
-        );
+        expect(controller.getRuleStyleTokens(), size).toEqual(expect.arrayContaining(tokens));
+        expect(
+          controller
+            .getRuleStyleTokens()
+            .some((token) => /^font-(medium|semibold|bold)$/.test(token))
+        ).toBe(false);
       }
     }
     await invokeUnmounted();

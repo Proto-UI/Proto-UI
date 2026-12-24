@@ -153,7 +153,7 @@ class LiquidGlassFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["text-sm", "leading-normal", "text-muted-foreground", "break-words"]) : []), ...(disabled ? Object.freeze(["cursor-not-allowed"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["text-[0.8125rem]", "leading-[1.125rem]", "text-muted-foreground", "break-words"]) : []), ...(disabled ? Object.freeze(["cursor-not-allowed"]) : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
