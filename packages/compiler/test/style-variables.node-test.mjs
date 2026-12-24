@@ -129,3 +129,329 @@ test('a style that reads a state without a value has a located error', () => {
   for (const emit of [emitFlutter, emitGpui])
     assert.throws(() => emit(component('base/level-own')), located('host-lowering'));
 });
+
+test('M-EXPOSE-STATE-WEB-0001-G: compiled roots emit style-read CSS variables and no data-* mirrors', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const fixture = createParts([], {
+    'base/profile-vars': single(
+      `const props = def.props.define({
+      at: { type: 'number', default: 0 },
+      ratio: { type: 'number', default: 0.5 },
+      enabled: { type: 'boolean', default: true },
+      label: { type: 'string', default: 'ready' },
+    });
+    def.expose.state('stackIndex', props.at);
+    def.expose.state('levelRatio', props.ratio);
+    def.expose.state('unreadGain', props.ratio);
+    def.expose.state('enabled', props.enabled);
+    def.expose.state('labelText', props.label);`,
+      `r.el('div', { style: tw('w-[calc(var(--pui-stack-index)*1px)] h-[calc(var(--pui-level-ratio)*1px)] rounded-[var(--pui-radius-md)]') }, [])`
+    ),
+  });
+  const ir = fixture('base/profile-vars');
+  for (const target of Object.keys(webEmitters)) {
+    const code = webEmitters[target](ir);
+    assert.ok(code.includes('--pui-stack-index'), `${target} emits the style-read variable`);
+    for (const absent of [
+      '--pui-unread-gain',
+      'data-stack-index',
+      'data-level-ratio',
+      'data-unread-gain',
+      'data-enabled',
+      'data-label-text',
+    ])
+      assert.ok(!code.includes(absent), `${target} omits ${absent}`);
+
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: loadCompiled(target, ir).Part,
+      props: { at: 2.5, ratio: 0.25, enabled: true, label: 'alpha' },
+    });
+    const div = mounted.host.querySelector('div');
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '2.5', target);
+    assert.equal(div.style.getPropertyValue('--pui-level-ratio'), '0.25', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    assert.equal(div.style.getPropertyValue('--pui-enabled'), '', target);
+    assert.equal(div.style.getPropertyValue('--pui-label-text'), '', target);
+    // A theme variable read by the style is not backed by an exposed state here, so the part leaves it to inherit.
+    assert.equal(div.style.getPropertyValue('--pui-radius-md'), '', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+    assert.equal(div.hasAttribute('enabled'), false, target);
+
+    await mounted.setProps({ at: 7, ratio: 0.75, enabled: false, label: 'beta' });
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '7', target);
+    assert.equal(div.style.getPropertyValue('--pui-level-ratio'), '0.75', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+    await mounted.dispose();
+  }
+});
+
+test('M-EXPOSE-STATE-WEB-0001-G: styleVariables publishes only style-read exposed numbers supplied by parts', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const { styleVariables } = await import('../src/style-variables.ts');
+  const fixture = createParts([], {
+    'base/profile-reads': single(
+      `const props = def.props.define({ at: { type: 'number', default: 1 } });
+    def.expose.state('stackIndex', props.at);
+    def.expose.state('unreadGain', props.at);
+    def.expose.state('ghost', props.at);
+    const ghostCopy = def.derive('ghostCopy', () => 'var(--pui-ghost)');
+    def.expose.state('ghostCopyText', ghostCopy);`,
+      `r.el('div', { style: tw('w-[calc(var(--pui-stack-index)*1px)] rounded-[var(--pui-radius-md)]') }, [])`
+    ),
+    'base/profile-string-var': single(
+      `const props = def.props.define({ label: { type: 'string', default: 'a' } });
+    def.expose.state('modeLabel', props.label);`,
+      `r.el('div', { style: tw('w-[var(--pui-mode-label)]') }, [])`
+    ),
+  });
+  const ir = fixture('base/profile-reads');
+  // All three number projections are exposed, yet only stackIndex is read from style tokens.
+  assert.deepEqual(
+    ir.projections.map((p) => p.name),
+    ['stackIndex', 'unreadGain', 'ghost', 'ghostCopyText']
+  );
+  const published = [...styleVariables(ir).values()].flat().map((item) => item.name);
+  assert.deepEqual(published, ['--pui-stack-index']);
+
+  for (const target of Object.keys(webEmitters)) {
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: loadCompiled(target, ir).Part,
+      props: { at: 5 },
+    });
+    const div = mounted.host.querySelector('div');
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '5', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    // A plain text literal 'var(--pui-ghost)' outside style tokens or painted SVG text is not a style read.
+    assert.equal(div.style.getPropertyValue('--pui-ghost'), '', target);
+    assert.equal(div.getAttribute('data-ghost'), null, target);
+    await mounted.dispose();
+
+    // Non-number exposed states are never stringified into custom properties even if a style reads them.
+    assert.throws(
+      () => webEmitters[target](fixture('base/profile-string-var')),
+      located('style-variable'),
+      target
+    );
+  }
+});
+
+test('M-EXPOSE-STATE-WEB-0001-G: compiled emit omits exposed-state data-* mirrors while preserving data-pui-a11y-actions', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const a11yParts = createParts([], {
+    'base/profile-a11y': `${imports}
+import { asAccessible } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'profileA11y',
+  setup(def) {
+    const props = def.props.define({
+      level: { type: 'number', default: 4 },
+      selected: { type: 'boolean', default: true },
+      label: { type: 'string', default: 'go' },
+    });
+    const pulse = def.state.define<boolean>('pulse', { initialize: () => false });
+    const flip = def.action('flip', (run) => run.set(pulse, !run.get(pulse)));
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.action('activate', flip);
+    def.expose.state('selected', props.selected);
+    def.expose.state('levelValue', props.level);
+    def.expose.state('labelText', props.label);
+    return (r) => r.el('div', { style: tw('w-[calc(var(--pui-level-value)*1px)]') }, []);
+  },
+});`,
+  });
+  const ir = a11yParts('base/profile-a11y');
+  for (const target of Object.keys(webEmitters)) {
+    const code = webEmitters[target](ir);
+    const dataTokens = [...new Set([...code.matchAll(/data-[a-z0-9-]+/gi)].map((m) => m[0]))];
+    assert.deepEqual(dataTokens, ['data-pui-a11y-actions'], target);
+
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: loadCompiled(target, ir).Part,
+      props: {},
+    });
+    const div = mounted.host.querySelector('div');
+    assert.equal(div.getAttribute('role'), 'button', target);
+    assert.equal(div.getAttribute('data-pui-a11y-actions'), 'activate', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), ['data-pui-a11y-actions'], target);
+    assert.equal(div.hasAttribute('selected'), false, target);
+    assert.equal(div.style.getPropertyValue('--pui-level-value'), '4', target);
+    assert.equal(div.style.getPropertyValue('--pui-selected'), '', target);
+
+    await mounted.setProps({ level: 8, selected: false, label: 'stop' });
+    assert.equal(div.getAttribute('data-pui-a11y-actions'), 'activate', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), ['data-pui-a11y-actions'], target);
+    assert.equal(div.hasAttribute('selected'), false, target);
+    assert.equal(div.style.getPropertyValue('--pui-level-value'), '8', target);
+    await mounted.dispose();
+  }
+});
+
+test('M-EXPOSE-STATE-WEB-0001-G: public handle projections expose live read-only state without data-* mirrors', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const fixture = createParts([], {
+    'base/profile-handle': single(
+      `const props = def.props.define({
+      at: { type: 'number', default: 0 },
+      selected: { type: 'boolean', default: true },
+      label: { type: 'string', default: 'ready' },
+    });
+    const stackIndex = def.derive('stackIndex', (read) => read.get(props.at));
+    def.expose.state('stackIndex', stackIndex);
+    def.expose.state('unreadGain', props.at);
+    def.expose.state('selected', props.selected);
+    def.expose.state('labelText', props.label);`
+    ),
+  });
+  const ir = fixture('base/profile-handle');
+  for (const target of Object.keys(webEmitters)) {
+    const code = webEmitters[target](ir);
+    for (const field of ['stackIndex', 'unreadGain', 'selected', 'labelText'])
+      assert.match(code, new RegExp(`readonly\\s+${field}\\b`), `${target} readonly ${field}`);
+    assert.ok(!code.includes('data-stack-index') && !code.includes('data-unread-gain'), target);
+
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: loadCompiled(target, ir).Part,
+      props: { at: 3, selected: true, label: 'alpha' },
+    });
+    const div = mounted.host.querySelector('div');
+    const handle = mounted.handle('Part');
+    assert.ok(handle, target);
+    assert.equal(handle.stackIndex, 3, target);
+    assert.equal(handle.unreadGain, 3, target);
+    assert.equal(handle.selected, true, target);
+    assert.equal(handle.labelText, 'alpha', target);
+    assert.equal(handle.setStackIndex, undefined, target);
+
+    await mounted.setProps({ at: 8, selected: false, label: 'omega' });
+    assert.equal(handle.stackIndex, 8, target);
+    assert.equal(handle.selected, false, target);
+    assert.equal(handle.labelText, 'omega', target);
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '8', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+    await mounted.dispose();
+  }
+});
+
+test('M-EXPOSE-STATE-WEB-0001-G: publicAppearance styleProjection receives frozen state snapshots and updates cleanly', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const fixture = createParts([], {
+    'base/profile-appearance': single(
+      `const props = def.props.define({
+      at: { type: 'number', default: 0 },
+      selected: { type: 'boolean', default: true },
+      label: { type: 'string', default: 'ready' },
+    });
+    def.expose.state('stackIndex', props.at);
+    def.expose.state('unreadGain', props.at);
+    def.expose.state('selected', props.selected);
+    def.expose.state('labelText', props.label);`,
+      reader
+    ),
+  });
+  const ir = fixture('base/profile-appearance');
+  for (const target of Object.keys(webEmitters)) {
+    const code = webEmitters[target](ir);
+    assert.ok(code.includes('styleProjection'), target);
+    assert.ok(code.includes('Object.freeze('), target);
+
+    const snapshots = [];
+    const styleProjection = (snapshot) => {
+      snapshots.push({
+        frozen: Object.isFrozen(snapshot),
+        keys: Object.keys(snapshot).sort(),
+        stackIndex: snapshot.stackIndex,
+        selected: snapshot.selected,
+        labelText: snapshot.labelText,
+      });
+      return { opacity: snapshot.selected ? 0.25 : 0.75 };
+    };
+    const mounted = await mount(target, {
+      name: 'Part',
+      use: loadCompiled(target, ir).Part,
+      props: { at: 3, selected: true, label: 'first', styleProjection },
+    });
+    const div = mounted.host.querySelector('div');
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '3', target);
+    assert.equal(div.style.getPropertyValue('opacity'), '0.25', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    assert.equal(snapshots.at(-1).frozen, true, target);
+    assert.deepEqual(
+      snapshots.at(-1).keys,
+      ['labelText', 'selected', 'stackIndex', 'unreadGain'],
+      target
+    );
+    assert.equal(snapshots.at(-1).stackIndex, 3, target);
+    assert.equal(snapshots.at(-1).selected, true, target);
+    assert.equal(snapshots.at(-1).labelText, 'first', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+
+    await mounted.setProps({ at: 6, selected: false, label: 'second', styleProjection });
+    assert.equal(div.style.getPropertyValue('--pui-stack-index'), '6', target);
+    assert.equal(div.style.getPropertyValue('opacity'), '0.75', target);
+    assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+    assert.equal(snapshots.at(-1).frozen, true, target);
+    assert.equal(snapshots.at(-1).stackIndex, 6, target);
+    assert.equal(snapshots.at(-1).selected, false, target);
+    assert.equal(snapshots.at(-1).labelText, 'second', target);
+    assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+    await mounted.dispose();
+  }
+});
+
+test('M-EXPOSE-STATE-WEB-0001-G: compiled emit and updates are deterministic without adapter mirror imports', async () => {
+  const compiledProfileDataAttrs = (el) =>
+    el.getAttributeNames().filter((name) => name.startsWith('data-'));
+  const fixture = createParts([], {
+    'base/profile-determinism': single(
+      `const props = def.props.define({
+      at: { type: 'number', default: 2 },
+      selected: { type: 'boolean', default: true },
+    });
+    def.expose.state('stackIndex', props.at);
+    def.expose.state('unreadGain', props.at);
+    def.expose.state('selected', props.selected);`
+    ),
+  });
+  const ir = fixture('base/profile-determinism');
+  for (const target of Object.keys(webEmitters)) {
+    const first = webEmitters[target](ir);
+    assert.equal(webEmitters[target](ir), first, `${target} emit is deterministic`);
+    assert.ok(!first.includes('expose-state-web'), `${target} never imports expose-state-web`);
+    assert.ok(!/^import\s+['"]/m.test(first), `${target} has no side-effect-only imports`);
+    const specifiers = [...first.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)].map((m) => m[1]);
+    assert.ok(specifiers.length > 0, target);
+    for (const specifier of specifiers)
+      assert.ok(!specifier.includes('expose-state'), `${target} import ${specifier}`);
+
+    // Sequential fresh mounts produce scoped custom properties and no mirror leakage.
+    for (const round of [0, 1]) {
+      const mounted = await mount(target, {
+        name: 'Part',
+        use: loadCompiled(target, ir).Part,
+        props: { at: round === 0 ? 2 : 5 },
+      });
+      const div = mounted.host.querySelector('div');
+      assert.equal(
+        div.style.getPropertyValue('--pui-stack-index'),
+        round === 0 ? '2' : '5',
+        target
+      );
+      assert.equal(div.style.getPropertyValue('--pui-unread-gain'), '', target);
+      assert.deepEqual(compiledProfileDataAttrs(div), [], target);
+      assert.equal(mounted.host.getAttribute('style'), null, target);
+      await mounted.dispose();
+    }
+  }
+});
