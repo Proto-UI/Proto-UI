@@ -1,5 +1,0 @@
-{
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-pointer/pressable.proto.ts.txt:2354-2392: GPUI: The native pointer.cancel lifecycle is not implemented."
-}

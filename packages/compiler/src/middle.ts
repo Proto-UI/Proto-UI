@@ -17,6 +17,7 @@ import {
   capabilityActionIds,
   capabilityOf,
   componentBodies,
+  inputFields,
   lookupDataType,
   rootBehaviorIds,
   viewNodes,
@@ -28,6 +29,7 @@ import {
   type ComponentIR,
   type ControlledPair,
   type DataType,
+  type EventConnection,
   type Expr,
   type ProtoTarget,
   type SourceSpan,
@@ -307,6 +309,34 @@ function contextRequirements(ir: ComponentIR): Map<string, readonly ContextRequi
   return new Map(
     [...needs].map(([id, own]) => [id, [...own].map(([key, source]) => ({ key, source }))])
   );
+}
+
+/** The facts of its input event that a connection's listener and response can read. */
+export function factsRead(
+  body: ComponentBody,
+  { event, fn, response }: EventConnection
+): ReadonlySet<string> {
+  const read = new Set<string>();
+  for (const id of [fn, ...(response ? [response.when] : [])]) {
+    const behavior = body.behaviors.find((candidate) => candidate.binding.id === id);
+    const param = behavior?.params[0]?.id;
+    const visit = (node: unknown): void => {
+      if (!node || typeof node !== 'object') return;
+      const { kind, id, field, value } = node as Partial<Record<string, unknown>>;
+      if (
+        kind === 'field' &&
+        (value as Expr).kind === 'ref' &&
+        (value as { id: string }).id === param
+      )
+        read.add(field as string);
+      // The record leaves the behavior whole.
+      else if (kind === 'ref' && id === param)
+        for (const name of Object.keys(inputFields(event) ?? {})) read.add(name);
+      else Object.values(node).forEach(visit);
+    };
+    if (param) visit(behavior!.body);
+  }
+  return read;
 }
 
 function childExprs(expr: Expr): readonly Expr[] {
@@ -1281,13 +1311,22 @@ function checkComposedRootInput(
           .map((id) => byId.get(id)!)
           .find(hasTrigger)
       : undefined;
+  /** A trigger anywhere below, also behind components that are none. */
+  const innerTrigger = (body: ComponentBody): ComponentBody | undefined => {
+    for (const id of children.get(body.id)!) {
+      const child = byId.get(id)!;
+      const found = hasTrigger(child) ? child : innerTrigger(child);
+      if (found) return found;
+    }
+    return undefined;
+  };
   const hasInput = (cap: CapabilityUse | undefined, name: string) =>
     cap?.inputs.some((input) => input.name === name) ?? false;
   for (const body of bodies) {
     if (!children.get(body.id)!.length) continue;
     // The native targets have separate, more restrictive input bindings today.
     if (routing === 'native') {
-      const inner = nextTrigger(body);
+      const inner = hasTrigger(body) && innerTrigger(body);
       if (inner)
         reject(
           'host-lowering',

@@ -124,7 +124,7 @@ At a control-flow join the middle end merges the pending effect sites and writte
 
 A successful commit takes each prepared tuple and clears that slot before calling host delivery. A slot already consumed before an `await` cannot be delivered again at a later join. Tasks carry the required fixed slots through their existing native continuation mechanism.
 
-The shared task plan also records the live locals at each suspending branch join. GPUI emits one native join method for the common suffix, passes pending writes without publishing them, and starts a fresh segment only after a real await. Nested and sequential conditional awaits therefore keep linear generated method counts. No dynamically growing effect queue or runtime statement interpreter is introduced.
+The shared task plan also records the live locals at each suspending branch join. GPUI emits one native join method for the common suffix, passes pending writes without publishing them, and starts a fresh segment only after a real await. Nested and sequential conditional awaits therefore keep linear generated method counts.
 
 ### Bounded realization
 
@@ -158,6 +158,8 @@ Ordinary local-use facts are collected by the existing expression walk on every 
 
 `CAPABILITY_REGISTRY` declares the portable kinds, inputs, source option names and metadata keys. The IR's capability discriminator derives from these declarations. Each registered target binding states its supported input, policy, metadata and callback slice; the middle end checks the entire supplied declaration before invoking a printer.
 
+A target rejects a missing input fact only when `factsRead` finds it.
+
 ### Observer ordering and atomic host updates
 
 A successful publication reserves affected observer actions in registration order. They execute after all effects of that commit, ahead of actions subsequently requested by those effects. Native effect deferral cannot let later submissions overtake these reserved entries.
@@ -190,7 +192,7 @@ Web action outcomes carry the declared return type through both immediate execut
 | GPUI | Shared commits and task plans; committed observers, dynamic controlled publication, view-epoch cleanup and a bounded native input subset |
 | Flutter | Experimental probe with shared commits, owned tasks, committed observers, focus and explicit remaining capability boundaries |
 
-The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter still construct text. Rust and Dart AST integration remains outstanding.
+The shared TypeScript backend prints complete factory-built modules for admitted React, Vue 2 and Vue 3 components. The general shells still use `CodeWriter` and host expression bridges. GPUI and Flutter print Rust and Dart ASTs.
 
 ## Independent reference lowering
 

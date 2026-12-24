@@ -13,11 +13,12 @@ import {
   viewNodes,
   walkStmts,
   type CapabilityUse,
+  type ComponentBody,
   type EventConnection,
   type ValueType,
   type ViewNode,
 } from '../ir.ts';
-import type { LoweredUnit } from '../middle.ts';
+import { factsRead, type LoweredUnit } from '../middle.ts';
 import { boundaryAliases, publicIdent, validateGpuiNames } from '../emit/rust-names.ts';
 import { GPUI_ROLES } from './gpui-roles.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
@@ -27,11 +28,13 @@ import { reject } from './validate.ts';
 const GPUI_GLOBAL_EVENTS = new Set(['pointer.down', 'pointer.move', 'pointer.up']);
 const LOCAL_EVENTS = new Set([
   'press.commit',
+  'press.cancel',
   'key.down',
   'key.up',
   ...GPUI_GLOBAL_EVENTS,
   'pointer.enter',
   'pointer.leave',
+  'pointer.cancel',
 ]);
 /** Expression capability operations with a native binding. */
 const CAP_OPS = new Set(['text.contains', 'text.fromNumber', 'clock.now']);
@@ -87,23 +90,64 @@ const namedByContent = (
   (gpuiRole(view, accessible, connections) === 'Button' ||
     accessible?.meta?.nameFromContent === true);
 
-function connectionReason({ scope, event, payload, response }: EventConnection) {
-  if (scope && !GPUI_GLOBAL_EVENTS.has(event))
+/** Roles whose missing name AccessKit takes from the text nodes below them. */
+const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([
+  'Button',
+  'CheckBox',
+  'Link',
+  'MenuItem',
+  'MenuItemCheckBox',
+  'MenuItemRadio',
+  'RadioButton',
+]);
+
+/** Whether accessible text nodes, and not a label, name the element: a slot's text is only known
+ * to the application that fills it. */
+export const gpuiNamedByDescendants = (view: ViewNode, role: string | undefined) =>
+  role !== undefined && NAMED_BY_DESCENDANTS.has(role) && hasSlot(view);
+
+function connectionReason(body: ComponentBody, connection: EventConnection) {
+  const { scope, event, payload, response } = connection;
+  if (scope && !GPUI_GLOBAL_EVENTS.has(event) && event !== 'key.down')
     return `Window-global ${event} routing is not implemented.`;
   if (!LOCAL_EVENTS.has(event)) return `The native ${event} lifecycle is not implemented.`;
-  if (payload && event.startsWith('key.'))
-    return 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
-  if (payload && event === 'press.commit')
-    return 'GPUI does not expose portable press.commit key and modifier facts.';
+  if (payload && event.startsWith('key.')) {
+    const read = factsRead(body, connection);
+    if (read.has('code'))
+      return 'The pinned GPUI SDK does not expose the portable keyboard code fact.';
+    if (scope && read.has('repeat'))
+      return 'The pinned GPUI SDK does not tell a window-global listener that a key repeats.';
+  }
+  if (payload && event.startsWith('press.'))
+    return `GPUI does not expose portable ${event} key and modifier facts.`;
+  if (response && event.startsWith('press.')) return `A ${event} has no default to prevent.`;
   if (response && (event === 'pointer.enter' || event === 'pointer.leave'))
     return 'GPUI hover transitions can occur during layout and have no native default-action deadline.';
 }
 
 export function admitGpui(unit: LoweredUnit): void {
   const bodies = componentBodies(unit.ir);
+  const byId = new Map(bodies.map((body) => [body.id, body]));
+  /** Every component below this one. */
+  const composedBodies = (body: ComponentBody, found = new Set<ComponentBody>()) => {
+    for (const view of viewNodes(body.view)) {
+      const child = view.kind === 'child' ? byId.get(view.component) : undefined;
+      if (child && !found.has(child)) composedBodies(child, found.add(child));
+    }
+    return found;
+  };
+  /** Whether this component, or what a caller puts in its focusable root, can act on a key. */
+  const takesKeys = (body: ComponentBody): boolean =>
+    Boolean(capabilityOf(body.capabilities, 'focus') && hasSlot(body.view)) ||
+    Boolean(body.connections?.some((c) => !c.scope && c.event.startsWith('key.'))) ||
+    [...viewNodes(body.view)].some((view) =>
+      view === body.view
+        ? isActivationSurface(view, capabilityOf(body.capabilities, 'accessible'), body.connections)
+        : isActivationSurface(view, undefined)
+    );
   for (const body of bodies) {
     for (const connection of body.connections ?? []) {
-      const reason = connectionReason(connection);
+      const reason = connectionReason(body, connection);
       if (reason)
         reject('host-lowering', connection.source, `GPUI: ${reason}`, [body.id, connection.fn]);
     }
@@ -117,6 +161,16 @@ export function admitGpui(unit: LoweredUnit): void {
         [body.id]
       );
     const focus = capabilityOf(body.capabilities, 'focus');
+    // Without its own handle, a view cannot tell its own key from one that goes elsewhere.
+    const keys =
+      !focus && body.connections?.find((c) => c.scope && c.response && c.event === 'key.down');
+    if (keys && (takesKeys(body) || [...composedBodies(body)].some((child) => takesKeys(child))))
+      reject(
+        'host-lowering',
+        keys.source,
+        'GPUI: a root that takes presses or keys, or composes something that can, must be focusable to prevent window-global keys, or it would lose its own.',
+        [body.id, keys.fn]
+      );
     const memberStatus = focus?.inputs.find(
       (input) => input.name === 'selected' || input.name === 'active'
     );
@@ -213,15 +267,18 @@ export function admitGpui(unit: LoweredUnit): void {
           [body.id]
         );
       const root = node === body.view;
+      const own = root ? accessible : undefined;
+      const input = root ? body.connections : undefined;
       if (
         node.kind === 'element' &&
         hasSlot(node) &&
-        namedByContent(node, root ? accessible : undefined, root ? body.connections : undefined)
+        namedByContent(node, own, input) &&
+        !gpuiNamedByDescendants(node, gpuiRole(node, own, input))
       )
         reject(
           'host-lowering',
           [...viewNodes(node)].find((inner) => inner.kind === 'slot')!.source,
-          'GPUI: a slot supplies text that the name of its button cannot read. Give the button an accessible name.',
+          'GPUI: a slot supplies text that the name of its element cannot read. Give the element an accessible name.',
           [body.id]
         );
       if (node.kind === 'svg') {
@@ -306,6 +363,8 @@ function admitNames(unit: LoweredUnit): void {
     for (const p of body.props) publicIdent(p.name, p.id, p.source);
     for (const p of body.projections) publicIdent(p.name, p.fn, binding(p.fn).source);
     for (const a of body.actions) publicIdent(a.name, a.fn, binding(a.fn).source);
+    const focus = capabilityOf(body.capabilities, 'focus');
+    if (focus?.meta?.command) publicIdent(focus.meta.command, body.id, focus.source);
     for (const s of body.signals) publicIdent(s.name, s.id, s.source);
   }
   for (const key of ir.keys)
