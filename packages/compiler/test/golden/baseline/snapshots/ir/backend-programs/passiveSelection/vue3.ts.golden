@@ -29,7 +29,7 @@ const PassiveSelection = defineComponent({
         request: (_v: string) => true,
         "update:selection": (_v: string) => true
     },
-    setup(props, { emit: $emit }) {
+    setup(props) {
         const $readInputs = () => ({
             selection: props.selection as unknown === undefined ? omittedInput : presentInput(readText(props.selection, "PassiveSelection.selection"))
         });

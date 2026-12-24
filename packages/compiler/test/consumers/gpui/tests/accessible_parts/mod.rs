@@ -1,14 +1,14 @@
 //! Official roots and the parts that name and describe them, each from its own file, in the
 //! accessibility tree that GPUI builds for a screen reader.
 use generated_gpui_consumer::separate_modules::{
-    FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot,
+    DialogTitle, FieldsetDescription, FieldsetLegend, FieldsetRoot, ProgressLabel, ProgressRoot,
 };
 use gpui::{
     accesskit, div, prelude::*, A11ySubtreeBuilder, AnyElement, AnyView, App, Bounds, ElementId,
     Entity, GlobalElementId, InspectorElementId, IntoElement, LayoutId, Pixels, SharedString,
     StyleRefinement, TestAppContext, Text, VisualTestContext, Window,
 };
-use proto_ui_gpui_support::{accessible_parts as ap, anatomy as an};
+use proto_ui_gpui_support::{accessible_parts as ap, anatomy as an, glass};
 use serde_json::{json, Value};
 use std::{
     cell::{Cell, RefCell},
@@ -137,6 +137,18 @@ fn a_progress_bar_reports_its_range_and_takes_the_name_of_its_label(cx: &mut Tes
     assert_eq!(json!(range(&node)), json!([0., 40., null, null]), "it has no value yet");
 }
 
+#[gpui::test]
+fn a_title_shows_its_text_and_has_no_name_of_its_own(cx: &mut TestAppContext) {
+    let scope = DialogTitle::ContextScope::default();
+    let title = cx.update(|app| DialogTitle::Part::mount(DialogTitle::PartProps::new(), &scope, app)).ok().unwrap();
+    title.update(cx, |view, cx| view.set_content(|_, _| "Details".into_any_element(), cx));
+    let window = cx.add_window(|_, _| Page(title.clone()));
+    let mut ui = VisualTestContext::from_window(window.into(), cx);
+    ui.simulate_accessibility_activation();
+    let (node, texts) = frame(&mut ui, &title, "GenericContainer");
+    assert_eq!((&node["label"], texts), (&Value::Null, vec!["Details".to_owned()]));
+}
+
 /// Reads the relation that GPUI's debug tree leaves out.
 struct Reads<E> {
     element: E,
@@ -179,9 +191,21 @@ type Seen = Rc<Cell<Option<(Vec<accesskit::NodeId>, Vec<accesskit::NodeId>)>>>;
 struct Panel {
     tree: an::Tree,
     headings: Entity<an::Parts<Heading>>,
+    kept: glass::Kept,
     root: Seen,
     part: Seen,
 }
+/// Nobody states a scheme here, so the glass asks for no picture.
+fn no_model(_: &glass::Input) -> glass::Picture {
+    unreachable!()
+}
+const GLASS: glass::Request = glass::Request {
+    source: glass::Scope::InAppBackdrop,
+    follows_glass: true,
+    variant: glass::Variant::Regular,
+    tint: false,
+    pressed: false,
+};
 impl Render for Panel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let text = |name: &'static str| Text::new(SharedString::from(name).into(), name.into());
@@ -192,19 +216,21 @@ impl Render for Panel {
             .role(gpui::Role::Group)
             .child(Reads { element: part, names: self.part.clone() });
         let names = vec![ap::source::<Heading>("title")];
+        let root = glass::glass(root, GLASS, self.kept.clone(), no_model, |_, _| ());
         let root = ap::related(root, &self.tree, names, Vec::new());
-        an::root(Reads { element: root, names: self.root.clone() }, &self.tree)
+        let root = an::root(Reads { element: root, names: self.root.clone() }, &self.tree);
+        glass::scene(glass::Source::color([0.5; 3]), root)
     }
 }
 
 #[gpui::test]
-fn a_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppContext) {
+fn a_glass_root_points_at_the_accessible_text_inside_its_part(cx: &mut TestAppContext) {
     let (root, part) = (Seen::default(), Seen::default());
     let shown = (root.clone(), part.clone());
     let window = cx.add_window(move |_, cx| {
         let tree = an::Tree::default();
         let headings = cx.new(|_| an::Parts::new(&tree));
-        Panel { tree, headings, root: shown.0, part: shown.1 }
+        Panel { tree, headings, kept: Default::default(), root: shown.0, part: shown.1 }
     });
     let mut ui = VisualTestContext::from_window(window.into(), cx);
     ui.simulate_accessibility_activation();

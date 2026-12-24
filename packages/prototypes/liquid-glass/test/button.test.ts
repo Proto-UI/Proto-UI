@@ -64,9 +64,12 @@ describe('liquid-glass Button draft projection', () => {
     for (const [size, tokens] of Object.entries(sizes)) {
       for (const variant of ['regular', 'prominent', 'destructive']) {
         controller.applyRawProps({ size, variant });
-        expect(controller.getRuleStyleTokens(), size).toEqual(
-          expect.arrayContaining([...tokens, 'rounded-full', 'font-normal'])
-        );
+        expect(controller.getRuleStyleTokens(), size).toEqual(expect.arrayContaining(tokens));
+        expect(
+          controller
+            .getRuleStyleTokens()
+            .some((token) => /^font-(medium|semibold|bold)$/.test(token))
+        ).toBe(false);
       }
     }
     await invokeUnmounted();
@@ -105,15 +108,19 @@ describe('liquid-glass Button draft projection', () => {
     expect(controller.getRuleStyleTokens()).not.toContain('opacity-50');
     await invokeUnmounted();
   });
-  it('closes every source token through the real physical style translator', { timeout: 120000 }, async () => {
-    const tokens = (await collectProtoStyleTokens(
-      path.resolve('packages/prototypes/liquid-glass/src')
-    )) as string[];
-    expect(tokens.length).toBeGreaterThan(15);
-    const css = renderProtoStyleTokenCss(tokens);
-    expect(css).not.toContain('Unsupported Proto UI style tokens');
-    expect(css).toContain('box-sizing: border-box');
-    expect(renderThemeCss()).toContain('--pui-foreground:');
-    expect(Object.keys(THEME.light).sort()).toEqual(Object.keys(THEME.dark).sort());
-  });
+  it(
+    'closes every source token through the real physical style translator',
+    { timeout: 120000 },
+    async () => {
+      const tokens = (await collectProtoStyleTokens(
+        path.resolve('packages/prototypes/liquid-glass/src')
+      )) as string[];
+      expect(tokens.length).toBeGreaterThan(15);
+      const css = renderProtoStyleTokenCss(tokens);
+      expect(css).not.toContain('Unsupported Proto UI style tokens');
+      expect(css).toContain('box-sizing: border-box');
+      expect(renderThemeCss()).toContain('--pui-foreground:');
+      expect(Object.keys(THEME.light).sort()).toEqual(Object.keys(THEME.dark).sort());
+    }
+  );
 });

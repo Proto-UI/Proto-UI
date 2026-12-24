@@ -66,7 +66,7 @@ const List = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readText(label, "List.survey.label");
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let count_2: number = stateCell.value["st_count:1"];
                 let place_2: number = stateCell.value["st_place:5"];
                 let first_2: string = stateCell.value["st_first:3"];
@@ -82,7 +82,7 @@ const List = Vue.extend({
             if (!$owner.active())
                 return disposed;
             readNumber(index, "List.pick.index");
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let count_2: number = stateCell.value["st_count:1"];
                 let first_2: string = stateCell.value["st_first:3"];
                 count_2 = -1;

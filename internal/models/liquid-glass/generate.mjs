@@ -144,14 +144,14 @@ export const LIQUID_GLASS_FILTER = ${literal(filter)} as const;
 );
 
 const outputs = {
-  'optics.glsl': glsl,
-  'optics.wgsl': wgsl,
-  'optics.rs': rust,
-  'optics.ts': typescript,
+  'generated/optics.glsl': glsl,
+  'generated/optics.wgsl': wgsl,
+  'generated/optics.ts': typescript,
+  '../../../packages/compiler/support/gpui/src/optics.rs': rust,
 };
 let stale = false;
 for (const [name, text] of Object.entries(outputs)) {
-  const file = new URL(`./generated/${name}`, import.meta.url);
+  const file = new URL(name, import.meta.url);
   if (!process.argv.includes('--check')) writeFileSync(file, text);
   else {
     let current = '';

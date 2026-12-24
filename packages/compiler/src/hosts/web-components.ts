@@ -82,7 +82,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     portal: () => bindPortal(state),
     sync: (dependencies, effect, onRender) => bindSync(state, dependencies, effect, onRender),
     publicOwner: createPublicOwner(state),
-    publishProvider: (index) => publishProvider(index, capturedHost(state)),
+    publishProvider: (index) => publishProvider(state, index, capturedHost(state)),
     storage: (name, type, writable, _hint, select) =>
       bindStorage(state, name, type, writable, select),
     inactive: state.detached,

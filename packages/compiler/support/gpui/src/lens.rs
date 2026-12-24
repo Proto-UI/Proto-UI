@@ -1,0 +1,471 @@
+//! Liquid Glass at rest, for one part. `internal/models/liquid-glass/optics.mjs` defines the
+//! formulas, and its README the known errors. Lengths are logical pixels.
+use crate::{
+    glass::*,
+    optics::*,
+    source::{rows, Cell},
+};
+use image::RgbaImage;
+use std::{cell::RefCell, rc::Rc};
+
+/// The shadow of a shape on a coarse grid, from 0 to 1.
+struct Cover {
+    margin: f32,
+    width: usize,
+    cells: Vec<f32>,
+}
+impl Cover {
+    const STEP: f32 = GLASS_SHADOW_BLUR / 6.;
+    fn new(shape: &Shape, margin: f32) -> Self {
+        let [width, height] =
+            (shape.size).map(|length| ((length + 2. * margin) / Self::STEP).ceil() as usize + 2);
+        let kernel: [f32; 43] =
+            std::array::from_fn(|n| (-0.5 * ((n as f32 - 21.) / 6.).powi(2)).exp());
+        let sum: f32 = kernel.iter().sum();
+        let mut cells = vec![0.; width * height];
+        for (index, cell) in cells.iter_mut().enumerate() {
+            let [x, y] = [index % width, index / width].map(|n| n as f32 * Self::STEP - margin);
+            let depth = shape.edge(x, y - GLASS_SHADOW_DOWN).0;
+            *cell = (depth / Self::STEP + 0.5).clamp(0., 1.);
+        }
+        for (stride, count) in [(1, width), (width, height)] {
+            let sharp = cells.clone();
+            for (index, cell) in cells.iter_mut().enumerate() {
+                let at = index / stride % count;
+                let first = index - at * stride;
+                // There is no shape beyond the grid.
+                let near = at.saturating_sub(21)..(at + 22).min(count);
+                *cell = near
+                    .map(|to| sharp[first + to * stride] * kernel[to + 21 - at])
+                    .sum::<f32>()
+                    / sum;
+            }
+        }
+        Self {
+            margin,
+            width,
+            cells,
+        }
+    }
+    fn at(&self, x: f32, y: f32) -> f32 {
+        let [x, y] = [x, y].map(|v| (v + self.margin) / Self::STEP);
+        let index = y as usize * self.width + x as usize;
+        let line = |index| mix(self.cells[index], self.cells[index + 1], x.fract());
+        mix(line(index), line(index + self.width), y.fract())
+    }
+}
+
+fn mix(from: f32, to: f32, share: f32) -> f32 {
+    from + (to - from) * share
+}
+fn between(value: f32, from: f32, to: f32) -> f32 {
+    ((value - from) / (to - from)).clamp(0., 1.)
+}
+fn luma([r, g, b]: Rgb) -> f32 {
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+fn table(values: &[f32; 17], position: f32) -> f32 {
+    let place = position.clamp(0., 1.) * 16.;
+    let index = (place as usize).min(15);
+    mix(values[index], values[index + 1], place - index as f32)
+}
+
+/// A box with circular corners.
+struct Shape {
+    size: [f32; 2],
+    radius: f32,
+}
+impl Shape {
+    /// The depth below the edge and the unit direction inward.
+    fn edge(&self, x: f32, y: f32) -> (f32, [f32; 2]) {
+        let axis = |v: f32, length: f32| {
+            let v = v - length / 2.;
+            (v.abs() - (length / 2. - self.radius), -v.signum())
+        };
+        let (x, right) = axis(x, self.size[0]);
+        let (y, down) = axis(y, self.size[1]);
+        if x > 0. && y > 0. {
+            let length = x.hypot(y);
+            let inward = [right * x / length, down * y / length];
+            (self.radius - length, inward)
+        } else if x > y {
+            (self.radius - x, [right, 0.])
+        } else {
+            (self.radius - y, [0., down])
+        }
+    }
+}
+
+/// The colour inside the shape before the rim, from the blurred source and the wide average.
+enum Colour {
+    Clear,
+    Small {
+        tone: f32,
+        luma: f32,
+        chroma: f32,
+        average: f32,
+    },
+    Large {
+        lift: f32,
+        luma: f32,
+        bend: f32,
+        chroma: f32,
+        wide_luma: f32,
+        wide_chroma: f32,
+    },
+}
+impl Colour {
+    /// Glass whose content does not turn keeps the appearance of the scheme.
+    fn small(scheme: Scheme, average: f32) -> Self {
+        let (tone, luma, chroma, slope) = match scheme {
+            Scheme::Light => (
+                &GLASS_SMALL_TONE_LIGHT,
+                GLASS_SMALL_LUMA_LIGHT,
+                GLASS_SMALL_CHROMA_LIGHT,
+                GLASS_SMALL_CHROMA_SLOPE_LIGHT,
+            ),
+            Scheme::Dark => (
+                &GLASS_SMALL_TONE_DARK,
+                GLASS_SMALL_LUMA_DARK,
+                GLASS_SMALL_CHROMA_DARK,
+                GLASS_SMALL_CHROMA_SLOPE_DARK,
+            ),
+        };
+        Self::Small {
+            tone: table(tone, average),
+            luma,
+            chroma: chroma + slope * average,
+            average,
+        }
+    }
+    fn large(scheme: Scheme, side: f32) -> Self {
+        let share = between(side, GLASS_LARGE_SIDE_A, GLASS_LARGE_SIDE_B);
+        let sized = |a, b| mix(a, b, share);
+        match scheme {
+            Scheme::Light => Self::Large {
+                lift: sized(GLASS_LARGE_LIFT_LIGHT_A, GLASS_LARGE_LIFT_LIGHT_B),
+                luma: sized(GLASS_LARGE_LUMA_LIGHT_A, GLASS_LARGE_LUMA_LIGHT_B),
+                bend: sized(GLASS_LARGE_BEND_LIGHT_A, GLASS_LARGE_BEND_LIGHT_B),
+                chroma: GLASS_LARGE_CHROMA_LIGHT,
+                wide_luma: sized(GLASS_LARGE_WIDE_LUMA_LIGHT_A, GLASS_LARGE_WIDE_LUMA_LIGHT_B),
+                wide_chroma: GLASS_LARGE_WIDE_CHROMA_LIGHT,
+            },
+            Scheme::Dark => Self::Large {
+                lift: sized(GLASS_LARGE_LIFT_DARK_A, GLASS_LARGE_LIFT_DARK_B),
+                luma: sized(GLASS_LARGE_LUMA_DARK_A, GLASS_LARGE_LUMA_DARK_B),
+                bend: sized(GLASS_LARGE_BEND_DARK_A, GLASS_LARGE_BEND_DARK_B),
+                chroma: GLASS_LARGE_CHROMA_DARK,
+                wide_luma: sized(GLASS_LARGE_WIDE_LUMA_DARK_A, GLASS_LARGE_WIDE_LUMA_DARK_B),
+                wide_chroma: GLASS_LARGE_WIDE_CHROMA_DARK,
+            },
+        }
+    }
+    fn of(&self, local: Rgb, wide: Rgb) -> Rgb {
+        let near = luma(local);
+        match *self {
+            Self::Clear => local.map(|v| GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * v),
+            Self::Small {
+                tone,
+                luma,
+                chroma,
+                average,
+            } => local.map(|v| tone + luma * (near - average) + chroma * (v - near)),
+            Self::Large {
+                lift,
+                luma: gain,
+                bend,
+                chroma,
+                wide_luma,
+                wide_chroma,
+            } => {
+                let far = luma(wide);
+                let tone = lift + gain * near + bend * near * near + wide_luma * far;
+                std::array::from_fn(|n| {
+                    tone + chroma * (local[n] - near) + wide_chroma * (wide[n] - far)
+                })
+            }
+        }
+        .map(|v| v.clamp(0., 1.))
+    }
+}
+
+/// What a pixel of the shape needs besides the source. The place of the part does not matter.
+#[derive(Clone, Copy, Default)]
+struct Pixel {
+    /// From the pixel to the place in the blurred source, in logical pixels.
+    shift: [f32; 2],
+    rim: f32,
+    /// How much of the pixel the shape covers.
+    share: f32,
+}
+#[derive(Clone, Copy, PartialEq)]
+struct Kind {
+    size: [f32; 2],
+    radius: f32,
+    scale: f32,
+    variant: Variant,
+    /// The scheme does not matter for clear glass.
+    dark: bool,
+}
+/// Everything about glass of one kind that no source changes.
+struct Plan {
+    kind: Kind,
+    side: f32,
+    blur: f32,
+    /// Device pixels.
+    outset: usize,
+    size: [usize; 2],
+    pixels: Vec<Pixel>,
+    /// The opacity of the shadow in every pixel of the picture, or nothing without one.
+    cast: Vec<f32>,
+    /// The colour of the shadow for each part of the wide average.
+    gain: f32,
+}
+impl Plan {
+    fn new(kind: Kind) -> Self {
+        let Kind {
+            size,
+            radius,
+            scale,
+            ..
+        } = kind;
+        let shape = Shape { size, radius };
+        let side = size[0].min(size[1]);
+        let regular = kind.variant == Variant::Regular;
+        let (zone, reach, blur) = if regular {
+            let share = between(side, GLASS_BLUR_SIDE_SMALL, GLASS_BLUR_SIDE_LARGE);
+            (
+                GLASS_LENS_ZONE_REGULAR,
+                GLASS_LENS_REACH_REGULAR,
+                mix(GLASS_BLUR_REGULAR_SMALL, GLASS_BLUR_REGULAR_LARGE, share),
+            )
+        } else {
+            (
+                GLASS_LENS_ZONE_CLEAR,
+                GLASS_LENS_REACH_CLEAR,
+                GLASS_BLUR_CLEAR,
+            )
+        };
+        let zone = GLASS_LENS_ZONE_MAX.min(zone * side);
+        let reach = GLASS_LENS_REACH_MAX.min(reach * side);
+        let rim = mix(
+            GLASS_RIM_SMALL,
+            GLASS_RIM_LARGE,
+            between(side, GLASS_RIM_SIDE_SMALL, GLASS_RIM_SIDE_LARGE),
+        );
+        let box_size = size.map(|length| ((length * scale).round() as usize).max(1));
+        let place = |pixel: usize| (pixel as f32 + 0.5) / scale;
+        let pixels = rows(box_size[0], box_size[1], Pixel::default(), |row, pixels| {
+            let y = place(row);
+            for (column, pixel) in pixels.iter_mut().enumerate() {
+                let x = place(column);
+                let (depth, inward) = shape.edge(x, y);
+                pixel.share = (depth * scale + 0.5).clamp(0., 1.);
+                let depth = depth.max(0.);
+                if depth < zone {
+                    let near = 1. - depth / zone;
+                    let shift = reach * (1. - (1. - near * near).sqrt());
+                    let way = if regular && side >= GLASS_TURN_SIDE {
+                        let pull = |v, length| GLASS_LENS_PULL * (2. * v / length - 1.);
+                        let way = [inward[0] - pull(x, size[0]), inward[1] - pull(y, size[1])];
+                        way.map(|v| v / way[0].hypot(way[1]))
+                    } else {
+                        inward
+                    };
+                    pixel.shift = way.map(|v| v * shift);
+                }
+                if depth < GLASS_RIM_WIDTH {
+                    let facing = (inward[0] + inward[1]).abs() * std::f32::consts::FRAC_1_SQRT_2;
+                    pixel.rim = rim
+                        * (GLASS_RIM_ACROSS + GLASS_RIM_ALONG * facing)
+                        * (1. - GLASS_RIM_SLOPE * depth);
+                }
+            }
+        });
+
+        let (most, added) = match kind.dark {
+            _ if side < GLASS_TURN_SIDE => (GLASS_SHADOW_COVER_SMALL, GLASS_SHADOW_WIDE_SMALL),
+            false => (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT),
+            true => (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK),
+        };
+        let (mut outset, mut cast) = (0, Vec::new());
+        if regular {
+            let around = 3. * GLASS_SHADOW_BLUR + GLASS_SHADOW_DOWN;
+            outset = (around * scale).ceil() as usize;
+            let cover = Cover::new(&shape, outset as f32 / scale);
+            let [width, height] = box_size.map(|length| length + 2 * outset);
+            cast = rows(width, height, 0., |row, cast| {
+                let place = |pixel: usize| (pixel as f32 + 0.5 - outset as f32) / scale;
+                let y = place(row);
+                for (column, cast) in cast.iter_mut().enumerate() {
+                    let x = place(column);
+                    let share = (shape.edge(x, y).0 * scale + 0.5).clamp(0., 1.);
+                    if share < 1. {
+                        *cast = most * cover.at(x, y) * (1. - share);
+                    }
+                }
+            });
+        }
+        Self {
+            kind,
+            side,
+            blur,
+            outset,
+            size: box_size,
+            pixels,
+            cast,
+            gain: added / most,
+        }
+    }
+    /// The plan of an earlier part of the same kind, if one of the last eight.
+    fn of(kind: Kind) -> Rc<Self> {
+        thread_local! {
+            static KEPT: RefCell<Vec<Rc<Plan>>> = const { RefCell::new(Vec::new()) };
+        }
+        KEPT.with_borrow_mut(|kept| {
+            let plan = match kept.iter().position(|plan| plan.kind == kind) {
+                Some(index) => kept.remove(index),
+                None => Rc::new(Self::new(kind)),
+            };
+            kept.truncate(7);
+            kept.insert(0, plan.clone());
+            plan
+        })
+    }
+}
+
+/// The mean luma of the source under the shape and a margin around it.
+fn average(input: &Input, side: f32) -> f32 {
+    let shape = Shape {
+        size: [input.size.width, input.size.height],
+        radius: input.radius,
+    };
+    let step = (side / 32.).max(0.5 / input.scale);
+    let margin = GLASS_SMALL_MARGIN * side;
+    let places = |length: f32| {
+        let length = length + 2. * margin;
+        let count = (length / step).ceil();
+        (0..count as usize).map(move |index| (index as f32 + 0.5) * length / count - margin)
+    };
+    let (mut sum, mut inside) = (0., 0.);
+    for y in places(input.size.height) {
+        for x in places(input.size.width) {
+            if shape.edge(x, y).0 >= -margin {
+                sum += luma(input.behind(x, y, step));
+                inside += 1.;
+            }
+        }
+    }
+    sum / f32::max(inside, 1.)
+}
+
+/// Draws the glass of the provisional constants.
+pub fn lens(input: &Input) -> Picture {
+    let regular = input.variant == Variant::Regular;
+    let dark = regular && input.scheme == Scheme::Dark;
+    let plan = Plan::of(Kind {
+        size: [input.size.width, input.size.height],
+        radius: input.radius,
+        scale: input.scale,
+        variant: input.variant,
+        dark,
+    });
+    let plan = &*plan;
+    let colour = if !regular {
+        Colour::Clear
+    } else if plan.side >= GLASS_TURN_SIDE {
+        Colour::large(input.scheme, plan.side)
+    } else {
+        Colour::small(input.scheme, average(input, plan.side))
+    };
+
+    let step = 1. / input.scale;
+    let origin = [input.origin.x, input.origin.y];
+    let window = |sigma: f32, around: f32, finest: f32| {
+        let area = [
+            origin[0] - around,
+            origin[1] - around,
+            origin[0] + input.size.width + around,
+            origin[1] + input.size.height + around,
+        ];
+        let scene = [input.scene.width, input.scene.height];
+        input.source.blurred(sigma, scene, area, finest)
+    };
+    let local = window(plan.blur, 0., f32::INFINITY);
+    let outset = plan.outset as f32 * step;
+    // A part narrower than 8 pt casts too little shadow for a finer average to show.
+    let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
+
+    let rim = |glass: Rgb, strength: f32| {
+        let peak = glass.into_iter().fold(0., f32::max);
+        let tone = luma(glass);
+        glass.map(|v| {
+            let more = if dark {
+                GLASS_RIM_DARK_LIFT
+                    + GLASS_RIM_DARK_GAIN * v
+                    + GLASS_RIM_DARK_PEAK * peak
+                    + GLASS_RIM_DARK_LUMA * tone
+            } else {
+                let rest = 1. - GLASS_RIM_LIGHT_PEAK - GLASS_RIM_LIGHT_LUMA;
+                1. - GLASS_RIM_LIGHT_PEAK * peak - GLASS_RIM_LIGHT_LUMA * tone - rest * v
+            };
+            (v + strength * more).clamp(0., 1.)
+        })
+    };
+    // The cast to a byte keeps the value between 0 and 255.
+    let byte = |v: f32| (v * 255. + 0.5) as u8;
+    let shade = |cast: f32, wide: &Cell| {
+        let [r, g, b, _] = wide.map(|v| byte(v * plan.gain));
+        [r, g, b, byte(cast)]
+    };
+    let [width, height] = plan.size.map(|length| length + 2 * plan.outset);
+    let pixels = rows(width, height, [0; 4], |row, to| {
+        let y = (row as f32 + 0.5) * step - outset + origin[1];
+        let left = 0.5 * step - outset + origin[0];
+        let mut far = Vec::new();
+        let mut cast: &[f32] = &[];
+        if let Some(wide) = &wide {
+            far.resize(width, [0.; 4]);
+            wide.row(left, step, y, &mut far);
+            cast = &plan.cast[row * width..][..width];
+            for ((to, cast), wide) in to.iter_mut().zip(cast).zip(&far) {
+                *to = shade(*cast, wide);
+            }
+        }
+        let Some(row) = row
+            .checked_sub(plan.outset)
+            .filter(|row| *row < plan.size[1])
+        else {
+            return;
+        };
+        let pixels = &plan.pixels[row * plan.size[0]..][..plan.size[0]];
+        for (column, pixel) in pixels.iter().enumerate() {
+            if pixel.share == 0. {
+                continue;
+            }
+            let column = column + plan.outset;
+            let x = left + column as f32 * step;
+            let [r, g, b, _] = local.at(x + pixel.shift[0], y + pixel.shift[1]);
+            let far = far.get(column).copied().unwrap_or_default();
+            let mut glass = colour.of([r, g, b], [far[0], far[1], far[2]]);
+            if pixel.rim > 0. {
+                glass = rim(glass, pixel.rim);
+            }
+            let mut alpha = pixel.share;
+            if alpha < 1. {
+                let cast = cast.get(column).copied().unwrap_or_default();
+                alpha += cast;
+                glass = std::array::from_fn(|n| {
+                    (glass[n] * pixel.share + far[n] * plan.gain * cast) / alpha
+                });
+            }
+            let [r, g, b] = glass.map(byte);
+            to[column] = [r, g, b, byte(alpha)];
+        }
+    });
+    Picture {
+        rgba: RgbaImage::from_raw(width as u32, height as u32, pixels.into_flattened())
+            .unwrap_or_default(),
+        outset: plan.outset as u32,
+    }
+}

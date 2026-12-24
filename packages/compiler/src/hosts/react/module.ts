@@ -1,6 +1,12 @@
 import ts from 'typescript';
 import type { LocalHost } from '../../emit/typescript-local.ts';
-import { call, factory as f, identifier as id, member } from '../../emit/typescript-ast.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  member,
+  readsName,
+} from '../../emit/typescript-ast.ts';
 import {
   tsBlock as block,
   tsParam as param,
@@ -44,7 +50,23 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
     react,
     h,
     retained,
+    owner,
   } = env;
+  /** The hook that accepts the inputs runs in every render, also when nothing reads its owner. */
+  const functionBody = (statements: readonly ts.Statement[]) => {
+    const at = statements.findIndex(
+      (item) =>
+        ts.isVariableStatement(item) &&
+        (item.declarationList.declarations[0]!.name as ts.Identifier).text === owner
+    );
+    if (at < 0 || statements.some((item) => readsName(owner, item))) return block(statements);
+    const accept = (statements[at] as ts.VariableStatement).declarationList.declarations[0]!;
+    return block([
+      ...statements.slice(0, at),
+      f.createExpressionStatement(accept.initializer!),
+      ...statements.slice(at + 1),
+    ]);
+  };
   return {
     module(body, view, rootSlot, handle, lifecycle) {
       const { bind, created, retire } = lifecycle ?? { created: [], retire: [] };
@@ -136,7 +158,7 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
                   [param(props), param(ref)],
                   undefined,
                   undefined,
-                  block([...setup, handleRef, f.createReturnStatement(rendered)])
+                  functionBody([...setup, handleRef, f.createReturnStatement(rendered)])
                 ),
               ]
             )
@@ -151,7 +173,7 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
           undefined,
           [param(props, f.createTypeReferenceNode(propsName))],
           undefined,
-          block([
+          functionBody([
             ...setup,
             f.createReturnStatement(
               hasOwner && retire.length

@@ -12,6 +12,7 @@ import {
   identifier as id,
   member,
   plainNode,
+  readsName,
   withOrigin,
   withOriginAll,
 } from './typescript-ast.ts';
@@ -32,6 +33,21 @@ export const tsVariable = (
   );
 export const tsParam = (name: string, type?: ts.TypeNode) =>
   f.createParameterDeclaration(undefined, undefined, name, undefined, type);
+/** Parameters under the names that a finished body reads. An unread one keeps its place with a
+ * leading underscore, and a callback leaves out the unread ones at its end. */
+export const tsReadParams = (
+  parameters: readonly ts.ParameterDeclaration[],
+  body: ts.Node,
+  callback = true
+): ts.ParameterDeclaration[] => {
+  const read = parameters.map(({ name }) => readsName((name as ts.Identifier).text, body));
+  const end = callback ? read.lastIndexOf(true) + 1 : parameters.length;
+  return parameters
+    .slice(0, end)
+    .map((item, index) =>
+      read[index] ? item : tsParam(`_${(item.name as ts.Identifier).text}`, item.type)
+    );
+};
 const statement = f.createExpressionStatement;
 const assign = (left: ts.Expression, right: ts.Expression) =>
   statement(f.createAssignment(left, right));
@@ -462,7 +478,8 @@ export function lowerTsStatements(
                 const inner = child(ctx);
                 rebind(inner);
                 body(inner);
-                ctx.nodes.push(tsVariable(name, arrow(parameters, inner.nodes, type)));
+                const used = tsReadParams(parameters, tsBlock(inner.nodes), false);
+                ctx.nodes.push(tsVariable(name, arrow(used, inner.nodes, type)));
                 return name;
               },
               suspend: (s, _next, ctx, _join, body) => {
@@ -484,7 +501,7 @@ export function lowerTsStatements(
                     f.createReturnStatement(
                       call(member(id(task!.control), 'await'), [
                         operation,
-                        arrow(params, inner.nodes),
+                        arrow(tsReadParams(params, tsBlock(inner.nodes)), inner.nodes),
                       ])
                     ),
                     s.source,

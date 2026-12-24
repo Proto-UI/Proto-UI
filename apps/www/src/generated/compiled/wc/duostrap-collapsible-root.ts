@@ -97,6 +97,11 @@ type DuostrapCollapsibleRootView = {
 class DuostrapCollapsibleRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_collapsibleDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["open", "defaultOpen", "disabled", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -233,7 +238,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             })))($after_2, $before_2);
         };
         function rejectDuplicateTrigger(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_1_exit: {
                     if ($part_fam_0.partsOf("trigger").length <= 1) {
                         break inline_1_exit;
@@ -244,7 +249,7 @@ class DuostrapCollapsibleRoot extends HTMLElement {
             });
         }
         function rejectDuplicateContent(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 inline_2_exit: {
                     if ($part_fam_0.partsOf("content").length <= 1) {
                         break inline_2_exit;
@@ -506,11 +511,6 @@ class DuostrapCollapsibleRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_collapsibleParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_collapsibleDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;
