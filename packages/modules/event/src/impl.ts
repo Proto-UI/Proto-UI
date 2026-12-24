@@ -110,6 +110,8 @@ function isEventTargetLike(x: any): x is EventTarget {
 
 const inputTokens = new WeakMap<object, object>();
 const activeKeyDownSamples: object[] = [];
+/** Microtasks run between two listeners of one native event, when no dispatch is active. */
+let lastKeyDownSample: object | null = null;
 function opaqueInputToken(source: object): object {
   let token = inputTokens.get(source);
   if (!token) {
@@ -138,7 +140,7 @@ export class EventModuleImpl extends ModuleBase {
   }
 
   getActiveKeyDownSample(): object | null {
-    return activeKeyDownSamples.at(-1) ?? null;
+    return activeKeyDownSamples.at(-1) ?? lastKeyDownSample;
   }
   private readonly prototypeName: string;
 
@@ -350,7 +352,7 @@ export class EventModuleImpl extends ModuleBase {
         this.inputContexts.set(payload, Object.freeze({ scope, sample }));
       }
       const isKeyDown = type === 'key.down' && sample !== null;
-      if (isKeyDown) activeKeyDownSamples.push(sample);
+      if (isKeyDown) activeKeyDownSamples.push((lastKeyDownSample = sample));
       try {
         dispatch(id, payload);
       } finally {

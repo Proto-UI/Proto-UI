@@ -247,9 +247,7 @@ const targets = {
   },
 };
 const web = {
-  rejects: {
-    'host-lowering': ['brutalist/image/root'],
-  },
+  rejects: {},
 };
 const webTargets = {
   react: { emit: emitReact, ...web },
@@ -258,7 +256,6 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': ['brutalist/image/root'],
       // The part exposes a state that is an HTMLElement member: `hidden`, `draggable` or `ariaLabel`.
       'host-name': [
         'base/native-file-input/root',
