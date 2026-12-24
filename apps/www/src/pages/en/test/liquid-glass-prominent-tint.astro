@@ -35,7 +35,6 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
     </main>
     <script>
       import button from '@proto.ui/prototypes-liquid-glass/button';
-      import { formRoot, formSubmit, formReset } from '@proto.ui/prototypes-liquid-glass/form';
       import { registerPrototype } from '../../../components/PrototypePreviewer/registry';
       import { renderDemo } from '../../../components/PrototypePreviewer/demo-renderer';
       import { createPreviewMaterialScene } from '../../../components/PrototypePreviewer/preview-material-scene';
@@ -44,7 +43,6 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
         paintProminentTintSource,
         paintProminentTintConstantSource,
         PROMINENT_TINT_CONTROLS,
-        type TintPart,
         type TintControl,
         type TintContent,
         type TintSource,
@@ -59,13 +57,11 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
         DemoRuntimeApi,
       } from '../../../components/PrototypePreviewer/demo-types';
       import type { RuntimeId } from '../../../components/PrototypePreviewer/runtimes/ids';
-      for (const prototype of [button, formRoot, formSubmit, formReset])
-        registerPrototype(prototype.name, prototype);
+      registerPrototype(button.name, button);
       const query = new URLSearchParams(location.search),
         runtime = (query.get('runtime') ?? 'wc') as RuntimeId;
       if (!['wc', 'react', 'vue', 'vue2'].includes(runtime)) throw new Error('Unknown runtime');
-      const part: TintPart = query.get('part') === 'submit' ? 'submit' : 'button',
-        content: TintContent = query.get('content') === 'icon-only' ? 'icon-only' : 'text',
+      const content: TintContent = query.get('content') === 'icon-only' ? 'icon-only' : 'text',
         theme = document.documentElement.dataset.theme as 'light' | 'dark';
       const scenes = new Map<TintControl, ReturnType<typeof createPreviewMaterialScene>>(),
         apis = new Map<TintControl, DemoRuntimeApi>(),
@@ -75,7 +71,6 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
         scenes.get(control)!.mount.querySelector<HTMLElement>('[data-demo-ref="subject"]')!;
       const fixture = {
         runtime,
-        part,
         content,
         paint(source: TintSource, phase: 0 | 1) {
           for (const scene of scenes.values()) {
@@ -157,13 +152,7 @@ import { renderThemeCss } from '../../../../../../packages/prototypes/liquid-gla
             await renderDemo({
               runtime,
               host: scene.mount,
-              demo: prominentTintDemo(
-                part,
-                control,
-                content,
-                (api) => apis.set(control, api),
-                events
-              ),
+              demo: prominentTintDemo(control, content, (api) => apis.set(control, api), events),
             })
           );
           scene.pause(true);

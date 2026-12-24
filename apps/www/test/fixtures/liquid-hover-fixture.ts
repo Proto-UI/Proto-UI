@@ -9,8 +9,6 @@ import type {
 export const LIQUID_HOVER_PARTS = [
   'button',
   'toggle',
-  'submit',
-  'reset',
   'accordion',
   'collapsible',
   'select',
@@ -41,7 +39,7 @@ export function liquidHoverDemo(
     kind: 'box',
     tag: 'span',
     attrs: { 'data-liquid-hover-slot': '' },
-    children: [part === 'submit' ? 'Submit' : part === 'reset' ? 'Reset' : `Glass ${part}`],
+    children: [`Glass ${part}`],
   };
   // Application padding belongs outside Heading's exact-target reservation.
   // The family reservation owns its current material footprint and border clearance.
@@ -53,10 +51,6 @@ export function liquidHoverDemo(
   let root: DemoNode;
   if (part === 'button' || part === 'toggle')
     root = atom(part, 'subject', part === 'toggle' ? { active: false } : {}, [slot]);
-  else if (part === 'submit' || part === 'reset')
-    root = atom('form-root', 'owner', { ariaLabel: `Native ${part} evidence` }, [
-      atom(`form-${part}`, 'subject', {}, [slot]),
-    ]);
   else if (part === 'accordion')
     root = atom(
       'accordion-root',
@@ -106,16 +100,7 @@ export function liquidHoverDemo(
     root: { kind: 'box', className: 'liquid-hover-layout', children: [root] },
     setup({ api }) {
       capture(api);
-      const event =
-        part === 'button'
-          ? 'Click'
-          : part === 'toggle'
-            ? 'ActiveChange'
-            : part === 'submit'
-              ? 'Submit'
-              : part === 'reset'
-                ? 'Reset'
-                : 'OpenChange';
+      const event = part === 'button' ? 'Click' : part === 'toggle' ? 'ActiveChange' : 'OpenChange';
       api.setProps(part === 'button' || part === 'toggle' ? 'subject' : 'owner', {
         [`on${event}`]: (detail: unknown) => requests.push({ kind: event, detail }),
       });

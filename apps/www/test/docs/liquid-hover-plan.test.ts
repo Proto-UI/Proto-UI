@@ -79,11 +79,11 @@ describe('complete native hover matrix partitions without changing its scope', (
     const captures = cases.flatMap((entry) =>
       entry.parts.flatMap((part) => part.captures.map((capture) => capture.name))
     );
-    expect(captures).toHaveLength(2904);
+    expect(captures).toHaveLength(2216);
     expect(new Set(captures).size).toBe(captures.length);
     for (const entry of cases)
       expect(entry.parts.reduce((sum, part) => sum + part.captures.length, 0)).toBe(
-        entry.journey === 'interaction' ? 232 : 131
+        entry.journey === 'interaction' ? 174 : 103
       );
     expect(captures).toEqual(
       plan.cases.flatMap((entry) =>
@@ -91,7 +91,7 @@ describe('complete native hover matrix partitions without changing its scope', (
       )
     );
     for (const entry of cases) {
-      expect(entry.parts.slice(0, 8).map((part) => part.part)).toEqual(LIQUID_HOVER_PARTS);
+      expect(entry.parts.slice(0, 6).map((part) => part.part)).toEqual(LIQUID_HOVER_PARTS);
       expect(entry.parts.map((part) => part.part)).toEqual(
         entry.journey === 'interaction'
           ? [...LIQUID_HOVER_PARTS]
@@ -147,9 +147,7 @@ describe('complete native hover matrix partitions without changing its scope', (
             ? ['disable-item-held', 'disable-owner-held']
             : ['disable-subject-held', 'disable-owner-held']
       );
-      expect(policy.includes('explicit-opaque')).toBe(
-        ['button', 'toggle', 'submit', 'reset'].includes(part)
-      );
+      expect(policy.includes('explicit-opaque')).toBe(['button', 'toggle'].includes(part));
       expect(policy.filter((stage) => stage.startsWith('selection-'))).toHaveLength(
         part === 'toggle' ? 6 : 0
       );

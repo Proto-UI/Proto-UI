@@ -34,10 +34,8 @@ import {
 } from '../src/context-menu';
 import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
 import { toastRoot } from '../src/toast';
-import { formRoot, formSubmit, formReset } from '../src/form';
 import { autocompleteRoot, autocompleteTrigger } from '../src/autocomplete';
 import { tableRoot, tableRow } from '../src/table';
-import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
 import { navigationMenuRoot, navigationMenuTrigger } from '../src/navigation-menu';
 
 for (const proto of [
@@ -59,8 +57,6 @@ for (const proto of [
   toastRoot,
   tableRoot,
   tableRow,
-  inputOtpRoot,
-  inputOtpSlot,
   navigationMenuRoot,
   navigationMenuTrigger,
 ]) {
@@ -217,34 +213,7 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     expect(el.querySelector('svg')).toBeNull();
   });
 
-  it('withdraws formSubmit/formReset optical material under preference.contrast=more', () => {
-    for (const proto of [formSubmit, formReset]) {
-      const normal = runVisualFrame(
-        formRoot,
-        proto,
-        { material: 'auto', variant: 'regular' },
-        {
-          'preference.reducedTransparency': 'no-preference',
-          'preference.contrast': 'no-preference',
-        }
-      );
-      const highContrast = runVisualFrame(
-        formRoot,
-        proto,
-        { material: 'auto', variant: 'regular' },
-        {
-          'preference.reducedTransparency': 'no-preference',
-          'preference.contrast': 'more',
-        }
-      );
-      expect(normal.frames.at(-1)?.material?.candidates?.[0]?.intent).toBe('liquid-glass');
-      expect(highContrast.frames.at(-1)?.material?.candidates ?? []).toEqual([]);
-      normal.cleanup();
-      highContrast.cleanup();
-    }
-  });
-
-  it('activates transition-none on table-row and input-otp-slot under prefers-reduced-motion: reduce', async () => {
+  it('activates transition-none on table-row under prefers-reduced-motion: reduce', async () => {
     stubMatchMedia({ '(prefers-reduced-motion: reduce)': true });
 
     const tbl = document.createElement(tableRoot.name);
@@ -252,16 +221,9 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     tbl.append(row);
     document.body.append(tbl);
 
-    const otp = document.createElement(inputOtpRoot.name);
-    const slot = document.createElement(inputOtpSlot.name);
-    setElementProps(slot, { index: 0 });
-    otp.append(slot);
-    document.body.append(otp);
-
     await flush();
 
     expect((row.getAttribute('data-pui-style') ?? '').split(/\s+/)).toContain('transition-none');
-    expect((slot.getAttribute('data-pui-style') ?? '').split(/\s+/)).toContain('transition-none');
   });
 
   it('requests tint: style-fill on prominent liquid-glass autocomplete-trigger', () => {

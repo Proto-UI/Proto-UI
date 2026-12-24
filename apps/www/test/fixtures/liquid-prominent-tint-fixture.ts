@@ -4,26 +4,23 @@ import type {
   DemoRuntimeApi,
   DemoSpec,
 } from '../../src/components/PrototypePreviewer/demo-types';
-export const PROMINENT_TINT_PARTS = ['button', 'submit'] as const;
 export const PROMINENT_TINT_CONTROLS = ['neutral', 'tinted', 'opaque'] as const;
 export const PROMINENT_TINT_SOURCES = ['pastel', 'gray-boundary', 'chromatic-regions'] as const;
 // Separate source-response sequence. Existing structured optical inputs remain
 // byte-for-byte unchanged; the final field repeats A after three new revisions.
 export const PROMINENT_TINT_CONSTANT_CODES = [32, 96, 160, 224, 32] as const;
-export type TintPart = (typeof PROMINENT_TINT_PARTS)[number];
 export type TintControl = (typeof PROMINENT_TINT_CONTROLS)[number];
 export type TintSource = (typeof PROMINENT_TINT_SOURCES)[number];
 export type TintContent = 'text' | 'icon-only';
 export type TintRequest = { kind: string; detail: unknown };
 export function prominentTintDemo(
-  part: TintPart,
   control: TintControl,
   content: TintContent,
   capture: (api: DemoRuntimeApi) => void,
   requests: TintRequest[]
 ): DemoSpec {
   const neutral = control === 'neutral',
-    label = part === 'button' ? 'Continue' : neutral ? 'Reset' : 'Submit';
+    label = 'Continue';
   const atom = (
     name: string,
     ref: string,
@@ -37,34 +34,23 @@ export function prominentTintDemo(
       'data-tint-foreground': '',
       ...(content === 'icon-only' ? { 'role': 'img', 'aria-label': label } : {}),
     },
-    children: [content === 'icon-only' ? (part === 'submit' && neutral ? '↺' : '→') : label],
+    children: [content === 'icon-only' ? '→' : label],
   };
   const props = {
     material: control === 'opaque' ? 'opaque' : 'auto',
-    ...(part === 'button' ? { variant: neutral ? 'regular' : 'prominent' } : {}),
+    variant: neutral ? 'regular' : 'prominent',
   };
-  const subject = atom(
-    part === 'button' ? 'button' : neutral ? 'form-reset' : 'form-submit',
-    'subject',
-    props,
-    [slot]
-  );
   return {
     type: 'demo',
     root: {
       kind: 'box',
       className: 'prominent-tint-layout',
-      children: [
-        part === 'button'
-          ? subject
-          : atom('form-root', 'owner', { ariaLabel: `${label} native tint evidence` }, [subject]),
-      ],
+      children: [atom('button', 'subject', props, [slot])],
     },
     setup({ api }) {
       capture(api);
-      const kind = part === 'button' ? 'Click' : neutral ? 'Reset' : 'Submit';
-      api.setProps(part === 'button' ? 'subject' : 'owner', {
-        [`on${kind}`]: (detail: unknown) => requests.push({ kind, detail }),
+      api.setProps('subject', {
+        onClick: (detail: unknown) => requests.push({ kind: 'Click', detail }),
       });
     },
   };
@@ -132,7 +118,7 @@ export function paintProminentTintConstantSource(
 }
 
 /** Complete finite collection plan, available without loading a browser. */
-export function prominentTintPreferenceStages(part: TintPart) {
+export function prominentTintPreferenceStages() {
   return [
     'focus',
     'held',
@@ -157,11 +143,9 @@ export function prominentTintPreferenceStages(part: TintPart) {
     'source-recovered',
     'cancel-held',
     'injected-cancel',
-    ...(part === 'submit' ? ['subject', 'owner'] : ['subject']).flatMap((ref) => [
-      `${ref}-disable-held`,
-      `${ref}-disabled`,
-      `${ref}-reenabled`,
-    ]),
+    'subject-disable-held',
+    'subject-disabled',
+    'subject-reenabled',
     'explicit-opaque',
     'auto-restored',
     'remounted',
@@ -178,46 +162,43 @@ export function createProminentTintPlan(shard?: string) {
     captures: string[];
   }[] = [];
   for (const runtime of runtimes)
-    for (const theme of ['light', 'dark'])
-      for (const part of PROMINENT_TINT_PARTS) {
-        for (const content of ['text', 'icon-only']) {
-          const id = `${runtime}-${theme}-${part}-${content}`;
-          cases.push({
-            id,
-            kind: 'journey',
-            captures: [
-              ...PROMINENT_TINT_CONTROLS.flatMap((control) =>
-                ['idle', 'hover', 'down', 'release', 'leave'].map(
-                  (phase) => `${id}-${control}-${phase}`
-                )
-              ),
-              ...PROMINENT_TINT_SOURCES.flatMap((source) =>
-                [0, 1].flatMap((phase) =>
-                  PROMINENT_TINT_CONTROLS.map((control) => `${id}-${source}-${phase}-${control}`)
-                )
-              ),
-            ],
-          });
-        }
-        const id = `${runtime}-${theme}-${part}-preferences`;
+    for (const theme of ['light', 'dark']) {
+      for (const content of ['text', 'icon-only']) {
+        const id = `${runtime}-${theme}-button-${content}`;
         cases.push({
           id,
-          kind: 'preferences',
-          captures: prominentTintPreferenceStages(part).map(
-            (stage, index) => `${id}-${index}-${stage}`
-          ),
-        });
-        if (part === 'button') {
-          const id = `${runtime}-${theme}-button-constant-field`;
-          cases.push({
-            id,
-            kind: 'constant-field',
-            captures: PROMINENT_TINT_CONSTANT_CODES.flatMap((code, step) =>
-              ['tinted', 'opaque'].map((control) => `${id}-${step}-${code}-${control}`)
+          kind: 'journey',
+          captures: [
+            ...PROMINENT_TINT_CONTROLS.flatMap((control) =>
+              ['idle', 'hover', 'down', 'release', 'leave'].map(
+                (phase) => `${id}-${control}-${phase}`
+              )
             ),
-          });
-        }
+            ...PROMINENT_TINT_SOURCES.flatMap((source) =>
+              [0, 1].flatMap((phase) =>
+                PROMINENT_TINT_CONTROLS.map((control) => `${id}-${source}-${phase}-${control}`)
+              )
+            ),
+          ],
+        });
       }
+      const preferences = `${runtime}-${theme}-button-preferences`;
+      cases.push({
+        id: preferences,
+        kind: 'preferences',
+        captures: prominentTintPreferenceStages().map(
+          (stage, index) => `${preferences}-${index}-${stage}`
+        ),
+      });
+      const constant = `${runtime}-${theme}-button-constant-field`;
+      cases.push({
+        id: constant,
+        kind: 'constant-field',
+        captures: PROMINENT_TINT_CONSTANT_CODES.flatMap((code, step) =>
+          ['tinted', 'opaque'].map((control) => `${constant}-${step}-${code}-${control}`)
+        ),
+      });
+    }
   return { runtimes, cases };
 }
 export type TintCheckpointStatus = { status: string; error?: string };

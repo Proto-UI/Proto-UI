@@ -80,9 +80,7 @@ export function liquidHoverStages(journey: LiquidHoverJourney, part: string): st
     'source-lost-hover',
     'source-restored',
     ...refs.flatMap((ref) => [`disable-${ref}-held`, `disabled-${ref}`, `reenabled-${ref}`]),
-    ...(['button', 'toggle', 'submit', 'reset'].includes(part)
-      ? ['explicit-opaque', 'material-prop-removed']
-      : []),
+    ...(part === 'button' || part === 'toggle' ? ['explicit-opaque', 'material-prop-removed'] : []),
     ...(part === 'toggle'
       ? [true, false].flatMap((active) => [
           `selection-${active}`,

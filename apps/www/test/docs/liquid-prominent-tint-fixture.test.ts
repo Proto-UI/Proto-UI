@@ -18,24 +18,27 @@ const nodes = (node: DemoNode): DemoNode[] => [
     : []),
 ];
 describe('real prominent command fixture ownership', () => {
-  it.each(PROMINENT_TINT_CONTROLS)('uses real single Form owner and real action %s', (control) => {
+  it.each(PROMINENT_TINT_CONTROLS)('uses one real Button for %s', (control) => {
     const patch = vi.fn();
     const api = { setProps: patch } as unknown as DemoRuntimeApi;
     const events: any[] = [];
-    const demo = prominentTintDemo('submit', control, 'text', () => {}, events);
+    const demo = prominentTintDemo(control, 'text', () => {}, events);
     const protos = nodes(demo.root).filter((n) => n.kind === 'proto');
-    expect(protos).toHaveLength(2);
-    expect(protos[0]).toMatchObject({ prototypeId: 'liquid-glass-form-root', ref: 'owner' });
-    expect(protos[1]).toMatchObject({
-      prototypeId: control === 'neutral' ? 'liquid-glass-form-reset' : 'liquid-glass-form-submit',
-      props: { material: control === 'opaque' ? 'opaque' : 'auto' },
+    expect(protos).toHaveLength(1);
+    expect(protos[0]).toMatchObject({
+      prototypeId: 'liquid-glass-button',
+      ref: 'subject',
+      props: {
+        material: control === 'opaque' ? 'opaque' : 'auto',
+        variant: control === 'neutral' ? 'regular' : 'prominent',
+      },
     });
     demo.setup!({ api, host: document.createElement('div'), refs: {} });
-    expect(patch.mock.calls[0][0]).toBe('owner');
-    expect(JSON.stringify(demo.root)).toContain(control === 'neutral' ? 'Reset' : 'Submit');
+    expect(patch.mock.calls[0][0]).toBe('subject');
+    expect(JSON.stringify(demo.root)).toContain('Continue');
   });
   it('keeps icon-only accessible names without inventing selected state', () => {
-    const demo = prominentTintDemo('button', 'tinted', 'icon-only', () => {}, []);
+    const demo = prominentTintDemo('tinted', 'icon-only', () => {}, []);
     expect(
       nodes(demo.root).find((n) => n.kind === 'box' && n.attrs?.['data-tint-foreground'] === '')
     ).toMatchObject({ attrs: { role: 'img', 'aria-label': 'Continue' } });
@@ -56,35 +59,34 @@ describe('real prominent command fixture ownership', () => {
     expect(calls).toHaveLength(10);
     expect(calls[0]).toEqual([0, 0, 32, 180]);
   });
-  it('keeps all 48 original cases and adds exactly eight constant-field sequences', () => {
+  it('plans 24 journey and preference cases and eight constant-field sequences', () => {
     const plan = createProminentTintPlan();
-    expect(plan.cases).toHaveLength(56);
-    expect(plan.cases.filter((entry) => entry.kind === 'journey')).toHaveLength(32);
-    expect(plan.cases.filter((entry) => entry.kind === 'preferences')).toHaveLength(16);
+    expect(plan.cases).toHaveLength(32);
+    expect(plan.cases.filter((entry) => entry.kind === 'journey')).toHaveLength(16);
+    expect(plan.cases.filter((entry) => entry.kind === 'preferences')).toHaveLength(8);
     expect(plan.cases.filter((entry) => entry.kind === 'constant-field')).toHaveLength(8);
     const captures = plan.cases.flatMap((entry) => entry.captures);
-    expect(captures).toHaveLength(1688);
-    expect(new Set(captures).size).toBe(1688);
+    expect(captures).toHaveLength(872);
+    expect(new Set(captures).size).toBe(872);
     expect(
       plan.cases
         .filter((entry) => entry.kind !== 'constant-field')
         .flatMap((entry) => entry.captures)
-    ).toHaveLength(1608);
+    ).toHaveLength(792);
     for (const runtime of plan.runtimes) {
       const shard = createProminentTintPlan(runtime);
-      expect(shard.cases).toHaveLength(14);
-      expect(shard.cases.flatMap((entry) => entry.captures)).toHaveLength(422);
+      expect(shard.cases).toHaveLength(8);
+      expect(shard.cases.flatMap((entry) => entry.captures)).toHaveLength(218);
     }
     expect(() => createProminentTintPlan('invalid')).toThrow(/shard/);
-    expect(prominentTintPreferenceStages('button')).toHaveLength(33);
-    expect(prominentTintPreferenceStages('submit')).toHaveLength(36);
+    expect(prominentTintPreferenceStages()).toHaveLength(33);
   });
   it('serializes useful planned/running partial matrices and only finalizes on normal completion', () => {
     const plan = createProminentTintPlan('wc'),
       first = plan.cases[0];
     const planned = createProminentTintCheckpoint(plan, { cases: {}, captures: {} }, 'planned');
     expect(planned.partial).toBe(true);
-    expect(planned.expectedCases).toBe(14);
+    expect(planned.expectedCases).toBe(8);
     expect(planned.cases.every((entry) => entry.status === 'not-run')).toBe(true);
     const state = {
       cases: { [first.id]: { status: 'running' } },

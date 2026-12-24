@@ -30,7 +30,6 @@ import {
 
 // C/T-LIQUID-GLASS-COMMAND-INTERACTION-0001. This adds evidence, never replaces
 // or relaxes the existing thirteen Toggle scenarios or structured-detail gates.
-// Eight-part source includes the separately reviewed Form CLI borrowed-state prerequisite.
 const route = '/en/test/liquid-glass-hover/';
 const evidenceRoot = process.env.PROTO_UI_MATERIAL_EVIDENCE_DIR;
 const output = evidenceRoot ? path.join(evidenceRoot, 'hover') : undefined;
@@ -737,10 +736,6 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
                     optical(released);
                     expect(released.states.pressed).toBe(false);
                     expect(released.requests).toHaveLength(1);
-                    if (part === 'submit' || part === 'reset')
-                      expect(released.requests[0].kind).toBe(
-                        part === 'submit' ? 'Submit' : 'Reset'
-                      );
                     expect(released.facts.active).toBe(idle.facts.active);
                     sameGeometry(idle, released);
                     await page.mouse.move(0, 0);
@@ -1090,8 +1085,8 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
                       optical(enabled);
                       expect(enabled.states.disabled).toBe(false);
                     }
-                    // Existing material prop removal restores auto on these four parts.
-                    if (['button', 'toggle', 'submit', 'reset'].includes(part)) {
+                    // Existing material prop removal restores auto on these two parts.
+                    if (part === 'button' || part === 'toggle') {
                       await fixture(page, runtime, part, 'setProps', 'subject', {
                         material: 'opaque',
                       });
@@ -1150,17 +1145,7 @@ describe.sequential('Liquid command static hover and existing self-contact nativ
                     await preferences(cdp, theme, { 'prefers-reduced-motion': 'reduce' });
                     const reduced = await sample('reduced-motion', { quality: 'self-optical' });
                     expect(reduced.facts.motion).toBe('static');
-                    if (part === 'submit' || part === 'reset') {
-                      // The complete Base-owned candidate retains its neutral carrier;
-                      // the Host suppresses elastic motion while keeping static material.
-                      expect(reduced.facts.phase).toBe('rest');
-                      expect(reduced.facts.receipt.contact).toBe('rest');
-                      expect(reduced.facts.receipt.contactSession).toMatch(/^\d+$/);
-                      expect(reduced.facts.carrier.marker).toBe('contact-v1');
-                      optical(reduced);
-                    } else {
-                      expect(reduced.facts.receipt.contact).toBe('rest');
-                    }
+                    expect(reduced.facts.receipt.contact).toBe('rest');
                     await preferences(cdp, theme, { 'prefers-reduced-transparency': 'reduce' });
                     fallback(await sample('reduced-transparency', { quality: 'opaque-fallback' }));
                     await preferences(cdp, theme);
