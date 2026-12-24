@@ -1,0 +1,347 @@
+/** Expression, statement, behavior invocation, and pure helper lowering for local TypeScript bodies. */
+import ts from 'typescript';
+import {
+  lookupDataType,
+  trivialPureValue,
+  type Expr,
+  type SourceSpan,
+  type Stmt,
+} from '../../ir.ts';
+import { reject } from '../../targets/validate.ts';
+import type { NameAllocator } from '../names.ts';
+import {
+  call,
+  factory as f,
+  identifier as id,
+  lowerExpression,
+  member,
+  textType,
+  withOrigin,
+} from '../typescript-ast.ts';
+import { lowerCheckedEquality, lowerEquality } from '../typescript-data.ts';
+import {
+  lowerTsStatements,
+  tsBlock as block,
+  tsParam as param,
+  type TsCommit,
+  type TsTaskNodes,
+} from '../typescript-flow.ts';
+import { constraintLiteral } from '../typescript-input.ts';
+import { exprStmt, functionArrow, type Environment, type LowerBodyContext } from './types.ts';
+
+export function invokeBehavior(
+  ctx: LowerBodyContext,
+  fn: string,
+  values: readonly ts.Expression[],
+  environment: Environment,
+  parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts
+): ts.Expression {
+  const behavior = ctx.functions.get(fn)!;
+  if (!behavior) throw new TypeError(`Unknown reached behavior ${fn}.`);
+  const value = trivialPureValue(behavior);
+  if (value) return lowerBodyExpression(ctx, value, environment, new Map(), parts);
+  const closure =
+    behavior.phase === 'action'
+      ? []
+      : [
+          ...ctx.captured(fn).map((binding) => environment.get(binding.id)!),
+          ...ctx.fnParts(fn).map((claim) => parts.get(claim.family.family.id)!),
+        ];
+  return call(id(ctx.fnNames.get(fn)!), [...closure, ...values]);
+}
+
+export function readBehavior(
+  ctx: LowerBodyContext,
+  fn: string,
+  environment: Environment = ctx.rendered
+): ts.Expression {
+  return invokeBehavior(ctx, fn, [], environment);
+}
+
+export function lowerBodyExpression(
+  ctx: LowerBodyContext,
+  value: Expr,
+  environment: Environment,
+  locals: ReadonlyMap<string, string>,
+  parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts,
+  scope?: NameAllocator
+): ts.Expression {
+  const { ir, unit, data, names, imports } = ctx;
+  return lowerExpression(value, {
+    prepared(ref) {
+      const slot = locals.get(ref.slot);
+      if (!slot) reject('ir-shape', ir.source, 'Prepared operand has no local slot.');
+      return f.createElementAccessExpression(f.createNonNullExpression(id(slot)), ref.index);
+    },
+    reference(ref) {
+      if (ref.kind === 'derived') return invokeBehavior(ctx, ref.id, [], environment, parts);
+      if (ref.kind === 'ref') {
+        const name = locals.get(ref.id);
+        if (!name) throw new TypeError(`Unknown local reference ${ref.id}.`);
+        return id(name);
+      }
+      const result = environment.get(ref.id);
+      if (!result) throw new TypeError(`Unknown local component binding ${ref.id}.`);
+      return result;
+    },
+    invoke(fn, args) {
+      return invokeBehavior(ctx, fn, args, environment, parts);
+    },
+    equal(expr, left, right) {
+      return lowerCheckedEquality(data, unit, expr, left, right);
+    },
+    capability(expr, args) {
+      if (expr.cap !== 'anatomy')
+        reject(
+          'host-lowering',
+          expr.source ?? ir.source,
+          `Local TypeScript backend has no ${expr.cap}.${expr.op} realization.`
+        );
+      const lit = (node?: Expr) =>
+        node?.kind === 'lit' && node.value.kind === 'text' ? node.value.value : '';
+      if (expr.op === 'partsOf') {
+        const part = parts.get(lit(expr.args[0]));
+        if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+        return call(member(part, 'partsOf'), [args[1]!]);
+      }
+      if (expr.op === 'indexOfSelf') {
+        const part = parts.get(lit(expr.args[0]));
+        if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+        return call(member(part, 'indexOfSelf'));
+      }
+      if (expr.op === 'idOfSelf') {
+        const part = parts.get(lit(expr.args[0]));
+        if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+        return call(member(part, 'idOfSelf'));
+      }
+      if (expr.op === 'length') return member(args[0]!, 'length');
+      if (expr.op === 'at')
+        return f.createNonNullExpression(f.createElementAccessExpression(args[0]!, args[1]!));
+      if (expr.op === 'partId')
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'readPartId')), [
+          args[0]!,
+        ]);
+      if (expr.op === 'get') return call(member(call(args[0]!), lit(expr.args[1])));
+      if (expr.op === 'indexOfId')
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'indexOfPartId')), [
+          args[0]!,
+          args[1]!,
+        ]);
+      if (expr.op === 'step')
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'stepOrderedParts')), [
+          args[0]!,
+          args[1]!,
+          args[2]!,
+          args[3]!,
+        ]);
+      if (expr.op === 'matchPrefix') {
+        const stateName = lit(expr.args[1]);
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        return call(
+          id(imports.add('@proto.ui/compiler/support/anatomy', 'matchOrderedPartsPrefix')),
+          [
+            args[0]!,
+            functionArrow([param(item)], call(member(id(item), stateName))),
+            args[2]!,
+            args[3]!,
+          ]
+        );
+      }
+      if (expr.op === 'tableCell') {
+        const part = parts.get(lit(expr.args[0]));
+        if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+        const rowRole = lit(expr.args[1]);
+        const cellRole = lit(expr.args[2]);
+        const rowIdState = lit(expr.args[3]);
+        const rowSpanState = lit(expr.args[4]);
+        const colSpanState = lit(expr.args[5]);
+        const cellParam = (scope ? scope.scope() : names.scope()).take('$c');
+        const readCellState = (name: string) =>
+          functionArrow([param(cellParam)], call(member(id(cellParam), name)));
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'computeTableCell')), [
+          call(member(part, 'partsOf'), [f.createStringLiteral(rowRole)]),
+          call(member(part, 'partsOf'), [f.createStringLiteral(cellRole)]),
+          readCellState(rowIdState),
+          rowSpanState ? readCellState(rowSpanState) : id('undefined'),
+          colSpanState ? readCellState(colSpanState) : id('undefined'),
+          args[6]!,
+        ]);
+      }
+      if (expr.op === 'where' || expr.op === 'indexOfState') {
+        const stateName = lit(expr.args[1]);
+        const receiver = unit.expressionTypes.get(expr.args[0]!);
+        const receiverData = receiver ? lookupDataType(ir.types, receiver) : undefined;
+        const stateType =
+          receiverData?.kind === 'parts'
+            ? ir.families
+                ?.find((fam) => fam.id === receiverData.family)
+                ?.roles.find((role) => role.name === receiverData.role)
+                ?.states.find((state) => state.name === stateName)?.type
+            : undefined;
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        const same = lowerEquality(
+          data,
+          stateType,
+          call(member(call(id(item)), stateName)),
+          args[2]!,
+          true
+        );
+        return call(member(args[0]!, expr.op === 'where' ? 'filter' : 'findIndex'), [
+          functionArrow([param(item)], same),
+        ]);
+      }
+      reject(
+        'host-lowering',
+        expr.source ?? ir.source,
+        `Local TypeScript backend has no anatomy.${expr.op} realization.`
+      );
+    },
+    tagged(expr) {
+      const type = lookupDataType(ir.types, expr.type);
+      return {
+        discriminant: type?.kind === 'tagged' ? type.discriminant : 'kind',
+        presence: type?.kind === 'presence',
+      };
+    },
+  });
+}
+
+export function checkFieldWrite(
+  ctx: LowerBodyContext,
+  targetId: string,
+  value: ts.Expression,
+  source?: SourceSpan
+): ts.Expression {
+  const entry = ctx.fields.get(targetId);
+  if (!entry?.field.constraints) return value;
+  const isList = lookupDataType(ctx.ir.types, entry.field.binding.type)?.kind === 'number-list';
+  return withOrigin(
+    call(ctx.support(isList ? 'checkConstrainedNumberList' : 'checkConstrainedNumber'), [
+      value,
+      constraintLiteral(entry.field.constraints),
+      f.createStringLiteral(`${ctx.publicName}.${entry.field.binding.name}`),
+    ]),
+    source ?? entry.field.binding.source,
+    entry.field.binding.name
+  );
+}
+
+export function lowerBodyStatements(
+  ctx: LowerBodyContext,
+  list: readonly Stmt[],
+  environment: Environment,
+  locals: Map<string, string>,
+  scope: NameAllocator,
+  previous: ReadonlyMap<string, ts.Expression> = new Map(),
+  failure?: (statement: Extract<Stmt, { kind: 'fail' }>) => readonly ts.Statement[],
+  extensions: {
+    set?: (target: string, value: ts.Expression, scope: NameAllocator) => readonly ts.Statement[];
+    commit?: TsCommit;
+    task?: TsTaskNodes;
+  } = {},
+  parts: ReadonlyMap<string, ts.Expression> = ctx.bodyParts
+): ts.Statement[] {
+  const ex = (value: Expr) => lowerBodyExpression(ctx, value, environment, locals, parts, scope);
+  return lowerTsStatements(list, scope, {
+    expression: ex,
+    typeOf: ctx.typeOf,
+    locals,
+    commit: extensions.commit,
+    bind: (binding, name) => locals.set(binding.id, name),
+    labelHint: (label) => label,
+    leaf: (stmt, inner) => {
+      if (stmt.kind === 'set') {
+        const checked = checkFieldWrite(ctx, stmt.target, ex(stmt.value), stmt.source);
+        return extensions.set
+          ? extensions.set(stmt.target, checked, inner)
+          : ctx.fields.get(stmt.target)!.storage.write(checked);
+      }
+      if (stmt.kind === 'call' && (!stmt.effect || stmt.effect === 'invoke'))
+        return [exprStmt(invokeBehavior(ctx, stmt.fn, stmt.args.map(ex), environment, parts))];
+      if (stmt.kind === 'fail' && failure) return failure(stmt);
+      if (stmt.kind === 'commit' && !stmt.effects.length) {
+        if (!ctx.host.notify || !stmt.fields.length) return [];
+        const changed = stmt.fields.map((field) => {
+          const before = previous.get(field);
+          if (!before)
+            reject('ir-shape', stmt.source, 'Local commit has no captured prior field.', [field]);
+          return f.createPrefixUnaryExpression(
+            ts.SyntaxKind.ExclamationToken,
+            call(member(id('Object'), 'is'), [before, ctx.fields.get(field)!.storage.live])
+          );
+        });
+        const condition = changed.reduce<ts.Expression>(
+          (left, right) => f.createBinaryExpression(left, ts.SyntaxKind.BarBarToken, right),
+          changed.shift()!
+        );
+        return [f.createIfStatement(condition, block([ctx.host.notify()]))];
+      }
+      reject(
+        'host-lowering',
+        stmt.source,
+        `Local TypeScript backend has no ${stmt.kind} realization.`
+      );
+    },
+    ...(extensions.task ? { task: extensions.task } : {}),
+  }).nodes;
+}
+
+export function emitPureFunctionDeclarations(ctx: LowerBodyContext): void {
+  for (const fn of ctx.functions.values()) {
+    if (fn.phase === 'action' || fn.phase === 'task' || trivialPureValue(fn)) continue;
+    const scope = ctx.names.scope(),
+      environment = new Map<string, ts.Expression>(),
+      helperParts = new Map<string, ts.Expression>(),
+      locals = new Map<string, string>();
+    const parameters = ctx.captured(fn.binding.id).map((binding) => {
+      const name = scope.take(binding.name);
+      environment.set(binding.id, id(name));
+      return param(name, ctx.typeOf(binding.type));
+    });
+    for (const claim of ctx.fnParts(fn.binding.id)) {
+      const name = scope.take(claim.partName);
+      helperParts.set(claim.family.family.id, id(name));
+      parameters.push(
+        param(
+          name,
+          f.createTypeReferenceNode(ctx.anatomySupport('PartParticipant', true), [
+            f.createTypeReferenceNode(claim.family.table),
+            textType(claim.role),
+          ])
+        )
+      );
+    }
+    for (const binding of fn.params) {
+      const name = scope.take(binding.name);
+      locals.set(binding.id, name);
+      parameters.push(param(name, ctx.typeOf(binding.type)));
+    }
+    ctx.declarations.push(
+      withOrigin(
+        f.createFunctionDeclaration(
+          undefined,
+          undefined,
+          ctx.fnNames.get(fn.binding.id)!,
+          undefined,
+          parameters,
+          ctx.typeOf(fn.binding.type),
+          block(
+            lowerBodyStatements(
+              ctx,
+              fn.body,
+              environment,
+              locals,
+              scope,
+              new Map(),
+              undefined,
+              {},
+              helperParts
+            )
+          )
+        ),
+        fn.binding.source,
+        fn.binding.name
+      )
+    );
+  }
+}
