@@ -1,0 +1,459 @@
+/**
+ * Type lowering, IR type interning, and module-level declaration lowering (context keys, externs, anatomy families).
+ */
+import ts from 'typescript';
+import { DIAGNOSTIC_CODES } from '../diagnostic-catalog.ts';
+import { isAuthHandle } from '../frontend.ts';
+import { PROTO_TARGETS } from '../ir.ts';
+import type * as IR from '../ir.ts';
+import { TF, fail, pick, rejectAnatomy, type ProducerHost } from './context.ts';
+
+export function handleKindOf(host: ProducerHost, type: ts.Type): string | undefined {
+  const prop = host.checker
+    .getPropertiesOfType(type)
+    .find((item) => String(item.escapedName).startsWith('__@kind@'));
+  const propType =
+    prop && host.checker.getTypeOfSymbolAtLocation(prop, prop.valueDeclaration ?? host.entryFile);
+  return propType?.isStringLiteral() ? propType.value : undefined;
+}
+
+export function internType(host: ProducerHost, key: string, create: () => IR.DataType): IR.DataRef {
+  const existing = host.typeKeys.get(key);
+  if (existing) return existing;
+  const ref: IR.DataRef = `data:${host.types.length}`;
+  host.types.push(create());
+  host.typeKeys.set(key, ref);
+  return ref;
+}
+
+export function internRecord(
+  host: ProducerHost,
+  fields: readonly IR.DataField[],
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `rec:${fields.map((f) => `${f.name}:${f.type}`).join(',')}`, () => ({
+    kind: 'record',
+    fields,
+    source,
+  }));
+}
+
+export function internParts(
+  host: ProducerHost,
+  family: string,
+  role: string,
+  at: ts.Node
+): IR.DataRef {
+  return internType(host, `parts:${family}:${role}`, () => ({
+    kind: 'parts',
+    family,
+    role,
+    source: host.spanOf(at),
+  }));
+}
+
+export function internPresence(
+  host: ProducerHost,
+  value: IR.ValueType,
+  source: IR.SourceSpan
+): IR.DataRef {
+  return internType(host, `pres:${value}`, () => ({ kind: 'presence', value, source }));
+}
+
+export function internTextList(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'text-list', () => ({ kind: 'text-list', source }));
+}
+
+export function internNumberList(host: ProducerHost, source: IR.SourceSpan): IR.DataRef {
+  return internType(host, 'number-list', () => ({ kind: 'number-list', source }));
+}
+
+export function lowerObjectFields(
+  host: ProducerHost,
+  type: ts.Type,
+  node: ts.Node,
+  skipName?: string,
+  active?: Set<ts.Type>
+): IR.DataField[] {
+  return host.checker
+    .getPropertiesOfType(type)
+    .filter((prop) => prop.name !== skipName)
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+    .map((prop) => ({
+      name: prop.name,
+      type: lowerType(
+        host,
+        host.checker.getTypeOfSymbolAtLocation(prop, node),
+        node,
+        false,
+        active
+      ),
+      source: host.spanOf(node),
+    }));
+}
+
+export function lowerType(
+  host: ProducerHost,
+  type: ts.Type,
+  node: ts.Node,
+  widen = false,
+  active = new Set<ts.Type>()
+): IR.ValueType {
+  const ch = host.checker,
+    sp = () => host.spanOf(node);
+  const guardCycle = <T>(fn: () => T): T => {
+    if (active.has(type))
+      fail('producer/recursive-data', node, `Recursive data type ${ch.typeToString(type)}.`);
+    active.add(type);
+    try {
+      return fn();
+    } finally {
+      active.delete(type);
+    }
+  };
+  const bad = (what: string): never =>
+    fail('producer/value-type', node, `${what} ${ch.typeToString(type)}.`);
+  if (type.flags & (TF.Void | TF.Undefined)) return 'unit';
+  if (
+    type.flags & TF.Boolean ||
+    (type.isUnion() &&
+      type.types.length === 2 &&
+      type.types.every((p) => p.flags & TF.BooleanLiteral))
+  )
+    return 'bool';
+  if (type.flags & TF.BooleanLiteral) return widen ? 'bool' : bad('Restricted boolean');
+  if (type.flags & TF.Number) return 'number';
+  if (type.flags & TF.NumberLiteral) return widen ? 'number' : bad('Restricted number');
+  if (type.flags & TF.String) return 'text';
+  if (type.flags & TF.StringLiteral) {
+    const v = (type as ts.StringLiteralType).value;
+    return widen
+      ? 'text'
+      : internType(host, `lit:${v}`, () => ({ kind: 'text-literal', value: v, source: sp() }));
+  }
+  if (handleKindOf(host, type) === 'style-tokens') return 'tokens';
+  if (ch.isArrayType(type)) {
+    const elem = ch.getTypeArguments(type as ts.TypeReference)[0];
+    if (elem && elem.flags & TF.String) return internTextList(host, sp());
+    if (elem && elem.flags & TF.Number) return internNumberList(host, sp());
+    return bad('Unsupported array');
+  }
+  if (type.isUnion()) {
+    if (type.types.every((p) => p.flags & TF.NumberLiteral))
+      return widen ? 'number' : bad('Restricted numeric union');
+    if (type.types.every((p) => p.flags & TF.StringLike)) return 'text';
+    if (type.types.length === 2 && type.types.every((p) => p.flags & TF.Object)) {
+      const omitted = type.types.find((p) => {
+        const k = p.getProperty('kind'),
+          kt = k && ch.getTypeOfSymbolAtLocation(k, node);
+        return p.getProperties().length === 1 && kt?.isStringLiteral() && kt.value === 'omitted';
+      });
+      const present = type.types.find((p) => p !== omitted),
+        pk = present?.getProperty('kind'),
+        pv = present?.getProperty('value');
+      if (
+        omitted &&
+        present &&
+        pk &&
+        pv &&
+        present.getProperties().length === 2 &&
+        (ch.getTypeOfSymbolAtLocation(pk, node) as ts.StringLiteralType).value === 'present'
+      ) {
+        return guardCycle(() => {
+          const inner = lowerType(
+            host,
+            ch.getTypeOfSymbolAtLocation(pv, node),
+            node,
+            false,
+            active
+          );
+          return internPresence(host, inner, sp());
+        });
+      }
+    }
+    if (type.types.every((p) => p.flags & (TF.Object | TF.Intersection) && !isAuthHandle(p, ch))) {
+      const disc = ch
+        .getPropertiesOfType(type.types[0]!)
+        .map((p) => p.name)
+        .find((nm) => {
+          const tags = new Set<string>();
+          return type.types.every((arm) => {
+            const p = arm.getProperty(nm),
+              pt = p && ch.getTypeOfSymbolAtLocation(p, node);
+            if (!pt?.isStringLiteral() || tags.has(pt.value)) return false;
+            tags.add(pt.value);
+            return true;
+          });
+        });
+      if (disc) {
+        return guardCycle(() => {
+          const cases = type.types
+            .map((arm) => {
+              const tag = (
+                ch.getTypeOfSymbolAtLocation(arm.getProperty(disc)!, node) as ts.StringLiteralType
+              ).value;
+              return {
+                tag,
+                payload: internRecord(host, lowerObjectFields(host, arm, node, disc, active), sp()),
+                source: sp(),
+              };
+            })
+            .sort((a, b) => (a.tag < b.tag ? -1 : 1));
+          return internType(
+            host,
+            `tag:${disc}:${cases.map((c) => `${c.tag}=${c.payload}`).join('|')}`,
+            () => ({ kind: 'tagged', discriminant: disc, cases, source: sp() })
+          );
+        });
+      }
+    }
+    return bad('Unsupported union');
+  }
+  if (
+    type.flags & (TF.Object | TF.Intersection) &&
+    !isAuthHandle(type, ch) &&
+    type.getCallSignatures().length === 0
+  ) {
+    return guardCycle(() =>
+      internRecord(host, lowerObjectFields(host, type, node, undefined, active), sp())
+    );
+  }
+  return bad('Unsupported type');
+}
+
+export function lowerTypeArg(
+  host: ProducerHost,
+  call: ts.CallExpression,
+  index: number,
+  fallback: () => IR.ValueType
+): IR.ValueType {
+  const arg = call.typeArguments?.[index];
+  return arg ? lowerType(host, host.checker.getTypeFromTypeNode(arg), call) : fallback();
+}
+
+export function exprType(
+  host: ProducerHost,
+  expr: ts.Expression,
+  expected?: IR.ValueType
+): IR.ValueType {
+  const type = host.typeOf(expr);
+  return expected && type.flags & (TF.NumberLiteral | TF.BooleanLiteral | TF.StringLiteral)
+    ? expected
+    : lowerType(host, type, expr, true);
+}
+
+export function ctxKeyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.ContextKeyIR {
+  const m = host.madeOf(v, ['key'], at, 'producer/context-key', 'Expected createContextKey.');
+  return host.once(m, host.keys, () => {
+    const call = m.site,
+      vt = lowerTypeArg(host, call, 0, () => 'text'),
+      debugName = typeof m.name === 'string' ? m.name : `ctx_${++host.globalSeq}`,
+      exportName = host.exportNameOf(call);
+    return {
+      binding: {
+        id: host.declare(`ctxk:${host.keys.length}`, call),
+        name: host.ownerName(call)?.text ?? debugName,
+        type: vt,
+        source: host.spanOf(call),
+      },
+      debugName,
+      ...(exportName ? { exportName } : {}),
+    };
+  });
+}
+
+export function externOf(host: ProducerHost, v: unknown, at: ts.Node): IR.ExternIR {
+  const m = host.madeOf(
+    v,
+    ['extern', 'delay'],
+    at,
+    'producer/extern',
+    'Expected declareExtern or delay.'
+  );
+  return host.once(m, host.externs, (): IR.ExternIR => {
+    if (m.kind === 'delay') {
+      const source = host.spanOf(at);
+      const okPayload = internRecord(host, [{ name: 'value', type: 'number', source }], source);
+      const errLit = internType(host, 'lit:invalid-duration', () => ({
+        kind: 'text-literal',
+        value: 'invalid-duration',
+        source,
+      }));
+      const errPayload = internRecord(host, [{ name: 'error', type: errLit, source }], source);
+      const resType = internType(host, `tag:kind:err=${errPayload}|ok=${okPayload}`, () => ({
+        kind: 'tagged',
+        discriminant: 'kind',
+        cases: [
+          { tag: 'err', payload: errPayload, source },
+          { tag: 'ok', payload: okPayload, source },
+        ],
+        source,
+      }));
+      return {
+        intrinsic: 'delay',
+        binding: { id: `ext:${host.externs.length}`, name: 'delay', type: resType, source },
+        name: 'delay',
+        params: [{ id: 'ms', name: 'milliseconds', type: 'number', source }],
+        effect: 'after-state-commit',
+        lifetime: 'task',
+        async: true,
+        targets: [...PROTO_TARGETS],
+      };
+    }
+    const call = m.site,
+      name = pick(m.decl, 'name'),
+      targets = pick(m.decl, 'targets');
+    if (
+      !Array.isArray(targets) ||
+      !targets.length ||
+      !targets.every((t): t is IR.ProtoTarget => PROTO_TARGETS.includes(t))
+    )
+      fail('producer/extern', call, 'Every extern target must name a supported compiler target.');
+    if (
+      pick(m.decl, 'effect') !== 'after-state-commit' ||
+      pick(m.decl, 'lifetime') !== 'task' ||
+      pick(m.decl, 'async') !== true
+    )
+      fail(
+        'producer/extern',
+        call,
+        'An awaited extern must be asynchronous and owned by a task after state commit.'
+      );
+    const [args, result] = call.typeArguments ?? [];
+    if (!args || !ts.isTupleTypeNode(args) || !result)
+      fail('producer/extern', call, 'An extern needs explicit tuple and result types.');
+    if (typeof name !== 'string') fail('producer/extern', call, 'declareExtern requires name.');
+    const params: IR.Binding[] = args.elements.map((el, i) => ({
+      id: `p${i}`,
+      name: ts.isNamedTupleMember(el) ? el.name.text : `arg${i}`,
+      type: lowerType(
+        host,
+        host.checker.getTypeFromTypeNode(ts.isNamedTupleMember(el) ? el.type : el),
+        el
+      ),
+      source: host.spanOf(el),
+    }));
+    const id0 = ts.isIdentifier(at) ? at.text : `ext_${host.externs.length}`,
+      id = host.externs.some((e) => e.binding.id === id0) ? `${id0}_${host.externs.length}` : id0;
+    return {
+      binding: {
+        id,
+        name: id,
+        type: lowerType(host, host.checker.getTypeFromTypeNode(result), call),
+        source: host.spanOf(call),
+      },
+      name,
+      params,
+      effect: 'after-state-commit',
+      lifetime: 'task',
+      async: true,
+      targets,
+    };
+  });
+}
+
+export function familyOf(host: ProducerHost, v: unknown, at: ts.Node): IR.AnatomyFamilyIR {
+  const m = host.madeOf(v, ['family'], at, 'producer/anatomy', 'Expected createAnatomyFamily.');
+  return host.once(m, host.families, () => {
+    const call = m.site,
+      debugName = typeof m.name === 'string' ? m.name : `fam_${host.families.length}`,
+      scalar = new Map<unknown, IR.ValueType>([
+        ['boolean', 'bool'],
+        ['number', 'number'],
+        ['string', 'text'],
+      ]),
+      rolesV = pick(m.spec, 'roles'),
+      cardinalityV = pick(m.spec, 'cardinality'),
+      relationsV = pick(m.spec, 'relations');
+    host.dataOf(rolesV, 'The roles', call);
+    const cardinalities = host.dataOf(cardinalityV, 'The anatomy cardinality', call);
+    const relationData = host.dataOf(relationsV, 'The anatomy relations', call);
+    const readCardinality = (
+      role: string,
+      roleAt: ts.Node
+    ): IR.AnatomyCardinalityIR | undefined => {
+      const raw = pick(cardinalities, role);
+      if (raw === undefined) return undefined;
+      const min = pick(raw, 'min');
+      const max = pick(raw, 'max');
+      if (typeof min !== 'number' || (typeof max !== 'number' && max !== '*')) {
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyCardinality,
+          roleAt,
+          `Anatomy role ${role} cardinality requires numeric min and numeric or '*' max.`
+        );
+      }
+      if (
+        !Number.isInteger(min) ||
+        min < 0 ||
+        (typeof max === 'number' && (!Number.isInteger(max) || max < min))
+      ) {
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyCardinality,
+          roleAt,
+          `Anatomy role ${role} cardinality must satisfy integer 0 <= min <= max.`
+        );
+      }
+      return { min, max, source: host.spanOf(roleAt) };
+    };
+    const relations: IR.AnatomyRelationIR[] = Array.isArray(relationData)
+      ? relationData.map((relation) => {
+          const relationAt = call;
+          const kind = pick(relation, 'kind');
+          const parent = pick(relation, 'parent');
+          const child = pick(relation, 'child');
+          if (kind !== 'contains' || typeof parent !== 'string' || typeof child !== 'string') {
+            rejectAnatomy(
+              DIAGNOSTIC_CODES.anatomyRelation,
+              relationAt,
+              'Anatomy relations require kind "contains" and string parent/child roles.'
+            );
+          }
+          if (
+            rolesV !== null &&
+            typeof rolesV === 'object' &&
+            !Array.isArray(rolesV) &&
+            (!Object.hasOwn(rolesV, parent) || !Object.hasOwn(rolesV, child))
+          )
+            rejectAnatomy(
+              DIAGNOSTIC_CODES.anatomyRelation,
+              relationAt,
+              'Anatomy relation endpoints must reference declared roles.'
+            );
+          return { kind, parent, child, source: host.spanOf(relationAt) };
+        })
+      : [];
+    const roles: IR.AnatomyRole[] = Object.entries(rolesV ?? {}).map(([name, ro]) => {
+      const roleAt = host.at(rolesV, name, call);
+      const cardinality = readCardinality(name, roleAt);
+      const part = <T>(k: string, f: (d: unknown, s: (x: unknown) => IR.ValueType) => T) =>
+        Object.entries(pick(ro, k) ?? {}).map(([n, d]) => {
+          const pAt = host.at(pick(ro, k), n, call);
+          return {
+            name: n,
+            ...f(
+              d,
+              (x) =>
+                scalar.get(x) ?? fail('producer/anatomy', pAt, `Role ${name} needs part scalars.`)
+            ),
+            source: host.spanOf(pAt),
+          };
+        });
+      return {
+        name,
+        states: part('states', (d, s) => ({ type: s(d) })),
+        actions: part('actions', (d, s) => ({ params: [d].flat().map(s) })),
+        focusSelf: !!pick(ro, 'focusSelf'),
+        ...(cardinality ? { cardinality } : {}),
+        source: host.spanOf(roleAt),
+      };
+    });
+    return {
+      id: host.declare(`fam:${host.families.length}`, call),
+      debugName,
+      roles,
+      ...(relationsV !== undefined ? { relations } : {}),
+      source: host.spanOf(call),
+    };
+  });
+}
