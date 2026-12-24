@@ -9,7 +9,7 @@ export function isSiteButtonActivation(event: Event): boolean {
     !(
       currentTarget instanceof HTMLElement &&
       currentTarget.matches(
-        'wc-shadcn-button, wc-brutalist-button, wc-duostrap-button, wc-liquid-glass-button'
+        'wc-site-shadcn-button, wc-site-brutalist-button, wc-site-duostrap-button, wc-site-liquid-glass-button, wc-shadcn-button, wc-brutalist-button, wc-duostrap-button, wc-liquid-glass-button'
       )
     ) || event instanceof CustomEvent
   );

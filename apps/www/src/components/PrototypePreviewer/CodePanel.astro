@@ -4,14 +4,10 @@ import StaticLucideIcon from '../StaticLucideIcon.astro';
 import CodeScrollArea from './CodeScrollArea.astro';
 import SiteCopyBootstrap from '../SiteCopyBootstrap.astro';
 import {
-  previewButtonTag,
   resolvePreviewControlFamily,
-  resolveSiteLibraryFamily,
-  siteControlTags,
+  siteButtonTag,
   type PreviewControlFamily,
 } from '../site-library-family';
-const siteFamily = resolveSiteLibraryFamily(Astro.url.pathname);
-const defaultSiteControls = siteControlTags(siteFamily);
 const isChinese = Astro.url.pathname.startsWith('/zh-cn/');
 import { highlightCode, type CodeLang, type HighlightLinesInput } from './code-highlight';
 
@@ -68,10 +64,7 @@ const {
   panelRole = 'tabpanel',
 } = Astro.props;
 const effectiveControlFamily = resolvePreviewControlFamily(Astro.url.pathname, controlFamily);
-const Button =
-  effectiveControlFamily === siteFamily
-    ? defaultSiteControls.Button
-    : previewButtonTag(effectiveControlFamily);
+const Button = siteButtonTag(effectiveControlFamily);
 const highlighted = await highlightCode(code, lang, { highlightLines });
 ---
 

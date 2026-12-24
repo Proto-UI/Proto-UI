@@ -25,7 +25,7 @@ afterEach(async () => {
   await flush();
 });
 
-describe('S5 native Shadow text surface', () => {
+describe('Native Shadow text surface', () => {
   it.each(['single', 'multiline'] as const)(
     'keeps an initially absent %s editor detached inside another ShadowRoot',
     async (lineMode) => {

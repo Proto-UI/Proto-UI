@@ -137,7 +137,7 @@ describe('lowered hook coverage', () => {
     });
   });
 
-  describe('PR925 source provenance regressions', () => {
+  describe('lowered hook source provenance behavior', () => {
     const expectSourceUsages = (
       scan: ReturnType<typeof scanRuleStateReads>,
       producerFile: string,

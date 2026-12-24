@@ -4,12 +4,17 @@ import { createPreviewMaterialSink } from './PrototypePreviewer/preview-material
 import { headerButtonProps, headerIconButtonLayout } from './site-header-control-recipes';
 import { bindSiteSelectDismissal } from './site-select-dismissal';
 import {
+  siteButtonTag,
   siteControlTags,
   type PreviewControlFamily,
   type SiteLibraryFamily,
 } from './site-library-family';
+import { mapSiteButtonProps } from './site-button-props';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import bootstrapButton from '@proto.ui/prototypes-duostrap/button';
+import { ShadcnButton } from '../generated/compiled/wc/shadcn-button';
+import { BrutalistButton } from '../generated/compiled/wc/brutalist-button';
+import { DuostrapButton } from '../generated/compiled/wc/duostrap-button';
+import { LiquidGlassButton } from '../generated/compiled/wc/liquid-glass-button';
 import {
   selectContent as bootstrapSelectContent,
   selectGroup as bootstrapSelectGroup,
@@ -21,7 +26,6 @@ import {
   selectTrigger as bootstrapSelectTrigger,
   selectValue as bootstrapSelectValue,
 } from '@proto.ui/prototypes-duostrap/select';
-import brutalistButton from '@proto.ui/prototypes-brutalist/button';
 import {
   selectContent as brutalistSelectContent,
   selectItem as brutalistSelectItem,
@@ -29,8 +33,6 @@ import {
   selectTrigger as brutalistSelectTrigger,
   selectValue as brutalistSelectValue,
 } from '@proto.ui/prototypes-brutalist/select';
-import liquidGlassButton from '@proto.ui/prototypes-liquid-glass/button';
-import shadcnButton from '@proto.ui/prototypes-shadcn/button';
 import {
   selectContent as shadcnSelectContent,
   selectGroup as shadcnSelectGroup,
@@ -49,7 +51,6 @@ import {
  * accidentally defines a second constructor for a preview element.
  */
 const siteProjections = [
-  ['wc-duostrap-button', bootstrapButton],
   ['wc-duostrap-select-root', bootstrapSelectRoot],
   ['wc-duostrap-select-trigger', bootstrapSelectTrigger],
   ['wc-duostrap-select-value', bootstrapSelectValue],
@@ -59,14 +60,11 @@ const siteProjections = [
   ['wc-duostrap-select-viewport', bootstrapSelectViewport],
   ['wc-duostrap-select-group', bootstrapSelectGroup],
   ['wc-duostrap-select-item-text', bootstrapSelectItemText],
-  ['wc-brutalist-button', brutalistButton],
   ['wc-brutalist-select-root', brutalistSelectRoot],
   ['wc-brutalist-select-trigger', brutalistSelectTrigger],
   ['wc-brutalist-select-value', brutalistSelectValue],
   ['wc-brutalist-select-content', brutalistSelectContent],
   ['wc-brutalist-select-item', brutalistSelectItem],
-  ['wc-liquid-glass-button', liquidGlassButton],
-  ['wc-shadcn-button', shadcnButton],
   ['wc-shadcn-select-root', shadcnSelectRoot],
   ['wc-shadcn-select-trigger', shadcnSelectTrigger],
   ['wc-shadcn-select-value', shadcnSelectValue],
@@ -92,10 +90,86 @@ export type SiteSelectRoot = HTMLElement & {
 const siteSelectProps = new WeakMap<SiteSelectRoot, Record<string, unknown>>();
 const pendingSelectReplays = new WeakSet<SiteSelectRoot>();
 
+const siteButtonProjections = [
+  [siteButtonTag('shadcn'), ShadcnButton],
+  [siteButtonTag('brutalist'), BrutalistButton],
+  [siteButtonTag('duostrap'), DuostrapButton],
+  [siteButtonTag('liquid-glass'), LiquidGlassButton],
+] as const;
+
+type CompiledSiteButton = HTMLElement & {
+  setProps?: (props: Record<string, unknown>) => void;
+};
+
+const siteButtonSeeds = new WeakMap<HTMLElement, Record<string, unknown>>();
+const siteButtonStyleWrites = new WeakMap<HTMLElement, Map<string, string>>();
+
+function isSiteButtonTag(localName: string): boolean {
+  return siteButtonProjections.some(([tag]) => tag === localName);
+}
+
+function toCssPropertyName(key: string): string {
+  return key.startsWith('--') ? key : key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+}
+
+function applyCompiledButtonSurfaceStyle(
+  target: HTMLElement,
+  surfaceStyle: Record<string, unknown> | undefined
+): void {
+  const previous = siteButtonStyleWrites.get(target) ?? new Map<string, string>();
+  const next = new Map<string, string>();
+  if (surfaceStyle) {
+    for (const [rawKey, rawValue] of Object.entries(surfaceStyle)) {
+      if (rawValue === undefined || rawValue === null) continue;
+      const cssName = toCssPropertyName(rawKey);
+      const cssValue = String(rawValue);
+      next.set(cssName, cssValue);
+      if (previous.get(cssName) !== cssValue) target.style.setProperty(cssName, cssValue, '');
+    }
+  }
+  for (const cssName of previous.keys()) {
+    if (!next.has(cssName)) target.style.removeProperty(cssName);
+  }
+  siteButtonStyleWrites.set(target, next);
+}
+
+function applyButtonProps(button: HTMLElement, props: Record<string, unknown>): void {
+  if (!isSiteButtonTag(button.localName)) {
+    applyProps(button, props);
+    return;
+  }
+  const { surfaceStyle, ...elementProps } = props;
+  // Seed the complete bag so a later customElements.define upgrade renders the
+  // site recipe on its first synchronous frame rather than Button defaults.
+  siteButtonSeeds.set(button, elementProps);
+  applyCompiledButtonSurfaceStyle(
+    button,
+    surfaceStyle && typeof surfaceStyle === 'object'
+      ? (surfaceStyle as Record<string, unknown>)
+      : undefined
+  );
+  const compiled = button as CompiledSiteButton;
+  if (typeof compiled.setProps === 'function') compiled.setProps(elementProps);
+}
+
+function withCompiledButtonSeed<TBase extends new (...args: any[]) => CompiledSiteButton>(
+  Base: TBase
+): TBase {
+  const connect: unknown = Reflect.get(Base.prototype, 'connectedCallback');
+  return class extends Base {
+    connectedCallback() {
+      const seed = siteButtonSeeds.get(this);
+      if (seed) this.setProps?.(seed);
+      if (typeof connect === 'function') Reflect.apply(connect, this, []);
+    }
+  } as unknown as TBase;
+}
+
 function buttonControlFamily(element: HTMLElement): PreviewControlFamily {
-  if (element.localName.startsWith('wc-liquid-glass-')) return 'liquid-glass';
-  if (element.localName.startsWith('wc-duostrap-')) return 'duostrap';
-  return element.localName.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
+  const tag = element.localName.replace(/^wc-site-/, 'wc-');
+  if (tag.startsWith('wc-liquid-glass-')) return 'liquid-glass';
+  if (tag.startsWith('wc-duostrap-')) return 'duostrap';
+  return tag.startsWith('wc-brutalist-') ? 'brutalist' : 'shadcn';
 }
 
 function siteControlFamily(element: HTMLElement): SiteLibraryFamily {
@@ -172,11 +246,16 @@ function closeSelectAfterValueChange(root: SiteSelectRoot): void {
 }
 
 export function registerSiteControls(): void {
-  // define upgrades all connected hosts. Seed adapter WeakMap props first so
-  // the first mount consumes the same recipe as SSR, never Button defaults.
+  // Seed Button bags before define upgrades any connected host, so the first
+  // compiled render already carries the site recipe rather than defaults.
   document
-    .querySelectorAll<HTMLElement>('wc-shadcn-button[data-site-shadcn-button], [data-site-button]')
+    .querySelectorAll<HTMLElement>('[data-site-button], [data-site-shadcn-button]')
     .forEach(initializeButton);
+  for (const [tagName, Base] of siteButtonProjections) {
+    if (!customElements.get(tagName)) {
+      customElements.define(tagName, withCompiledButtonSeed(Base));
+    }
+  }
   for (const [tagName, prototype] of siteProjections) {
     if (customElements.get(tagName)) continue;
     const constructor = AdaptToWebComponent(prototype, {
@@ -231,8 +310,8 @@ function applyProps(element: HTMLElement, props: Record<string, unknown>): void 
   queueMicrotask(() => (element as SiteSelectRoot).setProps?.(props));
 }
 
-/** Header sizing is a consumer override through the adapter's normalized
- * surfaceStyle input, not an external selector competing with Proto styles. */
+/** Header sizing is a consumer override through inline custom-property and
+ * layout inputs on compiled hosts (surfaceStyle on adapter hosts). */
 function headerSurfaceStyle(element: HTMLElement, kind: 'button' | 'root' | 'trigger' | 'value') {
   if (!element.closest('[data-site-header]')) return undefined;
   if (kind === 'root') return { width: '100%', minWidth: '0', maxWidth: '100%' };
@@ -261,54 +340,6 @@ function headerSurfaceStyle(element: HTMLElement, kind: 'button' | 'root' | 'tri
   return headerIconButtonLayout();
 }
 
-function mapSiteButtonProps(
-  family: PreviewControlFamily,
-  rawVariant?: string,
-  rawSize?: string
-): Record<string, unknown> {
-  const props: Record<string, unknown> = {};
-  if (family === 'brutalist') {
-    if (rawVariant) {
-      props.variant = ['ghost', 'outline', 'secondary'].includes(rawVariant)
-        ? 'surface'
-        : rawVariant;
-    }
-    if (rawSize) props.size = rawSize;
-    return props;
-  }
-  if (family === 'duostrap') {
-    if (rawVariant) {
-      props.variant = ['ghost', 'outline', 'secondary'].includes(rawVariant)
-        ? 'default'
-        : rawVariant;
-    }
-    if (rawSize) {
-      props.size =
-        rawSize === 'sm' || rawSize === 'icon'
-          ? 'small'
-          : rawSize === 'lg'
-            ? 'large'
-            : rawSize === 'xs'
-              ? 'mini'
-              : rawSize;
-    }
-    return props;
-  }
-  if (family === 'liquid-glass') {
-    if (rawVariant) {
-      props.variant = ['ghost', 'outline', 'secondary', 'default'].includes(rawVariant)
-        ? 'regular'
-        : rawVariant;
-    }
-    if (rawSize) props.size = rawSize === 'xs' ? 'sm' : rawSize;
-    props.material = 'opaque';
-    return props;
-  }
-  if (rawVariant) props.variant = rawVariant;
-  if (rawSize) props.size = rawSize;
-  return props;
-}
-
 function initializeButton(button: HTMLElement): void {
   const family = buttonControlFamily(button);
   button.dataset.siteControlFamily = family;
@@ -326,10 +357,12 @@ function initializeButton(button: HTMLElement): void {
       props,
       headerButtonProps(family, button.dataset.headerButtonSize ?? button.dataset.size ?? 'icon')
     );
+  if (family === 'shadcn' && button.dataset.styleProfile && props.styleProfile === undefined)
+    props.styleProfile = button.dataset.styleProfile;
   if (button.dataset.disabled === 'true') props.disabled = true;
   const surfaceStyle = headerSurfaceStyle(button, 'button');
   if (surfaceStyle) props.surfaceStyle = surfaceStyle;
-  applyProps(button, props);
+  applyButtonProps(button, props);
   button.dataset.siteShadcnInitialized = '1';
 }
 
@@ -531,12 +564,12 @@ export function initSiteControls(root: ParentNode = document): void {
 
   if (
     root instanceof HTMLElement &&
-    root.matches('wc-shadcn-button[data-site-shadcn-button], [data-site-button]')
+    root.matches('[data-site-button], [data-site-shadcn-button]')
   ) {
     initializeButton(root);
   }
   root
-    .querySelectorAll<HTMLElement>('wc-shadcn-button[data-site-shadcn-button], [data-site-button]')
+    .querySelectorAll<HTMLElement>('[data-site-button], [data-site-shadcn-button]')
     .forEach(initializeButton);
 
   const selectRoots: SiteSelectRoot[] = [];

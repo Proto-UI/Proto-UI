@@ -205,6 +205,10 @@ Other controls differ. The knob of a slider loses about 20 pt of the way when th
 
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
+### A menu that changes side
+
+This is our own rule. We have no example from Apple: the page behind an open menu does not scroll in the recordings. When an open menu no longer fits on its side of the trigger, it moves to the other side with a spring (response 0.35, damping 1). It follows the trigger while it moves. It opens in place without a slide, and it returns only when the first side has 16 px to spare. The numbers are chosen, not measured. The rule lives in the shared positioning, so every popup has it.
+
 ### Every control has these states
 
 Compare all of them, light and dark: at rest, under the pointer, held, dragged, just released, selected, focused by the keyboard, disabled. The held and dragged states need the complex background too.

@@ -2,6 +2,8 @@ import { setElementProps } from '@proto.ui/adapter-web-component';
 import { enhanceInstallCommandTabs, type InstallCommandTabsProjection } from './code-example-tabs';
 import { enhanceCodeScrollArea } from './PrototypePreviewer/code-scroll-area-client';
 import { isSiteButtonActivation } from './site-button-activation';
+import { mapSiteButtonProps } from './site-button-props';
+import type { PreviewControlFamily } from './site-library-family';
 
 const cards = new WeakMap<HTMLElement, () => void>();
 
@@ -25,17 +27,24 @@ function initInstallCommandCard(card: HTMLElement): void {
       const active = item.dataset.managerTab === manager;
       item.classList.toggle('install-command-card__manager--active', active);
       item.setAttribute('aria-pressed', String(active));
-      setElementProps(item, {
-        variant:
-          item.dataset.siteControlFamily === 'brutalist'
-            ? active
-              ? 'solid'
-              : 'surface'
-            : active
-              ? 'secondary'
-              : 'ghost',
-        size: 'sm',
-      });
+      const family = (item.dataset.siteControlFamily ??
+        (item.localName.startsWith('wc-site-')
+          ? item.localName.slice('wc-site-'.length, -'-button'.length)
+          : undefined)) as PreviewControlFamily | undefined;
+      const rawVariant =
+        family === 'brutalist' ? (active ? 'solid' : 'surface') : active ? 'secondary' : 'ghost';
+      const compiled = item as HTMLElement & {
+        setProps?: (props: Record<string, unknown>) => void;
+      };
+      if (
+        item.localName.startsWith('wc-site-') &&
+        family &&
+        typeof compiled.setProps === 'function'
+      ) {
+        compiled.setProps(mapSiteButtonProps(family, rawVariant, 'sm'));
+      } else {
+        setElementProps(item, { variant: rawVariant, size: 'sm' });
+      }
     }
     for (const panel of panels) {
       const active = panel.dataset.commandPanel === manager;

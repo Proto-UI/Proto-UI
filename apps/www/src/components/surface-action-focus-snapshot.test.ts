@@ -3,7 +3,7 @@ import { snapshotStartupStyle, codeStartupPaintCss } from './site-startup-paint'
 
 // Real Surface setup and Rule compilation, not a mocked tw/feedback collector.
 // These snapshots are style-only evidence, not native focus or browser acceptance.
-describe('Surface action focus map consumer regression', () => {
+describe('Surface action focus map consumer sync', () => {
   it('mounts the default passive Surface even when action rules are inactive', async () => {
     const tokens = await snapshotStartupStyle('shadcn-surface', {});
     expect(tokens.length).toBeGreaterThan(0);

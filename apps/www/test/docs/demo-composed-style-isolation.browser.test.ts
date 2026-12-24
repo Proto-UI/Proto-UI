@@ -182,7 +182,7 @@ afterAll(async () => {
   await stopServer();
 }, 60_000);
 
-describe.sequential('composed style isolation browser regressions', () => {
+describe.sequential('composed style isolation browser behavior', () => {
   it('paints the focus ring on the focused Switch and not on its thumb', async () => {
     const { context, page, previewer } = await openRoute(browser, baseUrl, BRUTALIST_SWITCH_ROUTE, {
       width: 1440,
