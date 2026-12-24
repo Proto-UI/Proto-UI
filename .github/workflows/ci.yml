@@ -535,6 +535,9 @@ jobs:
             export PUI_CHROMIUM_EXECUTABLE="$CHROME"
           fi
           export PROTO_UI_RUNTIME_EVIDENCE_DIR="$RUNNER_TEMP/runtime-ci"
+          # One target directory, so the compiler tests build GPUI once and not per test crate.
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/cargo-target"
+          export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
           mkdir -p "$PROTO_UI_RUNTIME_EVIDENCE_DIR"
           git rev-parse HEAD | tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/source-sha.txt"
           # Preserve each original check and its exit status, but collect later
