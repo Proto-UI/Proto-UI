@@ -300,8 +300,9 @@ const parts = {
       { ...press, events: 1 },
       {
         props: { variant: 'noShadow', color: 'mint', size: 'lg', wrap: true },
-        has: ['bg-mint', 'min-h-11', 'whitespace-normal'],
-        lacks: ['translate-x-1'],
+        // The pointer from the hover step is still over the button.
+        has: ['bg-mint/80', 'min-h-11', 'whitespace-normal'],
+        lacks: ['translate-x-0.5', 'translate-x-1'],
       },
       {
         props: { variant: 'surface', size: 'icon', disabled: true },
