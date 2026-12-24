@@ -72,7 +72,11 @@ alive() { xcrun simctl spawn "$device" launchctl list | grep "UIKitApplication:$
 settled() {
   local file=$1 try
   shift
-  launch "$@" && arrived || return 1
+  # A setting can reach the app late, right after it was changed. One more start; then the frame fails.
+  if ! { launch "$@" && arrived; }; then
+    sleep 5
+    { launch "$@" && arrived; } || return 1
+  fi
   sleep 2
   xcrun simctl io "$device" screenshot --type=png "$file" 2> /dev/null
   for try in 1 2 3 4 5; do
