@@ -16,7 +16,12 @@ import {
   type SourceSpan,
   type ValueType,
 } from '../ir.ts';
-import type { BodyAnalysis, ContextRequirement, LoweredUnit } from '../middle.ts';
+import {
+  affectedObservers,
+  type BodyAnalysis,
+  type ContextRequirement,
+  type LoweredUnit,
+} from '../middle.ts';
 import { withRustOrigin, type Expr, type Item, type Stmt, type Type } from './rust-ast.ts';
 import type { RustExprs, Val } from './rust-expr.ts';
 import { RustTypes } from './rust-data.ts';
@@ -362,7 +367,9 @@ function lowerBody(
     reqStyle,
     partRoles,
   });
-  const observers = createBodyObserverContext(storage);
+  const observers = createBodyObserverContext(storage, (published) =>
+    affectedObservers(storage.info.observers, published)
+  );
   const flows = createBodyFlowContext({ ...storage, ...observers });
   const ctx: BodyLoweringContext = { ...storage, ...observers, ...flows };
   const { entry, actions, created, unmounted, entries } = lowerBodyEntries(ctx);

@@ -1,5 +1,5 @@
 /** Watched field tracking, after-frame deferral and observer preparation for Rust bodies. */
-import { affectedObservers } from '../../middle.ts';
+import type { affectedObservers } from '../../middle.ts';
 import { withRustOrigin, type Expr, type Stmt } from '../rust-ast.ts';
 import { rField, rIdent, rPath } from '../rust-data.ts';
 import type { BodyStorageContext } from './storage.ts';
@@ -7,7 +7,10 @@ import type { Receiver } from './types.ts';
 
 export type BodyObserverContext = ReturnType<typeof createBodyObserverContext>;
 
-export function createBodyObserverContext(base: BodyStorageContext) {
+export function createBodyObserverContext(
+  base: BodyStorageContext,
+  matchAffectedObservers: (published: readonly string[]) => ReturnType<typeof affectedObservers>
+) {
   const { info, beh, x, value, types, host, name, behIdx, parts, facts, body } = base;
   const watched = [...new Set(info.observers.observers.flatMap((o) => o.watched))];
   const watchedIdx = new Map(watched.map((id, i) => [id, i]));
@@ -31,7 +34,7 @@ export function createBodyObserverContext(base: BodyStorageContext) {
     created: createdWaits.includes(fn),
   }));
   const prepareObservers = (published: readonly string[]) => {
-    const matched = affectedObservers(info.observers, published);
+    const matched = matchAffectedObservers(published);
     const affected = [...new Set(matched.flatMap((o) => o.watched))];
     const flag = (id: string) => rPath(`observer_changed_${watchedIdx.get(id)!}`);
     const checks: Stmt[] = affected.map((id) => {
