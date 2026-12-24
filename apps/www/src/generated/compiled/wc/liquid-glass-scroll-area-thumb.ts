@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -38,8 +38,6 @@ type LiquidGlassScrollAreaThumbView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
 };
@@ -103,6 +101,11 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassScrollAreaThumbView | undefined;
     #open(): LiquidGlassScrollAreaThumbView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "thumb">("thumb", false);
@@ -188,18 +191,14 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -209,21 +208,14 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             this.#sync?.();
             const $rendered: readonly unknown[] = [when_2($renderInputs.material), this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow"]) : []), ...(when_3(preference_reducedTransparency, preference_forcedColors) ? Object.freeze(["ring-1", "ring-inset", "ring-foreground/10"]) : []), ...(when_4(preference_contrast) ? Object.freeze(["bg-foreground", "border-border"]) : []), ...(when_5(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : []), ...(when_6(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" ");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-full", "border", "border-transparent", "bg-muted-foreground", "text-background", "transition-shadow"]) : []), ...(when_3(preference_reducedTransparency, preference_forcedColors) ? Object.freeze(["ring-1", "ring-inset", "ring-foreground/10"]) : []), ...(when_4(preference_contrast) ? Object.freeze(["bg-foreground", "border-border"]) : []), ...(when_5(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : []), ...(when_6(preference_reducedMotion) ? Object.freeze(["transition-none"]) : [])]).tokens.join(" "));
             $geometry.commitRender($rendered);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -239,6 +231,7 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             }
         };
     }
@@ -256,11 +249,15 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.rebindAnatomy();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.bind(view.root);
-        view.render();
+        this.#root = this;
+        try {
+            view.bind(view.root);
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -280,10 +277,8 @@ class LiquidGlassScrollAreaThumb extends HTMLElement {
                 if (!this.isConnected) {
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

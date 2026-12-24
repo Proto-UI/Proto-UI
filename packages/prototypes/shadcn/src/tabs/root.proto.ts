@@ -19,7 +19,7 @@ const tabsRoot = definePrototype({
       when: (read) => read.get(orientation) === 'horizontal',
       style: tw('flex-col'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

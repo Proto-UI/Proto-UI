@@ -73,7 +73,7 @@ const component = createParts([], {
 });
 
 const find = (host, text) =>
-  [...host.querySelectorAll('div')].findLast((el) => el.textContent === text);
+  [...host.querySelectorAll('*')].findLast((el) => el.textContent === text);
 
 /** A custom element class has one name, so each element needs a class of its own. */
 const own = (target, Part) => (target === 'web-components' ? class extends Part {} : Part);

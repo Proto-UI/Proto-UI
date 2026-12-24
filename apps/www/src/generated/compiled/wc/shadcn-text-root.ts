@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function when(actionProfile_2: string): boolean {
@@ -294,7 +294,11 @@ class ShadcnTextRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnTextRootView | undefined;
     #open(): ShadcnTextRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -323,7 +327,7 @@ class ShadcnTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(when($renderInputs.actionProfile) ? Object.freeze(["leading-5"]) : []), ...(when_2($renderInputs.actionProfile) ? Object.freeze(["leading-4"]) : []), ...(when_3($renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_4($renderInputs.actionProfile) ? Object.freeze(["uppercase", "tracking-widest"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_10($renderInputs.size) ? Object.freeze(["text-2xl"]) : []), ...(when_11($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_12($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_13($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_14($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_15($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_16($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_17($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_18($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_19($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_20($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_21($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_22($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_23($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_24($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_25($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-tight"]) : []), ...(when_26($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-snug"]) : []), ...(when_27($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-normal"]) : []), ...(when_28($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_29($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-normal"]) : []), ...(when_30($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tighter"]) : []), ...(when_31($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tight"]) : []), ...(when_32($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_33($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_34($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_35($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_36($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.actionProfile) ? Object.freeze(["leading-5"]) : []), ...(when_2($renderInputs.actionProfile) ? Object.freeze(["leading-4"]) : []), ...(when_3($renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_4($renderInputs.actionProfile) ? Object.freeze(["uppercase", "tracking-widest"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["text-xs"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["text-sm"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["text-base"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["text-lg"]) : []), ...(when_9($renderInputs.size) ? Object.freeze(["text-xl"]) : []), ...(when_10($renderInputs.size) ? Object.freeze(["text-2xl"]) : []), ...(when_11($renderInputs.size) ? Object.freeze(["text-3xl"]) : []), ...(when_12($renderInputs.size) ? Object.freeze(["text-4xl"]) : []), ...(when_13($renderInputs.size) ? Object.freeze(["text-5xl"]) : []), ...(when_14($renderInputs.tone) ? Object.freeze(["text-foreground"]) : []), ...(when_15($renderInputs.tone) ? Object.freeze(["text-muted-foreground"]) : []), ...(when_16($renderInputs.tone) ? Object.freeze(["text-inherit"]) : []), ...(when_17($renderInputs.weight) ? Object.freeze(["font-normal"]) : []), ...(when_18($renderInputs.weight) ? Object.freeze(["font-medium"]) : []), ...(when_19($renderInputs.weight) ? Object.freeze(["font-semibold"]) : []), ...(when_20($renderInputs.weight) ? Object.freeze(["font-bold"]) : []), ...(when_21($renderInputs.font) ? Object.freeze(["font-sans"]) : []), ...(when_22($renderInputs.font) ? Object.freeze(["font-heading"]) : []), ...(when_23($renderInputs.font) ? Object.freeze(["font-mono"]) : []), ...(when_24($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-[1.1]"]) : []), ...(when_25($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-tight"]) : []), ...(when_26($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-snug"]) : []), ...(when_27($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-normal"]) : []), ...(when_28($renderInputs.leading, $renderInputs.actionProfile) ? Object.freeze(["leading-relaxed"]) : []), ...(when_29($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-normal"]) : []), ...(when_30($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tighter"]) : []), ...(when_31($renderInputs.tracking, $renderInputs.actionProfile) ? Object.freeze(["tracking-tight"]) : []), ...(when_32($renderInputs.emphasis) ? Object.freeze(["not-italic"]) : []), ...(when_33($renderInputs.emphasis) ? Object.freeze(["italic"]) : []), ...(when_34($renderInputs.decoration) ? Object.freeze(["no-underline"]) : []), ...(when_35($renderInputs.decoration) ? Object.freeze(["underline"]) : []), ...(when_36($renderInputs.decoration) ? Object.freeze(["line-through"]) : [])]).tokens.join(" "));
         };
         return this.#view = {
             root: this,
@@ -331,7 +335,7 @@ class ShadcnTextRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
+                this.#hostRoot.release();
             }
         };
     }
@@ -342,7 +346,13 @@ class ShadcnTextRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

@@ -2,7 +2,7 @@
 // Source: packages/prototypes/base/src/surface/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 type BaseSurfaceRootView = {
     readonly root: HTMLElement;
@@ -201,6 +201,11 @@ class BaseSurfaceRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BaseSurfaceRootView | undefined;
     #open(): BaseSurfaceRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -230,6 +235,7 @@ class BaseSurfaceRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
+            this.#hostRoot.classes("");
         };
         return this.#view = {
             root: this,
@@ -237,6 +243,7 @@ class BaseSurfaceRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             }
         };
     }
@@ -247,7 +254,13 @@ class BaseSurfaceRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
@@ -112,8 +112,6 @@ type ShadcnCollapsibleRootView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
@@ -215,6 +213,11 @@ class ShadcnCollapsibleRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnCollapsibleRootView | undefined;
     #open(): ShadcnCollapsibleRootView {
         const $host = this;
@@ -437,34 +440,29 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, { open: () => open, disabled: () => disabled, requestOpen: (a0: boolean, a1: string) => observeNativeAction(requestOpen(a0, a1)) }, $d => [$d.subscribe("trigger", () => observeNativeAction(rejectDuplicateTrigger())), $d.subscribe("content", () => observeNativeAction(rejectDuplicateContent()))]);
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        _root.setAttribute("role", "group");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "w-full", "grid", "gap-2"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnCollapsibleRoot.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground", "w-full", "grid", "gap-2"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
             })));
+            this.#hostRoot.attribute("role", "group");
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -478,15 +476,9 @@ class ShadcnCollapsibleRoot extends HTMLElement {
                 observeNativeAction(syncProps());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -600,12 +592,16 @@ class ShadcnCollapsibleRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -621,9 +617,7 @@ class ShadcnCollapsibleRoot extends HTMLElement {
             const view = this.#view!;
             this.#off0?.();
             this.#off0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

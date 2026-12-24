@@ -17,7 +17,7 @@ const asyncRegionRoot = definePrototype({
     // or second busy state machine is added here.
     asAsyncRegionRoot();
     def.rule({ when: () => true, style: tw(ROOT_SURFACE_TOKENS) });
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 

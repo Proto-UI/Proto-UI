@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindViewEpoch, createElementContext, syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readCallback, readEnum, readText } from "@proto.ui/compiler/support/values";
 interface Base_tabsParts {
@@ -220,7 +220,11 @@ class DuostrapTabsRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: DuostrapTabsRootView | undefined;
     #open(): DuostrapTabsRootView {
         const $host = this;
@@ -478,7 +482,6 @@ class DuostrapTabsRoot extends HTMLElement {
                 }, requestValue: (a0: string) => observeNativeAction(requestValue(a0)), setActiveValue: (a0: string) => observeNativeAction(setActiveValue(a0)), validateSelection: () => observeNativeAction(validateSelection()) }, $d => [$d.subscribe("trigger", () => observeNativeAction(validateSelection()))]);
         });
         let $created = false;
-        this.setAttribute("role", "group");
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== this)
@@ -493,8 +496,14 @@ class DuostrapTabsRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            readCallback(this.#in_styleProjection, "DuostrapTabsRoot.styleProjection");
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["flex", "min-w-0", "gap-3", "text-foreground"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["flex-row", "items-start"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["flex", "min-w-0", "gap-3", "text-foreground"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["flex-col"]) : []), ...(when_3($renderInputs.orientation) ? Object.freeze(["flex-row", "items-start"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapTabsRoot.styleProjection")?.(Object.freeze({
+                value: value,
+                activeValue: activeValue,
+                orientation: $renderInputs.orientation,
+                activationMode: $renderInputs.activationMode
+            })));
+            this.#hostRoot.attribute("role", "group");
         };
         return this.#view = {
             root: this,
@@ -513,8 +522,7 @@ class DuostrapTabsRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
-                this.removeAttribute("role");
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -591,9 +599,15 @@ class DuostrapTabsRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);

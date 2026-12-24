@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
@@ -77,8 +77,6 @@ type ShadcnMeterLabelView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -130,6 +128,11 @@ class ShadcnMeterLabel extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnMeterLabelView | undefined;
     #open(): ShadcnMeterLabelView {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "label">("label", false);
@@ -221,18 +224,14 @@ class ShadcnMeterLabel extends HTMLElement {
             $partRelations.attach({ family: "fam:0", role: "label" }, _root_2, $signal);
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -240,9 +239,8 @@ class ShadcnMeterLabel extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-relaxed", "font-medium"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "tracking-wide", "uppercase"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "font-medium"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnMeterLabel.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(when($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs"]) : []), ...(when_2($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "leading-relaxed", "font-medium"]) : []), ...(when_3($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-xs", "font-semibold", "tracking-wide", "uppercase"]) : []), ...(when_4($renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["text-sm", "font-medium"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnMeterLabel.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
                 indeterminate: indeterminate,
@@ -250,7 +248,7 @@ class ShadcnMeterLabel extends HTMLElement {
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -264,13 +262,6 @@ class ShadcnMeterLabel extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_3 = this.#anatomyOff0;
@@ -286,6 +277,7 @@ class ShadcnMeterLabel extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -406,12 +398,16 @@ class ShadcnMeterLabel extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -433,10 +429,8 @@ class ShadcnMeterLabel extends HTMLElement {
             this.#off1 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#sync = undefined;
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

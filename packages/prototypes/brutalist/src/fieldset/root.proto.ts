@@ -10,6 +10,6 @@ export default definePrototype({
       style: tw('flex w-full min-w-0 flex-col gap-4 font-sans font-medium text-foreground'),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

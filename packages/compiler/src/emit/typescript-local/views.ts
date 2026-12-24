@@ -335,6 +335,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         children = [track];
       }
     }
+    if (node === ir.view && info.hostRoot) return host.slot(attributes);
     return host.element(
       node === ir.view && nativeControlTag ? nativeControlTag : node.tag,
       node.kind === 'svg',
@@ -495,7 +496,14 @@ export function assembleComponentModule(
     : renderSetup.length
       ? call(arrow(block([...renderSetup, f.createReturnStatement(wrappedView)])))
       : wrappedView;
-  const components = host.module(body, result, ir.view.kind === 'slot', publicHandle, lifecycle);
+  const components = host.module(
+    body,
+    result,
+    ir.view.kind === 'slot' || info.hostRoot,
+    publicHandle,
+    lifecycle,
+    info.localOnly
+  );
   if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(
     undefined,

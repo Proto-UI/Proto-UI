@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/async-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackBool } from "@proto.ui/compiler/support/values";
 export interface ShadcnAsyncRegionRootProjection {
@@ -61,7 +61,11 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "aria-busy"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnAsyncRegionRootView | undefined;
     #open(): ShadcnAsyncRegionRootView {
         const $readInputs = fallbackInputs(($prev?: unknown) => ({
@@ -107,9 +111,11 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            readCallback(this.#in_styleProjection, "ShadcnAsyncRegionRoot.styleProjection");
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
-            this.setAttribute("aria-busy", busy ? "true" : "false");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnAsyncRegionRoot.styleProjection")?.(Object.freeze({
+                busy: busy
+            })));
+            this.#hostRoot.attribute("aria-busy", busy ? "true" : "false");
         };
         return this.#view = {
             root: this,
@@ -117,8 +123,7 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
-                this.removeAttribute("aria-busy");
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -139,7 +144,13 @@ class ShadcnAsyncRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

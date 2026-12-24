@@ -71,7 +71,8 @@ async function traceRegion({ target, name }) {
     steps[label] = root.getAttribute('tabindex');
   };
   await settle();
-  const root = host.querySelector('div');
+  // The region is an empty root, so its custom element is the region.
+  const root = target === 'web-components' ? host.firstChild : host.querySelector('div');
   const button = document.createElement('button');
   await step('empty');
   root.append(button);
@@ -89,7 +90,7 @@ async function traceRegion({ target, name }) {
   await step('focus moved inside');
   dispose();
   button.remove();
-  await settle();
+  await step('retired');
   host.remove();
   return steps;
 }
@@ -116,6 +117,7 @@ test('a focus entry region is a tab stop only while nothing inside it is', async
         'entry enabled': value,
         'button enabled while the region has focus': value,
         'focus moved inside': value,
+        retired: null,
       });
       assert.deepEqual(await inputTraces(browser, target, 'EntryRegion', modules, traceRegion), {
         descend: {
@@ -126,6 +128,7 @@ test('a focus entry region is a tab stop only while nothing inside it is', async
           'entry enabled': '0',
           'button enabled while the region has focus': '0',
           'focus moved inside': null,
+          retired: null,
         },
         none: always(null),
         self: always('0'),

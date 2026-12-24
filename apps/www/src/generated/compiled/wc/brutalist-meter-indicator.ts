@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
@@ -49,8 +49,6 @@ type BrutalistMeterIndicatorView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -84,6 +82,11 @@ class BrutalistMeterIndicator extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "aria-hidden", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: BrutalistMeterIndicatorView | undefined;
     #open(): BrutalistMeterIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "indicator">("indicator", false);
@@ -151,36 +154,33 @@ class BrutalistMeterIndicator extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]"]) : []), ...(when_2(status) ? Object.freeze(["bg-primary"]) : []), ...(when_3(status) ? Object.freeze(["bg-canary"]) : []), ...(when_4(status) ? Object.freeze(["bg-destructive"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistMeterIndicator.styleProjection")?.(Object.freeze({
-                value: value,
-                percentage: percentage,
-                indeterminate: indeterminate,
-                status: status
-            })));
-            _root.style.setProperty("--pui-percentage", String(percentage));
-            _root.setAttribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]"]) : []), ...(when_2(status) ? Object.freeze(["bg-primary"]) : []), ...(when_3(status) ? Object.freeze(["bg-canary"]) : []), ...(when_4(status) ? Object.freeze(["bg-destructive"]) : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
+            this.#hostRoot.styles({
+                ...readCallback(this.#in_styleProjection, "BrutalistMeterIndicator.styleProjection")?.(Object.freeze({
+                    value: value,
+                    percentage: percentage,
+                    indeterminate: indeterminate,
+                    status: status
+                })),
+                "--pui-percentage": String(percentage)
+            });
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -194,13 +194,6 @@ class BrutalistMeterIndicator extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -216,6 +209,7 @@ class BrutalistMeterIndicator extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -298,12 +292,16 @@ class BrutalistMeterIndicator extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         this.#view?.bind(null);
@@ -322,9 +320,7 @@ class BrutalistMeterIndicator extends HTMLElement {
             this.#off0 = undefined;
             this.#anatomyOff0?.();
             this.#anatomyOff0 = undefined;
-            view.unslot();
             this.#root = undefined;
-            _root.remove();
             view.retire();
         });
     }

@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -114,8 +114,6 @@ type LiquidGlassButtonView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
     readonly handle: LiquidGlassButtonHandle;
@@ -301,6 +299,11 @@ class LiquidGlassButton extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassButtonView | undefined;
     #open(): LiquidGlassButtonView {
         const $host = this;
@@ -548,19 +551,39 @@ class LiquidGlassButton extends HTMLElement {
                     return;
                 observeNativeAction(preventSpace());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerLeave());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerCancel());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -612,21 +635,14 @@ class LiquidGlassButton extends HTMLElement {
             }, $triggerRoute);
         }, () => observeCallback(clearTransientInteraction(dispatchViewCleanup)));
         let $created = false;
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        let $styleKeys: string[] = [];
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -636,24 +652,22 @@ class LiquidGlassButton extends HTMLElement {
             this.#sync?.();
             const $rendered: readonly unknown[] = [when_15($renderInputs.variant, $renderInputs.material, disabled, pressed), when_16($renderInputs.variant, $renderInputs.material, disabled, pressed), when_17($renderInputs.variant, $renderInputs.material, disabled, pressed), when_18($renderInputs.variant, $renderInputs.material, disabled, pressed), when_19($renderInputs.variant, $renderInputs.material, disabled, pressed), when_20($renderInputs.variant, $renderInputs.material, disabled, pressed), this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "border", "border-border", "font-medium", "select-none", "cursor-pointer", "shadow-sm"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-shadow", "duration-150"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-3.5", "py-1.5", "text-xs", "gap-1.5"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-5", "py-2", "text-sm", "gap-2"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-6", "py-2.5", "text-base", "gap-2"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["size-9", "p-0"]) : []), ...(when_9($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...(when_10($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_13($renderInputs.variant) ? Object.freeze(["bg-destructive", "text-destructive-foreground"]) : []), ...(when_14(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_21(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" ");
-            if ($styleKeys.length)
-                Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
-            const $style = readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["select-none"]) : []), ...(true ? Object.freeze(["inline-flex", "box-border", "shrink-0", "items-center", "justify-center", "rounded-full", "border", "border-border", "font-medium", "select-none", "cursor-pointer", "shadow-sm"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-shadow", "duration-150"]) : []), ...(when_4(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_5($renderInputs.size) ? Object.freeze(["px-3.5", "py-1.5", "text-xs", "gap-1.5"]) : []), ...(when_6($renderInputs.size) ? Object.freeze(["px-5", "py-2", "text-sm", "gap-2"]) : []), ...(when_7($renderInputs.size) ? Object.freeze(["px-6", "py-2.5", "text-base", "gap-2"]) : []), ...(when_8($renderInputs.size) ? Object.freeze(["size-9", "p-0"]) : []), ...(when_9($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-nowrap"]) : []), ...(when_10($renderInputs.size, $renderInputs.wrap) ? Object.freeze(["whitespace-normal", "min-w-0", "max-w-full", "wrap-anywhere", "text-center"]) : []), ...(when_11($renderInputs.variant) ? Object.freeze(["bg-secondary", "text-secondary-foreground"]) : []), ...(when_12($renderInputs.variant) ? Object.freeze(["bg-primary", "text-primary-foreground"]) : []), ...(when_13($renderInputs.variant) ? Object.freeze(["bg-destructive", "text-destructive-foreground"]) : []), ...(when_14(focusVisible, disabled, hovered, pressed) ? Object.freeze(["shadow-md", "ring-1", "ring-inset", "ring-border"]) : []), ...(when_21(disabled, pressed) ? Object.freeze(["shadow-xs"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["pointer-events-none", "cursor-default", "shadow-none", "transition-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassButton.styleProjection")?.(Object.freeze({
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,
                 focusVisible: focusVisible,
                 pressed: pressed
-            }));
-            $styleKeys = $style ? Object.keys($style) : [];
-            Object.assign(_root.style, $style);
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            })));
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
             $geometry.commitRender($rendered);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -667,15 +681,9 @@ class LiquidGlassButton extends HTMLElement {
                 observeNativeAction(syncDisabled());
             },
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             handle: Object.freeze({
@@ -735,12 +743,16 @@ class LiquidGlassButton extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.bind(view.root);
-        view.render();
-        view.mount(false);
+        this.#root = this;
+        try {
+            view.bind(view.root);
+            view.render();
+            view.mount(false);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -756,10 +768,8 @@ class LiquidGlassButton extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

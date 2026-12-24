@@ -2,7 +2,7 @@
 // Source: packages/prototypes/shadcn/src/live-region/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
-import { syncHostClasses, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 function role(politeness_2: string): string {
@@ -64,7 +64,11 @@ class ShadcnLiveRegionRoot extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostClasses: readonly string[] = [];
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "role", "aria-live", "aria-atomic"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnLiveRegionRootView | undefined;
     #open(): ShadcnLiveRegionRootView {
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
@@ -86,14 +90,10 @@ class ShadcnLiveRegionRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostClasses = syncHostClasses(this, this.#hostClasses, mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
-            const $aria = acc_role($renderInputs.politeness) || undefined;
-            if ($aria === undefined)
-                this.removeAttribute("role");
-            else
-                this.setAttribute("role", String($aria));
-            this.setAttribute("aria-live", $renderInputs.politeness);
-            this.setAttribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-foreground"]) : [])]).tokens.join(" "));
+            this.#hostRoot.attribute("role", acc_role($renderInputs.politeness) || undefined);
+            this.#hostRoot.attribute("aria-live", $renderInputs.politeness);
+            this.#hostRoot.attribute("aria-atomic", $renderInputs.atomic ? "true" : "false");
         };
         return this.#view = {
             root: this,
@@ -101,10 +101,7 @@ class ShadcnLiveRegionRoot extends HTMLElement {
             render: $render,
             retire: () => {
                 $owner.release();
-                this.#hostClasses = syncHostClasses(this, this.#hostClasses, "");
-                this.removeAttribute("role");
-                this.removeAttribute("aria-live");
-                this.removeAttribute("aria-atomic");
+                this.#hostRoot.release();
             }
         };
     }
@@ -115,7 +112,13 @@ class ShadcnLiveRegionRoot extends HTMLElement {
         if (!view?.owner.active())
             view = this.#open();
         this.#root = this;
-        view.render();
+        try {
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;

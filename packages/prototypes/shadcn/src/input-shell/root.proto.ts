@@ -220,7 +220,7 @@ export const inputShell = definePrototype({
       },
       style: tw('bg-input/80'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

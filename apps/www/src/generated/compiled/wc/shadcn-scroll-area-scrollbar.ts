@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
@@ -37,8 +37,6 @@ type ShadcnScrollAreaScrollbarView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -122,6 +120,11 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: ShadcnScrollAreaScrollbarView | undefined;
     #open(): ShadcnScrollAreaScrollbarView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "scrollbar">("scrollbar", false);
@@ -208,18 +211,14 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, { orientation: () => orientation });
         });
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -227,24 +226,16 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             this.#sync?.();
-            _root.className = mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "p-px", "select-none", "transition-colors"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "w-2.5", "top-0", "right-0", "border-l", "border-transparent"]) : []), ...(when_4(orientation) ? Object.freeze(["w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "h-2.5", "flex-col", "bottom-0", "left-0", "border-t", "border-transparent"]) : [])]).tokens.join(" ");
-            _root.removeAttribute("style");
-            Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnScrollAreaScrollbar.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "p-px", "select-none", "transition-colors"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(orientation) ? Object.freeze(["h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "w-2.5", "top-0", "right-0", "border-l", "border-transparent"]) : []), ...(when_4(orientation) ? Object.freeze(["w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "h-2.5", "flex-col", "bottom-0", "left-0", "border-t", "border-transparent"]) : [])]).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             rebindAnatomy: () => {
                 {
                     const $previous_2 = this.#anatomyOff0;
@@ -260,6 +251,7 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -328,11 +320,15 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.render();
-        view.bind(view.root);
+        this.#root = this;
+        try {
+            view.render();
+            view.bind(view.root);
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -355,10 +351,8 @@ class ShadcnScrollAreaScrollbar extends HTMLElement {
                     this.#off0 = undefined;
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

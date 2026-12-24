@@ -34,7 +34,7 @@ const checkboxRoot = definePrototype({
       when: (r) => r.get(disabled),
       style: tw('bg-[#e6e6e6_none_0_0_repeat-x] opacity-65 cursor-not-allowed shadow-none'),
     });
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 export default checkboxRoot;

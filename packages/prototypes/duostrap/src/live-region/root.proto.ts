@@ -7,7 +7,7 @@ export const liveRegionRoot = definePrototype({
   name: 'duostrap-live-region-root',
   setup() {
     asLiveRegionRoot();
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

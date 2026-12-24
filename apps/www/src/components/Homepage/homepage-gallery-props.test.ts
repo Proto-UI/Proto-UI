@@ -342,10 +342,7 @@ for (const family of ['shadcn', 'brutalist', 'duostrap'] as const) {
           expect((surface as HTMLElement).style[property]).toBe('');
       } else if (family === 'brutalist') {
         expect(surface.localName).toBe('wc-brutalist-card-root');
-        const raw =
-          surface.getAttribute('data-pui-style') ||
-          surface.firstElementChild?.className ||
-          surface.className;
+        const raw = surface.getAttribute('data-pui-style') || surface.className;
         const tokens = raw.split(/\s+/);
         expect(tokens).toContain('border-2');
         expect(tokens).toContain('shadow-[4px_4px_0_0_#000]');
