@@ -1,0 +1,112 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct ViewsProps {}
+
+    impl ViewsProps {
+        pub fn new() -> Self {
+            Self {}
+        }
+    }
+
+    impl Default for ViewsProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct ViewsProjection {}
+
+    impl ViewsProjection {}
+
+    pub struct Views {
+        props: ViewsProps,
+        style_projection: Option<Box<dyn Fn(&ViewsProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: String,
+    }
+
+    impl Views {
+        pub fn new(props: ViewsProps) -> Self {
+            let field_0 = String::from("vertical");
+            Self {
+                props,
+                style_projection: None,
+                content: None,
+                field_0,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&ViewsProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn with_content(
+            mut self,
+            c: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+        ) -> Self {
+            self.content = Some(Box::new(c));
+            self
+        }
+
+        pub fn projection(&self) -> ViewsProjection {
+            ViewsProjection {}
+        }
+
+        pub fn set_props(&mut self, props: ViewsProps, cx: &mut Cx<Self>) {
+            self.props = props;
+        }
+    }
+
+    impl g::Render for Views {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div()
+                .id(("Views", cx.entity_id()))
+                .role(g::Role::TabList);
+            let __pui_orientation = self.field_0.as_str();
+            match __pui_orientation {
+                "horizontal" => {
+                    node = node.aria_orientation(g::Orientation::Horizontal);
+                }
+                "vertical" => {
+                    node = node.aria_orientation(g::Orientation::Vertical);
+                }
+                _ => {}
+            }
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            node
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
