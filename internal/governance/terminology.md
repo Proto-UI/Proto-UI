@@ -79,7 +79,7 @@ Landed in this cutover:
 - Cleaned campaign stage labels and `regressions` bucket wording from `describe`/`suite` titles and leading `Wave N` labels from `test` titles. Domain words describing actual behavior inside individual test cases stay unchanged.
 - Renamed golden snapshot groups `override/wave5-middle-producer-regressions` to `override/producer-context-read-order` and `virtual/wave9-probes-regressions` to `virtual/flutter-capability-probes` via capture tooling.
 - Moved shadow preview hosts, modules, fixtures, `data-shadow-*` selectors and `runShadow*` helpers in lockstep while keeping the `shadow-split` route slug.
-- Every test file resolves to exactly one of nine type categories: `behavior`, `contract`, `integration`, `browser`, `consumer`, `generated-output`, `release`, `static-analysis`, and `benchmark`. Tests combining more than three strong domain harness signals must be split (`multi-domain-test-split-required`).
+- Every test file resolves to one of nine type categories: behavior, contract, integration, browser, consumer, generated-output, release, static-analysis or benchmark. Tests with more than three strong domain harness signals must be split; the checker reports `multi-domain-test-split-required`.
 
 Canonical artifacts (checked on every pull request by `corepack pnpm@10.32.1 -s check:test-classification` and `scripts/test/test-classification.test.mjs`):
 
