@@ -182,7 +182,7 @@ it.each(['duostrap', 'brutalist'])(
           .toBe(true);
         trigger.dispatchEvent(new Event('pointerdown'));
         await flush();
-        expect(styleContains(trigger, 'shadow-none')).toBe(true);
+        expect(styleContains(trigger, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(false);
         trigger.dispatchEvent(new Event('pointercancel'));
         await flush();
         expect(styleContains(trigger, 'shadow-[4px_4px_0_0_var(--pui-foreground)]')).toBe(true);

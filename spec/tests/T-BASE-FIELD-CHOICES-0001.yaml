@@ -71,7 +71,7 @@ implementations:
         T-BASE-FIELD-CHOICES-0001-CASE-PROJECTIONS,
       ]
     notes:
-      - Actual public DemoSpecs and four framework Adapters in a source DOM environment. Only CDN acquisition is replaced. Generated relative/inline-flex CSS supplies the existing Rhea Switch host prerequisite; no native geometry or input acceptance is inferred.
+      - Actual public DemoSpecs in a source DOM environment; every family and every framework Adapter once, not each combination. Only CDN acquisition is replaced. Generated relative/inline-flex CSS supplies the existing Rhea Switch host prerequisite; no native geometry or input acceptance is inferred.
   - id: choice-native-public-recipes
     kind: adapter-test
     status: planned

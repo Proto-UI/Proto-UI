@@ -63,7 +63,6 @@ implementations:
     required: true
     path: packages/prototypes/test-utils/test/select-projections.behavior.test.ts
     consumesCases:
-      - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-BASE-INHERITANCE
       - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-VISUAL-SAFETY
     exercises: &a1
       - P-DUOSTRAP-SELECT
@@ -185,6 +184,9 @@ openQuestions:
 sources:
   - path: apps/www/test/docs/demo-select-draft-projections.browser.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the repeated Base protocol cases from the projection suite; the Base Select suite holds them and the previewer recipe covers inheritance.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Map full direct projection behavior and source consumers while leaving native/optical host proof and final admission open.

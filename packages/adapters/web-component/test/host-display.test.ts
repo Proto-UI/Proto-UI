@@ -1,3 +1,4 @@
+import { HOST_DISPLAY_RULE } from '@proto.ui/module-feedback/web/host-display';
 import { describe, expect, it } from 'vitest';
 import { tw } from '@proto.ui/core';
 
@@ -38,7 +39,7 @@ describe('adapter-web-component: host display', () => {
 
     const styleEl = document.getElementById('proto-ui-wc-host-display') as HTMLStyleElement | null;
     expect(styleEl).not.toBeNull();
-    expect(styleEl?.textContent).toContain(`:where(.pui-host-root) { display: block; }`);
+    expect(styleEl?.textContent).toContain(HOST_DISPLAY_RULE);
     expect(el.classList.contains('pui-host-root')).toBe(true);
   });
 
