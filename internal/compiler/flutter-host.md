@@ -33,10 +33,18 @@ Inputs change during a build, while parts still move. An action that reads or ca
 - An observer that moves the focus runs at the end of the frame, like an action that reads parts.
 - A `tablist` may hold only tabs. Put a scroll view around the list, not inside it.
 
+## Facts that only warn
+
+Flutter `Semantics` has no orientation property and no `labelledBy` relation. The target description lists each such fact with the one role that works without it. A shared pass drops the fact and gives the warning `host-unexpressed` (`host-limit`) at its source. The panel gets no label in exchange: a tab's name is its content, which the panel cannot read.
+
+- `pui` and the compiler CLIs print the warning and still succeed.
+- `pui` and `lint` print one line per fact and position.
+- An emitter passes it to `onWarning`, and throws it when the caller gives no handler.
+
 ## What diagnoses
 
 - `partId`, `idOfSelf`, `indexOfId`, `step`, `matchPrefix` and `tableCell`.
-- The accessible orientation, the `labelledBy` relation and the axis region. Tabs list and content and the Switch root wait for those.
+- The axis region. The Switch root waits for it.
 - A `tab` without a selected state or without an activation, because Flutter asserts both.
 - A call to another part from `onUnmounted`.
 - A second `accessible.part`, because `Semantics` has one identifier.
