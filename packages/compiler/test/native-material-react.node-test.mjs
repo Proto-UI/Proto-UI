@@ -353,12 +353,11 @@ test('bounded root material and material-rule native lowering', async (t) => {
   );
 
   await t.test('material shapes the printer lacks are rejected with a diagnostic', () => {
-    for (const unsupportedTarget of ['gpui', 'flutter']) {
-      assert.throws(
-        () => analyzeComponent(blurIr, unsupportedTarget),
-        (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
-      );
-    }
+    // GPUI has glass but no blur; material.node-test.mjs checks that refusal at its emitter.
+    assert.throws(
+      () => analyzeComponent(blurIr, 'flutter'),
+      (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
+    );
 
     const wcUnit = analyzeComponent(blurIr, 'web-components');
     assert.equal(webComponentsBlocker(wcUnit), undefined);

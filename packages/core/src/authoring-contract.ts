@@ -227,6 +227,7 @@ export const AUTHORING_NAMESPACE_MEMBERS = Object.freeze({
     'window',
     'presence',
     'material',
+    'motion',
     'hitParticipation',
   ] as const,
   native: ['textControl', 'imageView', 'filePicker'] as const,

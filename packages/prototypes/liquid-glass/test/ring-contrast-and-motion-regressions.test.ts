@@ -11,6 +11,9 @@ import { datePickerRoot, datePickerContent, datePickerDay } from '../src/date-pi
 import { alertDialogRoot, alertDialogMask } from '../src/alert-dialog';
 import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
 import { meterRoot, meterIndicator } from '../src/meter';
+import { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem } from '../src/dropdown';
+import { contextMenuRoot, contextMenuContent, contextMenuItem } from '../src/context-menu';
+import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
 
 for (const proto of [
   separatorRoot,
@@ -34,6 +37,16 @@ for (const proto of [
   collapsibleContent,
   meterRoot,
   meterIndicator,
+  dropdownRoot,
+  dropdownTrigger,
+  dropdownContent,
+  dropdownItem,
+  contextMenuRoot,
+  contextMenuContent,
+  contextMenuItem,
+  menubarRoot,
+  menubarContent,
+  menubarItem,
 ]) {
   if (proto && !customElements.get(proto.name)) AdaptToWebComponent(proto as any);
 }
@@ -134,6 +147,79 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await flush();
     expect(tokens(line)).toContain('bg-border');
     expect(tokens(line)).not.toContain('bg-foreground/20');
+  });
+
+  it('fills a menu row only for the pointer or the keyboard, and keeps the strong red where contrast needs it', async () => {
+    const change = stubMatchMedia({ '(prefers-contrast: no-preference)': true });
+    // The test DOM calls every focused element focus-visible; a browser decides by input.
+    let keyboard = false;
+    const matches = Element.prototype.matches;
+    vi.spyOn(HTMLElement.prototype, 'matches').mockImplementation(function (
+      this: HTMLElement,
+      selector: string
+    ) {
+      return selector === ':focus-visible'
+        ? keyboard && document.activeElement === this
+        : matches.call(this, selector);
+    });
+    const root = document.createElement(dropdownRoot.name);
+    const trigger = document.createElement(dropdownTrigger.name);
+    const content = document.createElement(dropdownContent.name);
+    const rows = ['a', 'b'].map((value) => {
+      const row = document.createElement(dropdownItem.name);
+      setElementProps(row, { value, textValue: value, variant: 'destructive' });
+      return row;
+    });
+    content.append(...rows);
+    root.append(trigger, content);
+    document.body.append(root);
+    await flush();
+    const filled = () => rows.map((row) => tokens(row).includes('bg-fill'));
+
+    trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    trigger.click();
+    await flush();
+    expect(document.activeElement).toBe(rows[0]);
+    expect(filled()).toEqual([false, false]);
+    expect(tokens(rows[0]!)).toContain('text-destructive-glass');
+
+    keyboard = true;
+    rows[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await flush();
+    expect(document.activeElement).toBe(rows[1]);
+    expect(filled()).toEqual([false, true]);
+    expect(tokens(rows[1]!)).toContain('text-destructive-ink');
+
+    keyboard = false;
+    const mouse = { bubbles: true, pointerType: 'mouse', buttons: 0 };
+    rows[0]!.dispatchEvent(new PointerEvent('pointerenter', mouse));
+    rows[0]!.dispatchEvent(new PointerEvent('pointermove', mouse));
+    await flush();
+    expect(filled()).toEqual([true, false]);
+
+    await change({ '(prefers-contrast: no-preference)': false, '(prefers-contrast: more)': true });
+    expect(tokens(rows[1]!)).toContain('text-destructive-ink');
+    expect(tokens(rows[1]!)).not.toContain('text-destructive-glass');
+
+    // One left padding at a time: a second one would win over the inset.
+    for (const parts of [
+      [dropdownRoot, dropdownContent, dropdownItem],
+      [contextMenuRoot, contextMenuContent, contextMenuItem],
+      [menubarRoot, menubarContent, menubarItem],
+    ]) {
+      const [menu, panel, row] = parts.map((part) => document.createElement(part.name));
+      panel!.append(row!);
+      menu!.append(panel!);
+      const left = async (inset: boolean) => {
+        setElementProps(row!, { value: 'x', inset });
+        await flush();
+        return tokens(row!).filter((token) => /^p[xl]?-/.test(token));
+      };
+      setElementProps(row!, { value: 'x', inset: true });
+      document.body.append(menu!);
+      expect(await left(true)).toEqual(['pl-[50px]']);
+      expect(await left(false)).toEqual(['pl-[18px]']);
+    }
   });
 
   it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {

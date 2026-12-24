@@ -6,7 +6,6 @@ import {
   createWebMaterialSink,
   type MaterialPaletteSnapshot,
 } from '@proto.ui/adapter-base/web-material';
-import { armExperimentalInitialPaintCapture } from '../../../../packages/adapters/base/src/material/initial-paint-experiment';
 import { THEME } from '../../../../packages/prototypes/liquid-glass/src/theme';
 
 export const LIQUID_CARD_CANDIDATE_TAG = 'wc-library-liquid-optical-surface';
@@ -15,7 +14,7 @@ const providers = new WeakMap<HTMLElement, ReturnType<typeof createScene>>();
 const scopes = new WeakMap<ParentNode, () => void>();
 export type LibraryLiquidCandidateHarness = Pick<
   ReturnType<typeof createScene>,
-  'beginCapture' | 'artifact' | 'state' | 'sourceEnabled'
+  'state' | 'sourceEnabled'
 >;
 const familyIsDark = (owner: HTMLElement) => {
   for (let node: HTMLElement | null = owner; node; node = node.parentElement) {
@@ -83,7 +82,11 @@ function createScene(owner: HTMLElement) {
     retired = false,
     available = true,
     signature = '';
-  let palette: MaterialPaletteSnapshot = { revision: 1, colors: THEME[dark ? 'dark' : 'light'] };
+  const colours = (revision: number): MaterialPaletteSnapshot => {
+    const scheme = dark ? 'dark' : 'light';
+    return { revision, scheme, colors: THEME[scheme] };
+  };
+  let palette = colours(1);
   const paletteListeners = new Set<() => void>();
   const options = {
     source,
@@ -98,9 +101,6 @@ function createScene(owner: HTMLElement) {
       },
     },
   };
-  let capture: ReturnType<typeof armExperimentalInitialPaintCapture> | null = null;
-  let captureSource: ReturnType<typeof source.current> = null;
-  let captureMetadata: ReturnType<typeof metadata> | null = null;
   const stops: Array<() => void> = [];
   let scheduled: number | null = null;
   function metadata() {
@@ -128,7 +128,7 @@ function createScene(owner: HTMLElement) {
     if (nextDark !== dark) {
       source.revoke();
       dark = nextDark;
-      palette = { revision: palette.revision + 1, colors: THEME[dark ? 'dark' : 'light'] };
+      palette = colours(palette.revision + 1);
       for (const callback of [...paletteListeners]) callback();
     }
     const rect = canvas!.getBoundingClientRect();
@@ -192,43 +192,6 @@ function createScene(owner: HTMLElement) {
     sink(host: HTMLElement, effects: EffectsPort) {
       return host === target ? createWebMaterialSink(host, effects, options) : null;
     },
-    beginCapture() {
-      if (retired) throw new Error('library-liquid-scene-retired');
-      capture?.dispose();
-      // Synchronize the actual scene/theme before fixing the producer profile.
-      draw();
-      const current = metadata();
-      const id =
-        `library-liquid-${current.locale.toLowerCase()}-${current.viewport.width}-${current.viewport.height}-${String(current.dpr).replace('.', 'p')}-${parseFloat(current.rootFontSize)}`.replace(
-          /[^a-z0-9-]/g,
-          '-'
-        );
-      capture = armExperimentalInitialPaintCapture(target!, {
-        id,
-        viewportWidth: win.innerWidth,
-        viewportHeight: win.innerHeight,
-        dpr: win.devicePixelRatio,
-        theme: dark ? 'dark' : 'light',
-      });
-      draw(true);
-      captureSource = source.current();
-      captureMetadata = metadata();
-      return captureMetadata;
-    },
-    async artifact() {
-      if (!capture || retired) throw new Error('library-liquid-capture-unavailable');
-      const active = capture,
-        artifact = await active.artifact();
-      if (
-        retired ||
-        capture !== active ||
-        source.current() !== captureSource ||
-        canvas!.toDataURL('image/png') !== artifact.receipt.source.pngDataUrl ||
-        JSON.stringify(metadata().action) !== JSON.stringify(captureMetadata?.action)
-      )
-        throw new Error('library-liquid-capture-inputs-changed');
-      return { ...artifact, card: captureMetadata };
-    },
     state() {
       return {
         ...metadata(),
@@ -251,8 +214,6 @@ function createScene(owner: HTMLElement) {
       retired = true;
       if (scheduled !== null) win.cancelAnimationFrame(scheduled);
       for (const stop of stops.splice(0)) stop();
-      capture?.dispose();
-      capture = null;
       source.dispose();
       paletteListeners.clear();
       if (providers.get(target!) === record) providers.delete(target!);
@@ -309,8 +270,6 @@ export function installLibraryLiquidCandidateHarness(scope: ParentNode = documen
     return record;
   };
   const harness = {
-    beginCapture: () => current().beginCapture(),
-    artifact: () => current().artifact(),
     state: () => current().state(),
     sourceEnabled: (value: boolean) => current().sourceEnabled(value),
   };
