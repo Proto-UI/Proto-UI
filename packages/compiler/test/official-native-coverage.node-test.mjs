@@ -90,6 +90,7 @@ const gpui = [
   'base/scroll-area/thumb',
   'base/native-file-input/root',
   'base/separator/root',
+  'base/switch/root',
   'base/switch/thumb',
   'base/tabs/indicator',
   'brutalist/scroll-area/root',
@@ -100,6 +101,7 @@ const gpui = [
   'duostrap/scroll-area/scrollbar',
   'duostrap/scroll-area/thumb',
   'duostrap/separator/root',
+  'duostrap/switch/root',
   'duostrap/tabs/indicator',
   // These ask for glass.
   'liquid-glass/button/button',
@@ -107,6 +109,7 @@ const gpui = [
   'liquid-glass/progress/track',
   'liquid-glass/scroll-area/thumb',
   'liquid-glass/select/surface',
+  'liquid-glass/switch/root',
   'liquid-glass/toggle/toggle',
   'liquid-glass/scroll-area/root',
   'liquid-glass/scroll-area/scrollbar',

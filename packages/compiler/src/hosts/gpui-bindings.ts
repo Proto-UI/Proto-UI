@@ -287,6 +287,7 @@ interface GpuiCapabilities {
         readonly readOnly?: string;
         readonly direction?: string;
         readonly epoch?: string;
+        readonly regions: { readonly family: string; readonly travelRole?: string } | undefined;
         readonly callback: string;
       }
     | undefined;
@@ -414,6 +415,12 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
             readOnly: capInput(axis, 'readOnly'),
             direction: capInput(axis, 'direction'),
             epoch: capInput(axis, 'epoch'),
+            regions: axis.meta?.regions
+              ? {
+                  family: axis.meta.regions.family,
+                  travelRole: axis.meta.regions.travelRole,
+                }
+              : undefined,
             callback: axis.callback,
           }
         : undefined,
