@@ -90,7 +90,7 @@ it.each([
     expect(document.activeElement).toBe(f.items[1]);
     expect(f.focused()).toEqual([false, true, false]);
     expect(f.active()).toEqual([false, true, false]);
-    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
     expect(f.root.getExposes().open.get()).toBe(true);
     expect(f.requests).toEqual([]);
   }

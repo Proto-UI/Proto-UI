@@ -407,6 +407,7 @@ describe('prototypes/base: select', () => {
 
     trigger.focus();
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    trigger.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
     await settle();
     expect(root.getExposes().open.get()).toBe(true);
     expect(document.activeElement).toBe(items[1]);

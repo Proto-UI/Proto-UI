@@ -79,7 +79,7 @@ implementations:
       - T-BASE-SELECT-CONTENT-0001-CASE-ALIGNMENT-ADMISSION
     exercises: [P-BASE-SELECT-CONTENT]
     notes:
-      - Real WC focus calls cover all three 0.3 families, including same-open Root Content replacement after a named abort. New candidate cases are unexecuted; the prior PR1555 pass does not cover them. Native Calendar current-year visibility remains a separate browser journey.
+      - Real WC focus calls cover Base, which every style family shares, including same-open Root Content replacement after a named abort. New candidate cases are unexecuted; the prior PR1555 pass does not cover them. Native Calendar current-year visibility remains a separate browser journey.
   - id: prototypes-base-select-current-request-lease
     kind: module-test
     status: needs-review
