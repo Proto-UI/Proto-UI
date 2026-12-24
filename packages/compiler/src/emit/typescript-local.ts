@@ -404,7 +404,10 @@ export interface LocalHost {
     view: ts.Expression,
     rootSlot: boolean,
     handle?: LocalPublicHandle,
-    lifecycle?: NativeLifecycle
+    lifecycle?: NativeLifecycle,
+    /** The component has no input, handle or capability. If its root has no attribute either, a
+     * host writes nothing and needs no support. */
+    passThrough?: boolean
   ): readonly ts.Statement[];
 }
 export type LocalHostBinding = (context: LocalHostContext) => LocalHost;
@@ -4853,7 +4856,8 @@ function lowerLocalBody({
     result,
     ir.view.kind === 'slot' || info.hostRoot,
     publicHandle,
-    lifecycle
+    lifecycle,
+    info.localOnly
   );
   if (components.length > 0) withOrigin(components[0]!, ir.source, publicName);
   const exports = f.createExportDeclaration(

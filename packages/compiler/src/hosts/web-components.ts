@@ -1119,7 +1119,7 @@ export function webComponentsLocalBinding({
       });
       return handle;
     },
-    module(body, view, rootSlot, handle, lifecycle) {
+    module(body, view, rootSlot, handle, lifecycle, passThrough) {
       if (rootSlot ? !slotNodes.has(view) : !elements.has(view)) refuse('this module shell');
       let scopedBody = body;
       if (hoistedRenderInputs.length) {
@@ -1621,15 +1621,16 @@ export function webComponentsLocalBinding({
       };
       const schedules = inputs.length > 0 || readers.length > 0;
       const hostRoot = priv('#hostRoot');
-      const releaseHost = rootSlot ? [stmt(call(member(hostRoot, 'release')))] : [];
+      const hostWrites = slotAttributes.get(view) ?? [];
+      const writesHost = rootSlot && (hostWrites.length > 0 || !passThrough);
+      const releaseHost = writesHost ? [stmt(call(member(hostRoot, 'release')))] : [];
       if (!rootSlot) create(view, root);
-      else {
+      else if (writesHost) {
         // The element is its own root. It keeps the caller's classes, attributes and styles,
         // so everything the view sets there goes through a record that can withdraw it.
         const write = (method: string, args: readonly ts.Expression[] = []) =>
           stmt(call(member(hostRoot, method), args));
-        const attributes = slotAttributes.get(view) ?? [];
-        for (const [key, value] of attributes)
+        for (const [key, value] of hostWrites)
           if (key === 'ref' || key === 'className') continue;
           else if (key === 'onClick') build.push(write('onClick', [value]));
           else if (key === 'style') patch.push(write('styles', [value]));
@@ -1637,7 +1638,7 @@ export function webComponentsLocalBinding({
             patch.push(write('attribute', [f.createStringLiteral(key.toLowerCase()), value]));
           else refuse(`the ${key} attribute on a root that is the element`);
         // Without a class rule, the root still needs its default display once.
-        const className = attributes.find(([key]) => key === 'className')?.[1];
+        const className = hostWrites.find(([key]) => key === 'className')?.[1];
         (className ? patch : build).unshift(
           write('classes', [className ?? f.createStringLiteral('')])
         );
@@ -1723,7 +1724,7 @@ export function webComponentsLocalBinding({
         );
       // A public owner outlives a move and serves its handle before the first connection.
       // Retirement releases it; the next connection opens a new view and state.
-      const shell: ts.ClassElement[] = rootSlot
+      const shell: ts.ClassElement[] = writesHost
         ? [
             f.createPropertyDeclaration(
               undefined,

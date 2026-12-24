@@ -1,7 +1,7 @@
 /** The display of a custom element that is a component root, shared by the Adapter and the compiler. */
 export const HOST_DISPLAY_CLASS = 'pui-host-root';
 /** A custom element is inline by default, while the root that it stands for is a block. */
-export const HOST_DISPLAY_RULE = `:where(.${HOST_DISPLAY_CLASS}) { display: block; }`;
+export const HOST_DISPLAY_RULE = ':where(.pui-host-root) { display: block; }';
 
 const DISPLAY_TOKENS = new Set([
   'block',

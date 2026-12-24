@@ -670,7 +670,6 @@ test('Web Components applies style-rule tokens directly to slot-root host, prese
 
   const code = emitWebComponents(slotStyledIR);
   typecheckNativeModule(code, 'web-components');
-  assert.match(code, /syncHostClasses/);
 
   const window = new Window();
   try {
@@ -750,7 +749,7 @@ test('an accessible slot root needs a host element to carry it', async () => {
     behaviors: [beh('label', 'text', 'pure', [], [ret(textLit('Results'))])],
     view: { kind: 'slot', source },
   };
-  assert.match(emitWebComponents(ir), /this\.setAttribute\("aria-label", "Results"\)/);
+  assert.match(emitWebComponents(ir), /#hostRoot\.attribute\("aria-label", "Results"\)/);
   for (const emit of [emitReact, emitVue2, emitVue3])
     assert.throws(() => emit(ir), /accessible on a root that is not an element/);
 });

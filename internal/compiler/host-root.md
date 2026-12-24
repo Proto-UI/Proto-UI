@@ -16,6 +16,8 @@ The runtime Adapters put rules on the host root, so flex, grid and gap reach the
 
 The caller already placed the custom element, so a second element inside it would stop the layout from reaching the children. Rules, role, attributes and listeners go on the custom element. When it retires, it withdraws them and returns the caller's own classes and attributes.
 
+The Adapter gives its host root a block display unless a class sets another one. The custom element does the same. A pass-through component, which returns a slot without any rule, role, attribute, event, input or handle, prints no support code and stays inline.
+
 These plain roots stay a child of the custom element:
 
 - The root of an overlay, positioned, window or presence component. It leaves the place of its owner, draws its own rows or withholds its content.
