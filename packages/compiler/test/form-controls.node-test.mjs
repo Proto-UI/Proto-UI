@@ -204,9 +204,20 @@ test('the native targets compile a form control or refuse it as not lowered', ()
       (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
       name
     );
-  for (const name of ['single', 'multiline', 'relation', 'press']) refuses(emitFlutter, name);
+  for (const name of ['single', 'multiline', 'relation']) refuses(emitFlutter, name);
   for (const name of ['single', 'multiline', 'press']) refuses(emitGpui, name);
   assert.ok(emitFlutter(irs.list));
+  // The commit gets the key that caused it, or none, and the modifiers that are held.
+  const press = emitFlutter(irs.press);
+  assert.match(press, /ProtoKeyPress\(/);
+  assert.match(press, /key:\s*(\w+) == null\s*\? ''\s*: protoKey\(\1\)/);
+  for (const [fact, key] of [
+    ['altKey', 'Alt'],
+    ['ctrlKey', 'Control'],
+    ['metaKey', 'Meta'],
+    ['shiftKey', 'Shift'],
+  ])
+    assert.ok(press.includes(`${fact}: HardwareKeyboard.instance.is${key}Pressed`), fact);
 });
 
 test('a single-line control rejects the options of a multiline one', () => {
