@@ -206,7 +206,7 @@ private func demo(dark: Bool) -> (Double, Double) -> SIMD3<Double> {
 @MainActor private func picture(_ items: [Item]) -> Image {
   if items.first?.scene == "refraction" { return stored("refraction")! }
   if let name = items.first?.scene, name.hasPrefix("image:") { return stored(String(name.dropFirst(6)))! }
-  let width = 1170, height = 2532
+  let wide = UserDefaults.standard.bool(forKey: "wide"), width = wide ? 2532 : 1170, height = wide ? 1170 : 2532
   var bytes = [UInt8](repeating: 255, count: width * height * 4)
   let bands = items.map { (item: $0, levels: $0.levels()) }
   for row in 0..<height {

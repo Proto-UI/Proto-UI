@@ -203,6 +203,22 @@ for item in turn:
     spent += cost(item)
 for item in frames:
     item.setdefault("part", PARTS)
+
+# 10. Part 13, added after the first trial: small glass low on the screen looked as if its background were nearer to white.
+first = len(frames)
+for scheme in SCHEMES:
+    for grey in ("404040", "a0a0a0", "e0e0e0"):
+        shapes("place", f"grid-{grey}", grey, " ".join(f"56,56,28,x={x},y={y}" for y in range(10, 780, 64) for x in (20, 167, 314)), scheme)
+        for shift in (0, 35):
+            shapes("place", f"line-{grey}-{shift}", grey, " ".join(f"91,50,25,x=149,y={y + shift}" for y in range(380, 760, 70)), scheme)
+        shapes("place", f"turned-{grey}", grey, " ".join(f"56,56,28,x={x},y={y}" for y in range(10, 330, 64) for x in range(60, 780, 120)),
+               scheme, "-wide", "1", setting="wide")
+hide = random.Random(SEED + 4)
+cases = list(dict.fromkeys(f["name"].rsplit("-", 1)[0] for f in frames[first:]))
+taken = set(hide.sample(cases, len(cases) // 3))
+for item in frames[first:]:
+    item.update(part=13, blind=item["name"].rsplit("-", 1)[0] in taken)
+frames[first:] = sorted(frames[first:], key=order)
 trial = {}
 for item in frames:
     if not item["blind"] and item["screen"] == "3x":
