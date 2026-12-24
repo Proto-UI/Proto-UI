@@ -58,7 +58,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 | Regular light       | 0.31 to 1 | 0.61 to 1    |
 | Regular dark        | 0 to 0.79 | 0.07 to 0.45 |
 
-Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. At a shorter side of 56 it turns, at 120 it does not; nothing between has been measured.
+Small regular glass turns: light glass becomes dark over a dark backdrop, and dark glass becomes light over a very bright one. Its label then stands on the other range. The shorter side decides: in the iOS 26.2 simulator, shapes of 64 (240 × 64) and 65 (86 × 65) turn, shapes of 67 (67 × 102) and 68 (240 × 68) do not. `turn-side` is 66, the middle.
 
 Light glass is still dark over a grey of luma 0.188 and already light over pure red, luma 0.212. The limit lies between them. Dark glass is still dark over a grey of 0.878 and light over yellow, 0.928.
 
@@ -81,6 +81,6 @@ These shapes were not used to fit a number; only `lens-pull` was also tried on 2
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The dark numbers of the fit without green gave 2.9 on green, at most 5.0; the light rule was not fitted to any fill.
 - **Capsules:** the rim of the simulator differs by 20 to 36 levels, because the system flattens the long sides before the round ends. A half circle, as CSS draws it, has not been compared yet.
-- **Shorter side 80:** the colour is 5 to 6 levels off; the sizes between 56 and 120 are not measured well enough.
+- **Shorter side 66 to 80:** the colour of large glass is 5 to 8 levels off over waves and 1 to 3 over black and white. The large values were fitted at 120 and 180 only.
 - **Shadow:** 0.4 to 1.0 levels off around small glass, 1.3 to 1.9 around large light and 1.6 to 2.0 around large dark glass. Around small light glass it drops at once where the backdrop gets brighter than a mean luma of about 0.951. Not measured: whether that change is animated or held back over a moving backdrop.
 - **Not measured:** press, motion, pressed tint, merging shapes, label colour, and the contrast of small dark glass over averages below 0.42 or above 0.85.
