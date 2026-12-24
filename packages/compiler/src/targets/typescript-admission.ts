@@ -64,6 +64,8 @@ interface CapabilityRule {
   readonly beside?: readonly CapabilityKind[];
   /** The root is an HTML element the component draws itself. */
   readonly drawnRoot?: true;
+  /** A host-owned native control element can also carry this capability. */
+  readonly nativeControl?: true;
   /** The root component may compose children. A composed child may carry any of these. */
   readonly composes?: true;
 }
@@ -93,8 +95,10 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'presence',
       'axis',
       'anatomy',
+      'text-control',
     ],
     drawnRoot: true,
+    nativeControl: true,
   },
   'material-rule': {},
   hitParticipation: { drawnRoot: true, composes: true },
@@ -135,6 +139,7 @@ const RULES: Readonly<Record<CapabilityKind, CapabilityRule>> = {
       'hitParticipation',
       'motion',
       'text-control',
+      'image-view',
       'material',
       'material-rule',
       'style-rule',
@@ -250,7 +255,8 @@ function capabilityBlocker(
     if (!element && !carriedBySlotRoot(unit, view, use))
       return `${kind} on a root that is not an element`;
     if (
-      (rule.drawnRoot || (kind === 'accessible' && Boolean(use.callback))) &&
+      ((rule.drawnRoot && !rule.nativeControl) ||
+        (kind === 'accessible' && Boolean(use.callback))) &&
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;

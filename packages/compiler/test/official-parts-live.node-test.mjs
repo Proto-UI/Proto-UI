@@ -241,6 +241,12 @@ const parts = {
       },
     ],
   },
+  'brutalist/image/root': {
+    steps: [
+      { props: image({ fit: 'cover' }), has: ['border-black', 'block'], is: { fit: 'cover' } },
+      { ...decoded, state: { loadingStatus: 'loaded' } },
+    ],
+  },
   'shadcn/button/button': text({
     events: ['click'],
     steps: [
@@ -363,6 +369,49 @@ const parts = {
       { ...press, state: { active: true }, events: 0 },
     ],
   }),
+  'liquid-glass/input/root': {
+    targets: frameworks,
+    steps: [
+      {
+        props: { placeholder: 'Email' },
+        has: ['block', 'h-11', 'rounded-2xl', 'bg-background'],
+        is: { tag: 'input', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-muted', 'text-muted-foreground'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        has: ['bg-muted'],
+        lacks: ['bg-muted-foreground'],
+        state: { disabled: false, readOnly: true },
+      },
+      { props: { material: 'opaque' }, has: ['bg-background'], lacks: ['bg-muted'] },
+    ],
+  },
+  'liquid-glass/textarea/root': {
+    targets: frameworks,
+    steps: [
+      {
+        props: { placeholder: 'Notes' },
+        has: ['block', 'min-h-24', 'resize-y', 'rounded-2xl', 'bg-background'],
+        is: { tag: 'textarea', role: 'textbox' },
+      },
+      {
+        props: { disabled: true },
+        has: ['bg-muted', 'text-muted-foreground', 'cursor-not-allowed', 'shadow-none'],
+        state: { disabled: true },
+      },
+      {
+        props: { disabled: false, readOnly: true },
+        lacks: ['bg-muted', 'cursor-not-allowed'],
+        state: { disabled: false, readOnly: true },
+      },
+      { props: { material: 'opaque' }, lacks: ['bg-muted'] },
+    ],
+  },
   'liquid-glass/button/button': text({
     events: ['click'],
     steps: [

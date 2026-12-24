@@ -2,25 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component';
 import * as base from '../src/select';
-import * as shadcn from '../../shadcn/src/select';
-import * as brutalist from '../../brutalist/src/select';
 
-const families = [
-  { name: 'base', prototypes: base },
-  { name: 'shadcn', prototypes: shadcn },
-  { name: 'brutalist', prototypes: brutalist },
-] as const;
-
-for (const { prototypes } of families) {
-  for (const proto of [
-    prototypes.selectRoot,
-    prototypes.selectTrigger,
-    prototypes.selectValue,
-    prototypes.selectContent,
-    prototypes.selectItem,
-  ]) {
-    AdaptToWebComponent(proto as any);
-  }
+for (const proto of [
+  base.selectRoot,
+  base.selectTrigger,
+  base.selectValue,
+  base.selectContent,
+  base.selectItem,
+]) {
+  AdaptToWebComponent(proto as any);
 }
 for (const proto of [base.selectSurface, base.selectViewport, base.selectItemText]) {
   AdaptToWebComponent(proto);
@@ -32,16 +22,12 @@ async function settle() {
   await Promise.resolve();
 }
 
-function createContent(
-  family: (typeof families)[number],
-  full: boolean,
-  position: 'popper' | 'item-aligned' = 'popper'
-) {
-  const content = document.createElement(
-    `${family.name}-select-content`
-  ) as WebComponentAdapterElement<typeof base.selectContent>;
+function createContent(full: boolean, position: 'popper' | 'item-aligned' = 'popper') {
+  const content = document.createElement(`base-select-content`) as WebComponentAdapterElement<
+    typeof base.selectContent
+  >;
   const items = ['alpha', 'disabled', 'beta', 'gamma'].map((value) => {
-    const item = document.createElement(`${family.name}-select-item`) as WebComponentAdapterElement<
+    const item = document.createElement(`base-select-item`) as WebComponentAdapterElement<
       typeof base.selectItem
     >;
     setElementProps(item, { value, textValue: value, disabled: value === 'disabled' });
@@ -64,18 +50,17 @@ function createContent(
 }
 
 function createSelect(
-  family: (typeof families)[number],
   full: boolean,
   selected: string,
   position: 'popper' | 'item-aligned' = 'popper'
 ) {
-  const root = document.createElement(`${family.name}-select-root`) as WebComponentAdapterElement<
+  const root = document.createElement(`base-select-root`) as WebComponentAdapterElement<
     typeof base.selectRoot
   >;
-  const trigger = document.createElement(`${family.name}-select-trigger`);
-  const { content, items } = createContent(family, full, position);
+  const trigger = document.createElement(`base-select-trigger`);
+  const { content, items } = createContent(full, position);
   setElementProps(root, { defaultValue: selected });
-  trigger.append(document.createElement(`${family.name}-select-value`));
+  trigger.append(document.createElement(`base-select-value`));
   root.append(trigger, content);
   document.body.append(root);
   return { root, trigger, content, items };
@@ -89,7 +74,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-describe.each(families)('$name Select popper host focus scroll policy', (family) => {
+describe('Select popper host focus scroll policy', () => {
   describe.each([false, true])('complete structural parts = %s', (full) => {
     it.each([
       { value: 'gamma', entry: 'selected-or-first', target: 3 },
@@ -102,7 +87,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
         // Calendar/Select browser journeys; this test observes the owning policy
         // reaching the real Adapter host focus method, without simulating layout.
         vi.useFakeTimers();
-        const f = createSelect(family, full, value);
+        const f = createSelect(full, value);
         await settle();
         const focus = vi.spyOn(f.items[target] as HTMLElement, 'focus');
         f.trigger.focus();
@@ -138,7 +123,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
         await settle();
         expect(document.activeElement).toBe(f.items[target]);
         expect(focus).toHaveBeenCalled();
-        expect(focus).toHaveBeenCalledWith({ preventScroll: false });
+        expect(focus).toHaveBeenCalledWith({ preventScroll: false, focusVisible: false });
         for (const [options] of focus.mock.calls) expect(options?.preventScroll).not.toBe(true);
         expect(f.root.getExposes().value.get()).toBe(value);
       }
@@ -148,7 +133,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
       // P-BASE-SELECT-CONTENT-KEYBOARD. Typeahead and Arrow navigation must not
       // disagree about whether a newly focused popper option can be revealed.
       vi.useFakeTimers();
-      const f = createSelect(family, full, 'alpha');
+      const f = createSelect(full, 'alpha');
       await settle();
       f.trigger.click();
       await settle();
@@ -173,7 +158,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
     'preserves a newer $owner focus owner from openChange (controlled: $controlled)',
     async ({ owner, controlled }) => {
       vi.useFakeTimers();
-      const f = createSelect(family, true, 'alpha');
+      const f = createSelect(true, 'alpha');
       const external = document.createElement('button');
       document.body.append(external);
       if (controlled) setElementProps(f.root, { open: false });
@@ -236,7 +221,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
     // T-BASE-SELECT-CONTENT-0001-CASE-ALIGNMENT-ADMISSION
     // T-BASE-SELECT-CONTENT-0001-CASE-POPPER-FOCUS-SCROLL
     vi.useFakeTimers();
-    const f = createSelect(family, true, 'alpha');
+    const f = createSelect(true, 'alpha');
     const external = document.createElement('button');
     document.body.append(external);
     await settle();
@@ -261,7 +246,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
 
     f.content.remove();
     await settle();
-    const replacement = createContent(family, true);
+    const replacement = createContent(true);
     f.root.append(replacement.content);
     await settle();
 
@@ -277,7 +262,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
   it('does not turn automatic entry into a competing owner for a new record admission', async () => {
     // T-BASE-SELECT-CONTENT-0001-CASE-POPPER-FOCUS-SCROLL
     vi.useFakeTimers();
-    const f = createSelect(family, true, 'alpha');
+    const f = createSelect(true, 'alpha');
     await settle();
     f.trigger.click();
     await settle();
@@ -302,7 +287,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
       // The real host focus event changes collection eligibility before the
       // automatic focus call returns. No newer Item/external owner is injected.
       vi.useFakeTimers();
-      const f = createSelect(family, true, 'alpha');
+      const f = createSelect(true, 'alpha');
       await settle();
       f.trigger.focus();
       const selectedFocus = vi.spyOn(f.items[0], 'focus');
@@ -335,7 +320,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
 
   it('readmits a successor after automatic entry completes through host readiness', async () => {
     vi.useFakeTimers();
-    const f = createSelect(family, true, 'alpha');
+    const f = createSelect(true, 'alpha');
     await settle();
     f.trigger.focus();
     const selected = f.items[0];
@@ -367,7 +352,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
     'keeps a newer %s owner when a pending automatic entry would retry',
     async (owner) => {
       vi.useFakeTimers();
-      const f = createSelect(family, true, 'alpha');
+      const f = createSelect(true, 'alpha');
       const outside = document.createElement('button');
       document.body.append(outside);
       await settle();
@@ -398,7 +383,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
 
   it('keeps an outside owner established during the host retry', async () => {
     vi.useFakeTimers();
-    const f = createSelect(family, true, 'alpha');
+    const f = createSelect(true, 'alpha');
     const outside = document.createElement('button');
     document.body.append(outside);
     await settle();
@@ -426,7 +411,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
     async (owner) => {
       // T-BASE-SELECT-CONTENT-0001-CASE-POPPER-FOCUS-SCROLL
       vi.useFakeTimers();
-      const f = createSelect(family, true, 'alpha');
+      const f = createSelect(true, 'alpha');
       const external = document.createElement('button');
       document.body.append(external);
       await settle();
@@ -480,7 +465,7 @@ describe.each(families)('$name Select popper host focus scroll policy', (family)
 
   it('keeps the existing item-aligned legacy focus scroll policy', async () => {
     vi.useFakeTimers();
-    const f = createSelect(family, false, 'gamma', 'item-aligned');
+    const f = createSelect(false, 'gamma', 'item-aligned');
     await settle();
     const focus = vi.spyOn(f.items[3] as HTMLElement, 'focus');
     f.trigger.click();

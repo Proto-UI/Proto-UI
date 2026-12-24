@@ -45,7 +45,10 @@ export type EventPort = ModulePort & {
   getGlobalInputScope?(): object | null;
   /** Available only during the synchronous dispatch of this exact payload. */
   getInputContext?(payload: ProtoEventPayload): EventInputContext | null;
-  /** Opaque token for the synchronously dispatching `key.down` input sample, if any. */
+  /**
+   * Opaque token for the `key.down` input sample that is dispatching. In a microtask between two
+   * listeners of the native event it is still that sample, so a focus set there can claim the key.
+   */
   getActiveKeyDownSample?(): object | null;
   /**
    * Setup-only module-facing listener registration.
