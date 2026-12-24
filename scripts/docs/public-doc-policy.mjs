@@ -288,6 +288,76 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectViewport and asSelectViewport used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './dropdown/group/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownGroup and asDropdownGroup used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownLabel and asDropdownLabel used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownSeparator and asDropdownSeparator used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/shortcut/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownShortcut and asDropdownShortcut used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './input-otp/separator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base InputOtpSeparator and asInputOtpSeparator used by closed-world compiler consumers; the component family is documented at ./input-otp (P-BASE-INPUT-OTP).',
+        },
+        './drawer/footer/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerFooter and asDrawerFooter used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
+        './dialog/authoring': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 anatomy family entry for Base Dialog used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/title/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogTitle and asDialogTitle used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './dialog/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DialogDescription and asDialogDescription used by closed-world compiler consumers; the component family is documented at ./dialog (P-BASE-DIALOG).',
+        },
+        './alert-dialog/authoring': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 anatomy family entry for Base AlertDialog used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/title/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogTitle and asAlertDialogTitle used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './alert-dialog/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base AlertDialogDescription and asAlertDialogDescription used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
+        },
+        './popover/title/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base PopoverTitle and asPopoverTitle used by closed-world compiler consumers; the component family is documented at ./popover (P-BASE-POPOVER).',
+        },
+        './popover/description/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base PopoverDescription and asPopoverDescription used by closed-world compiler consumers; the component family is documented at ./popover (P-BASE-POPOVER).',
+        },
       },
     },
     {

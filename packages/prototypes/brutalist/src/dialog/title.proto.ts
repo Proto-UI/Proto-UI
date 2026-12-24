@@ -1,16 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDialogTitle } from '@proto.ui/prototypes-base/dialog';
-import type { BrutalistDialogTitleExposes, BrutalistDialogTitleProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDialogTitle } from '@proto.ui/prototypes-base/dialog/title/proto';
 
-const dialogTitle = definePrototype<BrutalistDialogTitleProps, BrutalistDialogTitleExposes>({
+const dialogTitle = definePrototype({
   name: 'brutalist-dialog-title',
   setup(def) {
     // P-BRUTALIST-DIALOG-TITLE-BASE-INHERITANCE: inherit Base Dialog Title relations once.
     // P-BRUTALIST-DIALOG-TITLE-VISUAL-GRAMMAR: font-heading text-lg font-bold leading-none tracking-tight text-foreground heading typography.
     asDialogTitle();
-    def.feedback.style.use(
-      tw('font-heading text-lg font-bold leading-none tracking-tight text-foreground')
-    );
+    def.rule({
+      when: () => true,
+      style: tw('font-heading text-lg font-bold leading-none tracking-tight text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

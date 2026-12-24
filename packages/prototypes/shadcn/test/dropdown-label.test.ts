@@ -70,8 +70,10 @@ it('projects inset dynamically while preserving the live group label relationshi
   expect(group.getAttribute('aria-label')).toBe('Fallback actions');
   group.prepend(label);
   await flush();
-  expect(label.id).toBe(id);
-  expect(group.getAttribute('aria-labelledby')).toBe(id);
+  const remountedId = label.id;
+  expect(remountedId).not.toBe('');
+  expect(group.getAttribute('aria-labelledby')).toBe(remountedId);
+  expect(group.hasAttribute('aria-label')).toBe(false);
   expect(styleContains(label, 'pl-8')).toBe(true);
   expect(root.getExposes().getCollectionCount()).toBe(1);
 });

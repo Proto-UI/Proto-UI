@@ -1,25 +1,27 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown';
-import type { BrutalistDropdownLabelProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asDropdownLabel } from '@proto.ui/prototypes-base/dropdown/label/proto';
 
-export default definePrototype<BrutalistDropdownLabelProps>({
+const dropdownLabel = definePrototype({
   name: 'brutalist-dropdown-label',
-  modules: asDropdownLabel.modules,
   setup(def) {
-    const behavior = asDropdownLabel();
-    def.props.define({
-      inset: { type: 'boolean', empty: 'fallback' },
-    });
-    def.props.setDefaults({ inset: false });
-    def.feedback.style.use(tw('pr-2 py-1.5 text-sm font-heading font-bold'));
-    def.rule({
-      when: (w) => w.prop('inset').eq(false),
-      intent: (i) => i.feedback.style.use(tw('pl-2')),
+    asDropdownLabel();
+    const props = def.props.define({
+      inset: { type: 'boolean', default: false, empty: 'fallback' },
     });
     def.rule({
-      when: (w) => w.prop('inset').eq(true),
-      intent: (i) => i.feedback.style.use(tw('pl-8')),
+      when: () => true,
+      style: tw('pr-2 py-1.5 text-sm font-heading font-bold'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => !read.get(props.inset),
+      style: tw('pl-2'),
+    });
+    def.rule({
+      when: (read) => read.get(props.inset),
+      style: tw('pl-8'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownLabel;

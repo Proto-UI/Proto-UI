@@ -72,14 +72,14 @@ test('splitShellChain, stepsFromShellCommands, and module exports', async () => 
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
   const raw = pkg.scripts['test:governance'];
   const segs = splitShellChain(raw);
-  assert.equal(segs.length, 19);
+  assert.equal(segs.length, 20);
   assert.equal(segs.join(' && '), raw);
   assert.ok(segs.every((s) => s.length > 0));
   const steps = stepsFromShellCommands(segs);
-  assert.equal(new Set(steps.map((s) => s.id)).size, 19);
+  assert.equal(new Set(steps.map((s) => s.id)).size, 20);
   assert.ok(steps.every((s) => s.shell === true && s.id));
   assert.deepEqual(
-    steps.slice(15).map((s) => s.id),
+    steps.slice(16).map((s) => s.id),
     ['test:types', 'test:compiler-analysis', 'test:app', 'test:runtime']
   );
 

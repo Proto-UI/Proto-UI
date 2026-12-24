@@ -580,6 +580,7 @@ export interface ViewDefinition {
   }): void;
   material(options: {
     source: MaterialSourceRequest;
+    content?: 'follows-glass';
     paintReservation?: 'required';
     onSample?: Handler<MaterialSample>;
   }): void;

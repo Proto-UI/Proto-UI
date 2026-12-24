@@ -1,22 +1,7 @@
-import {
-  createAnatomyFamily,
-  createContextKey,
-  type RunHandle,
-  type TextControlSelection,
-} from '@proto.ui/core';
-export const INPUT_OTP_FAMILY = createAnatomyFamily('base-input-otp', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    input: { cardinality: { min: 1, max: 1 } },
-    slot: { cardinality: { min: 0, max: '*' } },
-    separator: { cardinality: { min: 0, max: '*' } },
-  },
-  relations: ['input', 'slot', 'separator'].map((child) => ({
-    kind: 'contains' as const,
-    parent: 'root',
-    child,
-  })),
-});
+import { createContextKey, type RunHandle, type TextControlSelection } from '@proto.ui/core';
+import { INPUT_OTP_FAMILY, type InputOtpFamily } from './authoring';
+
+export { INPUT_OTP_FAMILY, type InputOtpFamily };
 export type InputOtpContext = {
   value: string;
   length: number;

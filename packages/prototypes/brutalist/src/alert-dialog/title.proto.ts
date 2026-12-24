@@ -1,15 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogTitle,
-  type AlertDialogTitleProps,
-  type AlertDialogTitleExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogTitle } from '@proto.ui/prototypes-base/alert-dialog/title/proto';
 
-export default definePrototype<AlertDialogTitleProps, AlertDialogTitleExposes>({
+const alertDialogTitle = definePrototype({
   name: 'brutalist-alert-dialog-title',
   setup(def) {
-    const behavior = asAlertDialogTitle();
+    asAlertDialogTitle();
     // AlertDialog's upstream heading is 18px/28px; ordinary Dialog uses another recipe.
-    def.feedback.style.use(tw('font-heading font-bold text-lg text-foreground'));
+    def.rule({
+      when: () => true,
+      style: tw('font-heading font-bold text-lg text-foreground'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default alertDialogTitle;
