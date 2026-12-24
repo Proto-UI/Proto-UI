@@ -151,17 +151,19 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     document.body.append(root);
     await flush();
 
-    expect(trigger.querySelector('svg')).toBeNull();
+    const svg = trigger.querySelector('svg')!;
+    const hidden = () => svg.parentElement!.classList.contains('hidden');
+    expect(svg.getAttribute('aria-hidden')).toBe('true');
+    expect(hidden()).toBe(true);
 
     setElementProps(trigger, { indicator: true });
     await flush();
-    const svg = trigger.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(trigger.querySelector('svg')).toBe(svg);
+    expect(hidden()).toBe(false);
 
     setElementProps(trigger, { indicator: false });
     await flush();
-    expect(trigger.querySelector('svg')).toBeNull();
+    expect(hidden()).toBe(true);
   });
 
   it('re-renders toast-root status SVG when type changes', async () => {

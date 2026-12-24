@@ -1,5 +1,4 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import type { DropdownTriggerProps as BaseDropdownTriggerProps } from '@proto.ui/prototypes-base/dropdown';
 import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown/trigger/proto';
 import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from '../interactive-surface';
@@ -13,7 +12,8 @@ import {
   GLASS_COMMAND,
 } from '../overlay-surface';
 
-export interface DropdownTriggerProps extends BaseDropdownTriggerProps {
+export interface DropdownTriggerProps {
+  disabled?: boolean;
   /** Opaque retains the same command paint without requesting optical material. */
   material?: 'auto' | 'opaque';
   /** Visual hierarchy following Apple Liquid Glass HIG regular vs prominent controls. */
@@ -73,15 +73,56 @@ const dropdownTrigger = definePrototype({
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     def.rule({
       when: (read) =>
-        read.get(props.material) === 'auto' && read.get(props.prominence) === 'regular',
-      material: { intent: 'liquid-glass', variant: 'regular' },
+        read.get(props.material) === 'auto' &&
+        read.get(props.prominence) === 'regular' &&
+        !read.get(disabled) &&
+        !read.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.prominence) === 'regular' &&
+        !read.get(disabled) &&
+        read.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
     });
     def.rule({
       when: (read) =>
         read.get(props.material) === 'auto' &&
         read.get(props.prominence) === 'prominent' &&
-        !read.get(disabled),
-      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
+        !read.get(disabled) &&
+        !read.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        tint: 'style-fill',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.prominence) === 'prominent' &&
+        !read.get(disabled) &&
+        read.get(pressed),
+      material: {
+        intent: 'liquid-glass',
+        tint: 'style-fill',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.prominence) === 'regular' &&
+        read.get(disabled),
+      material: { intent: 'liquid-glass' },
     });
 
     // A held menu button moves as a Button does.
@@ -103,9 +144,14 @@ const dropdownTrigger = definePrototype({
     });
 
     return (r) =>
-      r.get(props.indicator)
-        ? r.el('div', {}, [
-            r.slot(),
+      r.el('div', {}, [
+        r.slot(),
+        r.el(
+          'span',
+          {
+            style: r.get(props.indicator) ? tw('pointer-events-none flex shrink-0') : tw('hidden'),
+          },
+          [
             r.svg.root(
               {
                 viewBox: '0 0 24 24',
@@ -120,8 +166,9 @@ const dropdownTrigger = definePrototype({
               },
               [r.svg.path({ d: 'm6 9 6 6 6-6' })]
             ),
-          ])
-        : r.el('div', {}, [r.slot()]);
+          ]
+        ),
+      ]);
   },
 });
 

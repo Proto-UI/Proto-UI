@@ -106,12 +106,15 @@ export const asDropdownTrigger: AsHook<DropdownTriggerHookResult> =
         if (run.get(disabled) || menu.kind === 'none') return;
         const first = event.key === 'ArrowDown';
         if (!menu.value.open) {
-          request(run, true, `trigger.${event.key}`, 'keyboard', first ? 'first' : 'last');
+          if (first) request(run, true, 'trigger.ArrowDown', 'keyboard', 'first');
+          else request(run, true, 'trigger.ArrowUp', 'keyboard', 'last');
           return;
         }
         if (menu.value.activeValue !== '') return;
         const contents = run.anatomy.order.partsOf(DROPDOWN_FAMILY, 'content');
-        if (contents.length > 0) contents.at(0).call(first ? 'focusFirst' : 'focusLast');
+        if (contents.length === 0) return;
+        if (first) contents.at(0).call('focusFirst');
+        else contents.at(0).call('focusLast');
       });
       def.event.on('key.down', onKeyDown, {
         preventDefault: (read, event) =>

@@ -36,7 +36,7 @@ criteria:
       en: Trigger or Root disabled state must suppress every open request and remove Trigger from focus navigation.
 sources:
   - path: packages/prototypes/base/src/dropdown/trigger.proto.ts
-  - path: packages/prototypes/base/src/dropdown/command.ts
+  - path: packages/prototypes/base/src/dropdown/authoring.ts
   - path: packages/prototypes/base/test/dropdown.test.ts
 dependsOn:
   prototypes: [P-BASE-DROPDOWN-MENU]
@@ -49,4 +49,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Clarify draft cancellation and retained-view transient cleanup without changing semantic ownership or Host contact lifetime.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Move Trigger to the 0.4 form. Its requests reach Root as typed part calls; behavior stays the same.
 tags: [prototype, base, dropdown-menu, trigger, a11y, keyboard]
