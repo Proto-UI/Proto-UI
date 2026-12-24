@@ -105,7 +105,6 @@ class Panel extends HTMLElement {
     #epoch = 0;
     #view: PanelView | undefined;
     #open(): PanelView {
-        const $host = this;
         const $owner = new LiveInputs(() => ({
             label: this.#in_label as unknown === undefined ? "a" : readText(this.#in_label, "Panel.label"),
             size: this.#in_size as unknown === undefined ? 2 : readNumber(this.#in_size, "Panel.size")
@@ -122,14 +121,12 @@ class Panel extends HTMLElement {
         let $rendered: readonly unknown[] = [true];
         const $bindView = bindViewEpoch((_root_3, $signal) => {
             $geometry.attach(_root_3, $signal, undefined);
-            const $inputs = $owner.read();
             $geometry.publishInputs(true);
             bindScroll($geometry, _root_3, $signal, "vertical", () => {
-                const $inputs = $owner.read();
                 return {
                     preserveAnchor: true
                 };
-            }, $facts => {
+            }, () => {
                 observeNativeAction(on());
             });
         });

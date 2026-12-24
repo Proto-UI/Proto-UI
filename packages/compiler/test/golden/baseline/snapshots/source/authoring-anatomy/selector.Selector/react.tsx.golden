@@ -86,7 +86,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
     const [orderChanges, set_orderChanges] = useState<number>(() => 0);
     const orderChangesRef = useRef(orderChanges);
     function reconcile(): ActionDispatch<void> {
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             let active_2: string = activeRef.current;
             const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
             if (choices.length === 0) {
@@ -104,7 +104,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
     function sub_choice(parts: Data0): ActionDispatch<void> {
         if (!$owner_2.active())
             return disposed;
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             let orderChanges_2: number = orderChangesRef.current;
             let active_2: string = activeRef.current;
             let pendingEffect: [
@@ -156,7 +156,7 @@ const Group = forwardRef<GroupHandle, GroupProps>((props, ref) => {
         });
     }
     function discard(): ActionDispatch<void> {
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             let active_2: string = activeRef.current;
             const target = $part_fam_0.partsOf("choice")[2]!;
             active_2 = target().label();
@@ -264,7 +264,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
             observeCallback(update());
     })), [disabled_2]);
     function reindex(): ActionDispatch<void> {
-        return dispatchAction($owner_3, $inputs_3 => {
+        return dispatchAction($owner_3, () => {
             let index_2: number = indexRef.current;
             index_2 = $part_fam_0_2.indexOfSelf();
             set_index(indexRef.current = index_2);
@@ -280,7 +280,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
         });
     }
     function update(): ActionDispatch<void> {
-        return dispatchAction($owner_3, $inputs_3 => {
+        return dispatchAction($owner_3, () => {
             const operand = $part_fam_0_2.partsOf("root")[0]!;
             return sendSignals($owner_3, () => {
                 operand().reconcile();
@@ -291,7 +291,7 @@ const Choice = forwardRef<ChoiceHandle, ChoiceProps>((props_2, ref_2) => {
         if (!$owner_3.active())
             return disposed;
         event = readData5(event, "Choice.keydown.event");
-        return dispatchAction($owner_3, $inputs_3 => {
+        return dispatchAction($owner_3, () => {
             let pendingEffect: [
                 Data3,
                 string
@@ -368,7 +368,7 @@ function Indicator(_props_2: IndicatorProps) {
     useLayoutEffect(() => $part_fam_0_3.bind($inj_part_fam_0_2), [$inj_part_fam_0_2]);
     const context_current_choice_2 = useRequiredContext(selection, "Indicator.current choice");
     const context_current_choice_2Value = useContextSnapshot(context_current_choice_2);
-    const $owner_4 = useRetainedInputs({
+    useRetainedInputs({
         context_current_choice_2: context_current_choice_2
     });
     return createElement("span", {

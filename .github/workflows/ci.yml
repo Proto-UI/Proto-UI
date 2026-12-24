@@ -240,6 +240,9 @@ jobs:
 
       - name: Run focused PR compiler tests and audit compiler test classification
         run: |
+          # The runner brings Chrome; Playwright downloads no browser in this job.
+          PUI_CHROMIUM_EXECUTABLE=$(command -v google-chrome)
+          export PUI_CHROMIUM_EXECUTABLE
           node --test scripts/ci/test/compiler-pr-tests.test.mjs
           node scripts/ci/compiler-pr-tests.mjs
 

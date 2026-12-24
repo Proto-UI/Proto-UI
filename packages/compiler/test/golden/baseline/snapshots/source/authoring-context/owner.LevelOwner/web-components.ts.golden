@@ -26,6 +26,11 @@ type LevelOwnerView = {
 class LevelOwner extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, OTHER, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
         upgradeProperties(this, ["seed", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
@@ -146,11 +151,6 @@ class LevelOwner extends HTMLElement {
         return this.#provide1!();
     });
     #provide0: (() => string) | undefined;
-    readonly #provider0 = new ElementProvider(this, OTHER, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

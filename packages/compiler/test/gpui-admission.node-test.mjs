@@ -220,6 +220,17 @@ test('content leaves at once on GPUI: an exit transition or a composed component
   assert.match(rejected(parent).error.message, /cannot leave with the content/);
 });
 
+test('a slot names no element with a role that AccessKit does not name by its content', () => {
+  const { component } = officialPart('base/dialog/title');
+  assert.throws(() => emitGpui(component), /GPUI printer entered/, 'a title has no role');
+  const heading = structuredClone(component);
+  heading.capabilities.find(({ kind }) => kind === 'accessible').meta.role = 'heading';
+  const { entered, error } = rejected(heading);
+  assert.equal(entered, false);
+  assert.equal(error.code, 'host-lowering');
+  assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
+});
+
 test('shared GPUI capability and event tables match target description and stay subset-consistent', () => {
   const described = new Set(
     Object.entries(TARGET_DESCRIPTIONS.gpui.realizations)

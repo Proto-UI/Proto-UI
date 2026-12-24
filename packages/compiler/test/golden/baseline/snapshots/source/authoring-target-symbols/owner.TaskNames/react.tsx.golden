@@ -33,7 +33,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
     const valueRef = useRef(value);
     const [other, set_other] = useState<number>(() => 0);
     const otherRef = useRef(other);
-    function load_value($view: load_valueView, $task: TaskControl<load_valueView, void>, request: string): TaskExit<load_valueView, void> {
+    function load_value(_$view: load_valueView, $task: TaskControl<load_valueView, void>, request: string): TaskExit<load_valueView, void> {
         const operand = request;
         const arg: string = operand;
         return $task.await($signal_2 => checkTaskResult(loadExtern(arg, $signal_2), $value => readNumber($value, "fixture.named-load")), ($view, $task, result) => {
@@ -49,7 +49,7 @@ const TaskNames = forwardRef<TaskNamesHandle, TaskNamesProps>((_props, ref) => {
         $body($view);
         return finishAction($owner);
     }))));
-    function load_value_2($view_2: load_valueView_2, $task_2: TaskControl<load_valueView_2, void>, request: string): TaskExit<load_valueView_2, void> {
+    function load_value_2(_$view_2: load_valueView_2, $task_2: TaskControl<load_valueView_2, void>, request: string): TaskExit<load_valueView_2, void> {
         const operand = request;
         const arg: string = operand;
         return $task_2.await($signal_2 => checkTaskResult(loadExtern(arg, $signal_2), $value => readNumber($value, "fixture.named-load")), ($view_2, $task_2, result) => {

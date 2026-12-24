@@ -67,15 +67,19 @@ export function gpuiRole(
   return accessible?.inputs.length || accessible?.meta?.relations?.length ? 'Group' : undefined;
 }
 
-/** Whether the element's own text is its accessible name, because the author gave no other. */
+/** Whether the element's own text is its accessible name, because the author gave no other. As a
+ * plain `div` on the Web, an element without a role has no name. */
 const namedByContent = (
   view: ViewNode,
   accessible: CapabilityUse<'accessible'> | undefined,
   connections?: readonly EventConnection[]
-) =>
-  !accessible?.inputs.some((input) => input.name === 'name') &&
-  (gpuiRole(view, accessible, connections) === 'Button' ||
-    accessible?.meta?.nameFromContent === true);
+) => {
+  const role = gpuiRole(view, accessible, connections);
+  return (
+    !accessible?.inputs.some((input) => input.name === 'name') &&
+    (role === 'Button' || (role !== undefined && accessible?.meta?.nameFromContent === true))
+  );
+};
 
 /** Roles whose missing name AccessKit takes from the text nodes below them. */
 const NAMED_BY_DESCENDANTS: ReadonlySet<string> = new Set([

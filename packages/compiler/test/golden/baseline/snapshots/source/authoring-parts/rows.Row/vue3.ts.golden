@@ -68,7 +68,7 @@ const Row = defineComponent({
             });
         }
         function locate(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let index_2: number = index.value;
                 index_2 = $part_fam_0.indexOfSelf();
                 index.value = index_2;
@@ -84,7 +84,7 @@ const Row = defineComponent({
             });
         }
         function notice(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let noticed_2: number = noticed.value;
                 noticed_2 = $part_fam_0.indexOfSelf();
                 noticed.value = noticed_2;

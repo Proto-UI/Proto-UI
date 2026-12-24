@@ -14,6 +14,7 @@ import {
 import {
   tsBlock as block,
   tsParam as param,
+  tsReadParams as readParams,
   tsVariable as variable,
   type TsDelivery,
 } from '../typescript-flow.ts';
@@ -238,25 +239,27 @@ function emitActionFunction(
     stageWrites,
     implicitUnit,
   });
-  const runParams = facts.readsInputs
-    ? [
-        param(
-          current,
-          reenter
-            ? undefined
-            : f.createTypeReferenceNode('ReturnType', [
-                f.createTypeQueryNode(f.createQualifiedName(owner, 'read')),
-              ])
-        ),
-      ]
-    : [];
+  const runBody = block(actionBody);
+  const runParams = readParams(
+    [
+      param(
+        current,
+        reenter
+          ? undefined
+          : f.createTypeReferenceNode('ReturnType', [
+              f.createTypeQueryNode(f.createQualifiedName(owner, 'read')),
+            ])
+      ),
+    ],
+    runBody
+  );
   const run = f.createArrowFunction(
     undefined,
     undefined,
     runParams,
     implicitUnit ? undefined : f.createTypeReferenceNode(actions('ActionResult', true), [result]),
     undefined,
-    block(actionBody)
+    runBody
   );
   if (reenter)
     prefix.push(
@@ -268,7 +271,7 @@ function emitActionFunction(
     prefix.push(
       variable(execute, run),
       f.createIfStatement(defer, f.createReturnStatement(call(defer, [owner, id(execute)]))),
-      f.createReturnStatement(call(id(execute), facts.readsInputs ? [readOwner()] : []))
+      f.createReturnStatement(call(id(execute), runParams.length ? [readOwner()] : []))
     );
   }
   body.push(

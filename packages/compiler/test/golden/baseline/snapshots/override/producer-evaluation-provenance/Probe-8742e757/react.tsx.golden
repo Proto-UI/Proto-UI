@@ -31,7 +31,7 @@ const Probe = forwardRef<ProbeHandle, ProbeProps>((_props, ref) => {
     const [$part_fam_0] = useState(() => new PartParticipant<Evaluation_familyParts, "root">("root", true));
     const $owner = useRetainedInputs(undefined);
     function exercise(): ActionDispatch<number> {
-        return dispatchAction($owner, ($inputs): ActionResult<number> => {
+        return dispatchAction($owner, (): ActionResult<number> => {
             let pendingEffect: [
                 Data1
             ] | undefined;

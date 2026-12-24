@@ -182,7 +182,7 @@ export function buildContextSubscription(
           ? [stmt(memberIfSet(opened, 'publishView')), leave(superseded())]
           : []),
         ...(schedules ? [stmt(callIfSet(scheduler))] : []),
-        ...dependents.flatMap((at) => [publishProvider(at), leave(superseded())]),
+        ...dependents.flatMap((at) => [publishProvider(state, at), leave(superseded())]),
         ...(obsVar ? [stmt(callIfSet(id(obsVar))), leave(superseded())] : []),
       ];
     subscribe.push(
@@ -256,9 +256,23 @@ export function buildAnatomyRebind(state: WcHostState): ts.Statement[] {
   });
 }
 
-export function buildContextAndAnatomyFields(state: WcHostState): ts.ClassElement[] {
+/** The fields of contexts and anatomy, and the providers that nothing publishes. Such a provider
+ * only listens for requests, so the constructor makes it and no field holds it. */
+export function buildContextAndAnatomyFields(state: WcHostState): {
+  readonly fields: ts.ClassElement[];
+  readonly unpublished: ts.Statement[];
+} {
   const { readers, providers, anatomyBindings, anatomyProviders, hasOwner, opened } = state;
-  return [
+  const unpublished: ts.Statement[] = [];
+  const provider = (key: ts.Expression, read: ts.Expression) =>
+    f.createNewExpression(elementsSupport(state, 'ElementProvider'), undefined, [
+      f.createThis(),
+      key,
+      read,
+    ]);
+  // The element answers its descendants for its whole life. With a public owner the
+  // read follows the current view, which a request before the first connection opens.
+  const fields = [
     ...readers.flatMap(({ type, missing }, index) => [
       f.createPropertyDeclaration(
         undefined,
@@ -269,57 +283,61 @@ export function buildContextAndAnatomyFields(state: WcHostState): ts.ClassElemen
       ),
       field(`#off${index}`, optionalThunk()),
     ]),
-    ...providers.flatMap(({ index, key, type, read }) => [
-      ...(read
-        ? []
-        : [
-            field(
-              `#provide${index}`,
-              optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
-            ),
-          ]),
-      // The element answers its descendants for its whole life. With a public owner the
-      // read follows the current view, which a request before the first connection opens.
-      f.createPropertyDeclaration(
-        readonly,
-        f.createPrivateIdentifier(`#provider${index}`),
-        undefined,
-        undefined,
-        f.createNewExpression(elementsSupport(state, 'ElementProvider'), undefined, [
-          f.createThis(),
-          key,
-          read ??
-            arrow([
-              ...(hasOwner
-                ? [f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open'))))]
-                : []),
-              f.createReturnStatement(call(f.createNonNullExpression(priv(`#provide${index}`)))),
+    ...providers.flatMap(({ index, key, type, read }) => {
+      const made = provider(
+        key,
+        read ??
+          arrow([
+            ...(hasOwner
+              ? [f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open'))))]
+              : []),
+            f.createReturnStatement(call(f.createNonNullExpression(priv(`#provide${index}`)))),
+          ])
+      );
+      const published = state.publishedProviders.has(index);
+      if (!published) unpublished.push(stmt(made));
+      return [
+        ...(read
+          ? []
+          : [
+              field(
+                `#provide${index}`,
+                optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
+              ),
             ]),
-        ])
-      ),
-    ]),
+        ...(published
+          ? [
+              f.createPropertyDeclaration(
+                readonly,
+                f.createPrivateIdentifier(`#provider${index}`),
+                undefined,
+                undefined,
+                made
+              ),
+            ]
+          : []),
+      ];
+    }),
     ...anatomyBindings.map(({ offField }) => field(offField, optionalThunk())),
-    ...anatomyProviders.flatMap(({ index, channel, type }) => [
-      field(
+    ...anatomyProviders.map(({ index, channel, type }) => {
+      unpublished.push(
+        stmt(
+          provider(
+            channel,
+            arrow([
+              f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
+              f.createReturnStatement(
+                call(f.createNonNullExpression(priv(`#anatomyProvide${index}`)))
+              ),
+            ])
+          )
+        )
+      );
+      return field(
         `#anatomyProvide${index}`,
         optional(f.createParenthesizedType(f.createFunctionTypeNode(undefined, [], type)))
-      ),
-      f.createPropertyDeclaration(
-        readonly,
-        f.createPrivateIdentifier(`#anatomyProvider${index}`),
-        undefined,
-        undefined,
-        f.createNewExpression(elementsSupport(state, 'ElementProvider'), undefined, [
-          f.createThis(),
-          channel,
-          arrow([
-            f.createIfStatement(f.createLogicalNot(opened), stmt(call(priv('#open')))),
-            f.createReturnStatement(
-              call(f.createNonNullExpression(priv(`#anatomyProvide${index}`)))
-            ),
-          ]),
-        ])
-      ),
-    ]),
+      );
+    }),
   ];
+  return { fields, unpublished };
 }

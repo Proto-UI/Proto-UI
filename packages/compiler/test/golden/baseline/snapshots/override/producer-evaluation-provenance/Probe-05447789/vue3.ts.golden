@@ -36,7 +36,7 @@ const Probe = defineComponent({
         const focusVisible = shallowRef<boolean>(false);
         const $focusTarget = createFocusTarget();
         function exercise(): ActionDispatch<number> {
-            return dispatchAction($owner, ($inputs): ActionResult<number> => {
+            return dispatchAction($owner, (): ActionResult<number> => {
                 const operand = focusValue($part_fam_0.partsOf("root")[0]!, objectValue(reason(performance.now())));
                 const operand_2 = performance.now();
                 return actionValue(sendSignals($owner, () => {
