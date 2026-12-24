@@ -134,7 +134,8 @@ export function resolveWebPortalDestinationBinding(
       for (const ancestor of destinationChain) {
         if (ancestor.nodeType !== 1) continue;
         const css = view.getComputedStyle(ancestor as Element);
-        if (!isClippingSafe(css, true)) return unavailable();
+        if (!isClippingSafe(css, true, overflowReachesViewport(ancestor as Element, view)))
+          return unavailable();
         inlineSize ||= css.getPropertyValue('container-type').trim() === 'inline-size';
       }
       if (inlineSize) {
@@ -144,7 +145,11 @@ export function resolveWebPortalDestinationBinding(
         for (const ancestor of destinationChain) {
           if (
             ancestor.nodeType === 1 &&
-            !isClippingSafe(view.getComputedStyle(ancestor as Element), true)
+            !isClippingSafe(
+              view.getComputedStyle(ancestor as Element),
+              true,
+              overflowReachesViewport(ancestor as Element, view)
+            )
           )
             return unavailable();
         }
@@ -338,14 +343,44 @@ function sameChain(a: Node[], b: Node[]): boolean {
   return a.length === b.length && a.every((node, index) => node === b[index]);
 }
 
-function isClippingSafe(css: CSSStyleDeclaration, inlineSize: boolean): boolean {
+/**
+ * CSS applies the root's overflow to the viewport, and the body's too while the
+ * root itself is `visible` and neither has containment. The element then clips
+ * nothing, so a page scroll lock on the body is not a clip.
+ */
+function overflowReachesViewport(element: Element, view: Window): boolean {
+  const doc = element.ownerDocument;
+  const root = doc.documentElement;
+  if (element === root) return true;
+  if (element !== doc.body || element.parentNode !== root) return false;
+  const rootCss = view.getComputedStyle(root);
+  const is = (css: CSSStyleDeclaration, key: string, initial: string) => {
+    const value = css.getPropertyValue(key).trim();
+    return !value || value === initial;
+  };
+  return (
+    ['overflow', 'overflow-x', 'overflow-y'].every((key) => is(rootCss, key, 'visible')) &&
+    [rootCss, view.getComputedStyle(element)].every(
+      (css) => is(css, 'contain', 'none') && is(css, 'container-type', 'normal')
+    )
+  );
+}
+
+function isClippingSafe(
+  css: CSSStyleDeclaration,
+  inlineSize: boolean,
+  viewportOverflow: boolean
+): boolean {
   const neutral = (key: string, allowed: string) => {
     const value = css.getPropertyValue(key).trim();
     return !value || value === allowed;
   };
   // Ordinary overflow cannot be accepted on a promise that today's popup fits;
   // a later placement or paintOutset can exceed that component's clip.
-  if (!['overflow', 'overflow-x', 'overflow-y'].every((key) => neutral(key, 'visible')))
+  if (
+    !viewportOverflow &&
+    !['overflow', 'overflow-x', 'overflow-y'].every((key) => neutral(key, 'visible'))
+  )
     return false;
   if (
     ![

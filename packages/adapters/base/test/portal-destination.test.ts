@@ -323,6 +323,18 @@ describe('explicit Web portal destination policy', () => {
     expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
   });
 
+  it('keeps the scene under a page scroll lock, but not under a body that clips', () => {
+    const f = fixture();
+    register(f.scope, f.destination);
+    document.body.style.overflow = 'hidden';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(f.destination);
+    // The root's own overflow now takes the viewport, so the body clips itself.
+    document.documentElement.style.overflow = 'auto';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(document.body);
+    document.body.style.overflow = '';
+    expect(resolveWebPortalDestination(f.origin, f.target)).toBe(f.destination);
+  });
+
   it('checks the destination itself and document ancestors, with conservative read failure', () => {
     const f = fixture();
     register(f.scope, f.destination);
