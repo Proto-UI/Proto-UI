@@ -236,6 +236,7 @@ export function createStaticUtilities({
     'opacity-90': ['opacity: 0.9;'],
     'opacity-95': ['opacity: 0.95;'],
     'rounded-[23px]': ['border-radius: 23px;'],
+    'rounded-[26px]': ['border-radius: 26px;'],
     'rounded-xs': ['border-radius: 0.125rem;'],
     'rounded-3xl': ['border-radius: var(--pui-radius-3xl);'],
     'rounded-[calc(var(--radius-md)-2px)]': ['border-radius: calc(var(--pui-radius-md) - 2px);'],
