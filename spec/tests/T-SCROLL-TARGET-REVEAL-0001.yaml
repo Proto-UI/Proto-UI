@@ -98,11 +98,11 @@ implementations:
   - id: search-target-reveal-native-consumer
     kind: runtime-test
     status: failing
-    path: apps/www/test/docs/site-search-layout.browser.test.ts
+    path: apps/www/test/docs/site-search-production.browser.test.ts
     required: true
     consumesCases: [T-SCROLL-TARGET-REVEAL-0001-CASE-CONSUMER]
     notes:
-      - The retained browser failure selected the final result but left its bounds outside the Search scroll body. Final candidate browser acceptance remains separate from the Module and host model tests.
+      - One short case on the built site checks the last and first result in a 320 by 390 window at 200% text, with the editor still focused. An earlier browser run found the last result outside the Search list.
       - Passing a modeled host operation does not prove visibility through an independently scrolling or clipping ancestor; the actual consumer must supply a bounded list layout.
 verifies:
   contracts:

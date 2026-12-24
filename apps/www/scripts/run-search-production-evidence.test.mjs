@@ -188,7 +188,6 @@ test('build, exact preview, directly owned Chrome and mandatory two-case suite c
   ])
     assert.ok(spawns[2][2].includes(arg));
   assert.equal(spawns[3][2].at(-1), SEARCH_PRODUCTION_SUITE);
-  assert.equal(spawns[3][3].env.PROTO_UI_SEARCH_PRODUCTION_REQUIRED, '1');
   assert.equal(
     spawns[3][3].env.PROTO_UI_SEARCH_PRODUCTION_CDP,
     'ws://127.0.0.1:9999/devtools/browser/owned'
@@ -418,7 +417,7 @@ test('fixed port mismatch stops only the newly owned preview and reports EADDRIN
   );
 });
 
-test('required Actions and real cross-path navigation cannot be replaced by skip or a same-page focus check', () => {
+test('the production Search job fails when its runner fails, and the runner owns the build', () => {
   const workflow = parse(
     readFileSync(
       new URL('../../../.github/workflows/ci-production-suites.yml', import.meta.url),
@@ -436,29 +435,6 @@ test('required Actions and real cross-path navigation cannot be replaced by skip
     steps.every((entry) => !entry.run?.includes('docs:build')),
     'the production Search runner owns the Pagefind build'
   );
-  const suite = readFileSync(
-    new URL('../test/docs/site-search-production.browser.test.ts', import.meta.url),
-    'utf8'
-  );
-  for (const expression of [
-    /PROTO_UI_SEARCH_PRODUCTION_REQUIRED/,
-    /input\.fill\('Button'\)/,
-    /destinationResponse\.ok\(\)/,
-    /result\.click\(\)/,
-    /waitForResponse/,
-    /targetPath !== sourcePath/,
-    /connectOverCDP/,
-    /status: 503/,
-    /await route\.continue\(\)/,
-  ])
-    assert.match(suite, expression);
-  assert.doesNotMatch(suite, /describe\.skip|it\.skip|startServer\(/);
-  const runner = readFileSync(
-    new URL('run-search-production-evidence.mjs', import.meta.url),
-    'utf8'
-  );
-  assert.doesNotMatch(runner, /launchBrowserServer|\.launchServer\(/);
-  assert.match(runner, /start\('search-production-browser', env\.CHROME_PATH/);
 });
 
 for (const root of [

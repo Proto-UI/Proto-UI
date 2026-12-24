@@ -114,14 +114,6 @@ describe('Homepage presentation source boundaries', () => {
     }
   });
 
-  it('keeps the native-link journey bound to the actual global family picker', () => {
-    const journey = read('apps/www/test/docs/site-native-links.browser.test.ts');
-    expect(journey).toContain(
-      '[data-homepage-runtime] [data-projection-generation-state="active"] [data-projection-control="family"]'
-    );
-    expect(journey).not.toContain('[data-home-demo-options]');
-  });
-
   it('retains docs, live example and whitepaper paths while dogfooding actions', () => {
     const hero = read('apps/www/src/components/override/Hero.astro');
     expect(hero).toContain('HomeActions');

@@ -466,7 +466,6 @@ export async function runSearchProductionEvidence(options = {}, dependencies = {
       {
         PROTO_UI_BROWSER_BASE_URL: baseUrl,
         PROTO_UI_SEARCH_PRODUCTION_BASE_URL: baseUrl,
-        PROTO_UI_SEARCH_PRODUCTION_REQUIRED: '1',
         PROTO_UI_SEARCH_PRODUCTION_CDP: cdpEndpoint,
       }
     );

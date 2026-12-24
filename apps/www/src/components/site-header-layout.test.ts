@@ -3,10 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const markdown = readFileSync('apps/www/src/components/override/MarkdownContent.astro', 'utf8');
 const frame = readFileSync('apps/www/src/components/override/PageFrame.astro', 'utf8');
-const browser = readFileSync('apps/www/test/docs/site-search-layout.browser.test.ts', 'utf8');
-const browserHeadingSelector = browser.match(
-  /^\s*const heading = page\.locator\('([^']+)'\);$/m
-)?.[1];
 
 function actualMarkdownFixture(
   section = '<h2 id="actual-doc-heading">Installation</h2>',
@@ -161,44 +157,7 @@ describe('Docs header offset targets the actual MarkdownContent wrapper', () => 
     expect(targets).toContain(title);
     expect(targets).toContain(document.querySelector('#legacy-bookmark'));
   });
-
-  it('keeps the browser installation target when a preview becomes the first section', () => {
-    const heading = actualMarkdownFixture('<h2 id="安装">安装</h2>', '安装');
-    expect(browserHeadingSelector).toBe('[data-doc-flow] h2[id="安装"]');
-    expect(document.querySelector(browserHeadingSelector!)).toBe(heading);
-    const preview = document.createElement('h2');
-    preview.id = '预览';
-    preview.textContent = '预览';
-    heading.before(preview);
-    expect(document.querySelector('[data-doc-flow] h2[id]')).toBe(preview);
-    expect(document.querySelectorAll(browserHeadingSelector!)).toHaveLength(1);
-    expect(document.querySelector(browserHeadingSelector!)).toBe(heading);
-  });
 });
-
-for (const family of ['shadcn', 'brutalist']) {
-  it(`covers an authored ${family} section heading on the actual browser route`, () => {
-    const route =
-      family === 'brutalist'
-        ? (browser.match(
-            /family === 'brutalist'\s*\? '(\/zh-cn\/ui-libraries\/brutalist\/components\/[^']+)'\s*:\s*searchRoute/
-          )?.[1] ?? '/zh-cn/ui-libraries/brutalist/components/button/')
-        : '/zh-cn/ui-libraries/shadcn/button/';
-    const page = readFileSync(`apps/www/src/content/docs${route.replace(/\/$/, '')}.mdx`, 'utf8');
-    const section = [...page.matchAll(/^## (.+)$/gm)].find(([, text]) => text === '安装')?.[1];
-    expect(section).toBe('安装');
-    actualMarkdownFixture(
-      section
-        ? `<h2 id="预览">预览</h2><h2 id="安装">${section}</h2>`
-        : '<p>No installation section in this authored page</p>',
-      '安装'
-    );
-    expect(browserHeadingSelector).toBe('[data-doc-flow] h2[id="安装"]');
-    expect(document.querySelectorAll(browserHeadingSelector!)).toHaveLength(1);
-    expect(document.querySelector(browserHeadingSelector!)?.id).toBe('安装');
-    expect(document.querySelector(browserHeadingSelector!)?.textContent).toBe(section);
-  });
-}
 
 describe('shared compact Header ownership and layout', () => {
   for (const path of ['Homepage/HomepageRuntime.astro', 'override/Header.astro']) {

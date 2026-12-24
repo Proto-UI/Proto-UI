@@ -372,15 +372,6 @@ implementations:
       - T-CONTROL-LABEL-0001-CASE-PAIR
     notes:
       - The executed reactive-wrapper case clears and rebinds a normal Vue.observable association object, preserving real sibling naming and activation without requiring Object.freeze.
-  - id: control-label-native
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/home-demo-runtime.browser.test.ts
-    required: true
-    consumesCases:
-      - T-CONTROL-LABEL-0001-CASE-NATIVE
-    notes:
-      - Native candidate execution and revision-bound captures remain pending; no synthetic fixture is substituted.
   - id: control-label-public-recipe-consumer
     kind: adapter-test
     status: planned

@@ -14,7 +14,6 @@ Migrated test files: 90. Split gate: any test with more than three strong domain
 | `apps/www/test/docs/demo-shadow-split-s4-paint.browser.test.ts` | `apps/www/test/docs/shadow-paint-cleanup.browser.test.ts` | browser |
 | `apps/www/test/docs/demo-shadow-split-s4.browser.test.ts` | `apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts` | browser |
 | `apps/www/test/docs/demo-shadow-split-s5.browser.test.ts` | `apps/www/test/docs/shadow-text-input-composition.browser.test.ts` | browser |
-| `apps/www/test/docs/site-search-recovery.browser.test.ts` | `apps/www/test/docs/site-search-dialog-reopen.browser.test.ts` | browser |
 | `packages/adapters/base/test/adapter-base-regressions.test.ts` | `packages/adapters/base/test/gesture-host-detach-realm.test.ts` | behavior |
 | `packages/adapters/base/test/wave6-host-events-regressions.test.ts` | `packages/adapters/base/test/web-host-expose-lifecycle.test.ts` | behavior |
 | `packages/adapters/base/test/wave6-shader-regressions.test.ts` | `packages/adapters/base/test/shader-scene-dispose-lifecycle.test.ts` | behavior |

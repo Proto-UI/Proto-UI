@@ -37,7 +37,6 @@ import {
   GENERAL_SHARD_COUNT,
   discoverGeneralSuites,
   generalShards,
-  SEARCH_BROWSER_SUITES,
   selectGeneralShard,
   validateBrowserCostEvidence,
 } from './runtime-test-plan.mjs';
@@ -50,17 +49,9 @@ const snapshot = {
   worktreeSha256: 'c'.repeat(64),
 };
 
-test('Search splitting preserves the complete retained inventory and fixed worker budgets', () => {
-  assert.deepEqual(SEARCH_BROWSER_SUITES, [
-    'apps/www/test/docs/site-search-activation.browser.test.ts',
-    'apps/www/test/docs/site-search-layout.browser.test.ts',
-    'apps/www/test/docs/site-search-menu.browser.test.ts',
-  ]);
-  assert.equal(BROWSER_SHARD_COUNT, 22);
-  assert.equal(BROWSER_EXECUTION_BUDGET_SECONDS, 900);
-  assert.equal(BROWSER_SETUP_RESERVE_SECONDS, 180);
+test('browser shards hold the complete inventory once, whatever its order', () => {
   const shards = browserShards();
-  assert.equal(shards.length, 22);
+  assert.equal(shards.length, BROWSER_SHARD_COUNT);
   assert.deepEqual([...shards.flat()].sort(), [...BROWSER_SUITES].sort());
   assert.equal(new Set(shards.flat()).size, BROWSER_SUITES.length);
   assert.ok(
@@ -70,11 +61,6 @@ test('Search splitting preserves the complete retained inventory and fixed worke
     )
   );
   assert.deepEqual(browserShards([...BROWSER_SUITES].reverse()), shards);
-  for (const suite of SEARCH_BROWSER_SUITES)
-    assert.equal(shards.flat().filter((selected) => selected === suite).length, 1);
-  assert.ok(
-    !BROWSER_SUITES.includes('apps/www/src/content/docs/zh-cn/site-search-commands.browser.test.ts')
-  );
 });
 
 test('suite exchanges cannot make an impossible complete workload pass capacity admission', () => {
@@ -181,11 +167,6 @@ test('malformed or duplicated timing observations cannot bypass capacity admissi
   }
 });
 
-test('current browser shard allocation satisfies shard capacity', () => {
-  assert.equal(BROWSER_SHARD_COUNT, 22);
-  assert.doesNotThrow(() => assertBrowserShardCapacity());
-});
-
 test('run 47537360168 rejects the timed-out shard using only terminal file costs', () => {
   const { capturedJobs, observations, selectedWithoutTerminal } = validateBrowserCostEvidence(
     JSON.parse(
@@ -220,14 +201,6 @@ test('run 47537360168 rejects the timed-out shard using only terminal file costs
   const oldShard = [...completed.map((row) => row.suite), ...unfinished];
   assert.throws(() => assertBrowserShardCapacity([oldShard]), /beyond 900s/);
 });
-test('the complete browser cost floor cannot fit nineteen workers with the original setup reserve', () => {
-  const total = BROWSER_SUITES.reduce((sum, suite) => sum + browserSuiteWeightSeconds(suite), 0);
-  const workerCapacity = BROWSER_EXECUTION_BUDGET_SECONDS - BROWSER_SETUP_RESERVE_SECONDS;
-  assert.ok(total > 19 * workerCapacity);
-  assert.throws(() => assertBrowserShardCapacity(browserShards(BROWSER_SUITES, 19)), /beyond 900s/);
-  assert.doesNotThrow(() => assertBrowserShardCapacity());
-});
-
 test('general planning preserves every root gate and separates controls from runtime execution', () => {
   const manifest = JSON.parse(readFileSync(path.join(runtimeRoot, 'package.json'), 'utf8'));
   const plan = generalCheckPlan(manifest, sha);

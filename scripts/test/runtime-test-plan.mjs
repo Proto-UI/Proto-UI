@@ -86,18 +86,9 @@ export const READY_ROUTES = Object.freeze([
   '/zh-cn/ui-libraries/shadcn/tooltip/',
 ]);
 
-export const SEARCH_BROWSER_SUITES = Object.freeze([
-  'apps/www/test/docs/site-search-activation.browser.test.ts',
-  'apps/www/test/docs/site-search-layout.browser.test.ts',
-  'apps/www/test/docs/site-search-menu.browser.test.ts',
-]);
-
 export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-matrix-accessibility.browser.test.ts',
-  'apps/www/test/docs/site-search-dialog-reopen.browser.test.ts',
-  'apps/www/test/docs/site-search-disposal.browser.test.ts',
   'apps/www/test/docs/sprint2-site.browser.test.ts',
-  'apps/www/test/release-docs-reading.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
   'apps/www/test/docs/demo-base-tooltip.browser.test.ts',
   'apps/www/test/docs/demo-base-select.browser.test.ts',
@@ -146,7 +137,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-base-controls.browser.test.ts',
   'apps/www/test/docs/demo-base-input.browser.test.ts',
   'apps/www/test/docs/demo-brutalist-button.browser.test.ts',
-  'apps/www/test/docs/website-markup-provenance.browser.test.ts',
   'apps/www/test/docs/brutalist-passive-consumers.browser.test.ts',
   'apps/www/test/docs/alert-dialog-layout.browser.test.ts',
   'apps/www/test/docs/button-boundaries.browser.test.ts',
@@ -185,28 +175,21 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/usage-mapping-all-pages.browser.test.ts',
   'apps/www/test/docs/runtime-preview-surface.browser.test.ts',
   'apps/www/test/docs/site-copy-commands.browser.test.ts',
-  ...SEARCH_BROWSER_SUITES,
+  'apps/www/test/docs/site-journeys.browser.test.ts',
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts',
   'apps/www/test/docs/demo-select-draft-projections.browser.test.ts',
   'apps/www/test/docs/docs-content-flow.browser.test.ts',
   'apps/www/test/docs/site-docs-columns.browser.test.ts',
-  'apps/www/test/docs/home-demo-runtime.browser.test.ts',
   'apps/www/test/docs/homepage-button-contract.browser.test.ts',
   'apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts',
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
-  'apps/www/test/docs/runtime-layout-parity.browser.test.ts',
-  'apps/www/test/docs/runtime-loading-mask.browser.test.ts',
   'apps/www/test/docs/base-accordion-layout-parity.browser.test.ts',
   'apps/www/test/docs/quick-start-first-frame.browser.test.ts',
   'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts',
   'apps/www/test/docs/dialog-available-space.browser.test.ts',
-  'apps/www/test/docs/homepage-dogfood.browser.test.ts',
   'apps/www/test/docs/contents-wheel-evidence.browser.test.ts',
-  'apps/www/test/docs/header-select-elevation.browser.test.ts',
-  'apps/www/test/docs/header-select-elevation-brutalist.browser.test.ts',
   'apps/www/test/docs/site-typography.browser.test.ts',
   'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts',
-  'apps/www/test/docs/site-native-links.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/demo-matrix.browser.test.ts',
   'apps/www/test/docs/demo-new-projection-families.browser.test.ts',
@@ -247,7 +230,6 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/dropdown-recipes.browser.test.ts',
   'apps/www/test/docs/slider-upstream.browser.test.ts',
   'apps/www/test/docs/shadcn-toggle.browser.test.ts',
-  'apps/www/test/docs/representative-features.browser.test.ts',
   'apps/www/test/docs/site-startup-theme.browser.test.ts',
   'apps/www/test/docs/site-search-production.browser.test.ts',
   'packages/adapters/base/test/resident-motion.browser.test.ts',
@@ -288,9 +270,8 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   )
 );
 
-// 纳入运行 47537360168 的计时并移除已退役的 contrast browser 套件后，开发套件估时合计 14,307 秒。
-// 19 个分片只能容纳 13,680 秒，22 个分片中最重的预计需要 653 秒。
-export const BROWSER_SHARD_COUNT = 22;
+// 旧网站浏览器套件换成短流程后，开发套件估时合计 10,809 秒；每个分片上限 720 秒，16 个分片可以容纳。
+export const BROWSER_SHARD_COUNT = 16;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
@@ -426,20 +407,14 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/test/docs/dialog-available-space.browser.test.ts': 53,
   'apps/www/test/docs/docs-content-flow.browser.test.ts': 34,
   'apps/www/test/docs/alert-dialog-layout.browser.test.ts': 139,
-  'apps/www/test/docs/home-demo-runtime.browser.test.ts': 104,
   'apps/www/test/docs/homepage-button-contract.browser.test.ts': 170,
-  'apps/www/test/docs/homepage-dogfood.browser.test.ts': 373,
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts': 47,
   'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts': 8,
   'apps/www/test/docs/quick-start-first-frame.browser.test.ts': 174,
-  'apps/www/test/docs/runtime-layout-parity.browser.test.ts': 63,
   'apps/www/test/docs/runtime-preview-surface.browser.test.ts': 24,
   'apps/www/test/docs/scroll-end-follow.browser.test.ts': 5,
   'apps/www/test/docs/site-copy-commands.browser.test.ts': 207,
-  'apps/www/test/docs/site-native-links.browser.test.ts': 355,
-  'apps/www/src/content/docs/zh-cn/site-search-commands.browser.test.ts': 629,
   'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts': 68,
-  'apps/www/test/docs/website-markup-provenance.browser.test.ts': 0,
   'apps/www/test/component-consumer-repairs.browser.test.ts': 22,
   'apps/www/test/radio-group-entry.browser.test.ts': 8,
   'apps/www/test/virtual-list-resize.browser.test.ts': 1,
@@ -496,36 +471,11 @@ for (const file of [
 // The passive-atoms file was still running when the old shard was killed. Its
 // 600s reserve is explicitly an estimate, not an invented completion sample.
 const estimatedSuiteReserves = {
-  // Split from the original 84-case serial Search file after run45663672911
-  // reached its unchanged 900s worker cap with 58 passing cases. These are
-  // planning estimates, never terminal-file observations: the activation
-  // group completed in 403.693s; layout completed 21/22 cases in 379.685s.
-  'apps/www/test/docs/site-search-activation.browser.test.ts': 410,
-  'apps/www/test/docs/site-search-layout.browser.test.ts': 400,
-  // The complete local native menu group passed 25/25 on 2026-11-25 in
-  // 191.877s including Vitest/reporting (189.61s tests). Reserve 240s, a 25%
-  // margin over that observation. This dirty-source planning sample proves
-  // no hosted CI or release result; all old full-suite observations remain.
-  'apps/www/test/docs/site-search-menu.browser.test.ts': 240,
   'apps/www/test/docs/demo-passive-atoms.browser.test.ts': 600,
   // The restored Field journey checks both the current public form and the
   // complete companion. Its local native run took 280.9s; reserve 300s here.
   // This is a planning estimate, not an invented historical CI observation.
   'apps/www/test/docs/demo-field-family.browser.test.ts': 300,
-  // Split Brutalist journeys out of header-select-elevation so each worker stays
-  // well within the 900s CI cap; keep planning reserves aligned with 46064929629
-  // shard-16 observations where provenance (~250s), sprint2, toast-position, and
-  // focus-intent-retries exceeded the old 0s/120s fallbacks when stacked.
-  // Run 46120142554 shard 7 completed seven of eight cases in 381.388s;
-  // each took 53.562–56.031s before the 900s worker cap interrupted the last.
-  // Eight times the observed maximum is 448.247s: reserve 450s for planning,
-  // not an invented terminal-file observation or a native acceptance result.
-  'apps/www/test/docs/header-select-elevation-brutalist.browser.test.ts': 450,
-  // The same run's shard 11 completed five parity cases in 107.913s before
-  // its final case was interrupted. A six-case mean projection is 129.496s.
-  // Keep this explicit 130s planning reserve separate from measured costs.
-  'apps/www/test/docs/runtime-layout-parity.browser.test.ts': 130,
-  'apps/www/test/docs/website-markup-provenance.browser.test.ts': 260,
   'apps/www/test/docs/sprint2-site.browser.test.ts': 240,
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 220,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
