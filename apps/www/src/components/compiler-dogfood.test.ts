@@ -172,15 +172,15 @@ const settle = async () => {
 };
 
 describe('apps/www compiler dogfood Slice 1 & 1b', () => {
-  it('tracks Slice 3B compiled, live, staged, and IR-guarded prototype inventory', () => {
-    expect(COMPILED_WC_ENTRIES).toHaveLength(198);
+  it('tracks Slice 3C compiled, live, staged, and IR-guarded prototype inventory', () => {
+    expect(COMPILED_WC_ENTRIES).toHaveLength(221);
     expect(IR_ONLY_PROTOTYPE_ENTRIES).toHaveLength(36);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface !== 'compiled-interactive-ready')
-    ).toHaveLength(89);
+    ).toHaveLength(93);
     expect(
       COMPILED_WC_ENTRIES.filter((entry) => entry.surface === 'compiled-interactive-ready')
-    ).toHaveLength(109);
+    ).toHaveLength(128);
     for (const id of [
       'shadcn-card-root',
       'duostrap-image-root',
