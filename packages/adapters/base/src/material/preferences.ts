@@ -61,15 +61,20 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
     }
     return match ?? 'unknown';
   };
-  const unreportable = transparencyUnreportable(window);
+  let unreportable: boolean | undefined;
   const preferences: WebMaterialPreferences = {
-    current: () => ({
-      reducedMotion: select(motion, ['no-preference', 'reduce']),
-      reducedTransparency: select(transparency, ['no-preference', 'reduce']),
-      contrast: select(contrast, ['no-preference', 'more', 'less', 'custom']),
-      forcedColors: select(forced, ['none', 'active']),
-      ...(unreportable ? { transparencyUnreportable: true } : {}),
-    }),
+    current: () => {
+      const reducedTransparency = select(transparency, ['no-preference', 'reduce']);
+      // Asked once, and only of an engine without an answer.
+      if (reducedTransparency === 'unknown') unreportable ??= transparencyUnreportable(window);
+      return {
+        reducedMotion: select(motion, ['no-preference', 'reduce']),
+        reducedTransparency,
+        contrast: select(contrast, ['no-preference', 'more', 'less', 'custom']),
+        forcedColors: select(forced, ['none', 'active']),
+        ...(unreportable ? { transparencyUnreportable: true } : {}),
+      };
+    },
     subscribe(fn) {
       const all = [...motion, ...transparency, ...contrast, ...forced].filter((q) => q !== null);
       const registered: MediaQueryList[] = [];
