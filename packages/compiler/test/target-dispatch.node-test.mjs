@@ -163,8 +163,10 @@ test('target-dispatch package subpath resolves to the source module without a sh
     'emitTargetComponent',
     'emitTargetSync',
     'emitTargetWithSourceMap',
+    'hasTargetSharedFunctions',
     'hasTargetSourceMap',
     'loadTargetDeclarationEmitter',
+    'loadTargetSharedFunctionsEmitter',
     'targetDeclarationModule',
     'targetErrorDescriptor',
   ]);

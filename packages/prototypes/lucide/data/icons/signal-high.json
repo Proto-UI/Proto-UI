@@ -1,0 +1,1 @@
+{"generated":true,"name":"signal-high","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M2 20h.01"}],["path",{"d":"M7 20v-4"}],["path",{"d":"M12 20v-8"}],["path",{"d":"M17 20V8"}]]}

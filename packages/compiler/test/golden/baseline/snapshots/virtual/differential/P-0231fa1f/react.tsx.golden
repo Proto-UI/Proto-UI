@@ -4,22 +4,10 @@ export interface PProps {
 function fmt(x: string): string {
     return "a" + x;
 }
-function a(): string {
-    return fmt("!");
-}
 function fmt_2(x: string): string {
     return "b" + x;
 }
-function b(): string {
-    return fmt_2("!");
-}
-function text(): string {
-    return a();
-}
-function text_2(): string {
-    return b();
-}
 function P(_props: PProps) {
-    return createElement("div", null, text(), text_2());
+    return createElement("div", null, fmt("!"), fmt_2("!"));
 }
 export { P };

@@ -4,9 +4,6 @@ import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 function matches(): boolean {
     return "\u00E9i\u0307\uFB01\uFF41".includes("\u00E9");
 }
-function text(): string {
-    return "\u00E9i\u0307\uFB01\uFF41";
-}
 export interface CaseLabelProjection {
     readonly value: string;
     readonly matches: boolean;
@@ -39,7 +36,7 @@ const CaseLabel = Vue.extend({
                         value: "\u00E9i\u0307\uFB01\uFF41",
                         matches: matches()
                     }))
-                }, [text()]),
+                }, ["\u00E9i\u0307\uFB01\uFF41"]),
                 handle: Object.freeze({
                     get value(): string {
                         $owner.read();

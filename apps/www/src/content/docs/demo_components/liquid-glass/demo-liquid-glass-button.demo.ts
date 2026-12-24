@@ -3,26 +3,32 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex flex-wrap items-center gap-6 liquid-functional-demo',
+    className: 'flex flex-col items-center gap-4 liquid-functional-demo',
     children: [
       {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-button',
-        ref: 'action',
-        props: {},
-        children: ['Back'],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-button',
-        props: { variant: 'prominent' },
-        children: ['Continue'],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-button',
-        props: { disabled: true },
-        children: ['Unavailable'],
+        kind: 'box',
+        className: 'flex flex-wrap items-center justify-center gap-4',
+        children: [
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-button',
+            ref: 'action',
+            props: { size: 'lg' },
+            children: ['Back'],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-button',
+            props: { variant: 'prominent', size: 'lg' },
+            children: ['Continue'],
+          },
+          {
+            kind: 'proto',
+            prototypeId: 'liquid-glass-button',
+            props: { size: 'lg', disabled: true },
+            children: ['Unavailable'],
+          },
+        ],
       },
       {
         kind: 'box',
@@ -37,6 +43,6 @@ export default {
     const update = () => {
       refs.count.textContent = `${++count} activations`;
     };
-    api.setProps('action', { onClick: update });
+    api.setProps('action', { size: 'lg', onClick: update });
   },
 } satisfies DemoSpec;

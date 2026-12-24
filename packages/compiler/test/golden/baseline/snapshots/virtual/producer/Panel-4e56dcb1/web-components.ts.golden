@@ -43,9 +43,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 export interface PanelProjection {
     readonly ma: number;
 }
@@ -102,7 +99,7 @@ class Panel extends HTMLElement {
             $part_fam_0.attach(_root_2, $signal, {});
         });
         const _root = this.ownerDocument.createElement("i");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -120,7 +117,7 @@ class Panel extends HTMLElement {
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "Panel.styleProjection")?.(Object.freeze({
                 ma: m(a)
             })));
-            text_2.data = text();
+            text.data = depthOf(3) > 2 ? "deep" : "shallow";
         };
         return this.#view = {
             root: _root,

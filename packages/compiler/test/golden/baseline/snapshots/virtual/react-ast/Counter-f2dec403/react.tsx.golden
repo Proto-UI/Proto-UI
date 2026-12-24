@@ -17,12 +17,6 @@ function label(value: number): string {
     }
     return "four";
 }
-function text(_props_3: number): string {
-    return label(_props_3);
-}
-function text_2(reached_2: boolean): string {
-    return reached_2 ? ":yes" : ":no";
-}
 function Counter(_props: CounterProps) {
     const [seed] = useState<number>(() => 2);
     const [_props_2, set__props] = useState<number>(() => init__props(seed));
@@ -46,6 +40,6 @@ function Counter(_props: CounterProps) {
         onClick: () => {
             increment();
         }
-    }, text(_props_2), text_2(reached));
+    }, label(_props_2), reached ? ":yes" : ":no");
 }
 export { Counter };

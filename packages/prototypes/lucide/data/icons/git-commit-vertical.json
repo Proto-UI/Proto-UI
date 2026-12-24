@@ -1,0 +1,1 @@
+{"generated":true,"name":"git-commit-vertical","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M12 3v6"}],["circle",{"cx":"12","cy":"12","r":"3"}],["path",{"d":"M12 15v6"}]]}

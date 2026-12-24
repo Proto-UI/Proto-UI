@@ -2,13 +2,8 @@
 // Source: packages/prototypes/brutalist/src/card/content.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, createElementContext, requestContext } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, createElementContext } from "@proto.ui/compiler/support/elements";
 const BRUTALIST_CARD_DENSITY = createElementContext<string>("brutalist-card-density");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
@@ -18,12 +13,6 @@ type Data2 = {
 function brutalistCardPartDensity(brutalist_card_density: Data2): string {
     const density = brutalist_card_density;
     return density.kind === "some" ? density.value : "default";
-}
-function when(brutalist_card_density: Data2): boolean {
-    return brutalistCardPartDensity(brutalist_card_density) === "default";
-}
-function when_2(brutalist_card_density: Data2): boolean {
-    return brutalistCardPartDensity(brutalist_card_density) === "sm";
 }
 class BrutalistCardContent extends HTMLElement {
     #invalidate: (() => void) | undefined;
@@ -35,42 +24,19 @@ class BrutalistCardContent extends HTMLElement {
     attributeChangedCallback(name: string, before: string | null, now: string | null): void {
         this.#hostRoot.changed(name, before, now);
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribeWith(this, BRUTALIST_CARD_DENSITY, () => $epoch_2 === this.#epoch, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, BRUTALIST_CARD_DENSITY, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
         if (this.#root) {
             this.#rerender?.();
             return;
         }
         const context_brutalist_card_density = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         let $stale = false;
         const $invalidate = () => {
@@ -85,7 +51,8 @@ class BrutalistCardContent extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(when(context_brutalist_card_density()) ? Object.freeze(["px-6"]) : []), ...(when_2(context_brutalist_card_density()) ? Object.freeze(["px-4"]) : [])]).tokens.join(" "));
+            const $s = brutalistCardPartDensity(context_brutalist_card_density());
+            this.#hostRoot.classes($s === "default" ? "px-6" : $s === "sm" ? "px-4" : "");
         };
         this.#rerender = () => {
             if (!$stale)
@@ -103,15 +70,14 @@ class BrutalistCardContent extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
             this.#hostRoot.release();
             this.#root = undefined;

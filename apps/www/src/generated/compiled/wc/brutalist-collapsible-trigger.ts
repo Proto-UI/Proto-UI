@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -35,16 +35,6 @@ type Data0 = {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.controlled === b.controlled && a.disabled === b.disabled && a.open === b.open;
 }
-type Data1 = {};
-function sameData1(a: Data1, b: Data1): boolean {
-    return true;
-}
-type Data2 = {
-    readonly value: Data0;
-};
-function sameData2(a: Data2, b: Data2): boolean {
-    return sameData0(a.value, b.value);
-}
 type Data3 = {
     readonly kind: "none";
 } | {
@@ -74,30 +64,6 @@ function readData7($v: unknown, $o: string): Data7 {
 type Data6 = () => Base_collapsibleParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data7): boolean {
     return !disabled_3 && focused_2 && event.key === " " && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-}
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "no-preference";
-}
-function when_3(preference_reducedMotion_2: string): boolean {
-    return !(preference_reducedMotion_2 === "no-preference");
-}
-function when_4(preference_colorScheme_2: string): boolean {
-    return preference_colorScheme_2 === "dark";
-}
-function when_5(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
-    return !(preference_colorScheme_2 === "dark") && !(variant_2 === "noShadow") && !pressed_2;
-}
-function when_6(variant_2: string, preference_colorScheme_2: string, pressed_2: boolean): boolean {
-    return preference_colorScheme_2 === "dark" && !(variant_2 === "noShadow") && !pressed_2;
-}
-function when_7(variant_2: string): boolean {
-    return variant_2 === "neutral";
-}
-function when_8(variant_2: string): boolean {
-    return variant_2 === "noShadow";
-}
-function when_9(variant_2: string, pressed_2: boolean): boolean {
-    return pressed_2 && (variant_2 === "default" || variant_2 === "neutral");
 }
 export interface BrutalistCollapsibleTriggerProjection {
     readonly expanded: boolean;
@@ -223,7 +189,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     #open(): BrutalistCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
         const context_base_collapsible = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "BrutalistCollapsibleTrigger.disabled"),
@@ -387,7 +353,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             return dispatchAction($owner, () => {
                 let suppressCommit_2: boolean = suppressCommit;
                 let lastSource_2: string = lastSource;
-                if (!(event.key === "Enter") && !(event.key === " ")) {
+                if (event.key !== "Enter" && event.key !== " ") {
                     return;
                 }
                 if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -613,8 +579,34 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $t: string[] = [];
+            $t.push(..."min-w-0 max-w-full text-main-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-base border-2 border-border bg-main px-4 py-2 text-sm font-sans font-medium relative hit-envelope-translate-1".split(" "));
+            if (preference_reducedMotion === "no-preference")
+                $t.push("transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]");
+            else
+                $t.push("transition-none");
+            if (preference_colorScheme === "dark")
+                $t.push("border-foreground");
+            if ($renderInputs.variant !== "noShadow") {
+                if (!pressed) {
+                    if (preference_colorScheme !== "dark")
+                        $t.push("shadow-[4px_4px_0_0_#000]");
+                    else
+                        $t.push("shadow-[4px_4px_0_0_var(--pui-foreground)]");
+                }
+            }
+            if ($renderInputs.variant === "neutral")
+                $t.push("bg-secondary-background", "text-foreground");
+            else if ($renderInputs.variant === "noShadow")
+                $t.push("bg-secondary-background", "text-foreground", "shadow-none");
+            if (pressed && ($renderInputs.variant === "default" || $renderInputs.variant === "neutral"))
+                $t.push(..."translate-x-1 translate-y-1 shadow-[0_0_0_0_#000] duration-100 ease-out".split(" "));
+            if (focusVisible)
+                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+            if (disabled)
+                $t.push("opacity-50", "pointer-events-none", "cursor-default");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["min-w-0", "max-w-full", "text-main-foreground", "wrap-anywhere", "whitespace-break-spaces", "text-left", "cursor-pointer", "select-none", "inline-flex", "items-center", "justify-start", "gap-2", "rounded-base", "border-2", "border-border", "bg-main", "px-4", "py-2", "text-sm", "font-sans", "font-medium", "relative", "hit-envelope-translate-1"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-all", "duration-200", "ease-[cubic-bezier(0.34,1.8,0.64,1)]"]) : []), ...(when_3(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_4(preference_colorScheme) ? Object.freeze(["border-foreground"]) : []), ...(when_5($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_#000]"]) : []), ...(when_6($renderInputs.variant, preference_colorScheme, pressed) ? Object.freeze(["shadow-[4px_4px_0_0_var(--pui-foreground)]"]) : []), ...(when_7($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground"]) : []), ...(when_8($renderInputs.variant) ? Object.freeze(["bg-secondary-background", "text-foreground", "shadow-none"]) : []), ...(when_9($renderInputs.variant, pressed) ? Object.freeze(["translate-x-1", "translate-y-1", "shadow-[0_0_0_0_#000]", "duration-100", "ease-out"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"]) : []), ...(disabled ? Object.freeze(["opacity-50", "pointer-events-none", "cursor-default"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "BrutalistCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
@@ -646,9 +638,9 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_collapsibleDomain, read => {
                     $part_fam_0.bind(read());
@@ -716,24 +708,13 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     focusSelf(...args: Parameters<BrutalistCollapsibleTriggerHandle["focusSelf"]>) {
         return (this.#view ?? this.#open()).handle.focusSelf(...args);
     }
-    #context0: () => ContextOption<Data0> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<Data0>>(absentContext);
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, COLLAPSIBLE_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
+        if (!this.#ctx0.subscribeWith(this, COLLAPSIBLE_CONTEXT, () => $epoch_2 === this.#epoch, someContext, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -741,24 +722,8 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            const $obs_2 = this.#view?.captureObserved();
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#invalidate?.();
-            $obs_2?.();
-            if ($epoch_2 !== this.#epoch)
-                return;
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -784,7 +749,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -798,8 +763,7 @@ class BrutalistCollapsibleTrigger extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

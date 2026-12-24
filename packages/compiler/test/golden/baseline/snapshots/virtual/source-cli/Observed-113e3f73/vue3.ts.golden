@@ -4,9 +4,6 @@ const ACTIVE: InjectionKey<() => Data0> = Symbol("active");
 type Data0 = {
     readonly active: boolean;
 };
-function provide_active(active_2: boolean): Data0 {
-    return Object.freeze({ active: active_2 });
-}
 export interface ObservedProjection {
 }
 export interface ObservedHandle extends ObservedProjection {
@@ -38,7 +35,7 @@ const Observed = defineComponent({
                 });
             });
         }
-        provide(ACTIVE, () => provide_active(active.value));
+        provide(ACTIVE, () => Object.freeze({ active: active.value }));
         onMounted(() => {
             observeNativeAction(boot());
         });

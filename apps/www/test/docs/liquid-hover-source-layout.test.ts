@@ -19,7 +19,6 @@ const authoredTightReserve = Number(
   tightSource?.match(/scene\.mount\.style\.paddingBottom = '(\d+)px'/)?.[1] ?? authoredReserve
 );
 const cases = [
-  ['button', 130.546875, 38],
   ['toggle', 148.6875, 38],
   ['collapsible', 416, 46],
   ['select', 141.953125, 38],

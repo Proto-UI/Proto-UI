@@ -39,9 +39,6 @@ function init_generation(appear_2: boolean): number {
 function present(phase_2: string): boolean {
     return !(phase_2 === "closed");
 }
-function style(phase_2: string): readonly string[] {
-    return present(phase_2) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"]);
-}
 type timerView = {
     "st_phase:1": string;
     "st_generation:3": number;
@@ -267,7 +264,7 @@ class AuthoringTransition extends HTMLElement {
         }
         let $created = false;
         const _root = this.ownerDocument.createElement("div");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -282,14 +279,14 @@ class AuthoringTransition extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            _root.className = style(phase).join(" ");
+            _root.className = (present(phase) ? Object.freeze(["transition-present"]) : Object.freeze(["transition-closed"])).join(" ");
             _root.removeAttribute("style");
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "AuthoringTransition.styleProjection")?.(Object.freeze({
                 phase: phase,
                 present: present(phase),
                 generation: generation
             })));
-            text_2.data = phase;
+            text.data = phase;
         };
         return this.#view = {
             root: _root,

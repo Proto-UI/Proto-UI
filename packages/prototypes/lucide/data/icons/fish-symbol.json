@@ -1,0 +1,1 @@
+{"generated":true,"name":"fish-symbol","sourceVersion":"lucide-static@1.8.0","license":"ISC","command":"pnpm --filter @proto.ui/prototypes-lucide run generate:icons","nodes":[["path",{"d":"M2 16s9-15 20-4C11 23 2 8 2 8"}]]}

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
@@ -26,18 +26,6 @@ type Data0 = {
 };
 function sameData0(a: Data0, b: Data0): boolean {
     return a.indeterminate === b.indeterminate && Object.is(a.percentage, b.percentage) && a.status === b.status && Object.is(a.value, b.value) && a.valueText === b.valueText;
-}
-function when_2(preference_reducedMotion_2: string): boolean {
-    return preference_reducedMotion_2 === "reduce";
-}
-function when_3(status_2: string): boolean {
-    return !(status_2 === "suboptimal") && !(status_2 === "critical");
-}
-function when_4(status_2: string): boolean {
-    return status_2 === "suboptimal";
-}
-function when_5(status_2: string): boolean {
-    return status_2 === "critical";
 }
 export interface LiquidGlassMeterIndicatorProjection {
     readonly value: number;
@@ -115,7 +103,7 @@ class LiquidGlassMeterIndicator extends HTMLElement {
     #open(): LiquidGlassMeterIndicatorView {
         const $part_fam_0 = new PartParticipant<Base_meterParts, "indicator">("indicator", false);
         const context_base_meter = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $accepted = () => ({
             preferenceSource: this.#in_preferenceSource,
@@ -221,7 +209,17 @@ class LiquidGlassMeterIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "h-full", "w-[calc(var(--pui-percentage)*1%)]", "rounded-full", "transition-all", "duration-200", "ease-in-out"]) : []), ...(when_2(preference_reducedMotion) ? Object.freeze(["transition-none"]) : []), ...(when_3(status) ? Object.freeze(["bg-primary"]) : []), ...(when_4(status) ? Object.freeze(["bg-destructive/65"]) : []), ...(when_5(status) ? Object.freeze(["bg-destructive"]) : [])]).tokens.join(" "));
+            const $t: string[] = [];
+            $t.push(..."block h-full w-[calc(var(--pui-percentage)*1%)] rounded-full transition-all duration-200 ease-in-out".split(" "));
+            if (preference_reducedMotion === "reduce")
+                $t.push("transition-none");
+            if (status !== "suboptimal" && status !== "critical")
+                $t.push("bg-primary");
+            else if (status === "suboptimal")
+                $t.push("bg-destructive/65");
+            else if (status === "critical")
+                $t.push("bg-destructive");
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassMeterIndicator.styleProjection")?.(Object.freeze({
@@ -250,9 +248,9 @@ class LiquidGlassMeterIndicator extends HTMLElement {
             bind: $bindView,
             rebindAnatomy: () => {
                 {
-                    const $previous_2 = this.#anatomyOff0;
+                    const $previous = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_2?.();
+                    $previous?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Base_meterDomain, read => {
                     $part_fam_0.bind(read());
@@ -300,24 +298,13 @@ class LiquidGlassMeterIndicator extends HTMLElement {
     get status() {
         return (this.#view ?? this.#open()).handle.status;
     }
-    #context0: () => Data0 = missingProvider("base-meter", "LiquidGlassMeterIndicator.base-meter");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<Data0>(missingProvider("base-meter", "LiquidGlassMeterIndicator.base-meter"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
-            return;
-        const $off = requestContext(this, METER_CONTEXT, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, METER_CONTEXT, () => $epoch_2 === this.#epoch, () => {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
@@ -325,16 +312,8 @@ class LiquidGlassMeterIndicator extends HTMLElement {
             $obs?.();
             if ($epoch_2 !== this.#epoch)
                 return;
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
+        }, () => this.#view?.resetObserved()))
             return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            this.#context0 = missingProvider("base-meter", "LiquidGlassMeterIndicator.base-meter");
-            this.#view?.resetObserved();
-        }
         let view = this.#view;
         if (this.#root) {
             view!.rebindAnatomy();
@@ -360,7 +339,7 @@ class LiquidGlassMeterIndicator extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -374,8 +353,7 @@ class LiquidGlassMeterIndicator extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     this.#sync = undefined;

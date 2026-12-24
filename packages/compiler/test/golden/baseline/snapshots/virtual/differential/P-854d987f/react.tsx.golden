@@ -4,11 +4,8 @@ export interface PProps {
 function shout(s: string, times: number): string {
     return times > 1 ? s + "!" + s : s;
 }
-function text(): string {
-    return shout("ok", 2);
-}
 function P(_props: PProps) {
-    return createElement("section", null, text(), createElement("svg", {
+    return createElement("section", null, shout("ok", 2), createElement("svg", {
         viewBox: "0 0 4 4",
         width: 4
     }, createElement("path", {

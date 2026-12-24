@@ -134,21 +134,38 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
     }
   });
   it.each(['regular', 'prominent'] as const)(
-    '%s opaque and disabled preserve zero candidates and the complete same-variant fallback',
+    '%s opaque keeps its own fill; disabled uses the grey pair, and glass only on regular',
     async (variant) => {
       const f = await fixture({ variant, material: 'opaque' });
-      const pair =
-        variant === 'prominent'
-          ? ['bg-primary', 'text-primary-foreground']
-          : ['bg-secondary', 'text-secondary-foreground'];
+      const prominent = variant === 'prominent';
+      const cases = [
+        {
+          props: { variant, material: 'opaque' },
+          candidates: [],
+          pair: prominent
+            ? ['bg-primary', 'text-primary-foreground']
+            : ['bg-secondary', 'text-secondary-foreground'],
+        },
+        {
+          props: { variant, disabled: true },
+          candidates: prominent ? [] : [{ intent: 'liquid-glass', variant: 'regular' }],
+          pair: prominent
+            ? ['bg-disabled-fill', 'text-disabled-fill-foreground']
+            : ['bg-secondary', 'text-disabled-foreground'],
+        },
+        {
+          props: { variant, disabled: true, material: 'opaque' },
+          candidates: [],
+          pair: prominent
+            ? ['bg-disabled-fill', 'text-disabled-fill-foreground']
+            : ['bg-secondary', 'text-disabled-foreground'],
+        },
+      ];
       try {
-        for (const props of [
-          { variant, material: 'opaque' },
-          { variant, disabled: true },
-        ]) {
+        for (const { props, candidates, pair } of cases) {
           f.setProps(props);
           f.root.dispatchEvent(new Event('pointer.down'));
-          expect(f.frames.at(-1)?.material.candidates).toEqual([]);
+          expect(f.frames.at(-1)?.material.candidates).toEqual(candidates);
           expect(f.frames.at(-1)?.style.tokens).toEqual(expect.arrayContaining(pair));
         }
       } finally {
@@ -217,14 +234,17 @@ describe('Liquid Glass Button V2 portable intent, not an optical paint claim', (
         ...(variant === 'prominent' ? { tint: 'style-fill' } : {}),
         deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
       };
+      // Disabled tinted controls are grey; disabled regular keeps still glass.
+      const disabled =
+        variant === 'prominent' ? [] : [{ intent: 'liquid-glass', variant: 'regular' }];
       try {
         f.root.dispatchEvent(new Event('pointer.down'));
         f.setProps({ variant, disabled: true });
-        expect(f.frames.at(-1)?.material.candidates).toEqual([]);
+        expect(f.frames.at(-1)?.material.candidates).toEqual(disabled);
         await f.session.unmount();
         expect(f.release).toHaveBeenCalledOnce();
         await f.session.mount();
-        expect(f.frames.at(-1)?.material.candidates).toEqual([]);
+        expect(f.frames.at(-1)?.material.candidates).toEqual(disabled);
         f.setProps({ variant });
         expect(f.frames.at(-1)?.material.candidates).toEqual([rest]);
         f.root.dispatchEvent(new Event('pointer.down'));

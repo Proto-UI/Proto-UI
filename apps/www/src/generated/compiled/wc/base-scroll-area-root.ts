@@ -18,9 +18,6 @@ type Data0 = "base-scroll-area";
 type Data1 = {
     readonly family: Data0;
 };
-function provide_base_scroll_area(): Data1 {
-    return Object.freeze({ family: "base-scroll-area" });
-}
 type BaseScrollAreaRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -53,7 +50,7 @@ class BaseScrollAreaRoot extends HTMLElement {
     #open(): BaseScrollAreaRootView {
         const $part_fam_0 = new PartParticipant<Base_scroll_areaParts, "root">("root", true);
         const $owner = new LiveInputs(() => undefined);
-        this.#provide0 = () => provide_base_scroll_area();
+        this.#provide0 = () => Object.freeze({ family: "base-scroll-area" });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };

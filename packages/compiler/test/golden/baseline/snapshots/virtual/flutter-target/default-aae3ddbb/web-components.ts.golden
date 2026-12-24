@@ -30,7 +30,7 @@ class Badge extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("span");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
             if ($stale || this.#root !== _root)
@@ -45,7 +45,7 @@ class Badge extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const caption = this.#in_caption as unknown === undefined ? "ready" : readText(this.#in_caption, "Badge.caption");
-            text_2.data = caption;
+            text.data = caption;
         };
         this.#root = _root;
         this.append(_root);

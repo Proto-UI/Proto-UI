@@ -29,9 +29,6 @@ function depth(n: number): number {
 function depthOf(n: number): number {
     return depth(n);
 }
-function text(): string {
-    return depthOf(3) > 2 ? "deep" : "shallow";
-}
 class Panel extends HTMLElement {
     #root: HTMLElement | undefined;
     #epoch = 0;
@@ -40,9 +37,9 @@ class Panel extends HTMLElement {
             return;
         const a: number = 1;
         const _root = this.ownerDocument.createElement("i");
-        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_2.data = text();
+            text.data = depthOf(3) > 2 ? "deep" : "shallow";
         };
         this.#root = _root;
         this.append(_root);

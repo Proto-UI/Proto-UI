@@ -13,10 +13,6 @@ type Data0 = {
 function equalData0(a: Data0, b: Data0): boolean {
     return a.kind === "omitted" ? b.kind === "omitted" : b.kind === "present" && a.value === b.value;
 }
-type Data1 = {};
-function equalData1(a: Data1, b: Data1): boolean {
-    return true;
-}
 type Data2 = "v1";
 type Data3 = {
     readonly label: string;
@@ -30,27 +26,12 @@ function readData3($v: unknown, $o: string): Data3 {
 function equalData3(a: Data3, b: Data3): boolean {
     return a.label === b.label && a.score === b.score && sameTokens(a.tokens, b.tokens) && a.version === b.version;
 }
-type Data4 = {
-    readonly value: Data3;
-};
 type Data5 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: Data3;
 };
-type Data6 = {
-    readonly value: number;
-};
-function equalData6(a: Data6, b: Data6): boolean {
-    return a.value === b.value;
-}
-type Data7 = {
-    readonly error: string;
-};
-function equalData7(a: Data7, b: Data7): boolean {
-    return a.error === b.error;
-}
 type Data8 = {
     readonly kind: "err";
     readonly error: string;
@@ -65,18 +46,6 @@ function equalData8(a: Data8, b: Data8): boolean {
         case "err": return a.error === (b as typeof a).error;
         case "ok": return a.value === (b as typeof a).value;
     }
-}
-type Data9 = {
-    readonly count: number;
-};
-function equalData9(a: Data9, b: Data9): boolean {
-    return a.count === b.count;
-}
-type Data10 = {
-    readonly reason: string;
-};
-function equalData10(a: Data10, b: Data10): boolean {
-    return a.reason === b.reason;
 }
 type Data11 = {
     readonly status: "failed";
@@ -165,9 +134,6 @@ function banner(leftNum_2: number, leftText_2: string, current_2: Data5, lastOut
             return prefix + ":ready:" + currentSummary.chip.label;
         }
     }
-}
-function text(leftNum_2: number, leftText_2: string, current_2: Data5, lastOutcome_2: Data8): string {
-    return banner(leftNum_2, leftText_2, current_2, lastOutcome_2);
 }
 export interface CompositeProbeProjection {
     readonly summary: Data12;
@@ -325,7 +291,7 @@ const CompositeProbe = defineComponent({
                     samePresence: samePresence($renderInputs.optA, $renderInputs.optB),
                     sameOutcome: sameOutcome($renderInputs.leftNum, $renderInputs.rightNum, $renderInputs.leftText, $renderInputs.ok)
                 }))
-            }, [text($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
+            }, [banner($renderInputs.leftNum, $renderInputs.leftText, stateCell.value["st_current:1"], stateCell.value["st_lastOutcome:3"])]);
         };
     }
 });

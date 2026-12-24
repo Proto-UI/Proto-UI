@@ -12,15 +12,11 @@ class HostLabel extends StatefulWidget {
 class HostLabelState extends State<HostLabel> {
   final bool _on = false;
 
-  String _text() {
-    return _on ? 'On' : 'Off';
-  }
-
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(widget.label), Text(_text())],
+      children: [Text(widget.label), Text(_on ? 'On' : 'Off')],
     );
   }
 }

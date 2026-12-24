@@ -26,7 +26,6 @@ function readData0($v: unknown, $o: string): Data0 {
 function sameData0(a: Data0, b: Data0): boolean {
     return a.activeTab === b.activeTab && Object.is(a.rowCount, b.rowCount) && a.screen === b.screen && a.selectedId === b.selectedId;
 }
-type Data1 = {};
 type Data2 = {
     readonly id: string;
     readonly priority: number;
@@ -36,9 +35,6 @@ type Data2 = {
 function readData2($v: unknown, $o: string): Data2 {
     return (o => Object.freeze({ id: readText(ownMember(o, "id", $o), $o + ".id"), priority: readNumber(ownMember(o, "priority", $o), $o + ".priority"), status: readText(ownMember(o, "status", $o), $o + ".status"), title: readText(ownMember(o, "title", $o), $o + ".title") }))(readObject($v, $o));
 }
-type Data3 = {
-    readonly value: Data2;
-};
 type Data4 = {
     readonly kind: "none";
 } | {
@@ -52,9 +48,6 @@ type Data5 = {
 function readData5($v: unknown, $o: string): Data5 {
     return (o => Object.freeze({ code: readText(ownMember(o, "code", $o), $o + ".code"), message: readText(ownMember(o, "message", $o), $o + ".message") }))(readObject($v, $o));
 }
-type Data6 = {
-    readonly summary: string;
-};
 type Data7 = {
     readonly kind: "cancelled";
 } | {
@@ -81,9 +74,6 @@ type Data8 = {
     readonly message: string;
 } | {
     readonly kind: "valid";
-};
-type Data9 = {
-    readonly error: Data5;
 };
 type Data10 = {
     readonly kind: "err";
@@ -121,7 +111,7 @@ function validateRecordDraft(title: string, priority: number, status: string): D
     if (status === "archived") {
         return Object.freeze({ kind: "invalid" as const, code: "archived-locked", message: "Archived records cannot be edited" });
     }
-    if (!(status === "draft") && !(status === "active")) {
+    if (status !== "draft" && status !== "active") {
         return Object.freeze({ kind: "invalid" as const, code: "invalid-status", message: "Status must be draft or active" });
     }
     return Object.freeze({ kind: "valid" as const });
@@ -130,7 +120,7 @@ function draftValidation(draftTitle_2: string, draftPriority_2: number, draftSta
     return validateRecordDraft(draftTitle_2, draftPriority_2, draftStatus_2);
 }
 function canSave(mode_2: string, draftTitle_2: string, draftPriority_2: number, draftStatus_2: string): boolean {
-    return draftValidation(draftTitle_2, draftPriority_2, draftStatus_2).kind === "valid" && !(mode_2 === "loading") && !(mode_2 === "saving");
+    return draftValidation(draftTitle_2, draftPriority_2, draftStatus_2).kind === "valid" && mode_2 !== "loading" && mode_2 !== "saving";
 }
 function workspaceSelected(c45_workspace_context: Data0): string {
     return c45_workspace_context.selectedId;
@@ -198,9 +188,6 @@ function editorLabel(recordId_2: string, mode_2: string, committed_2: Data4, fee
 }
 function statusLabel(recordId_2: string, mode_2: string, committed_2: Data4, feedback_2: Data7): string {
     return editorLabel(recordId_2, mode_2, committed_2, feedback_2);
-}
-function text(recordId_2: string, mode_2: string, committed_2: Data4, feedback_2: Data7): string {
-    return statusLabel(recordId_2, mode_2, committed_2, feedback_2);
 }
 type loadView = {
     "st_mode:2": string;
@@ -517,6 +504,6 @@ const RecordEditor = forwardRef<RecordEditorHandle, RecordEditorProps>((props, r
             workspaceSelected: workspaceSelected(context_c45_workspace_contextValue),
             statusLabel: statusLabel(recordId, mode, committed, feedback)
         }))
-    }, text(recordId, mode, committed, feedback)), true);
+    }, statusLabel(recordId, mode, committed, feedback)), true);
 });
 export { RecordEditor };

@@ -26,24 +26,24 @@ const Pair = Vue.extend({
     data() {
         const $vm = this;
         const $owner = new LiveInputs(() => undefined);
-        const left_2: boolean = false;
-        const right_2: boolean = true;
+        const left: boolean = false;
+        const right: boolean = true;
         Object.defineProperty($vm, PairKey, {
             value: {
                 render: (h: CreateElement): VNode => h("div", {
                     style: readCallback($vm.styleProjection, "Pair.styleProjection")?.(Object.freeze({
-                        left: left_2,
-                        right: right_2
+                        left: left,
+                        right: right
                     }))
                 }, []),
                 handle: Object.freeze({
                     get left(): boolean {
                         $owner.read();
-                        return left_2;
+                        return left;
                     },
                     get right(): boolean {
                         $owner.read();
-                        return right_2;
+                        return right;
                     }
                 }),
                 beforeDestroy() {

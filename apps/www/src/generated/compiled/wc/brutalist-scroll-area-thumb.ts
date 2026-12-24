@@ -5,7 +5,6 @@ import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAct
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -16,9 +15,6 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(preference_forcedColors_2: string): boolean {
-    return preference_forcedColors_2 === "active";
-}
 type BrutalistScrollAreaThumbView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -113,7 +109,7 @@ class BrutalistScrollAreaThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["relative", "h-full", "w-full", "rounded-full", "bg-lavender-foreground"]) : []), ...(when_2(preference_forcedColors) ? Object.freeze(["box-border", "border", "border-current"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["relative h-full w-full rounded-full bg-lavender-foreground", preference_forcedColors === "active" ? "box-border border border-current" : ""].filter(Boolean).join(" "));
         };
         return this.#view = {
             root: this,

@@ -1,10 +1,10 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createChild, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface, bridgePortal } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
-import { TriggerRoute, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Floating_partsParts {
@@ -159,7 +159,7 @@ class Trigger extends HTMLElement {
         });
         const _root_2 = this.ownerDocument.createElement("button");
         _root_2.type = "button";
-        const text_2 = _root_2.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root_2.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_2 = false;
         const $invalidate_2 = () => {
             if ($stale_2 || this.#root !== _root_2)
@@ -174,7 +174,7 @@ class Trigger extends HTMLElement {
         this.#invalidate = $invalidate_2;
         const $render_2 = () => {
             const $renderInputs_2 = $owner_2.read();
-            text_2.data = $renderInputs_2.label;
+            text.data = $renderInputs_2.label;
         };
         return this.#view = {
             root: _root_2,
@@ -339,7 +339,7 @@ class Group extends HTMLElement {
         let $unslot: (() => void) | undefined;
         const _root_3 = this.ownerDocument.createElement("div");
         const node = this.ownerDocument.createElement("span");
-        const text_4 = node.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = node.appendChild(this.ownerDocument.createTextNode(""));
         _root_3.append(node);
         let child_10: Trigger | undefined;
         const childAnchor = _root_3.appendChild(this.ownerDocument.createTextNode(""));
@@ -360,7 +360,7 @@ class Group extends HTMLElement {
         const $render_3 = () => {
             const $renderInputs_3 = $owner_3.read();
             node.className = "reason";
-            text_4.data = reason;
+            text_2.data = reason;
             const $mountChild = child_10 === undefined;
             const $child = child_10 ?? (child_10 = createChild(Trigger, "trigger"));
             $child.label = $renderInputs_3.label;
@@ -450,41 +450,23 @@ class Label extends HTMLElement {
     #rerender: (() => void) | undefined;
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #context0: () => string = missingProvider("caption", "Label.caption");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<string>(missingProvider("caption", "Label.caption"));
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_8 = ++this.#epoch;
-        {
-            const $previous_2 = this.#off0;
-            this.#off0 = undefined;
-            $previous_2?.();
-        }
-        if ($epoch_8 !== this.#epoch)
+        if (!this.#ctx0.subscribe(this, Caption, () => $epoch_8 === this.#epoch, () => this.#invalidate?.(), () => {
+        }))
             return;
-        const $off = requestContext(this, Caption, read => {
-            if ($epoch_8 !== this.#epoch)
-                return;
-            this.#context0 = read;
-            this.#invalidate?.();
-        });
-        if ($epoch_8 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined)
-            this.#context0 = missingProvider("caption", "Label.caption");
         if (this.#root) {
             this.#rerender?.();
             return;
         }
         const context_caption = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const _root_4 = this.ownerDocument.createElement("i");
-        const text_6 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
+        const text_3 = _root_4.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_4 = false;
         const $invalidate_4 = () => {
             if ($stale_4 || this.#root !== _root_4)
@@ -498,7 +480,7 @@ class Label extends HTMLElement {
         };
         this.#invalidate = $invalidate_4;
         const $render_4 = () => {
-            text_6.data = context_caption();
+            text_3.data = context_caption();
         };
         this.#rerender = () => {
             if (!$stale_4)
@@ -511,15 +493,14 @@ class Label extends HTMLElement {
     disconnectedCallback(): void {
         const _root_4 = this.#root;
         if (!_root_4) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch_7 = ++this.#epoch;
         queueMicrotask(() => {
             if ($epoch_7 !== this.#epoch || this.isConnected)
                 return;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#rerender = undefined;
             this.#root = undefined;
             _root_4.remove();
@@ -589,7 +570,7 @@ class Panel extends HTMLElement {
         const $host_5 = this;
         const $part_fam_0_3 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const context_open = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_5 = new LiveInputs(() => ({
             destination: this.#in_destination as unknown === undefined ? "" : readText(this.#in_destination, "Panel.destination"),
@@ -731,9 +712,9 @@ class Panel extends HTMLElement {
             },
             rebindAnatomy: () => {
                 {
-                    const $previous_4 = this.#anatomyOff0;
+                    const $previous_2 = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_4?.();
+                    $previous_2?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Floating_partsDomain, read => {
                     $part_fam_0_3.bind(read());
@@ -754,36 +735,20 @@ class Panel extends HTMLElement {
             }
         };
     }
-    #context0: () => boolean = missingProvider("open", "Panel.open");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Panel.open"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_10 = ++this.#epoch;
-        {
-            const $previous_3 = this.#off0;
-            this.#off0 = undefined;
-            $previous_3?.();
-        }
-        if ($epoch_10 !== this.#epoch)
-            return;
-        const $off_2 = requestContext(this, Open, read => {
-            if ($epoch_10 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, Open, () => $epoch_10 === this.#epoch, () => {
             this.#view?.publishView();
             if ($epoch_10 !== this.#epoch)
                 return;
             this.#invalidate?.();
-        });
-        if ($epoch_10 !== this.#epoch) {
-            $off_2?.();
+        }, () => {
+        }))
             return;
-        }
-        this.#off0 = $off_2;
-        if ($off_2 === undefined)
-            this.#context0 = missingProvider("open", "Panel.open");
         let view_3 = this.#view;
         if (this.#root) {
             view_3!.rebindAnatomy();
@@ -803,7 +768,7 @@ class Panel extends HTMLElement {
     disconnectedCallback(): void {
         const _root_5 = this.#root;
         if (!_root_5) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -817,8 +782,7 @@ class Panel extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     view_3.unslot();
@@ -910,7 +874,7 @@ class Dialog extends HTMLElement {
         const $host_6 = this;
         const $part_fam_0_4 = new PartParticipant<Floating_partsParts, "surface">("surface", false);
         const context_open_2 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner_6 = new LiveInputs(() => ({
             destination: this.#in_destination as unknown === undefined ? "" : readText(this.#in_destination, "Dialog.destination"),
@@ -1031,9 +995,9 @@ class Dialog extends HTMLElement {
             },
             rebindAnatomy: () => {
                 {
-                    const $previous_6 = this.#anatomyOff0;
+                    const $previous_3 = this.#anatomyOff0;
                     this.#anatomyOff0 = undefined;
-                    $previous_6?.();
+                    $previous_3?.();
                 }
                 this.#anatomyOff0 = requestContext(this, Floating_partsDomain, read => {
                     $part_fam_0_4.bind(read());
@@ -1054,36 +1018,20 @@ class Dialog extends HTMLElement {
             }
         };
     }
-    #context0: () => boolean = missingProvider("open", "Dialog.open");
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<boolean>(missingProvider("open", "Dialog.open"));
     #anatomyOff0: (() => void) | undefined;
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_12 = ++this.#epoch;
-        {
-            const $previous_5 = this.#off0;
-            this.#off0 = undefined;
-            $previous_5?.();
-        }
-        if ($epoch_12 !== this.#epoch)
-            return;
-        const $off_3 = requestContext(this, Open, read => {
-            if ($epoch_12 !== this.#epoch)
-                return;
-            this.#context0 = read;
+        if (!this.#ctx0.subscribe(this, Open, () => $epoch_12 === this.#epoch, () => {
             this.#view?.publishView();
             if ($epoch_12 !== this.#epoch)
                 return;
             this.#invalidate?.();
-        });
-        if ($epoch_12 !== this.#epoch) {
-            $off_3?.();
+        }, () => {
+        }))
             return;
-        }
-        this.#off0 = $off_3;
-        if ($off_3 === undefined)
-            this.#context0 = missingProvider("open", "Dialog.open");
         let view_4 = this.#view;
         if (this.#root) {
             view_4!.rebindAnatomy();
@@ -1103,7 +1051,7 @@ class Dialog extends HTMLElement {
     disconnectedCallback(): void {
         const _root_6 = this.#root;
         if (!_root_6) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             this.#anatomyOff0?.();
             return;
         }
@@ -1117,8 +1065,7 @@ class Dialog extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    this.#off0?.();
-                    this.#off0 = undefined;
+                    this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
                     view_4.unslot();
@@ -1133,12 +1080,6 @@ class Dialog extends HTMLElement {
 export { Dialog };
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
-}
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text_7(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
 }
 class Search extends HTMLElement {
     constructor() {
@@ -1185,7 +1126,7 @@ class Search extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root_7 = this.ownerDocument.createElement("span");
-        const text_8 = _root_7.appendChild(this.ownerDocument.createTextNode(""));
+        const text_4 = _root_7.appendChild(this.ownerDocument.createTextNode(""));
         let $stale_7 = false;
         const $invalidate_7 = () => {
             if ($stale_7 || this.#root !== _root_7)
@@ -1201,8 +1142,8 @@ class Search extends HTMLElement {
         const $render_7 = () => {
             const item = this.#in_item as unknown === undefined ? "" : readText(this.#in_item, "Search.item");
             const query = this.#in_query as unknown === undefined ? "" : readText(this.#in_query, "Search.query");
-            _root_7.className = mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ");
-            text_8.data = text_7(item, query);
+            _root_7.className = matches(item, query) ? "match" : "";
+            text_4.data = matches(item, query) ? item : "";
         };
         this.#root = _root_7;
         this.append(_root_7);

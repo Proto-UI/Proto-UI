@@ -90,23 +90,8 @@ function init_indeterminate(indeterminate_3: Data0, defaultIndeterminate_2: bool
     const i = indeterminate_3;
     return i.kind === "present" ? i.value : defaultIndeterminate_2;
 }
-function checkedA11y(checked_3: boolean, indeterminate_3: boolean): string {
-    return indeterminate_3 ? "mixed" : checked_3 ? "true" : "false";
-}
-function provide_base_checkbox(checked_3: boolean, indeterminate_3: boolean, disabled_3: boolean): Data3 {
-    return Object.freeze({ checked: checked_3, indeterminate: indeterminate_3, disabled: disabled_3 });
-}
-function acc_checked(checked_3: boolean, indeterminate_3: boolean): string {
-    return checkedA11y(checked_3, indeterminate_3);
-}
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data5): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
-}
-function when_2(disabled_3: boolean, hovered_2: boolean, pressed_2: boolean): boolean {
-    return hovered_2 && !pressed_2 && !disabled_3;
-}
-function when_3(disabled_3: boolean, readOnly_3: boolean, pressed_2: boolean): boolean {
-    return pressed_2 && !disabled_3 && !readOnly_3;
 }
 export interface DuostrapCheckboxRootProjection {
     readonly checked: boolean;
@@ -659,7 +644,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
-        this.#provide0 = () => provide_base_checkbox(checked, indeterminate, disabled);
+        this.#provide0 = () => Object.freeze({ checked: checked, indeterminate: indeterminate, disabled: disabled });
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
@@ -759,8 +744,20 @@ class DuostrapCheckboxRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
+            const $t: string[] = [];
+            $t.push(..."inline-flex w-[14px] h-[14px] shrink-0 items-center justify-center rounded-[2px] border border-foreground bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x] text-[#333] select-none cursor-pointer shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]".split(" "));
+            if (!disabled) {
+                if (hovered && !pressed)
+                    $t.push("bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]");
+                else if (pressed && !readOnly)
+                    $t.push("bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]");
+            }
+            if (focusVisible)
+                $t.push(..."outline-none border-[rgb(82_168_236/80%)] shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)] ring-2 ring-ring forced-colors-focus-outline".split(" "));
+            if (disabled)
+                $t.push(..."bg-[#e6e6e6_none_0_0_repeat-x] opacity-65 cursor-not-allowed shadow-none".split(" "));
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["inline-flex", "w-[14px]", "h-[14px]", "shrink-0", "items-center", "justify-center", "rounded-[2px]", "border", "border-foreground", "bg-[#f5f5f5_linear-gradient(#fff,#e6e6e6)_0_0_repeat-x]", "text-[#333]", "select-none", "cursor-pointer", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]"]) : []), ...(when_2(disabled, hovered, pressed) ? Object.freeze(["bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]"]) : []), ...(when_3(disabled, readOnly, pressed) ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]"]) : []), ...(focusVisible ? Object.freeze(["outline-none", "border-[rgb(82_168_236/80%)]", "shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]", "ring-2", "ring-ring", "forced-colors-focus-outline"]) : []), ...(disabled ? Object.freeze(["bg-[#e6e6e6_none_0_0_repeat-x]", "opacity-65", "cursor-not-allowed", "shadow-none"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapCheckboxRoot.styleProjection")?.(Object.freeze({
                 checked: checked,
                 disabled: disabled,
@@ -775,7 +772,7 @@ class DuostrapCheckboxRoot extends HTMLElement {
             this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
             this.#hostRoot.attribute("role", "checkbox");
             this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
-            this.#hostRoot.attribute("aria-checked", acc_checked(checked, indeterminate));
+            this.#hostRoot.attribute("aria-checked", indeterminate ? "mixed" : checked ? "true" : "false");
             this.#hostRoot.attribute("aria-readonly", readOnly ? "true" : "false");
             this.#hostRoot.attribute("aria-required", required ? "true" : "false");
             this.#hostRoot.attribute("data-pui-a11y-actions", "activate");

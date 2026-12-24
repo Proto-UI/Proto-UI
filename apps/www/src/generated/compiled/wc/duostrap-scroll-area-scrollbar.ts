@@ -4,7 +4,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -15,12 +14,6 @@ interface Base_scroll_areaParts {
     readonly thumb: {};
 }
 const Base_scroll_areaDomain = createElementContext<PartDomain<Base_scroll_areaParts>>("Base_scroll_areaDomain");
-function when_2(orientation_3: string): boolean {
-    return orientation_3 === "vertical";
-}
-function when_3(orientation_3: string): boolean {
-    return orientation_3 === "horizontal";
-}
 export interface DuostrapScrollAreaScrollbarProjection {
     readonly orientation: string;
 }
@@ -133,7 +126,7 @@ class DuostrapScrollAreaScrollbar extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["absolute", "flex", "touch-none", "select-none", "p-px", "rounded-[4px]", "border", "border-[#ccc]", "bg-[#eee]", "shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]"]) : []), ...(when_2(orientation) ? Object.freeze(["top-0", "right-0", "w-[12px]", "h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]"]) : []), ...(when_3(orientation) ? Object.freeze(["bottom-0", "left-0", "h-[12px]", "w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]", "flex-col"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["absolute flex touch-none select-none p-px rounded-[4px] border border-[#ccc] bg-[#eee] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]", orientation === "vertical" ? "top-0 right-0 w-[12px] h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))]" : orientation === "horizontal" ? "bottom-0 left-0 h-[12px] w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] flex-col" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));

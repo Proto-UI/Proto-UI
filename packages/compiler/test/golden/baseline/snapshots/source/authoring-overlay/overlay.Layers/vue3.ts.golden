@@ -4,7 +4,7 @@ import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { OverlaySurface } from "@proto.ui/compiler/support/overlay";
 import { StructuralPresence } from "@proto.ui/compiler/support/structural-presence";
-import { TriggerRoute, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { TriggerRoute } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 import { type InjectionKey, type PropType, Teleport, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef, watch } from "vue";
@@ -565,12 +565,6 @@ export { Dialog };
 function matches(item_2: string, query_2: string): boolean {
     return item_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().includes(query_2.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase());
 }
-function when(item_2: string, query_2: string): boolean {
-    return matches(item_2, query_2);
-}
-function text_4(item_2: string, query_2: string): string {
-    return matches(item_2, query_2) ? item_2 : "";
-}
 const Search = defineComponent({
     name: "Search",
     props: {
@@ -588,8 +582,8 @@ const Search = defineComponent({
             const item = props_5.item as unknown === undefined ? "" : readText(props_5.item, "Search.item");
             const query = props_5.query as unknown === undefined ? "" : readText(props_5.query, "Search.query");
             return h("span", {
-                class: mergeTwTokensV0([...(when(item, query) ? Object.freeze(["match"]) : [])]).tokens.join(" ")
-            }, [text_4(item, query)]);
+                class: matches(item, query) ? "match" : ""
+            }, [matches(item, query) ? item : ""]);
         };
     }
 });

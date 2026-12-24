@@ -3,54 +3,28 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { LiveInputs } from "@proto.ui/compiler/support/actions";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { HostRoot, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { ContextSlot, HostRoot, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { fallbackInputs, prevProp, readCallback, readEnum, readFallbackBool, readFallbackEnum } from "@proto.ui/compiler/support/values";
 const SHADCN_STYLE_SCOPE_04 = createElementContext<string>("shadcn-style-scope-04");
-type Data0 = {};
-type Data1 = {
-    readonly value: string;
-};
 type Data2 = {
     readonly kind: "none";
 } | {
     readonly kind: "some";
     readonly value: string;
 };
-function role(decorative_2: boolean): string {
-    return decorative_2 ? "" : "separator";
-}
-function a11yOrientation(orientation_2: string, decorative_2: boolean): string {
-    return decorative_2 ? "" : orientation_2;
-}
-function acc_role(decorative_2: boolean): string {
-    return role(decorative_2);
-}
-function acc_orientation(orientation_2: string, decorative_2: boolean): string {
-    return a11yOrientation(orientation_2, decorative_2);
-}
 function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Data2): string {
     const explicit = styleProfile_2;
     if (explicit === "new-york") {
         return "new-york-v4";
     }
-    if (!(explicit === "inherit")) {
+    if (explicit !== "inherit") {
         return explicit;
     }
     const scope = shadcn_style_scope_04;
-    if (scope.kind === "some" && !(scope.value === "inherit")) {
+    if (scope.kind === "some" && scope.value !== "inherit") {
         return scope.value;
     }
     return "new-york-v4";
-}
-function when_2(orientation_2: string): boolean {
-    return orientation_2 === "horizontal";
-}
-function when_3(orientation_2: string, styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return orientation_2 === "vertical" && shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4";
-}
-function when_4(orientation_2: string, styleProfile_2: string, shadcn_style_scope_04: Data2): boolean {
-    return orientation_2 === "vertical" && !(shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "new-york-v4");
 }
 export interface ShadcnSeparatorRootProjection {
     readonly orientation: string;
@@ -144,7 +118,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
     #view: ShadcnSeparatorRootView | undefined;
     #open(): ShadcnSeparatorRootView {
         const context_shadcn_style_scope_04 = () => {
-            return this.#context0();
+            return this.#ctx0.read();
         };
         const $owner = new LiveInputs(fallbackInputs(($prev?: unknown) => ({
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
@@ -167,14 +141,14 @@ class ShadcnSeparatorRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            this.#hostRoot.classes(mergeTwTokensV0([...(true ? Object.freeze(["block", "shrink-0", "bg-border"]) : []), ...(when_2($renderInputs.orientation) ? Object.freeze(["h-px", "w-full"]) : []), ...(when_3($renderInputs.orientation, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["h-full", "w-px"]) : []), ...(when_4($renderInputs.orientation, $renderInputs.styleProfile, context_shadcn_style_scope_04()) ? Object.freeze(["w-px", "self-stretch"]) : [])]).tokens.join(" "));
+            this.#hostRoot.classes(["block shrink-0 bg-border", $renderInputs.orientation === "horizontal" ? "h-px w-full" : $renderInputs.orientation === "vertical" ? shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04()) === "new-york-v4" ? "h-full w-px" : "w-px self-stretch" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnSeparatorRoot.styleProjection")?.(Object.freeze({
                 orientation: $renderInputs.orientation,
                 decorative: $renderInputs.decorative
             })));
-            this.#hostRoot.attribute("role", acc_role($renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("role", ($renderInputs.decorative ? "" : "separator") || undefined);
             this.#hostRoot.attribute("aria-hidden", $renderInputs.decorative ? "true" : "false");
-            this.#hostRoot.attribute("aria-orientation", acc_orientation($renderInputs.orientation, $renderInputs.decorative) || undefined);
+            this.#hostRoot.attribute("aria-orientation", ($renderInputs.decorative ? "" : $renderInputs.orientation) || undefined);
         };
         return this.#view = {
             root: this,
@@ -202,36 +176,13 @@ class ShadcnSeparatorRoot extends HTMLElement {
     get decorative(): ShadcnSeparatorRootHandle["decorative"] {
         return (this.#view ?? this.#open()).handle.decorative;
     }
-    #context0: () => ContextOption<string> = absentContext;
-    #off0: (() => void) | undefined;
+    readonly #ctx0 = new ContextSlot<ContextOption<string>>(absentContext);
     connectedCallback(): void {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        {
-            const $previous = this.#off0;
-            this.#off0 = undefined;
-            $previous?.();
-        }
-        if ($epoch_2 !== this.#epoch)
+        if (!this.#ctx0.subscribeWith(this, SHADCN_STYLE_SCOPE_04, () => $epoch_2 === this.#epoch, someContext, () => this.#invalidate?.()))
             return;
-        const $off = requestContext(this, SHADCN_STYLE_SCOPE_04, read => {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = someContext(read);
-            this.#invalidate?.();
-        });
-        if ($epoch_2 !== this.#epoch) {
-            $off?.();
-            return;
-        }
-        this.#off0 = $off;
-        if ($off === undefined) {
-            if ($epoch_2 !== this.#epoch)
-                return;
-            this.#context0 = absentContext;
-            this.#invalidate?.();
-        }
         if (this.#root)
             return;
         let view = this.#view;
@@ -249,7 +200,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
     disconnectedCallback(): void {
         const _root = this.#root;
         if (!_root) {
-            this.#off0?.();
+            this.#ctx0.unsubscribe();
             return;
         }
         const $epoch = ++this.#epoch;
@@ -257,8 +208,7 @@ class ShadcnSeparatorRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#off0?.();
-            this.#off0 = undefined;
+            this.#ctx0.unsubscribe(true);
             this.#root = undefined;
             view.retire();
         });

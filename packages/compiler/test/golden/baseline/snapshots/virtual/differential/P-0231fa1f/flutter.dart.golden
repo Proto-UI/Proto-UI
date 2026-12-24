@@ -12,31 +12,15 @@ class PState extends State<P> {
     return 'a' + x;
   }
 
-  String _a() {
-    return _fmt('!');
-  }
-
   String _fmt_2(String x) {
     return 'b' + x;
-  }
-
-  String _b() {
-    return _fmt_2('!');
-  }
-
-  String _text() {
-    return _a();
-  }
-
-  String _text_2() {
-    return _b();
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      children: [Text(_text()), Text(_text_2())],
+      children: [Text(_fmt('!')), Text(_fmt_2('!'))],
     );
   }
 }

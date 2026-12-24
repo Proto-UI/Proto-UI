@@ -19,9 +19,9 @@ import {
   LUCIDE_UPSTREAM_LICENSE,
   LUCIDE_UPSTREAM_PACKAGE,
   LUCIDE_UPSTREAM_VERSION,
-} from '../src/manifest.generated';
-import { getLucideIconSnippet } from '../src/snippets.generated';
-import { loadLucideIcon } from '../src/loaders.generated';
+} from '../src/generated/manifest';
+import { getLucideIconSnippet } from '../src/generated/snippets';
+import { loadLucideIcon } from '../src/generated/loader';
 
 describe('prototypes/lucide: icon', () => {
   it('keeps name-based and fixed glyphs under one Lucide Icon protocol', () => {

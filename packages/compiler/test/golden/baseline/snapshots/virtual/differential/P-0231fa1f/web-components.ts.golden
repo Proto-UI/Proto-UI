@@ -1,20 +1,8 @@
 function fmt(x: string): string {
     return "a" + x;
 }
-function a(): string {
-    return fmt("!");
-}
 function fmt_2(x: string): string {
     return "b" + x;
-}
-function b(): string {
-    return fmt_2("!");
-}
-function text(): string {
-    return a();
-}
-function text_2(): string {
-    return b();
 }
 class P extends HTMLElement {
     #root: HTMLElement | undefined;
@@ -23,11 +11,11 @@ class P extends HTMLElement {
         if (!this.isConnected || this.#root)
             return;
         const _root = this.ownerDocument.createElement("div");
-        const text_3 = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const text_4 = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const text_2 = _root.appendChild(this.ownerDocument.createTextNode(""));
         const $render = () => {
-            text_3.data = text();
-            text_4.data = text_2();
+            text.data = fmt("!");
+            text_2.data = fmt_2("!");
         };
         this.#root = _root;
         this.append(_root);
