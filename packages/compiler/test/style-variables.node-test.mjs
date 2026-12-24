@@ -94,14 +94,16 @@ test('a root publishes the number states that a style in or under it reads, and 
         props: { at: 2.5 },
         children,
       });
+      // The root is a custom element itself, or an element that the host draws.
       const published = () =>
-        [...mounted.host.querySelectorAll('div')].map((el) => el.getAttribute('style') ?? '');
+        [...mounted.host.querySelectorAll('*')].filter((el) => el.getAttribute('style'));
       const text = (value) => new RegExp(`^--pui-stack-index: ?${value};?$`);
-      const [root, ...under] = published();
-      assert.match(root, text('2\\.5'), at);
-      assert.deepEqual(under, inner ? [''] : [], at);
+      const [root, ...others] = published();
+      assert.match(root.getAttribute('style'), text('2\\.5'), at);
+      assert.equal(others.length, 0, at);
+      assert.equal(root.childElementCount, inner ? 1 : 0, `${at}, not the inner part`);
       await mounted.setProps({ at: -0 });
-      assert.match(published()[0], text('0'), `${at}, updated`);
+      assert.match(root.getAttribute('style'), text('0'), `${at}, updated`);
       await mounted.dispose();
     }
 });

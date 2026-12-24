@@ -928,12 +928,15 @@ function snapshot(root, nameOfId, tagOf) {
     ),
     text: root.textContent,
     // Without the plain span that the Adapter puts inside a span root.
-    decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')].map((el) => [
-      tagOf(el).toLowerCase(),
-      tokens(el),
-      el.getAttribute('opacity'),
-      el.getAttribute('aria-hidden'),
-    ]),
+    decorations: [...root.querySelectorAll('[class], [data-pui-style], svg')]
+      // The default display alone is no decoration.
+      .filter((el) => el.className !== 'pui-host-root')
+      .map((el) => [
+        tagOf(el).toLowerCase(),
+        tokens(el),
+        el.getAttribute('opacity'),
+        el.getAttribute('aria-hidden'),
+      ]),
   };
 }
 
