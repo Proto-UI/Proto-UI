@@ -329,6 +329,13 @@ function fallbackProbe() {
             constraints: { minLength: 2, sorted: 'asc' },
             empty: 'fallback',
           },
+          tone: { type: 'enum', options: ['soft', 'loud'], optional: true, empty: 'fallback' },
+          marks: {
+            type: 'number-list',
+            optional: true,
+            constraints: { sorted: 'asc' },
+            empty: 'fallback',
+          },
         });
         const changes = def.state.define<number>('changes', { initialize: () => 0 });
         def.observe(
@@ -337,6 +344,12 @@ function fallbackProbe() {
             run.set(changes, run.get(changes) + 1);
           })
         );
+        const toneText = def.derive<string>('toneText', (read) => {
+          const tone = read.get(props.tone);
+          return tone.kind === 'omitted' ? 'none' : tone.value;
+        });
+        def.expose.state('tone', toneText);
+        def.expose.state('marks', props.marks);
         def.expose.state('size', props.size);
         def.expose.state('count', props.count);
         def.expose.state('range', props.range);
@@ -445,6 +458,100 @@ function performanceKeyProbe() {
   const produced = produceComponentIR(prog, {
     fileName: entry,
     publicName: 'PerformanceKey',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
+function axisGestureSurfaceProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_axis_gesture_surface.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'gesture-surface',
+      setup(def) {
+        const props = def.props.define({
+          reverse: { type: 'boolean', default: false },
+          disabled: { type: 'boolean', default: false },
+          readOnly: { type: 'boolean', default: false },
+          direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
+        });
+        const epoch = def.state.define<number>('epoch', { initialize: () => 0 });
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.view.axis({
+          mode: 'horizontal',
+          activation: 'directional',
+          contactBasis: 'cancel-on-extent-change',
+          reverse: props.reverse,
+          disabled: props.disabled,
+          readOnly: props.readOnly,
+          direction: props.direction,
+          epoch,
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        def.expose.action(
+          'bumpEpoch',
+          def.action('bumpEpoch', (run) => run.set(epoch, run.get(epoch) + 1))
+        );
+        return (view) => view.el('div');
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'GestureSurface',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  return produced.component;
+}
+
+function verticalAxisProbe() {
+  const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = fileURLToPath(new URL('./__gpui_vertical_axis.proto.ts', import.meta.url));
+  const source = `
+    import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+
+    export default definePrototype({
+      name: 'vertical-axis',
+      setup(def) {
+        const props = def.props.define({
+          reverse: { type: 'boolean', default: false },
+          disabled: { type: 'boolean', default: false },
+        });
+        const dragged = def.expose.event<AxisSample>('dragged');
+        def.view.axis({
+          mode: 'vertical',
+          reverse: props.reverse,
+          disabled: props.disabled,
+          onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+            run.emit(dragged, sample);
+          }),
+        });
+        return (view) => view.el('section');
+      },
+    });
+  `;
+  const prog = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: repoRoot,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(prog, {
+    fileName: entry,
+    publicName: 'VerticalAxis',
     exportName: 'default',
   });
   assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
@@ -714,6 +821,8 @@ test('external Rust consumer renders and interacts with generated views in headl
   assert.equal(geometryExact.status, 'produced', JSON.stringify(geometryExact.diagnostics));
   const geometryLater = authoredSource(presentationFile, 'Later', 'Later');
   assert.equal(geometryLater.status, 'produced', JSON.stringify(geometryLater.diagnostics));
+  const viewAxisBoth = authoredSource(presentationFile, 'Axis', 'Axis');
+  assert.equal(viewAxisBoth.status, 'produced', JSON.stringify(viewAxisBoth.diagnostics));
   writeFileSync(
     join(crate, 'tests', 'equals_parity', 'cases.rs'),
     equalsCases([
@@ -913,6 +1022,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['generated_empty', emptyBox],
     ['geometry_exact', geometryExact.component],
     ['geometry_later', geometryLater.component],
+    ['view_axis_both', viewAxisBoth.component],
+    ['view_axis_surface', axisGestureSurfaceProbe()],
+    ['view_axis_vertical', verticalAxisProbe()],
     ['selection_control', controlledSelection()],
     ['dynamic_selection', dynamicSelection()],
     ['failure_reader', failureReader, keyedFileBinding],
@@ -1044,6 +1156,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     ['FieldsetDescription', officialPart('base/fieldset/description')],
     ['ProgressRoot', officialPart('base/progress/root')],
     ['ProgressLabel', officialPart('base/progress/label')],
+    ['DialogTitle', officialPart('base/dialog/title')],
   ]) {
     assert.deepEqual(diagnostics, [], name);
     const shared = new Map();
@@ -1233,7 +1346,8 @@ test('external Rust consumer renders and interacts with generated views in headl
     ...[
       'a_fieldset_takes_its_name_and_description_from_its_parts',
       'a_progress_bar_reports_its_range_and_takes_the_name_of_its_label',
-      'a_root_points_at_the_accessible_text_inside_its_part',
+      'a_glass_root_points_at_the_accessible_text_inside_its_part',
+      'a_title_shows_its_text_and_has_no_name_of_its_own',
     ].map((name) => new RegExp(`^test accessible_parts::${name} \\.\\.\\. ok\\r?$`, 'm')),
     /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
@@ -1312,6 +1426,9 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test view_geometry::disposed_and_unmounted_owner_cancels_pending_geometry_requests_cleanly \.\.\. ok\r?$/m,
     /^test view_geometry::detached_geometry_lease_clears_pending_requests_before_remount \.\.\. ok\r?$/m,
     /^test view_geometry::rapid_detach_and_remount_before_executor_flush_clears_pending_and_advances_generation \.\.\. ok\r?$/m,
+    /^test view_axis::both_axis_captured_drag_matches_canonical_ratios_deltas_and_outside_bounds_capture \.\.\. ok\r?$/m,
+    /^test view_axis::disabled_read_only_rtl_and_epoch_cancel_active_drag_and_directional_activation_recognizes_axis \.\.\. ok\r?$/m,
+    /^test view_axis::vertical_axis_hidden_geometry_window_blur_and_detach_remount_generation \.\.\. ok\r?$/m,
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
     /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,

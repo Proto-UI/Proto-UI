@@ -132,7 +132,7 @@ class Row extends HTMLElement {
             });
         }
         function locate(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let index_2: number = index;
                 index_2 = $part_fam_0.indexOfSelf();
                 if (!Object.is(index, index = index_2))
@@ -149,7 +149,7 @@ class Row extends HTMLElement {
             });
         }
         function notice(): ActionDispatch<void> {
-            return dispatchAction($owner, $inputs => {
+            return dispatchAction($owner, () => {
                 let noticed_2: number = noticed;
                 noticed_2 = $part_fam_0.indexOfSelf();
                 if (!Object.is(noticed, noticed = noticed_2))

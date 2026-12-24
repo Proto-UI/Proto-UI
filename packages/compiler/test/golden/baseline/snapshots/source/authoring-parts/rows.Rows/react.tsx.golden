@@ -65,7 +65,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         if (!$owner_2.active())
             return disposed;
         readText(label, "List.survey.label");
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             let count_2: number = countRef.current;
             let place_2: number = placeRef.current;
             let first_2: string = firstRef.current;
@@ -83,7 +83,7 @@ const List = forwardRef<ListHandle, ListProps>((props, ref) => {
         if (!$owner_2.active())
             return disposed;
         readNumber(index, "List.pick.index");
-        return dispatchAction($owner_2, $inputs_2 => {
+        return dispatchAction($owner_2, () => {
             let count_2: number = countRef.current;
             let first_2: string = firstRef.current;
             count_2 = -1;
@@ -202,7 +202,7 @@ const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
         });
     }
     function locate(): ActionDispatch<void> {
-        return dispatchAction($owner_3, $inputs_3 => {
+        return dispatchAction($owner_3, () => {
             let index_2: number = indexRef.current;
             index_2 = $part_fam_0_2.indexOfSelf();
             set_index(indexRef.current = index_2);
@@ -218,7 +218,7 @@ const Row = forwardRef<RowHandle, RowProps>((props_2, ref_2) => {
         });
     }
     function notice(): ActionDispatch<void> {
-        return dispatchAction($owner_3, $inputs_3 => {
+        return dispatchAction($owner_3, () => {
             let noticed_2: number = noticedRef.current;
             noticed_2 = $part_fam_0_2.indexOfSelf();
             set_noticed(noticedRef.current = noticed_2);

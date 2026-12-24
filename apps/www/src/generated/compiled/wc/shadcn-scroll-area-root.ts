@@ -59,6 +59,16 @@ type ShadcnScrollAreaRootView = {
 class ShadcnScrollAreaRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#provide0!();
+        });
+        new ElementProvider(this, Base_scroll_areaDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["styleProfile"]);
     }
     #invalidate: (() => void) | undefined;
@@ -150,17 +160,7 @@ class ShadcnScrollAreaRoot extends HTMLElement {
         return this.#provide1!();
     });
     #provide0: (() => Data1) | undefined;
-    readonly #provider0 = new ElementProvider(this, SCROLL_AREA_CONTEXT, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#provide0!();
-    });
     #anatomyProvide0: (() => PartDomain<Base_scroll_areaParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_scroll_areaDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

@@ -273,7 +273,7 @@ export function buildElementLifecycle(
               f.createArrowFunction(
                 undefined,
                 undefined,
-                [param(draw)],
+                draws ? [param(draw)] : [],
                 undefined,
                 undefined,
                 block(mount)

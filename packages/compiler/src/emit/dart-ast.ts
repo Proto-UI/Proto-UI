@@ -379,6 +379,12 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
       return `${e.op}${layout(e.expr, indent, col + e.op.length, tail)}`;
     case 'call': {
       const head = `${e.const ? 'const ' : ''}${callHead(e)}(`;
+      const on = e.fn.kind === 'member' && !e.const ? children(e.fn.on) : undefined;
+      if (on?.kind === 'list' && e.fn.kind === 'member') {
+        // The list splits before the arguments of a call on it.
+        const rest = `${e.fn.nullAware ? '?' : ''}.${e.fn.name}(${e.args.map(flatArg).join(', ')})`;
+        return `${layout(on, indent, col, rest.length + tail)}${rest}`;
+      }
       const only = e.args.length === 1 ? e.args[0]! : undefined;
       if (
         only &&
@@ -622,7 +628,10 @@ function printStmt(s: Stmt, indent: number): string {
     case 'switch': {
       const arms = s.cases.map(
         (c) =>
-          `${pad(indent + 2)}case ${'type' in c ? `${printType(c.type)}()` : flat(c.value)}:\n${printStmts(c.body, indent + 4)}`
+          `${pad(indent + 2)}case ${'type' in c ? `${printType(c.type)}()` : flat(c.value)}:\n${
+            // An empty case would run the next one.
+            printStmts(c.body.length ? c.body : [{ kind: 'break' }], indent + 4)
+          }`
       );
       return `${p}switch (${layout(s.subject, indent, indent + 8, 3)}) {\n${arms.join('')}${p}}\n`;
     }

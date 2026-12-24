@@ -15,6 +15,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'overlay',
   'boundary',
   'geometry',
+  'axis',
   'control-label',
   'trigger',
   'preferences',
@@ -78,6 +79,35 @@ export function isGpuiGeometrySampleRecord(types: readonly DataType[], type: Val
       (field) =>
         Object.hasOwn(GEOMETRY_SAMPLE_FIELDS, field.name) &&
         field.type === GEOMETRY_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
+
+const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  phase: 'text',
+  reason: 'text',
+  ratioX: 'number',
+  ratioY: 'number',
+  deltaX: 'number',
+  deltaY: 'number',
+  totalX: 'number',
+  totalY: 'number',
+};
+const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
+
+/** Whether `type` resolves to an exact AxisSample record accepted by GPUI axis callbacks. */
+export function isGpuiAxisSampleRecord(types: readonly DataType[], type: ValueType): boolean {
+  const payload = lookupDataType(types, type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
+        field.type === AXIS_SAMPLE_FIELDS[field.name]
     )
   );
 }

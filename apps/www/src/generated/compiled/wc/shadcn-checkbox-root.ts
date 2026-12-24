@@ -207,6 +207,11 @@ type ShadcnCheckboxRootView = {
 class ShadcnCheckboxRoot extends HTMLElement {
     constructor() {
         super();
+        new ElementProvider(this, Base_checkboxDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
         upgradeProperties(this, ["checked", "defaultChecked", "disabled", "readOnly", "required", "indeterminate", "defaultIndeterminate", "styleProfile", "puiTriggerParent", "preferenceSource", "styleProjection", "instanceAssociations"]);
     }
     #invalidate: (() => void) | undefined;
@@ -1037,11 +1042,6 @@ class ShadcnCheckboxRoot extends HTMLElement {
         return this.#provide0!();
     });
     #anatomyProvide0: (() => PartDomain<Base_checkboxParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, Base_checkboxDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

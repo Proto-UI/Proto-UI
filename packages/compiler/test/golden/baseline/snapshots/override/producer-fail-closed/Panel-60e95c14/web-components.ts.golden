@@ -29,7 +29,7 @@ class Panel extends HTMLElement {
         return this.#view = {
             root: _root,
             owner: $owner,
-            mount: $draw => {
+            mount: () => {
                 if ($created)
                     return;
                 if (!this.isConnected)

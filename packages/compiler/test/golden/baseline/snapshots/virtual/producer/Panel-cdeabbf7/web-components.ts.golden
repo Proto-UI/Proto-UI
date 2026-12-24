@@ -27,6 +27,14 @@ type PanelView = {
     readonly retire: () => void;
 };
 class Panel extends HTMLElement {
+    constructor() {
+        super();
+        new ElementProvider(this, FDomain, () => {
+            if (!this.#view)
+                this.#open();
+            return this.#anatomyProvide0!();
+        });
+    }
     #root: HTMLElement | undefined;
     #epoch = 0;
     #view: PanelView | undefined;
@@ -56,11 +64,6 @@ class Panel extends HTMLElement {
         };
     }
     #anatomyProvide0: (() => PartDomain<FParts>) | undefined;
-    readonly #anatomyProvider0 = new ElementProvider(this, FDomain, () => {
-        if (!this.#view)
-            this.#open();
-        return this.#anatomyProvide0!();
-    });
     connectedCallback(): void {
         if (!this.isConnected)
             return;

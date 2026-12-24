@@ -1,0 +1,239 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug, PartialEq)]
+    pub struct AxisData0 {
+        pub deltaX: f64,
+        pub deltaY: f64,
+        pub generation: f64,
+        pub phase: String,
+        pub ratioX: f64,
+        pub ratioY: f64,
+        pub reason: String,
+        pub revision: f64,
+        pub totalX: f64,
+        pub totalY: f64,
+    }
+
+    fn __pui_changed_0(l: &AxisData0, r: &AxisData0) -> bool {
+        p::diff_f64(l.deltaX, r.deltaX)
+            || p::diff_f64(l.deltaY, r.deltaY)
+            || p::diff_f64(l.generation, r.generation)
+            || l.phase != r.phase
+            || p::diff_f64(l.ratioX, r.ratioX)
+            || p::diff_f64(l.ratioY, r.ratioY)
+            || l.reason != r.reason
+            || p::diff_f64(l.revision, r.revision)
+            || p::diff_f64(l.totalX, r.totalX)
+            || p::diff_f64(l.totalY, r.totalY)
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct AxisProps {
+        pub reverse: bool,
+        pub disabled: bool,
+    }
+
+    impl AxisProps {
+        pub fn new() -> Self {
+            Self {
+                reverse: false,
+                disabled: false,
+            }
+        }
+    }
+
+    impl Default for AxisProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct AxisProjection {}
+
+    impl AxisProjection {}
+
+    #[derive(Clone, Debug)]
+    pub enum AxisSignal {
+        dragged(AxisData0),
+    }
+
+    impl g::EventEmitter<AxisSignal> for Axis {}
+
+    pub struct Axis {
+        props: AxisProps,
+        style_projection: Option<Box<dyn Fn(&AxisProjection, &mut Sty)>>,
+        publication: p::PublicationQueue<AxisCommand>,
+        view_axis: p::view_axis::ViewAxis,
+    }
+
+    enum AxisCommand {
+        Props(AxisProps),
+        Action0(AxisData0),
+    }
+
+    impl Axis {
+        pub fn new(props: AxisProps) -> Self {
+            let view_axis = p::view_axis::ViewAxis::new(
+                p::view_axis::AxisMode::Both,
+                p::view_axis::AxisActivation::Immediate,
+                p::view_axis::AxisContactBasis::PreserveStart,
+            );
+            view_axis.publish(p::view_axis::AxisOptions {
+                reverse: props.reverse,
+                disabled: props.disabled,
+                read_only: false,
+                direction_rtl: false,
+                epoch: None,
+            });
+            Self {
+                props,
+                style_projection: None,
+                publication: p::PublicationQueue::new(),
+                view_axis,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&AxisProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> AxisProjection {
+            AxisProjection {}
+        }
+
+        pub fn set_props(&mut self, props: AxisProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(AxisCommand::Props(props), cx)
+        }
+
+        fn __pui_submit(&mut self, cmd: AxisCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: AxisCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                AxisCommand::Props(props) => {
+                    let changed = self.props.reverse != props.reverse
+                        || self.props.disabled != props.disabled;
+                    self.props = props;
+                    if changed {
+                        p::begin_delivery(cx);
+                        self.__pui_publish_axis();
+                        cx.notify();
+                        self.publication.mark(cx, true, Self::__pui_resume);
+                    }
+                    ActionOutcome::Committed
+                }
+                AxisCommand::Action0(arg_0) => self.__pui_action_0(cx, arg_0),
+            }
+        }
+
+        fn __pui_action_0(&mut self, cx: &mut Cx<Self>, arg_0: AxisData0) -> ActionOutcome {
+            let local_1: AxisData0 = arg_0;
+            p::begin_delivery(cx);
+            cx.emit(AxisSignal::dragged(local_1));
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_publish_axis(&self) {
+            self.view_axis.publish(p::view_axis::AxisOptions {
+                reverse: self.props.reverse,
+                disabled: self.props.disabled,
+                read_only: false,
+                direction_rtl: false,
+                epoch: None,
+            });
+        }
+
+        fn __pui_axis_sample(&mut self, cx: &mut Cx<Self>, sample: p::view_axis::AxisSample) {
+            let sample = AxisData0 {
+                deltaX: sample.delta_x,
+                deltaY: sample.delta_y,
+                generation: sample.generation,
+                phase: String::from(sample.phase),
+                ratioX: sample.ratio_x,
+                ratioY: sample.ratio_y,
+                reason: String::from(sample.reason),
+                revision: sample.revision,
+                totalX: sample.total_x,
+                totalY: sample.total_y,
+            };
+            p::dispatch_action(
+                true,
+                self,
+                cx,
+                move |__pui_v, __pui_c| __pui_v.__pui_submit(AxisCommand::Action0(sample), __pui_c),
+                |_, _| {},
+            );
+        }
+    }
+
+    impl g::Render for Axis {
+        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let __pui_axis_options = p::view_axis::AxisOptions {
+                reverse: self.props.reverse,
+                disabled: self.props.disabled,
+                read_only: false,
+                direction_rtl: false,
+                epoch: None,
+            };
+            self.view_axis.publish(__pui_axis_options);
+            let mut node = g::div().id(("Axis", cx.entity_id())).role(g::Role::Section);
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            p::view_axis::view_axis(
+                node,
+                self.view_axis.handle(),
+                __pui_axis_options,
+                cx.weak_entity(),
+                cx.entity_id(),
+                Self::__pui_axis_sample,
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
