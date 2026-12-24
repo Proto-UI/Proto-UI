@@ -132,7 +132,7 @@ export type Stmt =
   | { kind: 'expr'; expr: Expr }
   | { kind: 'item'; item: Item };
 
-type Vis = 'pub' | 'pub(crate)' | 'pub(super)';
+export type Vis = 'pub' | 'pub(crate)' | 'pub(super)';
 type Meta = { path: Path; args?: Meta[]; value?: Literal };
 type Attr = { meta: Meta };
 type Decorated = { doc?: string; attrs?: Attr[] };

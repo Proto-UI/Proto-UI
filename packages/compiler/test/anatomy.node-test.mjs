@@ -382,7 +382,8 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
   const probe = (
     body
   ) => `import {createAnatomyFamily,createContextKey,definePrototype,equals} from '@proto.ui/core/authoring';
-    const KEY = createContextKey<string>('key');
+    const KEY = createContextKey<{ label: string }>('key');
+    const PAIR = createContextKey<{ label: string }>('pair');
     const OTHER = createAnatomyFamily('Other', { roles: { root: {} } });
     const ROWS = createAnatomyFamily('Rows', { roles: { root: {}, row: {
       states: { label: 'string' }, actions: { pick: [] }, focusSelf: true } } });
@@ -433,11 +434,15 @@ test('GPUI rejects what a part cannot do there, and names it cannot spell, at th
       assert.deepEqual([err.code, err.source], [code, source], err.message);
       return true;
     });
-  const provided = emitted(`def.context.provide(KEY, () => 'a'); ${go}`);
-  const [{ binding }] = provided.unit.keys;
-  provided.shared.set(binding.id, 'crate::key');
-  throwsAt(() => emitGpui(provided.unit, provided), 'host-lowering', binding.source);
-  assert.throws(() => emitGpuiDeclaration(provided.unit, binding.id), /Context key/);
+  // A Rust module can declare one type once, so two keys cannot carry one record.
+  const keyed = emitted(`def.context.provide(KEY, () => ({ label: 'a' }));
+    def.context.provide(PAIR, () => ({ label: 'b' })); ${go}`);
+  const [{ binding }, pair] = keyed.unit.keys;
+  keyed.shared.set(binding.id, 'super::key');
+  assert.match(emitGpui(keyed.unit, keyed), /pub use super::super::key::Key as __PuiContextKey0;/);
+  assert.match(emitGpuiDeclaration(keyed.unit, binding.id), /pub label: String/);
+  keyed.shared.set(pair.binding.id, 'super::pair');
+  assert.throws(() => emitGpui(keyed.unit, keyed), /Two shared declarations carry this data type/);
   const two = emitted(`def.anatomy.claim(OTHER, { role: 'root' }); ${go}`);
   const one = new Map([...two.shared.keys()].map((id) => [id, 'crate::one']));
   throwsAt(() => emitGpui(two.unit, { shared: one }), 'host-lowering', two.unit.families[1].source);

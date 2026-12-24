@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import {
   emitTargetComponent,
   loadTargetDeclarationEmitter,
+  targetDeclarationModule,
   targetErrorDescriptor,
 } from '@proto.ui/compiler/target-dispatch';
 import * as targetDispatch from '../src/target-dispatch.ts';
@@ -18,7 +19,7 @@ import { produceComponentIR } from '../src/producer.ts';
 import { createProtoProgram } from '../src/frontend.ts';
 import { sourceTextsFromProgram } from '../src/sourcemap.ts';
 import { emitFlutter, emitFlutterDeclaration } from '../src/targets/flutter.ts';
-import { emitGpui, emitGpuiWithSourceMap } from '../src/targets/gpui.ts';
+import { emitGpui, emitGpuiDeclaration, emitGpuiWithSourceMap } from '../src/targets/gpui.ts';
 import { emitReact, emitReactDeclaration, emitReactWithSourceMap } from '../src/targets/react.ts';
 import { emitVue2, emitVue2Declaration, emitVue2WithSourceMap } from '../src/targets/vue2.ts';
 import { emitVue3, emitVue3Declaration, emitVue3WithSourceMap } from '../src/targets/vue3.ts';
@@ -90,7 +91,7 @@ function directEmit(target, component, { bindings, minimumReact, trustedHostType
         trustedHostTypes,
       });
     case 'gpui':
-      return emitGpui(component, { bindings: bindings.gpui });
+      return emitGpui(component, { bindings: bindings.gpui, shared });
     case 'flutter':
       return emitFlutter(component, { bindings: bindings.flutter, shared });
     default:
@@ -108,6 +109,8 @@ function directDeclaration(target, component, id) {
       return emitVue2Declaration(component, id);
     case 'web-components':
       return emitWebComponentsDeclaration(component, id);
+    case 'gpui':
+      return emitGpuiDeclaration(component, id);
     case 'flutter':
       return emitFlutterDeclaration(component, id);
     default:
@@ -151,6 +154,7 @@ test('target-dispatch package subpath resolves to the source module without a sh
     packageModule.loadTargetDeclarationEmitter,
     sourceModule.loadTargetDeclarationEmitter
   );
+  assert.equal(packageModule.targetDeclarationModule, sourceModule.targetDeclarationModule);
   assert.equal(packageModule.targetErrorDescriptor, sourceModule.targetErrorDescriptor);
   for (const name of ['emitTargetSync', 'emitTargetWithSourceMap', 'hasTargetSourceMap']) {
     assert.equal(packageModule[name], sourceModule[name], `${name} subpath identity`);
@@ -161,6 +165,7 @@ test('target-dispatch package subpath resolves to the source module without a sh
     'emitTargetWithSourceMap',
     'hasTargetSourceMap',
     'loadTargetDeclarationEmitter',
+    'targetDeclarationModule',
     'targetErrorDescriptor',
   ]);
 });
@@ -285,7 +290,7 @@ test('emitTargetComponent forwards minimumReact and target bindings and passes I
 
 test('shared declarations and shared import specifiers dispatch by target through compileUnit', async (t) => {
   const root = makeWorkspace(t);
-  const everyTarget = tabsSource.replace('targets: [', "targets: ['flutter', ");
+  const everyTarget = tabsSource.replace('targets: [', "targets: ['flutter', 'gpui', ");
   const {
     source,
     component: tabs,
@@ -293,35 +298,23 @@ test('shared declarations and shared import specifiers dispatch by target throug
   } = produceIn(root, 'tabs.proto.ts', everyTarget, {
     exportName: 'AsyncTabPanel',
   });
-  const { component: badge } = produceIn(root, 'badge.proto.ts', badgeSource);
   assert.ok(declarations.size > 0, 'tabs fixture declares shared Context keys');
   const ids = [...declarations.keys()];
 
   for (const target of PROTO_TARGETS) {
     const loadDeclaration = await loadTargetDeclarationEmitter(target);
-    if (target === 'gpui') {
-      assert.equal(loadDeclaration, undefined, `${target} has no declaration module emitter`);
-      assert.equal(
-        await emitTargetComponent(target, badge, {
-          bindings: bindingsFor(target, badge),
-          trustedHostTypes: true,
-          shared: new Map([['ctxk:unused', './unused']]),
-        }),
-        directEmit(target, badge, {
-          bindings: bindingsFor(target, badge),
-          trustedHostTypes: true,
-        })
-      );
-      continue;
-    }
-
     assert.equal(typeof loadDeclaration, 'function', `${target} loads a declaration emitter`);
     for (const id of ids) {
       assert.equal(loadDeclaration(tabs, id), directDeclaration(target, tabs, id));
     }
 
     const bindings = bindingsFor(target, tabs);
-    const probeSpecifiers = new Map(ids.map((id, index) => [id, `./probe-shared-${index}`]));
+    const probeSpecifiers = new Map(
+      ids.map((id, index) => [
+        id,
+        targetDeclarationModule(target, `probe-shared-${index}`).specifier,
+      ])
+    );
     const forwarded = await emitTargetComponent(target, tabs, {
       bindings,
       minimumReact: '19.2',
@@ -354,12 +347,7 @@ test('shared declarations and shared import specifiers dispatch by target throug
     for (const [index, id] of ids.entries()) {
       assert.equal(unit.shared[index].text, directDeclaration(target, tabs, id));
     }
-    const emittedSpecifiers = new Map(
-      ids.map((id, index) => {
-        const { name } = unit.shared[index];
-        return [id, target === 'flutter' ? `${name}.dart` : `./${name}`];
-      })
-    );
+    const emittedSpecifiers = new Map(ids.map((id, index) => [id, unit.shared[index].specifier]));
     assert.equal(
       unit.text,
       directEmit(target, tabs, {

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { walkStmts } from '@proto.ui/compiler/ir';
+import { targetDeclarationModule } from '@proto.ui/compiler/target-dispatch';
 import { emitGpui, emitGpuiDeclaration } from '@proto.ui/compiler/targets/gpui';
 import {
   C45_RULES_V1,
@@ -965,28 +966,33 @@ test('external Rust consumer renders and interacts with generated views in headl
       .join('\n'),
     { flag: 'wx' }
   );
-  // Official roots look up parts that other files hold.
+  // One file per component and per shared declaration, named as the project build names them.
+  const separate = join(crate, 'src', 'separate_modules');
+  const separateFiles = new Map();
+  for (const [name, { component, diagnostics, declarations }] of [
+    ['LevelOwner', authoredContextSource()],
+    ['LevelReader', authoredContextSource('LevelReader', 'LevelReader')],
+    ['List', authoredParts('List')],
+    ['CollapsibleRoot', officialPart('base/collapsible/root')],
+    ['TabsRoot', officialPart('base/tabs/root')],
+    ['TabsIndicator', officialPart('base/tabs/indicator')],
+  ]) {
+    assert.deepEqual(diagnostics, [], name);
+    const shared = new Map();
+    for (const [id, { name: constant }] of declarations) {
+      const module = targetDeclarationModule('gpui', `${constant}-1a2b3c4d`);
+      const text = emitGpuiDeclaration(component, id);
+      assert.equal(separateFiles.get(module.name) ?? text, text, 'users print one module');
+      separateFiles.set(module.name, text);
+      shared.set(id, module.specifier);
+    }
+    separateFiles.set(name, emitGpui(component, { shared }));
+  }
+  mkdirSync(separate);
+  for (const [name, text] of separateFiles) writeFileSync(join(separate, `${name}.rs`), text);
   writeFileSync(
-    join(crate, 'src', 'official_roots.rs'),
-    ['base/collapsible/root', 'base/tabs/root']
-      .map((id) => {
-        const { component, diagnostics } = officialPart(id);
-        assert.deepEqual(diagnostics, [], id);
-        const module = id.split('/')[1];
-        const families = component.families.map(({ id: key }, index) => [key, `family_${index}`]);
-        const shared = new Map(
-          families.map(([key, name]) => [key, `crate::official_roots::${module}::${name}`])
-        );
-        return [
-          `pub mod ${module} {`,
-          ...families.map(
-            ([key, name]) => `pub mod ${name} {\n${emitGpuiDeclaration(component, key)}\n}`
-          ),
-          `${emitGpui(component, { shared })}\n}\n`,
-        ].join('\n');
-      })
-      .join('\n'),
-    { flag: 'wx' }
+    join(separate, 'mod.rs'),
+    `#![allow(non_snake_case)]\n${[...separateFiles.keys()].map((name) => `pub mod ${name};\n`).join('')}`
   );
   // The official parts, from their unchanged sources. Two Buttons are driven; the others compile.
   const repository = new URL('../../../', import.meta.url);
@@ -1141,6 +1147,8 @@ test('external Rust consumer renders and interacts with generated views in headl
       'a_geometry_sample_and_a_literal_state_follow_the_parts_of_the_frame',
       'a_part_that_is_a_button_reads_its_place_on_focus_and_keeps_it_through_a_press',
     ].map((name) => new RegExp(`^test ordered_parts::places::${name} \\.\\.\\. ok\\r?$`, 'm')),
+    /^test separate_modules::a_reader_follows_the_owner_that_another_file_holds \.\.\. ok\r?$/m,
+    /^test separate_modules::a_reader_without_an_owner_names_the_missing_key \.\.\. ok\r?$/m,
     /^test native_button::press_commits_run_the_value_entry_until_the_button_disables_itself \.\.\. ok\r?$/m,
     /^test official_button::it_presses_by_pointer_and_key_and_prevents_only_its_own_space \.\.\. ok\r?$/m,
     /^test official_button::it_styles_for_reduced_motion_before_it_paints \.\.\. ok\r?$/m,

@@ -16,7 +16,7 @@ export interface TargetEmitOptions extends EmitWarningOptions {
   readonly minimumReact?: string | undefined;
   /** Trusted host type mode, forwarded only to TypeScript targets. */
   readonly trustedHostTypes: boolean;
-  /** Module specifiers for shared Context keys and anatomy families, forwarded to every target but GPUI. */
+  /** Where the module of each shared Context key and anatomy family is, by the declaration's id. */
   readonly shared?: SharedModules;
 }
 
@@ -25,6 +25,14 @@ export interface TargetErrorDescriptor {
   readonly code: string;
   readonly category: string;
   readonly message: string;
+}
+
+/** A declaration module beside the components that share it. */
+export interface DeclarationModule {
+  /** File name without extension. */
+  readonly name: string;
+  /** What a component names the module by. */
+  readonly specifier: string;
 }
 
 interface TargetModuleExports {
@@ -36,8 +44,10 @@ interface TargetEmitBinding {
   readonly sourceMapEmitName?: string;
   readonly loadSync: () => TargetModuleExports;
   readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
-  /** Loads the target's declaration-module printer, when the target prints declaration modules. */
-  readonly loadDeclaration?: () => Promise<(component: ComponentIR, id: string) => string>;
+  /** Loads the target's declaration-module printer. */
+  readonly loadDeclaration: () => Promise<(component: ComponentIR, id: string) => string>;
+  /** Names a declaration module that is written beside its users. By default `./<name>`. */
+  readonly declarationModule?: (name: string) => DeclarationModule;
 }
 
 // Static imports cannot be used here: per-target lazy-load timing is a preserved contract.
@@ -64,11 +74,18 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
     emitName: 'emitGpui',
     sourceMapEmitName: 'emitGpuiWithSourceMap',
     loadSync: () => require('./targets/gpui.ts'),
-    emit: async (component, { bindings, onWarning }) =>
+    emit: async (component, { bindings, shared, onWarning }) =>
       (await import('./targets/gpui.ts')).emitGpui(component, {
         bindings: bindings.gpui,
         onWarning,
+        shared,
       }),
+    loadDeclaration: async () => (await import('./targets/gpui.ts')).emitGpuiDeclaration,
+    // The crate declares each file as a module of its own name, all below one parent.
+    declarationModule: (name) => {
+      const module = name.replace(/[^A-Za-z0-9_]/g, '_');
+      return { name: module, specifier: `super::${module}` };
+    },
   },
   vue2: {
     emitName: 'emitVue2',
@@ -120,6 +137,7 @@ const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = O
         shared,
       }),
     loadDeclaration: async () => (await import('./targets/flutter.ts')).emitFlutterDeclaration,
+    declarationModule: (name) => ({ name, specifier: `${name}.dart` }),
   },
 });
 
@@ -132,11 +150,16 @@ export function emitTargetComponent(
   return TARGET_EMIT_BINDINGS[target].emit(component, options);
 }
 
-/** Load the declaration-module printer for `target`, or undefined when `target` emits none. */
-export async function loadTargetDeclarationEmitter(
+/** Load the declaration-module printer for `target`. */
+export function loadTargetDeclarationEmitter(
   target: ProtoTarget
-): Promise<((component: ComponentIR, id: string) => string) | undefined> {
-  return TARGET_EMIT_BINDINGS[target].loadDeclaration?.();
+): Promise<(component: ComponentIR, id: string) => string> {
+  return TARGET_EMIT_BINDINGS[target].loadDeclaration();
+}
+
+/** The file and specifier of the declaration module `name`, spelled for `target`. */
+export function targetDeclarationModule(target: ProtoTarget, name: string): DeclarationModule {
+  return TARGET_EMIT_BINDINGS[target].declarationModule?.(name) ?? { name, specifier: `./${name}` };
 }
 
 /** Emit one checked component synchronously through `target`'s own code emitter. */
