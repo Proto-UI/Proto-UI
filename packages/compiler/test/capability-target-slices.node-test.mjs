@@ -254,9 +254,9 @@ test('style rules require a root that receives the selected host style binding',
       missing(svg, target, /style-rule on root kind svg/);
     }
   }
-  for (const control of [
-    { kind: 'text-control', inputs: [] },
-    { kind: 'image-view', inputs: [input('src', 'label')] },
+  for (const [control, flutterRole] of [
+    [{ kind: 'text-control', inputs: [] }, 'native'],
+    [{ kind: 'image-view', inputs: [input('src', 'label')] }, 'translated'],
   ]) {
     const native = {
       ...ir,
@@ -266,7 +266,7 @@ test('style rules require a root that receives the selected host style binding',
     for (const target of [...web, 'flutter']) styled(native, target);
     const plain = { ...native, capabilities: native.capabilities.slice(0, 1) };
     const facts = selected(plain, 'flutter');
-    assert.equal(facts.realizations.get(control.kind).role, 'native');
+    assert.equal(facts.realizations.get(control.kind).role, flutterRole);
   }
 });
 
