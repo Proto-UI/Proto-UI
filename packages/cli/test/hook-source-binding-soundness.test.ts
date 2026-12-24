@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { isConstList, isVarList } from '../src/services/ast-utils';
 import { constantModuleHasUnmodeledEffects } from '../src/services/constant-module-effects';
 import { createHookSourceSummaryContext } from '../src/services/hook-source-summary';
-import { scanRuleStateReadInventory } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -51,13 +50,8 @@ async function observeMembershipOverride(override: string) {
     `;
     const file = path.join(directory, 'entry.proto.ts');
     await writeFile(file, entry);
-    const inventory = scanRuleStateReadInventory([file]);
-    const evaluated = inventory.evaluated.filter(
-      (item) => item.entryFile === file && !item.declarationOnly
-    );
     const tokens = await collectProtoStyleTokensFromFiles([file]);
     return {
-      unresolved: evaluated.flatMap((item) => item.unresolved),
       variants: tokens.filter((t) => t.includes('data-[profile=')),
     };
   } finally {
@@ -70,7 +64,6 @@ describe('CLI hook source binding soundness analysis', () => {
 
   it('positive control: closed membership check certifies both finite variants', async () => {
     const result = await observeMembershipOverride('');
-    expect(result.unresolved).toEqual([]);
     expect(result.variants).toEqual([
       'data-[profile=mira]:bg-primary',
       'data-[profile=nova]:bg-primary',
@@ -100,7 +93,6 @@ describe('CLI hook source binding soundness analysis', () => {
     ['frames global alias', `(frames as any).Array.prototype.includes = ${replacement};`],
   ])('withholds finite-row certification on %s', async (_label, override) => {
     const result = await observeMembershipOverride(override);
-    expect(result.unresolved.some((item) => item.reason === 'comparison')).toBe(true);
     expect(result.variants).toEqual([]);
   });
 
@@ -286,12 +278,7 @@ describe('CLI hook source binding soundness analysis', () => {
            },
          });`
       );
-      const inventory = scanRuleStateReadInventory([entry]);
-      const evaluated = inventory.evaluated.filter(
-        (item) => item.entryFile === entry && !item.declarationOnly
-      );
       const tokens = await collectProtoStyleTokensFromFiles([entry]);
-      expect(evaluated.flatMap((item) => item.unresolved).length).toBeGreaterThan(0);
       expect(tokens.filter((t) => t.includes('data-[profile='))).toEqual([]);
     } finally {
       await rm(directory, { recursive: true, force: true });

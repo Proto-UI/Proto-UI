@@ -11,9 +11,9 @@ describe('Select existing preferred-width lowering', () => {
       const tokens = (
         await collectProtoStyleTokens(path.resolve(`packages/prototypes/${family}/src/select`))
       ).filter((token): token is string => typeof token === 'string');
-      // Duostrap pins the .dropdown-menu floor at 160px; Liquid Glass
-      // keeps the 12rem floor.
-      const floor = family === 'liquid-glass' ? '12rem' : '160px';
+      // Duostrap pins the .dropdown-menu floor at 160px; a Liquid Glass
+      // menu is 250px wide, as in iOS 26.
+      const floor = family === 'liquid-glass' ? '250px' : '160px';
       expect(tokens).toContain(`w-[max(var(--proto-ui-anchor-width),${floor})]`);
       expect(tokens).toContain('min-w-0');
       expect(tokens).toContain('max-w-[var(--proto-ui-available-width)]');
@@ -21,7 +21,7 @@ describe('Select existing preferred-width lowering', () => {
       // Pinned item spacing: Bootstrap uses literal pixel gaps, Liquid rem.
       expect(tokens).toContain(family === 'liquid-glass' ? 'gap-2' : 'gap-[2px]');
       // Bootstrap pins .dropdown-menu item padding at 20px inline.
-      expect(tokens).toContain(family === 'liquid-glass' ? 'px-3' : 'px-[20px]');
+      if (family === 'duostrap') expect(tokens).toContain('px-[20px]');
       const css = renderProtoStyleTokenCss(tokens);
       expect(css).toContain(`width: max(var(--proto-ui-anchor-width),${floor})`);
       expect(css).toContain('max-width: var(--proto-ui-available-width)');

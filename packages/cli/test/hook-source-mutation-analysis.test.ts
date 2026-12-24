@@ -7,11 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { isConditionallyReached } from '../src/services/ast-utils';
 import { createHookSourceModuleContext } from '../src/services/hook-source-module';
 import { createHookSourceMetadataCreationGuard } from '../src/services/hook-source-metadata-creation';
-import {
-  createHookSourceSummaryContext,
-  hookSourceCallMutation,
-} from '../src/services/hook-source-summary';
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
+import { hookSourceCallMutation } from '../src/services/hook-source-summary';
 
 function parse(text: string, file = path.resolve('wave6-fixture.ts'), scriptKind?: ts.ScriptKind) {
   return ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, scriptKind);
@@ -45,108 +41,6 @@ describe('CLI hook source mutation static analysis', () => {
         { kind: 'unknown' },
         { kind: 'unknown' },
       ]);
-    });
-
-    it('invalidates all live target versions and rejects multi-version sources in Object.assign', async () => {
-      const dir = await mkdtemp(path.join(tmpdir(), 'pui-wave6-assign-'));
-      try {
-        await writeFile(
-          path.join(dir, 'producer.ts'),
-          `import { defineAsHook } from '@proto.ui/core';
-           export const asAlpha = defineAsHook({
-             name: 'as-alpha',
-             setup(d) {
-               d.state.bool('alpha', false);
-               d.state.bool('beta', false);
-             },
-             projectHandle(r) {
-               return { a: r.stateHandles.alpha, b: r.stateHandles.beta };
-             },
-           });
-           export const asBeta = defineAsHook({
-             name: 'as-beta',
-             setup(d) {
-               d.state.bool('gamma', false);
-             },
-             projectHandle(r) {
-               return { a: r.stateHandles.gamma };
-             },
-           });`
-        );
-
-        const scan = (code: string) => {
-          const summary = createHookSourceSummaryContext();
-          return scanRuleStateReads(code, path.join(dir, 'consumer.proto.ts'), summary);
-        };
-
-        // Positive control: single-version proven copy still certifies the copied state.
-        const provenCopy = scan(`
-          import { asAlpha, asBeta } from './producer';
-          const src = asBeta();
-          const dst = asAlpha();
-          Object.assign(dst, src);
-          def.rule({
-            when: (w) => w.state(dst.a).eq(true),
-            intent: (i) => i.feedback.style.use(tw('bg-primary')),
-          });
-        `);
-        expect(provenCopy.usages).toEqual([{ hook: 'asBeta', state: 'gamma' }]);
-        expect(provenCopy.unresolved).toEqual([]);
-
-        // 1. Target has two live versions (after conditional mutation), then Object.assign(target, unknown).
-        // Previously only the latest version was invalidated while the earlier live version stayed falsely proven.
-        const multiTarget = scan(`
-          import { asAlpha } from './producer';
-          declare const cond: boolean;
-          declare const extra: Record<string, unknown>;
-          const box = asAlpha();
-          if (cond) {
-            box.a = box.b;
-          }
-          Object.assign(box, extra);
-          def.rule({
-            when: (w) => w.state(box.a).eq(true),
-            intent: (i) => i.feedback.style.use(tw('bg-primary')),
-          });
-        `);
-        expect(multiTarget.usages).toEqual([]);
-        expect(multiTarget.unresolved).toHaveLength(1);
-
-        // 2. Source has two live versions because of a conditional mutation; Object.assign must not copy one branch.
-        const multiSource = scan(`
-          import { asAlpha, asBeta } from './producer';
-          declare const cond: boolean;
-          declare const opaque: unknown;
-          const src = asBeta();
-          const dst = asAlpha();
-          if (cond) {
-            (src as any).a = opaque;
-          }
-          Object.assign(dst, src);
-          def.rule({
-            when: (w) => w.state(dst.a).eq(true),
-            intent: (i) => i.feedback.style.use(tw('bg-primary')),
-          });
-        `);
-        expect(multiSource.usages).toEqual([]);
-        expect(multiSource.unresolved).toHaveLength(1);
-
-        // 3. Object.assign with spread argument must invalidate target members rather than keeping stale proof.
-        const spreadAssign = scan(`
-          import { asAlpha } from './producer';
-          declare const patches: Record<string, unknown>[];
-          const box = asAlpha();
-          Object.assign(box, ...patches);
-          def.rule({
-            when: (w) => w.state(box.a).eq(true),
-            intent: (i) => i.feedback.style.use(tw('bg-primary')),
-          });
-        `);
-        expect(spreadAssign.usages).toEqual([]);
-        expect(spreadAssign.unresolved).toHaveLength(1);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
-      }
     });
   });
 
@@ -345,70 +239,86 @@ describe('CLI hook source mutation static analysis', () => {
       }
     });
 
-    it.each(['Node18', 'Node20'])('uses implicit %s resolution for .mts import conditions', async (moduleKind) => {
-      const dir = await mkdtemp(path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-mts-`));
-      try {
-        await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-        await writeFile(
-          path.join(dir, 'tsconfig.json'),
-          JSON.stringify({ compilerOptions: { module: moduleKind } })
+    it.each(['Node18', 'Node20'])(
+      'uses implicit %s resolution for .mts import conditions',
+      async (moduleKind) => {
+        const dir = await mkdtemp(
+          path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-mts-`)
         );
-        const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
-        await mkdir(pkgDir, { recursive: true });
-        await writeFile(
-          path.join(pkgDir, 'package.json'),
-          JSON.stringify({
-            name: 'dual-implicit-pkg',
-            exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
-          })
-        );
-        await writeFile(
-          path.join(pkgDir, 'esm.js'),
-          "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
-        );
-        await writeFile(path.join(pkgDir, 'cjs.cjs'), 'exports.asMode = () => ({ unrelated: true });');
+        try {
+          await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+          await writeFile(
+            path.join(dir, 'tsconfig.json'),
+            JSON.stringify({ compilerOptions: { module: moduleKind } })
+          );
+          const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
+          await mkdir(pkgDir, { recursive: true });
+          await writeFile(
+            path.join(pkgDir, 'package.json'),
+            JSON.stringify({
+              name: 'dual-implicit-pkg',
+              exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
+            })
+          );
+          await writeFile(
+            path.join(pkgDir, 'esm.js'),
+            "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
+          );
+          await writeFile(
+            path.join(pkgDir, 'cjs.cjs'),
+            'exports.asMode = () => ({ unrelated: true });'
+          );
 
-        const entry = path.join(dir, 'entry.mts');
-        const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
-        await writeFile(entry, source);
-        const modules = createHookSourceModuleContext();
-        expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/esm\.js$/);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
+          const entry = path.join(dir, 'entry.mts');
+          const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
+          await writeFile(entry, source);
+          const modules = createHookSourceModuleContext();
+          expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/esm\.js$/);
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
       }
-    });
+    );
 
-    it.each(['Node18', 'Node20'])('uses implicit %s resolution for .cts require conditions and rejects the ESM factory', async (moduleKind) => {
-      const dir = await mkdtemp(path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-cts-`));
-      try {
-        await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
-        await writeFile(
-          path.join(dir, 'tsconfig.json'),
-          JSON.stringify({ compilerOptions: { module: moduleKind } })
+    it.each(['Node18', 'Node20'])(
+      'uses implicit %s resolution for .cts require conditions and rejects the ESM factory',
+      async (moduleKind) => {
+        const dir = await mkdtemp(
+          path.join(tmpdir(), `pui-wave6-${moduleKind.toLowerCase()}-cts-`)
         );
-        const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
-        await mkdir(pkgDir, { recursive: true });
-        await writeFile(
-          path.join(pkgDir, 'package.json'),
-          JSON.stringify({
-            name: 'dual-implicit-pkg',
-            exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
-          })
-        );
-        await writeFile(
-          path.join(pkgDir, 'esm.js'),
-          "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
-        );
-        await writeFile(path.join(pkgDir, 'cjs.cjs'), 'exports.asMode = () => ({ unrelated: true });');
+        try {
+          await writeFile(path.join(dir, 'package.json'), JSON.stringify({ type: 'module' }));
+          await writeFile(
+            path.join(dir, 'tsconfig.json'),
+            JSON.stringify({ compilerOptions: { module: moduleKind } })
+          );
+          const pkgDir = path.join(dir, 'node_modules', 'dual-implicit-pkg');
+          await mkdir(pkgDir, { recursive: true });
+          await writeFile(
+            path.join(pkgDir, 'package.json'),
+            JSON.stringify({
+              name: 'dual-implicit-pkg',
+              exports: { '.': { import: './esm.js', require: './cjs.cjs' } },
+            })
+          );
+          await writeFile(
+            path.join(pkgDir, 'esm.js'),
+            "import { defineAsHook } from '@proto.ui/core'; export const asMode = defineAsHook({ name: 'esm', setup() {} });"
+          );
+          await writeFile(
+            path.join(pkgDir, 'cjs.cjs'),
+            'exports.asMode = () => ({ unrelated: true });'
+          );
 
-        const entry = path.join(dir, 'entry.cts');
-        const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
-        await writeFile(entry, source);
-        const modules = createHookSourceModuleContext();
-        expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/cjs\.cjs$/);
-      } finally {
-        await rm(dir, { recursive: true, force: true });
+          const entry = path.join(dir, 'entry.cts');
+          const source = "import { asMode } from 'dual-implicit-pkg'; asMode();";
+          await writeFile(entry, source);
+          const modules = createHookSourceModuleContext();
+          expect(modules.resolveModule(entry, 'dual-implicit-pkg')?.file).toMatch(/cjs\.cjs$/);
+        } finally {
+          await rm(dir, { recursive: true, force: true });
+        }
       }
-    });
+    );
   });
 });

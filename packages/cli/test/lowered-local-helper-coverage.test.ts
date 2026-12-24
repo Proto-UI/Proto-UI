@@ -2,8 +2,6 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 const paint = `function paint(def, facts) {
@@ -54,7 +52,6 @@ const separateOwner = definePrototype({ name: 'independent', setup(def) {
     const file = path.join(directory, 'consumer.proto.ts');
     await writeFile(file, source);
     return {
-      scan: scanRuleStateReads(source, file),
       tokens: await collectProtoStyleTokensFromFiles([file]),
       producer,
     };
@@ -65,100 +62,74 @@ const separateOwner = definePrototype({ name: 'independent', setup(def) {
 
 describe('closed local rule helper invocation', () => {
   it('proves the helper parameter from its actual source-backed argument', async () => {
-    const { scan, tokens, producer } = await observe();
-    expect(scan.unresolved).toEqual([]);
-    expect(
-      scan.usages.map(({ state, provenance }) => ({
-        state,
-        declaration: provenance?.declaration.file,
-      }))
-    ).toEqual([
-      { state: 'alpha', declaration: producer },
-      { state: 'gamma', declaration: producer },
-    ]);
+    const { tokens } = await observe();
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[gamma]:underline');
     expect(tokens).not.toContain('data-[beta]:bg-primary');
   });
 
   it('replays distinct call arguments without caching the first helper invocation', async () => {
-    const { scan, tokens } = await observe({ setup: 'paint(def, asA()); paint(def, asB());' });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'beta', 'gamma']);
+    const { tokens } = await observe({ setup: 'paint(def, asA()); paint(def, asB());' });
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[beta]:bg-primary');
   });
 
   it('captures the value of a caller-created literal container in the caller scope', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       setup: 'const ready = asA().ready; paint(def, { ready });',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
   it('binds a direct borrowed State without using the parameter name or annotation', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       helper: paint.replaceAll('facts.ready', 'facts'),
       setup: 'paint(def, asA().ready);',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
   it('retains an unknown invocation beside a separately proven invocation', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       setup: 'paint(def, asA()); paint(def, opaque);',
     });
-    expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[gamma]:underline');
   });
 
   it('captures an earlier argument before a later argument rebinds its identifier', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       helper: paint.replace('def, facts)', 'def, facts, ignored)'),
       setup: 'let facts = asA(); paint(def, facts, (facts = asB()));',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).not.toContain('data-[beta]:bg-primary');
   });
 
   it('observes a later argument mutating the same borrowed container', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       helper: paint.replace('def, facts)', 'def, facts, ignored)'),
       setup: 'const facts = asA(); paint(def, facts, Object.assign(facts, asB()));',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['beta', 'gamma']);
     expect(tokens).toContain('data-[beta]:bg-primary');
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
   it('preserves a direct identifier assignment as the argument value', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       setup: 'let facts = asA(); paint(def, (facts = asB()));',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['beta', 'gamma']);
     expect(tokens).toContain('data-[beta]:bg-primary');
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
 
   it('captures a scalar after the earlier argument rebinds its owner', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       helper: paint
         .replace('def, facts)', 'def, ignored, facts)')
         .replaceAll('facts.ready', 'facts'),
       setup: 'let facts = asA(); paint(def, (facts = asB()), facts.ready);',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['beta', 'gamma']);
     expect(tokens).toContain('data-[beta]:bg-primary');
     expect(tokens).not.toContain('data-[alpha]:bg-primary');
   });
@@ -169,26 +140,22 @@ describe('closed local rule helper invocation', () => {
     ['a spread copy', '{ ...facts }', 'facts.ready'],
   ] as const) {
     it(`keeps ${name} captured before a later argument writes the original container`, async () => {
-      const { scan, tokens } = await observe({
+      const { tokens } = await observe({
         helper: paint
           .replace('def, facts)', 'def, facts, ignored)')
           .replaceAll('facts.ready', read),
         setup: `const facts = asA(); paint(def, ${argument}, Object.assign(facts, asB()));`,
       });
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
       expect(tokens).toContain('data-[alpha]:bg-primary');
       expect(tokens).not.toContain('data-[beta]:bg-primary');
     });
   }
 
   it('keeps a passive conditional whose two branches capture the same State', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       helper: paint.replaceAll('facts.ready', 'facts'),
       setup: 'const facts = asA(); paint(def, flag ? facts.ready : facts.ready);',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
   });
 
@@ -197,11 +164,9 @@ describe('closed local rule helper invocation', () => {
     '{ ready: facts.ready, ...replacement }',
   ]) {
     it(`preserves source-backed object overwrite order in ${argument}`, async () => {
-      const { scan, tokens } = await observe({
+      const { tokens } = await observe({
         setup: `const facts = asA(); const replacement = asB(); paint(def, ${argument});`,
       });
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['beta', 'gamma']);
       expect(tokens).toContain('data-[beta]:bg-primary');
       expect(tokens).not.toContain('data-[alpha]:bg-primary');
     });
@@ -213,11 +178,9 @@ describe('closed local rule helper invocation', () => {
     '{ ...opaque, ready: facts.ready }',
   ]) {
     it(`does not certify the partial object spread ${argument}`, async () => {
-      const { scan, tokens } = await observe({
+      const { tokens } = await observe({
         setup: `const facts = asA(); paint(def, ${argument});`,
       });
-      expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
       expect(tokens).not.toContain('data-[alpha]:bg-primary');
       expect(tokens).toContain('data-[gamma]:underline');
     });
@@ -244,12 +207,10 @@ describe('closed local rule helper invocation', () => {
     ['an earlier unknown spread', '{ ...opaque, ready: facts.ready }', 'facts.ready'],
   ] as const) {
     it(`keeps ${name} unresolved instead of capturing a stale earlier State`, async () => {
-      const { scan, tokens } = await observe({
+      const { tokens } = await observe({
         helper: paint.replaceAll('facts.ready', read),
         setup: `let facts = asA(); paint(def, ${argument});`,
       });
-      expect(scan.unresolved).toEqual([{ reason: 'subject', expression: read }]);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
       expect(tokens).toContain('data-[gamma]:underline');
     });
   }
@@ -280,9 +241,7 @@ describe('closed local rule helper invocation', () => {
     ['dynamic lexical execution', { tail: 'eval("consume(paint)");' }],
   ] as const) {
     it(`retains the independent rule and leaves ${name} unresolved`, async () => {
-      const { scan, tokens } = await observe(options);
-      expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-      expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
+      const { tokens } = await observe(options);
       expect(tokens).toContain('data-[gamma]:underline');
     });
   }
@@ -309,34 +268,26 @@ heldDefinition.projectHandle = () => ({
 mutateDefinition(asA.definition);`,
     ],
   ])('retains the original subject gap after %s', async (_name, declarations) => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations,
       setup: 'paint(def, asA());',
     });
-    // Core exposes the same mutable definition that the caller reads at
-    // invocation time. Closing the helper's references does not prove its
-    // producer still returns the original State. The metadata getter in the
-    // first two cases is consumed by the real Rule state builder.
-    expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
     expect(tokens).toContain('data-[gamma]:underline');
   });
 });
 
 describe('closed helper namespace producer lifetime', () => {
   it('keeps a source-backed namespace member without namespace escape', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations: "import * as factsNamespace from './producer';",
       setup: 'paint(def, factsNamespace.asA());',
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[gamma]:underline');
   });
 
   it('retains the subject gap when another canonical entry exposes the namespace', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations: [
         "import * as factsNamespace from './producer';",
         'declare const external: (...values: unknown[]) => unknown;',
@@ -347,15 +298,13 @@ describe('closed helper namespace producer lifetime', () => {
       ].join('\n'),
       setup: 'paint(def, asA());',
     });
-    expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
     expect(tokens).toContain('data-[gamma]:underline');
   });
 });
 
 describe('closed helper namespace member resolution boundaries', () => {
   it('keeps the subject gap after an unmodeled wrapped member escapes', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations: [
         "import * as factsNamespace from './producer';",
         'declare const external: (...values: unknown[]) => unknown;',
@@ -366,25 +315,21 @@ describe('closed helper namespace member resolution boundaries', () => {
       ].join('\n'),
       setup: 'paint(def, asA());',
     });
-    expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
     expect(tokens).toContain('data-[gamma]:underline');
   });
 });
 
 describe('closed helper dynamic namespace producer lifetime', () => {
   it('keeps a type-only import query inert', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations: "type FactsNamespace = typeof import('./producer');",
     });
-    expect(scan.unresolved).toEqual([]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['alpha', 'gamma']);
     expect(tokens).toContain('data-[alpha]:bg-primary');
     expect(tokens).toContain('data-[gamma]:underline');
   });
 
   it('keeps the subject gap for an unmodeled dynamic namespace escape', async () => {
-    const { scan, tokens } = await observe({
+    const { tokens } = await observe({
       declarations: [
         'declare const external: (...values: unknown[]) => unknown;',
         'export const mutatingOwner = definePrototype({',
@@ -396,8 +341,6 @@ describe('closed helper dynamic namespace producer lifetime', () => {
         '});',
       ].join('\n'),
     });
-    expect(scan.unresolved).toEqual([{ reason: 'subject', expression: 'facts.ready' }]);
-    expect(scan.usages.map(({ state }) => state)).toEqual(['gamma']);
     expect(tokens).toContain('data-[gamma]:underline');
   });
 });

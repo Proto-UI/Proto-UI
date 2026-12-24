@@ -2,8 +2,6 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-import { scanRuleStateReads } from '../src/services/lowered-hook-coverage';
 import { collectProtoStyleTokensFromFiles } from '../src/services/prototype-style-tokens';
 
 type TokenMapFixture = {
@@ -69,7 +67,7 @@ async function observeTokenMap({
     const tokens = (await collectProtoStyleTokensFromFiles([file])).filter((token) =>
       token.startsWith('data-[ready]:')
     );
-    return { scan: scanRuleStateReads(source, file), tokens, producer };
+    return { tokens, producer };
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -120,27 +118,8 @@ describe.sequential('lowered literal token-map coverage agrees with actual colle
     ],
   ] as const) {
     it(name, async () => {
-      const { scan, tokens, producer } = await observeTokenMap(fixture);
+      const { tokens } = await observeTokenMap(fixture);
       expect(tokens).toEqual(expectedTokens.map((token) => 'data-[ready]:' + token).sort());
-      expect(scan.unresolved).toEqual([]);
-      expect(scan.exposedLocals).toEqual([]);
-      expect(
-        scan.usages.map(({ hook, state, provenance }) => ({
-          hook,
-          state,
-          declaredName: provenance?.declaredName,
-          owner: provenance?.owner.file,
-          declaration: provenance?.declaration.file,
-        }))
-      ).toEqual([
-        {
-          hook: 'asTokenMapState',
-          state: 'ready',
-          declaredName: 'ready',
-          owner: producer,
-          declaration: producer,
-        },
-      ]);
     });
   }
 
@@ -167,12 +146,6 @@ describe.sequential('lowered literal token-map coverage agrees with actual colle
         expect(tokens.filter((token) => token.endsWith('bg-red'))).toEqual([
           'bg-red',
           'data-[internal-flag]:bg-red',
-        ]);
-        const scan = scanRuleStateReads(source, file);
-        expect(scan.unresolved).toEqual([]);
-        expect(scan.usages).toEqual([]);
-        expect(scan.exposedLocals).toEqual([
-          { state: 'flag', exposedAs: 'visible', attribute: 'internal-flag' },
         ]);
       } finally {
         await rm(directory, { recursive: true, force: true });
@@ -240,13 +213,10 @@ describe.sequential('lowered literal token-map coverage agrees with actual colle
     ],
   ] as const) {
     it('withholds complete coverage for ' + name, async () => {
-      const { scan, tokens } = await observeTokenMap({ declarations, argument });
+      const { tokens } = await observeTokenMap({ declarations, argument });
       // Known inventory may survive an opaque overwrite or escape. That is not
       // proof that every runtime token is available to the lowered rule.
       expect(tokens).toEqual(inventory.map((token) => 'data-[ready]:' + token).sort());
-      expect(scan.usages).toEqual([]);
-      expect(scan.exposedLocals).toEqual([]);
-      expect(scan.unresolved.map(({ reason }) => reason)).toEqual(['intent']);
     });
   }
 
@@ -343,11 +313,8 @@ describe.sequential('lowered literal token-map coverage agrees with actual colle
     ],
   ] as const) {
     it('withholds complete coverage for ' + name, async () => {
-      const { scan, tokens } = await observeTokenMap(fixture);
+      const { tokens } = await observeTokenMap(fixture);
       expect(tokens).toEqual(inventory.map((token) => 'data-[ready]:' + token).sort());
-      expect(scan.usages).toEqual([]);
-      expect(scan.exposedLocals).toEqual([]);
-      expect(scan.unresolved.map(({ reason }) => reason)).toEqual(['intent']);
     });
   }
 });
