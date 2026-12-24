@@ -218,6 +218,15 @@ jobs:
         env:
           PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
         run: node scripts/docs/check-internal-docs.mjs --check-baseline-monotonic "$PR_TARGET_REF"
+      - name: Check package hygiene and change budgets with generated-growth report
+        env:
+          PR_TARGET_REF: ${{ steps.proposal.outputs.target_sha }}
+        run: |
+          node --test scripts/ci/test/package-hygiene.test.mjs
+          corepack pnpm@10.32.1 -s check:package-hygiene
+          node --test scripts/analysis/test/check-change-budgets.test.mjs
+          corepack pnpm@10.32.1 -s check:change-budgets --base "$PR_TARGET_REF" --report "$RUNNER_TEMP/change-budgets.json" --size-mode report
+          node -e 'const fs = require("node:fs"); const r = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/change-budgets.json", "utf8")); const c = r.categoryCounts; const lines = ["## Change budget summary", "", "| category | violations |", "| --- | --- |", "| source | " + c.source + " |", "| generated | " + c.generated + " |", "| pr-generated-growth | " + (c["pr-generated-growth"] || 0) + " |", "| test | " + c.test + " |", "| filename (blocking) | " + c.filename + " |", "", "Generated growth lines: " + r.generatedGrowthLines]; fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");'
 
       # Both take over a minute on one core each, so they run side by side.
       - name: Type check workspace TypeScript, and check the style presets and coverage matrices

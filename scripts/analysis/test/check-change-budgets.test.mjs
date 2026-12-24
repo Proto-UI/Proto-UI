@@ -591,3 +591,57 @@ test('CLI usage and input errors exit 64 on stderr without writing report or sca
   }
   assert.ok(!fs.readdirSync(tmp).some((name) => name.endsWith('.tmp')));
 });
+test('CLI --size-mode report blocks filename violations while reporting size budget overflows', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'change-budgets-size-mode-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const reportPath = path.join(dir, 'report.json');
+  const sizeOverflowFiles = [
+    { path: 'packages/sample/test/oversized.test.mjs', status: 'added', lines: 4000, bytes: 40000 },
+  ];
+  const sizeJson = path.join(dir, 'size-only.json');
+  fs.writeFileSync(sizeJson, JSON.stringify(sizeOverflowFiles), 'utf8');
+
+  const reportSize = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', sizeJson, '--size-mode', 'report', '--report', reportPath],
+    { encoding: 'utf8' }
+  );
+  assert.equal(reportSize.status, 0, reportSize.stderr);
+  assert.match(reportSize.stdout, /test=1/);
+  const savedReport = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  assert.equal(savedReport.categoryCounts.test, 1);
+
+  const enforceSize = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', sizeJson, '--size-mode', 'enforce'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(enforceSize.status, 1, 'enforce mode still fails size overflow');
+
+  const badNameFiles = [
+    { path: 'scripts/wave9-helper.mjs', status: 'added', lines: 10, bytes: 100 },
+  ];
+  const nameJson = path.join(dir, 'name.json');
+  fs.writeFileSync(nameJson, JSON.stringify(badNameFiles), 'utf8');
+  const blockedName = spawnSync(
+    process.execPath,
+    [SCRIPT, '--files-json', nameJson, '--size-mode', 'report'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(blockedName.status, 1, 'report size mode must still block blacklisted filenames');
+  assert.match(blockedName.stdout, /filename=1/);
+});
+
+test('CLI --size-mode rejects unknown values and repeated flags with exit 64', () => {
+  const badValue = spawnSync(process.execPath, [SCRIPT, '--size-mode', 'warn'], {
+    encoding: 'utf8',
+  });
+  assert.equal(badValue.status, 64);
+  const repeated = spawnSync(
+    process.execPath,
+    [SCRIPT, '--size-mode', 'report', '--size-mode', 'enforce'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(repeated.status, 64);
+});
