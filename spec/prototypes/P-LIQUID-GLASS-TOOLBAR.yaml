@@ -37,6 +37,7 @@ verifies:
   tests:
     - T-LIQUID-GLASS-CONTENT-SOURCE-0001
 sources:
+  - path: packages/prototypes/liquid-glass/src/held-bar.proto.ts
   - path: packages/prototypes/liquid-glass/src/toolbar/
   - path: packages/prototypes/liquid-glass/src/toolbar/index.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials

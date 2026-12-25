@@ -276,6 +276,7 @@ const withoutIR = [
   'duostrap/select/value',
   'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
+  'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'liquid-glass/select/value',
   'liquid-glass/surface/root',

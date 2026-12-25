@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToolbarButton, type ToolbarButtonProps } from '@proto.ui/prototypes-base/toolbar';
-import { BAR_FAMILY } from '../held-bar';
+import { BAR_FAMILY } from '../held-bar.proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS, COMMAND_PRESS } from '../interactive-surface';
 
 export type LiquidGlassToolbarButtonVariant = 'regular' | 'prominent' | 'destructive';
