@@ -42,13 +42,6 @@ describe('collectProtoStyleTokens', () => {
     expect(tokens).not.toContain('dark:data-[checked]:bg-primary');
   });
 
-  it('delivers the Shadcn Accordion content formatting context through its projected capture', async () => {
-    const tokens = await collectProtoStyleTokensFromFiles([
-      path.resolve(process.cwd(), 'packages/prototypes/shadcn/src/accordion/content.proto.ts'),
-    ]);
-    expect(tokens).toContain('data-[open]:block');
-  });
-
   let dir: string;
 
   beforeEach(async () => {

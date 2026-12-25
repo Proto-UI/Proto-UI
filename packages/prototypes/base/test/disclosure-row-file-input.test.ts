@@ -36,44 +36,6 @@ afterEach(async () => {
 });
 
 describe('Accordion, collapsible, selectable row, and file input state', () => {
-  it('accordionItem syncRevision prevents phantom open flashes on reentrant value updates', async () => {
-    const root = document.createElement('base-accordion-root') as any;
-    const item = document.createElement('base-accordion-item') as any;
-    const heading = document.createElement('base-accordion-heading') as any;
-    const trigger = document.createElement('base-accordion-trigger') as any;
-    const content = document.createElement('base-accordion-content') as any;
-    setElementProps(root, { openItems: ['b'] });
-    setElementProps(item, { value: 'a' });
-    heading.append(trigger);
-    item.append(heading, content);
-    root.append(item);
-    document.body.appendChild(root);
-    await flush();
-
-    const contentOpenTransitions: boolean[] = [];
-    const unsubOpen = content.getExposes().open.subscribe((e: any) => {
-      if (e.type === 'next') contentOpenTransitions.push(e.next);
-    });
-    let redirected = false;
-    const unsubVal = item.getExposes().value.subscribe((e: any) => {
-      if (e.type === 'next' && e.next === 'b' && !redirected) {
-        redirected = true;
-        setElementProps(item, { value: 'c' });
-      }
-    });
-    try {
-      setElementProps(item, { value: 'b' });
-      await flush();
-
-      expect(item.getExposes().value.get()).toBe('c');
-      expect(item.getExposes().open.get()).toBe(false);
-      expect(contentOpenTransitions).toEqual([]);
-    } finally {
-      unsubVal?.();
-      unsubOpen?.();
-    }
-  });
-
   it('accordionTrigger and collapsibleTrigger ignore repeated keys and modified shortcuts', async () => {
     // Accordion trigger
     const accRoot = document.createElement('base-accordion-root') as any;

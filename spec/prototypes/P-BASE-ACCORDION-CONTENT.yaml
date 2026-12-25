@@ -35,6 +35,7 @@ verifies:
   tests:
     - T-BASE-ACCORDION-0001
 sources:
+  - path: packages/prototypes/base/src/behaviors/disclosure-content.ts
   - path: packages/prototypes/base/src/accordion/content.proto.ts
   - path: packages/prototypes/base/src/accordion/types.ts
   - path: packages/prototypes/base/src/accordion/shared.ts
@@ -47,6 +48,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-ACCORDION-CONTENT
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved the Content to the 0.4 authoring API; it shares its panel behaviour with Collapsible.
   - version: 0.3.0-alpha.2
     change: clarified
     summary: Preserve the default immediate protocol while naming the independently governed opt-in disclosure presence extension.
