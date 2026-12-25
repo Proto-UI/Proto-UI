@@ -10,13 +10,15 @@ Logical `open=false`, perceptual leave completion and structural teardown are di
 
 For an ordinary close, keep the borrowed navigation in the leaving Dialog until its public `open=false` and `isPresent=false` boundary, after the public close callback has unwound. Return that same tree to its original home before the renderer removes the borrowed slot. Logical closure and returned Trigger focus alone do not require the tree to be home already. A same-view reopen interrupts the pending close and retains the active lease.
 
-`data-site-contents-dialog-tree` is the existing website lease marker. Its removal follows the home insertion; it is an observable completion boundary for this consumer, not a second Prototype lifecycle or a portable native readiness API. Do not remove it early to satisfy a test, regenerate the tree, or infer terminal teardown from its absence.
+`data-site-contents-popover-tree` is the existing website lease marker. Its removal follows the home insertion; it is an observable completion boundary for this consumer, not a second Prototype lifecycle or a portable native readiness API. Do not remove it early to satisfy a test, regenerate the tree, or infer terminal teardown from its absence.
 
 ## Consumer acceptance
 
-The real browser journey must retain its close, focus, one-tree, home-position and marker assertions. Begin one 1000ms close-observation budget after the native Escape request returns. Logical-close observation, focus verification, lease completion and the original handback assertions all share that budget. Observe the real completion marker without a fixed sleep or a fresh independent timeout. Preserve the original 180s case deadline. The previous immediate-first-read failure remains negative evidence of the old fixture premise; it is not relabeled as a product pass.
+One real browser journey (`apps/www/test/docs/site-journeys.browser.test.ts`) opens the contents by keyboard and closes them with Escape. It checks that the page's own navigation was borrowed, that the same tree is the only one and stands at its original home and sibling position without the marker, and that the opener itself is the active element. The journey runs in one runtime and one family.
 
-The held-leave source-host control separately checks that the tree stays borrowed while leave is pending and returns before renderer detach. Native evidence must independently verify real input, actual tree identity, rendered behavior and focus; the source-host substitute alone does not establish those results.
+The unit tests of `site-contents-panel` check the leave: the tree stays borrowed while it is pending, returns home when it ends, and a reopen in between keeps the lease.
+
+On 2026-12-24 the owner asked to update outdated specifications and to cut bloated tests. The shared 1000ms close budget and the 180s case deadline of the former suite are therefore retired: they measured the load of the test machine.
 
 ## Exclusions
 

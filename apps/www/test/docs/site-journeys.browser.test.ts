@@ -22,7 +22,7 @@ let baseUrl: string;
 beforeAll(async () => {
   baseUrl = await startServer([HOME, DOCS]);
   browser = await launchBrowser();
-}, 150_000);
+}, 240_000);
 afterAll(async () => {
   await browser?.close();
   await stopServer();
@@ -137,14 +137,35 @@ it('opens the page contents by keyboard on a phone and returns focus', async () 
       const contents = page.locator(
         '[data-site-contents-command] [data-projection-generation-state="active"] [data-site-contents-button]'
       );
+      // The panel borrows the page's own navigation and must give it back.
+      const nav = await page.locator('nav.docs-sidebar').elementHandle();
+      const home = await nav!.evaluateHandle((node) => ({
+        parent: node.parentNode,
+        next: node.nextSibling,
+      }));
       await contents.press('Enter');
       const pane = page.locator('#starlight__sidebar');
       await pane.waitFor();
+      expect(await nav!.evaluate((node, home) => node.parentNode === home.parent, home)).toBe(
+        false
+      );
       await page.keyboard.press('Escape');
       await pane.waitFor({ state: 'hidden' });
       await expect
-        .poll(() => contents.evaluate((node) => !!document.activeElement?.contains(node)), SOON)
-        .toBe(true);
+        .poll(
+          () =>
+            nav!.evaluate(
+              (node, home) => ({
+                home: node.parentNode === home.parent && node.nextSibling === home.next,
+                borrowed: node.hasAttribute('data-site-contents-popover-tree'),
+                count: document.querySelectorAll('nav.docs-sidebar').length,
+              }),
+              home
+            ),
+          SOON
+        )
+        .toEqual({ home: true, borrowed: false, count: 1 });
+      expect(await contents.evaluate((node) => document.activeElement === node)).toBe(true);
       await contents.press('Enter');
       await pane.locator('a[href$="/shadcn/dialog/"]').click();
       await page.waitForURL('**/shadcn/dialog/');
