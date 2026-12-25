@@ -1,6 +1,6 @@
 ---
 title: 'Toolbar'
-description: '采用悬浮玻璃容器、同心胶囊几何、主次层级与不透明无障碍回退的 Liquid Glass 工具栏组件。'
+description: '用于承载一组高频命令的 Liquid Glass 悬浮工具栏，支持同心胶囊尺寸、方向键导航与不透明回退。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toolbar 将悬浮玻璃材质限定在 `Root` 功能层上，内部以同心胶囊几何承载常规、强调与危险操作按钮，避免玻璃叠玻璃并提供单一 `Tab` 入口与方向键漫游焦点。
+用来把一组相关命令收进一条悬浮玻璃栏里。只有 `Root` 本身带玻璃材质，里面的按钮和分隔线保持扁平，既不会玻璃叠玻璃，也能让文字清楚易读。
 
 ## 预览
 
@@ -21,7 +21,7 @@ Liquid Glass Toolbar 将悬浮玻璃材质限定在 `Root` 功能层上，内部
 
 ## 安装
 
-当前仅在工作区源码中提供（未发布到 npm）。可直接从 `@proto.ui/prototypes-liquid-glass/toolbar` 导入原型并适配到目标框架：
+当前从工作区源码引入（`0.4.0-alpha.0`），直接从 `@proto.ui/prototypes-liquid-glass/toolbar` 导入即可：
 
 ```ts
 import {
@@ -33,7 +33,7 @@ import {
 
 ## 用法
 
-当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
+在 Web 端从工作区包使用，也可以直接编译为 GPUI 或 Flutter 原生代码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/toolbar')}
@@ -42,18 +42,19 @@ import {
   label="Toolbar 用法示例"
 />
 
-### 材质层级与无障碍
+### 形状、层级与回退
 
-- **禁止玻璃叠玻璃**：只有 `Root` 声明 `liquid-glass` 材质层（通过 `material="opaque"` 可主动关闭光学材质）；子部件 `Button` 与 `Separator` 均不声明嵌套玻璃材质，确保前景可读性与层次清晰。
-- **同心几何与层级**：水平工具栏使用胶囊外轮廓（`rounded-full`）与内层胶囊按钮，垂直工具栏采用 `rounded-2xl` 容器；同一组操作通常只保留一个 `variant="prominent"` 主操作，其余使用无边框 `regular` 悬停高亮胶囊。
-- **按住状态**：按住一个命令时，整组略微变大、跟随手指，并在手指处发亮；被按住的 `regular` 命令会变淡。开启减弱动态效果后只保留发光和变淡。
-- **系统偏好回退**：开启减少透明度或强制颜色模式时自动切换为高对比度不透明容器与可见焦点轮廓；开启减弱动态效果时移除过渡动画；禁用按钮保留清晰的不透明文字与背景对比度而不使用半透明叠淡。
+- **只给容器一层玻璃**：只有 `Root` 声明 `liquid-glass`（传 `material="opaque"` 可切回不透明底色），内部按钮与分隔线不叠加玻璃。
+- **同心比例**：触控形态下 44 px 高的玻璃栏以 4 px 内距包住 36 px 胶囊或圆形按钮；指针形态（macOS，`preference.controlProfile === 'fine'`）同步收紧到 36 px 与 28 px。纵向栏采用对应的 `22px` 圆角。
+- **默认无描边**：玻璃自己勾出轮廓，只有在开启提高对比度或强制颜色时才加边框线。
+- **一个主操作，红字表危险**：一条栏里最多保留一个 `variant="prominent"` 蓝色主按钮；`destructive` 在悬停与按压时仍保持静默底色配红字，不做整块实心红按钮。
+- **按住反馈**：按住可用按钮时，整条工具栏会略微放大、跟随手指并在按压处泛光，被按住的 `regular` 文字会变淡。开启减弱动态效果后只保留发光与变淡；提高对比度下两者都会关闭。
 
 ## 示例
 
 ### 主次层级与不透明模式
 
-上方工具栏展示 `regular`、`prominent` 与 `destructive` 按钮层级，下方工具栏通过 `material="opaque"` 强制使用不透明表面。
+上方对比 `regular`、`prominent` 与 `destructive` 三种层级，下方用 `material="opaque"` 显式切到不透明外观。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-prominence"
@@ -63,7 +64,7 @@ import {
 
 ### 垂直悬浮工具栏
 
-将 `orientation` 设为 `'vertical'` 可形成纵向悬浮工具栏，`Separator` 自动沿水平交叉轴排布并使用上下方向键导航。
+设置 `orientation="vertical"` 后变为纵向工具栏，分隔线自动切为横线，改用上下方向键移动焦点。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-vertical"
@@ -73,7 +74,7 @@ import {
 
 ### 禁用与非循环导航
 
-禁用态在不透明回退表面上保持可读对比度，同时从键盘漫游焦点序列中移除；设置 `loop={false}` 可禁止方向键首尾循环。
+禁用按钮会从键盘导航跳过但保留清晰文字；设置 `loop={false}` 可让焦点停在首尾两端。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-disabled"

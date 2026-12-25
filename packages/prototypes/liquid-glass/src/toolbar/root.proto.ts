@@ -19,13 +19,20 @@ const toolbarRoot = definePrototype({
 
     const { disabled, orientation } = asToolbarRoot();
     const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
 
+    // Floating glass pill with 4px inset around 36px touch / 28px pointer controls.
+    // Glass draws its own edge; only high-contrast or forced-colors modes add a border.
     def.rule({
       when: () => true,
       style: tw(
-        'border border-border bg-secondary text-secondary-foreground shadow-md p-1.5 flex w-fit min-w-0 gap-1'
+        'bg-secondary text-secondary-foreground shadow-md p-1 flex w-fit max-w-full min-w-0 gap-1'
       ),
+    });
+    def.rule({
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw('border border-muted-foreground'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal',
@@ -33,14 +40,7 @@ const toolbarRoot = definePrototype({
     });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
-      style: tw('flex-col items-stretch rounded-2xl'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none',
-      style: tw('ring-1 ring-inset ring-foreground/10'),
+      style: tw('flex-col items-stretch rounded-[22px]'),
     });
     def.rule({
       when: (read) =>
@@ -58,7 +58,6 @@ const toolbarRoot = definePrototype({
     });
     const { held } = asHeldBar();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
-    const contrast = def.meta.preference('preference.contrast');
     const answers = def.derive('answers', (read) => read.get(held) && !read.get(disabled));
     // The group answers as one body, whichever command is under the finger.
     def.view.motion({
