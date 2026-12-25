@@ -137,20 +137,60 @@ The size comes from the layers of the simulator's own process, about every 16 ms
 
 ### Dragged knob
 
-The glass knob of a slider changes its shape while it moves. It becomes longer and flatter with speed. When it stops, it swings to the other side, shorter and taller, and then returns. Width times height stays the same within 1 %.
+The glass knob of a slider changes its shape with its **acceleration**, not with its speed. When it speeds up to the right, it becomes longer and flatter. When it brakes, or speeds up to the left, it becomes shorter and taller. At a steady speed it goes back to the held shape. The area stays the same within 1 %.
 
-|                       | Width | Height |
-| --------------------- | ----- | ------ |
-| Held, not moving      | 1     | 1      |
-| Dragged at 250 pt/s   | 1.05  | 0.95   |
-| 0.13 s after the stop | 0.95  | 1.06   |
-| 0.35 s after the stop | 1     | 1      |
+The width is multiplied by e^σ and the height by e^−σ:
 
-These are shares of the held size of 58 × 38. A spring driven by the speed alone does not reproduce them (error 0.011 against a change of 0.05), so the formula is open. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
+1. Follow the middle of the knob with two equal low passes of 0.085 s, 0.028 s late. The second derivative of that is the acceleration `a`, positive to the right.
+2. The target is 0.0000526 · `a` (`a` in pt/s²), limited to ±0.148.
+3. σ follows the target with a spring: response 0.437 s, damping 0.42.
+
+Measured on 40 drags on the iOS 26.2 simulator in two recordings, and fitted on 14 of them. `fit/stretch.py` repeats the check.
+
+| Drags | Largest stretch | Largest error of σ | Largest error of the width |
+| --- | --- | --- | --- |
+| The 14 of the fit | 0.157 | 0.033 | 2 pt |
+| 6 others of the same recording | 0.141 | 0.024 | 1.4 pt |
+| 18 of the second recording | 0.144 | 0.039 | 2.3 pt |
+| 2 in which the simulator dropped frames | 0.180 | 0.256 | not usable |
+
+The typical error (root mean square) is 0.005, or 0.3 pt. The end of the blue fill stays in the middle of the knob, sharp, and only its edge bends the picture.
 
 In a segmented control the glass passes over the labels. A label under the glass is semibold, the others stay medium. Letters are bent and split into colours only in the outermost part of the glass.
 
-Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)). How far a knob runs on after a quick release is not known. In our recording the finger always rests before it lifts, so a recording with quick releases is needed.
+Apple states the same in words: sliders "now preserve momentum and stretch when they are moved" ([Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/)).
+
+### Knob from white to glass and back
+
+All values are springs, from the layers of the running simulator. "Start" counts from the touch or from the lift. The size is the square root of the area against the white knob.
+
+| Change                                | Response    | Damping   | Start    | Largest error |
+| ------------------------------------- | ----------- | --------- | -------- | ------------- |
+| Slider and switch, grow on touch      | 0.25 s      | 0.54–0.62 | 0–35 ms  | 0.02          |
+| Slider and switch, white fades out    | 0.26 s      | 0.60      | 10–20 ms | 0.08          |
+| Slider and switch, shrink on release  | 0.50 s      | 0.69      | 5–35 ms  | 0.009         |
+| Slider and switch, white fades in     | 0.50 s      | 0.70      | 25–55 ms | 0.04          |
+| Switch, knob slides 22 pt             | 0.27–0.28 s | 1.1       | 20–40 ms | 0.2 pt        |
+| Segment, held, grows                  | 0.23–0.33 s | 0.8–1.15  | 30–40 ms | 0.006         |
+| Segment, white fades out              | 0.26 s      | 1.0       | 35 ms    | 0.01          |
+| Segment, shrinks, white fades in      | 0.25–0.30 s | 0.86–0.98 | 25–70 ms | 0.04          |
+| Segment, tapped, slides one part over | 0.41–0.44 s | 0.87–0.90 | 30 ms    | 1.5 pt        |
+
+- The slider knob grows from 37 × 24 to 58 × 37 (factor 1.55), the switch knob by 1.58. Both overshoot. The fade has the same spring as the size, so the white is gone after 0.1 s.
+- A switch that is tapped quickly first grows to glass. It shrinks only about 0.1 s after the lift, so even a tap shows the glass.
+- The selected segment of 96 × 28 grows to 121 × 44 when it is held. A tap on another part turns the selected part to glass, slides it and turns it white again. The labels stay in place under it.
+- In 1 of the 40 slider releases the white came back late, because the simulator dropped frames. Its error of 0.14 is not in the table.
+
+After the finger lifts, the slider knob does not stop at once:
+
+| Speed at the lift | Way after the lift | End against the finger |
+| ----------------- | ------------------ | ---------------------- |
+| At rest           | 15–25 pt           | 0 ± 2 pt               |
+| 260–330 pt/s      | 22–34 pt           | −6.5 to 0 pt           |
+| 650–970 pt/s      | 51–73 pt           | +24 to +30 pt          |
+| 1000–1500 pt/s    | 121–184 pt         | +77 to +88 pt          |
+
+During a drag the knob stays 20–25 pt behind the finger, and it catches up after the lift. A formula is still open: one spring for all releases misses by up to 56 pt.
 
 ### Light
 
@@ -298,12 +338,11 @@ Compare all of them, light and dark: at rest, under the pointer, held, dragged, 
 
 The recording has only about ten different frames per second during these movements.
 
-- **Switch, released**: the glass knob turns white, slides and shrinks at the same time, and the track changes colour. All of it takes about 0.25 s.
-- **Slider, pressed**: the knob turns from white to glass and grows from 37 × 24 to 58 × 38 in less than 0.1 s.
-- **Segmented control**: the selected part turns to glass and grows from 28 to 44 high. Released, it turns white within about 0.2 s.
+- **Slider, after a quick release**: the way is in the table above, the formula is open.
+- **Tab bar**: how the lens moves on a tap and between two tabs. The set `droplets` records it.
 
 ## Still missing
 
-- Fits for the switch, slider, segmented control, menu, popover, alert and sheet. The gestures are recorded.
+- Fits for the menu, popover, alert and sheet. The gestures are recorded.
 - A menu over a complex background, and a menu row under a finger.
 - A focused or invalid text field, the calendar and progress.
