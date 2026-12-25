@@ -107,8 +107,8 @@ The last column is the goal. Not every part was checked against it.
 | Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field |
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
-| Accordion | yes | the time the arrow takes to turn (0.2 s) is not measured |
-| Tree, Collapsible | no | nested boxes become rows with a chevron |
+| Accordion, Collapsible | yes | the time the arrow takes to turn (0.2 s) is not measured |
+| Tree | no | nested boxes become rows with a chevron |
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |

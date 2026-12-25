@@ -1,6 +1,6 @@
 ---
 title: 'Collapsible'
-description: '由 Root、Trigger、Content 组成的 Liquid Glass 折叠披露组件，遵循单层玻璃控制、显著度分级与可读不透明回退原则。'
+description: '用一行来收起和展开内容，与 iOS 和 macOS 一致。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Collapsible 由 `Root`、`Trigger` 与 `Content` 三个部件组成，继承 [Base Collapsible](/zh-cn/ui-libraries/base/collapsible/) 的展开语义，并仅在可交互的 `Trigger` 上声明 Liquid Glass 材质意图，保持 `Root` 与阅读正文 `Content` 不透明清晰可读。
+Liquid Glass Collapsible 在 [Base Collapsible](/zh-cn/ui-libraries/base/collapsible/) 之上组合 `Root`、`Trigger` 与 `Content`。它是一行可以展开的内容，没有玻璃。
 
 ## 预览
 
@@ -43,23 +43,24 @@ import {
   label="Collapsible 用法示例"
 />
 
-### 部件结构与材质分层
+### 部件结构
 
 ```text
-CollapsibleRoot          (opaque container)
-├── CollapsibleTrigger   (liquid-glass control, regular | prominent, material auto | opaque)
-└── CollapsibleContent   (opaque reading surface — never glass on glass)
+CollapsibleRoot          （卡片）
+├── CollapsibleTrigger   （一行：标签与箭头）
+└── CollapsibleContent   （行下方的内容）
 ```
 
-- **单层玻璃原则**：仅 `Trigger` 声明 `liquid-glass` 光学意图与按压形变；`Root` 与承载长文本的 `Content` 保持不透明，避免玻璃叠加玻璃导致对比度下降。
-- **显著度分级与不透明退出**：`Trigger` 支持 `variant="regular"`（常规中性玻璃）与 `variant="prominent"`（主色强调玻璃），并可通过 `material="opaque"` 显式退出光学材质而保留完整不透明样式。
-- **同心圆角与无障碍回退**：外层卡片采用 `rounded-2xl` 搭配内层 `rounded-xl` 控件形成同心圆角关系；禁用态通过撤回光学候选与阴影保持文字清晰可读，而非降低整体透明度。参考 [Apple Materials 指南](https://developer.apple.com/design/human-interface-guidelines/materials)。
+- **没有玻璃**：苹果用一行来收起和展开内容，而不是用按钮。玻璃只属于浮在内容之上的控件。
+- **iOS 形态**：行高 52px，箭头在行末，展开时转向下方；内容再缩进 20px。按住时整行变灰。
+- **macOS 形态**：没有卡片和分隔线，小箭头在标签前面。组件按指针类型自动选择形态。
+- 多行共用一张卡片时，用 [Accordion](../accordion/)。
 
 ## 示例
 
-### 基础卡片
+### 基础
 
-在色彩渐变背景与同心圆角容器中展示 Liquid Glass 触发器与不透明正文面板的层次对比。
+一行，展开后显示内容。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-collapsible-basic"
@@ -67,19 +68,9 @@ CollapsibleRoot          (opaque container)
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 显著度与不透明模式
-
-对比 `variant="regular"`、`variant="prominent"` 与 `material="opaque"` 三种视觉层级。
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-collapsible-prominence"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
 ### 受控状态
 
-在层次背景上通过外部 Liquid Glass 按钮与 `open` / `openChange` 同步展开状态。
+由外部按钮与 `open` / `openChange` 同步。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-collapsible-controlled"
@@ -104,11 +95,7 @@ CollapsibleRoot          (opaque container)
 
 <ApiPropsTable
   headers={{ name: '属性', type: '类型', default: '默认值' }}
-  rows={[
-    { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'variant', type: "'regular' | 'prominent'", default: "'regular'" },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
-  ]}
+  rows={[{ name: 'disabled', type: 'boolean', default: 'false' }]}
 />
 
 ### Content

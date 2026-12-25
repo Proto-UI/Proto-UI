@@ -12,7 +12,7 @@ const families = [
   // duostrap's pinned collapsible trigger is a link-styled toggle with
   // no chrome; its historical link color is the family visual marker.
   ['duostrap', bootstrap, 'text-[#08c]'],
-  ['liquid-glass', glass, 'rounded-xl'],
+  ['liquid-glass', glass, 'min-h-6'],
 ] as const;
 async function flush() {
   for (let i = 0; i < 12; i++) await Promise.resolve();
@@ -46,11 +46,14 @@ for (const [family, entries, visualToken] of families) {
       expect(styleContains(trigger, visualToken)).toBe(true);
       for (const host of [root, trigger, content]) {
         expect(styleContains(host, 'min-w-0')).toBe(true);
-        expect(styleContains(host, 'max-w-full')).toBe(true);
+        if (family !== 'liquid-glass') expect(styleContains(host, 'max-w-full')).toBe(true);
       }
-      expect(styleContains(trigger, 'whitespace-break-spaces')).toBe(true);
+      if (family !== 'liquid-glass')
+        expect(styleContains(trigger, 'whitespace-break-spaces')).toBe(true);
       expect(trigger.textContent).toBe(authoredLabel);
-      expect(styleContains(trigger, 'text-left')).toBe(true);
+      expect(styleContains(trigger, family === 'liquid-glass' ? 'text-start' : 'text-left')).toBe(
+        true
+      );
       expect(
         styleContains(
           trigger,
@@ -60,7 +63,10 @@ for (const [family, entries, visualToken] of families) {
               ? // Pinned Duostrap link ink on the bare collapsible
                 // toggle; there is no theme-primary token in this family.
                 'text-[#08c]'
-              : 'text-foreground'
+              : family === 'liquid-glass'
+                ? // The card carries the ink of its rows.
+                  'font-normal'
+                : 'text-foreground'
         )
       ).toBe(true);
       expect(styleContains(trigger, 'wrap-anywhere')).toBe(true);

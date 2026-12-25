@@ -23,17 +23,15 @@ criteria:
     text:
       en: Preserve min-width zero, bounded max-width, long-word wrapping for text-bearing parts, scalable padding and focus-ring space. Hidden retained Content must remain actually hidden; style does not overwrite canonical state or introduce fixed content height.
       zh-CN: 保留 min-width zero、有界 max-width、文字 part 长词换行、可缩放 padding 与 focus ring 空间。关闭保留的 Content 必须实际隐藏；样式不得改写 canonical state 或引入固定内容高度。
+  - id: P-LIQUID-GLASS-COLLAPSIBLE-ROW
+    text:
+      en: Root is a card with 26px corners around one row. With a fine pointer there is no card and the row stands on the page itself. It has no material.
+      zh-CN: Root 是一张圆角 26px 的卡片，里面是一行；精确指针下没有卡片，行直接在页面上。没有材质。
 openQuestions:
   - id: P-LIQUID-GLASS-COLLAPSIBLE-Q-ADMISSION
     question:
       en: When do complete source-bound host evidence and independent review justify stable admission?
       zh-CN: 何时由完整源码绑定宿主证据与独立审查支持稳定准入？
-    blocks:
-      - activation:P-LIQUID-GLASS-COLLAPSIBLE
-  - id: P-LIQUID-GLASS-COLLAPSIBLE-Q-MATERIAL
-    question:
-      en: How will the shared typed optical-material intent, host provider and GPUI evidence complete this part without replacing explicit glass with native blur?
-      zh-CN: 共享 typed 光学材质意图、host provider 与 GPUI 证据如何补全此 part，且不以 native blur 替代显式玻璃？
     blocks:
       - activation:P-LIQUID-GLASS-COLLAPSIBLE
 sources:
@@ -53,6 +51,9 @@ verifies:
   tests:
     - T-COLLAPSIBLE-PROJECTIONS-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Become the card of one disclosure row; on macOS it has no card.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Introduced the direct family projection with complete Base inheritance, safe layout, source/package boundaries and explicitly unexecuted native/material evidence.

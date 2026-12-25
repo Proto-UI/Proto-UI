@@ -56,11 +56,13 @@ cases:
       - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-VISUAL-SAFETY
       - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-VISUAL-SAFETY
     expectation: Source assertions establish width/wrapping/style-state policy only. Separately registered native journeys exercise real input, computed hidden display, safe padding, 320px long text at 200% font size, light/dark, and source-bound screenshots. GPUI/optical material require separate evidence.
-  - id: T-COLLAPSIBLE-PROJECTIONS-0001-CASE-MATERIAL-INTENT
-    title: Liquid Trigger consumes shared whole optical intent without another semantic owner
+  - id: T-COLLAPSIBLE-PROJECTIONS-0001-CASE-LIQUID-ROW
+    title: The Liquid Glass Collapsible is one disclosure row
     covers:
-      - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-MATERIAL-INTENT
-    expectation: A real three-part Runtime fixture records one Trigger slot, mutually exclusive Base pressed/rest candidates, disabled/cancel resets, view release/remount and complete opaque fallback/diagnosis with no visual sink. Root and Content remain material-neutral. This evidence does not render optical material or prove host/GPUI parity.
+      - P-LIQUID-GLASS-COLLAPSIBLE-ROW
+      - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-ROW
+      - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-ROW
+    expectation: Card, row height, arrow and panel take the form of the pointer, no part declares glass, and the arrow turns when the row opens.
 implementations:
   - id: web-component-collapsible-projections
     kind: module-test
@@ -227,17 +229,17 @@ implementations:
     exercises: *a1
     notes:
       - Four actual DemoSpec imports validate their exact Prototype sets against the manifest and load every direct entry; not DOM or native paint evidence.
-  - id: liquid-material-consumer
+  - id: liquid-disclosure-row
     kind: runtime-test
     status: passing
     required: true
-    path: packages/prototypes/liquid-glass/test/collapsible-material.test.ts
+    path: packages/prototypes/liquid-glass/test/disclosure-rows.test.ts
     consumesCases:
-      - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-MATERIAL-INTENT
+      - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-LIQUID-ROW
     exercises:
+      - P-LIQUID-GLASS-COLLAPSIBLE
       - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER
-    notes:
-      - Three real-Runtime typed-intent/lifecycle tests pass on the validation union of Collapsible df699, shared facade tree f426e2a5 and shared text-alignment correction 46ddc381. This dependent consumer must integrate with those shared API/correction sources; no host paint claim.
+      - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT
   - id: private-family-public-previewer
     kind: adapter-test
     status: passing
@@ -306,17 +308,19 @@ verifies:
         - P-LIQUID-GLASS-COLLAPSIBLE-BASE-INHERITANCE
         - P-LIQUID-GLASS-COLLAPSIBLE-DIRECT-ENTRY
         - P-LIQUID-GLASS-COLLAPSIBLE-VISUAL-SAFETY
+        - P-LIQUID-GLASS-COLLAPSIBLE-ROW
     - id: P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER
       anchors:
         - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-BASE-INHERITANCE
         - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-DIRECT-ENTRY
         - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-VISUAL-SAFETY
-        - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-MATERIAL-INTENT
+        - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER-ROW
     - id: P-LIQUID-GLASS-COLLAPSIBLE-CONTENT
       anchors:
         - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-BASE-INHERITANCE
         - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-DIRECT-ENTRY
         - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-VISUAL-SAFETY
+        - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-ROW
 exercises:
   prototypes: *a1
 openQuestions:
@@ -330,6 +334,9 @@ sources:
   - path: packages/adapters/base/test/fixtures/collapsible-conformance.ts
   - path: packages/adapters/base/test/fixtures/collapsible-projections.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Replace the material case of the Liquid Glass Trigger by the disclosure row.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Mapped 12 projected parts to executed synthetic-DOM/compiler checks and separately registered but unexecuted native browser journeys.

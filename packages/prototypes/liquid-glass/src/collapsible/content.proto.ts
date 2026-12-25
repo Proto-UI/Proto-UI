@@ -1,26 +1,19 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCollapsibleContent } from '@proto.ui/prototypes-base/collapsible';
+import { DISCLOSURE_PANEL, DISCLOSURE_PANEL_FINE, PANEL_LINE } from '../disclosure-row';
 
-// P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-BASE-INHERITANCE: Base is the only semantic owner.
-// Reading content stays opaque so glass is never stacked on glass.
-const collapsibleContent = definePrototype({
+export default definePrototype({
   name: 'liquid-glass-collapsible-content',
   setup(def) {
-    asCollapsibleContent();
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
-    // P-LIQUID-GLASS-COLLAPSIBLE-CONTENT-VISUAL-SAFETY: no fixed width/height or clipped long label.
-    def.rule({
-      when: () => true,
-      style: tw(
-        'min-w-0 max-w-full text-foreground wrap-anywhere rounded-xl border border-border bg-secondary p-4 text-sm shadow-sm'
-      ),
-    });
-    def.rule({
-      when: (read) => read.get(reducedMotion) === 'no-preference',
-      style: tw('animate-in fade-in-0 duration-150'),
-    });
-    return (r) => r.el('div', {}, [r.slot()]);
+    const { open } = asCollapsibleContent();
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({ when: () => true, style: tw(DISCLOSURE_PANEL) });
+    def.rule({ when: (read) => read.get(open), style: tw('block') });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(DISCLOSURE_PANEL_FINE) });
+    return (r) =>
+      r.el('div', {}, [
+        r.el('div', { style: r.get(profile) === 'fine' ? tw('hidden') : tw(PANEL_LINE) }, []),
+        r.slot(),
+      ]);
   },
 });
-
-export default collapsibleContent;
