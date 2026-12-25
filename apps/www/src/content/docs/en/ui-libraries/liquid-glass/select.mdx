@@ -68,6 +68,7 @@ SelectRoot
 ```
 
 - **One glass surface**: `Content` owns the portal and the position and paints nothing. `Surface` is the glass panel, with the sizes of the iOS 26 menu: 250px wide or wider, 32px corners and rows 42px high. The selected `Item` has a check mark in front of its label. Opening the list with the pointer moves focus to the first row but fills no row; the fill appears under the pointer or once the keyboard is in use.
+- **Held state**: The open menu lights up under a finger that holds one of its rows. Its size and place stay.
 - **Accessibility & preference fallbacks**: Pointer press deformation automatically withdraws when `prefers-reduced-motion: reduce` is active. A disabled trigger keeps its glass and grays its label; disabled items gray their label. Nothing is dimmed with whole-host opacity.
 - For searchable options or free text, use [Combobox](/en/ui-libraries/liquid-glass/combobox/) or [Autocomplete](/en/ui-libraries/liquid-glass/autocomplete/).
 

@@ -15,6 +15,10 @@ criteria:
     text:
       zh-CN: 全部行为继续遵守共同定义；本家源码配方和实际绘制证据分开验收，不能用fallback冒充光学效果完成。面板宽 250px、圆角 32px，自身没有边框；仅在增强对比度或强制颜色时出现一条线。
       en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion. The panel is 250px wide with 32px corners and has no border of its own; a line returns only for increased contrast or forced colors.
+  - id: P-LIQUID-GLASS-DROPDOWN-MENU-CONTENT-HELD
+    text:
+      zh-CN: 展开的面板在手指按住自身或其中一行时，于手指处发亮，并使用共同的发光数值；尺寸与位置保持不变。提高对比度或强制颜色时没有光。
+      en: An open panel lights up under a finger that holds it or one of its rows, with the shared numbers of the light. Its size and place stay. More contrast and forced colors stop the light.
 inherits:
   prototypes:
     - P-BASE-DROPDOWN-MENU-CONTENT
@@ -22,7 +26,11 @@ verifies:
   tests: [T-BASE-DROPDOWN-COMPOSITION-0001]
 sources:
   - path: packages/prototypes/liquid-glass/src/dropdown/content.proto.ts
+  - path: packages/prototypes/liquid-glass/src/held-panel.proto.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Light the open panel under the finger.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Take shape, sizes and row paint from the iOS 26 menu and leave the edge to the glass.

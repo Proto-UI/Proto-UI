@@ -68,6 +68,7 @@ SelectRoot
 ```
 
 - **单一玻璃面**：`Content` 仅负责 Portal 与定位，不绘制任何内容。`Surface` 是玻璃面板，尺寸取自 iOS 26 菜单：宽度不小于 250px、圆角 32px、行高 42px。选中的 `Item` 在文字前显示对勾。用指针打开列表时，焦点会移到第一行，但不显示填充；只有指针悬停或开始使用键盘后才显示。
+- **按住状态**：按住展开菜单中的一行时，菜单在手指处发亮，尺寸与位置不变。
 - **无障碍与偏好回退**：开启系统减弱动态效果（`prefers-reduced-motion`）时自动取消按压形变；禁用的 `Trigger` 保留玻璃并把文字变灰，禁用选项把文字变灰，都不整体降低不透明度。
 - 如需搜索过滤或自由输入，请使用 [Combobox](/zh-cn/ui-libraries/liquid-glass/combobox/) 或 [Autocomplete](/zh-cn/ui-libraries/liquid-glass/autocomplete/)。
 

@@ -3,6 +3,7 @@ import {
   asSelectSurface,
   SELECT_AUTHORING_CONTEXT,
 } from '@proto.ui/prototypes-base/select/surface/proto';
+import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU_SURFACE } from '../overlay-surface';
 
 // In the complete Surface/Viewport/ItemText composition Content is only the
@@ -12,6 +13,7 @@ const selectSurface = definePrototype({
   name: 'liquid-glass-select-surface',
   setup(def) {
     asSelectSurface();
+    asHeldMenu();
     const context = def.context.consume(SELECT_AUTHORING_CONTEXT);
     const open = def.derive<boolean>('open', (read) => read.get(context).open);
     const contrast = def.meta.preference('preference.contrast');
