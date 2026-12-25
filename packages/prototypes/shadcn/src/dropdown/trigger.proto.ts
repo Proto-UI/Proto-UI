@@ -1,14 +1,6 @@
-import {
-  definePrototype,
-  type RendererHandle,
-  type SvgFactories,
-  type TemplateChildren,
-  tw,
-} from '@proto.ui/core';
-import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown';
-import type { ShadcnDropdownTriggerExposes, ShadcnDropdownTriggerProps } from './types';
-import { SHADCN_STYLE_IDS } from '../style-scope';
-import { setupMenuStyle } from './visual';
+import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
+import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown/trigger/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import {
   SHADCN_ACTION_RADIUS,
   SHADCN_ACTION_SIZES,
@@ -16,34 +8,33 @@ import {
   SHADCN_ACTION_FOCUS,
   SHADCN_BUTTON_OUTLINE,
   SHADCN_BUTTON_OUTLINE_HOVER,
+  SHADCN_MODERN_ACTION_STYLES,
 } from '../button/profiles';
 
 const DEFAULT_INDICATOR_ICON = 'chevron-down';
 const DEFAULT_INDICATOR_SIZE = 16;
 const DEFAULT_INDICATOR_STROKE_WIDTH = 2;
 
-type IndicatorIconShape = (svg: SvgFactories) => TemplateChildren;
-
-const INDICATOR_ICON_SHAPES: Record<'chevron-down' | 'chevrons-up-down', IndicatorIconShape> = {
-  'chevron-down': (svg) => svg.path({ d: 'm6 9 6 6 6-6' }),
-  'chevrons-up-down': (svg) => [svg.path({ d: 'm7 15 5 5 5-5' }), svg.path({ d: 'm7 9 5-5 5 5' })],
-};
+type IndicatorIconShape = 'chevron-down' | 'chevrons-up-down';
 
 function toPositiveNumber(value: unknown, fallback: number): number {
   if (typeof value !== 'number') return fallback;
-  if (!Number.isFinite(value)) return fallback;
-  if (value <= 0) return fallback;
+  if (!(value > 0 && value < 1 / 0)) return fallback;
   return value;
 }
 
 function renderIndicatorIcon(
-  renderer: Pick<RendererHandle<ShadcnDropdownTriggerProps>, 'svg'>,
+  renderer: Renderer,
   options: {
-    icon: 'chevron-down' | 'chevrons-up-down';
+    icon: IndicatorIconShape;
     size: number;
     strokeWidth: number;
   }
 ) {
+  const paths =
+    options.icon === 'chevrons-up-down'
+      ? [renderer.svg.path({ d: 'm7 15 5 5 5-5' }), renderer.svg.path({ d: 'm7 9 5-5 5 5' })]
+      : [renderer.svg.path({ d: 'm6 9 6 6 6-6' })];
   return renderer.svg.root(
     {
       viewBox: '0 0 24 24',
@@ -56,107 +47,107 @@ function renderIndicatorIcon(
       strokeLinejoin: 'round',
       'aria-hidden': 'true',
     },
-    INDICATOR_ICON_SHAPES[options.icon](renderer.svg)
+    paths
   );
 }
 
-const dropdownTrigger = definePrototype<ShadcnDropdownTriggerProps, ShadcnDropdownTriggerExposes>({
+const dropdownTrigger = definePrototype({
   name: 'shadcn-dropdown-trigger',
-  modules: asDropdownTrigger.modules,
   setup(def) {
     // P-SHADCN-DROPDOWN-MENU-TRIGGER-INDICATOR-EXTENSION
-    def.props.define({
-      disabled: { type: 'boolean', empty: 'fallback' },
-      indicator: { type: 'boolean', empty: 'fallback' },
+    const props = def.props.define({
+      indicator: { type: 'boolean', empty: 'fallback', default: false },
       indicatorIcon: {
         type: 'enum',
         empty: 'fallback',
+        default: DEFAULT_INDICATOR_ICON,
         options: ['chevron-down', 'chevrons-up-down'],
       },
-      indicatorSize: { type: 'number', empty: 'fallback' },
-      indicatorStrokeWidth: { type: 'number', empty: 'fallback' },
-    });
-    def.props.setDefaults({
-      disabled: false,
-      indicator: false,
-      indicatorIcon: DEFAULT_INDICATOR_ICON,
-      indicatorSize: DEFAULT_INDICATOR_SIZE,
-      indicatorStrokeWidth: DEFAULT_INDICATOR_STROKE_WIDTH,
+      indicatorSize: { type: 'number', empty: 'fallback', default: DEFAULT_INDICATOR_SIZE },
+      indicatorStrokeWidth: {
+        type: 'number',
+        empty: 'fallback',
+        default: DEFAULT_INDICATOR_STROKE_WIDTH,
+      },
     });
 
     // P-SHADCN-DROPDOWN-MENU-TRIGGER-BASE-INHERITANCE,
     // P-SHADCN-DROPDOWN-MENU-TRIGGER-CURRENT-BASE-DEVIATIONS
-    const buttonState = asDropdownTrigger().stateHandles;
-    if (!buttonState) {
-      throw new Error('[shadcn-dropdown-trigger] Dropdown Trigger must project command states.');
-    }
-    const { disabled, hovered, focusVisible, pressed } = buttonState;
-    const style = setupMenuStyle(def, 'nova');
+    const { disabled, hovered, focusVisible, pressed } = asDropdownTrigger();
+    const style = setupShadcnStyleSelection04(def, 'nova');
     // Cataloged Proto extension: upstream Trigger is headless. Reuse only
     // finite outline paint, never asButton or another interaction owner.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'inline-flex items-center justify-center border outline-none select-none transition-colors'
-      )
-    );
-    for (const id of SHADCN_STYLE_IDS) {
-      const body =
-        id === 'new-york-v4'
-          ? 'h-9 gap-2 px-4 text-sm font-medium border-border bg-background shadow-xs'
-          : `${SHADCN_ACTION_SIZES[`${id}-default`]} ${SHADCN_ACTION_TEXT[id]} ${SHADCN_BUTTON_OUTLINE[id]}`;
+      ),
+    });
+    for (let i = 0; i < SHADCN_MODERN_ACTION_STYLES.length; i++) {
+      const id = SHADCN_MODERN_ACTION_STYLES[i]!;
+      const body = `${SHADCN_ACTION_SIZES[`${id}-default`]} ${SHADCN_ACTION_TEXT[id]} ${SHADCN_BUTTON_OUTLINE[id]}`;
       def.rule({
-        when: (w) => w.state(style).eq(id),
-        intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_RADIUS[id], body)),
+        when: (read) => read.get(style) === id,
+        style: tw(SHADCN_ACTION_RADIUS[id], body),
       });
       def.rule({
-        when: (w) =>
-          w.all(w.state(style).eq(id), w.any(w.state(hovered).eq(true), w.state(pressed).eq(true))),
-        intent: (i) =>
-          i.feedback.style.use(
-            tw(
-              id === 'new-york-v4'
-                ? 'bg-accent text-accent-foreground'
-                : SHADCN_BUTTON_OUTLINE_HOVER[id]
-            )
-          ),
+        when: (read) => read.get(style) === id && (read.get(hovered) || read.get(pressed)),
+        style: tw(SHADCN_BUTTON_OUTLINE_HOVER[id]),
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(focusVisible).eq(true)),
-        intent: (i) => i.feedback.style.use(tw(SHADCN_ACTION_FOCUS[id])),
+        when: (read) => read.get(style) === id && read.get(focusVisible),
+        style: tw(SHADCN_ACTION_FOCUS[id]),
       });
     }
-
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none opacity-50')),
+      when: (read) => read.get(style) === 'new-york-v4',
+      style: tw(
+        SHADCN_ACTION_RADIUS['new-york-v4'],
+        'h-9 gap-2 px-4 text-sm font-medium border-border bg-background shadow-xs'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && (read.get(hovered) || read.get(pressed)),
+      style: tw('bg-accent text-accent-foreground'),
+    });
+    def.rule({
+      when: (read) => read.get(style) === 'new-york-v4' && read.get(focusVisible),
+      style: tw(SHADCN_ACTION_FOCUS['new-york-v4']),
     });
 
-    def.props.watch(
-      ['indicator', 'indicatorIcon', 'indicatorSize', 'indicatorStrokeWidth'],
-      (run) => run.update()
-    );
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw('pointer-events-none opacity-50'),
+    });
 
     return (renderer) => {
-      const props = renderer.read.props.get();
-      const indicatorEnabled = props.indicator !== false;
-      const indicatorIcon =
-        props.indicatorIcon === 'chevrons-up-down' ? props.indicatorIcon : DEFAULT_INDICATOR_ICON;
-      const indicatorSize = toPositiveNumber(props.indicatorSize, DEFAULT_INDICATOR_SIZE);
+      const indicatorEnabled = renderer.get(props.indicator) !== false;
+      const indicatorIcon: IndicatorIconShape =
+        renderer.get(props.indicatorIcon) === 'chevrons-up-down'
+          ? 'chevrons-up-down'
+          : DEFAULT_INDICATOR_ICON;
+      const indicatorSize = toPositiveNumber(
+        renderer.get(props.indicatorSize),
+        DEFAULT_INDICATOR_SIZE
+      );
       const indicatorStrokeWidth = toPositiveNumber(
-        props.indicatorStrokeWidth,
+        renderer.get(props.indicatorStrokeWidth),
         DEFAULT_INDICATOR_STROKE_WIDTH
       );
-
-      return [
-        renderer.r.slot(),
+      return renderer.el(
+        'div',
+        {},
         indicatorEnabled
-          ? renderIndicatorIcon(renderer, {
-              icon: indicatorIcon,
-              size: indicatorSize,
-              strokeWidth: indicatorStrokeWidth,
-            })
-          : null,
-      ];
+          ? [
+              renderer.slot(),
+              renderIndicatorIcon(renderer, {
+                icon: indicatorIcon,
+                size: indicatorSize,
+                strokeWidth: indicatorStrokeWidth,
+              }),
+            ]
+          : [renderer.slot()]
+      );
     };
   },
 });
