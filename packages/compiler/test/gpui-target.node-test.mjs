@@ -700,28 +700,23 @@ test('GPUI refuses to turn a non-button into a button for a pressed state', () =
     );
 });
 
-test('GPUI paints pure --pui-percentage width tokens as a width fraction and refuses other variable reads', () => {
+test('GPUI paints pure --pui-percentage width tokens as a width fraction and lowers other own variable reads', () => {
   const indicator = officialPart('brutalist/meter/indicator');
   assert.deepEqual(indicator.diagnostics, []);
   const rust = emitGpui(indicator.component);
   assert.match(rust, /g::DefiniteLength::Fraction\(/);
   assert.doesNotMatch(rust, /w-\[calc\(var\(--pui-percentage\)\*1%\)\]/);
 
-  // Only pure percentage width tokens lower; a height read has no admitted mapping.
+  // Other own reads resolve through the runtime token substitution instead of direct width paint.
   const heightRead = JSON.parse(
     JSON.stringify(indicator.component).replaceAll(
       'w-[calc(var(--pui-percentage)*1%)]',
       'h-[calc(var(--pui-percentage)*1%)]'
     )
   );
-  assert.throws(
-    () => emitGpui(heightRead),
-    (error) => {
-      assert.equal(error.code, 'host-lowering');
-      assert.match(error.message, /--pui-percentage/);
-      return true;
-    }
-  );
+  const heightRust = emitGpui(heightRead);
+  assert.match(heightRust, /p::style_tokens_vars/);
+  assert.match(heightRust, /p::format_number/);
 
   // An inherited read from a surrounding supplier never paints on the supplier's root.
   const inner = JSON.parse(JSON.stringify(indicator.component));

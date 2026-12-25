@@ -247,6 +247,7 @@ interface GpuiCapabilities {
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
   readonly accessibleExpanded: string | undefined;
+  readonly accessibleHasPopup: string | undefined;
   readonly accessibleBusy: string | undefined;
   readonly accessibleRole: string | undefined;
   readonly accessibleOrientation: string | undefined;
@@ -376,6 +377,7 @@ export function resolveGpuiCapabilities(
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
     accessibleExpanded: capInput(accessible, 'expanded'),
+    accessibleHasPopup: capInput(accessible, 'hasPopup'),
     accessibleBusy: capInput(accessible, 'busy'),
     accessibleRole: capInput(accessible, 'role'),
     accessibleOrientation: capInput(accessible, 'orientation'),
@@ -865,6 +867,49 @@ function applyGpuiTokens(
   percentageWidthFn?: string
 ): Stmt[] {
   const literal = literalTokenValues(tokens);
+  const variables = b.unit.styleVariables.get(b.body.id) ?? [];
+  const styleVars: Expr | undefined = variables.length
+    ? {
+        kind: 'unary',
+        op: '&',
+        expr: {
+          kind: 'array',
+          items: variables.map(({ name, fn }) => ({
+            kind: 'tuple',
+            items: [rStr(name), rCall('p::format_number', [b.value(fn, 'self').e])],
+          })),
+        },
+      }
+    : undefined;
+  const resolveOption = scoped
+    ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
+    : rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')]);
+  const styleToken = (token: Expr, option: Expr, timedReads: boolean): Expr =>
+    rCall(
+      timedReads ? 'p::style_token_vars_timed' : 'p::style_token_vars',
+      timedReads
+        ? [
+            token,
+            styleVars!,
+            option,
+            rMethod(node, 'style'),
+            { kind: 'unary', op: '&mut', expr: rPath('timing') },
+          ]
+        : [token, styleVars!, option, rMethod(node, 'style')]
+    );
+  const styleTokens = (tokenList: Expr, option: Expr): Expr =>
+    rCall(
+      timed ? 'p::style_tokens_vars_timed' : 'p::style_tokens_vars',
+      timed
+        ? [
+            tokenList,
+            styleVars!,
+            option,
+            rMethod(node, 'style'),
+            { kind: 'unary', op: '&mut', expr: rPath('timing') },
+          ]
+        : [tokenList, styleVars!, option, rMethod(node, 'style')]
+    );
   if (literal) {
     const paintWidth = percentageWidthFn !== undefined && literal.some(isGpuiPercentageWidthToken);
     const plain = paintWidth
@@ -872,7 +917,7 @@ function applyGpuiTokens(
       : literal;
     const width = paintWidth ? [applyPercentageWidth(b, percentageWidthFn)] : [];
     if (plain.length === 0) return width;
-    if (!scoped && !timed && plain.length === 1) {
+    if (!styleVars && !scoped && !timed && plain.length === 1) {
       return [
         gpuiStmt(
           rCall(rField(rPath('self'), 'resolve_token'), [rStr(plain[0]!), rMethod(node, 'style')])
@@ -885,40 +930,40 @@ function applyGpuiTokens(
       op: '&',
       expr: { kind: 'array', items: plain.map((value) => ({ kind: 'str', value })) },
     };
-    const resolve = scoped
-      ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
-      : rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')]);
     return [
       gpuiStmt(
-        rCall(
-          timed ? 'p::style_tokens_timed' : 'p::style_tokens',
-          timed
-            ? [
-                tokenList,
-                resolve,
-                rMethod(node, 'style'),
-                { kind: 'unary', op: '&mut', expr: rPath('timing') },
-              ]
-            : [tokenList, resolve, rMethod(node, 'style')]
-        )
+        styleVars
+          ? styleTokens(tokenList, resolveOption)
+          : rCall(
+              timed ? 'p::style_tokens_timed' : 'p::style_tokens',
+              timed
+                ? [
+                    tokenList,
+                    resolveOption,
+                    rMethod(node, 'style'),
+                    { kind: 'unary', op: '&mut', expr: rPath('timing') },
+                  ]
+                : [tokenList, resolveOption, rMethod(node, 'style')]
+            )
       ),
       ...width,
     ];
   }
-  const resolve = (resolver: Expr): Stmt[] => {
-    const one = (): Expr =>
-      percentageWidthFn
+  const resolve = (resolver: Expr, option: Expr): Stmt[] => {
+    const one = (): Expr => {
+      const regular = (): Expr =>
+        styleVars
+          ? styleToken(rMethod(rPath('t'), 'as_str'), option, timed)
+          : rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]);
+      return percentageWidthFn
         ? {
             kind: 'if',
             cond: rBin('==', rMethod(rPath('t'), 'as_str'), rStr(GPUI_PERCENTAGE_WIDTH_TOKEN)),
             then: { stmts: [applyPercentageWidth(b, percentageWidthFn)] },
-            else: {
-              stmts: [
-                gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
-              ],
-            },
+            else: { stmts: [gpuiStmt(regular())] },
           }
-        : rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]);
+        : regular();
+    };
     return [
       { kind: 'let', pat: rIdent('tokens'), init: tokens },
       gpuiStmt({
@@ -936,7 +981,11 @@ function applyGpuiTokens(
       }),
     ];
   };
-  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
+  if (!scoped)
+    return resolve(
+      rField(rPath('self'), 'resolve_token'),
+      rCall('Some', [rMethod(rField(rPath('self'), 'resolve_token'), 'as_ref')])
+    );
   return [
     gpuiStmt({
       kind: 'if',
@@ -945,7 +994,9 @@ function applyGpuiTokens(
         pat: { kind: 'tupleStruct', path: path('Some'), items: [rIdent('r')] },
         expr: rBorrow(rField(rField(rPath('self'), 'scope'), 'resolve_token')),
       },
-      then: { stmts: resolve(rPath('r')) },
+      then: {
+        stmts: resolve(rPath('r'), rCall('Some', [rMethod(rPath('r'), 'as_ref')])),
+      },
     }),
   ];
 }
@@ -1111,6 +1162,41 @@ function applyGpuiAccessible(
       rPath('g::accesskit::Live::Off')
     );
     lines.push(bind, { kind: 'let', pat: rIdent('__pui_live'), init: match });
+  }
+  if (root && caps.accessibleHasPopup) {
+    const popupType = b.body.behaviors.find((fn) => fn.binding.id === caps.accessibleHasPopup)
+      ?.binding.type;
+    const popup = (variant: 'Menu' | 'Listbox' | 'Tree' | 'Grid' | 'Dialog') =>
+      rCall('Some', [rPath(`g::accesskit::HasPopup::${variant}`)]);
+    if (popupType === 'bool')
+      lines.push({
+        kind: 'let',
+        pat: rIdent('__pui_popup'),
+        init: {
+          kind: 'if',
+          cond: b.value(caps.accessibleHasPopup, 'self').e,
+          then: { stmts: [], tail: popup('Menu') },
+          else: { stmts: [], tail: rPath('None') },
+        },
+      });
+    else {
+      const [bind, match] = matchText(
+        b,
+        caps.accessibleHasPopup,
+        '__pui_popup',
+        {
+          true: popup('Menu'),
+          menu: popup('Menu'),
+          listbox: popup('Listbox'),
+          tree: popup('Tree'),
+          grid: popup('Grid'),
+          dialog: popup('Dialog'),
+          false: rPath('None'),
+        },
+        rPath('None')
+      );
+      lines.push(bind, { kind: 'let', pat: rIdent('__pui_popup'), init: match });
+    }
   }
   // A value that is not finite is no value, as an indeterminate one is.
   if (root)
@@ -1548,6 +1634,8 @@ export function wrapGpuiElement(
     ]);
   if (root && caps.accessibleLive)
     announced = rCall('p::accessible_live', [announced, rPath('__pui_live')]);
+  if (root && caps.accessibleHasPopup)
+    announced = rCall('p::accessible_has_popup', [announced, rPath('__pui_popup')]);
   if (root && caps.accessibleAtomic)
     announced = rCall('p::accessible_atomic', [
       announced,

@@ -200,6 +200,50 @@ String protoFormatNumber(double value) {
   return s.replaceFirst('.0e', 'e');
 }
 
+String protoSubstituteStyleVars(String token, List<(String, String)> vars) {
+  var out = StringBuffer();
+  var rest = token;
+  var changed = false;
+  while (true) {
+    final start = rest.indexOf('var(');
+    if (start < 0) {
+      out.write(rest);
+      break;
+    }
+    out.write(rest.substring(0, start));
+    final after = rest.substring(start + 4);
+    final end = after.indexOf(')');
+    if (end >= 0) {
+      final expression = after.substring(0, end);
+      final name = expression.split(',').first.trim();
+      String? value;
+      for (final entry in vars) {
+        if (entry.$1 == name) {
+          value = entry.$2;
+          break;
+        }
+      }
+      if (value != null) {
+        out.write(value);
+        rest = after.substring(end + 1);
+        changed = true;
+        continue;
+      }
+    }
+    out.write('var(');
+    rest = after;
+  }
+  return changed ? out.toString() : token;
+}
+
+List<String> protoStyleTokens(List<String> tokens, List<(String, String)> vars) {
+  if (vars.isEmpty) return tokens;
+  return [
+    for (final token in tokens)
+      token.contains('var(') ? protoSubstituteStyleVars(token, vars) : token,
+  ];
+}
+
 bool protoStepInvalid(double value, double base, double step) {
   final nearest = ((value - base) / step).roundToDouble();
   final aligned = base + nearest * step;

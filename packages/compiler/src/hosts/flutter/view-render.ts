@@ -80,7 +80,7 @@ export function createFlutterViewRenderer(
       if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
       return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
     });
-    const tokens: Expr = !rules.length
+    let tokens: Expr = !rules.length
       ? lowered.value(style!)
       : {
           kind: 'list',
@@ -90,6 +90,21 @@ export function createFlutterViewRenderer(
             ...ruleItems,
           ],
         };
+    const variables = ctx.lib.unit.styleVariables.get(body.id) ?? [];
+    if (variables.length)
+      tokens = call(name(host.support('protoStyleTokens')), [
+        tokens,
+        {
+          kind: 'list',
+          items: variables.map(({ name: variableName, fn }) => ({
+            kind: 'record',
+            items: [
+              { kind: 'string', value: variableName },
+              call(name(host.support('protoFormatNumber')), [lowered.value(fn)]),
+            ],
+          })),
+        },
+      ]);
     return call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)]);
   };
   const render = (node: ViewNode, root = false, styled = false): Expr => {

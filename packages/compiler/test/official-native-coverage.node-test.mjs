@@ -88,6 +88,7 @@ const gpui = [
     `${library}/meter/indicator`,
     `${library}/progress/indicator`,
   ]),
+  'duostrap/switch/thumb',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
     `${library}/checkbox/root`,
@@ -161,6 +162,7 @@ const targets = {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [
       'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
@@ -199,6 +201,7 @@ const targets = {
       }),
     warns: [
       'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
@@ -259,6 +262,11 @@ const targets = {
     },
     compiles: [
       ...both,
+      ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/indicator`,
+        `${library}/progress/indicator`,
+      ]),
+      'duostrap/switch/thumb',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
