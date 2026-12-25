@@ -9,9 +9,12 @@ import {
   type DropdownGroupProps,
   type DropdownSeparatorProps,
   type DropdownShortcutProps,
+  type DropdownTriggerExposes,
+  type DropdownTriggerProps,
 } from '@proto.ui/prototypes-base/dropdown';
 import { createDuostrapMenuExtensions } from '../menu-extensions';
 import dropdownGroupProto from './group.proto';
+import dropdownTriggerProto from './trigger.proto';
 import dropdownLabelProto, { type DuostrapDropdownLabelProps } from './label.proto';
 import dropdownSeparatorProto from './separator.proto';
 import dropdownShortcutProto from './shortcut.proto';
@@ -30,7 +33,10 @@ export type { DuostrapDropdownLabelProps } from './label.proto';
 
 export { default as dropdownRoot } from './root.proto';
 
-export { default as dropdownTrigger } from './trigger.proto';
+const dropdownTrigger: Prototype<DropdownTriggerProps, DropdownTriggerExposes> =
+  dropdownTriggerProto as unknown as Prototype<DropdownTriggerProps, DropdownTriggerExposes>;
+
+export { dropdownTrigger };
 
 export { default as dropdownContent } from './content.proto';
 
