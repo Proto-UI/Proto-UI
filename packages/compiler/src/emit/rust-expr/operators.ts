@@ -1,7 +1,7 @@
 /** Unary/binary operator and capability-operation expression lowering to Rust. */
 import type { BinOp, Expr, ValueType } from '../../ir.ts';
 import type { Expr as R } from '../rust-ast.ts';
-import { rBin, rCall, rMethod, rPath } from '../rust-data.ts';
+import { rBin, rCall, rMethod, rPath, rType } from '../rust-data.ts';
 import type { RustEnv, RustExprs, Val } from '../rust-expr.ts';
 
 const OPS: Partial<Record<BinOp, Extract<R, { kind: 'binary' }>['op']>> = {
@@ -100,8 +100,32 @@ export function storedCapabilityOp(
         t: a[0]!.t,
         owned: true,
       };
+    if (e.op === 'length')
+      return {
+        e: { kind: 'cast', expr: rMethod(a[0]!.e, 'len'), to: rType('f64') },
+        t: 'number',
+        owned: true,
+      };
     if (e.op === 'take')
       return { e: rCall('p::list_take', [bor(a[0]!), a[1]!.e]), t: a[0]!.t, owned: true };
+    if (e.op === 'concat')
+      return {
+        e: rCall('p::list_concat', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
+    if (e.op === 'retain')
+      return {
+        e: rCall('p::list_retain', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
+    if (e.op === 'withoutAll')
+      return {
+        e: rCall('p::list_without_all', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
   }
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [

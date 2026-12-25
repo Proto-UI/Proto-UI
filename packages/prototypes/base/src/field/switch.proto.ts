@@ -86,17 +86,14 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
   accessible.state('disabled', disabled);
   accessible.action('activate', { event: 'checkedChange' });
 
-  // Publish in the 0.4 Authoring context envelope so base-switch-thumb consumes it seamlessly.
   def.context.provide(SWITCH_CONTEXT as never, {
-    value: {
-      checked: false,
-      disabled: false,
-      percentage: 0,
-      pressed: false,
-      dragging: false,
-      draggable: false,
-      direction: 'ltr',
-    },
+    checked: false,
+    disabled: false,
+    percentage: 0,
+    pressed: false,
+    dragging: false,
+    draggable: false,
+    direction: 'ltr',
   });
 
   let controlled = false;
@@ -141,15 +138,13 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
     if (!dragging.get()) percentage.set(checked.get() ? 100 : 0, 'reason: switch settled progress');
     if (interactionEpoch !== epoch) return false;
     run.context.update(SWITCH_CONTEXT as never, {
-      value: {
-        checked: !!checked.get(),
-        disabled: !!disabled.get(),
-        percentage: percentage.get(),
-        pressed: pressed.get(),
-        dragging: dragging.get(),
-        draggable: draggable.get(),
-        direction: direction.get() === 'rtl' ? 'rtl' : 'ltr',
-      },
+      checked: !!checked.get(),
+      disabled: !!disabled.get(),
+      percentage: percentage.get(),
+      pressed: pressed.get(),
+      dragging: dragging.get(),
+      draggable: draggable.get(),
+      direction: direction.get() === 'rtl' ? 'rtl' : 'ltr',
     });
     return interactionEpoch === epoch;
   };

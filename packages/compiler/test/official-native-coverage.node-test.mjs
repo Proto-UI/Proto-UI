@@ -212,9 +212,6 @@ const targets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/accordion/root`
-        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -227,6 +224,9 @@ const targets = {
     },
     compiles: [
       ...gpui,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/root`
+      ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/collapsible/root`
       ),
@@ -275,6 +275,11 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/heading`
       ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/dropdown/group`,
+        `${library}/fieldset/root`,
+      ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'liquid-glass/accordion/item',
       'liquid-glass/collapsible/trigger',
       'liquid-glass/checkbox/root',
@@ -378,6 +383,13 @@ const targets = {
         `${library}/dropdown/trigger hasPopup`,
         `${library}/popover/trigger hasPopup`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/dropdown/group labelledBy`,
+        `${library}/fieldset/root labelledBy`,
+      ]),
+      ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/select/group labelledBy`
+      ),
     ],
   },
 };

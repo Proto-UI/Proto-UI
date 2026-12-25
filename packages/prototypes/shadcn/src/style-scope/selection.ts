@@ -9,6 +9,9 @@ import {
   type ShadcnStyleProps,
 } from './context';
 
+// Marker of the 0.4 authoring envelope for non-record Context values.
+const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
+
 type ShadcnStylePropsDeclaration = {
   define(spec: {
     styleProfile: {
@@ -85,7 +88,10 @@ export function setupShadcnStyleScope<
 >(def: DefHandle<Props, Exposes>) {
   declareChoice(def);
   def.context.provide(SHADCN_STYLE_SCOPE, { style: null });
-  def.context.provide(SHADCN_STYLE_SCOPE_04, { value: 'inherit' });
+  def.context.provide(SHADCN_STYLE_SCOPE_04, {
+    [CONTEXT_ENVELOPE]: 1,
+    value: 'inherit',
+  });
   const sync = (run: RunHandle<Props>) => {
     const inherited04 = (
       run.context.tryReadAncestor(SHADCN_STYLE_SCOPE_04 as never) as
@@ -107,7 +113,10 @@ export function setupShadcnStyleScope<
         | undefined
     )?.value;
     if (current03 !== next || current04 !== next04) {
-      run.context.update(SHADCN_STYLE_SCOPE_04, { value: next04 });
+      run.context.update(SHADCN_STYLE_SCOPE_04, {
+        [CONTEXT_ENVELOPE]: 1,
+        value: next04,
+      });
       run.context.update(SHADCN_STYLE_SCOPE, { style: next });
     }
   };

@@ -170,7 +170,10 @@ describe('Base surface, select, progress, and model state sync', () => {
           activeValue: '',
         } as any);
         def.context.provide(SELECT_AUTHORING_CONTEXT, {
-          value: { open: false, value: 'a', textValue: 'Alpha', disabled: false },
+          open: false,
+          value: 'a',
+          textValue: 'Alpha',
+          disabled: false,
         } as any);
         def.props.watchAll((run) => {
           const p = run.props.get();
@@ -180,12 +183,10 @@ describe('Base surface, select, progress, and model state sync', () => {
             textValue: p.textValue ?? '',
           }));
           run.context.update(SELECT_AUTHORING_CONTEXT, {
-            value: {
-              open: false,
-              value: p.value ?? '',
-              textValue: p.textValue ?? '',
-              disabled: false,
-            },
+            open: false,
+            value: p.value ?? '',
+            textValue: p.textValue ?? '',
+            disabled: false,
           } as any);
         });
         return (r) => r.slot();

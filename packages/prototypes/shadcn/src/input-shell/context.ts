@@ -10,10 +10,8 @@ export function setupInputShellContainment<
   const grouped = def.state.bool('insideInputShell', false);
   const sync = (run: RunHandle<Props>) => {
     const grouped04 = (
-      run.context.tryRead(INPUT_SHELL_PAINT_04 as never) as
-        | { value?: { grouped?: boolean } }
-        | undefined
-    )?.value?.grouped;
+      run.context.tryRead(INPUT_SHELL_PAINT_04 as never) as { grouped?: boolean } | undefined
+    )?.grouped;
     grouped.set(
       grouped04 === true || run.context.tryRead(INPUT_SHELL_PAINT)?.grouped === true,
       'reason: observe passive input shell paint'
