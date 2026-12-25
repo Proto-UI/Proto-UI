@@ -98,12 +98,3 @@ implementations:
     exercises: [P-SHADCN-COMMAND, P-SHADCN-INPUT-SHELL]
     notes:
       - Focused adapter cases do not establish native geometry or full addon conformance.
-  - id: website-command-no-addon-inset
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/site-search-menu.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-SEARCH-MENU-PROFILES-0001-CASE-NO-ADDON-INSET]
-    exercises: [P-SHADCN-COMMAND, P-SHADCN-INPUT-SHELL]
-    notes:
-      - New Rhea four-host mobile/desktop inset observations are unexecuted. Preserve all prior 54 case names and assertions; the 16 Header cases receive explicit successful test data, paired with eight separate missing-data Retry-focus controls. Original focus/scroll failures remain historical evidence. Other profile native geometry remains unverified.

@@ -43,11 +43,6 @@
       "category": "browser"
     },
     {
-      "from": "apps/www/test/docs/site-search-recovery.browser.test.ts",
-      "to": "apps/www/test/docs/site-search-dialog-reopen.browser.test.ts",
-      "category": "browser"
-    },
-    {
       "from": "packages/adapters/base/test/adapter-base-regressions.test.ts",
       "to": "packages/adapters/base/test/gesture-host-detach-realm.test.ts",
       "category": "behavior"
