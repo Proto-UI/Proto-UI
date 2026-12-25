@@ -60,9 +60,9 @@ function lensView(
   size: number
 ): readonly [number, number] | undefined {
   if (candidate?.intent !== 'liquid-glass' || !candidate.minify) return undefined;
-  const { x, y, grown } = candidate.minify;
+  const { x, y, rest } = candidate.minify;
   // Fitted to seven pictures of Apple's switch: the height follows the growth, the width half of it.
-  const tall = Math.min(1, Math.max(0.25, (y * (size - 1)) / (grown - 1)));
+  const tall = Math.min(1, Math.max(0.25, (y * (size - 1)) / (1 / rest - 1)));
   return [1 / (1 - ((1 - x) / (1 - y)) * (1 - tall)), 1 / tall];
 }
 

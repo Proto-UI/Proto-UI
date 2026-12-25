@@ -76,6 +76,6 @@ describe('draft portable material reservation grammar', () => {
       content: 'follows-glass',
     });
     for (const content of [undefined, null, true, 'held', '#fff', {}])
-      expect(() => snapshotMaterialSlot({ ...slot, content })).toThrow('Invalid material slot');
+      expect(() => snapshotMaterialSlot({ ...slot, content })).toThrow('Invalid material content');
   });
 });

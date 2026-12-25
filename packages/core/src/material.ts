@@ -11,9 +11,10 @@ export type MaterialCandidate =
       fade?: Readonly<{ in: Spring; out: Spring }>;
       /**
        * What the lens shows looks smaller about its middle: by the shares `x` and `y` once the part
-       * is shown `grown` times as large, and smaller still on the way there.
+       * has grown so far that its laid-out size is the share `rest` of the shown one, and smaller
+       * still on the way there.
        */
-      minify?: Readonly<{ x: number; y: number; grown: number }>;
+      minify?: Readonly<{ x: number; y: number; rest: number }>;
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -60,21 +61,17 @@ function record(value: unknown, required: readonly string[], optional: readonly 
 }
 
 /** A field that may be left out, but has to be one of these values if it is there. */
-function choice(
-  from: Record<string, unknown>,
-  name: string,
-  values: readonly string[],
-  what: string
-) {
+function choice(from: Record<string, unknown>, name: string, values: readonly string[]) {
   if (Object.hasOwn(from, name) && !values.includes(from[name] as string))
-    throw new Error(`Invalid ${what}`);
+    throw new Error(`Invalid material ${name}`);
 }
 
-function snapshotSpring(value: unknown): Spring {
-  const spring = record(value, ['response', 'damping']);
-  if (!spring || !Object.values(spring).every((part) => Number.isFinite(part) && Number(part) > 0))
-    throw new Error('Invalid liquid-glass fade');
-  return Object.freeze({ ...spring }) as Spring;
+/** A frozen copy of an object whose fields all are numbers above 0 and below `limit`. */
+function numbers(value: unknown, fields: readonly string[], limit = Infinity) {
+  const copy = record(value, fields);
+  const fits = (part: unknown) => typeof part === 'number' && part > 0 && part < limit;
+  if (!copy || !Object.values(copy).every(fits)) throw new Error(`Invalid liquid-glass ${fields}`);
+  return Object.freeze({ ...copy });
 }
 
 export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
@@ -84,31 +81,30 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
     ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify']
   );
   if (result?.intent === 'liquid-glass') {
-    choice(result, 'tone', [], 'liquid-glass material intent');
-    choice(result, 'variant', ['regular', 'clear', 'lens'], 'liquid-glass variant');
-    choice(result, 'tint', ['style-fill'], 'liquid-glass tint');
+    choice(result, 'tone', []);
+    choice(result, 'variant', ['regular', 'clear', 'lens']);
+    choice(result, 'tint', ['style-fill']);
     if (Object.hasOwn(result, 'deformation')) {
       const press = record(result.deformation, ['kind', 'phase'], ['contact']);
-      if (press?.kind !== 'press' || (press.phase !== 'rest' && press.phase !== 'pressed'))
-        throw new Error('Invalid finite material deformation');
-      choice(press, 'contact', ['pointer'], 'finite material contact');
+      if (press?.kind !== 'press') throw new Error('Invalid finite material deformation');
+      choice(press, 'phase', ['rest', 'pressed']);
+      choice(press, 'contact', ['pointer']);
       result.deformation = Object.freeze({ ...press });
     }
     if (Object.hasOwn(result, 'fade')) {
       const fade = record(result.fade, ['in', 'out']);
-      result.fade = Object.freeze({ in: snapshotSpring(fade?.in), out: snapshotSpring(fade?.out) });
+      const spring = ['response', 'damping'];
+      result.fade = Object.freeze({
+        in: numbers(fade?.in, spring),
+        out: numbers(fade?.out, spring),
+      });
     }
-    if (Object.hasOwn(result, 'minify')) {
-      const { x, y, grown } = record(result.minify, ['x', 'y', 'grown']) ?? {};
-      const share = (value: unknown) => typeof value === 'number' && value > 0 && value < 1;
-      if (result.variant !== 'lens' || !share(x) || !share(y) || !share(1 / (grown as number)))
-        throw new Error('Invalid liquid-glass minify');
-      result.minify = Object.freeze({ x, y, grown });
-    }
+    if (Object.hasOwn(result, 'minify'))
+      result.minify = numbers(result.variant === 'lens' && result.minify, ['x', 'y', 'rest'], 1);
   } else if (result?.intent === 'adaptive-blur') {
     if (!record(value, ['intent'], ['tone']))
       throw new Error('Invalid adaptive-blur material intent');
-    choice(result, 'tone', ['system', 'light', 'dark'], 'adaptive-blur material intent');
+    choice(result, 'tone', ['system', 'light', 'dark']);
   } else throw new Error('Unknown material intent');
   return Object.freeze({ ...result }) as MaterialCandidate;
 }
@@ -129,8 +125,8 @@ export function snapshotMaterialSlot(value: unknown): MaterialSlot {
     fallback.foreground !== 'style'
   )
     throw new Error('Invalid material slot');
-  choice(slot, 'content', ['follows-glass'], 'material slot');
-  choice(slot, 'paintReservation', ['required'], 'material slot');
+  choice(slot, 'content', ['follows-glass']);
+  choice(slot, 'paintReservation', ['required']);
   const source = record(slot.source, ['kind'], ['slot']);
   let copy: MaterialSourceRequest;
   if (

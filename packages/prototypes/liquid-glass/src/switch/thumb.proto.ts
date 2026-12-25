@@ -91,7 +91,7 @@ const switchThumb = definePrototype({
         intent: 'liquid-glass',
         variant: 'lens',
         fade: FADE,
-        minify: { x: 0.88, y: 0.77, grown: HELD_SCALE },
+        minify: { x: 0.88, y: 0.77, rest: 1 / HELD_SCALE },
       },
     });
     def.rule({
