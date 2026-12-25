@@ -19,6 +19,7 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  'liquid-glass/fieldset/rows',
   ...['meter', 'progress'].flatMap((name) => [
     `base/${name}/indicator`,
     `base/${name}/track`,
