@@ -78,6 +78,8 @@ export interface AccordionTriggerHookResult {
   readonly expanded: DerivedHandle<boolean>;
   readonly disabled: StateHandle<boolean>;
   readonly collapseBlocked: DerivedHandle<boolean>;
+  /** The Root reads from right to left. */
+  readonly rtl: StateHandle<boolean>;
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
   readonly focused: Focusable['focused'];
