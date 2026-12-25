@@ -108,6 +108,19 @@ describe('root motion', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('grows each side by its own px, and keeps the shares on the way back', () => {
+    const { motion, root } = mount();
+    Object.defineProperty(root, 'offsetWidth', { value: 96 });
+    Object.defineProperty(root, 'offsetHeight', { value: 28 });
+    motion.sync(undefined, 0, 1, 24, undefined, undefined, 14);
+    expect(root.style.getPropertyValue('scale')).toBe('1.25 1.5');
+    motion.sync(undefined, 1, 1, 0, undefined, undefined, 0);
+    frame(100);
+    const [across, down] = root.style.getPropertyValue('scale').split(' ').map(Number);
+    expect(across).toBeLessThan(1.25);
+    expect((down! - 1) / (across! - 1)).toBeCloseTo(2, 2);
+  });
+
   it('goes to the target at once without motion, on a hidden page and with an unusable spring', () => {
     for (const block of [
       () => (reduced = true),

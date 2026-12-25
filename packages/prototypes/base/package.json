@@ -618,6 +618,12 @@
       "import": "./dist/toggle-group/item.proto.js",
       "default": "./dist/toggle-group/item.proto.js"
     },
+    "./toggle-group/indicator/proto": {
+      "proto": "./src/toggle-group/indicator.proto.ts",
+      "types": "./dist/toggle-group/indicator.proto.d.ts",
+      "import": "./dist/toggle-group/indicator.proto.js",
+      "default": "./dist/toggle-group/indicator.proto.js"
+    },
     "./toolbar": {
       "proto": "./src/toolbar/index.ts",
       "types": "./dist/toolbar/index.d.ts",
@@ -1214,6 +1220,7 @@
     "src/toast/types.ts",
     "src/toast/viewport.proto.ts",
     "src/toggle-group/index.ts",
+    "src/toggle-group/indicator.proto.ts",
     "src/toggle-group/item.proto.ts",
     "src/toggle-group/root.proto.ts",
     "src/toggle-group/shared.ts",

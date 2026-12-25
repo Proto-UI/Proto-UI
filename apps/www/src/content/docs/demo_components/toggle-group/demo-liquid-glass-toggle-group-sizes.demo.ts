@@ -85,6 +85,7 @@ export default {
           a11yLabel: 'Large position selector',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',

@@ -400,7 +400,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     },
     {
       cap: motion,
-      inputs: ['scale', 'response', 'damping', 'grow', 'pull', 'light'],
+      inputs: ['scale', 'response', 'damping', 'grow', 'pull', 'light', 'growAcross'],
       name: '$motion',
       publisher: '$publishMotion',
       module: 'root-motion',

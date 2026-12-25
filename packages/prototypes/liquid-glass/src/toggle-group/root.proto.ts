@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, delay, tw } from '@proto.ui/core/authoring';
 import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
 import type {
   LiquidGlassToggleGroupRootExposes,
@@ -6,15 +6,24 @@ import type {
   LiquidGlassToggleGroupSize,
   LiquidGlassToggleGroupVariant,
 } from './types';
-import { TOGGLE_GROUP_VISUAL_CONTEXT, type LiquidGlassToggleGroupVisualContext } from './visual';
-
-export type { LiquidGlassToggleGroupRootProps };
+import {
+  SEGMENTS_FAMILY,
+  TOGGLE_GROUP_VISUAL_CONTEXT,
+  type LiquidGlassToggleGroupVisualContext,
+} from './visual';
+export type { LiquidGlassToggleGroupRootExposes, LiquidGlassToggleGroupRootProps };
 
 const VARIANTS = ['regular', 'prominent'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 const MATERIALS = ['auto', 'opaque'] as const;
+// How long the mark stays glass after a choice, so that it arrives as glass and turns white there.
+const LINGER_MS = 170;
 
-/** Liquid Glass material belongs exclusively to Root so items never stack glass-on-glass. */
+/**
+ * The segmented control of iOS 26: a flat track with segments of equal size, 32 high, the selected
+ * part 2 from the edge. The track has no glass. The indicator turns to glass while it is held or
+ * on its way.
+ */
 export default definePrototype({
   name: 'liquid-glass-toggle-group-root',
   setup(def) {
@@ -23,69 +32,66 @@ export default definePrototype({
       size: { type: 'enum', options: SIZES, empty: 'fallback', default: 'default' },
       material: { type: 'enum', options: MATERIALS, empty: 'fallback', default: 'auto' },
     });
-    const { orientation, disabled } = asToggleGroupRoot();
-    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
-    const forcedColors = def.meta.preference('preference.forcedColors');
-    const colorScheme = def.meta.preference('preference.colorScheme');
+    const { orientation, disabled, value } = asToggleGroupRoot();
+    const contrast = def.meta.preference('preference.contrast');
+
+    const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
+    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, LINGER_MS);
+      task.set(lifted, false);
+    });
+    def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
+    const hold = def.action('hold', (run) => {
+      if (run.get(disabled)) return;
+      run.cancel(letGo);
+      run.set(lifted, true);
+    });
+    def.expose.action('hold', hold);
+    const release = def.action('release', (run) => {
+      if (run.get(lifted)) run.start(letGo);
+    });
+    // The hand may leave the group and still hold the mark.
+    def.event.onGlobal('pointer.up', release);
+    def.event.onGlobal('pointer.cancel', release);
+    def.observe(
+      value,
+      def.action('rise', (run) => {
+        run.set(lifted, !run.get(disabled));
+        run.start(letGo);
+      })
+    );
+
     def.context.provide(
       TOGGLE_GROUP_VISUAL_CONTEXT,
       (read): LiquidGlassToggleGroupVisualContext => {
-        const rawVariant = read.get(props.variant);
-        const rawSize = read.get(props.size);
-        const variant: LiquidGlassToggleGroupVariant =
-          rawVariant === 'prominent' ? 'prominent' : 'regular';
-        const size: LiquidGlassToggleGroupSize =
-          rawSize === 'sm' || rawSize === 'lg' ? rawSize : 'default';
+        const variant: LiquidGlassToggleGroupVariant = read.get(props.variant);
+        const size: LiquidGlassToggleGroupSize = read.get(props.size);
         return {
           orientation: read.get(orientation),
           variant,
           size,
+          material: read.get(props.material),
+          single: read.get(value).length === 1,
+          lifted: read.get(lifted),
         };
       }
     );
+
     def.rule({
       when: () => true,
       style: tw(
-        'rounded-full border border-border bg-secondary text-secondary-foreground shadow-md p-1 flex w-fit min-w-0 gap-1'
+        'relative isolate grid grid-flow-col auto-cols-fr w-fit min-w-0 rounded-full bg-segmented p-0.5 font-sans text-foreground'
       ),
     });
     def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none' &&
-        read.get(colorScheme) !== 'dark',
-      style: tw('ring-1 ring-inset ring-foreground/15'),
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none' &&
-        read.get(colorScheme) === 'dark',
-      style: tw('ring-1 ring-inset ring-foreground/10'),
-    });
-    def.rule({
       when: (read) => read.get(orientation) === 'vertical',
-      style: tw('flex-col items-stretch rounded-2xl p-1'),
-    });
-    def.view.material({
-      source: { kind: 'in-app-backdrop' },
+      style: tw('grid-flow-row auto-rows-fr rounded-2xl'),
     });
     def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(props.variant) === 'regular' &&
-        !read.get(disabled),
-      material: { intent: 'liquid-glass', variant: 'regular' },
+      when: (read) => read.get(contrast) === 'more',
+      style: tw('ring-1 ring-inset ring-foreground'),
     });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        read.get(props.variant) === 'prominent' &&
-        !read.get(disabled),
-      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
-    });
+
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

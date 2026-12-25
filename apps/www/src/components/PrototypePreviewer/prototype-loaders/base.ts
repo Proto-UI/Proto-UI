@@ -65,6 +65,7 @@ export const basePrototypeModules: Record<string, PrototypeModuleLoader> = {
   ...modulePartLoaders(() => import('@proto.ui/prototypes-base/toggle-group'), {
     'base-toggle-group-root': 'toggleGroupRoot',
     'base-toggle-group-item': 'toggleGroupItem',
+    'base-toggle-group-indicator': 'toggleGroupIndicator',
   }),
   ...modulePartLoaders(() => import('@proto.ui/prototypes-base/toolbar'), {
     'base-toolbar-root': 'toolbarRoot',
