@@ -304,6 +304,16 @@ function bindDocument(
             }
           )
         : null;
+    const colors = JSON.stringify([fill, foreground]);
+    // Nobody asks for glass now, so what lies behind the part does not matter.
+    if (!frame.material.candidates.length) {
+      report('materialIntent', undefined);
+      report('materialMotion', undefined);
+      const reason = 'no-active-material-candidate';
+      // A part that closes withdraws its glass before it is gone, and keeps its colours.
+      const passing = painted?.colors === colors;
+      return { kind: 'fallback', fill, reason, passing };
+    }
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
     const place = inspectCanvasBackdrop(host, source, glassReach(rect.width, rect.height, variant));
@@ -356,7 +366,6 @@ function bindDocument(
     report('materialIntent', policy.requestedIntent ?? undefined);
     report('materialMotion', policy.effectiveMotion ?? undefined);
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
-    const colors = JSON.stringify([fill, foreground]);
     if (policy.decision !== 'eligible' || !place.valid || !glass || !palette.scheme)
       return {
         kind: 'fallback',
@@ -367,10 +376,7 @@ function bindDocument(
               reservation?.status === 'unavailable'
             ? reservation.reason
             : (policy.diagnostics[0] ?? 'material-unavailable'),
-        // A part that closes withdraws its glass before it is gone, and keeps its colours.
-        passing:
-          PASSING.has(policy.diagnostics[0]!) ||
-          (!frame.material.candidates.length && painted?.colors === colors),
+        passing: PASSING.has(policy.diagnostics[0]!),
       };
     const optical: GlassFrame = {
       source: source!,
@@ -496,10 +502,10 @@ function bindDocument(
     };
   }
 
-  function show(frame: VisualFeedbackFrame) {
-    style(frame.style.tokens);
+  function show(frame: VisualFeedbackFrame, known?: Admission) {
+    if (!known) style(frame.style.tokens);
     if (!current() || last !== frame) return;
-    const admission = admit(frame);
+    const admission = known ?? admit(frame);
     if (!current() || last !== frame) return;
     if (admission.kind !== 'glass') {
       const reason = admission.reason;
@@ -550,7 +556,7 @@ function bindDocument(
           install(now, paint, 'transparent');
           remember();
         }
-        if (now.kind !== 'glass' || now.key !== ticket.key) refresh();
+        if (now.kind !== 'glass' || now.key !== ticket.key) refresh(now);
       },
       () => {
         if (pending !== ticket) return;
@@ -565,7 +571,8 @@ function bindDocument(
     ownStyle = host.getAttribute('style');
     ownTokens = host.getAttribute('data-pui-style');
   }
-  function refresh() {
+  /** `known` is what `admit` has just said, so that it is not asked twice. */
+  function refresh(known?: Admission) {
     if (!current() || !last) return;
     if (painting) {
       again = true;
@@ -575,7 +582,8 @@ function bindDocument(
     try {
       do {
         again = false;
-        show(last);
+        show(last, known);
+        known = undefined;
       } while (again && current() && last);
     } catch (error) {
       ordinary(error instanceof Error ? error.message : 'material-frame-failed');
@@ -592,7 +600,8 @@ function bindDocument(
         host,
         () => refresh(),
         () => ownStyle,
-        () => ownTokens
+        () => ownTokens,
+        () => options.source.current()?.scope ?? null
       )
     );
     disposers.push(options.source.subscribe(() => refresh()));
