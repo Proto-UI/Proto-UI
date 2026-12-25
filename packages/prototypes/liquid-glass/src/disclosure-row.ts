@@ -1,4 +1,3 @@
-import { tw, type Renderer } from '@proto.ui/core/authoring';
 import { TYPE_BODY, TYPE_FINE_BODY } from './type-scale';
 
 // Apple shows and hides content with a row, not with a button, so a row has no glass. iOS 26.2: the
@@ -15,41 +14,3 @@ export const DISCLOSURE_HELD = 'bg-fill';
 export const DISCLOSURE_PANEL = `relative min-w-0 box-border ps-9 pe-4 py-[15px] wrap-anywhere overflow-x-auto ${TYPE_BODY}`;
 export const DISCLOSURE_PANEL_FINE = `ps-3 pe-0 py-1 ${TYPE_FINE_BODY}`;
 export const PANEL_LINE = 'pointer-events-none absolute top-0 start-9 end-4 border-t border-border';
-
-const ARROW = 'pointer-events-none flex shrink-0 items-center transition-transform duration-200';
-
-/** The arrow: 7 by 12px at the end of an iOS row, 5 by 8px before the label on macOS. */
-export function renderDisclosureArrow(
-  r: Renderer,
-  look: { open: boolean; rtl: boolean; fine: boolean }
-) {
-  const size = look.fine ? 10 : 14;
-  const turn = !look.open ? 'rotate-0' : look.rtl ? '-rotate-90' : 'rotate-90';
-  return r.el(
-    'span',
-    {
-      style: tw(
-        ARROW,
-        'motion-reduce:transition-none',
-        look.fine ? 'text-muted-foreground' : 'ms-auto',
-        turn
-      ),
-    },
-    [
-      r.svg.root(
-        {
-          viewBox: '0 0 14 14',
-          width: size,
-          height: size,
-          'aria-hidden': 'true',
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2.1,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-        },
-        [r.svg.path({ d: look.rtl ? 'M9.4 2.2 4.5 7l4.9 4.8' : 'M4.6 2.2 9.5 7l-4.9 4.8' })]
-      ),
-    ]
-  );
-}

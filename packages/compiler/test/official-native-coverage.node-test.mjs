@@ -166,7 +166,9 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['content', 'heading', 'item', 'trigger'].map(
+          (part) => `liquid-glass/accordion/${part}`
+        ),
       ],
     },
   },
@@ -196,7 +198,9 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['content', 'heading', 'item', 'trigger'].map(
+          (part) => `liquid-glass/accordion/${part}`
+        ),
       ],
     },
     compiles: [
@@ -233,6 +237,7 @@ const targets = {
         ),
         'liquid-glass/accordion/content',
         'liquid-glass/accordion/heading',
+        'liquid-glass/accordion/trigger',
       ],
     },
     compiles: [
@@ -321,19 +326,19 @@ const webTargets = {
       'host-lowering': [
         'base/selectable-row/root',
         'brutalist/accordion/trigger',
+        'liquid-glass/accordion/trigger',
         'shadcn/accordion/trigger',
       ],
     },
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 388;
+const partCount = 389;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
     (library) => `${library}/accordion/root`
   ),
-  'liquid-glass/accordion/trigger',
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
