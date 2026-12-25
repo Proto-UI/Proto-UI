@@ -72,6 +72,11 @@ function isShadowRootNode(node: Node): node is ShadowRoot {
   return node.nodeType === 11 && !!(node as ShadowRoot).host;
 }
 
+/** Marks the place that an active projection came from, and goes back to. */
+export function getWebComponentPortalOrigin(el: HTMLElement): Node | null {
+  return activeProjections.has(el) ? (originMarkerByProjection.get(el) ?? null) : null;
+}
+
 export function isWebComponentPortaled(el: HTMLElement): boolean {
   return activeProjections.has(el);
 }
@@ -134,8 +139,9 @@ export function createWebComponentPortalMount() {
   return {
     mount(el: HTMLElement) {
       if (revoke) return;
-      const parent = el.parentNode;
-      if (!parent) return;
+      const mountedIn = el.parentNode;
+      if (!mountedIn) return;
+      let parent: ParentNode = mountedIn;
       // A direct body child can still belong to an explicitly registered body
       // scene. This preflight has no lease yet: host reads may synchronously
       // mount, move or retire this target, so never supersede their ownership.
@@ -274,6 +280,14 @@ export function createWebComponentPortalMount() {
           finish();
         };
       };
+      let owner: HTMLElement | null = null;
+      // A host that renders again can put its slot into a new box. The marker goes there with
+      // the caller's nodes, so that box is the origin now.
+      const followOrigin = () => {
+        const next = marker.parentNode;
+        if (!projected || !next || next === parent || !next.isConnected) return;
+        if (owner && findPortalOwner(next) === owner) parent = next;
+      };
       let unbindAdoption: (() => void) | null = null;
       let observer: MutationObserver | null = null;
       let observedDocument: Document | null = null;
@@ -347,19 +361,21 @@ export function createWebComponentPortalMount() {
       const bindAdoption = () => {
         unbindAdoption?.();
         unbindAdoption = null;
-        const owner = findPortalOwner(parent);
-        if (!owner) return;
-        const adoptions = adoptedProjections.get(owner) ?? new Set();
+        const found = findPortalOwner(parent);
+        owner = found;
+        if (!found) return;
+        const adoptions = adoptedProjections.get(found) ?? new Set();
         adoptions.add(adopt);
-        adoptedProjections.set(owner, adoptions);
+        adoptedProjections.set(found, adoptions);
         unbindAdoption = () => {
           adoptions.delete(adopt);
-          if (!adoptions.size && adoptedProjections.get(owner) === adoptions)
-            adoptedProjections.delete(owner);
+          if (!adoptions.size && adoptedProjections.get(found) === adoptions)
+            adoptedProjections.delete(found);
         };
       };
       const onMutation = () => {
         if (!isCurrent()) return;
+        followOrigin();
         // Mutation delivery observes the settled tree, preserving sync moves.
         if (
           !parent.isConnected ||
@@ -408,6 +424,7 @@ export function createWebComponentPortalMount() {
       }
       const restore = (restoreToOrigin = true) => {
         if (revoke !== restore) return;
+        followOrigin();
         revoke = null;
         endReveal();
         offDestination();
