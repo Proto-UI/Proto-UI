@@ -313,12 +313,17 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         const inspect = def.action('inspect', (run) => {
           const ordered = run.anatomy.order.partsOf(family, 'item');
           const active = ordered.where('selected', true);
+          const inState = ordered.whereIn('label', ['alpha', 'gamma']);
+          const none = ordered.whereIn('label', []);
           trace.push([
             'order',
             ordered.length,
             ordered.indexOfState('selected', true),
             active.length,
             active.at(0).get('label'),
+            inState.length,
+            inState.at(0).get('label'),
+            none.length,
             run.anatomy.order.indexOfSelf(family),
           ]);
           active.at(0).call('select', 'gamma');
@@ -337,7 +342,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
 
     (harness.exposes.get('inspect') as () => void)();
     expect(trace).toEqual([
-      ['order', 2, 1, 1, 'beta', 1],
+      ['order', 2, 1, 1, 'beta', 1, 'alpha', 0, 1],
       ['before-commit'],
       ['call', 'beta', 'gamma'],
       ['focus', 'beta', { reason: 'keyboard' }],

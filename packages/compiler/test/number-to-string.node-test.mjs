@@ -766,6 +766,41 @@ export default definePrototype({
 });
 `;
 
+const ANATOMY_WHERE_IN_SOURCE = `import { definePrototype, createAnatomyFamily } from '@proto.ui/core/authoring';
+const family = createAnatomyFamily('where-in-probe-family', {
+  roles: {
+    root: {},
+    item: { states: { label: 'string' } },
+  },
+});
+const Item = definePrototype({
+  name: 'where-in-probe-item',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'item' });
+    const label = def.state.define('label', { initialize: () => 'a' });
+    def.expose.state('label', label);
+    return (view) => view.el('div');
+  },
+});
+export default definePrototype({
+  name: 'where-in-probe',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'root' });
+    const count = def.state.define('count', { initialize: () => 0 });
+    const mark = def.action('mark', (run): void => {
+      const matched = run.anatomy.order
+        .partsOf(family, 'item')
+        .whereIn('label', ['a', 'b']);
+      run.set(count, matched.length);
+    });
+    def.expose.state('count', count);
+    def.expose.action('mark', mark);
+    return (view) =>
+      view.el('div', {}, [view.child(Item, { key: 'item', props: {} })]);
+  },
+});
+`;
+
 test('list operations lower to typed capOps and compile cleanly across all 6 formal targets', () => {
   const ir = produce(LIST_OPERATIONS_SOURCE, 'PortableListOps');
   assert.doesNotThrow(() => validateComponent(ir));
@@ -795,6 +830,25 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /p::list_without/, 'gpui emits p::list_without');
       assert.match(code, /p::list_append/, 'gpui emits p::list_append');
       assert.match(code, /p::list_take/, 'gpui emits p::list_take');
+    }
+  }
+});
+
+test('anatomy whereIn lowers to typed capOps across all 6 formal targets', () => {
+  const ir = produce(ANATOMY_WHERE_IN_SOURCE, 'PortableWhereIn');
+  assert.doesNotThrow(() => validateComponent(ir));
+  assert.match(JSON.stringify(ir), /"kind":"capOp","cap":"anatomy","op":"whereIn"/);
+  for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
+    const code = emit(ir);
+    assert.ok(code.length > 0, `${target} emitted non-empty output`);
+    if (target in WEB_EMITTERS) {
+      typecheckNativeModule(code, target);
+      assert.match(code, /filterPartsInState/, `${target} emits filterPartsInState`);
+    } else if (target === 'flutter') {
+      assert.match(code, /protoPartsWhereIn/, 'flutter emits protoPartsWhereIn');
+    } else if (target === 'gpui') {
+      assert.match(code, /p::list_contains/, 'gpui emits p::list_contains for whereIn');
+      assert.match(code, /an::matching/, 'gpui emits an::matching for whereIn');
     }
   }
 });

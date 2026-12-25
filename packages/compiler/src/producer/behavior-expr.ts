@@ -374,6 +374,27 @@ function lowerPartsMethodCall(
       method === 'where' ? base.type : 'number'
     );
   }
+  if (method === 'whereIn') {
+    checkArguments(expr, 2);
+    const state = env.namedState(dt, expr);
+    if (state.type !== 'text')
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `OrderedParts.whereIn requires a string state, got ${state.name}.`
+      );
+    const values = lowerExpr(env, expr.arguments[1]!);
+    if (lookupDataType(host.types, values.type)?.kind !== 'text-list')
+      fail('producer/type', expr, 'OrderedParts.whereIn requires a text list.');
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'whereIn',
+      [base.expr, env.text(state.name), values.expr],
+      base.type
+    );
+  }
   if (method === 'at') {
     checkArguments(expr, 1);
     const idx = lowerExpr(env, expr.arguments[0]!, 'number');

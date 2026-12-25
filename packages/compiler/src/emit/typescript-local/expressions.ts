@@ -240,6 +240,15 @@ export function lowerBodyExpression(
           functionArrow([param(item)], same),
         ]);
       }
+      if (expr.op === 'whereIn') {
+        const stateName = lit(expr.args[1]);
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'filterPartsInState')), [
+          args[0]!,
+          functionArrow([param(item)], call(member(call(id(item)), stateName))),
+          args[2]!,
+        ]);
+      }
       reject(
         'host-lowering',
         expr.source ?? ir.source,
