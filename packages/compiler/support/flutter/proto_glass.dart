@@ -1,4 +1,4 @@
-/// Liquid Glass at rest, from the backdrop that Impeller hands to a shader.
+/// Liquid Glass, drawn from the backdrop that Impeller hands to a shader.
 library;
 
 import 'dart:ui' as ui;
@@ -52,6 +52,8 @@ class ProtoGlass extends StatefulWidget {
     required this.scheme,
     required this.radius,
     required this.fallback,
+    this.tint,
+    this.pressed = false,
     this.onRefusal,
     this.onNotice,
     this.child,
@@ -64,6 +66,12 @@ class ProtoGlass extends StatefulWidget {
 
   /// The opaque color that stands in when there is no glass.
   final Color fallback;
+
+  /// The style fill of a tinted regular glass. Null leaves the glass untinted; clear glass ignores it.
+  final Color? tint;
+
+  /// Whether the press candidate holds now. Lights the glass under the finger without moving it.
+  final bool pressed;
 
   /// Null once the part shows glass. It runs after the frame that shows something else than the
   /// last one.
@@ -95,6 +103,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
   ui.FragmentShader? _shader;
   (ProtoGlassRefusal?,)? _reported;
   Set<ProtoGlassNotice> _noticed = const {};
+  Offset? _contact;
 
   @override
   void initState() {
@@ -137,14 +146,25 @@ class _ProtoGlassState extends State<ProtoGlass> {
           ProtoGlassNotice.contrastUnknown,
       });
     }
-    return _GlassSurface(
-      shader: shader,
-      variant: widget.variant,
-      scheme: widget.scheme,
-      radius: widget.radius,
-      fallback: widget.fallback,
-      backdropKey: BackdropGroup.of(context)?.backdropKey,
-      child: widget.child,
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) => _contact = event.localPosition,
+      onPointerMove: (event) {
+        if (!widget.pressed) return;
+        setState(() => _contact = event.localPosition);
+      },
+      child: _GlassSurface(
+        shader: shader,
+        variant: widget.variant,
+        scheme: widget.scheme,
+        radius: widget.radius,
+        fallback: widget.fallback,
+        tint: widget.tint,
+        pressed: widget.pressed,
+        spot: _contact,
+        backdropKey: BackdropGroup.of(context)?.backdropKey,
+        child: widget.child,
+      ),
     );
   }
 
@@ -168,6 +188,9 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
     required this.scheme,
     required this.radius,
     required this.fallback,
+    required this.tint,
+    required this.pressed,
+    required this.spot,
     required this.backdropKey,
     super.child,
   });
@@ -176,6 +199,9 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
   final Brightness scheme;
   final double radius;
   final Color fallback;
+  final Color? tint;
+  final bool pressed;
+  final Offset? spot;
   final BackdropKey? backdropKey;
 
   @override
@@ -197,6 +223,9 @@ class _RenderGlass extends RenderProxyBox {
         old.scheme == value.scheme &&
         old.radius == value.radius &&
         old.fallback == value.fallback &&
+        old.tint == value.tint &&
+        old.pressed == value.pressed &&
+        old.spot == value.spot &&
         old.backdropKey == value.backdropKey) {
       return;
     }
@@ -233,6 +262,8 @@ class _RenderGlass extends RenderProxyBox {
       );
     } else {
       final clear = _surface.variant == ProtoGlassVariant.clear;
+      final tint = clear ? null : _surface.tint;
+      final spot = _surface.spot ?? Offset(size.width / 2, size.height / 2);
       final side = size.shortestSide;
       final layer = _glass.layer ??= _GlassLayer();
       shader
@@ -240,7 +271,14 @@ class _RenderGlass extends RenderProxyBox {
         ..setFloat(9, size.height)
         ..setFloat(10, radius)
         ..setFloat(11, clear ? 1 : 0)
-        ..setFloat(12, _surface.scheme == Brightness.dark ? 1 : 0);
+        ..setFloat(12, _surface.scheme == Brightness.dark ? 1 : 0)
+        ..setFloat(13, tint != null ? 1 : 0)
+        ..setFloat(14, tint?.r ?? 0)
+        ..setFloat(15, tint?.g ?? 0)
+        ..setFloat(16, tint?.b ?? 0)
+        ..setFloat(17, _surface.pressed ? 1 : 0)
+        ..setFloat(18, spot.dx)
+        ..setFloat(19, spot.dy);
       layer
         ..backdropKey = _surface.backdropKey
         ..show(

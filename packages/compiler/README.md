@@ -177,7 +177,10 @@ flutter:
 - Flutter does not report whether the user asks for less transparency. The application states it with `ProtoGlassPreferences`; `reducedTransparency: true` gives the fallback, and so does high contrast. While a preference is unknown the part shows glass, and `onNotice` names what is unknown.
 - Parts that do not overlap can share one copy of the backdrop below a `BackdropGroup`. The application adds the group, because only it knows what overlaps.
 - No ancestor may clip the shadow, or save a layer with `Clip.antiAliasWithSaveLayer`.
-- Small glass keeps the scheme of the theme. Press, tint, shapes that melt together and perspective are not drawn. The compiler still refuses `material` on Flutter.
+- Small glass keeps the scheme of the theme and averages its backdrop once per part, sharing that mean across tint shade, small colour and shadow. Every glass subtracts the system's corner sink from the circular depth, so a capsule keeps the outline of the system. Lens shapes that melt together and perspective are not drawn.
+- The Flutter compiler lowers a `material` slot with an `in-app-backdrop` source on an element root to `ProtoGlass` and adds `import 'proto_glass.dart';` beside `proto_support.dart`. Regular and clear candidates are admitted, with `tint: 'style-fill'` on regular glass and press deformation. Tinted candidates pass `tint: fill` and pressed-phase candidates pass `pressed`.
+- The generated widget asks `TokenTheme.surface` for a `TokenSurface` (`fill`, `radius`, theme-stated `scheme`, and `contentTokens` without the background fill). The inner `TokenStyle` receives `contentTokens` so the content keeps its foreground above the glass, and `fallback` receives `fill` for opaque fallback painting.
+- Lowering refuses with `host-lowering` for `adaptive-blur`, `lens`, `fade`, `minify`, `style-fill` tint on `clear`, `follows-glass` content, `behind-window`, `owned-scene`, non-element roots and `material` callbacks. At runtime the widget returns the plain styled `TokenStyle` with all tokens whenever `TokenTheme.surface` or its `fill` is missing, or when candidate conditions do not match exactly one rule.
 
 ## Lint and editor-facing analysis
 

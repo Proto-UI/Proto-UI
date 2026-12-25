@@ -22,6 +22,15 @@ const glassLensReachClear = 1.0;
 /// radius of the box that gives the direction, for continuous corners only
 const glassLensContinuousCorner = 1.528;
 
+/// of the radius: how far the outline lies below a circular corner where the straight side begins
+const glassCornerSink = 0.0162;
+
+/// of the radius, from the end of the side: where that is deepest
+const glassCornerSinkAt = 0.885;
+
+/// of the radius: how far it reaches to both sides of that place
+const glassCornerSinkWidth = 0.424;
+
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 const glassLensPull = 0.9;
 

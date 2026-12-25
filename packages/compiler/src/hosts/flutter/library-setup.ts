@@ -141,6 +141,7 @@ export function setupFlutterLibrary(
   const omittedSentinel = hasAnyFallback ? `_${topNames.take('puiOmitted')}` : '';
   const flags: FlutterImportFlags = {
     usesSupport: false,
+    usesGlass: false,
     usesMaterial: false,
     usesServices: false,
     usesGestures: false,
@@ -219,6 +220,15 @@ export function buildFlutterLibrary(
         ? [{ uri: 'package:flutter/widgets.dart', ...(prefix ? { as: prefix } : {}) }]
         : []),
       ...(flags.usesSupport ? [{ uri: support }] : []),
+      ...(flags.usesGlass
+        ? [
+            {
+              uri: support.endsWith('proto_support.dart')
+                ? `${support.slice(0, -'proto_support.dart'.length)}proto_glass.dart`
+                : 'proto_glass.dart',
+            },
+          ]
+        : []),
       ...declarations.imports(),
       ...[...externImports].map(([uri, as]) => ({ uri, as })),
     ],

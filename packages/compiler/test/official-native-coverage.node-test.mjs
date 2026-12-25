@@ -255,7 +255,6 @@ const targets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
-        'liquid-glass/surface/root',
         ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
         'liquid-glass/accordion/content',
       ],
@@ -362,6 +361,16 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
       ]),
+      ...[
+        'button/button',
+        'meter/track',
+        'progress/track',
+        'scroll-area/thumb',
+        'select/surface',
+        'surface/root',
+        'tabs/list',
+        'toggle/toggle',
+      ].map((part) => `liquid-glass/${part}`),
     ],
     warns: [
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -390,6 +399,16 @@ const targets = {
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/select/group labelledBy`
       ),
+      ...['liquid-glass/dropdown/trigger hasPopup', 'liquid-glass/tabs/list orientation'],
+      ...[
+        'button/button',
+        'dropdown/trigger',
+        'select/surface',
+        'switch/thumb',
+        'tabs/list',
+        'toggle-group/indicator',
+        'toggle/toggle',
+      ].map((part) => `liquid-glass/${part} motion`),
     ],
   },
 };

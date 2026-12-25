@@ -12,6 +12,8 @@ import {
   rim,
   shadow,
   shift,
+  sink,
+  tintFill,
   withRim,
 } from '../../../internal/models/liquid-glass/optics.mjs';
 import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
@@ -25,6 +27,30 @@ const scenes = [
   { name: 'dark', variant: 'regular', scheme: 'dark', box: [80, 90, 240, 120], radius: 34 },
   { name: 'light-small', variant: 'regular', scheme: 'light', box: [160, 120, 56, 56], radius: 28 },
   { name: 'dark-small', variant: 'regular', scheme: 'dark', box: [120, 120, 160, 50], radius: 25 },
+  {
+    name: 'light-tinted',
+    variant: 'regular',
+    scheme: 'light',
+    box: [80, 90, 240, 120],
+    radius: 34,
+    tint: [0.05, 0.5, 0.98],
+  },
+  {
+    name: 'light-tinted-small',
+    variant: 'regular',
+    scheme: 'light',
+    box: [160, 120, 56, 56],
+    radius: 28,
+    tint: [0.95, 0.25, 0.3],
+  },
+  {
+    name: 'dark-tinted',
+    variant: 'regular',
+    scheme: 'dark',
+    box: [80, 90, 240, 120],
+    radius: 34,
+    tint: [0.05, 0.5, 0.98],
+  },
 ];
 
 const source = `
@@ -95,6 +121,8 @@ void main() {
     ProtoGlassVariant variant = ProtoGlassVariant.regular,
     Brightness scheme = Brightness.light,
     double radius = 34,
+    Color? tint,
+    bool pressed = false,
     ValueChanged<ProtoGlassRefusal?>? onRefusal,
     ValueChanged<Set<ProtoGlassNotice>>? onNotice,
     Widget? child,
@@ -105,6 +133,8 @@ void main() {
       scheme: scheme,
       radius: radius,
       fallback: const Color(0xFFFF00FF),
+      tint: tint,
+      pressed: pressed,
       onRefusal: onRefusal,
       onNotice: onNotice,
       child: child,
@@ -132,16 +162,43 @@ void main() {
       File('out/behind-\$ratio').writeAsBytesSync(await shoot(tester));
 ${scenes
   .map(
-    ({ name, variant, scheme, box, radius }) => `      await tester.pumpWidget(app(glass(
+    ({ name, variant, scheme, box, radius, tint }) => `      await tester.pumpWidget(app(glass(
         const Rect.fromLTWH(${box.join(', ')}),
         variant: ProtoGlassVariant.${variant},
         scheme: Brightness.${scheme},
         radius: ${radius},
+        ${tint ? `tint: const Color.fromRGBO(${tint.map((c) => Math.round(c * 255)).join(', ')}, 1),` : ''}
       )));
       File('out/${name}-\$ratio').writeAsBytesSync(await shoot(tester));
 `
   )
   .join('')}    }
+  });
+
+  testWidgets('press lights the glass and keeps outside and the opaque fallback', (tester) async {
+    await tester.runAsync(ProtoGlass.load);
+    view(tester, 1);
+    const box = const Rect.fromLTWH(80, 90, 240, 120);
+    await tester.pumpWidget(app(glass(box)));
+    final rest = await shoot(tester);
+    await tester.pumpWidget(app(glass(box, pressed: true)));
+    await tester.pump();
+    final held = await shoot(tester);
+    int at(Uint8List shot, int x, int y) {
+      final i = (y * ${width} + x) * 4;
+      return shot[i] + shot[i + 1] + shot[i + 2];
+    }
+    if (impeller) {
+      expect(at(held, 200, 150), greaterThan(at(rest, 200, 150)));
+      expect(at(held, 20, 20), at(rest, 20, 20));
+    } else {
+      expect(held, rest);
+    }
+    await tester.pumpWidget(app(glass(box, pressed: true), reduced: true));
+    await tester.pump();
+    final refused = await shoot(tester);
+    final i = (150 * ${width} + 200) * 4;
+    expect(refused.sublist(i, i + 3), [255, 0, 255]);
   });
 
   testWidgets('a scroll moves it without a build or a paint', skip: !impeller, (tester) async {
@@ -270,7 +327,7 @@ function gaussian(from, w, h, sigma, channels = 3) {
 }
 
 /** Root mean square difference to the model in levels of 255, for each zone of one scene. */
-function difference(out, ratio, { name, variant, scheme, box, radius }) {
+function difference(out, ratio, { name, variant, scheme, box, radius, tint }) {
   const [w, h] = [width * ratio, height * ratio];
   const [left, top, across, down] = box;
   const side = Math.min(across, down);
@@ -302,11 +359,14 @@ function difference(out, ratio, { name, variant, scheme, box, radius }) {
     if (place.x < 0) out.x *= -1;
     if (place.y < 0) out.y *= -1;
     const depth =
-      radius - Math.hypot(...q.map((v) => Math.max(v, 0))) - Math.min(Math.max(...q), 0);
+      radius -
+      Math.hypot(...q.map((v) => Math.max(v, 0))) -
+      Math.min(Math.max(...q), 0) -
+      sink({ width: across, height: down, radius }, place, { x: -out.x, y: -out.y });
     return { place, out, depth };
   };
   let average = 0;
-  if (side < constant('turn-side')) {
+  if (side < constant('turn-side') || (tint && scheme === 'light')) {
     const margin = constant('small-margin') * side;
     let count = 0;
     for (let y = top - margin; y < top + down + margin; y++)
@@ -339,10 +399,20 @@ function difference(out, ratio, { name, variant, scheme, box, radius }) {
       });
       const reach = shift(lens, depth);
       const local = read(near, x + inward.x * reach, y + inward.y * reach);
-      want = colour({ variant, scheme, side, average }, local, far);
-      const beyond = outsideShift(side);
-      const outside = read(near, x + out.x * beyond, y + out.y * beyond);
-      want = withRim({ variant, look: scheme }, want, { local, outside }, rim(depth, out));
+      if (tint) {
+        const fill = tintFill({ scheme, side, average }, tint);
+        want = withRim(
+          { variant: 'tinted', look: scheme },
+          fill,
+          { local, outside: local },
+          rim(depth, out)
+        );
+      } else {
+        want = colour({ variant, scheme, side, average }, local, far);
+        const beyond = outsideShift(side);
+        const outside = read(near, x + out.x * beyond, y + out.y * beyond);
+        want = withRim({ variant, look: scheme }, want, { local, outside }, rim(depth, out));
+      }
     } else if (wide) want = shadow({ look: scheme, side, average }, want, far, cover[i]);
     const zone = depth < 0 ? 'outside' : depth < lens.zone ? 'edge' : 'middle';
     const sum = (sums[zone] ??= { total: 0, count: 0 });

@@ -217,7 +217,12 @@ const flutter = {
     ...emulated('Retain the child while the exit transition runs.'),
     callback: 'none',
   },
-  material: missing('There is no optical material binding.'),
+  material: {
+    ...translated('Paint measured glass over the in-app backdrop through ProtoGlass.'),
+    roots: ['element'],
+    metadata: ['material'],
+    callback: 'none',
+  },
   motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
@@ -303,7 +308,11 @@ const flutter = {
     ...translated('Resolve active token contributions into widget styles.'),
     roots: ['element', 'native-control'],
   },
-  'material-rule': missing('There is no material candidate binding.'),
+  'material-rule': {
+    ...translated('Select the glass candidate whose condition holds alone.'),
+    inputs: ['when'],
+    metadata: ['candidate'],
+  },
 } as const satisfies TargetCapabilities;
 
 export type ReservedHostProp = Extract<

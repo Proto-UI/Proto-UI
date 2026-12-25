@@ -523,10 +523,32 @@ void _afterEachFrame(State owner, void Function() check) {
   WidgetsBinding.instance.addPostFrameCallback(run);
 }
 
+/// The resolved background and shape of a style that glass replaces. The app states [scheme];
+/// [contentTokens] carry the layout, spacing and type tokens without the fill or its shadow.
+@immutable
+class TokenSurface {
+  const TokenSurface({
+    required this.fill,
+    required this.radius,
+    required this.scheme,
+    required this.contentTokens,
+  });
+
+  /// The opaque style fill, used for the fallback and for a `style-fill` tint.
+  final Color? fill;
+  final double radius;
+  final Brightness scheme;
+  final List<String> contentTokens;
+}
+
 /// Draws the style tokens of generated widgets.
 class TokenTheme extends InheritedWidget {
-  const TokenTheme({super.key, required this.style, required super.child})
-    : animated = null;
+  const TokenTheme({
+    super.key,
+    required this.style,
+    this.surface,
+    required super.child,
+  }) : animated = null;
 
   /// Also gives [animated] the timing that the tokens declare. Pass it to an
   /// implicitly animated widget, such as [AnimatedContainer].
@@ -534,9 +556,11 @@ class TokenTheme extends InheritedWidget {
     super.key,
     required this.animated,
     required super.child,
-  }) : style = null;
+  }) : style = null,
+       surface = null;
 
   final Widget Function(List<String> tokens, Widget child)? style;
+  final TokenSurface? Function(List<String> tokens)? surface;
   final Widget Function(
     List<String> tokens,
     TokenTransition transition,
@@ -548,7 +572,7 @@ class TokenTheme extends InheritedWidget {
       c.dependOnInheritedWidgetOfExactType<TokenTheme>();
   @override
   bool updateShouldNotify(TokenTheme old) =>
-      style != old.style || animated != old.animated;
+      style != old.style || animated != old.animated || surface != old.surface;
 }
 
 class TokenStyle extends StatelessWidget {

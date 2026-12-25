@@ -313,3 +313,189 @@ export default definePrototype({
     );
   }
 });
+
+const glassProto = ({
+  source = `{ kind: 'in-app-backdrop' }`,
+  content = '',
+  rules = `def.rule({
+      when: (read) => read.get(props.tinted),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'regular',
+        tint: 'style-fill',
+        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
+      },
+    });
+    def.rule({
+      when: (read) => !read.get(props.tinted),
+      material: {
+        intent: 'liquid-glass',
+        variant: 'clear',
+        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
+      },
+    });`,
+} = {}) => `import { definePrototype, tw } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'glass-probe',
+  setup(def) {
+    const props = def.props.define({ tinted: { type: 'boolean', default: false } });
+    def.view.material({ source: ${source}${content} });
+    def.rule({ when: () => true, style: tw('rounded-lg bg-primary') });
+    ${rules}
+    return (view) => view.el('div', {}, ['glass']);
+  },
+});
+`;
+
+test('Flutter lowers in-app Liquid Glass material with tint, press, variant and style fallback', (t) => {
+  const dart = emitFlutter(produce(t, glassProto()), { onWarning: () => {} });
+  assert.equal((dart.match(/import 'proto_glass\.dart';/g) ?? []).length, 1);
+  assert.match(dart, /import 'proto_support\.dart';/);
+  assert.match(dart, /ProtoGlass\(/);
+  assert.match(dart, /ProtoGlassVariant\.regular/);
+  assert.match(dart, /ProtoGlassVariant\.clear/);
+  assert.match(dart, /TokenTheme\.maybeOf\(puiGlassContext\)/);
+  assert.match(dart, /puiGlassSurface\.scheme/);
+  assert.match(dart, /puiGlassSurface\.radius/);
+  assert.match(dart, /fallback: puiGlassFill/);
+  assert.match(dart, /tint: [^\n]*\? puiGlassFill : null/);
+  assert.match(dart, /pressed: /);
+  assert.match(dart, /puiGlassSurface\.contentTokens/);
+  assert.match(dart, /puiGlassSurface == null \|\| puiGlassFill == null/);
+  assert.match(dart, /puiGlassMatches\.length != 1/);
+  assert.doesNotMatch(dart, /BackdropFilter\(/);
+
+  const plain = emitFlutter(
+    produce(
+      t,
+      glassProto({
+        rules:
+          "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'regular' } });",
+      })
+    ),
+    { onWarning: () => {} }
+  );
+  const start = plain.indexOf('return ProtoGlass(');
+  assert.notEqual(start, -1);
+  const head = plain.slice(start, plain.indexOf('contentTokens', start));
+  assert.match(head, /variant: ProtoGlassVariant\.regular/);
+  assert.doesNotMatch(head, /\btint:/);
+  assert.doesNotMatch(head, /\bpressed:/);
+  assert.doesNotMatch(head, /ProtoGlassVariant\.clear/);
+
+  const unrulled = emitFlutter(produce(t, glassProto({ rules: '' })), { onWarning: () => {} });
+  assert.doesNotMatch(unrulled, /ProtoGlass\(/);
+});
+
+test('Flutter refuses non-in-app sources and unsupported material candidates at their source', (t) => {
+  for (const [label, ir, reason] of [
+    [
+      'behind-window source',
+      produce(t, glassProto({ source: `{ kind: 'behind-window' }` })),
+      /glass cannot show what is behind the window/,
+    ],
+    [
+      'owned-scene source',
+      produce(t, glassProto({ source: `{ kind: 'owned-scene', slot: 'hero' }` })),
+      /not a named owned scene/,
+    ],
+    [
+      'follows-glass content',
+      produce(t, glassProto({ content: `, content: 'follows-glass'` })),
+      /does not turn its content with its appearance/,
+    ],
+    [
+      'adaptive-blur candidate',
+      produce(
+        t,
+        glassProto({
+          rules:
+            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'adaptive-blur' } });",
+        })
+      ),
+      /adaptive blur is not drawn by the Liquid Glass model/,
+    ],
+    [
+      'lens candidate',
+      produce(
+        t,
+        glassProto({
+          rules:
+            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens' } });",
+        })
+      ),
+      /lens of a held control is not drawn/,
+    ],
+    [
+      'fade candidate',
+      produce(
+        t,
+        glassProto({
+          rules:
+            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'regular', fade: { in: { response: 0.2, damping: 1 }, out: { response: 0.3, damping: 1 } } } });",
+        })
+      ),
+      /do not fade into each other/,
+    ],
+    [
+      'clear style-fill tint',
+      produce(
+        t,
+        glassProto({
+          rules:
+            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'clear', tint: 'style-fill' } });",
+        })
+      ),
+      /style-fill tint requires the regular glass variant/,
+    ],
+    [
+      'minify candidate',
+      produce(
+        t,
+        glassProto({
+          rules:
+            "def.rule({ when: (read) => read.get(props.tinted), material: { intent: 'liquid-glass', variant: 'lens', minify: { x: 0.8, y: 0.8, rest: 0.5 } } });",
+        })
+      ),
+      /glass does not shrink what it shows/,
+    ],
+    [
+      'non-element root',
+      (() => {
+        const ir = produce(t, glassProto());
+        ir.view = { kind: 'slot', source: span };
+        return ir;
+      })(),
+      /does not implement material on root kind slot|requires element root/,
+    ],
+    [
+      'material callback',
+      (() => {
+        const ir = produce(t, glassProto());
+        ir.behaviors.push({
+          binding: { id: 'sampleCb', name: 'sampleCb', type: 'unit', source: span },
+          phase: 'action',
+          params: [],
+          dependencies: [],
+          body: [{ kind: 'return', source: span }],
+        });
+        ir.capabilities = ir.capabilities.map((cap) =>
+          cap.kind === 'material' ? { ...cap, callback: 'sampleCb' } : cap
+        );
+        return ir;
+      })(),
+      /does not implement material callbacks/,
+    ],
+  ]) {
+    assert.throws(
+      () => emitFlutter(ir, { onWarning: () => {} }),
+      (error) =>
+        ((error?.code === 'host-lowering' && error?.category === 'backend-missing') ||
+          error?.code === 'ir-shape') &&
+        reason.test(error.message) &&
+        Boolean(error.source?.file),
+      `emitFlutter should refuse ${label}`
+    );
+  }
+});

@@ -48,6 +48,27 @@ export function measures(variant, side) {
   };
 }
 
+/**
+ * What to subtract from the depth below a circular corner, so that a rounded rectangle
+ * gets the outline of the system. Each side of a corner sinks as far as its own length
+ * has room for it. A capsule therefore sinks along its long sides only, and a circle not
+ * at all, without a jump between them. `place` is the distance from the centre, `inward`
+ * the unit direction inward from the edge of the circular corner.
+ */
+export function sink({ width, height, radius }, place, inward) {
+  if (radius <= 0) return 0;
+  const reach = k['corner-sink-at'] + k['corner-sink-width'];
+  const along = (length, position, across) => {
+    const room = between(length / (2 * radius), 1, reach);
+    const end = (length / 2 - Math.abs(position)) / radius;
+    const near = clamp(1 - ((end - k['corner-sink-at']) / k['corner-sink-width']) ** 2);
+    return room * near * near * Math.abs(across);
+  };
+  return (
+    k['corner-sink'] * radius * (along(width, place.x, inward.y) + along(height, place.y, inward.x))
+  );
+}
+
 /** How far inside, along the inward direction, the blurred backdrop is read at `depth` below the edge. */
 export function shift({ zone, reach }, depth) {
   const near = clamp(1 - depth / zone);

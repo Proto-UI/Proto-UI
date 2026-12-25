@@ -7,6 +7,7 @@ import {
   measures,
   rim,
   shift,
+  sink,
   tintFill,
   turns,
   withRim,
@@ -57,6 +58,27 @@ test('the shift follows the ramps of clear and regular glass', () => {
   ]) {
     const error = shift(measures(variant, side), depth) - expected;
     assert.ok(Math.abs(error) <= 1, `${variant} ${side} at ${depth}: ${error.toFixed(2)}`);
+  }
+});
+
+test('a capsule has the outline of the system and never jumps while it changes', () => {
+  const capsule = { width: 91, height: 50, radius: 25 };
+  // Along the top straight side, midway between the corner circle and the centre, a capsule lies
+  // below a half circle by up to 1.62 % of its radius.
+  const at = { x: 0, y: 0 };
+  assert.ok(sink(capsule, at, { x: 0, y: 1 }) < 0.02 * capsule.radius);
+  // A circle and a square-cornered box sink nowhere.
+  assert.equal(sink({ width: 50, height: 50, radius: 25 }, { x: 20, y: 0 }, { x: 0, y: 1 }), 0);
+  assert.equal(sink({ ...capsule, radius: 0 }, at, { x: 0, y: 1 }), 0);
+  // Steps of 1/3 pt along a growing capsule move the outline by less than 0.05 pt.
+  const outline = (box) =>
+    Array.from({ length: 40 }, (_, step) =>
+      sink(box, { x: step - box.width / 2, y: 0 }, { x: 0, y: 1 })
+    );
+  for (let width = 91; width <= 160; width++) {
+    const from = outline({ ...capsule, width });
+    const to = outline({ ...capsule, width: width - 1 / 3 });
+    assert.ok(Math.max(...from.map((v, i) => Math.abs(v - to[i]))) < 0.05);
   }
 });
 

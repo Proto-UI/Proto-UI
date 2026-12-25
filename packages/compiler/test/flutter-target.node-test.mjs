@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { runCompileCli } from '../src/compile-cli.mjs';
+import { createProtoProgram } from '../src/frontend.ts';
 import { COMPILER_STATUS } from '../src/index.ts';
+import { produceComponentIR } from '../src/producer.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import {
   authoredControlledSwitchSource,
@@ -463,4 +465,256 @@ void main() {
 }
 `
   );
+});
+test('official Liquid Glass button compiles to ProtoGlass and passes Flutter SDK checks', async (t) => {
+  const flutter = process.env.PUI_FLUTTER;
+  if (!flutter) {
+    t.skip('Set PUI_FLUTTER to a Flutter executable for native SDK verification.');
+    return;
+  }
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const fileName = path.join(root, 'packages/prototypes/liquid-glass/src/button/button.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(root, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const dartModule = emitFlutter(produced.component, { onWarning: () => {} });
+  assert.match(dartModule, /ProtoGlass\(/);
+  assert.match(dartModule, /import 'proto_glass\.dart';/);
+
+  const retained = process.env.PROTO_UI_FLUTTER_CONSUMER_DIR;
+  const directory = await mkdtemp(path.join(retained || tmpdir(), 'proto-flutter-glass-'));
+  if (!retained) t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(path.join(directory, 'lib'), { recursive: true });
+  await mkdir(path.join(directory, 'test'), { recursive: true });
+  await mkdir(path.join(directory, 'shaders'), { recursive: true });
+  await writeFile(path.join(directory, 'lib/glass_button.dart'), dartModule);
+  const support = path.join(root, 'packages/compiler/support/flutter');
+  for (const name of [
+    'proto_support.dart',
+    'proto_async.dart',
+    'proto_glass.dart',
+    'proto_optics.dart',
+  ])
+    await copyFile(path.join(support, name), path.join(directory, 'lib', name));
+  for (const name of ['proto_glass.frag', 'proto_optics.glsl'])
+    await copyFile(path.join(support, name), path.join(directory, 'shaders', name));
+  const pubspec = await readFile(
+    new URL('./consumers/flutter/pubspec.yaml', import.meta.url),
+    'utf8'
+  );
+  await writeFile(
+    path.join(directory, 'pubspec.yaml'),
+    `${pubspec.trimEnd()}\nflutter:\n  shaders:\n    - shaders/proto_glass.frag\n`
+  );
+  await writeFile(
+    path.join(directory, 'test/glass_material_test.dart'),
+    `
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/glass_button.dart';
+import 'package:ledger_probe/proto_glass.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+const Color fallbackFill = Color(0xFFCBD5E1);
+const Color primaryFill = Color(0xFF2563EB);
+
+Color? fillFor(List<String> tokens) {
+  var hasBg = false;
+  for (final token in tokens) {
+    if (!token.startsWith('bg-')) continue;
+    hasBg = true;
+    if (token == 'bg-primary' || token == 'bg-primary-strong') return primaryFill;
+    if (token.contains('destructive')) return const Color(0xFFDC2626);
+  }
+  return hasBg ? fallbackFill : null;
+}
+
+double radiusFor(List<String> tokens) => tokens.contains('rounded-full') ? 24 : 12;
+
+List<String> contentTokens(List<String> tokens) => tokens
+    .where((token) => !token.startsWith('bg-') && !token.startsWith('shadow'))
+    .toList();
+
+Widget styleBox(List<String> tokens, Widget child) {
+  final fill = fillFor(tokens);
+  return Container(
+    constraints: const BoxConstraints(minWidth: 140, minHeight: 48),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    decoration: fill == null
+        ? null
+        : BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(radiusFor(tokens)),
+          ),
+    alignment: Alignment.center,
+    child: child,
+  );
+}
+
+TokenSurface surfaceFor(List<String> tokens) => TokenSurface(
+  fill: fillFor(tokens),
+  radius: radiusFor(tokens),
+  scheme: Brightness.light,
+  contentTokens: contentTokens(tokens),
+);
+
+void main() {
+  final impeller = ui.ImageFilter.isShaderFilterSupported;
+  final boundaryKey = GlobalKey();
+
+  Widget app(
+    Widget part, {
+    bool reduced = false,
+    bool contrast = false,
+    bool withSurface = true,
+    bool withTheme = true,
+  }) {
+    Widget scoped = Stack(
+      children: [
+        const Positioned.fill(child: ColoredBox(color: Color(0xFF9BE7C4))),
+        Center(child: part),
+      ],
+    );
+    if (withTheme)
+      scoped = TokenTheme(
+        style: styleBox,
+        surface: withSurface ? surfaceFor : null,
+        child: scoped,
+      );
+    final scene = RepaintBoundary(
+      key: boundaryKey,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: MediaQuery(
+          data: MediaQueryData(highContrast: contrast),
+          child: BackdropGroup(
+            child: ProtoGlassPreferences(reducedTransparency: reduced, child: scoped),
+          ),
+        ),
+      ),
+    );
+    return scene;
+  }
+
+  Future<Color> sample(WidgetTester tester, Offset point) async {
+    final ratio = tester.view.devicePixelRatio;
+    final image = await tester.runAsync(
+      () => (boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+          .toImage(pixelRatio: ratio),
+    );
+    final data = await tester.runAsync(
+      () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
+    final x = point.dx.round().clamp(0, image!.width - 1);
+    final y = point.dy.round().clamp(0, image.height - 1);
+    final i = (y * image.width + x) * 4;
+    return Color.fromARGB(255, data!.getUint8(i), data.getUint8(i + 1), data.getUint8(i + 2));
+  }
+
+  Offset probePoint(WidgetTester tester) {
+    final rect = tester.getRect(find.byType(Part));
+    return Offset(rect.left + 24, rect.top + 5);
+  }
+
+  bool near(Color a, Color b) =>
+      (a.r - b.r).abs() < 0.02 && (a.g - b.g).abs() < 0.02 && (a.b - b.b).abs() < 0.02;
+
+  void view(WidgetTester tester) {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 600);
+    addTearDown(tester.view.reset);
+  }
+
+  testWidgets('opaque fallback renders without a surface resolver, without glass rules or on Skia', (
+    tester,
+  ) async {
+    view(tester);
+    if (impeller) await tester.runAsync(ProtoGlass.load);
+
+    await tester.pumpWidget(app(const Part(child: Text('Glass')), withSurface: false));
+    await tester.pump();
+    expect(find.byType(ProtoGlass), findsNothing);
+    expect(find.text('Glass'), findsOneWidget);
+    expect(near(await sample(tester, probePoint(tester)), fallbackFill), isTrue);
+
+    await tester.pumpWidget(
+      app(const Part(material: 'opaque', child: Text('Glass'))),
+    );
+    await tester.pump();
+    expect(find.byType(ProtoGlass), findsNothing);
+    expect(near(await sample(tester, probePoint(tester)), fallbackFill), isTrue);
+
+    await tester.pumpWidget(app(const Part(child: Text('Glass')), reduced: true, contrast: true));
+    await tester.pump();
+    expect(find.byType(ProtoGlass), findsOneWidget);
+    expect(near(await sample(tester, probePoint(tester)), fallbackFill), isTrue);
+  });
+
+  testWidgets('tint and press candidates select on the lowered ProtoGlass', (tester) async {
+    view(tester);
+    if (impeller) await tester.runAsync(ProtoGlass.load);
+    await tester.pumpWidget(app(const Part(child: Text('Glass'))));
+    await tester.pump();
+    if (impeller) {
+      expect(find.byType(ProtoGlass), findsOneWidget);
+      final rest = tester.widget<ProtoGlass>(find.byType(ProtoGlass));
+      expect(rest.variant, ProtoGlassVariant.regular);
+      expect(rest.tint, isNull);
+      expect(rest.pressed, isFalse);
+      final restPixel = await sample(tester, probePoint(tester));
+      expect(near(restPixel, fallbackFill), isFalse);
+    }
+
+    await tester.pumpWidget(app(const Part(variant: 'prominent', child: Text('Glass'))));
+    await tester.pump();
+    if (impeller) {
+      final tinted = tester.widget<ProtoGlass>(find.byType(ProtoGlass));
+      expect(tinted.tint, primaryFill);
+      final tintedPixel = await sample(tester, probePoint(tester));
+      expect(near(tintedPixel, primaryFill), isFalse);
+    }
+
+    final gesture = await tester.press(find.byType(Part));
+    await tester.pump();
+    if (impeller)
+      expect(tester.widget<ProtoGlass>(find.byType(ProtoGlass)).pressed, isTrue);
+    await gesture.up();
+    await tester.pump();
+  });
+}
+`
+  );
+  const run = (command, args) => {
+    const result = spawnSync(command, args, {
+      cwd: directory,
+      env: { ...process.env, BOT: 'true', CI: 'true' },
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return result.stdout;
+  };
+  const dart = path.join(path.dirname(flutter), 'dart');
+  run(flutter, ['--suppress-analytics', 'pub', 'get']);
+  run(dart, ['format', 'lib', 'test']);
+  run(dart, ['format', '--output=none', '--set-exit-if-changed', 'lib', 'test']);
+  run(dart, ['analyze', '--fatal-infos']);
+  for (const extra of [[], ['--enable-impeller']]) {
+    t.diagnostic(
+      run(flutter, [
+        '--suppress-analytics',
+        'test',
+        '--reporter',
+        'expanded',
+        ...extra,
+        'test/glass_material_test.dart',
+      ])
+    );
+  }
 });
