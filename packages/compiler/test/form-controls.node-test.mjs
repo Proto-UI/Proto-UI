@@ -200,7 +200,7 @@ const irs = Object.fromEntries(
 test('the native targets compile a form control or refuse it as not lowered', () => {
   const refuses = (emit, name) =>
     assert.throws(
-      () => emit(irs[name]),
+      () => emit(irs[name], { onWarning: () => {} }),
       (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
       name
     );
