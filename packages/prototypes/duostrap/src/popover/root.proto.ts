@@ -6,7 +6,7 @@ const popoverRoot = definePrototype({
   setup() {
     // Semantic provider only; anchored surface paint belongs to Content.
     asPopoverRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

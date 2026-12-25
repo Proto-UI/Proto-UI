@@ -3,9 +3,10 @@ import { asPopoverRoot } from '@proto.ui/prototypes-base/popover/root/proto';
 
 const popoverRoot = definePrototype({
   name: 'brutalist-popover-root',
-  setup() {
+  setup(def) {
     asPopoverRoot();
-    return (r) => r.el('div', { style: tw('relative inline-flex min-w-0') }, [r.slot()]);
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.slot();
   },
 });
 

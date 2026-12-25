@@ -427,6 +427,13 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'Drawer') expect(content.exposes.transitionState.get()).toBe('entered');
       root.set({ open: false });
+      if (parts.name === 'Popover') {
+        // The panel stays glass on its way back into the anchor.
+        expect(content.exposes.transitionState.get()).toBe('leaving');
+        expect(content.material().candidates).toEqual([candidate]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(content.exposes.transitionState.get()).toBe('closed');
+      }
       expect(content.material().candidates).toEqual([]);
       if (parts.name === 'Drawer') {
         await vi.advanceTimersByTimeAsync(0);

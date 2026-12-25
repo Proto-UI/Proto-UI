@@ -224,6 +224,23 @@ it('keeps the leaving view for its duration and turns back from there', async ()
   ]);
 });
 
+it('ends a leave quietly when the part is taken away in the middle of it', async () => {
+  const problem = vi.fn((event: Event) => event.preventDefault());
+  window.addEventListener('unhandledrejection', problem);
+  const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const view = await fixture({ open: true, duration: 100 });
+  await vi.waitFor(() => expect(phases.at(-1)).toBe('present'));
+  await view.set({ open: false, duration: 100 });
+  expect(phases.at(-1)).toBe('unmounting');
+  view.root.remove();
+  view.layer.remove();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(phases.at(-1)).toBe('absent');
+  expect([problem.mock.calls, errors.mock.calls]).toEqual([[], []]);
+  window.removeEventListener('unhandledrejection', problem);
+  errors.mockRestore();
+});
+
 it('lets the motion of the layer end the leave, and turns back on the way', async () => {
   let now = 0;
   let waiting: (() => void)[] = [];

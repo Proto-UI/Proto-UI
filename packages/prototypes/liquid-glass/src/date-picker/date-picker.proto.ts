@@ -32,7 +32,10 @@ export interface LiquidGlassDatePickerTriggerProps extends DatePickerTriggerProp
   material?: 'auto' | 'opaque';
 }
 
-export interface LiquidGlassDatePickerContentProps extends DatePickerContentProps {
+export interface LiquidGlassDatePickerContentProps extends Omit<
+  DatePickerContentProps,
+  'enterDuration' | 'leaveDuration'
+> {
   /** Auto enhances only when all live preference/support inputs are affirmative. */
   material?: 'auto' | 'opaque';
 }

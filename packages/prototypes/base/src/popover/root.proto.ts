@@ -114,7 +114,7 @@ const popoverRoot = definePrototype({
   name: 'base-popover-root',
   setup() {
     asPopoverRoot();
-    return (r) => r.el('div', {}, [r.slot()]);
+    return (r) => r.slot();
   },
 });
 

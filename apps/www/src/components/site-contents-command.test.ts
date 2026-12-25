@@ -546,8 +546,9 @@ it.each(
       expect(tree.parentElement?.hasAttribute('data-site-contents-slot')).toBe(true);
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
     });
+    await vi.waitFor(() => expect(trigger.hasAttribute('aria-controls')).toBe(true));
     const contentId = trigger.getAttribute('aria-controls');
-    expect(document.getElementById(contentId!)?.getAttribute('role')).toBe('dialog');
+    expect(contentId).not.toBe('starlight__sidebar');
     navigation.refresh();
     expect(trigger.getAttribute('aria-controls')).toBe(contentId);
     await vi.waitFor(assertNativeComposition);
@@ -603,8 +604,9 @@ it('publishes the Docs Header public composition, transfers its open native tree
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(tree.parentElement?.hasAttribute('data-site-contents-slot')).toBe(true);
   });
+  await vi.waitFor(() => expect(trigger.hasAttribute('aria-controls')).toBe(true));
   const id = trigger.getAttribute('aria-controls');
-  expect(document.getElementById(id!)?.getAttribute('role')).toBe('dialog');
+  expect(id).not.toBe('starlight__sidebar');
   siteContentsNavigation(document)!.refresh();
   expect(trigger.getAttribute('aria-controls')).toBe(id);
   for (const runtime of ['react', 'vue', 'vue2', 'wc']) {

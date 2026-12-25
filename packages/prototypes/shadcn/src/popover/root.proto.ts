@@ -7,7 +7,8 @@ const popoverRoot = definePrototype({
   setup(def) {
     asPopoverRoot();
     setupShadcnStyleScope04(def);
-    return (r) => r.el('div', { style: tw('relative inline-flex min-w-0') }, [r.slot()]);
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.slot();
   },
 });
 

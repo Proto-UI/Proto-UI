@@ -7,7 +7,11 @@ import type {
 export type LiquidGlassMaterialMode = 'auto' | 'opaque';
 export type LiquidGlassProminence = 'regular' | 'prominent';
 
-export type PopoverContentProps = BasePopoverContentProps & {
+/** The panel moves on a spring, so it has no durations. */
+export type PopoverContentProps = Omit<
+  BasePopoverContentProps,
+  'enterDuration' | 'leaveDuration'
+> & {
   material?: LiquidGlassMaterialMode;
   prominence?: LiquidGlassProminence;
 };

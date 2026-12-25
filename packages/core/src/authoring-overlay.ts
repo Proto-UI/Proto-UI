@@ -298,8 +298,13 @@ function createPresence(
     },
     mounted(next: boolean) {
       isMounted = next;
-      if (!next && timer) settle();
-      else if (next && present && phase !== 'present') move();
+      if (!next) {
+        if (!timer) return;
+        // The part may be going away for good, so only a later view hears that it is not wanted.
+        cancel();
+        enterPhase(present ? 'present' : 'absent');
+      } else if (!present) show(false);
+      else if (phase !== 'present') move();
     },
     dispose: cancel,
   };
