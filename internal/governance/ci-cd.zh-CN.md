@@ -11,6 +11,7 @@
 | CI | `.github/workflows/ci.yml` | PR 轻量编译（`pr-typecheck`）与 lint/计划检查；定时 Nightly/周期或显式 dispatch 执行全量重型回归 |
 | Release Packages | `.github/workflows/release-packages.yml` | 手动执行 release scan、stage 彩排或全量发布 |
 | Release Cadence | `.github/workflows/release-cadence.yml` | 定期检查距最近 `v*` release 的时间并提醒维护者 |
+| Vercel deployment cleanup | `.github/workflows/vercel-deployment-cleanup.yml` | 定时/手动清理旧 deployment；需要 `VERCEL_TOKEN` |
 | Intranet preview build | `.github/workflows/intranet-preview-build.yml` | 无部署 secret 的 exact-PR-head 文档 artifact 构建 |
 | Intranet preview checks | `.github/workflows/intranet-preview-checks.yml` | artifact 准入、发布与静态服务的 focused checks |
 
@@ -81,6 +82,7 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 | `effect-graph-model.yml`、`shadcn-style-source.yml`、`intranet-preview-checks.yml` | `pull_request`（带 paths）、`workflow_dispatch`、`workflow_call` | 轻量平台检查 allowlist：纯快速 Node 检查，无浏览器与全量构建 |
 | `ci-production-suites.yml` | `workflow_dispatch`、`workflow_call` | 由 `ci.yml` 在全量 cycle 调用，`cycle-report` 汇总结果 |
 | `release-cadence.yml` | `schedule`（`7 10 * * 4`）、`workflow_dispatch` | 仅每周发布提醒 |
+| `vercel-deployment-cleanup.yml` | `schedule`（`17 */2 * * *`）、`workflow_dispatch` | 删除超出保留数量的旧非 alias deployment；仅 main、需要 token |
 | `release-packages.yml` | `workflow_dispatch` | 手动发布扫描、彩排与发布 |
 | `intranet-preview-build.yml` | `workflow_dispatch`（必填 `pr_number`/`expected_head_sha` inputs）、`workflow_call` | 按显式 PR head 构建预览产物，无自动 PR 触发 |
 | 生产浏览器套件 lane | `workflow_dispatch`、`workflow_call` | 由 `ci-production-suites.yml` 统一调用，支持手动定向诊断 |
@@ -105,6 +107,7 @@ GitHub cron 只能尽力调度，可能延迟或被跳过；cycle 不承诺精�
 - `node scripts/ci/check-ci-schedule.mjs` 审计每个 workflow 文件：无 `push`/`merge_group`/`pull_request_target` 触发、唯一回归 schedule 持有者与三个 slot、无重复 schedule、非 PR 事件下 `pull_request` context 均有回退、声明了 permissions、`ci.yml` 中 trusted job 名齐全、reusable lane 保持可用。
 - `ci.yml` 没有 workflow 层级 token grant。读取运行历史的 `cycle-plan` 与 `cycle-report` 显式声明 `contents: read`、`actions: read`。cycle 不授予写权限。
 - `node --test scripts/ci/test/ci-scheduling-policy.test.mjs` 用正反 fixture inventory 与真实仓库状态覆盖同一组规则。
+- `node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs` 覆盖分页、保留与保护筛选、dry-run 计划、重试处理与删除结果。
 
 行为验证（由父代理在合入后的首个 cycle 上执行）：
 
