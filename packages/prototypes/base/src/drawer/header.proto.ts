@@ -1,24 +1,19 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { DRAWER_FAMILY } from './shared';
-import type { DrawerHeaderAsHookContract, DrawerHeaderExposes, DrawerHeaderProps } from './types';
+import { defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { DRAWER_FAMILY } from './authoring';
 
-function setupDrawerHeader(def: DefHandle<DrawerHeaderProps, DrawerHeaderExposes>): void {
-  def.anatomy.claim(DRAWER_FAMILY, { role: 'header' });
-}
-
-export const asDrawerHeader = defineAsHook<
-  DrawerHeaderProps,
-  DrawerHeaderExposes,
-  DrawerHeaderAsHookContract
->({
+export const asDrawerHeader: AsHook<void> = defineAsHook({
   name: 'as-drawer-header',
-  setup: setupDrawerHeader,
-});
-
-export default definePrototype<DrawerHeaderProps, DrawerHeaderExposes>({
-  name: 'base-drawer-header',
   setup(def) {
-    setupDrawerHeader(def);
-    return (renderer) => renderer.r.slot();
+    def.anatomy.claim(DRAWER_FAMILY, { role: 'header' });
   },
 });
+
+const drawerHeader = definePrototype({
+  name: 'base-drawer-header',
+  setup() {
+    asDrawerHeader();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default drawerHeader;
