@@ -2,7 +2,7 @@
 
 ## Explicit Nova evidence consumer (2026-11-21)
 
-The public `demo-shadcn-popover` now selects Rhea through `withShadcnRheaDemo`. Rhea Title explicitly contributes `text-base font-medium`; the inherited Nova 14px/20px oracle below does not describe that profile. The dedicated historical Title suite mounts a separate ordinary consumer of the same DemoSpec with its public style scope explicitly set to `nova`, using the existing preview renderer and theme surface. All original typography, ancestor inheritance, lifecycle and input assertions remain intact, with both profile identities recorded. The public Rhea demo remains unchanged and requires its own acceptance evidence.
+The public `demo-shadcn-popover` now selects Rhea through `withShadcnRheaDemo`. Rhea Title explicitly contributes `text-base font-medium`; the inherited Nova 14px/20px oracle below does not describe that profile. No browser suite measures either profile.
 
 The private consumer registers an application-owned portal outlet immediately before the authored outside control. This makes a native Tab from the portaled Close reach that control in physical document order, preserving the existing focus-outside assertion without synthetic focus or keyboard interception.
 
@@ -51,8 +51,6 @@ The four public Web runtimes and light/dark themes require independent computed 
 
 - Criteria 1 and 5: `packages/prototypes/shadcn/test/popover-title.test.ts` checks the isolated authored contribution, actual source-host tokens, and complete family Document/Shadow output. The family vocabulary alone cannot distinguish the old Title from the repair.
 - Criterion 4: that source-host suite covers live text/ID relations, Title remove/remount, close/reopen and balanced instance disposal. The existing `packages/prototypes/base/test/navigation-overlays/overlay-windows.test.ts` and `popover-focus-outside.test.ts` retain controlled, focus and lifecycle regression coverage; Happy DOM is not real browser keyboard acceptance.
-- Criteria 2, 3 and 6: `apps/www/src/content/docs/zh-cn/finf-popover-title.browser.test.ts` targets the existing public `demo-shadcn-popover` in four Web runtimes and both themes. It includes default and explicit ancestor inheritance, WC-owned live name/Title removal and remount, all-runtime Close/reopen/Escape, native Tab-to-outside dismissal, and a long-title 320px/200%-root-text sample. The latter is text scaling, not a physical browser zoom claim.
-- `.github/workflows/ci-production-suites.yml` runs those eight browser cases as registered in `scripts/test/runtime-test-plan.mjs`.
-- This local implementation has **not run the eight browser cases**: the actual local invocation stops at the official GitHub Actions / clean exact-head gate. Consequently default computed typography, custom inheritance, browser-native focus/lifecycle, narrow/200% text and screenshots remain unverified here. GPUI, compiler composition and same-state upstream screenshots also remain unrun. React/Vue/Vue2 renderer-driven isolated Title removal/remount is not covered by direct DOM mutation and remains separate debt. Registration and a blocked setup are not passing evidence.
+- Criteria 2, 3 and 6 have no browser proof. Computed typography, inheritance from a styled ancestor, themes, enlarged text and screenshots stay open. GPUI and compiler composition also remain unrun.
 
 Agent: dot

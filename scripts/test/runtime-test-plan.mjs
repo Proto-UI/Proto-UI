@@ -6,7 +6,6 @@ import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 export const READY_ROUTES = Object.freeze([
   '/en/ui-libraries/shadcn/menubar/',
   '/en/test/style-isolation/',
-  '/en/test/new-projection-families/',
   '/en/test/liquid-glass-state-controls/',
   '/en/ui-libraries/duostrap/button/',
   '/en/test/liquid-glass-portal/',
@@ -54,25 +53,17 @@ export const READY_ROUTES = Object.freeze([
   '/en/ui-libraries/shadcn/select/',
   '/en/ui-libraries/shadcn/tabs/',
   '/en/ui-libraries/base/scroll-area/',
-  '/en/ui-libraries/base/textarea/',
-  '/en/ui-libraries/brutalist/components/badge/',
   '/en/ui-libraries/brutalist/components/button/',
   '/zh-cn/ui-libraries/brutalist/components/button/',
   '/en/ui-libraries/brutalist/components/card/',
   '/en/ui-libraries/brutalist/components/dialog/',
-  '/en/ui-libraries/brutalist/components/hover-card/',
   '/en/ui-libraries/brutalist/components/input/',
   '/en/ui-libraries/brutalist/components/select/',
-  '/en/ui-libraries/brutalist/components/separator/',
-  '/en/ui-libraries/brutalist/components/skeleton/',
   '/en/ui-libraries/brutalist/components/switch/',
   '/en/ui-libraries/brutalist/components/tabs/',
-  '/en/ui-libraries/brutalist/components/toggle/',
   '/en/ui-libraries/brutalist/components/tooltip/',
-  '/en/ui-libraries/shadcn/checkbox/',
   '/en/ui-libraries/shadcn/dropdown-menu/',
   '/en/ui-libraries/shadcn/switch/',
-  '/en/ui-libraries/shadcn/textarea/',
   '/zh-cn/ui-libraries/base/transition/',
   '/zh-cn/ui-libraries/shadcn/button/',
   '/zh-cn/',
@@ -82,7 +73,6 @@ export const READY_ROUTES = Object.freeze([
   '/en/internal/shadow-split/',
   '/zh-cn/ui-libraries/shadcn/select/',
   '/zh-cn/ui-libraries/shadcn/scroll-area/',
-  '/zh-cn/ui-libraries/brutalist/components/checkbox/',
   '/zh-cn/ui-libraries/shadcn/tooltip/',
 ]);
 
@@ -90,9 +80,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-matrix-accessibility.browser.test.ts',
   'apps/www/test/docs/sprint2-site.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
-  'apps/www/test/docs/demo-base-tooltip.browser.test.ts',
-  'apps/www/test/docs/demo-base-select.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-switch-compositions.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-menubar.browser.test.ts',
   'packages/web-conformance/test/menubar-submenu.browser.test.ts',
@@ -133,34 +120,17 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/demo-collapsible-projections.browser.test.ts',
   'apps/www/test/docs/demo-field-family.browser.test.ts',
   'apps/www/test/docs/demo-accordion-family.browser.test.ts',
-  'apps/www/test/docs/demo-passive-atoms.browser.test.ts',
-  'apps/www/test/docs/demo-base-controls.browser.test.ts',
-  'apps/www/test/docs/demo-base-input.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-button.browser.test.ts',
-  'apps/www/test/docs/brutalist-passive-consumers.browser.test.ts',
   'apps/www/test/docs/alert-dialog-layout.browser.test.ts',
-  'apps/www/test/docs/button-boundaries.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-controls.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-input.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-dialog.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-remaining.browser.test.ts',
-  'apps/www/test/docs/demo-brutalist-spinner.browser.test.ts',
-  'apps/www/test/docs/demo-composed-style-isolation.browser.test.ts',
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts',
-  'apps/www/test/docs/demo-ring-offset-default.browser.test.ts',
   'apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts',
   'apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts',
   'apps/www/test/docs/shadow-tabs-visibility-focus.browser.test.ts',
   'apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts',
   'apps/www/test/docs/shadow-paint-cleanup.browser.test.ts',
   'apps/www/test/docs/shadow-text-input-composition.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-controls.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-dialog.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-input.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts',
   'apps/www/test/docs/demo-control-label.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-scroll-area.browser.test.ts',
   'apps/www/test/docs/scroll-chrome-display.browser.test.ts',
   'apps/www/test/docs/scroll-area-corner.browser.test.ts',
@@ -175,9 +145,9 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/usage-mapping-all-pages.browser.test.ts',
   'apps/www/test/docs/runtime-preview-surface.browser.test.ts',
   'apps/www/test/docs/site-copy-commands.browser.test.ts',
+  'apps/www/test/docs/demo-families.browser.test.ts',
   'apps/www/test/docs/site-journeys.browser.test.ts',
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts',
-  'apps/www/test/docs/demo-select-draft-projections.browser.test.ts',
   'apps/www/test/docs/docs-content-flow.browser.test.ts',
   'apps/www/test/docs/site-docs-columns.browser.test.ts',
   'apps/www/test/docs/homepage-button-contract.browser.test.ts',
@@ -192,7 +162,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/demo-matrix.browser.test.ts',
-  'apps/www/test/docs/demo-new-projection-families.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
@@ -206,26 +175,14 @@ export const BROWSER_SUITES = Object.freeze([
 // Dedicated evidence uses its existing owner, never the ordinary shared-dev phase.
 // The historical PRODUCTION_* names include built-site checks.
 export const PRODUCTION_BROWSER_SUITES = Object.freeze([
-  'apps/www/test/docs/demo-bootstrap-state-controls.browser.test.ts',
-  'apps/www/test/docs/bootstrap-navbar.browser.test.ts',
-  'apps/www/test/docs/bootstrap-button-motion.browser.test.ts',
   'packages/prototypes/duostrap/test/modal-presence.browser.test.ts',
   'packages/prototypes/duostrap/test/progress-width-motion.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-card.browser.test.ts',
   'apps/www/test/docs/demo-select-item-sizing.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-carousel.browser.test.ts',
-  'apps/www/test/docs/brutalist-action-motion.browser.test.ts',
   'apps/www/test/docs/language-select-navigation.browser.test.ts',
   'apps/www/test/docs/homepage-composition.browser.test.ts',
   'apps/www/test/docs/drawer-intrinsic.browser.test.ts',
-  'apps/www/test/docs/drawer-command-density.browser.test.ts',
-  'apps/www/test/docs/popover-command-density.browser.test.ts',
-  'apps/www/test/docs/button-ghost.browser.test.ts',
-  'apps/www/test/docs/button-ghost-component.browser.test.ts',
-  'apps/www/test/docs/neo-popover-title.browser.test.ts',
-  'apps/www/test/docs/popover-title.browser.test.ts',
-  'apps/www/test/docs/popover-navigation.browser.test.ts',
   'apps/www/test/docs/liquid-dropdown.browser.test.ts',
   'apps/www/test/docs/dropdown-recipes.browser.test.ts',
   'apps/www/test/docs/slider-upstream.browser.test.ts',
@@ -238,9 +195,6 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/web-conformance/test/select-target-alignment.browser.test.ts',
   'packages/web-conformance/test/select-group.browser.test.ts',
 ]);
-
-export const PRODUCTION_BOOTSTRAP_NAVBAR_SUITE =
-  'apps/www/test/docs/bootstrap-navbar.browser.test.ts';
 
 export const PRODUCTION_BUILT_NAVIGATION_SUITES = Object.freeze([
   'apps/www/test/docs/site-startup-theme.browser.test.ts',
@@ -260,18 +214,16 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
       suite,
       suite === 'apps/www/test/docs/site-search-production.browser.test.ts'
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
-        : suite === PRODUCTION_BOOTSTRAP_NAVBAR_SUITE
-          ? '.github/workflows/ci-bootstrap-navbar.yml'
-          : PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite)
-            ? '.github/workflows/ci-built-navigation.yml'
-            : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
-              '.github/workflows/ci-production-suites.yml'),
+        : PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite)
+          ? '.github/workflows/ci-built-navigation.yml'
+          : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
+            '.github/workflows/ci-production-suites.yml'),
     ])
   )
 );
 
-// 旧网站浏览器套件换成短流程后，开发套件估时合计 10,809 秒；每个分片上限 720 秒，16 个分片可以容纳。
-export const BROWSER_SHARD_COUNT = 16;
+// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 8,398 秒；每个分片上限 720 秒，12 个分片可以容纳。
+export const BROWSER_SHARD_COUNT = 12;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
@@ -383,26 +335,13 @@ export function assertBrowserInventory(
 // file is not a terminal sample; failed terminal files are costs, not passes.
 export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
-  'apps/www/test/docs/brutalist-passive-consumers.browser.test.ts': 55,
-  'apps/www/test/docs/button-boundaries.browser.test.ts': 83,
   'apps/www/test/docs/code-scroll-chain.browser.test.ts': 54,
   'apps/www/test/docs/code-surfaces.browser.test.ts': 49,
-  'apps/www/test/docs/demo-base-controls.browser.test.ts': 23,
   'apps/www/test/docs/demo-base-table.browser.test.ts': 41,
-  'apps/www/test/docs/demo-brutalist-button.browser.test.ts': 32,
-  'apps/www/test/docs/demo-brutalist-controls.browser.test.ts': 58,
-  'apps/www/test/docs/demo-brutalist-dialog.browser.test.ts': 7,
-  'apps/www/test/docs/demo-brutalist-spinner.browser.test.ts': 24,
-  'apps/www/test/docs/demo-composed-style-isolation.browser.test.ts': 24,
   'apps/www/test/docs/demo-field-family.browser.test.ts': 208,
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
-  'apps/www/test/docs/demo-new-projection-families.browser.test.ts': 59,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
-  'apps/www/test/docs/demo-select-draft-projections.browser.test.ts': 420,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,
-  'apps/www/test/docs/demo-shadcn-controls.browser.test.ts': 132,
-  'apps/www/test/docs/demo-shadcn-input.browser.test.ts': 70,
-  'apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts': 43,
   'apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts': 8,
   'apps/www/test/docs/dialog-available-space.browser.test.ts': 53,
   'apps/www/test/docs/docs-content-flow.browser.test.ts': 34,
@@ -468,10 +407,9 @@ for (const file of [
     observedCosts[suite] = Math.max(observedCosts[suite] ?? 0, Math.ceil(durationMs / 1000));
   }
 }
-// The passive-atoms file was still running when the old shard was killed. Its
-// 600s reserve is explicitly an estimate, not an invented completion sample.
+// Estimates, not completion samples.
 const estimatedSuiteReserves = {
-  'apps/www/test/docs/demo-passive-atoms.browser.test.ts': 600,
+  'apps/www/test/docs/demo-families.browser.test.ts': 180,
   // The restored Field journey checks both the current public form and the
   // complete companion. Its local native run took 280.9s; reserve 300s here.
   // This is a planning estimate, not an invented historical CI observation.

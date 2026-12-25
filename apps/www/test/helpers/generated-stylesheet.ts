@@ -25,11 +25,3 @@ export function installGeneratedProtoUiStylesheet(target: Document = document): 
   target.head.append(style);
   return style;
 }
-
-/** Remove a stylesheet previously installed by `installGeneratedProtoUiStylesheet`. */
-export function removeGeneratedProtoUiStylesheet(target: Document = document): void {
-  for (const style of [
-    ...target.head.querySelectorAll('style[data-proto-ui-generated-stylesheet]'),
-  ])
-    style.remove();
-}

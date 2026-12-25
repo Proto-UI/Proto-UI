@@ -25,15 +25,6 @@ cases:
       - P-BRUTALIST-TEXTAREA-SINGLE-TARGET
       - C-HOST-SURFACE-PROJECTION-0001-G
     expectation: wc-brutalist-textarea-state-markers-and-conditional-style-share-one-surface
-  - id: T-BRUTALIST-TEXTAREA-0001-CASE-WC-FOCUS-RING
-    title: Keyboard and pointer focus project the Brutalist ring according to the physical textarea native focus-visible result
-    covers:
-      - P-BRUTALIST-TEXTAREA-BASE-INHERITANCE
-      - P-BRUTALIST-TEXTAREA-SINGLE-TARGET
-      - P-BRUTALIST-TEXTAREA-VISUAL-GRAMMAR
-      - P-BASE-TEXTAREA-A11Y-AND-FOCUS
-      - P-BASE-TEXTAREA-PRESENTATION-SURFACE
-    expectation: wc-brutalist-textarea-focus-facts-markers-and-ring-follow-the-physical-target-native-focus-visible-result
 implementations:
   - id: prototypes-brutalist-textarea-contract
     kind: module-test
@@ -50,18 +41,6 @@ implementations:
     notes:
       - Historical passing evidence predates this source-pinned presentation migration; current runtime/CSS/browser evidence must be verified separately.
       - Three successor runtime tests verify the 80px source literal, 12/8px padding, existing value/native-state ownership and real CSS/selection output. Browser evidence remains planned.
-  - id: docs-browser-brutalist-textarea-focus
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BRUTALIST-TEXTAREA-0001-CASE-WC-FOCUS-RING
-    exercises:
-      - P-BASE-TEXTAREA
-      - P-BRUTALIST-TEXTAREA
-    notes:
-      - Historical passing evidence predates this source-pinned presentation migration; current runtime/CSS/browser evidence must be verified separately.
 verifies:
   prototypes:
     - id: P-BRUTALIST-TEXTAREA
@@ -78,7 +57,6 @@ exercises:
     - P-BRUTALIST-TEXTAREA
 sources:
   - path: packages/prototypes/brutalist/test/textarea.test.ts
-  - path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.0
     change: revised

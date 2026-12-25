@@ -25,7 +25,6 @@ Reduced/unknown motion selects static optics. Reduced/unknown transparency, unsa
 - Anatomy-family subpaths and the package root expose genuine Base-inheriting workspace sources, including passive regions, Image, Table, Transition, controls, overlays, search/navigation, collection/layout families and scalar/indexed Sliders
 - `src/theme` owns light/dark values and the theme renderer
 - `/en/ui-libraries/liquid-glass/` and `/zh-cn/ui-libraries/liquid-glass/` register the implemented family parts, including Select and Text, with operable four-runtime documentation demos
-- `/en/test/new-projection-families/` deliberately sets `material: opaque` to retain explicit fallback evidence
 
 Full family acceptance remains incomplete (#792), even where current Base draft sources and catalog relations exist. Source manifests reject unavailable kinds instead of aliasing another family; homepage selection and each composition need their own actual consumer evidence. General Compiler admission remains #732/#733. GPUI requires the real root Feedback transaction path in #719 plus native paint/input/focus/a11y evidence; #798's token data alone is insufficient. Flutter/Qt need actual backends. Native effects remain explicit gaps, not silently dropped success.
 

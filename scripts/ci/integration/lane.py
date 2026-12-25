@@ -35,7 +35,6 @@ def inventory():
         "ci-production-suites": ["production-search"],
         "package-budget-evidence": ["whole-entry-budgets"],
         "ci-built-navigation": ["navigation"],
-        "ci-bootstrap-navbar": ["navbar"],
         "material-source-specializer": ["source-and-host"],
         "shadcn-style-source": ["inspect-source"],
         "effect-graph-model": ["inspect-models"],
@@ -44,8 +43,8 @@ def inventory():
     lanes = {job: (file, job, "", 0) for file, jobs in singles.items() for job in jobs}
     for job, total in [
         ("test-general", 4),
-        ("test-browser", 22),
-        ("production-browser", 5),
+        ("test-browser", 12),
+        ("production-browser", 3),
     ]:
         for index in range(1, total + 1):
             workflow = "ci-production-suites" if job == "production-browser" else "ci"
@@ -157,7 +156,7 @@ def main(lane, base, head, sha, run_id):
             env=step_env,
             cwd=root / step.get("working-directory", "."),
         )
-        if job in {"navbar", "production-browser"} and step.get("name") == (
+        if job == "production-browser" and step.get("name") == (
             "Disable Astro dev toolbar for clean browser captures"
         ):
             env["PROTO_UI_INTEGRATION_STYLE_RECEIPT"] = str(tmp / "website-styles.json")

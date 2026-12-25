@@ -28,7 +28,7 @@ Hover uses the existing hovered State, focus the existing focusVisible State, an
 3. Exact-head native density cases must now measure 36/72px defaults and separately request wrap for constrained long/unbroken labels. Do not reuse the former 32/64px receipts. Keep actual radius/paint gaps visible and retain the Brutalist family's independent recipe and oracle.
 4. Native hit testing, actual text fit, light/dark paint, screenshots and GPUI remain separately required. Source/CSS closure is not native acceptance or a 44px target guarantee.
 
-Mapping: `packages/prototypes/shadcn/src/drawer/trigger.proto.ts`, `close.proto.ts`, `types.ts`, `packages/prototypes/shadcn/test/drawer-command-density.test.ts`, and `apps/www/src/content/docs/zh-cn/finf-drawer-command-density.browser.test.ts`.
+Mapping: `packages/prototypes/shadcn/src/drawer/trigger.proto.ts`, `close.proto.ts`, `types.ts` and `packages/prototypes/shadcn/test/drawer-command-density.test.ts`. No browser suite measures these commands.
 
 ## Current consumer scope (2026-11-18)
 

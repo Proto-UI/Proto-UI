@@ -57,13 +57,12 @@ openQuestions:
       en: Which exact-source native evidence completes the full NY/Rhea shared-profile case?
     context:
       en: >-
-        Synthetic scope/Root precedence, retained checked/Thumb identity, hit-marker withdrawal and reentrant lease accounting are narrower than physical acquisition. The public Rhea four-runtime consumer and New York WC document/shadow motion suite do not establish four-runtime NY/Rhea switching, actual Root ownership and bounded hit-envelope behavior together. Native expanded-hit acquisition, NY/detach/disposal withdrawal, clipping/overlap, disabled/readOnly, pointer/touch, focus and cancellation acceptance remain pending. P-SHADCN-SWITCH's existing native and compatibility blockers remain in force.
+        Synthetic scope/Root precedence, retained checked/Thumb identity, hit-marker withdrawal and reentrant lease accounting are narrower than physical acquisition. The New York WC document/shadow motion suite does not establish four-runtime NY/Rhea switching, actual Root ownership and bounded hit-envelope behavior together. Native expanded-hit acquisition, NY/detach/disposal withdrawal, clipping/overlap, disabled/readOnly, pointer/touch, focus and cancellation acceptance remain pending. P-SHADCN-SWITCH's existing native and compatibility blockers remain in force.
 
 
     blocks:
       - implementation:T-SHADCN-SWITCH-0001#shadcn-switch-shared-profiles
       - implementation:T-SHADCN-SWITCH-0001#shadcn-switch-hit-lease
-      - implementation:T-SHADCN-SWITCH-0001#website-shadcn-switch-rhea-native
       - implementation:T-SHADCN-SWITCH-0001#prototypes-shadcn-switch-new-york-browser
       - criterion:P-SHADCN-SWITCH#P-SHADCN-SWITCH-SHARED-PROFILES
       - criterion:P-SHADCN-SWITCH#P-SHADCN-SWITCH-RHEA-SURFACE
@@ -92,18 +91,6 @@ implementations:
     notes:
       - >-
         Existing helper assertions cover reentrant acquisition/release and duplicate-registration accounting. They do not render a Root, exercise native hit geometry or establish the full four-runtime NY/Rhea consumer case.
-
-
-  - id: website-shadcn-switch-rhea-native
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-composed-style-isolation.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-SWITCH-0001-CASE-SHARED-PROFILES]
-    exercises: [P-SHADCN-SWITCH, P-SHADCN-SWITCH-THUMB]
-    notes:
-      - >-
-        The actual public Rhea consumer authors four-runtime default/sm geometry and native input/pressed-state assertions. It does not supply the complete NY/Rhea switching and expanded-hit-envelope matrix. Execution remains separately source-bound and pending.
 
 
   - id: t-shadcn-switch-0001-size-lifecycle

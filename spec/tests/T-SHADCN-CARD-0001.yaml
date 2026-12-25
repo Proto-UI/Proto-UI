@@ -118,18 +118,6 @@ implementations:
       - P-SHADCN-CARD-HEADER
       - P-SHADCN-CARD-CONTENT
       - P-SHADCN-CARD-FOOTER
-  - id: shadcn-card-native
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-shadcn-card.browser.test.ts
-    required: true
-    consumesCases:
-      - T-SHADCN-CARD-0001-CASE-NATIVE
-    exercises:
-      - P-SHADCN-CARD
-      - P-SHADCN-CARD-HEADER
-      - P-SHADCN-CARD-CONTENT
-      - P-SHADCN-CARD-FOOTER
 verifies:
   prototypes:
     - P-SHADCN-CARD

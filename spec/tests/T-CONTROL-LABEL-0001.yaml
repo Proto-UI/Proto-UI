@@ -395,16 +395,6 @@ implementations:
     notes:
       - Twelve planned public-page journeys cover Base, Shadcn and Brutalist across WC, React, Vue and Vue 2 with real Checkbox, Switch, Radio Item, Input and Textarea targets. Read-only editors retain focus and native selection while rejecting editing; disabled naming, controlled direct/Label/keyboard proposals, copyable content and runtime remount captures remain separate from complete lifecycle and OS assistive-technology acceptance.
       - Canonical browser-plan registration and parent-owned candidate execution are required; the fixture's source presence is not a passing result. Historical Base-target and failed native packets retain their original source and scope.
-  - id: control-label-shadcn-radio-native
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts
-    required: true
-    consumesCases:
-      - T-CONTROL-LABEL-0001-CASE-NATIVE
-      - T-CONTROL-LABEL-0001-CASE-TARGETS
-    notes:
-      - Visible sibling Label mouse and touch activation, naming and disabled controls run through all four Web adapters; exact native DOM signal counts apply to WC, while framework callback counts are covered separately by Adapter tests. Fresh candidate execution remains required.
   - id: control-label-family-projections
     kind: adapter-test
     status: passing

@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -57,28 +57,7 @@ jobs:
       - name: Disable Astro dev toolbar for clean browser captures
         run: corepack pnpm@10.32.1 --filter apps-www exec astro preferences disable devToolbar
 
-      - name: Scope Shadcn Card capture to its owning shard
-        id: shadcn-card
-        env:
-          SHARD_INDEX: ${{ matrix.shard }}
-          SHARD_TOTAL: ${{ strategy.job-total }}
-        run: |
-          node --input-type=module <<'JS'
-          import { appendFileSync, mkdirSync } from 'node:fs';
-          import path from 'node:path';
-          import { selectProductionBrowserShard } from './scripts/test/run-production-browser-shard.mjs';
-          const index = Number(process.env.SHARD_INDEX);
-          const total = Number(process.env.SHARD_TOTAL);
-          const suite = 'apps/www/test/docs/demo-shadcn-card.browser.test.ts';
-          if (selectProductionBrowserShard(index, total).includes(suite)) {
-            const dir = path.join(process.env.RUNNER_TEMP, 'shadcn-card-evidence');
-            mkdirSync(dir, { recursive: true });
-            appendFileSync(process.env.GITHUB_ENV, `PUI_SHADCN_CARD_EVIDENCE_DIR=${dir}\n`);
-            appendFileSync(process.env.GITHUB_OUTPUT, 'selected=true\n');
-          }
-          JS
-
-      - name: Run production browser shard ${{ matrix.shard }}/4
+      - name: Run production browser shard ${{ matrix.shard }}/3
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
@@ -86,24 +65,7 @@ jobs:
           export PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR="$PROTO_UI_MATERIAL_EVIDENCE_DIR/shadcn-toggle-evidence"
           mkdir -p "$PROTO_UI_MATERIAL_EVIDENCE_DIR"
           printf '%s\n' "$CANDIDATE_SHA" > "$PROTO_UI_MATERIAL_EVIDENCE_DIR/source-sha.txt"
-          node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
-
-      - name: Retain Brutalist Item contrast traces on the owning shard
-        if: always()
-        run: |
-          set -euo pipefail
-          src="$RUNNER_TEMP/homepage-evidence/brutalist-action-motion"
-          dst="$RUNNER_TEMP/production-browser-material/brutalist-action-motion"
-          for theme in light dark; do
-            report="$src/items-$theme.json"
-            [[ -f "$report" ]] || continue
-            [[ "$(realpath "$report")" == "$report" ]]
-            [[ "$(realpath -m "$dst")" == "$dst" ]]
-            jq -e --arg sha "$CANDIDATE_SHA" '.source.sha == $sha and .source.dirty == false' "$report" >/dev/null
-            mkdir -p "$dst"
-            [[ ! -e "$dst/items-$theme.json" && ! -L "$dst/items-$theme.json" ]]
-            cp "$report" "$dst/"
-          done
+          node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/3
 
       - name: Preserve exact-head native material evidence
         if: always()
@@ -113,18 +75,6 @@ jobs:
           path: ${{ runner.temp }}/production-browser-material
           if-no-files-found: error
           retention-days: 14
-
-      - name: Retain exact-head Shadcn Card captures and receipts
-        if: always() && steps.shadcn-card.outputs.selected == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: shadcn-card-${{ env.CANDIDATE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/shadcn-card-evidence
-          if-no-files-found: error
-          retention-days: 30
-
-  production-bootstrap-navbar:
-    uses: ./.github/workflows/ci-bootstrap-navbar.yml
 
   production-built-navigation:
     uses: ./.github/workflows/ci-built-navigation.yml

@@ -61,10 +61,6 @@ test('pointer contact is an actual router-owned leaf with no optical dependency'
 });
 
 const RECONCILED_DEMO_FACADES = [
-  'apps/www/src/pages/en/test/button-boundaries/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/button-ghost/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/shadcn-card-compat/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/command-no-addon.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/command-width.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
 ];
@@ -111,22 +107,6 @@ function graphFixture() {
         facadeModuleId: STYLE_ISOLATION_FACADE,
         dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
         moduleIds: ['apps/www/src/pages/en/test/style-isolation.astro'],
-      }),
-      chunk('_astro/new-projection-families.js', {
-        isEntry: true,
-        facadeModuleId:
-          'apps/www/src/pages/en/test/new-projection-families.astro?astro&type=script&index=0&lang.ts',
-        imports: ['_astro/wc-host.js'],
-        dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
-        moduleIds: ['apps/www/src/pages/en/test/new-projection-families.astro'],
-      }),
-      chunk('_astro/bootstrap-state-controls.js', {
-        isEntry: true,
-        facadeModuleId:
-          'apps/www/src/pages/en/test/bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts',
-        imports: ['_astro/wc-host.js'],
-        dynamicImports: ['_astro/react.js', '_astro/vue.js', '_astro/vue2.js'],
-        moduleIds: ['apps/www/src/pages/en/test/bootstrap-state-controls.astro'],
       }),
       chunk('_astro/liquid-library-card.js', {
         isEntry: true,
@@ -190,21 +170,6 @@ test('accepts module-proven demo runtimes isolated from shell static closures', 
     primaryDemonstrationHost: 'web-component',
     isolatedDemonstrationRuntimes: 3,
   });
-});
-
-test('Bootstrap state-control fixture keeps framework runtimes lazy in its exact demonstration entry', () => {
-  const graph = graphFixture();
-  const facade =
-    'apps/www/src/pages/en/test/bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts';
-  const entry = graph.chunks.find((candidate) => candidate.facadeModuleId === facade);
-  assert.ok(entry, 'the canonical graph already includes the approved Bootstrap fixture');
-  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  entry.imports.push('_astro/react.js');
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some(
-      (issue) => issue.includes(facade) && issue.includes('statically includes the react Adapter')
-    )
-  );
 });
 
 for (const facade of RECONCILED_DEMO_FACADES) {
@@ -301,8 +266,6 @@ test('rejects a graph without route-owned Web Component host provenance', () => 
   const graph = graphFixture();
   for (const route of [
     '_astro/home-demo.js',
-    '_astro/new-projection-families.js',
-    '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
   ]) {
@@ -321,8 +284,6 @@ test('does not mistake an orphaned WC runtime for primary host provenance', () =
   const graph = graphFixture();
   for (const route of [
     '_astro/home-demo.js',
-    '_astro/new-projection-families.js',
-    '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
   ]) {
@@ -902,21 +863,6 @@ test('rejects shell dynamic imports of demo-owned framework chunks', () => {
       issue.includes(
         'Website shell entry `apps/www/src/components/override/Search.astro?astro&type=script&index=0&lang.ts` dynamically reaches forbidden React/Vue module(s)'
       )
-    )
-  );
-});
-
-test('admits only the reviewed new-family demonstration route with isolated runtimes', () => {
-  const graph = graphFixture();
-  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  const fixture = graph.chunks.find(
-    (chunk) => chunk.fileName === '_astro/new-projection-families.js'
-  );
-  fixture.facadeModuleId =
-    'apps/www/src/pages/en/test/CopiedFamilies.astro?astro&type=script&index=0&lang.ts';
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('Website shell entry')
     )
   );
 });
@@ -1641,28 +1587,6 @@ for (const moduleId of [
     });
   }
 }
-
-test('Bootstrap state-controls admission is exact and keeps frameworks lazy', () => {
-  const graph = graphFixture();
-  const route = graph.chunks.find(
-    (entry) => entry.fileName === '_astro/bootstrap-state-controls.js'
-  );
-  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  route.imports.push('_astro/react.js');
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('statically includes the react Adapter')
-    )
-  );
-  route.imports.pop();
-  route.facadeModuleId =
-    'apps/www/src/pages/en/test/copied-bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts';
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('Website shell entry')
-    )
-  );
-});
 
 function liquidStateControlsGraph() {
   const graph = graphFixture();

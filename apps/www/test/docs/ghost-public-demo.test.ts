@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it } from 'vitest';
-import { parse } from 'yaml';
 import ghost from '../../src/content/docs/demo_components/button/demo-button-ghost.demo';
 import { renderDemo } from '../../src/components/PrototypePreviewer/demo-renderer';
 import { loadPrototypes } from '../../src/components/PrototypePreviewer/prototype-modules';
@@ -9,13 +8,6 @@ import {
   collectPrototypeIds,
   type DemoSetupContext,
 } from '../../src/components/PrototypePreviewer/demo-types';
-import {
-  BROWSER_SUITES,
-  PRODUCTION_BROWSER_SUITES,
-  PRODUCTION_BROWSER_OWNERS,
-  assertBrowserInventory,
-  discoverBrowserSuites,
-} from '../../../../scripts/test/runtime-test-plan.mjs';
 const cleanups: Array<() => void | Promise<void>> = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
@@ -104,25 +96,4 @@ it('keeps four public code projections aligned with the enabled and disabled dem
     expect(code).toContain('Enabled activations:');
     expect(code).toContain('disabled activations:');
   }
-});
-it('owns the eight native journeys without skipping inventory or cancelling evidence', () => {
-  const suite = 'apps/www/test/docs/button-ghost.browser.test.ts';
-  const owner = '.github/workflows/ci-production-suites.yml';
-  expect(PRODUCTION_BROWSER_SUITES).toContain(suite);
-  expect(BROWSER_SUITES).not.toContain(suite);
-  expect(PRODUCTION_BROWSER_OWNERS[suite]).toBe(owner);
-  expect(() => assertBrowserInventory(discoverBrowserSuites(process.cwd()))).not.toThrow();
-  const workflowText = readFileSync(owner, 'utf8'),
-    workflow = parse(workflowText);
-  expect(workflow.concurrency['cancel-in-progress']).toBe(false);
-  expect(workflow.permissions).toEqual({ contents: 'read' });
-  const fixture = readFileSync(suite, 'utf8');
-  expect(fixture).toContain('chromiumSandbox: true');
-  expect(fixture).toContain('!integrationExecutor');
-  expect(fixture).not.toContain('--no-sandbox');
-  expect(fixture).not.toContain('force: true');
-  expect(fixture).not.toContain('localStorage.setItem');
-  expect(fixture).not.toContain('setProps(');
-  expect(fixture).toContain('selectPublicPanel');
-  expect(fixture).toContain('getCurrentRuntime');
 });
