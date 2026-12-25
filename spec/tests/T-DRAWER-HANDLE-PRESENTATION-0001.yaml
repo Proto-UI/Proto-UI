@@ -17,9 +17,9 @@ cases:
       ]
     expectation: source-host-and-document-shadow-closure-without-family-leakage
   - id: T-DRAWER-HANDLE-PRESENTATION-0001-CASE-NATIVE
-    title: Natural extent counts the bottom Handle and keeps the snap denominator
+    title: Root-scaled natural extent counts the bottom Handle once and keeps snap denominator
     covers: [C-DRAWER-HANDLE-PRESENTATION-0001-BOTTOM, C-DRAWER-HANDLE-PRESENTATION-0001-EVIDENCE]
-    expectation: short-content-fits-without-overflow-and-half-snap-is-half-of-full-extent
+    expectation: actual-flow-rectangles-and-half-full-snap-evidence-bound-to-exact-source
 implementations:
   - id: drawer-handle-presentation-source
     kind: runtime-test
@@ -34,7 +34,7 @@ implementations:
     required: true
     consumesCases: [T-DRAWER-HANDLE-PRESENTATION-0001-CASE-NATIVE]
     notes:
-      - Opens the documentation examples in Chromium. Short Shadcn content fits without overflow, long content stays in the window, and the half snap is half of the full extent in five libraries. A drag of the Handle moves the panel and a release near the start restores it.
+      - Opens the documentation examples in Chromium. At root sizes of 16 px and 32 px the Shadcn Handle has its size, top margin and centered place, and counts once in the natural extent. Long content stays in the window, and the half snap is half of the full extent in five libraries. A drag of the Handle moves the panel and a release near the start restores it.
 verifies:
   contracts: [C-DRAWER-HANDLE-PRESENTATION-0001]
 revisions:
@@ -43,5 +43,5 @@ revisions:
     summary: Bind source-host preservation and planned physical flow/snap evidence to the bounded family presentation contract.
   - version: 0.4.0-alpha.0
     change: clarified
-    summary: Replaced the planned receipt matrix with a short browser suite on the documentation examples; per-root-size Handle rectangles are no longer measured.
+    summary: Replaced the planned receipt matrix with a short browser suite on the documentation examples.
 tags: [drawer, presentation, family]

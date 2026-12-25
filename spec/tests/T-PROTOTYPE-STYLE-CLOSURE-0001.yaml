@@ -105,6 +105,7 @@ implementations:
       - Theme activation and variables, inherited font choice, viewport, content, locale, outer fixture layout, and explicit surface class or style remain declared consumer inputs rather than hidden component CSS dependencies.
       - Non-default Light and Dark `--pui-foreground` and `--pui-input` values declared in a later named consumer layer must win over generated theme defaults and flow through rendered surfaces in all four runtimes.
       - Light and Dark computed styles cover the default, disabled and overridden Textarea and the portaled Hover Card Content. An untouched button keeps the look of the browser.
+      - Focus paints the border and ring of a Textarea and blur restores both; a Hover Card is painted when open, gone when closed, and painted again. React drives both.
       - A conflicting base-layer Textarea rule must lose to Proto UI defaults, while later named consumer layers keep margin, padding, border width, background, color, opacity and content-box in all four runtimes.
       - On a real Starlight documentation route, padding from the components and utilities layers must override the generated Textarea default in all four runtimes.
 verifies:

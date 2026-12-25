@@ -133,3 +133,52 @@ it.each([
   },
   90_000
 );
+
+it('scales the Handle with the text size, centers it and counts it once in the height', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 900 } });
+  try {
+    await page.goto(`${baseUrl}${LIBRARIES}/shadcn/drawer/`);
+    // The examples use another style; this Drawer has the default one.
+    await page.evaluate(async () => {
+      const load = new Function('url', 'return import(url)') as (url: string) => Promise<any>;
+      const previewer = '/src/components/PrototypePreviewer';
+      const { renderDemo } = await load(`${previewer}/demo-renderer.ts`);
+      const { loadPrototypes } = await load(`${previewer}/prototype-modules.ts`);
+      const part = (name: string, props: object, children: unknown[]) => ({
+        kind: 'proto',
+        prototypeId: `shadcn-drawer-${name}`,
+        ref: `sized-${name}`,
+        props,
+        children,
+      });
+      const content = [part('handle', {}, []), part('title', {}, ['Sized'])];
+      const still = { side: 'bottom', enterDuration: 0, leaveDuration: 0 };
+      const root = part('root', { defaultOpen: true }, [part('content', still, content)]);
+      await loadPrototypes(['root', 'content', 'handle', 'title'].map((n) => `shadcn-drawer-${n}`));
+      const host = document.body.appendChild(document.createElement('div'));
+      await renderDemo({ host, runtime: 'react', demo: { type: 'demo', root } });
+    });
+    const panel = page.locator('[data-demo-ref="sized-content"]');
+    await panel.waitFor();
+    for (const root of [16, 32]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = `${size}px`;
+      }, root);
+      const box = await settled(page, panel);
+      const handle = (await page.locator('[data-demo-ref="sized-handle"]').boundingBox())!;
+      const title = (await page.locator('[data-demo-ref="sized-title"]').boundingBox())!;
+      const [top, bottom] = await panel.evaluate((node) => {
+        const css = getComputedStyle(node);
+        return [parseFloat(css.borderTopWidth), parseFloat(css.borderBottomWidth)];
+      });
+      expect(handle.width).toBeCloseTo(100, 1);
+      expect(handle.height).toBeCloseTo(root / 2, 1);
+      expect(handle.y - box.y - top).toBeCloseTo(root, 1);
+      expect(handle.x + handle.width / 2).toBeCloseTo(box.x + box.width / 2, 1);
+      expect(title.y).toBeCloseTo(handle.y + handle.height, 1);
+      expect(box.height).toBeCloseTo(top + root + root / 2 + title.height + bottom, 1);
+    }
+  } finally {
+    await page.close();
+  }
+}, 90_000);

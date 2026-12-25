@@ -119,6 +119,41 @@ it.each([
   150_000
 );
 
+it('paints focus and an open Hover Card in a plain page, and takes both away again', async () => {
+  await page.goto(`${baseUrl}${ALONE}?theme=light`);
+  await page.waitForFunction(() => document.documentElement.dataset.styleIsolationReady, null, {
+    timeout: 90_000,
+  });
+  const ring = () => look('textarea-editable-react', ['border-top-color', 'box-shadow']);
+  const settled = () => page.waitForTimeout(400);
+  await settled();
+  const resting = await ring();
+  const field = page.locator('[data-demo-ref="textarea-editable-react"]');
+  await field.focus();
+  await settled();
+  const [border, shadow] = (await ring()).split(' | ');
+  expect(border).not.toBe(resting.split(' | ')[0]);
+  expect(shadow).not.toBe(resting.split(' | ')[1]);
+  await field.blur();
+  await settled();
+  expect(await ring()).toBe(resting);
+
+  const trigger = page.locator('[data-demo-ref="hover-trigger-react"]');
+  const card = page.getByText('Standalone hover content react', { exact: true });
+  const shown = async () =>
+    (await card.isVisible()) &&
+    (await card.evaluate((node) => {
+      const part = node.closest('[data-pui-style]') ?? node;
+      return getComputedStyle(part).opacity === '1' && getComputedStyle(part).boxShadow !== 'none';
+    }));
+  await trigger.hover();
+  await expect.poll(shown).toBe(true);
+  await page.mouse.move(1400, 5);
+  await expect.poll(() => card.isVisible()).toBe(false);
+  await trigger.hover();
+  await expect.poll(shown).toBe(true);
+}, 120_000);
+
 it('lets the layers of a documentation page override a prototype in every runtime', async () => {
   await page.goto(`${baseUrl}${SITE}`);
   await page.waitForLoadState('networkidle');
