@@ -14,8 +14,7 @@ const tooltip = (ref: string, label: string, content: string) => ({
     {
       kind: 'proto' as const,
       prototypeId: 'brutalist-tooltip-content',
-      ref: `${ref}Content`,
-      previewTheme: 'portal' as const,
+      ref: `${ref}Content` as const,
       props: { side: 'top', align: 'center' },
       children: [content],
     },

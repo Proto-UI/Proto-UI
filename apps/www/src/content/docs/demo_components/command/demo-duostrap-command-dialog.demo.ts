@@ -20,13 +20,11 @@ export default {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-content',
             ref: 'dialogContent',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'proto',
@@ -58,7 +56,8 @@ export default {
                     children: [
                       {
                         kind: 'box',
-                        className: 'px-[14px] py-[3px] text-[11px] font-bold uppercase tracking-wide text-[#999]',
+                        className:
+                          'px-[14px] py-[3px] text-[11px] font-bold uppercase tracking-wide text-[#999]',
                         attrs: { 'aria-hidden': 'true' },
                         children: ['Suggestions'],
                       },

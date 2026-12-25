@@ -6,7 +6,6 @@ import {
 import type { RuntimeId } from './runtimes/ids';
 import { surfacePrototypeId, panelSurfaceProps } from '../surface-recipes';
 import {
-  assertDemoSpec,
   type DemoChild,
   type DemoNode,
   type DemoRuntimeApi,
@@ -30,13 +29,16 @@ export { runtimePreviewFamily } from '../site-library-family';
 export const RUNTIME_PREVIEW_SURFACE_ID = surfacePrototypeId;
 const SURFACE_REF = '__website_runtime_preview_surface__';
 
+/**
+ * Parts that a host may move to the end of the page, out of reach of the theme on the preview.
+ * They carry the theme themselves.
+ */
+const LEAVES_PREVIEW =
+  /-(?:(?:dialog|drawer|popover|tooltip|hover-card|dropdown|context-menu|menubar|navigation-menu|select|combobox|autocomplete|date-picker)(?:-sub)?-(?:content|surface|mask)|toast-viewport)$/;
+
 function assertAvailableRef(node: DemoChild): void {
   if (typeof node === 'string' || node.kind === 'text') return;
-  if (
-    node.ref === SURFACE_REF ||
-    node.ref === `${SURFACE_REF}-content` ||
-    node.ref === `${SURFACE_REF}-mount`
-  )
+  if (node.ref?.startsWith(SURFACE_REF))
     throw new Error('[RuntimeBox] reserved surface ref is in use.');
   for (const child of node.children ?? []) assertAvailableRef(child);
 }
@@ -46,7 +48,7 @@ function assertCanvasFamily(family: ProjectionFamilyId): void {
     throw new Error(`[RuntimeBox] unsupported canvas family: ${String(family)}`);
 }
 
-/** Flatten only opted-in Website surfaces. Vue 2 cannot consume a mixed
+/** Flatten only Website-owned surfaces. Vue 2 cannot consume a mixed
  * string/object style array; parse declaration strings before crossing the
  * existing normalized surface channel. Authored entries keep their order. */
 function portalSurfaceStyle(
@@ -158,26 +160,17 @@ export function createRuntimePreviewSurface(
     if (node.ref) refCounts.set(node.ref, (refCounts.get(node.ref) ?? 0) + 1);
     const children = node.children?.map(project);
     const changedChildren = children?.some((child, index) => child !== node.children![index]);
-    if (node.kind === 'proto' && node.previewTheme !== undefined) {
-      // Validate only the opt-in addition; preserve existing setup/props input behavior.
-      assertDemoSpec({
-        type: 'demo',
-        root: {
-          kind: 'proto',
-          prototypeId: node.prototypeId,
-          ref: node.ref,
-          previewTheme: node.previewTheme,
-          surfaceStyle: node.surfaceStyle,
-        },
-      });
+    if (node.kind === 'proto' && LEAVES_PREVIEW.test(node.prototypeId)) {
+      const ref = node.ref ?? `${SURFACE_REF}-portal-${ownedSurfaces.size}`;
       const projected = {
         ...node,
+        ref,
         children,
         // A theme boundary, not the single RuntimeBox canvas identity.
         className: [node.className, 'pui-runtime-preview-owned-surface'].filter(Boolean).join(' '),
         surfaceStyle: portalSurfaceStyle(theme, node.surfaceStyle),
       };
-      ownedSurfaces.set(node.ref!, {
+      ownedSurfaces.set(ref, {
         node: projected,
         authored: node.surfaceStyle,
         initialStyle: Object.entries(projected.surfaceStyle),
@@ -188,7 +181,7 @@ export function createRuntimePreviewSurface(
   };
   const projectedRoot = project(child.root) as DemoNode;
   for (const ref of ownedSurfaces.keys()) {
-    if (refCounts.get(ref) !== 1)
+    if ((refCounts.get(ref) ?? 0) > 1)
       throw new Error('[RuntimeBox] owned portal surface ref must be unique.');
   }
   let surfaceApi: DemoRuntimeApi | null = null;
@@ -219,7 +212,7 @@ export function createRuntimePreviewSurface(
       const localRefs = Object.create(null) as Record<string, HTMLElement>;
       const deletedRefs = new Set<PropertyKey>();
       const isReservedRef = (key: PropertyKey) =>
-        key === SURFACE_REF || key === `${SURFACE_REF}-mount` || key === `${SURFACE_REF}-content`;
+        typeof key === 'string' && key.startsWith(SURFACE_REF);
       const isLiveRef = (key: PropertyKey): key is string =>
         Reflect.isExtensible(localRefs) &&
         typeof key === 'string' &&

@@ -57,6 +57,8 @@ The original Title-only scope and local-run boundary above describe that impleme
 
 The separate Website consumer repair explicitly opts the existing public demo Content into the existing `ref` + `previewTheme: 'portal'` composition API. Preview owns the complete theme input, updates and cleanup through normalized `surfaceStyle`; no Prototype, Base, Compiler, IR, Adapter, automatic DOM inheritance or new public API is introduced. The generic preview README and real four-runtime public-demo tests map this opt-in.
 
+Since 2026-12-25 a demo no longer opts in: the preview gives its theme to every popup and mask by itself, and `previewTheme` is gone. The rest of this paragraph's rule stays.
+
 For this consumer follow-up, the browser oracle requires Title and Content heading/body variables to equal the default Neo `"DM Sans", ui-sans-serif, system-ui, sans-serif` stack and their computed families to match an independent browser-normalized copy of that fixed stack. An absent variable or fallback-only family is a failure. The existing DM Sans resource must also be loaded; its availability remains separately recorded and does not establish the font used by every glyph. New real-browser evidence is still required for the repaired candidate.
 
 Agent: dot

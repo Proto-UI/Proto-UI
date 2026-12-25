@@ -27,7 +27,6 @@ it.each(Object.entries(files))(
     expect(model.status).toBe('ready');
     if (model.status !== 'ready') throw new Error(model.reason);
     expect(model.mode).toBe(path.includes('-snap.') ? 'fraction' : 'intrinsic');
-    if (path.includes('brutalist')) expect(content[0].previewTheme).toBe('portal');
   }
 );
 
@@ -100,28 +99,5 @@ it.each(Object.entries(files).filter(([path]) => path.includes('shadcn')))(
     }
     expect(header!.className ?? '').not.toMatch(/(?:^|\s)p[xytrblse]?-\S+/);
     expect(footer!.className ?? '').not.toMatch(/(?:^|\s)p[xytrblse]?-\S+/);
-  }
-);
-
-// These examples share the public Drawer route, so an invalid portal blocks
-// unrelated native fixtures on that page before their own geometry is sampled.
-const portalExamples = import.meta.glob<DemoSpec>(
-  '../../src/content/docs/demo_components/drawer/demo-brutalist-drawer-*.demo.ts',
-  { eager: true, import: 'default' }
-);
-it.each(Object.entries(portalExamples))(
-  'keeps every public Brutalist Drawer portal mountable in %s',
-  (_path, demo) => {
-    expect(() => assertDemoSpec(demo)).not.toThrow();
-    const content = panels(demo.root);
-    expect(content.length).toBeGreaterThan(0);
-    for (const panel of content) expect(panel.previewTheme).toBe('portal');
-    expect(new Set(content.map((panel) => panel.ref)).size).toBe(content.length);
-
-    const missingRef = structuredClone(demo);
-    delete panels(missingRef.root)[0].ref;
-    expect(() => assertDemoSpec(missingRef)).toThrow(
-      'previewTheme requires portal and a nonempty ref'
-    );
   }
 );
