@@ -28,12 +28,6 @@ implementations:
     path: packages/prototypes/brutalist/test/theme.test.ts
     required: true
     consumesCases: [T-CONTENT-SELECTION-AFFORDANCE-0001-CASE-THEME-PAINT]
-  - id: theme-selection-web-observation
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
-    required: true
-    consumesCases: [T-CONTENT-SELECTION-AFFORDANCE-0001-CASE-THEME-PAINT]
   - id: core-selection-affordance-subject-validation
     kind: module-test
     status: passing

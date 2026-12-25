@@ -6,7 +6,6 @@ import {
   corepackInvocation,
   OPT_IN_PRODUCTION_BROWSER_OWNERS,
   PRODUCTION_BROWSER_SUITES,
-  PRODUCTION_BUILT_NAVIGATION_SUITES,
 } from './runtime-test-plan.mjs';
 
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
@@ -22,7 +21,6 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
   return suites.filter(
     (suite, index) =>
       index % shardTotal === shardIndex - 1 &&
-      !PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite) &&
       !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );
 }
