@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Checkbox'
-description: '基于 Base Checkbox 的 Liquid Glass 光学材质复选框组件，支持选中染色、半选状态与高对比度不透明回退。'
+description: 'macOS 样式的复选框：16 宽，没有描边和玻璃，支持半选。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Checkbox 将光学折射表面与克制的选中染色结合到 20px 同心圆角方框中，支持未选、已选与半选（`indeterminate`）状态，并在减弱透明度、增强对比度或禁用态下自动保持可读的不透明表面。
+Liquid Glass Checkbox 按 macOS 的复选框绘制：方框 16 宽、圆角 5，没有描边；未选是浅灰底，选中与半选是蓝底白标记。Apple 的复选框不用玻璃，因此这里也没有。iOS 没有复选框，单项设置请用 Switch。
 
 ## 预览
 
@@ -37,11 +37,11 @@ Liquid Glass Checkbox 当前以 Proto UI 工作区源码提供，从 `@proto.ui/
   label="Liquid Glass Checkbox 用法示例"
 />
 
-### 材质层次与无障碍
+### 无障碍
 
-- **光学材质与染色**：默认 `material="auto"` 在支持背景源的宿主上请求光学折射，选中与半选态叠加主题主色染色（`tint: 'style-fill'`）；`Indicator` 保持纯被动绘制，不叠加第二层玻璃材质（避免 glass-on-glass）。
-- **系统偏好自动回退**：当系统开启减少透明度、增强对比度、强制颜色模式或控件处于禁用态时，自动切换为满足对比度要求的不透明填充；开启减弱动态效果时自动停用按压形变。
-- **显式不透明表面**：在密集表单或纯色面板上可传入 `material="opaque"`，关闭光学效果并保留完整的选中与焦点反馈。
+- **增强对比度**：空方框显示描边，选中时改用更深的蓝色。
+- **非颜色提示**：对勾与横线始终区分选中和半选，不只靠颜色。
+- **点击范围**：方框很小，请像示例那样用 `Label` 关联文字，让整行都能点。
 
 ## 示例
 
@@ -55,20 +55,10 @@ Liquid Glass Checkbox 当前以 Proto UI 工作区源码提供，从 `@proto.ui/
 
 ### 禁用与只读
 
-禁用态采用低饱和度不透明表面而非整体降透，确保在彩色背景上依然保持清晰边界与可读对勾。
+禁用时整个控件连同标记一起变淡，与 macOS 相同。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-checkbox-disabled"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### 光学材质与不透明对比
-
-对比 `material="auto"` 与 `material="opaque"` 在彩色背景上的表现。
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-checkbox-material"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -96,7 +86,6 @@ Liquid Glass Checkbox 当前以 Proto UI 工作区源码提供，从 `@proto.ui/
 <ApiPropsTable
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'checked', type: 'boolean | undefined', default: '非受控' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'indeterminate', type: 'boolean | undefined', default: '非受控' },
@@ -111,7 +100,7 @@ Liquid Glass Checkbox 当前以 Proto UI 工作区源码提供，从 `@proto.ui/
 
 ### Indicator
 
-`Indicator` 不声明额外属性，也不请求独立光学材质，自动随最近的 `Root` 同步对勾或半选横线，暴露 `checked`、`indeterminate`、`isChecked()` 与 `isIndeterminate()`。
+`Indicator` 不声明额外属性，自动随最近的 `Root` 同步对勾或半选横线，暴露 `checked`、`indeterminate`、`isChecked()` 与 `isIndeterminate()`。
 
 ## 参考
 

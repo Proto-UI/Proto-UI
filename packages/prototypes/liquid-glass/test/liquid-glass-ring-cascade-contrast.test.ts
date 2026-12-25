@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import inputRoot from '../src/input';
 import separatorRoot from '../src/separator';
+import { checkboxGroupAll, checkboxGroupItem, checkboxGroupRoot } from '../src/checkbox-group';
 import { toolbarRoot } from '../src/toolbar';
 import { tooltipRoot, tooltipContent } from '../src/tooltip';
 import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
@@ -19,6 +20,9 @@ import { menubarRoot, menubarContent, menubarItem } from '../src/menubar';
 for (const proto of [
   inputRoot,
   separatorRoot,
+  checkboxGroupRoot,
+  checkboxGroupItem,
+  checkboxGroupAll,
   toolbarRoot,
   tooltipRoot,
   tooltipContent,
@@ -104,6 +108,33 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await change({ '(prefers-contrast: more)': true });
     expect(tokens(field)).toEqual(expect.arrayContaining(['border', 'border-muted-foreground']));
     expect(tokens(field)).not.toContain('border-transparent');
+  });
+
+  it('draws checkbox rows stronger for more contrast and fades a disabled row whole', async () => {
+    const change = stubMatchMedia({});
+    const [root, all, on, off] = [
+      checkboxGroupRoot,
+      checkboxGroupAll,
+      checkboxGroupItem,
+      checkboxGroupItem,
+    ].map((proto) => document.createElement(proto.name));
+    setElementProps(root!, { value: ['a'] });
+    setElementProps(on!, { value: 'a' });
+    setElementProps(off!, { value: 'b', disabled: true });
+    root!.append(all!, on!, off!);
+    document.body.append(root!);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+    await settle();
+    const box = (row: HTMLElement) => tokens(row.querySelector('span')!);
+    expect(box(on!)).toContain('bg-primary');
+    expect(box(off!)).toContain('border-transparent');
+    expect(tokens(off!)).toContain('data-[disabled]:opacity-40');
+    expect(box(off!)).not.toContain('opacity-40');
+    await change({ '(prefers-contrast: more)': true });
+    await settle();
+    expect(box(on!)).toContain('bg-primary-strong');
+    expect(box(all!)).toContain('bg-primary-strong');
+    expect(box(off!)).toContain('border-foreground');
   });
 
   it('withdraws translucent details on missing or conflicting facts and restores them live', async () => {

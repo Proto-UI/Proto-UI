@@ -14,7 +14,6 @@ const ACTIVE_CARD_CLASSES = ['border-primary', 'bg-secondary'];
 const IDLE_CARD_CLASSES = ['border-border', 'bg-background'];
 
 // Concentric container (rounded-2xl + p-1) with inner rounded-xl cards.
-// Items inside elevated cards opt out via material="opaque" to avoid glass-on-glass.
 function planCard(value: string, title: string, description: string): DemoNode {
   const key = `lg-plan-${value}`;
   return {
@@ -33,7 +32,7 @@ function planCard(value: string, title: string, description: string): DemoNode {
             ref: `${key}-label`,
             associations: { controlLabel: key },
             props: { naming: true, activation: true },
-            className: 'cursor-pointer text-sm font-medium leading-none',
+            className: 'cursor-pointer text-sm font-medium',
             children: [title],
           },
           {
@@ -48,7 +47,7 @@ function planCard(value: string, title: string, description: string): DemoNode {
         prototypeId: 'liquid-glass-radio-group-item',
         ref: key,
         className: 'mt-0.5',
-        props: { value, material: 'opaque' },
+        props: { value },
         associations: { controlLabel: key },
         children: [{ kind: 'proto', prototypeId: 'liquid-glass-radio-group-indicator' }],
       },

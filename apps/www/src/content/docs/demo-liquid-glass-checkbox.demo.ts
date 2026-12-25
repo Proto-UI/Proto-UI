@@ -30,12 +30,13 @@ function checkboxRow(
 
   return {
     kind: 'box',
-    className: 'flex min-w-0 items-start gap-3',
+    className: 'flex min-w-0 items-start gap-2',
     children: [
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-checkbox-root',
         ref,
+        className: 'mt-[3px]',
         props,
         associations: { controlLabel: key },
         children: [
@@ -81,10 +82,6 @@ export default {
           checkboxRow('disabled', 'Enable archived alerts', {
             defaultChecked: true,
             disabled: true,
-          }),
-          checkboxRow('opaque', 'Use high-contrast opaque surface', {
-            defaultChecked: true,
-            material: 'opaque',
           }),
         ],
       },

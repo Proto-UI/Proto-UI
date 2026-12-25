@@ -4,7 +4,7 @@ function row(ref: string, text: string, props: Record<string, unknown>): DemoNod
   const key = `lg-disabled-${ref}`;
   return {
     kind: 'box',
-    className: 'flex items-center gap-3',
+    className: 'flex items-center gap-2',
     children: [
       {
         kind: 'proto',

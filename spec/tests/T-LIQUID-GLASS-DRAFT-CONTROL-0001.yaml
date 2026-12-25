@@ -27,7 +27,6 @@ cases:
     title: Standalone Checkbox neutral, checked, mixed and disabled paint in both modes with preserved focus and activation
     covers:
       - P-LIQUID-GLASS-CHECKBOX-VISUAL
-      - P-LIQUID-GLASS-CHECKBOX-REFERENCE-COLOR
       - P-LIQUID-GLASS-CHECKBOX-INDICATOR-VISUAL
     expectation: checkbox-appearance-and-interaction
 implementations:

@@ -303,7 +303,7 @@ describe('Liquid Glass draft control projections through the real Web Component 
     click(root);
     await flush();
     expect(indicator.getExposes().isChecked()).toBe(true);
-    expect(indicator.querySelector('path')?.getAttribute('d')).toBe('M4.5 8 7 11 11.5 5');
+    expect(indicator.querySelector('path')?.getAttribute('d')).toBe('M3.8 8.7 6.7 11.9 12 4.6');
     expect(root.querySelector('input, button')).toBeNull();
   });
 
@@ -778,88 +778,30 @@ function feedbackFixture() {
   };
 }
 
-const candidate = (checked: boolean, pressed = false) => ({
-  intent: 'liquid-glass',
-  variant: 'regular',
-  ...(checked ? { tint: 'style-fill' } : {}),
-  deformation: { kind: 'press', phase: pressed ? 'pressed' : 'rest', contact: 'pointer' },
-});
-
 describe('Liquid draft controls: exact functional material ownership and complete fallback', () => {
-  it.each([
-    { prototype: checkboxRoot, parent: null, key: null },
-    { prototype: radioGroupItem, parent: radioGroupRoot, key: 'value' },
-  ])(
-    'keeps one readable material owner for $prototype.name across state, focus and disabled',
-    async ({ prototype, parent, key }) => {
+  it.each([checkboxRoot, radioGroupItem])(
+    'paints $name flat: grey, blue when chosen, and stronger for more contrast',
+    async (prototype) => {
       const f = feedbackFixture();
       try {
-        const root = parent ? await f.create(parent) : null;
-        const c = await f.create(
-          prototype,
-          key ? { value: 'a' } : { checked: false },
-          root?.target
-        );
-        const setChecked = (
-          checked: boolean,
-          disabled = false,
-          material: 'auto' | 'opaque' = 'auto'
-        ) => {
-          if (key) {
-            c.set({ value: 'a', material });
-            root!.set({ value: checked ? 'a' : '', disabled });
-          } else c.set({ checked, disabled, material });
-        };
-        if (root) expect(root.frame().material).toEqual({ slot: null, candidates: [] });
-        for (const checked of [false, true]) {
-          setChecked(checked);
-          expect(c.frame().material.slot).toMatchObject({
-            version: 2,
-            source: { kind: 'in-app-backdrop' },
-            fallback: { fill: 'style', foreground: 'style' },
-          });
-          expect(c.frame().material.candidates).toEqual([candidate(checked)]);
-          for (const theme of ['light', 'dark'] as const) {
-            const fallback = resolveMaterialStyle(c.tokens(), THEME[theme]);
-            if (!checked) expect(fallback.provenance).toBe('post-patch-complete');
-            expect(fallback.competingPaint).toEqual([]);
-            expect(fallback.fill?.[3]).toBe(1);
-            expect(fallback.foreground?.[3]).toBe(1);
-            // White on Apple's blue is about 3.5:1; theme.test.ts holds the strong pair to 4.5:1.
-            expect(colorContrast(fallback.fill!, fallback.foreground!)).toBeGreaterThanOrEqual(
-              checked ? 3 : 4.5
-            );
-          }
-          c.fire('pointer.down');
-          expect(c.frame().material.candidates).toEqual([candidate(checked, true)]);
-          c.fire('pointer.cancel');
-          expect(c.frame().material.candidates).toEqual([candidate(checked)]);
-          expect(c.events).toEqual([]);
-          c.focus();
-          expect(c.tokens()).toContain('forced-colors-focus-outline');
-          expect(c.state().checked.get()).toBe(checked);
-          setChecked(checked, true);
-          expect(c.state().disabled.get()).toBe(true);
-          expect(c.state().checked.get()).toBe(checked);
-          expect(c.frame().material.candidates).toEqual([]);
-          expect(c.tokens()).toContain('cursor-not-allowed');
-          expect(c.tokens()).not.toContain('opacity-50');
-          for (const theme of ['light', 'dark'] as const) {
-            const disabled = resolveMaterialStyle(c.tokens(), THEME[theme]);
-            expect(disabled.fill?.[3]).toBe(1);
-            expect(disabled.foreground?.[3]).toBe(1);
-            expect(colorContrast(disabled.fill!, disabled.foreground!)).toBeGreaterThanOrEqual(3);
-          }
-          setChecked(checked, false, 'opaque');
-          expect(c.frame().material.candidates).toEqual([]);
-        }
-        expect(c.frames.every((frame) => frame.material.candidates.length <= 1)).toBe(true);
-        const view = c.frame().view;
-        await c.session.unmount();
-        expect(c.release).toHaveBeenCalledWith(view);
-        await c.session.mount();
-        expect(c.frame().view).toBeGreaterThan(view);
-        expect(c.frame().material.candidates).toEqual([]);
+        const group = prototype === radioGroupItem ? await f.create(radioGroupRoot) : null;
+        const control = await f.create(prototype, group ? { value: 'a' } : {}, group?.target);
+        const choose = (checked: boolean, disabled = false) =>
+          group
+            ? group.set({ value: checked ? 'a' : '', disabled })
+            : control.set({ checked, disabled });
+        const fill = () => control.tokens().filter((token) => token.startsWith('bg-'));
+        choose(false);
+        expect(fill()).toEqual(['bg-slider-track']);
+        f.preference('preference.contrast', 'more');
+        expect(control.tokens()).toContain('border-foreground');
+        choose(true);
+        expect(fill()).toEqual(['bg-primary-strong']);
+        f.preference('preference.contrast', 'no-preference');
+        expect(fill()).toEqual(['bg-primary']);
+        choose(true, true);
+        expect(control.tokens()).toContain('opacity-40');
+        expect(control.frame().material).toEqual({ slot: null, candidates: [] });
       } finally {
         await f.dispose();
       }
