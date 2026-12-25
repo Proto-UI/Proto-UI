@@ -15,7 +15,7 @@ This family follows Apple in shape, spacing and colour, not only in glass. Read 
 | One main action | One blue fill in a view. Everything else is quiet grey or plain text. |
 | Red is text | A destructive action has red text on the quiet fill, not a red button. |
 | Corners share a centre | An inner corner is the outer radius minus the distance between the two. Capsules inside panels do this by themselves. A card of form rows keeps its own 26, also inside a popover of 34. |
-| Never glass on glass | Commands inside a glass panel are flat. |
+| Never glass on glass | Commands inside a glass panel are flat. Only the lens of a held control may lie over one other glass, while it is held. |
 | Text starts left | Titles and messages of alerts are aligned to the start, not centred. |
 
 ## Touch and pointer
