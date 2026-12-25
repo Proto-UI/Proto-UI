@@ -199,6 +199,8 @@ export interface FocusScopeHandle<P extends PropsBaseType = PropsBaseType> {
   isActive(): boolean;
 
   configure(patch: FocusScopeConfigPatch): void;
+  setTrap(trap: boolean): void;
+  setLoop(loop: boolean): void;
   getRoving(): FocusRovingHandle<P> | null;
 }
 
