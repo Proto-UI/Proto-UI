@@ -50,15 +50,7 @@ The inventory derives exported families from the same policy and package manifes
 
 Every evidence field starts as `not-run`. The current inventory does not replace #1042's historical 518 routes/5,784 cells, #1141's retained Dropdown anatomy evidence or #1175's original Camoufox R5 driver/archive and matrix. A source count is not browser, package-installation, real-application, physical-device or assistive-technology acceptance.
 
-The focused current-source reading regression uses actual public Base Button, Shadcn Button and Shadcn Dialog pages:
-
-```sh
-PROTO_UI_RUNTIME_EVIDENCE_DIR=/tmp/release-website-evidence \
-corepack pnpm@10.32.1 exec vitest run apps/www/test/release-docs-reading.browser.test.ts \
-  --maxWorkers=1 --minWorkers=1 --no-file-parallelism
-```
-
-Its 24 separately terminal cases cover both locales, 320/390/1280 CSS-pixel viewport profiles, no-JavaScript source and command reading, the four declared Preview/Usage hosts, a separately labelled 200% CSS-text scenario, keyboard expansion, actual document navigation and an explicit Astro owner lifecycle probe. The suite retains JSON, source hashes and screenshots on success and failure. It uses the shared source server and keeps Chromium's sandbox enabled. Supply `CHROME_PATH` when the standard browser path is unavailable; environment launch failures remain failures. Captures still need visual review. This bounded regression does not complete the historical route matrices or replace installed consumer and real assistive-technology results.
+Browser checks of the website itself are short journeys: `apps/www/test/docs/site-journeys.browser.test.ts` on the development server and `apps/www/test/docs/site-search-production.browser.test.ts` on the built site.
 
 ## Internal documentation hygiene and readability checks
 

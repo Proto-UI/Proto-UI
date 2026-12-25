@@ -12,7 +12,7 @@ import {
   type StyledMenuItemStates,
   type StyledMenuLabelProps,
 } from '@proto.ui/prototypes-base/menu-primitives/styled';
-import { asHeldMenu } from './held-panel';
+import { asHeldMenu } from './held-panel.proto';
 import { renderMenuMark } from './menu-mark';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
 import {

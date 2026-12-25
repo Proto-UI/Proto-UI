@@ -26,7 +26,7 @@ verifies:
   tests: [T-BASE-DROPDOWN-COMPOSITION-0001]
 sources:
   - path: packages/prototypes/liquid-glass/src/dropdown/content.proto.ts
-  - path: packages/prototypes/liquid-glass/src/held-panel.ts
+  - path: packages/prototypes/liquid-glass/src/held-panel.proto.ts
 revisions:
   - version: 0.4.0-alpha.0
     change: refined

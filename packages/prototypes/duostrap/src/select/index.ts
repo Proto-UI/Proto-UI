@@ -5,6 +5,7 @@ import selectItemTextProto from './item-text.proto';
 import selectGroupProto from './group.proto';
 import selectLabelProto from './label.proto';
 import selectSeparatorProto from './separator.proto';
+import selectValueProto from './value.proto';
 import type {
   DuostrapSelectGroupExposes,
   DuostrapSelectGroupProps,
@@ -14,14 +15,18 @@ import type {
   DuostrapSelectSeparatorExposes,
   DuostrapSelectSeparatorProps,
   DuostrapSelectSurfaceProps,
+  DuostrapSelectValueExposes,
+  DuostrapSelectValueProps,
   DuostrapSelectViewportProps,
 } from './types';
 
 export { default as selectRoot, default as duostrapSelectRoot } from './root.proto';
 export { default as selectTrigger, default as duostrapSelectTrigger } from './trigger.proto';
-export { default as selectValue, default as duostrapSelectValue } from './value.proto';
 export { default as selectContent, default as duostrapSelectContent } from './content.proto';
 export { default as selectItem, default as duostrapSelectItem } from './item.proto';
+
+const selectValue: Prototype<DuostrapSelectValueProps, DuostrapSelectValueExposes> =
+  selectValueProto as Prototype<DuostrapSelectValueProps, DuostrapSelectValueExposes>;
 
 const selectSurface: Prototype<DuostrapSelectSurfaceProps> =
   selectSurfaceProto as Prototype<DuostrapSelectSurfaceProps>;
@@ -37,6 +42,8 @@ const selectSeparator: Prototype<DuostrapSelectSeparatorProps, DuostrapSelectSep
   selectSeparatorProto as Prototype<DuostrapSelectSeparatorProps, DuostrapSelectSeparatorExposes>;
 
 export {
+  selectValue,
+  selectValue as duostrapSelectValue,
   selectSurface,
   selectSurface as duostrapSelectSurface,
   selectViewport,

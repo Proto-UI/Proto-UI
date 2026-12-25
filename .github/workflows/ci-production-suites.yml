@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4]
     env:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PROTO_UI_EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -78,7 +78,7 @@ jobs:
           }
           JS
 
-      - name: Run production browser shard ${{ matrix.shard }}/5
+      - name: Run production browser shard ${{ matrix.shard }}/4
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
@@ -86,7 +86,7 @@ jobs:
           export PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR="$PROTO_UI_MATERIAL_EVIDENCE_DIR/shadcn-toggle-evidence"
           mkdir -p "$PROTO_UI_MATERIAL_EVIDENCE_DIR"
           printf '%s\n' "$CANDIDATE_SHA" > "$PROTO_UI_MATERIAL_EVIDENCE_DIR/source-sha.txt"
-          node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/5
+          node scripts/test/run-production-browser-shard.mjs --shard ${{ matrix.shard }}/4
 
       - name: Retain Brutalist Item contrast traces on the owning shard
         if: always()

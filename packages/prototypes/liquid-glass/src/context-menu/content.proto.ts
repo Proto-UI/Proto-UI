@@ -4,7 +4,7 @@ import {
   type ContextMenuContentProps as BaseContextMenuContentProps,
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
-import { asHeldMenu } from '../held-panel';
+import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU } from '../overlay-surface';
 
 export type ContextMenuContentProps = BaseContextMenuContentProps & {

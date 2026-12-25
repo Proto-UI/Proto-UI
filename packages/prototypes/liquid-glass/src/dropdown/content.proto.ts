@@ -4,7 +4,7 @@ import {
   type DropdownContentProps as BaseDropdownContentProps,
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { asHeldMenu } from '../held-panel';
+import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU } from '../overlay-surface';
 
 export interface DropdownContentProps extends BaseDropdownContentProps {

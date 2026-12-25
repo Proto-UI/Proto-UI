@@ -3,7 +3,7 @@ import {
   asSelectSurface,
   SELECT_AUTHORING_CONTEXT,
 } from '@proto.ui/prototypes-base/select/surface/proto';
-import { asHeldMenu } from '../held-panel';
+import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU_SURFACE } from '../overlay-surface';
 
 // In the complete Surface/Viewport/ItemText composition Content is only the

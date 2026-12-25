@@ -210,6 +210,12 @@
       "import": "./dist/select/surface.proto.js",
       "default": "./dist/select/surface.proto.js"
     },
+    "./select/value/proto": {
+      "proto": "./src/select/value.proto.ts",
+      "types": "./dist/select/value.proto.d.ts",
+      "import": "./dist/select/value.proto.js",
+      "default": "./dist/select/value.proto.js"
+    },
     "./select/viewport/proto": {
       "proto": "./src/select/viewport.proto.ts",
       "types": "./dist/select/viewport.proto.d.ts",

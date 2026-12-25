@@ -293,6 +293,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectSurface and asSelectSurface used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './select/value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectValue and asSelectValue used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/viewport/proto': {
           kind: 'non-component',
           reason:

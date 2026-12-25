@@ -4,7 +4,7 @@ import {
   type MenubarContentProps as BaseMenubarContentProps,
   type MenubarContentExposes,
 } from '@proto.ui/prototypes-base/menubar';
-import { asHeldMenu } from '../held-panel';
+import { asHeldMenu } from '../held-panel.proto';
 import { EDGE, MENU } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {

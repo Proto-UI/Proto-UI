@@ -1,13 +1,12 @@
 # Coverage matrix utilities
 
-Lightweight scripts for consumer matrix views and website bundle/markup verification.
+Lightweight scripts for consumer matrix views and website bundle verification.
 
 ## Scripts
 
 - `render-consumer-matrices.mjs` (`pnpm coverage:matrices:render` / `pnpm coverage:matrices:check`): keeps `internal/website/self-hosting-coverage-matrix.md` and `internal/agent-harness/dogfood-coverage-matrix.md` synced with their canonical `.json` sources.
 - `api-convergence.mjs` (`pnpm coverage:api-convergence` / `pnpm coverage:api-convergence:write`): incremental S0a inventory for the 1,033 Proto files and 3,078 prototype exports, a deterministic governed-import resolution census, the observed D3 diagnostic checklist, and real lowering/validation/emission receipts for eight fixed samples across six targets. It uses the compiler frontend and target APIs, never CLI service internals or compiler behavior overrides. The sample phase has a 30-second wall-clock guard; the census is reported separately and is not a full 3,078-entry compile.
 - `check-website-production-bundle.mjs` (`pnpm check:website-production-bundle`): validates the built `apps/www` Rollup module graph so server-only prerender modules and lazy demo runtimes stay out of static browser entries.
-- `website-markup-provenance.mjs`: HTML/DOM comparison helpers used by `apps/www/test/docs/website-markup-provenance.browser.test.ts`.
 
 ## Validation
 
