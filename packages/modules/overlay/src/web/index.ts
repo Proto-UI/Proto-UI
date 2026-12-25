@@ -12,6 +12,8 @@ export interface OverlayScope {
   trap?: boolean;
   loop?: boolean;
   restore?: 'trigger' | 'previous' | 'none';
+  /** What moves the focus. Without it the browser decides whether a focus ring shows. */
+  reason?: 'programmatic' | 'keyboard' | 'pointer';
 }
 export interface OverlayLayerInputs {
   open: boolean;
@@ -62,7 +64,10 @@ function isRealmNode(doc: Document | null | undefined, value: unknown): value is
   );
 }
 
-function isRealmHtmlElement(doc: Document | null | undefined, value: unknown): value is HTMLElement {
+function isRealmHtmlElement(
+  doc: Document | null | undefined,
+  value: unknown
+): value is HTMLElement {
   if (!value || typeof value !== 'object') return false;
   const RealmHTMLElement = doc?.defaultView?.HTMLElement;
   if (typeof RealmHTMLElement === 'function' && value instanceof RealmHTMLElement) return true;
@@ -100,14 +105,17 @@ function activeEl(doc: Document): HTMLElement | null {
   return isRealmHtmlElement(doc, cur) ? cur : null;
 }
 
-function focusEl(target: HTMLElement | null | undefined): boolean {
+function focusEl(target: HTMLElement | null | undefined, reason?: OverlayScope['reason']): boolean {
   if (
     !target?.isConnected ||
     target.matches(':disabled,[aria-disabled="true"]') ||
     target.closest('[inert]')
   )
     return false;
-  target.focus({ preventScroll: true });
+  target.focus({
+    preventScroll: true,
+    ...(reason === 'pointer' ? { focusVisible: false } : {}),
+  } as FocusOptions);
   return target.matches(':focus') || activeEl(target.ownerDocument) === target;
 }
 
@@ -128,9 +136,9 @@ function tabbable(root: HTMLElement) {
     .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
 
-function enter(layer: Layer, container = false, last = false) {
+function enter(layer: Layer, container = false, last = false, reason?: OverlayScope['reason']) {
   const els = container ? [] : tabbable(layer.root);
-  return focusEl((last ? els.at(-1) : els[0]) ?? layer.root);
+  return focusEl((last ? els.at(-1) : els[0]) ?? layer.root, reason);
 }
 
 class LayerStack {
@@ -264,7 +272,7 @@ class LayerStack {
     const triggers = scope.restore === 'trigger' ? (layer.regions.trigger?.() ?? []) : [];
     const opener =
       layer.previous && triggers.includes(layer.previous) ? layer.previous : triggers[0];
-    if (focusEl(opener) || focusEl(layer.previous)) return;
+    if (focusEl(opener, scope.reason) || focusEl(layer.previous, scope.reason)) return;
     const parent = this.focusScope();
     if (parent?.read().scope?.trap) enter(parent);
   }
@@ -476,7 +484,7 @@ export class OverlaySurface {
           inputs.scope.entry !== 'manual' &&
           doc[stackKey]?.focusScope() === this.#layer
         )
-          enter(this.#layer, inputs.scope.entry === 'container');
+          enter(this.#layer, inputs.scope.entry === 'container', false, inputs.scope.reason);
       }
     };
     geometry.listen(signal, update);

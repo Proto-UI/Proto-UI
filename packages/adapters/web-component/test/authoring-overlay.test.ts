@@ -1,0 +1,181 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import {
+  asAccessible,
+  createAnatomyFamily,
+  definePrototype,
+  type DismissReason,
+  type PresenceSample,
+} from '@proto.ui/core/authoring';
+
+const FAMILY = createAnatomyFamily('AuthoringOverlay', {
+  roles: { root: { cardinality: { min: 1, max: 1 } }, anchor: {}, layer: {} },
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'anchor' },
+    { kind: 'contains', parent: 'root', child: 'layer' },
+  ],
+});
+const asked: DismissReason[] = [];
+const phases: PresenceSample['phase'][] = [];
+
+const root = definePrototype({
+  name: 'authoring-overlay-root',
+  setup(def) {
+    def.anatomy.claim(FAMILY, { role: 'root' });
+    return (r) => r.slot();
+  },
+});
+const anchor = definePrototype({
+  name: 'authoring-overlay-anchor',
+  setup(def) {
+    def.anatomy.claim(FAMILY, { role: 'anchor' });
+    return (r) => r.slot();
+  },
+});
+const layer = definePrototype({
+  name: 'authoring-overlay-layer',
+  setup(def) {
+    def.anatomy.claim(FAMILY, { role: 'layer' });
+    const props = def.props.define({
+      open: { type: 'boolean', default: false },
+      protect: { type: 'boolean', default: false },
+      duration: { type: 'number', default: 0 },
+      side: { type: 'string', options: ['top', 'bottom'], default: 'bottom' },
+      by: { type: 'string', options: ['keyboard', 'pointer'], default: 'keyboard' },
+    });
+    const dismiss = def.action<[DismissReason], void>('dismiss', (_run, reason) => {
+      asked.push(reason);
+    });
+    const phase = def.state.define<PresenceSample['phase']>('phase', {
+      initialize: () => 'absent',
+    });
+    const sample = def.action<[PresenceSample], void>('sample', (run, next) => {
+      phases.push(next.phase);
+      run.set(phase, next.phase);
+    });
+    const outside = def.derive('outside', (read) => !read.get(props.protect));
+    def.view.overlay({ open: props.open, family: FAMILY, trigger: 'anchor' });
+    def.view.positioning({ placement: props.side, align: 'start', sideOffset: 4 });
+    def.view.boundary({
+      closeOnEscape: true,
+      closeOnOutsidePress: outside,
+      closeOnFocusOutside: outside,
+      onDismiss: dismiss,
+    });
+    def.view.focusScope({ entry: 'first', restore: 'none', reason: props.by });
+    def.view.presence({
+      present: props.open,
+      mode: 'transition',
+      duration: props.duration,
+      onSample: sample,
+    });
+    asAccessible().state(
+      'busy',
+      def.derive('moving', (read) => read.get(phase) === 'unmounting')
+    );
+    return (r) => r.slot();
+  },
+});
+for (const proto of [root, anchor, layer]) AdaptToWebComponent(proto as never);
+
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+async function fixture(props: Record<string, unknown> = {}) {
+  asked.length = phases.length = 0;
+  const nodes = {
+    root: document.createElement(root.name),
+    anchor: document.createElement(anchor.name),
+    layer: document.createElement(layer.name),
+    inside: document.createElement('button'),
+    outside: document.createElement('button'),
+  };
+  setElementProps(nodes.layer, props);
+  nodes.layer.append(nodes.inside);
+  nodes.root.append(nodes.anchor, nodes.layer);
+  document.body.append(nodes.root, nodes.outside);
+  await flush();
+  return {
+    ...nodes,
+    set: (next: object) => (setElementProps(nodes.layer, next as never), flush()),
+  };
+}
+afterEach(async () => {
+  document.body.replaceChildren();
+  await flush();
+  vi.useRealTimers();
+});
+const escape = (node: Element) =>
+  node.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+const press = (node: Element) => {
+  node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+  node.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, composed: true }));
+};
+
+it('asks its owner for each dismissal and stays open until the owner closes it', async () => {
+  const view = await fixture({ open: true });
+  expect(view.layer.parentNode).toBe(document.body);
+  escape(view.inside);
+  await flush();
+  press(view.outside);
+  await flush();
+  view.outside.focus();
+  await flush();
+  expect(asked).toEqual(['escape', 'outside.press', 'focus.outside']);
+  expect(view.layer.isConnected).toBe(true);
+  // A press on the part that the layer belongs to is not outside.
+  press(view.anchor);
+  await flush();
+  expect(asked).toHaveLength(3);
+  await view.set({ open: true, protect: true });
+  press(view.outside);
+  await flush();
+  expect(asked).toHaveLength(3);
+  escape(view.inside);
+  await flush();
+  expect(asked).toHaveLength(4);
+  await view.set({ open: false });
+  expect(phases.at(-1)).toBe('absent');
+  escape(view.outside);
+  await flush();
+  expect(asked).toHaveLength(4);
+});
+
+it('moves the focus in once for each opening, with the given reason', async () => {
+  const view = await fixture();
+  const focus = vi.spyOn(view.inside, 'focus');
+  await view.set({ open: true, by: 'pointer' });
+  expect(document.activeElement).toBe(view.inside);
+  expect(focus.mock.calls[0]).toEqual([{ preventScroll: true, focusVisible: false }]);
+  view.outside.focus();
+  await view.set({ open: true, by: 'keyboard', side: 'top' });
+  expect(document.activeElement).toBe(view.outside);
+  await view.set({ open: false });
+  focus.mockClear();
+  await view.set({ open: true, by: 'keyboard' });
+  expect(document.activeElement).toBe(view.inside);
+  expect(focus.mock.calls[0]).toEqual([{ preventScroll: true }]);
+});
+
+it('keeps the leaving view for its duration and turns back from there', async () => {
+  vi.useFakeTimers();
+  const view = await fixture({ open: true, duration: 100 });
+  // What is open from the start does not enter.
+  expect(phases).toEqual(['present']);
+  await view.set({ open: false, duration: 100 });
+  expect(phases.at(-1)).toBe('unmounting');
+  expect(view.layer.getAttribute('aria-busy')).toBe('true');
+  vi.advanceTimersByTime(60);
+  await view.set({ open: true, duration: 100 });
+  expect(phases.at(-1)).toBe('mounting');
+  vi.advanceTimersByTime(60);
+  await flush();
+  expect(phases.at(-1)).toBe('mounting');
+  vi.advanceTimersByTime(40);
+  await flush();
+  expect(phases.at(-1)).toBe('present');
+  await view.set({ open: false, duration: 100 });
+  vi.advanceTimersByTime(100);
+  await flush();
+  expect(phases).toEqual(['present', 'unmounting', 'mounting', 'present', 'unmounting', 'absent']);
+});

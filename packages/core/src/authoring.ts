@@ -7,7 +7,6 @@ import type {
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
-import type { BoundaryHandle } from './boundary';
 import type { ControlLabelFacade } from './control-label';
 import type {
   FocusableHandle,
@@ -23,6 +22,7 @@ import {
   type ImageViewRuntimeFacade,
   type TextControlRuntimeFacade,
 } from './authoring-motion.ts';
+import { createOverlaySurface } from './authoring-overlay.ts';
 import type { ImageViewHandle } from './image-view';
 import type { OverlayHandle } from './overlay';
 import {
@@ -730,9 +730,6 @@ type FocusRuntimeFacade = {
 type TriggerRuntimeFacade = { apply(): void };
 type OverlayRuntimeFacade = {
   getOverlay<P extends PropsBaseType = PropsBaseType>(): OverlayHandle<P>;
-};
-type BoundaryRuntimeFacade = {
-  getBoundary<P extends PropsBaseType = PropsBaseType>(): BoundaryHandle<P>;
 };
 type AxisRuntimeFacade = { declare<P extends PropsBaseType = PropsBaseType>(): AxisInputHandle<P> };
 type ScrollRuntimeFacade = {
@@ -1598,30 +1595,7 @@ function createAuthoringOwner(
 
   function installFocusScope(options: FocusScopeOptions): void {
     claimSingletonCap('focusScope');
-    const scope = (facades.focus as FocusRuntimeFacade | undefined)?.getScope();
-    if (!scope) return;
-    addSync(
-      (read) => ({
-        entry: options.entry,
-        restore: options.restore,
-        trap: options.trap === undefined ? undefined : Boolean(resolveInput(read, options.trap)),
-        loop: options.loop === undefined ? undefined : Boolean(resolveInput(read, options.loop)),
-      }),
-      (next) => {
-        const cfg = next as {
-          entry?: FocusScopeOptions['entry'];
-          restore?: FocusScopeOptions['restore'];
-          trap?: boolean;
-          loop?: boolean;
-        };
-        scope.configure({
-          ...(cfg.entry !== undefined ? { entry: cfg.entry } : {}),
-          ...(cfg.restore !== undefined ? { restore: cfg.restore } : {}),
-          ...(cfg.trap !== undefined ? { trap: cfg.trap } : {}),
-          ...(cfg.loop !== undefined ? { loop: cfg.loop } : {}),
-        });
-      }
-    );
+    surface.focusScope(options);
   }
 
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
@@ -2074,6 +2048,25 @@ function createAuthoringOwner(
     });
   }
 
+  const focusFacade = facades.focus as FocusRuntimeFacade | undefined;
+  const surface = createOverlaySurface({
+    def,
+    overlay: (facades.overlay as OverlayRuntimeFacade | undefined)?.getOverlay(),
+    port: (activeContext?.ports as Record<string, unknown> | undefined)?.overlay as never,
+    ...(focusFacade
+      ? { focus: { scope: () => focusFacade.getScope(), entry: () => focusFacade.getEntry() } }
+      : {}),
+    hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
+    isHandle: isCoreHandle,
+    resolve: resolveInput as never,
+    read: () => readView(),
+    sync: addSync,
+    run: () => runtime,
+    dismissed: (options, reason) => observeDelivery(submit(options.onDismiss, reason)),
+    sampled: (options, sample) => {
+      if (options.onSample !== undefined) observeDelivery(submit(options.onSample, sample));
+    },
+  });
   const definition: Definition = {
     view: {
       overlay(options) {
@@ -2082,23 +2075,7 @@ function createAuthoringOwner(
           throw new TypeError('[Authoring] view.overlay requires open');
         if (options.family !== undefined && !getAnatomyRoles(options.family))
           throw new TypeError('[Authoring] view.overlay family must come from createAnatomyFamily');
-        const overlay = (facades.overlay as OverlayRuntimeFacade | undefined)?.getOverlay();
-        if (!overlay) return;
-        addSync(
-          (read) => ({
-            open: Boolean(resolveInput(read, options.open)),
-            portal:
-              options.portal === undefined
-                ? undefined
-                : Boolean(resolveInput(read, options.portal)),
-          }),
-          (next) => {
-            const cfg = next as { open: boolean; portal?: boolean };
-            if (cfg.portal !== undefined) overlay.configure({ portal: cfg.portal });
-            if (cfg.open) overlay.openOverlay('controlled.sync');
-            else overlay.close('controlled.sync');
-          }
-        );
+        surface.overlay(options as Parameters<ViewDefinition['overlay']>[0]);
       },
       positioning(options) {
         claimSingletonCap('positioning');
@@ -2106,25 +2083,14 @@ function createAuthoringOwner(
         if ((options.x !== undefined) !== (options.y !== undefined))
           throw new TypeError('[Authoring] view.positioning requires x and y together');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        surface.positioning(options);
       },
       boundary(options) {
         claimSingletonCap('boundary');
         if (!options || options.onDismiss === undefined)
           throw new TypeError('[Authoring] view.boundary requires onDismiss');
         actions.get(options.onDismiss);
-        const boundary = (facades.boundary as BoundaryRuntimeFacade | undefined)?.getBoundary();
-        if (!boundary) return;
-        const off = boundary.subscribeOutside((ev) => {
-          if (!alive) return;
-          const reason: DismissReason =
-            ev.observation === 'focus.move'
-              ? 'focus.outside'
-              : ev.sample?.type === 'escape'
-                ? 'escape'
-                : 'outside.press';
-          observeDelivery(submit(options.onDismiss, reason));
-        });
-        disposers.push(off);
+        surface.boundary(options);
       },
       focusScope(options) {
         installFocusScope(options);
@@ -2299,10 +2265,7 @@ function createAuthoringOwner(
         if (!options || options.present === undefined)
           throw new TypeError('[Authoring] view.presence requires present');
         if (options.onSample !== undefined) actions.get(options.onSample);
-        addSync(
-          (read) => Boolean(resolveInput(read, options.present)),
-          (present) => runtime?.lifecycle?.setPresent?.(Boolean(present))
-        );
+        surface.presence(options);
       },
       material(options) {
         claimSingletonCap('material');
