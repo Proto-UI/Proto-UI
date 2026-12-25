@@ -127,6 +127,15 @@ List<T> protoListUnique<T>(List<T> values) {
 List<T> protoListWithout<T>(List<T> values, T item) =>
     values.where((value) => value != item).toList();
 
+List<T> protoPartsWhereIn<T>(
+  List<T> parts,
+  List<String> values,
+  String Function(T) read,
+) {
+  final wanted = values.toSet();
+  return parts.where((part) => wanted.contains(read(part))).toList();
+}
+
 List<T> protoListAppend<T>(List<T> values, T item) => [...values, item];
 
 List<T> protoListTake<T>(List<T> values, double count) {
