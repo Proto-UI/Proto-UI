@@ -536,6 +536,15 @@ function defEvent(
     exp = inputFields(ev),
     actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!,
     resp = a[2];
+  if (
+    ev.startsWith('host:') &&
+    (method === 'onGlobal' || actionBeh.params.length || resp !== undefined)
+  )
+    fail(
+      'producer/event',
+      site,
+      `Host event ${String(ev)} is local, payload-free, and has no default response.`
+    );
   let payload: IR.DataRef | undefined;
   if (exp && (actionBeh.params.length > 0 || resp !== undefined)) {
     payload = host.internRecord(
