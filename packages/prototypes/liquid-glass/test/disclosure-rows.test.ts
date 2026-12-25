@@ -77,7 +77,9 @@ describe('Liquid Glass Accordion rows', () => {
     document.documentElement.dataset.controlProfile = 'fine';
     const f = await mount({ openItems: ['a'] });
     expect(tokens(f.root)).toEqual(expect.arrayContaining(['bg-transparent', 'rounded-none']));
-    expect(tokens(f.trigger)).toEqual(expect.arrayContaining(['min-h-6', 'ps-0', 'text-[0.8125rem]']));
+    expect(tokens(f.trigger)).toEqual(
+      expect.arrayContaining(['min-h-6', 'ps-0', 'text-[0.8125rem]'])
+    );
     expect(f.trigger.firstElementChild).toBe(f.arrow());
     for (const el of document.querySelectorAll('[data-pui-style]'))
       expect(tokens(el)).not.toContain('border-t');
