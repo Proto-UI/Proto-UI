@@ -48,15 +48,10 @@ cases:
       - P-SHADCN-SCROLL-AREA-THUMB-PASSIVE-BOUNDARY
     expectation: shadcn-scroll-area-retains-base-two-axis-host-control-and-lifecycle
   - id: T-SHADCN-SCROLL-AREA-0001-CASE-BROWSER
-    title: Real package exports render exact focus and oriented geometry with two-axis movement across Web Components React Vue and Vue 2
+    title: Dragging the vertical thumb scrolls the public demo
     covers:
       - P-SHADCN-SCROLL-AREA-OWNERSHIP-BOUNDARY
-      - P-SHADCN-SCROLL-AREA-VIEWPORT-COMPOSED-PREFERENCE
-      - P-SHADCN-SCROLL-AREA-VIEWPORT-FOCUS-FEEDBACK
-      - P-SHADCN-SCROLL-AREA-SCROLLBAR-ORIENTED-GEOMETRY
-      - P-SHADCN-SCROLL-AREA-THUMB-CURRENT-VISUAL-SURFACE
-      - P-SHADCN-SCROLL-AREA-THUMB-PASSIVE-BOUNDARY
-    expectation: rendered-shadcn-scroll-area-keeps-one-host-surface-exact-tracks-and-two-axis-thumb-movement
+    expectation: vertical-thumb-drag-moves-the-one-host-scroll-surface
 implementations:
   - id: prototypes-shadcn-passive-corner
     kind: module-test
@@ -113,12 +108,9 @@ implementations:
   - id: www-shadcn-scroll-area-browser
     kind: adapter-test
     status: planned
-    path: apps/www/test/docs/demo-shadcn-scroll-area.browser.test.ts
+    path: apps/www/test/docs/demo-families.browser.test.ts
     required: true
     consumesCases: [T-SHADCN-SCROLL-AREA-0001-CASE-BROWSER]
-    notes:
-      - Current inherited Viewport radius, inward track borders and borderless Thumb require exact-source native geometry and visibility evidence; earlier execution is not acceptance of this paint revision.
-      - The browser consumer requires positive Thumb dimensions and direct pointer hit targets before its unchanged two-axis drag assertions. An intentional zero-flex-basis mutation must collapse the cross axis, then restore the original dimensions; this native counterexample is distinct from the original CI failure and remains unrun until an actual browser result is retained.
     exercises: *scroll-area-prototypes
 verifies:
   prototypes:

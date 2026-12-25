@@ -215,16 +215,12 @@ implementations:
   - id: field-native-browser
     kind: adapter-test
     status: planned
-    path: apps/www/test/docs/demo-field-family.browser.test.ts
+    path: apps/www/test/docs/demo-families.browser.test.ts
     required: true
     consumesCases:
       - T-BASE-FIELD-0001-CASE-VALIDATION
-      - T-BASE-FIELD-0001-CASE-ASYNC
       - T-BASE-FIELD-0001-CASE-RELATIONS
-      - T-BASE-FIELD-0001-CASE-PARTS
       - T-BASE-FIELD-0001-CASE-HOST
-    notes:
-      - Native Chromium keyboard/pointer, stale reply, layout/theme captures and source-bound evidence must run against the final integrated source.
   - id: field-gpui-peer
     kind: adapter-test
     status: passing

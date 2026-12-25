@@ -10,7 +10,6 @@ import {
 } from './runtime-test-plan.mjs';
 
 const SEARCH_PRODUCTION_SUITE = 'apps/www/test/docs/site-search-production.browser.test.ts';
-const TOGGLE_EVIDENCE_SUITE = 'apps/www/test/docs/shadcn-toggle.browser.test.ts';
 
 export function selectProductionBrowserShard(shardIndex, shardTotal) {
   if (!Number.isInteger(shardIndex) || !Number.isInteger(shardTotal)) {
@@ -45,21 +44,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   }
   console.log(`[production-browser] shard ${index}/${total}: running ${suites.length} suites`);
   const { executable, shell } = corepackInvocation();
-  const run = (files, env = process.env) =>
-    spawnSync(
-      executable,
-      ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...files],
-      { env, stdio: 'inherit', shell }
-    ).status ?? 1;
-  const toggleEvidence = process.env.PROTO_UI_PRODUCTION_TOGGLE_EVIDENCE_DIR;
-  if (!toggleEvidence || !suites.includes(TOGGLE_EVIDENCE_SUITE)) process.exit(run(suites));
-
-  // The native Toggle owns its server and its evidence; don't redirect other evidence producers.
-  const toggleStatus = run([TOGGLE_EVIDENCE_SUITE], {
-    ...process.env,
-    PUI_FEATURE_EVIDENCE_DIR: toggleEvidence,
-  });
-  const remaining = suites.filter((suite) => suite !== TOGGLE_EVIDENCE_SUITE);
-  const remainingStatus = remaining.length ? run(remaining) : 0;
-  process.exit(toggleStatus || remainingStatus);
+  const { status } = spawnSync(
+    executable,
+    ['pnpm@10.32.1', 'exec', 'vitest', 'run', '--no-file-parallelism', ...suites],
+    { stdio: 'inherit', shell }
+  );
+  process.exit(status ?? 1);
 }

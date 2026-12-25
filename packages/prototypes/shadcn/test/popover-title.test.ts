@@ -10,7 +10,7 @@ import * as popover from '../src/popover';
 
 // Independent oracle: internal/contracts/overlay/shadcn-popover-title.presentation.v0.md
 // and fixed Nova c2a67849 style-nova.css:925–944. Happy DOM is source-runtime
-// evidence; actual default/custom inheritance belongs to the public browser suite.
+// evidence; no browser suite measures the default or custom inheritance.
 const sourceRoot = path.resolve('packages/prototypes/shadcn/src');
 const owned = new Set<HTMLElement>();
 const lifecycle = { created: 0, disposed: 0 };

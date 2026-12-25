@@ -13,7 +13,7 @@ import * as popover from '../src/popover';
 
 // Independent oracle: internal/contracts/overlay/brutalist-popover-title.presentation.v0.md
 // and fixed Neo 3306a802 popover.tsx:65–75 plus globals.css. Happy DOM is source-runtime
-// evidence; actual default/custom inheritance belongs to the public browser suite.
+// evidence; no browser suite measures the default or custom inheritance.
 const sourceRoot = path.resolve('packages/prototypes/brutalist/src');
 const titleFile = path.join(sourceRoot, 'popover/title.proto.ts');
 const owned = new Set<HTMLElement>();

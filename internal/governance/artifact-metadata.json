@@ -833,12 +833,8 @@
       "requiresBrowser": true,
       "generatorInput": false,
       "id": "website-root-component-repair-fixtures",
-      "paths": [
-        "apps/www/test/fixtures/component-consumer-repairs.ts",
-        "apps/www/test/fixtures/slider-upstream-fixture.ts",
-        "apps/www/test/fixtures/table-react19.ts"
-      ],
-      "behavior": "Component consumer repair, Slider and Table fixture modules consumed by website browser tests."
+      "paths": ["apps/www/test/fixtures/component-consumer-repairs.ts"],
+      "behavior": "Component consumer repair fixture module consumed by a website browser test."
     },
     {
       "productLayer": "docs-site",

@@ -185,3 +185,178 @@ it('turns a Spinner, and rests it for a reader who asks for less motion', async 
   expect(await turning('no-preference')).toBeGreaterThan(0);
   expect(await turning('reduce')).toBe(0);
 }, 120_000);
+
+it('keeps a Dialog in focus until Escape and lets a small screen reach all of it', async () => {
+  await example(
+    'shadcn/dialog',
+    'vue',
+    async (page, host) => {
+      const trigger = host.locator('[aria-haspopup="dialog"]').first();
+      await trigger.waitFor();
+      await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      await trigger.press('Enter');
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      const inside = () =>
+        dialog.evaluate((node) => {
+          const active = document.activeElement;
+          return active !== null && active !== document.body && node.contains(active);
+        });
+      await expect.poll(inside, SOON).toBe(true);
+      for (let step = 0; step < 6; step++) {
+        await page.keyboard.press('Tab');
+        expect(await inside()).toBe(true);
+      }
+      const box = (await dialog.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(box.y + box.height).toBeLessThanOrEqual(480);
+      const last = dialog.getByRole('button').last();
+      await last.scrollIntoViewIfNeeded();
+      const action = (await last.boundingBox())!;
+      expect(action.y).toBeGreaterThanOrEqual(box.y);
+      expect(action.y + action.height).toBeLessThanOrEqual(box.y + box.height);
+      await page.keyboard.press('Escape');
+      await expect.poll(() => dialog.count(), SOON).toBe(0);
+      await focused(trigger).toBe(true);
+    },
+    { viewport: { width: 320, height: 480 } }
+  );
+}, 90_000);
+
+it('moves through a Dropdown Menu by arrow keys and closes on a choice', async () => {
+  await example('duostrap/dropdown-menu', 'react', async (page, host) => {
+    const trigger = host.locator('[aria-haspopup="menu"]').first();
+    await trigger.waitFor();
+    await trigger.press('Enter');
+    const menu = page.getByRole('menu').first();
+    await menu.waitFor();
+    const current = () =>
+      page.evaluate(() => {
+        const active = document.activeElement;
+        return active?.getAttribute('role')?.startsWith('menuitem') ? active.textContent : null;
+      });
+    await expect.poll(current, SOON).toBeTruthy();
+    const first = await current();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(current, SOON).not.toBe(first);
+    expect(await current()).toBeTruthy();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.getByRole('menu').count(), SOON).toBe(0);
+    await focused(trigger).toBe(true);
+  });
+}, 90_000);
+
+it.each([
+  ['duostrap/accordion', 'vue2'],
+  ['base/collapsible', 'wc'],
+] as const)(
+  '%s in %s opens its content by key and fits a phone with enlarged text',
+  async (route, runtime) => {
+    await example(
+      route,
+      runtime,
+      async (page, host) => {
+        await page.addStyleTag({ content: 'html { font-size: 200% }' });
+        const triggers = host.locator('[aria-expanded]');
+        await triggers.first().waitFor();
+        const states = await triggers.evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute('aria-expanded'))
+        );
+        expect(states).toContain('false');
+        const trigger = triggers.nth(states.indexOf('false'));
+        await trigger.press('Enter');
+        await expect.poll(() => trigger.getAttribute('aria-expanded'), SOON).toBe('true');
+        const content = page.locator(`[id="${await trigger.getAttribute('aria-controls')}"]`);
+        await content.waitFor();
+        expect(await content.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+        await trigger.press('Space');
+        await expect.poll(() => content.isVisible(), SOON).toBe(false);
+      },
+      { viewport: { width: 320, height: 720 } }
+    );
+  },
+  90_000
+);
+
+it('moves a Slider by key and by pointer', async () => {
+  await example('shadcn/slider', 'wc', async (page, host) => {
+    const slider = host.getByRole('slider').first();
+    await slider.waitFor();
+    const value = async () => Number(await slider.getAttribute('aria-valuenow'));
+    const start = await value();
+    await slider.press('ArrowRight');
+    await expect.poll(value, SOON).toBeGreaterThan(start);
+    const stepped = await value();
+    const box = (await slider.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 60, y, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(value, SOON).toBeLessThan(stepped);
+  });
+}, 90_000);
+
+it('names a Field by its label, ties an error to it and clears the error', async () => {
+  await example('shadcn/field', 'react', async (page, host) => {
+    const name = host.getByRole('textbox', { name: 'Username' });
+    await name.waitFor();
+    const invalid = () => name.getAttribute('aria-invalid');
+    await host.getByText('Username', { exact: true }).click();
+    await focused(name).toBe(true);
+    await name.fill('ab');
+    await host.getByRole('button', { name: 'Save changes' }).click();
+    await expect.poll(invalid, SOON).toBe('true');
+    const message = await name.evaluate((node) =>
+      `${node.getAttribute('aria-describedby') ?? ''} ${node.getAttribute('aria-errormessage') ?? ''}`
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+    );
+    expect(message.replace('Must be at least 3 characters.', '').trim()).not.toBe('');
+    await name.fill('alex');
+    await host.getByRole('button', { name: 'Save changes' }).click();
+    await expect.poll(invalid, SOON).not.toBe('true');
+  });
+}, 90_000);
+
+it('scrolls a Scroll Area by dragging its bar', async () => {
+  await example('shadcn/scroll-area', 'vue', async (page, host) => {
+    const scrolled = () =>
+      host.evaluate((node) =>
+        Math.max(...[...node.querySelectorAll('*')].map((element) => element.scrollTop))
+      );
+    const thumb = host.locator('[data-demo-ref="verticalThumb"]');
+    await host.hover();
+    await thumb.waitFor();
+    expect(await scrolled()).toBe(0);
+    const box = (await thumb.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 40, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(scrolled, SOON).toBeGreaterThan(0);
+  });
+}, 90_000);
+
+it('operates and names a control through its separate Label', async () => {
+  await example('liquid-glass/label', 'vue', async (page, host) => {
+    const control = host.getByRole('checkbox').first();
+    await control.waitFor();
+    const name = await control.evaluate((node) =>
+      (node.getAttribute('aria-labelledby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ')
+        .trim()
+    );
+    expect(name).not.toBe('');
+    expect(await host.getByRole('checkbox', { name, exact: true }).count()).toBe(1);
+    const before = await control.getAttribute('aria-checked');
+    await host.getByText(name, { exact: true }).click();
+    await expect.poll(() => control.getAttribute('aria-checked'), SOON).not.toBe(before);
+    await focused(control).toBe(true);
+  });
+}, 90_000);
