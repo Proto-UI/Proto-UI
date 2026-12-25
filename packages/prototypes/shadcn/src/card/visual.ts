@@ -7,6 +7,9 @@ import {
 } from '../style-scope';
 import type { ShadcnCardRootProps, ShadcnCardPartProps } from './types';
 
+// Marker of the 0.4 authoring envelope for non-record Context values.
+const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
+
 export const CARD_PROJECTED_STYLES = ['new-york-v4', 'rhea', 'luma'] as const;
 const CARD_DENSITY = createContextKey<{ size: 'default' | 'sm' }>('shadcn-card-density');
 /** Root deliberately creates a family style boundary for all content, not a second resolver. */
@@ -15,7 +18,10 @@ export function setupCardRootVisual(def: DefHandle<ShadcnCardRootProps>) {
   def.props.define({ size: { type: 'enum', options: ['default', 'sm'], empty: 'fallback' } });
   def.props.setDefaults({ size: 'default' });
   def.context.provide(CARD_DENSITY, { size: 'default' });
-  def.context.provide(CARD_DENSITY_04, { value: 'default' });
+  def.context.provide(CARD_DENSITY_04, {
+    [CONTEXT_ENVELOPE]: 1,
+    value: 'default',
+  });
   def.context.subscribe(CARD_DENSITY);
   const style = def.state.enum('cardResolvedStyle', 'new-york-v4', {
     options: CARD_PROJECTED_STYLES,
@@ -35,7 +41,10 @@ export function setupCardRootVisual(def: DefHandle<ShadcnCardRootProps>) {
     size.set(density, 'reason: Card density');
     if (run.context.read(CARD_DENSITY).size !== density) {
       run.context.update(CARD_DENSITY, { size: density });
-      run.context.update(CARD_DENSITY_04, { value: density });
+      run.context.update(CARD_DENSITY_04, {
+        [CONTEXT_ENVELOPE]: 1,
+        value: density,
+      });
     }
   };
   def.context.trySubscribe(SHADCN_STYLE_SCOPE, sync);

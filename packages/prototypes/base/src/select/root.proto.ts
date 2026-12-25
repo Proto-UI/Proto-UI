@@ -79,12 +79,10 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
   };
   def.context.provide(SELECT_CONTEXT, initialContext);
   def.context.provide(SELECT_AUTHORING_CONTEXT, {
-    value: {
-      open: initialContext.open,
-      value: initialContext.value,
-      textValue: initialContext.textValue,
-      disabled: initialContext.disabled,
-    },
+    open: initialContext.open,
+    value: initialContext.value,
+    textValue: initialContext.textValue,
+    disabled: initialContext.disabled,
   });
 
   let submitOpenRequest = (
@@ -188,12 +186,10 @@ function setupSelectRoot(def: DefHandle<SelectRootProps, SelectRootExposes>): vo
     run.context.update(SELECT_CONTEXT, next);
     if (currentRun) {
       run.context.update(SELECT_AUTHORING_CONTEXT, {
-        value: {
-          open: next.open,
-          value: next.value,
-          textValue: next.textValue,
-          disabled: next.disabled,
-        },
+        open: next.open,
+        value: next.value,
+        textValue: next.textValue,
+        disabled: next.disabled,
       });
     }
   };

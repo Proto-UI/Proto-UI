@@ -768,8 +768,9 @@ type RuleMetaRuntimeFacade = { get(key: string): unknown };
 
 /** Only ordinary Proto values cross an instance boundary. Never freeze caller-owned data. */
 function snapshot(value: unknown): unknown {
-  if (value == null || typeof value === 'function')
+  if (value === undefined || typeof value === 'function')
     throw new TypeError('[Authoring] expected data');
+  if (value === null) return null;
   if (typeof value === 'string' && /[\uD800-\uDFFF]/u.test(value))
     throw new TypeError('[Authoring] invalid Unicode');
   if (typeof value !== 'object' || isCoreHandle(value)) return value;
@@ -808,10 +809,24 @@ function defaultMatchesFieldType(type: string, d: unknown, options?: readonly st
   }
 }
 
+// Private envelope for 0.4 Context values that are not records (primitives, arrays, null).
+// Records travel unchanged so 0.3 consumers read their fields directly and own `value` stays intact.
+const CONTEXT_ENVELOPE = '__proto_ui_authoring_context_envelope__';
+const CONTEXT_MISSING = {};
+
 function wrapProvidedContext(next: unknown): JsonObject {
-  return next && typeof next === 'object' && !Array.isArray(next)
-    ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
-    : ({ value: next } as JsonObject);
+  return next !== null && typeof next === 'object' && !Array.isArray(next)
+    ? (next as JsonObject)
+    : ({ [CONTEXT_ENVELOPE]: 1, value: next } as JsonObject);
+}
+
+function providedContextValue(next: unknown): unknown {
+  if (next === null || typeof next !== 'object' || Array.isArray(next)) return CONTEXT_MISSING;
+  if (!Object.hasOwn(next, CONTEXT_ENVELOPE)) return next;
+  const provided = next as Record<string, unknown>;
+  return provided[CONTEXT_ENVELOPE] === 1 && Object.hasOwn(provided, 'value')
+    ? provided.value
+    : CONTEXT_MISSING;
 }
 
 function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
@@ -1583,17 +1598,17 @@ function createAuthoringOwner(
     return field;
   }
   function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
-    const next = run.context.tryReadAncestor(key);
-    if (!next || !Object.hasOwn(next, 'value'))
+    const next = providedContextValue(run.context.tryReadAncestor(key));
+    if (next === CONTEXT_MISSING)
       throw new Error(
         `[Authoring] required Context unavailable: ${key.debugName} (provider missing)`
       );
-    return snapshot(next.value);
+    return snapshot(next);
   }
   function consumeOptionalValue(key: HostKey, run: RunHandle<PropsBaseType>) {
-    const next = run.context.tryReadAncestor(key);
-    if (!next || !Object.hasOwn(next, 'value')) return OPTION_NONE;
-    return Object.freeze({ kind: 'some' as const, value: snapshot(next.value) });
+    const next = providedContextValue(run.context.tryReadAncestor(key));
+    if (next === CONTEXT_MISSING) return OPTION_NONE;
+    return Object.freeze({ kind: 'some' as const, value: snapshot(next) });
   }
   function syncConsumed(run: RunHandle<PropsBaseType>) {
     if (!alive || !consumed.size) return;
@@ -2809,7 +2824,7 @@ function createAuthoringOwner(
       provide(key, compute) {
         ensureSetup('context.provide');
         assertContextKey(key, 'context.provide');
-        def.context.provide(key, {});
+        def.context.provide(key, { [CONTEXT_ENVELOPE]: 1 });
         providers.push({ key, compute });
       },
       consume<T>(key: ContextKey<T>) {

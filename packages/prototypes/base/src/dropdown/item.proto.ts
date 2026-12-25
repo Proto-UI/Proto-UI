@@ -18,9 +18,7 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
   const command = setupDropdownCommand(def, 'dropdown item', { focusableWhenDisabled: true });
   const active = def.state.bool('active', false);
   def.context.provide(DROPDOWN_ITEM_CONTEXT, { active: false, disabled: false });
-  def.context.provide(DROPDOWN_ITEM_AUTHORING_CONTEXT, {
-    value: { active: false, disabled: false },
-  });
+  def.context.provide(DROPDOWN_ITEM_AUTHORING_CONTEXT, { active: false, disabled: false });
   const collectionItem = asCollectionItem();
   collectionItem.configure({
     family: DROPDOWN_FAMILY,
@@ -108,10 +106,8 @@ function setupDropdownItem(def: DefHandle<DropdownItemProps, DropdownItemExposes
     });
     if (currentRun) {
       run.context.update(DROPDOWN_ITEM_AUTHORING_CONTEXT, {
-        value: {
-          active: nextActive,
-          disabled: command.disabled.get(),
-        },
+        active: nextActive,
+        disabled: command.disabled.get(),
       });
     }
   };
