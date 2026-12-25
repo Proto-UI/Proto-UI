@@ -65,7 +65,13 @@ Text size (`text-sm`, `text-lg`, etc.) and text alignment (`text-left`, `text-ri
 
 #### Position and transform sides
 
-Each side or axis is a group of its own, with or without a leading minus: `left-`, `right-`, `top-`, `bottom-`, `translate-x-`, `translate-y-`, `rounded-t-`, `rounded-r-`, `rounded-b-`, `rounded-l-`. `inset-*` sets several sides and is in none of these groups.
+Each side or axis is a group of its own, with or without a leading minus:
+
+- `left-`, `right-`, `top-`, `bottom-`
+- `translate-x-`, `translate-y-`
+- `rounded-t-`, `rounded-r-`, `rounded-b-`, `rounded-l-`
+
+`inset-*` sets several sides and is in none of these groups.
 
 #### Text metrics
 
