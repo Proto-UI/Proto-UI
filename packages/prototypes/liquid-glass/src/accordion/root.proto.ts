@@ -1,30 +1,32 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionRoot,
-  type AccordionRootProps,
-  type AccordionRootExposes,
-} from '@proto.ui/prototypes-base/accordion';
-// Opaque source-stage projection. Optical material must use the shared intent contract; no native-blur substitution.
-export default definePrototype<AccordionRootProps, AccordionRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionRoot } from '@proto.ui/prototypes-base/accordion';
+import { GROUP } from '../content-surface';
+
+/** A card of disclosure rows. On macOS the rows stand on the page itself. */
+export default definePrototype({
   name: 'liquid-glass-accordion-root',
-  modules: asAccordionRoot.modules,
   setup(def) {
-    const inherited = asAccordionRoot();
-    def.feedback.style.use(
-      tw('flex w-full min-w-0 gap-2 text-foreground container-type-inline-size')
-    );
+    const { orientation, direction } = asAccordionRoot();
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 box-border overflow-hidden', GROUP),
     });
     def.rule({
-      when: (w) => w.not(w.prop('orientation').eq('horizontal')),
-      intent: (i) => i.feedback.style.use(tw('flex-col')),
+      when: (read) => read.get(contrast) === 'more',
+      style: tw('border-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.prop('direction').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      when: (read) => read.get(profile) === 'fine',
+      style: tw('gap-1 rounded-none border-transparent bg-transparent text-foreground'),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(orientation) === 'vertical', style: tw('flex-col') });
+    def.rule({
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row flex-wrap'),
+    });
+    def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

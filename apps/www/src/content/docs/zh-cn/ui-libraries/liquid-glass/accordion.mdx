@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Accordion'
-description: '遵循层级半透明与可读性分离原则的 Liquid Glass 五部件手风琴，支持普通/强调层级、材质回退与完整键盘导航。'
+description: '原地展开与收起的分区，按苹果的折叠行绘制，触屏与指针各有一种形式。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Accordion 由 Root、Item、Heading、Trigger、Content 五个部件组成。仅交互式标题（`Trigger`）承载 Liquid Glass 光学材质与按压形变，内容面板保持不透明高对比可读表面，避免玻璃叠玻璃。
+Liquid Glass Accordion 由 Root、Item、Heading、Trigger、Content 五个部件组成。它遵循苹果的折叠行，因此自身没有玻璃：苹果只把玻璃用在浮于内容之上的控件。
 
 ## 预览
 
@@ -47,19 +47,19 @@ import {
   label="Liquid Glass Accordion 用法示例"
 />
 
-### 部件结构与材质层级
+### 部件结构
 
 ```text
-AccordionRoot
-└── AccordionItem (transparent structural frame)
-    ├── AccordionHeading (paint reservation boundary)
-    │   └── AccordionTrigger (optical Liquid Glass interactive surface)
-    └── AccordionContent (opaque readable content surface)
+AccordionRoot               a card of rows
+└── AccordionItem           one row and its line
+    ├── AccordionHeading    the semantic heading
+    │   └── AccordionTrigger  the row with its arrow
+    └── AccordionContent    the text below the row
 ```
 
-- **单层光学边界**：`Item` 保持透明底色，避免遮挡背景采样或造成玻璃叠玻璃；`Content` 独立拥有不透明底色、柔和顶部分隔线与内边距，保证长正文可读性。
-- **层级强调与回退**：`Trigger` 支持 `prominence="regular" | "prominent"` 区分常规与强调标题，并支持 `material="opaque"` 显式关闭光学候选。在系统开启降低透明度（`prefers-reduced-transparency: reduce`）、强制配色（`forced-colors: active`）、禁用或不可收起状态，以及宿主未接入材质能力时，组件自动撤回光学候选并保留高对比不透明表面。
-- **无整宿半透明弱化**：禁用态通过撤回阴影与指针交互提示不可用，而非使用 `opacity-50` 降低不透明回退对比度。
+- **触屏（iOS 形式）**：圆角 26px 的卡片。每行高 52px，箭头在行末，内容再缩进 20px。
+- **指针（macOS 形式）**：没有卡片，也没有分隔线，小箭头在标签前。形式跟随设备的指针类型，预览中可以切换。
+- **放在分组页面上**：像 iOS 列表一样，把卡片放在灰色页面背景上。按住时整行变灰。
 
 ### 键盘与无障碍
 
@@ -71,7 +71,7 @@ AccordionRoot
 
 ### 基础用法
 
-在彩色渐变舞台上展示单选展开与标题玻璃质感。
+同一时间只展开一项。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-accordion-basic"
@@ -91,20 +91,10 @@ AccordionRoot
 
 ### 禁用条目
 
-禁用项自动撤回光学抬升与点击响应，同时保持清晰可读的不透明对比度。
+禁用的行文字为灰色，不响应操作，方向键会跳过它。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-accordion-disabled"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### 强调层级与不透明回退
-
-对比 `prominence="regular"`、`prominence="prominent"` 以及 `material="opaque"` 显式回退模式。
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-accordion-prominence"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -159,26 +149,6 @@ AccordionRoot
       description: '阅读方向及横向方向键反转方向',
     },
     { name: 'loop', type: 'boolean', default: 'true', description: '到达首尾标题时是否循环聚焦' },
-  ]}
-/>
-
-### Trigger
-
-<ApiPropsTable
-  headers={{ name: '属性', type: '类型', default: '默认值', description: '说明' }}
-  rows={[
-    {
-      name: 'material',
-      type: "'auto' | 'opaque'",
-      default: "'auto'",
-      description: 'auto 启用光学材质候选并尊重系统降低透明度偏好；opaque 强制使用不透明表面',
-    },
-    {
-      name: 'prominence',
-      type: "'regular' | 'prominent'",
-      default: "'regular'",
-      description: '常规表面或主色强调表面层级',
-    },
   ]}
 />
 

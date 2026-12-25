@@ -18,14 +18,16 @@ cases:
       - P-BRUTALIST-ACCORDION-CONTENT-STYLE
       - P-DUOSTRAP-ACCORDION-TRIGGER-STYLE
       - P-LIQUID-GLASS-ACCORDION-TRIGGER-STYLE
-    expectation: Family chevrons have a passive non-shrinking wrapper; Neo uses 20px, others 16px. Existing Base activation and disabled suppression remain single-owner. Token and synthetic-DOM checks do not establish native paint.
-  - id: T-ACCORDION-RECIPES-0001-CASE-LIQUID-COMPOSITION
-    title: Liquid structural Item does not obscure its own Trigger material source
+    expectation: Family chevrons have a passive non-shrinking wrapper; Neo uses 20px, Liquid Glass 14px or with a fine pointer 10px, others 16px. Existing Base activation and disabled suppression remain single-owner. Token and synthetic-DOM checks do not establish native paint.
+  - id: T-ACCORDION-RECIPES-0001-CASE-LIQUID-ROWS
+    title: Liquid Glass sections are rows without glass
     covers:
+      - P-LIQUID-GLASS-ACCORDION-EVIDENCE
       - P-LIQUID-GLASS-ACCORDION-ITEM-EVIDENCE
       - P-LIQUID-GLASS-ACCORDION-CONTENT-EVIDENCE
-      - P-LIQUID-GLASS-ACCORDION-TRIGGER-MATERIAL
-    expectation: Item remains transparent with no material candidate; Trigger retains existing optical intent (including style-fill tint on eligible prominent rest/pressed candidates, omitted tint on regular, and zero candidates on disabled, collapseBlocked, or material="opaque") and same-prominence opaque fallback; Content retains its own opaque background and corner radius. Runtime style evidence is not optical pixel acceptance.
+      - P-LIQUID-GLASS-ACCORDION-TRIGGER-EVIDENCE
+      - P-LIQUID-GLASS-ACCORDION-TRIGGER-ARROW
+    expectation: The rows have the card, height, inset and arrow of their control profile, and no material. The arrow turns down when the row opens and is mirrored from right to left. Native pixels are not part of this case.
   - id: T-ACCORDION-RECIPES-0001-CASE-SHADCN-FLOW
     title: Open Shadcn content owns block flow without overriding Base hidden or presence
     covers:
@@ -34,19 +36,18 @@ cases:
       - P-BASE-ACCORDION-CONTENT-PRESENCE
     expectation: Shadcn Content keeps a conditional Base-open-derived block rule. Controlled refusal leaves visibility unchanged; retained closed content remains display none, and L1 detach/reopen retains Base ownership. Four native Web runtimes render an actual Rhea homepage block child inside horizontal and bottom padding at normal and 200 percent root text size. Source/resident-token evidence alone does not establish native geometry.
 implementations:
-  - id: liquid-composition-runtime
+  - id: liquid-rows
     kind: module-test
     status: passing
     required: true
-    path: packages/prototypes/liquid-glass/test/accordion-material.test.ts
+    path: packages/prototypes/liquid-glass/test/disclosure-rows.test.ts
     consumesCases:
-      - T-ACCORDION-RECIPES-0001-CASE-LIQUID-COMPOSITION
+      - T-ACCORDION-RECIPES-0001-CASE-LIQUID-ROWS
     exercises:
+      - P-LIQUID-GLASS-ACCORDION
       - P-LIQUID-GLASS-ACCORDION-ITEM
       - P-LIQUID-GLASS-ACCORDION-CONTENT
       - P-LIQUID-GLASS-ACCORDION-TRIGGER
-    notes:
-      - Covers transparent Item isolation, Trigger rest/pressed optical intent, prominence-conditional style-fill tint with regular tint omission, and disabled/collapseBlocked/opaque zero-candidate withdrawal. Runtime/unit evidence does not establish native optical paint.
   - id: source-host-recipes
     kind: module-test
     status: passing
@@ -83,16 +84,20 @@ exercises:
     - P-BRUTALIST-ACCORDION-CONTENT
     - P-DUOSTRAP-ACCORDION-TRIGGER
     - P-LIQUID-GLASS-ACCORDION-TRIGGER
+    - P-LIQUID-GLASS-ACCORDION
     - P-LIQUID-GLASS-ACCORDION-ITEM
     - P-LIQUID-GLASS-ACCORDION-CONTENT
 sources:
   - path: packages/prototypes/liquid-glass/src/accordion/trigger.proto.ts
-  - path: packages/prototypes/liquid-glass/test/accordion-material.test.ts
+  - path: packages/prototypes/liquid-glass/test/disclosure-rows.test.ts
   - path: https://ui.shadcn.com/r/styles/base-nova/accordion.json
     label: Static snapshot fetched 2026-10-10; deployed Git SHA not established; design reference only
   - path: https://github.com/ekmas/neobrutalism-components/blob/3306a802724874a85f93079702b2795370a279d4/src/components/ui/accordion.tsx
     label: MIT source; static inspection only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Check Liquid Glass rows instead of the optical intent that the Accordion no longer has.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Remove the source token lists and the per-profile repeats of the block-flow case.

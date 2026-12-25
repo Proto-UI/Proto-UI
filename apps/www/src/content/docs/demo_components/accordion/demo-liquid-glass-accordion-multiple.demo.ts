@@ -1,109 +1,24 @@
-import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { accordionCard, accordionPage } from './liquid-glass-accordion.shared';
 
-const demo: DemoSpec = {
-  type: 'demo',
-  root: {
-    kind: 'box',
-    ref: 'lgMultipleStage',
-    className:
-      'min-w-0 w-full max-w-lg mx-auto rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6',
-    materialStage: { mountRef: 'lgMultipleStageFlow', overlayRef: 'lgMultipleStageOverlay' },
-    children: [
+export default accordionPage(
+  accordionCard(
+    [
       {
-        kind: 'box',
-        ref: 'lgMultipleStageFlow',
-        className: 'grid grid-cols-1 min-w-0 gap-4',
-        children: [
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-accordion-root',
-            props: { mode: 'multiple', defaultOpenItems: ['notifications'] },
-            children: [
-              {
-                kind: 'proto',
-                prototypeId: 'liquid-glass-accordion-item',
-                props: { value: 'notifications' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-heading',
-                    props: { level: 3 },
-                    children: [
-                      {
-                        kind: 'proto',
-                        prototypeId: 'liquid-glass-accordion-trigger',
-                        children: ['Notification Settings'],
-                      },
-                    ],
-                  },
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-content',
-                    children: [
-                      'Enable email alerts for account updates or push notifications for mobile devices.',
-                    ],
-                  },
-                ],
-              },
-              {
-                kind: 'proto',
-                prototypeId: 'liquid-glass-accordion-item',
-                props: { value: 'privacy' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-heading',
-                    props: { level: 3 },
-                    children: [
-                      {
-                        kind: 'proto',
-                        prototypeId: 'liquid-glass-accordion-trigger',
-                        children: ['Privacy & Security'],
-                      },
-                    ],
-                  },
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-content',
-                    children: [
-                      'Configure two-factor authentication, review active sessions, and manage connected devices.',
-                    ],
-                  },
-                ],
-              },
-              {
-                kind: 'proto',
-                prototypeId: 'liquid-glass-accordion-item',
-                props: { value: 'billing' },
-                children: [
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-heading',
-                    props: { level: 3 },
-                    children: [
-                      {
-                        kind: 'proto',
-                        prototypeId: 'liquid-glass-accordion-trigger',
-                        children: ['Billing & Subscription'],
-                      },
-                    ],
-                  },
-                  {
-                    kind: 'proto',
-                    prototypeId: 'liquid-glass-accordion-content',
-                    children: [
-                      'Review payment history, download invoices, or update your subscription tier.',
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
+        value: 'notifications',
+        label: 'Notifications',
+        text: 'Choose how you hear from us: by email, with a banner, or not at all.',
       },
-      { kind: 'box', ref: 'lgMultipleStageOverlay', children: [] },
+      {
+        value: 'privacy',
+        label: 'Privacy & Security',
+        text: 'Set up two-factor authentication and see the devices that are signed in.',
+      },
+      {
+        value: 'billing',
+        label: 'Billing',
+        text: 'See your plan, past payments, and the next bill.',
+      },
     ],
-  },
-};
-
-export default demo;
+    { mode: 'multiple', defaultOpenItems: ['notifications', 'privacy'] }
+  )
+);
