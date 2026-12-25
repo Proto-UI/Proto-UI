@@ -25,6 +25,10 @@ criteria:
     text:
       en: 'When appearance=default and the owning List selects variant=line, render a transparent Liquid Glass line trigger without segment fill or shadow, using primary-accented bottom selection underline (`border-b-2 border-primary`), soft foreground hover emphasis, and preserved Liquid Glass focus ring and disabled gating.'
       zh-CN: '当 appearance=default 且所属 List 选择 variant=line 时，呈现无胶囊底色和阴影的透明 Liquid Glass 线条标签项，选中态采用 `border-b-2 border-primary` 底部指示线，悬停提升文字对比度，保留 Liquid Glass 焦点环与禁用门控。'
+  - id: P-LIQUID-GLASS-TABS-TRIGGER-BAR
+    text:
+      en: When appearance=default and the owning List selects variant=bar, render a tab of 94 by 54 CSS pixels with its children in a column, an icon over a 10-pixel label. Neighbours overlap by 8. The selected tab has a flat translucent fill and the primary colour, never glass. When the host does not report that no contrast is requested, the selected text uses the stronger primary-ink. The caller supplies both icon and label, and the label is the accessible name.
+      zh-CN: 当 appearance=default 且所属 List 选择 variant=bar 时，呈现 94×54 CSS 像素的标签，子内容纵向排列，图标位于 10 像素文字上方。相邻标签重叠 8 像素。选中标签使用扁平半透明底色与 primary 颜色，不使用玻璃。宿主未报告对比度偏好为 no-preference 时，选中文字使用更深的 primary-ink。图标与文字均由调用方提供，文字即无障碍名称。
 openQuestions:
   - id: P-LIQUID-GLASS-TABS-TRIGGER-Q-ADMISSION
     question:
@@ -46,6 +50,9 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Project the bar variant of the owning List.
   - version: 0.3.0
     change: refined
     summary: Project family-native variant=line paint from owning List context while preserving Base ownership and appearance=underline compatibility.

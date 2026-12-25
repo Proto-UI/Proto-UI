@@ -61,6 +61,16 @@ TabsRoot
 
 ## 示例
 
+### 标签栏
+
+在 `TabsList` 上使用 `variant="bar"` 可呈现应用底部的标签栏：高 62px，每个标签的图标位于文字上方。每个标签都必须同时提供图标与文字，文字即无障碍名称。标签栏仅支持水平方向，`prominence` 对它不起作用。
+
+<PrototypePreviewer
+  demoId="demo-liquid-glass-tabs-bar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
 ### 层级与不透明回退
 
 使用 `prominence="prominent"` 增强导航条视觉重心，或使用 `material="opaque"` 显式退出玻璃材质。
@@ -125,6 +135,7 @@ TabsRoot
   headers={{ name: '属性', type: '类型', default: '默认值' }}
   rows={[
     { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+    { name: 'variant', type: "'default' | 'line' | 'bar'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent'", default: "'regular'" },
     { name: 'loop', type: 'boolean', default: 'false' },

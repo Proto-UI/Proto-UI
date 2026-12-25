@@ -113,7 +113,14 @@ function familyTabsSnippets(prefix: { wcTag: string; compPrefix: string; importS
 
   return {
     basic(
-      tabs: Array<{ value: string; label: string; content: string; disabled?: boolean }>,
+      tabs: Array<{
+        value: string;
+        label: string;
+        content: string;
+        disabled?: boolean;
+        /** Name of a Lucide icon above the label. */
+        icon?: string;
+      }>,
       defaultValue: string,
       extraRootWc = '',
       extraRootJsx = '',
@@ -122,10 +129,15 @@ function familyTabsSnippets(prefix: { wcTag: string; compPrefix: string; importS
       extraTriggerWc = '',
       extraTriggerJsx = ''
     ) {
+      const iconName = (icon: string) => `Lucide${icon[0]!.toUpperCase()}${icon.slice(1)}Icon`;
+      const icons = tabs.flatMap((t) => (t.icon ? [`, ${iconName(t.icon)}`] : [])).join('');
+      const wcIcon = (icon?: string) =>
+        icon ? `<wc-lucide-${icon}-icon size="25"></wc-lucide-${icon}-icon>` : '';
+      const jsxIcon = (icon?: string) => (icon ? `<${iconName(icon)} size={25} />` : '');
       const wcTriggers = tabs
         .map(
           (t) =>
-            `    <${wcTag}-trigger value="${t.value}"${extraTriggerWc ? ` ${extraTriggerWc}` : ''}${t.disabled ? ' disabled' : ''}>${t.label}</${wcTag}-trigger>`
+            `    <${wcTag}-trigger value="${t.value}"${extraTriggerWc ? ` ${extraTriggerWc}` : ''}${t.disabled ? ' disabled' : ''}>${wcIcon(t.icon)}${t.label}</${wcTag}-trigger>`
         )
         .join('\n');
       const wcContents = tabs
@@ -135,7 +147,7 @@ function familyTabsSnippets(prefix: { wcTag: string; compPrefix: string; importS
       const jsxTriggers = tabs
         .map(
           (t) =>
-            `        <${T} value="${t.value}"${extraTriggerJsx ? ` ${extraTriggerJsx}` : ''}${t.disabled ? ' disabled' : ''}>${t.label}</${T}>`
+            `        <${T} value="${t.value}"${extraTriggerJsx ? ` ${extraTriggerJsx}` : ''}${t.disabled ? ' disabled' : ''}>${jsxIcon(t.icon)}${t.label}</${T}>`
         )
         .join('\n');
       const jsxContents = tabs
@@ -152,7 +164,7 @@ ${wcContents}
 </${wcTag}-root>
         `),
         react: formatCode(`
-import { ${R}, ${L}, ${T}, ${C} } from '${importSubpath}/react';
+import { ${R}, ${L}, ${T}, ${C}${icons} } from '${importSubpath}/react';
 
 export function TabsExample() {
   return (
@@ -167,13 +179,13 @@ ${jsxContents}
         `),
         vue: formatCode(`
 <script setup lang="ts">
-import { ${R}, ${L}, ${T}, ${C} } from '${importSubpath}/vue';
+import { ${R}, ${L}, ${T}, ${C}${icons} } from '${importSubpath}/vue';
 </script>
 
 <template>
   <${R} defaultValue="${defaultValue}"${extraRootJsx ? ` ${extraRootJsx}` : ''}>
     <${L}${extraListJsx ? ` ${extraListJsx}` : ''}>
-${jsxTriggers.replace(/^ {4}/gm, '')}
+${jsxTriggers.replace(/^ {4}/gm, '').replaceAll('size={25}', ':size="25"')}
     </${L}>
 ${jsxContents.replace(/^ {2}/gm, '')}
   </${R}>
@@ -183,17 +195,17 @@ ${jsxContents.replace(/^ {2}/gm, '')}
 <template>
   <${R} defaultValue="${defaultValue}"${extraRootJsx ? ` ${extraRootJsx}` : ''}>
     <${L}${extraListJsx ? ` ${extraListJsx}` : ''}>
-${jsxTriggers.replace(/^ {4}/gm, '')}
+${jsxTriggers.replace(/^ {4}/gm, '').replaceAll('size={25}', ':size="25"')}
     </${L}>
 ${jsxContents.replace(/^ {2}/gm, '')}
   </${R}>
 </template>
 
 <script>
-import { ${R}, ${L}, ${T}, ${C} } from '${importSubpath}/vue2';
+import { ${R}, ${L}, ${T}, ${C}${icons} } from '${importSubpath}/vue2';
 
 export default {
-  components: { ${R}, ${L}, ${T}, ${C} },
+  components: { ${R}, ${L}, ${T}, ${C}${icons} },
 };
 </script>
         `),
@@ -325,8 +337,7 @@ const bootstrapVertical = bootstrap.basic(
     {
       value: 'account',
       label: 'Account',
-      content:
-        'Classic Duostrap left-aligned tabs (.tabs-left) with left-rounded active borders.',
+      content: 'Classic Duostrap left-aligned tabs (.tabs-left) with left-rounded active borders.',
     },
     {
       value: 'password',
@@ -348,8 +359,7 @@ const bootstrapUnderline = bootstrap.basic(
     {
       value: 'overview',
       label: 'Overview',
-      content:
-        'Lightweight underline tabs retaining Duostrap typography and focus outlines.',
+      content: 'Lightweight underline tabs retaining Duostrap typography and focus outlines.',
     },
     {
       value: 'analytics',
@@ -408,6 +418,18 @@ const liquidHero = liquidGlass.basic(
     },
   ],
   'overview'
+);
+const liquidBar = liquidGlass.basic(
+  [
+    { value: 'favorites', label: 'Favorites', icon: 'star', content: 'Places you marked.' },
+    { value: 'calendar', label: 'Calendar', icon: 'calendar', content: 'Nothing planned today.' },
+    { value: 'search', label: 'Search', icon: 'search', content: 'Find a place by its name.' },
+  ],
+  'favorites',
+  '',
+  '',
+  'variant="bar" a11y-label="Sections"',
+  'variant="bar" a11yLabel="Sections"'
 );
 const liquidProminence = liquidGlass.basic(
   [
@@ -594,6 +616,7 @@ export const codeMap: Partial<Record<RuntimeId, Record<string, string>>> = {
     'demo-duostrap-tabs-underline': bootstrapUnderline.wc,
     'demo-duostrap-tabs-disabled': bootstrapDisabled.wc,
     'demo-liquid-glass-tabs': liquidHero.wc,
+    'demo-liquid-glass-tabs-bar': liquidBar.wc,
     'demo-liquid-glass-tabs-prominence': liquidProminence.wc,
     'demo-liquid-glass-tabs-vertical': liquidVertical.wc,
     'demo-liquid-glass-tabs-underline': liquidUnderline.wc,
@@ -790,6 +813,7 @@ export function BrutalistTabsControlledDemo() {
     'demo-duostrap-tabs-underline': bootstrapUnderline.react,
     'demo-duostrap-tabs-disabled': bootstrapDisabled.react,
     'demo-liquid-glass-tabs': liquidHero.react,
+    'demo-liquid-glass-tabs-bar': liquidBar.react,
     'demo-liquid-glass-tabs-prominence': liquidProminence.react,
     'demo-liquid-glass-tabs-vertical': liquidVertical.react,
     'demo-liquid-glass-tabs-underline': liquidUnderline.react,
@@ -984,6 +1008,7 @@ const tab = ref('overview');
     'demo-duostrap-tabs-underline': bootstrapUnderline.vue,
     'demo-duostrap-tabs-disabled': bootstrapDisabled.vue,
     'demo-liquid-glass-tabs': liquidHero.vue,
+    'demo-liquid-glass-tabs-bar': liquidBar.vue,
     'demo-liquid-glass-tabs-prominence': liquidProminence.vue,
     'demo-liquid-glass-tabs-vertical': liquidVertical.vue,
     'demo-liquid-glass-tabs-underline': liquidUnderline.vue,
@@ -1256,6 +1281,7 @@ export default {
     'demo-duostrap-tabs-underline': bootstrapUnderline.vue2,
     'demo-duostrap-tabs-disabled': bootstrapDisabled.vue2,
     'demo-liquid-glass-tabs': liquidHero.vue2,
+    'demo-liquid-glass-tabs-bar': liquidBar.vue2,
     'demo-liquid-glass-tabs-prominence': liquidProminence.vue2,
     'demo-liquid-glass-tabs-vertical': liquidVertical.vue2,
     'demo-liquid-glass-tabs-underline': liquidUnderline.vue2,

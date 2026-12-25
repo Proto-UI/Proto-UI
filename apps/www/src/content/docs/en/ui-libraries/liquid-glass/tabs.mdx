@@ -61,6 +61,16 @@ TabsRoot
 
 ## Examples
 
+### Tab bar
+
+`variant="bar"` on `TabsList` draws the bar that sits at the bottom of an app: 62px high, with an icon over the label of each tab. Every tab needs both an icon and a label; the label is its accessible name. The bar is horizontal only, and `prominence` does not change it.
+
+<PrototypePreviewer
+  demoId="demo-liquid-glass-tabs-bar"
+  initialRuntime="wc"
+  runtimes={['wc', 'react', 'vue', 'vue2']}
+/>
+
 ### Prominence & Opaque Fallback
 
 Use `prominence="prominent"` for tinted primary emphasis, or `material="opaque"` to opt out of backdrop glass explicitly.
@@ -125,6 +135,7 @@ Exposes focus methods `focusFirst`, `focusLast`, `focusNext`, `focusPrev`, and `
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
     { name: 'appearance', type: "'default' | 'underline'", default: "'default'" },
+    { name: 'variant', type: "'default' | 'line' | 'bar'", default: "'default'" },
     { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'prominence', type: "'regular' | 'prominent'", default: "'regular'" },
     { name: 'loop', type: 'boolean', default: 'false' },
