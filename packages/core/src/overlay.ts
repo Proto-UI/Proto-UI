@@ -26,6 +26,8 @@ export type OverlayReason =
   | 'programmatic'
   | (string & {});
 
+export type OverlayDismissReason = 'escape' | 'outside.press' | 'focus.outside';
+
 export type OverlayConfigPatch = Readonly<{
   defaultOpen?: boolean;
   closeOnEscape?: boolean;
@@ -156,6 +158,11 @@ export interface OverlayModuleHandle<P extends PropsBaseType = PropsBaseType> {
   toggle(reason?: OverlayReason): void;
 
   configure(patch: OverlayConfigPatch): void;
+  /**
+   * Setup-only. The enabled dismissals of `configure` ask `request` and no longer close the
+   * layer. Its owner closes it, or refuses by leaving it open.
+   */
+  requestDismiss(request: (reason: OverlayDismissReason) => void): void;
   updatePosition(patch: OverlayPositionPatch): void;
 
   registerTrigger(target: unknown): void;

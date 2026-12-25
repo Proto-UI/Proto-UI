@@ -8,6 +8,7 @@ import type {
   ObservedStateHandle,
   OverlayConfig,
   OverlayConfigPatch,
+  OverlayDismissReason,
   OverlayPositionPatch,
   OverlayModuleHandle,
   MountPhase,
@@ -233,6 +234,7 @@ export class OverlayModuleImpl extends ModuleBase {
 
   private config: OverlayConfig = DEFAULT_CONFIG;
   private presenceBound = false;
+  private dismissRequest: ((reason: OverlayDismissReason) => void) | null = null;
   private readonly warnings: string[] = [];
   private targetIssue: string | null = null;
   private readonly boundary: BoundaryHandle<any>;
@@ -320,12 +322,17 @@ export class OverlayModuleImpl extends ModuleBase {
     this.offBoundaryOutside = this.boundary.subscribeOutside((event) => {
       if (!this.isOpen()) return;
       if (event.observation === 'focus.move') {
-        if (this.config.closeOnFocusOutside) this.close('focus.outside');
+        if (this.config.closeOnFocusOutside) this.dismiss('focus.outside');
         return;
       }
       if (!this.config.closeOnOutsidePress) return;
-      this.close('outside.press');
+      this.dismiss('outside.press');
     });
+  }
+
+  private dismiss(reason: OverlayDismissReason): void {
+    if (this.dismissRequest) this.dismissRequest(reason);
+    else this.close(reason);
   }
 
   private installDismissSampling(): void {
@@ -343,7 +350,7 @@ export class OverlayModuleImpl extends ModuleBase {
         const input = this.eventPort.getInputContext?.(event);
         if (!input || this.escapeScope !== input.scope) return;
         if (!ownsEscapeSample(input.scope, input.sample, this.escapeOwner)) return;
-        this.close('escape');
+        this.dismiss('escape');
       });
     }
   }
@@ -1002,6 +1009,10 @@ export class OverlayModuleImpl extends ModuleBase {
     close: (reason?: OverlayReason) => this.close(reason),
     toggle: (reason?: OverlayReason) => this.toggle(reason),
     configure: (patch: OverlayConfigPatch) => this.configure(patch),
+    requestDismiss: (request) => {
+      this.ensureSetup('overlay.requestDismiss');
+      this.dismissRequest = request;
+    },
     updatePosition: (patch: OverlayPositionPatch) => this.updatePosition(patch),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
