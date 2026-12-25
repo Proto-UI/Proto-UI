@@ -10,7 +10,7 @@ import { fieldRoot, fieldTextarea } from '../src/field';
 import { dialogRoot, dialogTrigger } from '../src/dialog';
 import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
 import { datePickerRoot, datePickerContent, datePickerDay } from '../src/date-picker';
-import { alertDialogRoot, alertDialogMask } from '../src/alert-dialog';
+import { alertDialogRoot, alertDialogMask, alertDialogAction } from '../src/alert-dialog';
 import { collapsibleRoot, collapsibleContent } from '../src/collapsible';
 import { meterRoot, meterIndicator } from '../src/meter';
 import { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem } from '../src/dropdown';
@@ -39,6 +39,7 @@ for (const proto of [
   datePickerDay,
   alertDialogRoot,
   alertDialogMask,
+  alertDialogAction,
   collapsibleRoot,
   collapsibleContent,
   meterRoot,
@@ -92,6 +93,7 @@ function focusViaKeyboard(el: HTMLElement) {
 }
 
 afterEach(async () => {
+  delete document.documentElement.dataset.controlProfile;
   document.body.replaceChildren();
   vi.restoreAllMocks();
   await flush();
@@ -414,5 +416,51 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     expect(tokens(mask)).not.toContain('animate-in');
     expect(tokens(collContent)).not.toContain('animate-in');
     expect(tokens(mInd)).toContain('transition-none');
+  });
+
+  it('keeps Alert Dialog action grey on iOS and turns prominent blue on macOS', async () => {
+    const change = stubMatchMedia({});
+    document.documentElement.dataset.controlProfile = 'coarse';
+
+    const root = document.createElement(alertDialogRoot.name);
+    setElementProps(root, { defaultOpen: true });
+    const action = document.createElement(alertDialogAction.name);
+    root.append(action);
+    document.body.append(root);
+    await flush();
+
+    // iOS (coarse): default prominent action shares the quiet grey fill, even under more contrast.
+    expect(tokens(action)).toEqual(expect.arrayContaining(['bg-fill', 'text-foreground']));
+    expect(tokens(action)).not.toContain('bg-primary');
+    await change({ '(prefers-contrast: more)': true });
+    expect(tokens(action)).toEqual(expect.arrayContaining(['bg-fill', 'border-muted-foreground']));
+    expect(tokens(action)).not.toContain('bg-primary-strong');
+    await change({ '(prefers-contrast: more)': false });
+
+    // macOS (fine): prominent action takes the blue fill and upgrades on more contrast.
+    root.remove();
+    await flush();
+    document.documentElement.dataset.controlProfile = 'fine';
+    const macRoot = document.createElement(alertDialogRoot.name);
+    setElementProps(macRoot, { defaultOpen: true });
+    const macAction = document.createElement(alertDialogAction.name);
+    macRoot.append(macAction);
+    document.body.append(macRoot);
+    await flush();
+
+    expect(tokens(macAction)).toEqual(
+      expect.arrayContaining(['bg-primary', 'text-primary-foreground'])
+    );
+    await change({ '(prefers-contrast: more)': true });
+    expect(tokens(macAction)).toEqual(
+      expect.arrayContaining(['bg-primary-strong', 'text-strong-foreground'])
+    );
+
+    // Destructive keeps red text on the grey fill on macOS too.
+    setElementProps(macAction, { variant: 'destructive' });
+    await flush();
+    expect(tokens(macAction)).toEqual(expect.arrayContaining(['bg-fill', 'text-destructive-ink']));
+    expect(tokens(macAction)).not.toContain('bg-primary');
+    expect(tokens(macAction)).not.toContain('bg-primary-strong');
   });
 });

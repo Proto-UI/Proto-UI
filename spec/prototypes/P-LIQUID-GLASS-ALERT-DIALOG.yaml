@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Alert Dialog projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Alert Dialog family over P-BASE-ALERT-DIALOG.
 statement:
   en: The family parts each invoke their matching public Base hook exactly once and preserve the complete Base protocol. Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Commands keep the family control recipe and Title/Description carry section typography; Base keeps controlled open, dismissal and admission.
@@ -14,7 +13,7 @@ criteria:
       en: Invoke asAlertDialog* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-ALERT-DIALOG-VISUAL
     text:
-      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Sizes follow the iOS 26 alert: a 320px panel with 34px corners and no border, left-aligned text at 17/22 semibold and 15/20, and flat 48px capsules 16px from the edge that never carry glass. With the fine control profile they follow the macOS 26.7 alert: 260px wide with 26px corners, text at 13/16 with a bold title, and 28px capsules. The mask dims the page to 80 percent in light and 52 percent in dark. Commands have no hover recipe; pressing darkens the fill. Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Sizes follow the iOS 26 alert: a 320px panel with 34px corners and no border, left-aligned text at 17/22 semibold and 15/20, and flat 48px grey capsules 16px from the edge (including the primary prominent action, with red text for destructive) that never carry glass. With the fine control profile they follow the macOS 26.7 alert: 260px wide with 26px corners, text at 13/16 with a bold title, and 28px capsules where prominent uses the accent blue fill while regular and destructive stay grey. The mask dims the page to 80 percent in light and 52 percent in dark. Commands have no hover recipe; pressing darkens the fill. Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-ALERT-DIALOG-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -48,6 +47,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Added the macOS sizes, which the control profile selects.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Kept every alert button grey on iOS (including prominent), reserving the blue fill for prominent under the macOS fine control profile.
 tags:
   - prototype
   - liquid-glass
