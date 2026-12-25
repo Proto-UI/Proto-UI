@@ -93,9 +93,10 @@ export function softBox(size, { x, y }, sigma, down) {
 /**
  * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
  * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
- * from the centre of the shape. The look is the same in both schemes, and the rim is part of it.
+ * from the centre of the shape. `view` is how many times as far it reads across and down, which makes
+ * the backdrop look smaller. The look is the same in both schemes, and the rim is part of it.
  */
-export function lens(size, place, sharp, soft) {
+export function lens(size, place, sharp, soft, view = [1, 1]) {
   const side = Math.min(size.width, size.height);
   const sizes = measures('lens', side);
   const { depth, ...inward } = edge(size, place);
@@ -108,7 +109,10 @@ export function lens(size, place, sharp, soft) {
     };
     const { depth: below, ...to } = edge(size, at);
     const way = shift(sizes, Math.max(below, 0));
-    return [at.x * k['lens-zoom'] + to.x * way, at.y * k['lens-zoom'] + to.y * way];
+    return [
+      (at.x * k['lens-zoom'] + to.x * way) * view[0],
+      (at.y * k['lens-zoom'] + to.y * way) * view[1],
+    ];
   };
   const softness = clamp(k['lens-soft'] * (1 - inside / (k['lens-soft-zone'] * side)));
   const local = [1, 0, -1].map((part, channel) =>

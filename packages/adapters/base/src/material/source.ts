@@ -209,26 +209,14 @@ function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRec
   return null;
 }
 /** The nearest box around the host that is opaque and covers it, so that nothing behind it shows. */
-function coveringBox(
-  host: HTMLElement,
-  target: DOMRect,
-  win: Window,
-  rail: number
-): Element | null {
+function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element | null {
   const { body, documentElement } = host.ownerDocument;
-  // What seems smaller than it is covers nothing.
-  let covers = rail === 1;
   for (
     let node = host.parentElement;
     node && node !== body && node !== documentElement;
     node = node.parentElement
   ) {
-    const alpha = alphaOf(win.getComputedStyle(node).backgroundColor);
-    if (!covers) {
-      covers = alpha > 0;
-      continue;
-    }
-    if (alpha < 1) continue;
+    if (alphaOf(win.getComputedStyle(node).backgroundColor) < 1) continue;
     const outline = readBorderOutline(node, true);
     if (
       holds(node.getBoundingClientRect(), target) &&
@@ -243,14 +231,12 @@ function coveringBox(
  * unavailable rather than being silently left out of it. An opaque box that covers the host needs
  * no scene behind it.
  * `scale` says how much larger than its layout box the host is shown, `reach` how far around the
- * host its glass reads, `overGlass` whether one other glass may be among the boxes, and
- * `rail` which share of its height the nearest painted ancestor seems to have. */
+ * host its glass reads, and `overGlass` whether one other glass may be among the boxes. */
 export function inspectCanvasBackdrop(
   host: HTMLElement,
   frame: CanvasBackdropFrame | null,
   reach = 0,
-  overGlass = false,
-  rail = 1
+  overGlass = false
 ) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   const win = host.ownerDocument.defaultView;
@@ -275,7 +261,7 @@ export function inspectCanvasBackdrop(
       ? 'source-bounds-unavailable'
       : sceneReason(scene!, picture, target, win);
   const base =
-    missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win, rail) : null;
+    missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win) : null;
   if (missing && !base) return fail(missing);
   const root = base ?? scene!.scope;
   const flat = createFlatBoxes(
@@ -283,8 +269,7 @@ export function inspectCanvasBackdrop(
     root,
     (css) => (plain(css) ? enlargement(css) : null),
     base ? null : scene!.canvas,
-    overGlass,
-    rail
+    overGlass
   );
   let scale: readonly [number, number] = [1, 1];
   let current: Element | null = host;

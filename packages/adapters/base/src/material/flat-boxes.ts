@@ -247,9 +247,7 @@ export function createFlatBoxes(
   /** The picture of the scene, which hides what is painted before it. */
   scene: Element | null,
   /** Whether one other glass may lie under this one. */
-  overGlass: boolean,
-  /** The share of its height that the nearest painted ancestor seems to have in the glass. */
-  rail: number
+  overGlass: boolean
 ) {
   const win = host.ownerDocument.defaultView!;
   const styles = new Map<Element, CSSStyleDeclaration>();
@@ -351,7 +349,6 @@ export function createFlatBoxes(
     return paint;
   }
 
-  let railed = rail === 1;
   const found: Array<{ element: Element; boxes: FlatBox[] }> = [];
   return {
     /** Adds an ancestor of the glass. Says no when it paints more than flat colours. */
@@ -360,18 +357,7 @@ export function createFlatBoxes(
       if (!paint || hasTextIn(element, target)) return false;
       if (paint.length) {
         const cuts = clips(element);
-        // Every side of the rail comes nearer by the same way.
-        const { width, height } = element.getBoundingClientRect();
-        const by = railed ? 0 : ((rail - 1) * Math.min(width, height)) / 2;
-        railed = true;
-        const boxes = paint.map((box) => ({
-          ...box,
-          shape: widen(box.shape, by),
-          ...(box.hole && { hole: widen(box.hole, by) }),
-          opacity: 1,
-          clips: cuts,
-        }));
-        found.push({ element, boxes });
+        found.push({ element, boxes: paint.map((box) => ({ ...box, opacity: 1, clips: cuts })) });
       }
       return true;
     },

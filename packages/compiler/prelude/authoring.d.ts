@@ -463,7 +463,7 @@ export type MaterialCandidate =
       variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
-      rail?: { share: number; grown: number };
+      minify?: { x: number; y: number; grown: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };

@@ -32,7 +32,7 @@ const switchThumb = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black shadow-[0_0.75px_10.5px_rgb(0_0_0/13%)] pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]'
+        'absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]'
       ),
     });
     def.rule({
@@ -81,7 +81,7 @@ const switchThumb = definePrototype({
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     // At rest the knob is white, as Apple's is. Only a hand on it turns it to glass.
-    // Apple draws the track smaller inside the glass, so the page shows above and below it.
+    // Apple's glass shows everything smaller here, so the page appears above and below the track.
     def.rule({
       when: (read) =>
         read.get(held) &&
@@ -91,7 +91,7 @@ const switchThumb = definePrototype({
         intent: 'liquid-glass',
         variant: 'lens',
         fade: FADE,
-        rail: { share: 0.78, grown: HELD_SCALE },
+        minify: { x: 0.88, y: 0.77, grown: HELD_SCALE },
       },
     });
     def.rule({

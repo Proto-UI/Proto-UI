@@ -10,10 +10,10 @@ export type MaterialCandidate =
       /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */
       fade?: Readonly<{ in: Spring; out: Spring }>;
       /**
-       * The nearest painted box that holds the part looks smaller inside its glass: `share` of its
-       * height once the part is shown `grown` times as large, and in proportion on the way there.
+       * What the lens shows looks smaller about its middle: by the shares `x` and `y` once the part
+       * is shown `grown` times as large, and smaller still on the way there.
        */
-      rail?: Readonly<{ share: number; grown: number }>;
+      minify?: Readonly<{ x: number; y: number; grown: number }>;
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -81,7 +81,7 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
   const result = record(
     value,
     ['intent'],
-    ['variant', 'deformation', 'tone', 'tint', 'fade', 'rail']
+    ['variant', 'deformation', 'tone', 'tint', 'fade', 'minify']
   );
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', [], 'liquid-glass material intent');
@@ -98,11 +98,12 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
       const fade = record(result.fade, ['in', 'out']);
       result.fade = Object.freeze({ in: snapshotSpring(fade?.in), out: snapshotSpring(fade?.out) });
     }
-    if (Object.hasOwn(result, 'rail')) {
-      const { share, grown } = record(result.rail, ['share', 'grown']) ?? {};
-      if (!(Number(share) > 0 && Number(share) <= 1 && Number(grown) > 1 && Number.isFinite(grown)))
-        throw new Error('Invalid liquid-glass rail');
-      result.rail = Object.freeze({ share, grown });
+    if (Object.hasOwn(result, 'minify')) {
+      const { x, y, grown } = record(result.minify, ['x', 'y', 'grown']) ?? {};
+      const share = (value: unknown) => typeof value === 'number' && value > 0 && value < 1;
+      if (result.variant !== 'lens' || !share(x) || !share(y) || !share(1 / (grown as number)))
+        throw new Error('Invalid liquid-glass minify');
+      result.minify = Object.freeze({ x, y, grown });
     }
   } else if (result?.intent === 'adaptive-blur') {
     if (!record(value, ['intent'], ['tone']))

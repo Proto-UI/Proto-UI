@@ -863,6 +863,9 @@ describe('Liquid draft controls: exact functional material ownership and complet
       ]);
       toggle.fire('pointer.up');
       await flush();
+      // It stays glass for a moment, so that a quick tap shows it too.
+      expect(thumb.frame().material.candidates).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(100);
       expect(thumb.frame().material.candidates).toEqual([]);
       checkbox.fire('press.commit');
       await indicator.session.unmount();
