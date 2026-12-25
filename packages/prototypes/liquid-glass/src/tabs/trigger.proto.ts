@@ -116,7 +116,7 @@ const tabsTrigger = definePrototype({
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'bar',
       style: tw(
-        'inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-px rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
+        'inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
       ),
     });
     const contrast = def.meta.preference('preference.contrast');
@@ -144,7 +144,7 @@ const tabsTrigger = definePrototype({
         read.get(variant) === 'bar' &&
         read.get(selected) &&
         read.get(contrast) === 'no-preference',
-      style: tw('text-primary'),
+      style: tw('text-primary-bar'),
     });
     def.rule({
       when: (read) =>
