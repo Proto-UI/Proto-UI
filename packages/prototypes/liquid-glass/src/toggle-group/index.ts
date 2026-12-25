@@ -1,6 +1,31 @@
-export { default as toggleGroupRoot, default as liquidGlassToggleGroupRoot } from './root.proto';
-export { default as toggleGroupItem, default as liquidGlassToggleGroupItem } from './item.proto';
-export { default } from './root.proto';
+import type { Prototype } from '@proto.ui/core';
+import toggleGroupRootProto from './root.proto';
+import toggleGroupItemProto from './item.proto';
+import type {
+  LiquidGlassToggleGroupRootProps,
+  LiquidGlassToggleGroupRootExposes,
+  LiquidGlassToggleGroupItemProps,
+  LiquidGlassToggleGroupItemExposes,
+} from './types';
+
+const toggleGroupRoot: Prototype<
+  LiquidGlassToggleGroupRootProps,
+  LiquidGlassToggleGroupRootExposes
+> = toggleGroupRootProto as unknown as Prototype<
+  LiquidGlassToggleGroupRootProps,
+  LiquidGlassToggleGroupRootExposes
+>;
+const toggleGroupItem: Prototype<
+  LiquidGlassToggleGroupItemProps,
+  LiquidGlassToggleGroupItemExposes
+> = toggleGroupItemProto as unknown as Prototype<
+  LiquidGlassToggleGroupItemProps,
+  LiquidGlassToggleGroupItemExposes
+>;
+
+export { toggleGroupRoot, toggleGroupRoot as liquidGlassToggleGroupRoot };
+export { toggleGroupItem, toggleGroupItem as liquidGlassToggleGroupItem };
+export default toggleGroupRoot;
 export type * from './types';
 export type {
   LiquidGlassToggleGroupRootProps as ToggleGroupRootProps,
