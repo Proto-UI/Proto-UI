@@ -176,7 +176,7 @@ Our formulas, calculated on a CPU, against Apple's glass over hard black and whi
 | Clear, light   | 240 × 120 | 0.7 to 1.0  | 2.9 to 3.4        |
 | Clear, light   | 120 × 56  | 3.2 to 5.4  | 5.8 to 7.0        |
 
-The constants were fitted on these scenes. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
+The constants were fitted on these scenes. For all shapes the fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
 
 ## Motion
 
@@ -257,7 +257,12 @@ Two soft shadows change with the white, on the same springs. Both are the same i
 | White knob, 37 × 24 | black, 13 % | 0.75 pt | 10.5 pt | 0.5 levels |
 | Held knob, 58 × 37 | grey 106 of 255, 21 % | 7 pt | 11.6 pt | 0.3 to 0.5 levels on plain backdrops |
 
-The grey darkens a white page and lightens a black one. Around the held knob it follows the glass: it is lost at the top.
+The grey darkens a white page and lightens a black one.
+
+The glass itself is `lens` in the [optical model](../../internal/models/liquid-glass/README.md), fitted with [`knob.py`](fit/knob.py) to a knob of 58 × 37 over smooth, coloured and cut backdrops. Difference in levels of 255: 0.2 to 1.0 inside, 0.6 to 3.2 in the band near the edge, 11 to 25 in the outermost line, and 6 to 8 inside over hard black and white edges. Known differences:
+
+- The system knows the track of the control as a layer of its own. Its blue lightens the dark side of the rim by about 30, 75 and 110 levels in red, green and blue over white, and still by 0, 37 and 74 over black. It also colours the shadow by up to 10 levels. Ours sees only the finished backdrop, so that side stays neutral.
+- While the white comes back after a release, the system also blurs what lies under it.
 
 After the finger lifts, the slider knob does not stop at once:
 

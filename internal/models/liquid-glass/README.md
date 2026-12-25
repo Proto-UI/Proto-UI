@@ -50,20 +50,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 ## The lens of a held control
 
-`lens` is the glass of a knob under a finger. It is another formula, not another set of numbers, and it is the same in both schemes:
-
-- The backdrop stays **sharp** and nearly in place. Only the outer fifth of the shorter side bends it, by up to half of that side, and a blurred copy takes over there.
-- Red and blue read beside the pixel near the edge, by a share of the place turned a quarter, so the colours part along the shape.
-- A level is added and the contrast falls a little. Inside the edge, mostly at the top, some light is lost: the gap between the shape and a softly blurred copy of it further down.
-- The rim has a dark side, where the edge faces away from the light, and a bright side that reaches round most of the shape. `lens` includes both.
-- Below lies one soft grey shadow. All its lengths are shares of the shorter side, so it grows with the knob.
-
-Fitted to the held slider knob, 58 × 37, over smooth, coloured and cut backdrops ([`knob.py`](../../../experiments/apple-glass-reference/fit/knob.py)). Difference in levels of 255: 0.2 to 1.0 inside, 0.6 to 3.2 in the band near the edge, 11 to 25 in the outermost line. Over hard black and white edges it is 6 to 8 inside. Other sizes were not compared yet.
-
-Two known differences, both seen over the control itself:
-
-- The system knows the track of the control as a layer of its own. Its blue lightens the dark side of the rim by about 30, 75 and 110 levels in red, green and blue over white, and still by 0, 37 and 74 over black. It also colours the shadow by up to 10 levels. The lens sees only the finished backdrop, so its dark side stays neutral.
-- While the white comes back after a release, the system also blurs what lies under it.
+`lens` is the glass of a knob under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim and inner shade are part of the formula, and one grey shadow lies below. Its fit and errors stand in [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
 
 ## Output range
 
@@ -93,7 +80,7 @@ Root mean square difference to the simulator in levels of 255:
 | Regular dark 240 × 120, checks  | 2.6    | 2.1                     | 12.8         |
 | Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 11.1         |
 
-These shapes were not used to fit a number, except 240 × 260: `lens-pull` was tried on it, and the colour of large glass was fitted to it. The fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame.
+These shapes were not used to fit a number, except 240 × 260: `lens-pull` was tried on it, and the colour of large glass was fitted to it.
 
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The light rule was not fitted to any fill.
