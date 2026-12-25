@@ -143,3 +143,38 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
     await context.close();
   }
 }, 180_000);
+
+it('turns the held knob of a switch to glass about its own middle and lets it slide back to white', async () => {
+  const route = '/en/ui-libraries/liquid-glass/switch/';
+  const { context, page } = await openRoute(browser, baseUrl, route, { width: 1280, height: 900 });
+  try {
+    const track = page.locator('[data-material-scene] [role=switch]').first();
+    await track.waitFor({ timeout: 60_000 });
+    await track.scrollIntoViewIfNeeded();
+    const knob = track.locator('> *').first();
+    /** The middle of the knob from the middle of the track, and the size of the knob. */
+    const place = () =>
+      knob.evaluate((element) => {
+        const [own, rail] = [element, element.closest('[role=switch]')!].map((node) =>
+          node.getBoundingClientRect()
+        );
+        return [
+          own!.left + own!.width / 2 - rail!.left - rail!.width / 2,
+          own!.top + own!.height / 2 - rail!.top - rail!.height / 2,
+          own!.width,
+          own!.height,
+        ].map((value) => Math.round(value * 10) / 10);
+      });
+    const quality = () => knob.getAttribute('data-material-quality');
+    expect(await place()).toEqual([-11, 0, 37, 24]);
+    await track.hover();
+    await page.mouse.down();
+    await expect.poll(place, { timeout: 10_000 }).toEqual([-11, 0, 58.5, 37.9]);
+    expect(await quality()).toBe('self-optical');
+    await page.mouse.up();
+    await expect.poll(quality, { timeout: 10_000 }).toBe('opaque-fallback');
+    await expect.poll(place, { timeout: 10_000 }).toEqual([11, 0, 37, 24]);
+  } finally {
+    await context.close();
+  }
+}, 180_000);

@@ -32,6 +32,7 @@ export default definePrototype({
       checked: false,
       disabled: false,
       percentage: read.get(props.at),
+      pressed: false,
       dragging: false,
       draggable: false,
       direction: read.get(props.direction),

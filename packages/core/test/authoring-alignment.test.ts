@@ -551,7 +551,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
   it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {
     const overlayOpen = vi.fn();
     const overlayClose = vi.fn();
-    let triggerOutside: ((ev: any) => void) | undefined;
+    let requestDismiss: ((reason: DismissReason) => void) | undefined;
     const dismissReasons: string[] = [];
     const pointerLog: unknown[] = [];
 
@@ -561,16 +561,13 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
         overlay: {
           getOverlay: () => ({
             configure: () => undefined,
+            updatePosition: () => undefined,
+            setPortal: () => undefined,
+            requestDismiss: (request: (reason: DismissReason) => void) => {
+              requestDismiss = request;
+            },
             openOverlay: overlayOpen,
             close: overlayClose,
-          }),
-        },
-        boundary: {
-          getBoundary: () => ({
-            subscribeOutside: (cb: (ev: any) => void) => {
-              triggerOutside = cb;
-              return () => undefined;
-            },
           }),
         },
       },
@@ -615,7 +612,9 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(harness.presentChanges).toEqual([true]);
     expect(mounted.render()).toMatchObject({ type: 'input' });
 
-    triggerOutside?.({ classification: 'outside', sample: { type: 'escape' } });
+    requestDismiss?.('escape');
+    // An input that the prototype does not enable is not a request.
+    requestDismiss?.('outside.press');
     expect(dismissReasons).toEqual(['escape']);
 
     const preventDefault = vi.fn();

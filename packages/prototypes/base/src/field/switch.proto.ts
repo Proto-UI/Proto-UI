@@ -92,6 +92,7 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
       checked: false,
       disabled: false,
       percentage: 0,
+      pressed: false,
       dragging: false,
       draggable: false,
       direction: 'ltr',
@@ -144,6 +145,7 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
         checked: !!checked.get(),
         disabled: !!disabled.get(),
         percentage: percentage.get(),
+        pressed: pressed.get(),
         dragging: dragging.get(),
         draggable: draggable.get(),
         direction: direction.get() === 'rtl' ? 'rtl' : 'ltr',
@@ -276,26 +278,31 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
     if (disabled.get()) return;
     hovered.set(true, 'reason: switch root pointer.enter => hovered');
   });
-  def.event.on('pointer.leave', () => {
+  def.event.on('pointer.leave', (run) => {
     hovered.set(false, 'reason: switch root pointer.leave => hovered');
-    if (!dragging.get()) pressed.set(false, 'reason: switch root pointer.leave => pressed');
+    if (dragging.get()) return;
+    pressed.set(false, 'reason: switch root pointer.leave => pressed');
+    publishContext(run);
   });
-  const cancelTransientPointer = () => {
+  const cancelTransientPointer = (run: RunHandle<FieldSwitchProps>) => {
     if (accepted) return;
     hovered.set(false, 'reason: switch root pointer.cancel => hovered');
     pressed.set(false, 'reason: switch root pointer.cancel => pressed');
+    publishContext(run);
   };
   def.event.on('pointer.cancel', cancelTransientPointer);
   def.event.on('press.cancel', cancelTransientPointer);
 
-  def.event.on('pointer.down', () => {
+  def.event.on('pointer.down', (run) => {
     if (disabled.get() || readOnly()) return;
     intentEpoch++;
     pressed.set(true, 'reason: switch root pointer.down => pressed');
+    publishContext(run);
   });
-  def.event.on('pointer.up', () => {
+  def.event.on('pointer.up', (run) => {
     if (accepted) return;
     pressed.set(false, 'reason: switch root pointer.up => pressed');
+    publishContext(run);
   });
 
   const requestChecked = (
@@ -338,6 +345,7 @@ function setupFieldSwitch(def: DefHandle<FieldSwitchProps, FieldSwitchExposes>):
     const view = viewEpoch;
     pressed.set(false, 'reason: switch root press.commit => pressed');
     if (!live || currentRun !== run || viewEpoch !== view || intentEpoch !== intent) return;
+    publishContext(run);
     if (disabled.get() || readOnly() || !isCurrent()) return;
     if (accepted) invalidatePreview(run);
     requestChecked(run, !checked.get(), isCurrent);

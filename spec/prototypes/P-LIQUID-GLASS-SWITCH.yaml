@@ -13,7 +13,7 @@ criteria:
       en: Invoke asSwitchRoot() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-SWITCH-VISUAL
     text:
-      en: "Track and state paint only, after the measured iOS 26.2 switch: a flat track that is green when on, in both themes. It has no material slot, candidate or material prop, because Apple's track has no glass. The place of the thumb is the non-color signal of the state."
+      en: "Track and state paint only, after the measured iOS 26.2 switch: a flat track that is green when on, in both themes. It has no material slot, candidate or material prop, because Apple's track has no glass; only the held thumb is glass. The place of the thumb is the non-color signal of the state."
   - id: P-LIQUID-GLASS-SWITCH-CONTRAST
     text:
       en: With increased contrast the on track uses switch-on-strong, on which the thumb color reaches 4.5:1 in both themes, and the off track has a visible border. A disabled on track keeps switch-on-disabled.
@@ -48,6 +48,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Removed glass and the material prop, and took the size, green and increased contrast colors of the iOS 26.2 switch.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The track changes its color as slowly as Apple's.
 tags:
   - prototype
   - liquid-glass
