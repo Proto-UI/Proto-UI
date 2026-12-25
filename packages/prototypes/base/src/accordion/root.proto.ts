@@ -64,6 +64,7 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
       const openCount = def.derive('openCount', (read) => read.get(openItems).length);
       def.context.provide(ACCORDION_CONTEXT, (read) => ({
         openItems: list.copy(read.get(openItems)),
+        openCount: read.get(openCount),
         disabled: read.get(props.disabled),
         allowEmpty: read.get(props.allowEmpty),
         orientation: read.get(props.orientation),

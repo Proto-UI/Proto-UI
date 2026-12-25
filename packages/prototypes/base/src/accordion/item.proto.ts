@@ -10,7 +10,9 @@ import {
   ACCORDION_FAMILY,
   ACCORDION_ITEM_CONTEXT,
   ACCORDION_ITEM_FAMILY,
-  rejectDuplicateParts,
+  rejectDuplicateContent,
+  rejectDuplicateHeading,
+  rejectDuplicateTrigger,
 } from './shared';
 import type { AccordionItemHookResult } from './types';
 
@@ -43,7 +45,7 @@ export const asAccordionItem: AsHook<AccordionItemHookResult> =
             read.get(open) &&
             root.kind === 'some' &&
             !root.value.allowEmpty &&
-            root.value.openItems.length === 1,
+            root.value.openCount === 1,
         };
       });
 
@@ -61,13 +63,13 @@ export const asAccordionItem: AsHook<AccordionItemHookResult> =
       def.lifecycle.onCreated(def.action('requireValue', requireValue));
       def.observe([props.value, props.disabled], announce);
       def.anatomy.subscribeParts(ACCORDION_ITEM_FAMILY, 'heading', (run) =>
-        rejectDuplicateParts(run, 'heading')
+        rejectDuplicateHeading(run)
       );
       def.anatomy.subscribeParts(ACCORDION_ITEM_FAMILY, 'trigger', (run) =>
-        rejectDuplicateParts(run, 'trigger')
+        rejectDuplicateTrigger(run)
       );
       def.anatomy.subscribeParts(ACCORDION_ITEM_FAMILY, 'content', (run) =>
-        rejectDuplicateParts(run, 'content')
+        rejectDuplicateContent(run)
       );
 
       def.expose.state('value', props.value);
