@@ -92,6 +92,16 @@ Captures `styles`, runs 51716890056 and 51721189441: stock parts of SwiftUI, UIK
 | Main | fill `#0088ff`, dark `#0091ff`, white label | fill `#007aff`, white label |
 | Delete | the quiet fill with a red label | the quiet fill with a black label; only in alerts pale red, see below |
 
+A Toggle in the form of a button (iOS set `styles`, page `toggles`) has the sizes of a button and no check. Only its fill says that it is on:
+
+| Style | Off | On | Disabled off, on |
+| --- | --- | --- | --- |
+| Plain | no fill, blue label | `#d1eaff`, dark `#001a2e`, blue label | not captured |
+| Quiet | `#e9e9eb`, dark `#262629`, blue label | `#d1eaff`, dark `#001a2e`, blue label | both `#e9e9eb`, gray label |
+| Glass | clear glass, black label | `#0088ff` glass, white label | clear glass and `#ececed`, gray label |
+| In a toolbar | black symbol on the shared glass | blue circle of 36 in it, white symbol, black in the dark | not captured |
+| macOS | `#ececec`, black label | `#007aff`, white label | not captured |
+
 ### Layers above the page
 
 | Part | iOS | macOS |
@@ -177,6 +187,33 @@ Our formulas, calculated on a CPU, against Apple's glass over hard black and whi
 | Clear, light   | 120 × 56  | 3.2 to 5.4  | 5.8 to 7.0        |
 
 The constants were fitted on these scenes. For all shapes the fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
+
+## Two pieces of glass that merge
+
+Pieces of glass in one `GlassEffectContainer` flow into each other when they come close. The outline follows a smooth union of their two distance fields, without a number of our own. `a` and `b` are the distances to the two outlines in pt, negative inside, and `na`, `nb` their directions (gradients of length 1):
+
+```text
+k = spacing * (1 - dot(na, nb)) / 2
+h = max(k - abs(a - b), 0)
+distance = min(a, b) - h * h / (4 * k)      // min(a, b) where k is 0
+```
+
+`spacing` is the value of the container. The direction term is 1 where two outlines face each other, and gets smaller where they turn away. Without it the neck becomes too thick.
+
+| Shapes, spacing | Neck, largest error | The same without the direction term | Outline, typical / largest error |
+| --- | --- | --- | --- |
+| Two circles of 56, 20 | 0.4 pt | 4.1 pt | 0.18 / 1.0 pt |
+| Two circles of 56, 40 | 0.4 pt | 10.6 pt | 0.17 / 1.6 pt |
+| Two capsules of 140 × 44, 20 | 0.4 pt | 4.5 pt | 0.16 / 0.9 pt |
+| Two capsules of 140 × 44, 40 | 0.4 pt | 11.1 pt | 0.15 / 1.4 pt |
+
+- **When the neck appears**: at a gap of half the spacing, 10 pt for 20 and 20 pt for 40, for circles and capsules alike. The outlines bulge towards each other already before that, from a gap equal to the spacing.
+- **Width of the neck, circles, spacing 40**: 40.8 pt at a gap of 0, 30.4 at 10, 20.0 at 16, 14.2 at 18.
+- **Closing and opening**: the same. In a film at 6 pt/s the neck appears and breaks at the same gap, and its error stays within 0.6 pt. Faster movements are not measured.
+- **How it was fitted**: with a free size and a free power of the direction term, the circles give 1.005 · spacing and 0.95. The rule rounds both to 1. The capsules were not used for the fit.
+- **Largest errors of the outline**: at the pointed tips, where the outline is nearly vertical.
+- **Light and refraction**: the rim, the shadow and the bent picture follow the merged outline. This is seen in the film and not measured.
+- **Dark**: not checked.
 
 ## Motion
 
@@ -275,6 +312,30 @@ After the finger lifts, the slider knob does not stop at once:
 
 During a drag the knob stays 20–25 pt behind the finger, and it catches up after the lift. A formula is still open: one spring for all releases misses by up to 56 pt.
 
+### Lens of a tab bar
+
+A touched tab bar lifts its selected part to clear glass, and this lens moves to the tab. The numbers come from the layers of a bar with three tabs, 86 pt apart, in the iOS 26.2 simulator: 16 taps and 10 drags. The fits use 3 taps and 5 drags, the others check them.
+
+| Change | Response | Damping | Start after touch or lift | Largest error, fit / others |
+| --- | --- | --- | --- | --- |
+| Tap: lens slides to the tab | 0.37 s | 0.90 | 40–150 ms | 2.6 / 5.7 pt |
+| Release at rest: lens slides to the nearest tab | 0.41 s | 0.88 | 20–135 ms | 0.5 / 1.9 pt |
+| Touch: grey fill fades out | 0.28 s | 0.96 | 30–80 ms | 0.06 / 0.06 |
+| Release: grey fill fades in | 0.26 s | 0.98 | 40–80 ms | 0.06 / 0.06 |
+| Touch: icons and labels under the glass grow | 0.24 s | 1.0 | 30–85 ms | 0.003 / 0.012 |
+| Release: they shrink | 0.26 s | 0.97 | 40–85 ms | 0.008 / 0.003 |
+
+- **Size**: 94 × 54 at rest, 116 × 73.5 when held, without the stretch. It grows with 0.29 / 0.85 and shrinks with 0.33 / 0.81. These are the middles of a fit for each of the 10 drags, 0.25–0.33 and 0.31–0.37. Their largest error is 1.1 pt.
+- **Content**: icons and labels grow by 1.16 in all three tabs, and only the lens shows the grown ones.
+- **Tap**: a tap is enough to lift the lens. It is largest after 0.2–0.25 s and has lost half of the growth after 0.33 s, also on the tab that is already selected.
+- **Place under a resting finger**: the lens is exactly under the finger, counted in the bar. The held bar is 5.5 % wider and moved by its pull, so on the screen the lens is up to 6 pt further out than the finger.
+- **Place during a drag**: the lens repeats the way of the finger 0.054 s later, through one low pass of 0.049 s. So it is about 0.1 s behind at a steady speed. Largest error: 4.8 pt in the fit, 3.6 pt in the others.
+- **Release in motion**: the spring takes over the place and the speed of the lens. Largest error 2.5 pt, but 6.6 pt after the quickest drag, 172 pt in 0.2 s.
+- **Which tab**: the one nearest to the lens. Released at 0.4 and 1.45 of the way it went back, at 0.6 and 1.55 it went on. The speed did not carry it further: a quick drag of 0.3 s that ended in the middle between tab 2 and 3 went back to tab 2, because the lens was still behind the finger.
+- **Stretch in a drag**: the rule of the dragged knob above also holds here, with the same numbers. In the 10 drags σ reaches 0.196. The typical error is 0.01–0.02, the largest 0.058, and 0.109 after the quickest drag.
+- **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
+- **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
+
 ### Light
 
 Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
@@ -323,6 +384,128 @@ A tinted button has a lit rim 1 pt wide. It follows the rim rule of clear glass,
 The result stops at 255 but may fall below 0. The strength is that of every other rim. Measured in lossless frames for blue, red and green. The rule needs no backdrop, so it also fits a flat button.
 
 Outside a regular or tinted button there is no light, only the shadow. Over black the pixels outside are black in all eight directions. The held knob is different: a [grey shadow](#knob-from-white-to-glass-and-back) lies below it.
+
+### Panels: open and close
+
+Measured on the iOS 26.2 simulator with the set `panels`, light and dark. A simulator may differ from a device. Every spring here is written as in SwiftUI (response, damping).
+
+#### Popover from a toolbar button
+
+**The button itself turns into the panel.** Its glass leaves the bar, grows, moves and becomes the panel. While the popover is open, there is no button in the bar. The page is not darkened. Light and dark move the same way.
+
+The button is 44 × 44 with its middle at 352, 69. The panel is 300 × 190 with its middle at 230, 152.
+
+Opening, from the start of the spring:
+
+| ms  | Middle   | Size      | Radius | Label of the button | Content |
+| --- | -------- | --------- | ------ | ------------------- | ------- |
+| 0   | 352, 69  | 44 × 44   | 22     | 1                   | 0       |
+| 33  | 349, 80  | 62 × 62   | 31     | 0.84                | 0.03    |
+| 67  | 339, 101 | 86 × 84   | 42     | 0.54                | 0.28    |
+| 100 | 312, 121 | 130 × 108 | 54     | 0.3                 | 0.57    |
+| 133 | 283, 136 | 186 × 135 | 58     | 0.13                | 0.78    |
+| 167 | 259, 145 | 236 × 159 | 47     | 0.04                | 0.91    |
+| 200 | 244, 150 | 270 × 175 | 40     | 0                   | 0.98    |
+| 250 | 232, 153 | 296 × 187 | 35     | 0                   | 1       |
+| 300 | 229, 153 | 303 × 191 | 33     | 0                   | 1       |
+| 500 | 230, 152 | 300 × 190 | 34     | 0                   | 1       |
+
+Closing, by a tap outside and by a command alike:
+
+| ms  | Middle   | Size      |
+| --- | -------- | --------- |
+| 0   | 230, 152 | 300 × 190 |
+| 33  | 250, 148 | 258 × 166 |
+| 67  | 286, 126 | 182 × 123 |
+| 100 | 316, 103 | 120 × 87  |
+| 133 | 336, 86  | 78 × 63   |
+| 167 | 347, 75  | 54 × 50   |
+| 200 | 352, 70  | 44 × 44   |
+| 250 | 354, 68  | 40 × 42   |
+| 400 | 352, 69  | 44 × 44   |
+
+Both tables are computed from these rules, which were fitted to the layers:
+
+- **Closing** is one spring, 0.3 / 0.8, for place and size. The vertical place follows 17 ms late. Largest error over 7 gestures: 5.5 pt of the width, 3.9 of the height, 3.2 across, 9 down. In an eighth gesture the simulator dropped frames, and it is not counted.
+- **Opening** starts as a small drop and has two targets. For the first 33 to 50 ms it moves toward a drop of 81 × 81 at 335, 135, then toward the panel.
+- The size on the screen is a scale times a box. The scale goes from 0.23 to 1 with 0.3 / 0.8. The box goes from 190 × 190 to 81 × 81 and then to 300 × 190. After the change of the target the spring is 0.34 / 0.8, and it starts with 1.15 times its speed.
+- Largest error of this over 8 openings: 3.6 pt across, 2.6 down, 10 of the width, 9.4 of the height; root mean square 0.9 to 2 pt. The first logged frame is left out, because its time is uncertain.
+- **One spring for each value is worse**: across 0.355 / 0.80, down 0.32 / 0.81, width 0.39 / 0.77, height 0.41 / 0.79. It misses by up to 16 pt of the place, 19 of the width and 29 of the height.
+- **Radius while opening**: the smaller of half the height and `34 + 54 · (1 − f)`, where `f` is the share of the width that is done. It comes from the film: 9 frames, largest error 4 pt. While closing, the corners become round as half the height within 50 ms; no better fit yet, error up to 10 pt.
+
+What happens inside:
+
+- **Label of the button**: it grows with the glass, gets blurred and fades out with 0.3 / 0.8 from the first frame (largest error 0.05).
+- **Content of the panel**: it is laid out in its final size, scaled to the width of the glass, and fades in with 0.3 / 0.8, 20 ms later (largest error 0.15; while closing 0.07).
+- **A third, blurred copy** lies between both. It is strongest after about 70 ms, at 0.35 while opening and 0.45 while closing, and gone after 250 ms. We could not read its blur radius.
+- **Glass**: the strength of the bend stays the same (34.7 and 34.5 in Apple's own unit). In the film the glass looks denser while it moves: the page shows through only from about 130 ms on.
+
+The lift of the finger and the first frame of the motion are 100 to 180 ms apart in the simulator. That is not a value to copy.
+
+#### Popover with an arrow, alert and sheet
+
+These three use springs of the system, and their constants can be read from the layers. In a recording ten times slower, the formulas miss the real layers by at most 1.2 pt and 0.005 of the opacity. Light and dark are the same, a tap outside and a command are the same.
+
+| Panel | Change | Spring | What moves |
+| --- | --- | --- | --- |
+| Popover with an arrow | open | 0.345 / 0.80 | scale 0.01 to 1 around the tip of the arrow, height of the box 100 to 203, opacity 0 to 1 |
+| Popover with an arrow | close | 0.373 / 0.85 | the same way back |
+| Alert | open | 0.275 / 1.00 | scale 1.2 to 1 around its middle, opacity 0 to 1 |
+| Alert | close | 0.275 / 1.00 | only the opacity, 1 to 0; the size stays |
+| Sheet, medium | both | 0.344 / 1.00 | the middle moves down by 450 pt, out of the screen and back; no fade, no change of size |
+
+- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape.
+- **Sheet**: Apple stores the spring as mass 3, stiffness 1000, damping 500 for 0.5 s. On the screen it moves like 0.344 / 1. The sheet comes from 8 pt further left. The radius of its upper corners goes from 33.3 to 41.5 with the same spring.
+- **Darkened page**: alert and sheet lay black over the page, 20 % in light and 48 % in dark, with the spring of the panel. No popover darkens the page.
+- **Content and glass**: the content moves and fades with its panel. It has no blur or delay of its own.
+
+#### Menu from a button
+
+The button turns into the menu, but not as one shape that grows. Two pieces of glass move at the same time and melt into each other: the button shrinks to a drop, and the menu grows out of a drop at the same place. Closing runs the other way.
+
+Measured frame: button 81.7 × 50.3 with its middle at y 428.5, menu 250 × 146 with its middle at y 380.7. The middle in x stays at 195. The page is not darkened.
+
+| Piece | Change | Spring | Scale | Own box, before the scale | Middle in y |
+| --- | --- | --- | --- | --- | --- |
+| Menu | open | 0.354 / 0.76 | 0.10 to 1 | 250 wide, height 250 to 146 | 428 to 380.7 |
+| Button | open | 0.354 / 0.76 | 1 to 0.25 | 50.3 high, width 81.7 to 50.3 (own spring) | 428.5 to 416.2 |
+| Menu | close | 0.490 / 0.80 | 1 to 0.10 | 250 wide, height 146 to 250 | 380.7 to 428 |
+| Button | close | 0.490 / 0.80 | 0.25 to 1 | 50.3 high, width 50.3 to 81.7 | 416.2 to 428.5 |
+
+- **Drops**: the menu starts as a square of 25 pt, the button ends as a square of 12.6 pt.
+- **Width of the button on opening**: its own spring, 0.214 / 1.00, error up to 1.3 pt.
+- **Fade of the menu**: the opacity of its rows is the progress of the spring, from 0 to 1. On closing it runs back.
+- **Fade of the button**: its label fades 1.5 times as fast as the spring and is done at two thirds of the way, error 0.025.
+- **Errors with these fixed springs**: 8 openings and 8 closings, light and dark. The scale misses by 0.017 at most, which is 4.3 pt of the width of the menu. In 11 of the 16 runs of the menu it misses by less than 0.008, which is 2 pt. Only the start time is free in each run.
+
+While the menu opens and closes, the pieces also swing upwards or downwards. This swing comes on top of "Middle in y". It is not a spring that I could fit: a formula from the speed of the main spring misses by up to 9 pt. So here are the values, in pt, minus is upwards. The brackets hold the range of 8 runs.
+
+| ms after the start | Menu opens           | Menu closes          | Button on closing |
+| ------------------ | -------------------- | -------------------- | ----------------- |
+| 17                 | not seen             | -9.4 (-11.3, -7.5)   | 0.2 (0.2, 0.3)    |
+| 33                 | not seen             | -18.4 (-20.0, -17.2) | 0.6 (0.5, 0.7)    |
+| 50                 | -10.0 (-10.4, -9.4)  | -26.7 (-27.6, -20.3) | 1.3 (1.2, 1.5)    |
+| 83                 | -21.4 (-21.9, -18.3) | -30.0 (-31.0, -21.8) | 3.7 (2.9, 4.0)    |
+| 117                | -24.7 (-29.6, -20.2) | -23.3 (-24.7, -16.3) | 6.3 (4.0, 7.5)    |
+| 150                | -20.4 (-26.7, -16.1) | -15.4 (-16.6, -10.2) | 7.6 (4.3, 9.9)    |
+| 200                | -10.0 (-18.2, -7.5)  | -6.6 (-7.2, -4.3)    | 7.0 (3.6, 10.0)   |
+| 267                | -1.1 (-4.2, -0.5)    | -1.7 (-2.1, -1.1)    | 4.2 (2.0, 6.3)    |
+| 350                | 1.1 (0.9, 1.2)       | -0.3 (-0.3, -0.2)    | 1.4 (0.6, 2.4)    |
+
+- **Button on opening**: it has no swing.
+- **Not measured**: the outline where both pieces melt together, and the blur of the rows. The simulator drew only 3 to 9 different pictures in each change of the menu, the numbers come from the layers.
+
+#### With "reduce motion"
+
+| Panel | Open | Close |
+| --- | --- | --- |
+| Popover from a toolbar button | appears at once, no fade | fades in place, about 0.2 / 1.00 (error 0.03, once 0.09) |
+| Popover with an arrow | only the fade, same spring | only the fade, same spring |
+| Alert | only the fade, same spring | the same as without the setting |
+| Sheet | the same as without it | the same as without it |
+| Menu from a button | the same as without it | the same as without it |
+
+So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
 
 ### Optical centring
 
@@ -422,9 +605,10 @@ Compare all of them, light and dark: at rest, under the pointer, held, dragged, 
 The recording has only about ten different frames per second during these movements.
 
 - **Slider, after a quick release**: the way is in the table above, the formula is open.
-- **Tab bar**: how the lens moves on a tap and between two tabs. The set `droplets` records it.
+- **Tab bar**: the stretch of the lens on a tap. Place, size and fade are fitted, see "Lens of a tab bar".
 
 ## Still missing
 
-- Fits for the menu, popover, alert and sheet. The gestures are recorded.
+- A formula for the vertical swing of the menu, and its outline while it melts out of the button.
+- How the popover, the menu and the alert move on macOS. Nothing is recorded yet.
 - A menu over a complex background, and a menu row under a finger.

@@ -100,7 +100,7 @@ implementations:
     kind: runtime-test
     status: 'planned'
     required: true
-    path: packages/prototypes/liquid-glass/test/select-material.test.ts
+    path: packages/prototypes/liquid-glass/test/select-complete-projection.test.ts
     consumesCases:
       - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-MATERIAL-INTENT
     exercises: *a1
@@ -170,6 +170,9 @@ openQuestions:
     blocks:
       - activation:T-SELECT-DRAFT-PROJECTIONS-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Point the material case at the complete projection suite; the separate suite only asserted the old press candidates.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Drop the repeated Base protocol cases from the projection suite; the Base Select suite holds them and the previewer recipe covers inheritance.

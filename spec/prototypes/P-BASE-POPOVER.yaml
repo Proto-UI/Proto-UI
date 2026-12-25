@@ -15,6 +15,10 @@ criteria:
     text:
       zh-CN: Root 的 Context 公开只读 openSessionId；它在该 Root 的每次 canonical false→true 提交时递增，并与 open 原子提交，先于相应通知。初始化为 open 也创建首个会话。受控 props 接受与非受控请求遵守同一规则；被拒绝的受控请求、重复 open、无新 opening 的 remount 均不创建会话。close 使原会话不再 open，之后的 reopen 创建不同编号。编号只在 rootId 内有意义；消费者不能通过旧通知重写或推断当前会话。
       en: Root Context exposes a read-only openSessionId, incremented for each canonical false-to-true transition of that Root and committed atomically with open before its notifications. Initially accepted open creates the first session. Controlled prop acceptance and uncontrolled requests follow the same rule; refused controlled requests, repeated open and remount without a new opening do not create sessions. Close makes the previous session no longer open and subsequent reopen creates a different id. An id is scoped to rootId; consumers must not overwrite or infer the current session from old notifications.
+  - id: P-BASE-POPOVER-COMMANDS
+    text:
+      zh-CN: Trigger 与 Close 是具有按钮语义的命令部件；自身或 Root 禁用时两者均禁用并清除 hover 与 press。Trigger 的一次提交请求相反的 open 状态，Close 的一次提交请求关闭；请求交由 Root，并携带 pointer 或 keyboard 焦点原因。没有 Root 时两者都不请求，也不因此禁用。Trigger 投影 expanded、hasPopup 为 dialog 以及对 Content 的 controls 关系。
+      en: Trigger and Close are command parts with button semantics. Each is disabled, with hover and press cleared, while it or the Root is disabled. A commit on Trigger requests the opposite open state and a commit on Close requests closing; the request goes to the Root with a pointer or keyboard focus reason. Without a Root neither part requests anything, and that alone does not disable it. Trigger projects expanded, hasPopup as dialog and the controls relation to Content.
   - id: P-BASE-POPOVER-ADMISSION
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
@@ -95,6 +99,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-POPOVER
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: State the Trigger and Close command behaviour that the 0.4 authoring form keeps.
   - version: 0.3.0-alpha.2
     change: refined
     summary: Define an owner-local accepted-opening session fact for causal composition without relying on cross-channel notification order.

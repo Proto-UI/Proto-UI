@@ -498,6 +498,18 @@
       "import": "./dist/popover/index.js",
       "default": "./dist/popover/index.js"
     },
+    "./popover/trigger/proto": {
+      "proto": "./src/popover/trigger.proto.ts",
+      "types": "./dist/popover/trigger.proto.d.ts",
+      "import": "./dist/popover/trigger.proto.js",
+      "default": "./dist/popover/trigger.proto.js"
+    },
+    "./popover/close/proto": {
+      "proto": "./src/popover/close.proto.ts",
+      "types": "./dist/popover/close.proto.d.ts",
+      "import": "./dist/popover/close.proto.js",
+      "default": "./dist/popover/close.proto.js"
+    },
     "./popover/title/proto": {
       "proto": "./src/popover/title.proto.ts",
       "types": "./dist/popover/title.proto.d.ts",

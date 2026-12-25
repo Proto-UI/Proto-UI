@@ -148,7 +148,11 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     compiles: gpui,
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -167,7 +171,11 @@ const targets = {
           )
         ),
       }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/toggle-group/root`
@@ -258,6 +266,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/close`),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
@@ -281,7 +290,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 359;
+const partCount = 367;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

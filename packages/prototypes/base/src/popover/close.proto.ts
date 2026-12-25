@@ -1,61 +1,53 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { setupPopoverCommand } from './command';
 import {
-  POPOVER_CONTEXT,
-  POPOVER_FAMILY,
-  requestPopoverOpen,
-  type PopoverOpenFocusReason,
-} from './shared';
-import type { PopoverCloseAsHookContract, PopoverCloseExposes, PopoverCloseProps } from './types';
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type PressCommitFacts,
+} from '@proto.ui/core/authoring';
+import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
+import { POPOVER_COMMAND_CONTEXT, POPOVER_FAMILY } from './authoring';
 
-function setupPopoverClose(def: DefHandle<PopoverCloseProps, PopoverCloseExposes>): void {
-  def.anatomy.claim(POPOVER_FAMILY, { role: 'close' });
-  const command = setupPopoverCommand(def, 'popover close');
+export type { OverlayCommand };
 
-  const readRootDisabled = (run: RunHandle<PopoverCloseProps>): boolean => {
-    try {
-      return run.context.read(POPOVER_CONTEXT).disabled;
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-      throw error;
-    }
-  };
-
-  const sync = (run: RunHandle<PopoverCloseProps>) => {
-    command.syncDisabled(!!run.props.get().disabled || readRootDisabled(run));
-  };
-
-  def.context.subscribe(POPOVER_CONTEXT, (run, next) => {
-    command.syncDisabled(!!run.props.get().disabled || next.disabled);
-  });
-
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-
-  def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || readRootDisabled(run));
-  });
-
-  def.event.on('press.commit', (run, ev) => {
-    if (command.disabled.get()) return;
-    const returnFocusReason: PopoverOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
-    requestPopoverOpen(run, false, 'close.press', returnFocusReason);
-  });
-}
-
-export const asPopoverClose = defineAsHook<
-  PopoverCloseProps,
-  PopoverCloseExposes,
-  PopoverCloseAsHookContract
->({
+export const asPopoverClose: AsHook<OverlayCommand> = defineAsHook<OverlayCommand>({
   name: 'as-popover-close',
-  setup: setupPopoverClose,
+  setup(def) {
+    def.anatomy.claim(POPOVER_FAMILY, { role: 'close' });
+    const popover = def.context.consumeOptional(POPOVER_COMMAND_CONTEXT);
+    const familyDisabled = def.derive<boolean>('popoverDisabled', (read) => {
+      const facts = read.get(popover);
+      return facts.kind === 'some' && facts.value.disabled;
+    });
+    const command = setupOverlayCommand(def, familyDisabled);
+
+    const request = (run: ActionContext, source: 'keyboard' | 'pointer') => {
+      run.set(command.pressed, false);
+      if (run.get(command.disabled) || run.get(popover).kind === 'none') return;
+      const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('requestFromCommand', false, 'close.press', source);
+    };
+    asAccessible().action(
+      'activate',
+      def.action('activate', (run) => request(run, 'pointer'))
+    );
+    def.event.on(
+      'press.commit',
+      def.action<[PressCommitFacts], void>('pressCommit', (run, press) =>
+        request(run, press.key === '' ? 'pointer' : 'keyboard')
+      )
+    );
+    return command;
+  },
 });
 
 const popoverClose = definePrototype({
   name: 'base-popover-close',
-  setup: setupPopoverClose,
+  setup() {
+    asPopoverClose();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default popoverClose;

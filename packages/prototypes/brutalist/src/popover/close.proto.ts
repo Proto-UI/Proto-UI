@@ -1,44 +1,20 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asPopoverClose,
-  type PopoverCloseProps,
-  type PopoverCloseExposes,
-} from '@proto.ui/prototypes-base/popover';
-import {
-  BRUTALIST_CONTROL_TOKENS,
-  BRUTALIST_FOCUS_TOKENS,
-  BRUTALIST_PRESS_TOKENS,
-  BRUTALIST_MOTION_HIT_TOKENS,
-  BRUTALIST_DISABLED_TOKENS,
-} from '../style';
-import { setupBrutalistActionMotion } from '../motion';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverClose } from '@proto.ui/prototypes-base/popover/close/proto';
+import { BRUTALIST_CONTROL_TOKENS } from '../style';
+import { setupPopoverCommandPaint } from './command-paint';
 
-export default definePrototype<PopoverCloseProps, PopoverCloseExposes>({
+export default definePrototype({
   name: 'brutalist-popover-close',
-  modules: asPopoverClose.modules,
   setup(def) {
-    const behavior = asPopoverClose();
-    def.feedback.style.use(
-      tw(
+    const command = asPopoverClose();
+    def.rule({
+      when: () => true,
+      style: tw(
         BRUTALIST_CONTROL_TOKENS,
-        'inline-flex items-center justify-center px-3 py-2 text-sm cursor-pointer outline-none transition-none'
-      )
-    );
-    const state = behavior.getState!;
-    setupBrutalistActionMotion(def);
-    def.rule({
-      when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_PRESS_TOKENS, BRUTALIST_MOTION_HIT_TOKENS)),
+        'inline-flex items-center justify-center px-3 py-2 text-sm cursor-pointer outline-none'
+      ),
     });
-    def.rule({
-      when: (w) => w.state(state('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
-    });
-    def.rule({
-      when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_DISABLED_TOKENS, 'cursor-not-allowed')),
-    });
-    return behavior.render;
+    setupPopoverCommandPaint(def, command);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
