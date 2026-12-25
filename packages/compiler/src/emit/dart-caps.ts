@@ -61,6 +61,18 @@ export function lowerAnatomyExpr(
     );
   const on = ctx.expr(first!, env);
   if (e.op === 'length') return double(member(on, 'length'));
+  if (e.op === 'values') {
+    const state = textOf(second);
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    return call(name(ctx.host.support('protoPartsValues')), [
+      on,
+      {
+        kind: 'closure',
+        params: [{ name: item }],
+        body: member(name(item), dartMemberName(state)),
+      },
+    ]);
+  }
   if (e.op === 'get') return member(on, dartMemberName(textOf(second)));
   if (e.op === 'at') {
     const index = wholeOf(second!);
@@ -125,6 +137,7 @@ export function lowerCapOpExpr(
   if (e.cap === 'list') {
     const values = sub(e.args[0]!);
     if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
+    if (e.op === 'length') return call(member(member(values, 'length'), 'toDouble'));
     if (e.op === 'copy') return call(name(ctx.host.support('protoListCopy')), [values]);
     if (e.op === 'unique') return call(name(ctx.host.support('protoListUnique')), [values]);
     if (e.op === 'without')
@@ -133,6 +146,12 @@ export function lowerCapOpExpr(
       return call(name(ctx.host.support('protoListAppend')), [values, sub(e.args[1]!)]);
     if (e.op === 'take')
       return call(name(ctx.host.support('protoListTake')), [values, sub(e.args[1]!)]);
+    if (e.op === 'concat')
+      return call(name(ctx.host.support('protoListConcat')), [values, sub(e.args[1]!)]);
+    if (e.op === 'retain')
+      return call(name(ctx.host.support('protoListRetain')), [values, sub(e.args[1]!)]);
+    if (e.op === 'withoutAll')
+      return call(name(ctx.host.support('protoListWithoutAll')), [values, sub(e.args[1]!)]);
   }
   if (e.cap === 'preferences')
     return call(name(ctx.host.support('protoPreference')), [

@@ -25,6 +25,10 @@ const OPERATIONS = new Set([
   'list.without',
   'list.append',
   'list.take',
+  'list.length',
+  'list.concat',
+  'list.retain',
+  'list.withoutAll',
   'clock.now',
   'anatomy.partsOf',
   'anatomy.length',
@@ -34,6 +38,7 @@ const OPERATIONS = new Set([
   'anatomy.whereIn',
   'anatomy.indexOfState',
   'anatomy.indexOfSelf',
+  'anatomy.values',
 ]);
 
 /** Capability operations a commit may deliver here. */
