@@ -343,6 +343,7 @@ const targets = {
         (library) => `${library}/tabs/content`
       ),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/close`),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/trigger`),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
@@ -385,16 +386,12 @@ const web = {
     'host-lowering': [
       'base/date-picker/content',
       'base/popover/content',
-      'base/selectable-row/root',
-      'brutalist/accordion/trigger',
       'brutalist/date-picker/content',
       'brutalist/popover/content',
       'duostrap/date-picker/content',
       'duostrap/popover/content',
-      'liquid-glass/accordion/trigger',
       'liquid-glass/date-picker/content',
       'liquid-glass/popover/content',
-      'shadcn/accordion/trigger',
       'shadcn/date-picker/content',
       'shadcn/popover/content',
     ],
