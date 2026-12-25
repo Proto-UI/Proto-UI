@@ -2,9 +2,9 @@ import type { AnatomyFamily, AnatomyPartView } from './anatomy';
 import type {
   DismissReason,
   FocusScopeOptions,
-  InputVal,
   PresenceSample,
   ReadContext,
+  ReadHandle,
   ViewDefinition,
 } from './authoring-types.ts';
 import { delay, type DelayTask } from './delay';
@@ -13,6 +13,7 @@ import type { DefHandle, RunHandle } from './handles';
 import type { OverlayModuleHandle, OverlayPositionPatch } from './overlay';
 import type { PropsBaseType } from '@proto.ui/types';
 
+type InputVal<T> = T | ReadHandle<T>;
 type Def = DefHandle<PropsBaseType>;
 type Run = RunHandle<PropsBaseType>;
 type OverlayPort = {
@@ -170,8 +171,13 @@ export function createOverlaySurface(host: OverlayHost) {
         'focus.outside': options.closeOnFocusOutside,
       };
       overlay?.requestDismiss((reason) => {
-        if (open && host.resolve(host.read(), inputs[reason] ?? false))
-          host.dismissed(options, reason);
+        if (!open || !host.resolve(host.read(), inputs[reason] ?? false)) return;
+        // The person went elsewhere, so a focus entry that still waits for this layer ends.
+        if (reason !== 'escape' && scope && !scopeOptions?.trap) {
+          entered = true;
+          scope.deactivate({ reason: reason === 'outside.press' ? 'pointer' : 'programmatic' });
+        }
+        host.dismissed(options, reason);
       });
       overlay?.configure({
         closeOnEscape: Boolean(options.closeOnEscape),
