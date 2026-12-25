@@ -32,6 +32,7 @@ export const ANATOMY_LOOKUPS = new Set([
   'at',
   'get',
   'where',
+  'whereIn',
   'indexOfState',
   'indexOfSelf',
 ]);
@@ -96,7 +97,7 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
       [...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
         facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
           cap === 'anatomy' &&
-          (op === 'get' || op === 'where' || op === 'indexOfState') &&
+          (op === 'get' || op === 'where' || op === 'whereIn' || op === 'indexOfState') &&
           state?.kind === 'lit' &&
           state.value.kind === 'text'
             ? [state.value.value]
@@ -267,6 +268,25 @@ export function rustLookups(
             t: state.type,
             owned: false,
           };
+    }
+    if (e.op === 'whereIn') {
+      const wanted = x.expr(e.args[2]!, env);
+      const sought = x.own(wanted, wanted.t);
+      const field = rField(rPath('part'), state.field);
+      const same = rCall('p::list_contains', [rBorrow(rPath('wanted')), rBorrow(field)]);
+      const matches: R = { kind: 'closure', params: [{ pat: rIdent('part') }], body: same };
+      const result: R = rCall('an::matching', [x.bor(list), matches]);
+      return {
+        e: {
+          kind: 'block',
+          block: {
+            stmts: [{ kind: 'let', pat: rIdent('wanted'), init: sought }],
+            tail: result,
+          },
+        },
+        t: list.t,
+        owned: true,
+      };
     }
     // The value is read once, before the parts are compared with it.
     const wanted = x.expr(e.args[2]!, env);

@@ -149,6 +149,10 @@ export interface OrderedParts<R extends PartRole> {
     state: K,
     value: Scalar[RoleStates<R>[K]]
   ): OrderedParts<R>;
+  whereIn<K extends RoleStateKeysOf<R, 'string'>>(
+    state: K,
+    values: readonly Scalar[RoleStates<R>[K]][]
+  ): OrderedParts<R>;
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
     value: Scalar[RoleStates<R>[K]]

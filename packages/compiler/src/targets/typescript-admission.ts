@@ -391,6 +391,7 @@ const ANATOMY_OPS = new Set(
     'partId',
     'get',
     'where',
+    'whereIn',
     'indexOfState',
     'indexOfId',
     'step',

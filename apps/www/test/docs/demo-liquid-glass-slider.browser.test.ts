@@ -129,6 +129,16 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
       pictures: 0,
       covers: [],
     });
+    // Where motion is not wanted, a held knob turns to glass, but keeps its size.
+    await drag('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await knob.hover();
+    await page.mouse.down();
+    await expect
+      .poll(() => knob.getAttribute('data-material-quality'), { timeout: 10_000 })
+      .toBe('self-optical');
+    expect((await knob.boundingBox())!.width).toBe(37);
+    await page.mouse.up();
   } finally {
     await context.close();
   }
