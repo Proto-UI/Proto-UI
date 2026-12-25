@@ -486,7 +486,10 @@ export function lowerDomConnection(
   const options = [property('signal', signal)];
   if (global && (event === 'pointer.enter' || event === 'pointer.leave'))
     options.push(property('capture', f.createTrue()));
-  const parameters = [str(event.replace('.', '')), handler, record(options)];
+  const nativeEvent = event.startsWith('host:')
+    ? event.slice('host:'.length)
+    : event.replace('.', '');
+  const parameters = [str(nativeEvent), handler, record(options)];
   return {
     listen: f.createExpressionStatement(
       global
