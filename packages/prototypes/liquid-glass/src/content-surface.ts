@@ -23,10 +23,10 @@ export const GROUP =
 
 /** A row of a form: 52px with its line, which starts and ends 16px from the edges of the card. */
 export const ROW =
-  '-mt-px mx-4 w-auto min-h-[52px] flex-row flex-wrap items-center justify-between gap-x-4 gap-y-0 border-t border-border';
+  '-mt-px mx-4 w-auto min-h-[52px] grid grid-cols-[auto_minmax(6rem,1fr)] items-center gap-0 border-t border-border';
 /** The field of a row is only its text at the end of the row; the card is its fill. */
-export const ROW_FIELD = 'h-[50px] w-auto flex-1 rounded-[10px] bg-transparent px-1 text-right';
-/** Longer text takes the whole width below the label. */
-export const ROW_TEXTAREA = 'h-auto w-full flex-none bg-transparent px-0 pb-3 text-left';
+export const ROW_FIELD = 'h-[50px] w-full rounded-[10px] bg-transparent px-0 text-right';
+/** Longer text starts at the same line and grows downwards. */
+export const ROW_TEXTAREA = 'h-auto w-full bg-transparent px-0 text-left';
 /** Label and message of an invalid row are red, so its field needs no box. */
 export const ROW_FIELD_INVALID = 'border-transparent';

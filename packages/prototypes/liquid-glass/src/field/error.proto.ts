@@ -18,7 +18,7 @@ export default definePrototype<FieldErrorProps, FieldErrorExposes>({
     const row = fieldsetRow(def);
     def.rule({
       when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw('w-full px-0 pb-3')),
+      intent: (i) => i.feedback.style.use(tw('col-span-full px-0 pb-3')),
     });
     return inherited.render;
   },

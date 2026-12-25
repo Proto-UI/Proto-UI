@@ -418,6 +418,8 @@ export function createStaticUtilities({
     'flex-wrap': ['flex-wrap: wrap;'],
     'h-auto': ['height: auto;'],
     'flex-wrap-reverse': ['flex-wrap: wrap-reverse;'],
+    'grid-cols-[auto_minmax(6rem,1fr)]': ['grid-template-columns: auto minmax(6rem, 1fr);'],
+    'col-span-full': ['grid-column: 1 / -1;'],
     'grid-cols-1': ['grid-template-columns: repeat(1, minmax(0, 1fr));'],
     'flex-col-reverse': ['flex-direction: column-reverse;'],
     'items-center': ['align-items: center;'],
