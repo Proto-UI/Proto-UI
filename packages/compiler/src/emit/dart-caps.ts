@@ -64,6 +64,13 @@ export function lowerAnatomyExpr(
     if (!own) throw new Error('anatomy.idOfSelf reached Dart lowering without a host binding');
     return own;
   }
+  if (e.op === 'indexOfId')
+    return call(name(ctx.host.support('protoPartsIndexOfId')), [
+      ctx.expr(first!, env),
+      ctx.expr(second!, env),
+    ]);
+  if (e.op === 'partId')
+    return call(name(ctx.host.support('protoPartId')), [ctx.expr(first!, env)]);
   const on = ctx.expr(first!, env);
   if (e.op === 'length') return double(member(on, 'length'));
   if (e.op === 'step')

@@ -190,6 +190,13 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
       [/Semantics\(label: widget\.label/],
       [/SemanticsRole/],
     ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Group' }, orientation: { type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' } });
+    const a = asAccessible(); a.role('group'); a.name(props.label); a.state('orientation', props.orientation);`,
+      [['accessible orientation', 'Flutter Semantics has no orientation property.']],
+      [/label: widget\.label/],
+      [/orientation/],
+    ],
   ]) {
     const warnings = [];
     const dart = emitFlutter(produce(t, accessibleProto(body)), {

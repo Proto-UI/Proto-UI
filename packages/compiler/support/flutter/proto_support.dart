@@ -163,6 +163,13 @@ List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 
+double protoPartsIndexOfId<T>(List<T> parts, String id) =>
+    id.isEmpty
+        ? -1
+        : parts.indexWhere((part) => _partIdentity(part) == id).toDouble();
+
+String protoPartId<T>(T part) => _partIdentity(part);
+
 bool _isWholeNumber(double value) =>
     !value.isNaN && !value.isInfinite && value == value.truncateToDouble();
 
@@ -358,6 +365,8 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
 
 final Expando<String> _partIds = Expando<String>('proto.partId');
 int _partSerial = 0;
+String _partIdentity<T>(T part) =>
+    _partIds[part as Object] ??= 'pui-part-${++_partSerial}';
 
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
@@ -375,11 +384,7 @@ final class ProtoParts<T extends Object> {
   /// The stable identity of a joined [part], or empty when it is not mounted here.
   String idOfSelf(T part) {
     if (!_members.containsKey(part)) return '';
-    final known = _partIds[part];
-    if (known != null) return known;
-    final id = 'pui-part-${++_partSerial}';
-    _partIds[part] = id;
-    return id;
+    return _partIdentity(part);
   }
 
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still

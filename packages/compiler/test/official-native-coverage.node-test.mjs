@@ -269,9 +269,7 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
       'host-lowering': [
-        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-          (library) => `${library}/toggle-group/root`
-        ),
+
         ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
       ],
     },
@@ -381,6 +379,10 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
         `${library}/live-region/root`,
+        `${library}/toggle-group/root`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/toolbar/root`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
         (library) => `${library}/dropdown/trigger`
@@ -444,6 +446,14 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/live-region/root atomic`
       ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/toggle-group/root orientation`,
+        `${library}/separator/root orientation`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/toolbar/root orientation`,
+        `${library}/toolbar/root toolbar`,
+      ]),
     ],
   },
 };

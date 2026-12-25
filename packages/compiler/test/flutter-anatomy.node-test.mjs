@@ -422,13 +422,6 @@ test('Flutter stops at anatomy that it cannot print, at its source', () => {
       /has no labelledBy relation/,
       'asAccessible()',
     ],
-    [
-      part(
-        "asAccessible().role('group'); asAccessible().state('orientation', def.state.define<'horizontal' | 'vertical'>('orientation', { initialize: () => 'vertical' }));"
-      ),
-      /does not implement accessible input orientation/,
-      'asAccessible()',
-    ],
     // Without a handler, a warning stops the compile.
     [
       part(

@@ -268,6 +268,7 @@ const flutter = {
     inputs: [
       'name',
       'role',
+      'orientation',
       'pressed',
       'disabled',
       'checked',
@@ -289,16 +290,16 @@ const flutter = {
     },
     unexpressed: [
       { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
+      { input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
       { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
-      { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
-      { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
       meter: 'Flutter Semantics has no meter role.',
+      toolbar: 'Flutter Semantics has no toolbar role.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
