@@ -1,14 +1,12 @@
-import type { useOpenState } from '../tools/use-open-state';
 import type {
   ObservedStateHandle,
-  BorrowedStateHandle,
   ExposeEvent,
   ExposeMethod,
   ExposeState,
   State,
 } from '@proto.ui/core';
-import type { PopoverOpenFocusReason } from './shared';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { TransitionState } from '../transition/types';
+import type { PopoverOpenFocusReason } from './authoring';
 
 export interface PopoverRootProps {
   open?: boolean;
@@ -22,15 +20,15 @@ export type PopoverRootExposes = {
   openPopover: ExposeMethod<(reason?: string) => void>;
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
-  /** The request channel of the trigger and close parts. */
-  requestFromCommand: ExposeMethod<
+  /** The request channel of the other parts. */
+  request: ExposeMethod<
     (open: boolean, reason: string, focusReason: PopoverOpenFocusReason) => void
   >;
 
   openChange: ExposeEvent<{
     open: boolean;
-    reason: string | null;
-    focusReason: PopoverOpenFocusReason | null;
+    reason: string;
+    focusReason: PopoverOpenFocusReason;
   }>;
 };
 
@@ -38,11 +36,8 @@ export type PopoverRootStateHandles = {
   open: State<boolean>;
 };
 
-/** Open is owned by the authored helper child, not this Root capture frame. */
 export type PopoverRootAsHookContract = {
-  asHooks: {
-    useOpenState: ReturnType<typeof useOpenState>;
-  };
+  state: PopoverRootStateHandles;
 };
 
 export interface PopoverTriggerProps {
@@ -70,35 +65,30 @@ export type PopoverCommandStateHandles = {
   pressed: State<boolean>;
 };
 
-export type PopoverContentProps = TransitionProps & {
+export type PopoverContentProps = {
   side?: 'top' | 'right' | 'bottom' | 'left';
   align?: 'start' | 'center' | 'end';
   sideOffset?: number;
   alignOffset?: number;
   collisionPadding?: number;
+  /** Lets a panel that is open from the start enter as well. */
+  appear?: boolean;
+  /** How long the panel enters and leaves, in milliseconds. */
+  enterDuration?: number;
+  leaveDuration?: number;
 };
 
-export type PopoverContentExposes = TransitionExposes & {
+export type PopoverContentExposes = {
   open: ExposeState<boolean>;
+  transitionState: ExposeState<TransitionState>;
+  isPresent: ExposeState<boolean>;
+  beforeEnter: ExposeEvent<void>;
+  afterEnter: ExposeEvent<void>;
+  beforeLeave: ExposeEvent<void>;
+  afterLeave: ExposeEvent<void>;
 };
 
-export type PopoverContentStateHandles = {
-  open: State<boolean>;
-};
-
-export type PopoverContentAsHookContract = {
-  state: PopoverContentStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
-};
-
-export type PopoverContentHandles = {
-  stateHandles: {
-    open: BorrowedStateHandle<boolean, PopoverContentProps>;
-  };
-  asTransition: TransitionHandles;
-};
+export type PopoverContentAsHookContract = {};
 
 export interface PopoverTitleProps {}
 

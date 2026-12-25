@@ -1017,6 +1017,10 @@ export function createStaticUtilities({
     'z-30': ['z-index: 30;'],
     'z-40': ['z-index: 40;'],
     'z-50': ['z-index: 50;'],
+    // The point of a positioned layer that is next to the middle of its anchor.
+    'origin-[var(--proto-ui-transform-origin)]': [
+      'transform-origin: var(--proto-ui-transform-origin, 50% 50%);',
+    ],
     'max-w-lg': ['max-width: 32rem;'],
     'max-w-full': ['max-width: 100%;'],
     'max-w-[75%]': ['max-width: 75%;'],

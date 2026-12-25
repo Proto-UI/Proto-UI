@@ -1,16 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asPopoverRoot,
-  type PopoverRootProps,
-  type PopoverRootExposes,
-} from '@proto.ui/prototypes-base/popover';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverRoot } from '@proto.ui/prototypes-base/popover/root/proto';
 
-export default definePrototype<PopoverRootProps, PopoverRootExposes>({
+const popoverRoot = definePrototype({
   name: 'liquid-glass-popover-root',
-  modules: asPopoverRoot.modules,
   setup(def) {
-    const behavior = asPopoverRoot();
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
-    return behavior.render;
+    asPopoverRoot();
+    def.rule({ when: () => true, style: tw('relative inline-flex min-w-0') });
+    return (r) => r.slot();
   },
 });
+
+export default popoverRoot;

@@ -140,6 +140,13 @@ async function completeTransitions(...elements: Host[]) {
     const phase = stateValue<string>(element, 'transitionState');
     if (phase !== 'entering' && phase !== 'leaving') continue;
     const controls = element.getExposes()['controls'];
+    // A part of the 0.4 API ends its phase itself.
+    if (controls === undefined) {
+      await vi.waitFor(() =>
+        expect(['entered', 'closed']).toContain(stateValue(element, 'transitionState'))
+      );
+      continue;
+    }
     if (
       !controls ||
       typeof controls !== 'object' ||

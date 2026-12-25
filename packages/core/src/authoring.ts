@@ -900,9 +900,10 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
-  const { dispatch: rawDispatch, enqueue } = createQueue();
+  const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
   let dispatchDepth = 0;
   function dispatch(next: () => Outcome) {
+    if (bridged && isActive()) return next();
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
@@ -923,7 +924,9 @@ function createAuthoringOwner(
     }
     return result;
   }
+  const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
   function setCoreState(state: unknown, next: unknown): void {
+    if (unchanged(coreStateValue(state), next)) return;
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
   }
@@ -1119,6 +1122,7 @@ function createAuthoringOwner(
       disposers.push(
         statePort.watch(coreState, (_ctx, ev) => {
           if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
+            if (!unchanged(coreStateValue(coreState), ev.next)) return;
             observeDelivery(dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), [])));
           }
         })
@@ -1297,18 +1301,25 @@ function createAuthoringOwner(
       notifications.push(() => {
         if (alive) effect();
       });
+    const effectItems = effects.map((effect) => () => {
+      if (alive && (!shouldEmit || shouldEmit())) effect();
+    });
+    if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
-        notifyModules(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
+        notifyModules(() => {
+          if (!unchanged(provider.current, next)) return;
+          runtime.context.update(provider.key, wrapProvidedContext(next));
+        });
       }
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifyModules(() => entry.apply(next));
+        notifyModules(() => (unchanged(entry.current, next) ? entry.apply(next) : undefined));
       }
     }
     for (const [index, projection] of projections.entries())
@@ -1316,19 +1327,7 @@ function createAuthoringOwner(
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
     if (needsRender) notifyModules(() => runtime.update?.());
-    if (shouldEmit) {
-      for (const effect of effects) {
-        notifications.push(() => {
-          if (alive && shouldEmit()) effect();
-        });
-      }
-    } else {
-      for (const effect of effects) {
-        notifications.push(() => {
-          if (alive) effect();
-        });
-      }
-    }
+    if (!bridged) notifications.push(...effectItems);
     return deliver(notifications, value);
   }
 

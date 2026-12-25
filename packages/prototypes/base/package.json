@@ -504,6 +504,18 @@
       "import": "./dist/popover/index.js",
       "default": "./dist/popover/index.js"
     },
+    "./popover/root/proto": {
+      "proto": "./src/popover/root.proto.ts",
+      "types": "./dist/popover/root.proto.d.ts",
+      "import": "./dist/popover/root.proto.js",
+      "default": "./dist/popover/root.proto.js"
+    },
+    "./popover/content/proto": {
+      "proto": "./src/popover/content.proto.ts",
+      "types": "./dist/popover/content.proto.d.ts",
+      "import": "./dist/popover/content.proto.js",
+      "default": "./dist/popover/content.proto.js"
+    },
     "./popover/trigger/proto": {
       "proto": "./src/popover/trigger.proto.ts",
       "types": "./dist/popover/trigger.proto.d.ts",
@@ -901,6 +913,7 @@
     "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",
     "src/behaviors/overlay-command.ts",
+    "src/behaviors/overlay-presence.ts",
     "src/behaviors/use-typeahead-navigation.ts",
     "src/button/button.proto.ts",
     "src/button/focus-retained-visibility.proto.ts",
@@ -954,6 +967,7 @@
     "src/data-table/index.ts",
     "src/data-table/model.ts",
     "src/data-table/types.ts",
+    "src/date-picker/content.proto.ts",
     "src/date-picker/date-picker.proto.ts",
     "src/date-picker/index.ts",
     "src/date-picker/types.ts",
@@ -1107,7 +1121,6 @@
     "src/popover/description.proto.ts",
     "src/popover/index.ts",
     "src/popover/root.proto.ts",
-    "src/popover/shared.ts",
     "src/popover/title.proto.ts",
     "src/popover/trigger.proto.ts",
     "src/popover/types.ts",

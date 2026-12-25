@@ -5,8 +5,7 @@ import * as combobox from '../src/combobox';
 import * as command from '../src/command';
 import { datePickerRoot, datePickerDay, asDatePickerRoot } from '../src/date-picker';
 import { asCalendarRoot, CALENDAR_CONTEXT } from '../src/calendar';
-import { asPopoverRoot } from '../src/popover';
-import { POPOVER_CONTEXT } from '../src/popover/shared';
+import { asPopoverRoot, POPOVER_CONTEXT } from '../src/popover';
 import { formRoot } from '../src/form';
 import { FORM_FAMILY, FORM_CONTEXT } from '../src/form/shared';
 import { createRuntimeSession } from '@proto.ui/runtime';
@@ -216,10 +215,16 @@ it.each([false, true])(
       setup(def) {
         asPopoverRoot();
         def.context.subscribe(POPOVER_CONTEXT, (run) => {
-          current = run.context.read(POPOVER_CONTEXT);
+          current = run.context.read(POPOVER_CONTEXT) as unknown as {
+            open: boolean;
+            openSessionId: number;
+          };
         });
         def.lifecycle.onMounted((run) => {
-          current = run.context.read(POPOVER_CONTEXT);
+          current = run.context.read(POPOVER_CONTEXT) as unknown as {
+            open: boolean;
+            openSessionId: number;
+          };
         });
       },
     });

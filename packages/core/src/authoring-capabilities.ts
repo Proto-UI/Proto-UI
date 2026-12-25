@@ -435,6 +435,7 @@ const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly strin
   'preference.contrast': ['no-preference', 'less', 'more', 'custom', 'unknown'],
   'preference.forcedColors': ['none', 'active', 'unknown'],
   'preference.colorScheme': ['light', 'dark', 'unknown'],
+  'styleSupport.backdropBlur4px': ['supported', 'unsupported', 'unknown'],
   'preference.controlProfile': ['coarse', 'fine', 'unknown'],
 };
 
@@ -442,6 +443,9 @@ export function normalizePreferenceValue<K extends AuthoringPreferenceKey>(
   key: K,
   raw: unknown
 ): PreferenceValues[K] {
+  // A host answers a support question with yes or no.
+  if (key === 'styleSupport.backdropBlur4px' && typeof raw === 'boolean')
+    return (raw ? 'supported' : 'unsupported') as PreferenceValues[K];
   if (typeof raw === 'string' && PREFERENCE_ALLOWED[key].includes(raw)) {
     return raw as PreferenceValues[K];
   }

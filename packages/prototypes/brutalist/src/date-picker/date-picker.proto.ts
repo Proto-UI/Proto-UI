@@ -1,6 +1,5 @@
 import {
   BRUTALIST_CONTROL_TOKENS,
-  BRUTALIST_PANEL_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_PRESS_TOKENS,
   BRUTALIST_DISABLED_TOKENS,
@@ -18,11 +17,11 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
   asDatePickerTrigger,
-  asDatePickerContent,
   asDatePickerDay,
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
@@ -88,21 +87,8 @@ export const datePickerTrigger = definePrototype<DatePickerTriggerProps, DatePic
 });
 export { datePickerTrigger as brutalistDatePickerTrigger };
 
-export const datePickerContent = definePrototype<DatePickerContentProps, DatePickerContentExposes>({
-  name: 'brutalist-date-picker-content',
-  modules: asDatePickerContent.modules,
-  setup(def) {
-    const behavior = asDatePickerContent();
-    // Floating popup panel: 5px rounded-base, 2px black border, 3px foreground hard shadow.
-    def.feedback.style.use(
-      tw(
-        BRUTALIST_PANEL_TOKENS,
-        'z-50 grid w-auto min-w-0 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto gap-3 p-3 shadow-[3px_3px_0_0_var(--pui-foreground)] outline-none'
-      )
-    );
-    return behavior.render;
-  },
-});
+export const datePickerContent: Prototype<DatePickerContentProps, DatePickerContentExposes> =
+  datePickerContentProto as Prototype<DatePickerContentProps, DatePickerContentExposes>;
 export { datePickerContent as brutalistDatePickerContent };
 
 export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({

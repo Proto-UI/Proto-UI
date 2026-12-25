@@ -4,6 +4,8 @@ export const PREFERENCE_QUERIES = {
   'preference.contrast': ['prefers-contrast', ['no-preference', 'less', 'more', 'custom']],
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
   'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
+  // No media query. The document answers once, for its lifetime.
+  'styleSupport.backdropBlur4px': [undefined, ['supported', 'unsupported']],
   'preference.controlProfile': ['pointer', ['coarse', 'fine']],
 } as const;
 
@@ -13,6 +15,7 @@ export const PREFERENCE_VALUES = {
   'preference.contrast': PREFERENCE_QUERIES['preference.contrast'][1],
   'preference.forcedColors': PREFERENCE_QUERIES['preference.forcedColors'][1],
   'preference.colorScheme': PREFERENCE_QUERIES['preference.colorScheme'][1],
+  'styleSupport.backdropBlur4px': PREFERENCE_QUERIES['styleSupport.backdropBlur4px'][1],
   'preference.controlProfile': PREFERENCE_QUERIES['preference.controlProfile'][1],
 } as const;
 
@@ -49,6 +52,8 @@ export function normalizePreference<Key extends PreferenceKey>(
   value: unknown
 ): PreferenceValue<Key> {
   if (!isPreferenceKey(key)) return 'unknown' as PreferenceValue<Key>;
+  if (key === 'styleSupport.backdropBlur4px' && typeof value === 'boolean')
+    return (value ? 'supported' : 'unsupported') as PreferenceValue<Key>;
   return (
     (PREFERENCE_QUERIES[key][1] as readonly unknown[]).includes(value) ? value : 'unknown'
   ) as PreferenceValue<Key>;
@@ -56,10 +61,22 @@ export function normalizePreference<Key extends PreferenceKey>(
 
 export const normalizePreferenceValue = normalizePreference;
 
+/** Whether the browser of this document blurs a backdrop; `unknown` when it cannot say. */
+export function supportsBackdropBlur(doc: Document | undefined): boolean | 'unknown' {
+  const css = (doc?.defaultView as (Window & { CSS?: typeof CSS }) | null | undefined)?.CSS;
+  if (typeof css?.supports !== 'function') return 'unknown';
+  try {
+    return css.supports('backdrop-filter', 'blur(4px)');
+  } catch {
+    return 'unknown';
+  }
+}
+
 function queries(doc: Document, key: PreferenceKey): Query[] {
   const view = doc.defaultView;
   if (typeof view?.matchMedia !== 'function') return [];
   const [feature, values] = PREFERENCE_QUERIES[key];
+  if (!feature) return [];
   try {
     const entries = values.map((value) => ({
       value,
@@ -98,6 +115,8 @@ function readDocumentMarker(doc: Document, key: PreferenceKey): PreferenceValue 
 }
 
 function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): PreferenceValue {
+  if (key === 'styleSupport.backdropBlur4px')
+    return normalizePreference(key, supportsBackdropBlur(doc));
   const explicit = doc && readDocumentMarker(doc, key);
   if (explicit) return explicit;
   let match: string | undefined;

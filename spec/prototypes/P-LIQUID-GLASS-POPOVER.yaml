@@ -13,7 +13,7 @@ criteria:
       en: Invoke asPopover* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-POPOVER-VISUAL
     text:
-      en: 'Root is semantic-only; Content is a possible floating functional material owner while Title/Description carry section typography and Close stays a requester. The panel is 300px wide with 34px corners, 16px of padding and no border unless contrast is increased or colours are forced. Close is a flat 48px capsule that never carries glass. Positioned presence and dismissal stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root is semantic-only; Content is a possible floating functional material owner while Title/Description carry section typography and Close stays a requester. The panel grows out of the middle of its anchor, on the edge next to it, from size 0.01 while it fades in (response 0.345, damping 0.8), and goes back the same way (0.373, 0.85). It can turn back on the way, leaves the page when that motion has come to rest and is glass until then. It has no durations. With reduced motion it only fades. The panel is 300px wide with 34px corners, 16px of padding and no border unless contrast is increased or colours are forced. Close is a flat 48px capsule that never carries glass. Positioned presence and dismissal stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-POPOVER-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -44,6 +44,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: The panel takes the size and corners of the iOS 26 popover and loses its border. Close is flat.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel opens and closes with the measured springs of the iOS popover instead of fixed durations.
 tags:
   - prototype
   - liquid-glass

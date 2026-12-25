@@ -517,9 +517,8 @@ it.each(
     expect(api.getPublicInstance!('contents-trigger')).toBeDefined();
     expect(api.getPublicInstance!('contents-popover')).toBeDefined();
     expect(header.querySelectorAll('[data-site-contents-button]')).toHaveLength(1);
-    const contentId = trigger.getAttribute('aria-controls');
-    expect(contentId).toBeTruthy();
-    expect(contentId).not.toBe('starlight__sidebar');
+    // A closed panel has no view that the trigger could name.
+    expect(trigger.hasAttribute('aria-controls')).toBe(false);
     const initial = api.getPublicInstance!('contents-panel');
     expect(initial).toBeDefined();
     const fact = (key: string) =>
@@ -547,6 +546,9 @@ it.each(
       expect(tree.parentElement?.hasAttribute('data-site-contents-slot')).toBe(true);
       expect(trigger.getAttribute('aria-expanded')).toBe('true');
     });
+    await vi.waitFor(() => expect(trigger.hasAttribute('aria-controls')).toBe(true));
+    const contentId = trigger.getAttribute('aria-controls');
+    expect(contentId).not.toBe('starlight__sidebar');
     navigation.refresh();
     expect(trigger.getAttribute('aria-controls')).toBe(contentId);
     await vi.waitFor(assertNativeComposition);
@@ -597,14 +599,14 @@ it('publishes the Docs Header public composition, transfers its open native tree
   expect(root.querySelectorAll('[data-site-contents-button]')).toHaveLength(1);
   expect(fallback.hidden).toBe(true);
   expect(root.dataset.contentsGeneration).toBe(panel.dataset.headerSurfaceGeneration);
-  const id = trigger.getAttribute('aria-controls');
-  expect(id).toBeTruthy();
-  expect(id).not.toBe('starlight__sidebar');
   click(trigger);
   await vi.waitFor(() => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(tree.parentElement?.hasAttribute('data-site-contents-slot')).toBe(true);
   });
+  await vi.waitFor(() => expect(trigger.hasAttribute('aria-controls')).toBe(true));
+  const id = trigger.getAttribute('aria-controls');
+  expect(id).not.toBe('starlight__sidebar');
   siteContentsNavigation(document)!.refresh();
   expect(trigger.getAttribute('aria-controls')).toBe(id);
   for (const runtime of ['react', 'vue', 'vue2', 'wc']) {

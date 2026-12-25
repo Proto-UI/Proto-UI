@@ -7,7 +7,7 @@ import {
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
 import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
-import { POPOVER_COMMAND_CONTEXT, POPOVER_FAMILY } from './authoring';
+import { POPOVER_CONTEXT, POPOVER_FAMILY } from './authoring';
 
 export type { OverlayCommand };
 
@@ -15,7 +15,7 @@ export const asPopoverClose: AsHook<OverlayCommand> = defineAsHook<OverlayComman
   name: 'as-popover-close',
   setup(def) {
     def.anatomy.claim(POPOVER_FAMILY, { role: 'close' });
-    const popover = def.context.consumeOptional(POPOVER_COMMAND_CONTEXT);
+    const popover = def.context.consumeOptional(POPOVER_CONTEXT);
     const familyDisabled = def.derive<boolean>('popoverDisabled', (read) => {
       const facts = read.get(popover);
       return facts.kind === 'some' && facts.value.disabled;
@@ -26,7 +26,7 @@ export const asPopoverClose: AsHook<OverlayCommand> = defineAsHook<OverlayComman
       run.set(command.pressed, false);
       if (run.get(command.disabled) || run.get(popover).kind === 'none') return;
       const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
-      if (roots.length > 0) roots.at(0).call('requestFromCommand', false, 'close.press', source);
+      if (roots.length > 0) roots.at(0).call('request', false, 'close.press', source);
     };
     asAccessible().action(
       'activate',

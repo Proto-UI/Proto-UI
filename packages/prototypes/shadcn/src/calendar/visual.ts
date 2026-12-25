@@ -22,17 +22,6 @@ import {
  * cc9ff16599d1664cec2d6a91ba82d0927953d8eedd51a7d56bba48a6522c28eb.
  * Its p-2 / 1.75rem cells are not a New York baseline.
  */
-export const CALENDAR_ROOT_PROFILE = {
-  vega: 'p-3',
-  nova: 'p-2',
-  maia: 'p-3',
-  lyra: 'p-2',
-  mira: 'p-3',
-  luma: 'p-3',
-  sera: 'p-3',
-  rhea: 'p-3',
-  'new-york-v4': 'p-3',
-} as const satisfies Record<ShadcnStyleId, string>;
 export const CALENDAR_CELL_SIZE = {
   vega: 'h-8 w-8',
   nova: 'h-7 w-7',

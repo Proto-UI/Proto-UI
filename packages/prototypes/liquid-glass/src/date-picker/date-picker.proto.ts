@@ -12,11 +12,11 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
   asDatePickerTrigger,
-  asDatePickerContent,
   asDatePickerDay,
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
@@ -28,7 +28,10 @@ export interface LiquidGlassDatePickerTriggerProps extends DatePickerTriggerProp
   material?: 'auto' | 'opaque';
 }
 
-export interface LiquidGlassDatePickerContentProps extends DatePickerContentProps {
+export interface LiquidGlassDatePickerContentProps extends Omit<
+  DatePickerContentProps,
+  'enterDuration' | 'leaveDuration'
+> {
   /** Auto enhances only when all live preference/support inputs are affirmative. */
   material?: 'auto' | 'opaque';
 }
@@ -73,64 +76,13 @@ export const datePickerTrigger = definePrototype<
 });
 export { datePickerTrigger as liquidGlassDatePickerTrigger };
 
-export const datePickerContent = definePrototype<
+export const datePickerContent: Prototype<
   LiquidGlassDatePickerContentProps,
   DatePickerContentExposes
->({
-  name: 'liquid-glass-date-picker-content',
-  modules: asDatePickerContent.modules,
-  setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-    });
-    def.props.setDefaults({ material: 'auto' });
-    const behavior = asDatePickerContent();
-    const popover = behavior.getAsHookHandle?.('as-popover-content');
-    const states = popover?.stateHandles;
-    if (!popover || !states)
-      throw new Error('[liquid-glass-date-picker] Required inherited popup state is unavailable.');
-    popover.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
-    // Floating regular Liquid Glass layer with concentric rounded-2xl geometry and subtle inset rim.
-    def.feedback.style.use(
-      tw(
-        'z-50 grid w-auto min-w-0 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto gap-3 rounded-2xl border border-border bg-secondary text-secondary-foreground ring-1 ring-inset ring-border shadow-lg p-3 font-sans outline-none'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.open).eq(true),
-          w.state(popover.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.open).eq(false),
-          w.state(popover.asTransition.transitionState).eq('leaving'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-150')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
-    });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    def.rule({
-      when: (w) => w.all(w.state(states.open).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'regular' }),
-    });
-    return behavior.render;
-  },
-});
+> = datePickerContentProto as Prototype<
+  LiquidGlassDatePickerContentProps,
+  DatePickerContentExposes
+>;
 export { datePickerContent as liquidGlassDatePickerContent };
 
 export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({

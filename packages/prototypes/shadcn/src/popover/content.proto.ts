@@ -1,135 +1,81 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asPopoverContent, type PopoverContentExposes } from '@proto.ui/prototypes-base/popover';
-import type { PopoverContentProps } from './types';
-import { setupOverlayStyle } from '../dialog/style';
-import { SHADCN_STYLE_IDS } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverContent } from '@proto.ui/prototypes-base/popover/content/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { POPUP_CLOSE_TOKENS, setupPopupPanelMotion, setupPopupPanelRing } from './popup-paint';
 import {
-  POPOVER_PANEL,
   POPOVER_NAVIGATION_PANEL,
-  POPOVER_NAVIGATION_SUPPORTED_TRANSLUCENCY,
+  POPOVER_NAVIGATION_TRANSLUCENCY,
+  POPOVER_PANEL,
 } from './recipes';
-import { POPUP_OPEN_MOTION, POPUP_CLOSE_MOTION, POPUP_SIDE_MOTION } from './motion';
 
-export default definePrototype<PopoverContentProps, PopoverContentExposes>({
+const popoverContent = definePrototype({
   name: 'shadcn-popover-content',
-  modules: asPopoverContent.modules,
   setup(def) {
-    const behavior = asPopoverContent();
-    def.props.define({
-      presentation: { type: 'enum', empty: 'fallback', options: ['default', 'navigation'] },
+    // CSS animates the panel; it does not keep the view after a close.
+    const popup = asPopoverContent();
+    const props = def.props.define({
+      presentation: {
+        type: 'enum',
+        options: ['default', 'navigation'],
+        default: 'default',
+        empty: 'fallback',
+      },
     });
-    def.props.setDefaults({ presentation: 'default' });
-    const style = setupOverlayStyle(def, 'nova');
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const blur = def.meta.preference('styleSupport.backdropBlur4px');
+    const panel = def.derive<boolean>(
+      'panel',
+      (read) => read.get(props.presentation) === 'default'
+    );
     // Keep keyframe timing without interpolating host positioning or panel paint.
-    def.feedback.style.use(tw('transition-none'));
-    for (const profile of SHADCN_STYLE_IDS) {
+    def.rule({ when: () => true, style: tw('transition-none') });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
       def.rule({
-        when: (w) => w.all(w.prop('presentation').eq('default'), w.state(style).eq(profile)),
-        intent: (i) => i.feedback.style.use(POPOVER_PANEL[profile]),
+        when: (read) => read.get(panel) && read.get(style) === profile,
+        style: tw(POPOVER_PANEL[profile]),
       });
     }
-    for (const profile of ['luma', 'rhea'] as const) {
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('presentation').eq('default'),
-            w.state(style).eq(profile),
-            w.not(w.meta('colorScheme').eq('dark'))
-          ),
-        intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
-      });
-      def.rule({
-        when: (w) =>
-          w.all(
-            w.prop('presentation').eq('default'),
-            w.state(style).eq(profile),
-            w.meta('colorScheme').eq('dark')
-          ),
-        intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
-      });
-    }
+    setupPopupPanelRing(def, style, panel);
     def.rule({
-      when: (w) => w.prop('presentation').eq('default'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'z-50 w-72 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto outline-none'
-          )
-        ),
+      when: (read) => read.get(panel),
+      style: tw(
+        'z-50 w-72 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto outline-none'
+      ),
     });
     def.rule({
-      when: (w) => w.prop('presentation').eq('navigation'),
-      intent: (i) => i.feedback.style.use(POPOVER_NAVIGATION_PANEL),
+      when: (read) => !read.get(panel),
+      style: tw(POPOVER_NAVIGATION_PANEL),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('presentation').eq('navigation'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none'),
-          w.meta('styleSupport.backdropBlur4px').eq(true)
-        ),
-      intent: (i) => i.feedback.style.use(POPOVER_NAVIGATION_SUPPORTED_TRANSLUCENCY),
+      when: (read) =>
+        !read.get(panel) &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none' &&
+        read.get(blur) === 'supported',
+      style: tw(POPOVER_NAVIGATION_TRANSLUCENCY),
     });
-    const { open } = behavior.stateHandles;
-    // Concrete presentation conditions compose the shared pure motion recipes
-    // while honoring user reduced-motion preferences.
-    const defaultMotionRule: typeof def.rule = (rule) =>
-      def.rule({
-        ...rule,
-        when: (w) =>
-          w.all(
-            w.prop('presentation').eq('default'),
-            w.not(w.meta('preference.reducedMotion').eq('reduce')),
-            rule.when(w)
-          ),
-      });
-    defaultMotionRule({
-      when: (w) => w.state(open).eq(true),
-      intent: (i) => i.feedback.style.use(POPUP_OPEN_MOTION),
-    });
-    defaultMotionRule({
-      when: (w) => w.state(open).eq(false),
-      intent: (i) => i.feedback.style.use(POPUP_CLOSE_MOTION),
-    });
-    for (const [side, animation] of POPUP_SIDE_MOTION) {
-      defaultMotionRule({
-        when: (w) => w.prop('side').eq(side),
-        intent: (i) => i.feedback.style.use(animation),
-      });
-    }
+    setupPopupPanelMotion(def, popup, panel);
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('presentation').eq('default'),
-          w.meta('preference.reducedMotion').eq('reduce')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-none')),
+      when: (read) => read.get(panel) && read.get(reducedMotion) === 'reduce',
+      style: tw('animate-none'),
     });
     def.rule({
-      when: (w) => w.all(w.prop('presentation').eq('navigation'), w.state(open).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('animate-none')),
+      when: (read) =>
+        !read.get(panel) && (read.get(popup.open) || read.get(reducedMotion) === 'reduce'),
+      style: tw('animate-none'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('presentation').eq('navigation'),
-          w.state(open).eq(false),
-          w.not(w.meta('preference.reducedMotion').eq('reduce'))
-        ),
-      intent: (i) => i.feedback.style.use(POPUP_CLOSE_MOTION),
+      when: (read) =>
+        !read.get(panel) && !read.get(popup.open) && read.get(reducedMotion) !== 'reduce',
+      style: tw(POPUP_CLOSE_TOKENS),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('presentation').eq('navigation'),
-          w.state(open).eq(false),
-          w.meta('preference.reducedMotion').eq('reduce')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-none')),
-    });
-    // The existing zero-duration default remains a retention-policy gap; CSS
-    // animation tokens alone do not establish a retained native leave frame.
-    behavior.asTransition.configure({ enterDuration: 0, leaveDuration: 0 });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverContent;

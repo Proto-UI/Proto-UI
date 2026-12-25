@@ -1,79 +1,58 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asPopoverContent, type PopoverContentExposes } from '@proto.ui/prototypes-base/popover';
-import type { PopoverContentProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { setupPopoverContent } from '@proto.ui/prototypes-base/popover/content/proto';
+import { setupAnchoredPanelMotion } from '../panel-motion';
 import { EDGE, POPOVER } from '../overlay-surface';
 
-export default definePrototype<PopoverContentProps, PopoverContentExposes>({
+const popoverContent = definePrototype({
   name: 'liquid-glass-popover-content',
-  modules: asPopoverContent.modules,
   setup(def) {
-    const behavior = asPopoverContent();
-    def.props.define({
-      material: { type: 'enum', empty: 'fallback', options: ['auto', 'opaque'] },
-      prominence: { type: 'enum', empty: 'fallback', options: ['regular', 'prominent'] },
+    const panel = setupPopoverContent(def, {
+      side: 'bottom',
+      sideOffset: 4,
+      until: 'motion',
     });
-    def.props.setDefaults({
-      material: 'auto',
-      prominence: 'regular',
+    setupAnchoredPanelMotion(def, panel);
+    const props = def.props.define({
+      material: {
+        type: 'enum',
+        options: ['auto', 'opaque'],
+        default: 'auto',
+        empty: 'fallback',
+      },
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
+      },
     });
-    def.feedback.style.use(
-      tw(
+    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    def.view.material({ source: { kind: 'in-app-backdrop' } });
+    def.rule({
+      when: () => true,
+      style: tw(
         POPOVER,
         'font-sans z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto flex flex-col gap-4 outline-none transition-none'
-      )
-    );
-    const { open } = behavior.stateHandles;
-    // Keep the entry animation within Base's finite perceptual phase so a
-    // forwards-filled transform never survives into optical rest.
-    behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 0 });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.state(behavior.asTransition.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(false),
-          w.state(behavior.asTransition.transitionState).eq('leaving'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-150')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
+      ),
     });
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    // Withdraw translucent glass automatically for explicit opaque opt-out,
-    // Reduced Transparency, or Forced Colors so contrast stays readable.
+    // Opaque fill where glass is refused, so that contrast stays readable.
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(open).eq(true),
-          w.prop('material').eq('auto'),
-          w.not(w.meta('preference.reducedTransparency').eq('reduce')),
-          w.not(w.meta('preference.forcedColors').eq('active'))
-        ),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass' }),
+      when: (read) =>
+        read.get(panel.isPresent) &&
+        read.get(props.material) === 'auto' &&
+        read.get(reducedTransparency) !== 'reduce' &&
+        read.get(forcedColors) !== 'active',
+      material: { intent: 'liquid-glass' },
     });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default popoverContent;

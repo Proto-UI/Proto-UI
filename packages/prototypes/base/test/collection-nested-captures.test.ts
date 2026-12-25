@@ -72,7 +72,6 @@ for (const [name, use, child] of rows) {
       expect(Object.keys(captured.stateHandles).sort()).toEqual(['atEnd', 'newContentCount']);
       expect(captured.stateHandles.newContentCount.get()).toBe(5);
     }
-    if (name === 'date-picker-trigger') expect(actual.getAsHookHandle('as-button')).toBeUndefined();
     if (name === 'date-picker-day') expect(actual.stateHandles.date.get()).toBe('2026-10-12');
   });
 }

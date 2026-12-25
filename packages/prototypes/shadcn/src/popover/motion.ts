@@ -1,14 +1,18 @@
 import { tw, type DefHandle, type State } from '@proto.ui/core';
+import { POPUP_CLOSE_TOKENS, POPUP_OPEN_TOKENS, POPUP_SIDE_TOKENS } from './popup-paint';
 
 // Pure paint shared with concrete authors that add their own public conditions.
 // No hook, timer, state subscription or borrowed-state mutation is introduced.
-export const POPUP_OPEN_MOTION = tw('animate-in fade-in-0 zoom-in-95');
-export const POPUP_CLOSE_MOTION = tw('animate-out fade-out-0 zoom-out-95');
+
+export { POPUP_CLOSE_TOKENS, POPUP_OPEN_TOKENS, POPUP_SIDE_TOKENS };
+
+export const POPUP_OPEN_MOTION = tw(POPUP_OPEN_TOKENS);
+export const POPUP_CLOSE_MOTION = tw(POPUP_CLOSE_TOKENS);
 export const POPUP_SIDE_MOTION = [
-  ['top', tw('slide-in-from-bottom-2')],
-  ['bottom', tw('slide-in-from-top-2')],
-  ['left', tw('slide-in-from-right-2')],
-  ['right', tw('slide-in-from-left-2')],
+  ['top', tw(POPUP_SIDE_TOKENS.top)],
+  ['bottom', tw(POPUP_SIDE_TOKENS.bottom)],
+  ['left', tw(POPUP_SIDE_TOKENS.left)],
+  ['right', tw(POPUP_SIDE_TOKENS.right)],
 ] as const;
 
 /** Finite common popup CSS recipes at shadcn-ui/ui 3d98900e9b73.

@@ -66,7 +66,7 @@ export function createQueue() {
       }),
     };
   }
-  return { dispatch, enqueue };
+  return { dispatch, enqueue, isActive: () => active };
 }
 
 export function deliver(effects: readonly Effect[], value?: unknown): Outcome {

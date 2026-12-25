@@ -6,9 +6,9 @@ import {
 
 export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
   roles: {
-    // Open, reason and focus reason of a request by a trigger or close part.
-    root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
-    trigger: {},
+    // Open, reason and focus reason of a request by another part.
+    root: { actions: { request: ['boolean', 'string', 'string'], returnFocus: [] } },
+    trigger: { focusSelf: true },
     content: {},
     title: {},
     description: {},
@@ -39,8 +39,18 @@ export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
 
 export type PopoverFamily = typeof POPOVER_FAMILY extends AnatomyFamily<infer R> ? R : never;
 
-/** What trigger and close read of the popover. */
-export type PopoverCommandFacts = { open: boolean; disabled: boolean; contentId: string };
+export type PopoverOpenFocusReason = 'programmatic' | 'keyboard' | 'pointer';
 
-export const POPOVER_COMMAND_CONTEXT =
-  createContextKey<PopoverCommandFacts>('base-popover-command');
+/** What the parts read of the popover. */
+export type PopoverContextValue = {
+  open: boolean;
+  /** Counts the accepted openings of this root. */
+  openSessionId: number;
+  disabled: boolean;
+  a11yLabel: string;
+  /** What caused the last request, and what moved the focus with it. */
+  requestReason: string;
+  focusReason: PopoverOpenFocusReason;
+};
+
+export const POPOVER_CONTEXT = createContextKey<PopoverContextValue>('base-popover');

@@ -136,7 +136,7 @@ f0datePickerRoot.openPopover('keyboard');
 const f0datePickerRootValue: boolean = f0datePickerRoot.open.get();
 // @ts-expect-error Inherited Calendar requests retain their domain.
 f0datePickerRoot.requestValue(23);
-f0datePickerContent.enter();
+const f0datePickerContentPresent: boolean = f0datePickerContent.isPresent.get();
 const f0datePickerContentState: string = f0datePickerContent.transitionState.get();
 const f0datePickerDisplay: string = f0datePickerValue.displayValue.get();
 const f0datePickerTriggerDisabled: boolean = f0datePickerTrigger.disabled.get();
@@ -257,7 +257,7 @@ f1datePickerRoot.openPopover('keyboard');
 const f1datePickerRootValue: boolean = f1datePickerRoot.open.get();
 // @ts-expect-error Inherited Calendar requests retain their domain.
 f1datePickerRoot.requestValue(23);
-f1datePickerContent.enter();
+const f1datePickerContentPresent: boolean = f1datePickerContent.isPresent.get();
 const f1datePickerContentState: string = f1datePickerContent.transitionState.get();
 const f1datePickerDisplay: string = f1datePickerValue.displayValue.get();
 const f1datePickerTriggerDisabled: boolean = f1datePickerTrigger.disabled.get();
@@ -378,7 +378,7 @@ f2datePickerRoot.openPopover('keyboard');
 const f2datePickerRootValue: boolean = f2datePickerRoot.open.get();
 // @ts-expect-error Inherited Calendar requests retain their domain.
 f2datePickerRoot.requestValue(23);
-f2datePickerContent.enter();
+const f2datePickerContentPresent: boolean = f2datePickerContent.isPresent.get();
 const f2datePickerContentState: string = f2datePickerContent.transitionState.get();
 const f2datePickerDisplay: string = f2datePickerValue.displayValue.get();
 const f2datePickerTriggerDisabled: boolean = f2datePickerTrigger.disabled.get();
@@ -499,7 +499,7 @@ f3datePickerRoot.openPopover('keyboard');
 const f3datePickerRootValue: boolean = f3datePickerRoot.open.get();
 // @ts-expect-error Inherited Calendar requests retain their domain.
 f3datePickerRoot.requestValue(23);
-f3datePickerContent.enter();
+const f3datePickerContentPresent: boolean = f3datePickerContent.isPresent.get();
 const f3datePickerContentState: string = f3datePickerContent.transitionState.get();
 const f3datePickerDisplay: string = f3datePickerValue.displayValue.get();
 const f3datePickerTriggerDisabled: boolean = f3datePickerTrigger.disabled.get();
@@ -620,7 +620,7 @@ f4datePickerRoot.openPopover('keyboard');
 const f4datePickerRootValue: boolean = f4datePickerRoot.open.get();
 // @ts-expect-error Inherited Calendar requests retain their domain.
 f4datePickerRoot.requestValue(23);
-f4datePickerContent.enter();
+const f4datePickerContentPresent: boolean = f4datePickerContent.isPresent.get();
 const f4datePickerContentState: string = f4datePickerContent.transitionState.get();
 const f4datePickerDisplay: string = f4datePickerValue.displayValue.get();
 const f4datePickerTriggerDisabled: boolean = f4datePickerTrigger.disabled.get();
@@ -649,18 +649,10 @@ const datePickerValue: string | undefined = hDatePickerRoot
   ?.stateHandles?.value.get();
 const datePickerOpen: boolean | undefined = hDatePickerRoot
   .getAsHookHandle?.('as-popover-root')
-  ?.getAsHookHandle?.('useOpenState')
   ?.stateHandles?.open.get();
 const datePickerDay: string | undefined = hDatePickerDay
   .getAsHookHandle?.('as-calendar-day')
   ?.stateHandles?.date.get();
-hDatePickerContent
-  .getAsHookHandle?.('as-popover-content')
-  ?.asTransition.configure({ enterDuration: 25 });
-const datePickerTransition =
-  hDatePickerContent.getAsHookHandle?.('as-popover-content')?.asTransition;
-// @ts-expect-error Nested transition configuration retains its numeric domain.
-datePickerTransition?.configure({ enterDuration: '25' });
 const datePickerDisplay: string | undefined = hDatePickerValue.stateHandles?.displayValue.get();
 // @ts-expect-error Date Picker does not flatten child Calendar state handles.
 hDatePickerRoot.stateHandles?.value.get();

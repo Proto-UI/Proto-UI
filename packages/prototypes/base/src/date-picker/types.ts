@@ -1,4 +1,4 @@
-import type { ExposeState, State, AsHookResult } from '@proto.ui/core';
+import type { ExposeState, State } from '@proto.ui/core';
 export type DatePickerRootProps = import('../calendar').CalendarRootProps &
   import('../popover').PopoverRootProps;
 export type DatePickerRootExposes = import('../calendar').CalendarRootExposes &
@@ -6,7 +6,7 @@ export type DatePickerRootExposes = import('../calendar').CalendarRootExposes &
 export type DatePickerRootAsHookContract = {
   asHooks: {
     'as-calendar-root': ReturnType<typeof import('../calendar').asCalendarRoot>;
-    'as-popover-root': DatePickerPopoverRootHandle;
+    'as-popover-root': ReturnType<typeof import('../popover').asPopoverRoot>;
   };
 };
 export type DatePickerTriggerProps = import('../popover').PopoverTriggerProps;
@@ -29,11 +29,3 @@ export interface DatePickerValueProps {
 }
 export type DatePickerValueExposes = { displayValue: ExposeState<string> };
 export type DatePickerValueAsHookContract = { state: { displayValue: State<string> } };
-
-/** Captured Popover open state is owned by its authored useOpenState child. */
-export type DatePickerPopoverRootHandle = AsHookResult<
-  import('../popover').PopoverRootProps,
-  {
-    asHooks: { useOpenState: ReturnType<typeof import('../tools').useOpenState> };
-  }
->;

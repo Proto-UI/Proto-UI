@@ -138,6 +138,8 @@ describe('Dialog and Popover reparent, disconnect, and mask behavior', () => {
     setElementProps(pRootEnabled, { defaultOpen: false, disabled: false });
     setElementProps(pRootDisabled, { defaultOpen: true, disabled: true });
     pRootEnabled.append(pTrigger, pClose);
+    // The trigger names a panel that is in the page.
+    pRootDisabled.append(track(document.createElement(popover.popoverContent.name)));
 
     document.body.append(dRootEnabled, dRootDisabled, pRootEnabled, pRootDisabled);
     await flush();

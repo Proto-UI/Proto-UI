@@ -5,9 +5,6 @@ import type {
   DatePickerTriggerProps,
   DatePickerTriggerExposes,
   DatePickerTriggerAsHookContract,
-  DatePickerContentProps,
-  DatePickerContentExposes,
-  DatePickerContentAsHookContract,
   DatePickerDayProps,
   DatePickerDayExposes,
   DatePickerDayAsHookContract,
@@ -18,32 +15,33 @@ import type {
 export type * from './types';
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asCalendarRoot, asCalendarDay, CALENDAR_CONTEXT } from '../calendar';
-import { asPopoverRoot, asPopoverTrigger, asPopoverContent } from '../popover';
-import { POPOVER_CONTEXT, requestPopoverOpen } from '../popover/shared';
+import {
+  asPopoverRoot,
+  asPopoverTrigger,
+  POPOVER_CONTEXT,
+  POPOVER_FAMILY,
+  type PopoverContextValue,
+} from '../popover';
 
 function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
   asPopoverRoot();
   const calendar = asCalendarRoot();
   let mounted = false;
   let lastCompletion = 0;
-  let requestSession: { id: number; rootId: string; openSessionId: number } | null = null;
+  let requestSession: { id: number; openSessionId: number } | null = null;
   calendar.registerSelectionCapture(({ id, context }) => {
-    const popup = context.read(POPOVER_CONTEXT);
-    requestSession =
-      mounted && popup.open
-        ? { id, rootId: popup.rootId, openSessionId: popup.openSessionId }
-        : null;
+    const popup = context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
+    requestSession = mounted && popup.open ? { id, openSessionId: popup.openSessionId } : null;
   });
   def.context.subscribe(CALENDAR_CONTEXT, (run) => {
     const next = run.context.read(CALENDAR_CONTEXT);
     const completion = next.selectionCommit;
     if (!completion || completion.id <= lastCompletion) return;
     lastCompletion = completion.id;
-    const popup = run.context.read(POPOVER_CONTEXT);
+    const popup = run.context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
     if (
       completion.id !== requestSession?.id ||
       !mounted ||
-      requestSession.rootId !== popup.rootId ||
       requestSession.openSessionId !== popup.openSessionId ||
       !completion.complete ||
       next.disabled ||
@@ -51,7 +49,10 @@ function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
       !popup.open
     )
       return;
-    requestPopoverOpen(run, false, 'date-selection', completion.reason);
+    const request = run.anatomy.partsOf(POPOVER_FAMILY, 'root')[0]?.getExpose('request');
+    if (typeof request !== 'function')
+      throw new Error('[date-picker] The popover root does not take requests.');
+    request(false, 'date-selection', completion.reason);
   });
   def.context.subscribe(POPOVER_CONTEXT);
   def.lifecycle.onMounted(() => {
@@ -86,21 +87,6 @@ export const asDatePickerTrigger = defineAsHook<
 export const datePickerTrigger = definePrototype({
   name: 'base-date-picker-trigger',
   setup: setupTrigger,
-});
-function setupContent(_def: DefHandle<DatePickerContentProps, DatePickerContentExposes>) {
-  asPopoverContent();
-}
-export const asDatePickerContent = defineAsHook<
-  DatePickerContentProps,
-  DatePickerContentExposes,
-  DatePickerContentAsHookContract
->({
-  name: 'as-date-picker-content',
-  setup: setupContent,
-});
-export const datePickerContent = definePrototype({
-  name: 'base-date-picker-content',
-  setup: setupContent,
 });
 function setupDay(_def: DefHandle<DatePickerDayProps, DatePickerDayExposes>) {
   const calendar = asCalendarDay();
