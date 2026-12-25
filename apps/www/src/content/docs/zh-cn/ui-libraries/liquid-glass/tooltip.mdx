@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Tooltip'
-description: '遵循层级克制原则、采用同心圆角与高光细边的 Liquid Glass 风格文字提示组件。'
+description: '遵循 macOS 形态的不透明文字提示组件：18px 高度、直角外框、小号字且不使用玻璃材质。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Tooltip 在悬停或键盘聚焦时以简洁的浮层展示补充说明。遵循 Apple Liquid Glass 层级原则，提示内容属于非交互式辅助信息，采用带同心圆角（`rounded-xl`）与细边高光的标准不透明材质，避免在玻璃控件之上再次叠加玻璃层。
+Liquid Glass Tooltip 在指针悬停或键盘聚焦时展示简短说明。iOS 上没有文字提示，因此这个组件直接沿用 macOS 的形态：18px 高、直角外框、11px 小字的不透明浮层，不加玻璃材质。
 
 ## 预览
 
@@ -24,11 +24,11 @@ Liquid Glass Tooltip 在悬停或键盘聚焦时以简洁的浮层展示补充�
 
 ## 安装
 
-Liquid Glass Tooltip 当前以工作区源码提供，可通过 `@proto.ui/prototypes-liquid-glass/tooltip` 导入 `tooltipGroup`、`tooltipRoot`、`tooltipTrigger` 与 `tooltipContent`，配合任意宿主 Adapter 使用。
+从 `@proto.ui/prototypes-liquid-glass/tooltip` 导入 `tooltipGroup`、`tooltipRoot`、`tooltipTrigger` 与 `tooltipContent`，配合任意 Proto UI 宿主 Adapter 使用。
 
 ## 用法
 
-当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
+可直接接入 React、Vue、Vue 2 或 Web Components，也可直接编译为 GPUI 与 Flutter 原生源码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tooltip')}
@@ -46,17 +46,17 @@ TooltipGroup (可选)
     └── TooltipContent
 ```
 
-### 材质与无障碍
+### 外观与无障碍
 
-- **不叠玻璃**：Liquid Glass 折射材质保留给按钮、工具栏等功能性控件；Tooltip 作为非交互说明采用高可读性的标准不透明表面与细微内描边高光。
-- **同心几何**：面板圆角与胶囊触发器保持协调比例，支持浅色与深色模式自动切换。
-- **系统偏好回退**：开启「减少透明度」或「强制颜色」时切换为高对比度实色边框并移除阴影；开启「减弱动态效果」时关闭淡入缩放动效。
+- **不使用玻璃**：macOS 的文字提示本身就是不透明表面，避免在被说明的控件上叠加玻璃层。
+- **macOS 尺寸与外框**：单行高度为 18px（`min-h-[18px]`），直角（`rounded-none`）配细边框与 11/14 小号正文。
+- **系统偏好**：开启高对比度（`prefers-contrast: more`）或强制颜色（`forced-colors: active`）时改用高对比实线边框并去掉阴影；开启减弱动态效果（`prefers-reduced-motion: reduce`）时关闭淡入淡出。
 
 ## 示例
 
 ### 弹出方向
 
-使用 `side` 属性控制提示在 `left`、`top`、`bottom` 或 `right` 侧展开。
+通过 `Content` 的 `side` 属性指定提示显示在 `left`、`top`、`bottom` 或 `right` 侧。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-sides"
@@ -66,7 +66,7 @@ TooltipGroup (可选)
 
 ### 带快捷键提示
 
-在提示内容内并排展示操作说明与快捷键徽章。
+在 `Content` 内将操作名称与快捷键放在同一行显示。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-shortcut"
@@ -76,7 +76,7 @@ TooltipGroup (可选)
 
 ### 禁用按钮
 
-将禁用态控件包裹在 `Trigger` 内，在不恢复点击的前提下保留悬停与键盘说明。
+把禁用按钮包在 `Trigger` 内，在不恢复点击的前提下保留悬停与键盘提示。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-disabled"
@@ -99,7 +99,7 @@ TooltipGroup (可选)
 
 ### Root
 
-传入 `open` 进入受控模式；未单独设置延迟时自动沿用 `Group` 配置。
+传入 `open` 进入受控模式；未单独指定延迟时自动继承 `Group` 配置。
 
 <ApiPropsTable
   headers={{ name: '属性', type: '类型', default: '默认值' }}

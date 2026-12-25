@@ -45,7 +45,7 @@ Apple uses one language of shapes on both systems and changes the density.
 
 ### Two profiles
 
-**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox and radio, which follow macOS because iOS has none. So far Button, Alert Dialog, Select and all menus have both forms.
+**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox, radio and tooltip, which follow macOS because iOS has none. So far Button, Alert Dialog, Select and all menus have both forms.
 
 - **What selects it**: the system fact `preference.controlProfile`. The main input is a finger (`coarse`): iOS. A pointer (`fine`): macOS. Unknown: iOS.
 - **Override**: a page forces one with `data-control-profile` on its root element, as it can force light or dark.
@@ -115,7 +115,8 @@ The last column is the goal. Not every part was checked against it.
 | Toolbar | yes | borderless 44px touch / 36px pointer bar, 36px / 28px concentric inner buttons, red-text destructive |
 | Toggle Group | yes | sliding glass lens while held or moving; flat blue on macOS |
 | Tabs | yes | borderless glass track, flat selected segment (grey on iOS, blue on macOS or prominent), 62px tab bar |
-| Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |
+| Tooltip | yes | macOS form: 18 high, square corners, 11/14 small text, opaque (no glass) |
+| Navigation Menu, Hover Card, Toast | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills.
 

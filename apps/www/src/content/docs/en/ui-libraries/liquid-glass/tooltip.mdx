@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Tooltip'
-description: 'A Liquid Glass family tooltip with concentric geometry, specular edge definition, and accessible fallbacks without stacking glass on glass.'
+description: 'Compact macOS-style opaque tooltip with 18px height, square corners, and small text.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Tooltip reveals concise supplementary descriptions on hover or keyboard focus. Following Apple Liquid Glass layering guidance, non-interactive tooltip content uses a crisp opaque surface with concentric `rounded-xl` geometry and a specular hairline edge instead of stacking glass on top of Liquid Glass controls.
+Liquid Glass Tooltip shows a short label on hover or keyboard focus. iOS has no tooltip, so this part follows macOS directly: an opaque 18px strip with square corners and 11px text, with no glass layer.
 
 ## Preview
 
@@ -24,11 +24,11 @@ Liquid Glass Tooltip reveals concise supplementary descriptions on hover or keyb
 
 ## Installation
 
-Liquid Glass Tooltip is available from workspace source via `@proto.ui/prototypes-liquid-glass/tooltip` (`tooltipGroup`, `tooltipRoot`, `tooltipTrigger`, `tooltipContent`) for use with any Proto UI host adapter.
+Import `tooltipGroup`, `tooltipRoot`, `tooltipTrigger`, and `tooltipContent` from `@proto.ui/prototypes-liquid-glass/tooltip` and adapt them with any Proto UI host adapter.
 
 ## Usage
 
-Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
+Use directly in React, Vue, Vue 2, or Web Components, or compile to GPUI and Flutter source.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tooltip')}
@@ -46,17 +46,17 @@ TooltipGroup (optional)
     └── TooltipContent
 ```
 
-### Materials & Accessibility
+### Visual Form & Accessibility
 
-- **No Glass-on-Glass**: Optical Liquid Glass is reserved for functional navigation and action controls; non-interactive tooltip copy uses a legible standard opaque surface with a subtle inset highlight.
-- **Concentric Geometry**: `rounded-xl` corners pair cleanly with pill-shaped Liquid Glass controls across Light and Dark themes.
-- **System Fallbacks**: Respects `prefers-reduced-transparency` and `forced-colors` by switching to a high-contrast solid border without shadow, and respects `prefers-reduced-motion` by disabling enter/exit animation.
+- **No glass**: On macOS, tooltips stay opaque rather than drawing Liquid Glass over the controls they describe.
+- **macOS geometry**: Single-line height is 18px (`min-h-[18px]`) with square corners (`rounded-none`), hairline border, and 11/14 small text.
+- **System preferences**: Switches to a high-contrast `border-foreground` outline without shadow under `prefers-contrast: more` or `forced-colors: active`, and turns off enter/leave fades under `prefers-reduced-motion: reduce`.
 
 ## Examples
 
 ### Side
 
-Use the `side` prop on `Content` to display the tooltip on `left`, `top`, `bottom`, or `right`.
+Use `side` on `Content` to place the tooltip on the `left`, `top`, `bottom`, or `right`.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-sides"
@@ -66,7 +66,7 @@ Use the `side` prop on `Content` to display the tooltip on `left`, `top`, `botto
 
 ### With Keyboard Shortcut
 
-Combine a concise label with a non-interactive keyboard shortcut badge inside `Content`.
+Place a short label beside a keyboard shortcut hint inside `Content`.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-shortcut"
@@ -76,7 +76,7 @@ Combine a concise label with a non-interactive keyboard shortcut badge inside `C
 
 ### Disabled Button
 
-Wrap a disabled control inside `Trigger` so hovering or focusing still explains why the action is unavailable.
+Wrap a disabled button inside `Trigger` so hovering or focusing still explains why the action is unavailable.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tooltip-disabled"
