@@ -19,8 +19,8 @@ criteria:
       contracts: [C-EVENT-TYPE-0002, C-LIFECYCLE-0008]
   - id: P-BASE-ACCORDION-TRIGGER-ACTIVATION
     text:
-      zh-CN: button-like Trigger 复用 asTrigger/asFocusable；Enter/Space 或 pointer press commit 请求一次 toggle，取消/未完成按压不请求。所有启用 header 保留自然 Tab 顺序，单纯聚焦不改变选择。
-      en: Button-like Trigger reuses asTrigger and asFocusable. Enter/Space or pointer press commit requests a toggle once; cancel/incomplete press does not. Every enabled header stays in the natural Tab sequence; focus alone never changes selection.
+      zh-CN: button-like Trigger 复用 asTrigger/asFocusable；Enter/Space 或 pointer press commit 请求一次 toggle，取消/未完成按压、按住 Enter 的重复以及带修饰键的按压不请求。所有启用 header 保留自然 Tab 顺序，单纯聚焦不改变选择。
+      en: Button-like Trigger reuses asTrigger and asFocusable. Enter/Space or pointer press commit requests a toggle once; cancel/incomplete press, the repeats of a held Enter and a press with a modifier key do not. Every enabled header stays in the natural Tab sequence; focus alone never changes selection.
   - id: P-BASE-ACCORDION-TRIGGER-NAVIGATION
     text:
       zh-CN: Root orientation 默认 vertical、direction 默认 ltr。纵向上下键或横向左右键仅按当前 Anatomy 顺序移动 header 焦点并跳过 disabled，横向 RTL 反转；Home/End 聚焦首末目标。loop 默认 true，false 保持边界焦点；不相关/组合键及嵌套内容输入不受干预。
@@ -57,6 +57,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-ACCORDION-TRIGGER
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved the Trigger to the 0.4 authoring API and named the presses that do not count.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the bounded Accordion family independently; retained draft admission and explicit native evidence debt.

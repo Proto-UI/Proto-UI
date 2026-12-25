@@ -3,6 +3,7 @@ import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 
 import type { OverlayFacade, OverlayModule, OverlayPort } from './types';
 import { OverlayModuleImpl } from './impl';
+import { createOverlaySurface } from './authoring-surface';
 import type { BoundaryFacade } from '@proto.ui/module-boundary';
 import type { BoundaryPort } from '@proto.ui/module-boundary';
 import type { EventPort } from '@proto.ui/module-event';
@@ -34,6 +35,8 @@ export function createOverlayModule(ctx: ModuleFactoryArgs): OverlayModule {
       return {
         facade: {
           getOverlay: () => impl.handle,
+          createLayer: (host) =>
+            createOverlaySurface({ ...host, overlay: impl.handle, port: impl }),
         },
         hooks: {
           onMountPhase: (p, epoch) => impl.onMountPhase(p, epoch),

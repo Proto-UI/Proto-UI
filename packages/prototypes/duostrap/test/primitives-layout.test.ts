@@ -415,7 +415,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     await settle();
     await click(trigger);
     expect(requests).toHaveLength(1);
-    expect(root.getExposes().getOpenItems()).toEqual([]);
+    expect((root as any).getExposes().getOpenItems()).toEqual([]);
     expect(content.getExposes().hidden.get()).toBe(true);
     await update(root, { openItems: ['details'] });
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
@@ -426,7 +426,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     await update(root, { openItems: ['details'], disabled: true });
     await click(trigger);
     expect(requests).toHaveLength(1);
-    expect(root.getExposes().getOpenItems()).toEqual(['details']);
+    expect((root as any).getExposes().getOpenItems()).toEqual(['details']);
     await update(root, { openItems: [] });
     expect(content.getExposes().hidden.get()).toBe(true);
     expect(content.querySelector('button')).toBe(child);

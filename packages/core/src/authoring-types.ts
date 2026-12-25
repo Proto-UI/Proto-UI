@@ -757,6 +757,7 @@ export type AccessibleStateValues = Readonly<{
   columnIndex: number;
   rowSpan: number;
   columnSpan: number;
+  level: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 

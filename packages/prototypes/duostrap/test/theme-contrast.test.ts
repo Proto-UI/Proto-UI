@@ -71,15 +71,9 @@ describe('Bootstrap readable page adaptation', () => {
     expect(renderThemeCss()).toContain('--pui-navbar-border: #002b60');
   });
   it('keeps composed light and dark surface pairs semantic', () => {
-    const popover = readFileSync(
-      'packages/prototypes/duostrap/src/popover/title.proto.ts',
-      'utf8'
-    );
+    const popover = readFileSync('packages/prototypes/duostrap/src/popover/title.proto.ts', 'utf8');
     expect(popover).toContain('bg-secondary text-secondary-foreground');
-    const days = readFileSync(
-      'packages/prototypes/duostrap/src/calendar/day-paint.ts',
-      'utf8'
-    );
+    const days = readFileSync('packages/prototypes/duostrap/src/calendar/day-paint.ts', 'utf8');
     expect(days).toContain("tw('bg-muted border-border font-bold')");
     expect(days).toContain("tw('bg-secondary')");
     expect(days).not.toContain('bg-[#eee]');
@@ -116,17 +110,8 @@ describe('Bootstrap readable page adaptation', () => {
       await flush();
       expect(trigger.getExposes().hovered.get()).toBe(true);
       const tokens = (trigger.getAttribute('data-pui-style') ?? '').split(/\s+/);
-      if ('item' in command) {
-        // This simple rule lowers to a guarded CSS selector; the Adapter
-        // keeps its prefix rather than replacing it with an unconditional ink.
-        expect(tokens).toContain('dark:text-ring');
-        expect(tokens).toContain(
-          'dark:data-[hovered]:not-[data-collapse-blocked]:not-[data-disabled]:underline'
-        );
-      } else {
-        expect(tokens).toContain(`text-${command.darkInk}`);
-        expect(tokens).toContain('underline');
-      }
+      expect(tokens).toContain(`text-${command.darkInk}`);
+      expect(tokens).toContain('underline');
       expect(tokens).not.toContain('text-[#005580]');
       for (const background of [THEME.dark.background, THEME.dark.secondary, THEME.dark.muted])
         expect(contrast(THEME.dark[command.darkInk], background)).toBeGreaterThanOrEqual(4.5);

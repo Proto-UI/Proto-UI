@@ -62,6 +62,7 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   columnIndex: { kind: 'positive-int', aria: 'aria-colindex' },
   rowSpan: { kind: 'positive-int', aria: 'aria-rowspan' },
   columnSpan: { kind: 'positive-int', aria: 'aria-colspan' },
+  level: { kind: 'positive-int', aria: 'aria-level' },
 } as const);
 
 export type AuthoringAccessibleStateKey = keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS;

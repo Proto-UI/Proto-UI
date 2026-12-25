@@ -779,6 +779,7 @@ export type AccessibleStateValues = Ro<{
   columnIndex: number;
   rowSpan: number;
   columnSpan: number;
+  level: number;
 }>;
 export type AccessibleStateKey = keyof AccessibleStateValues;
 type AccessibleStateHandle<K extends AccessibleStateKey> = K extends 'checked'
