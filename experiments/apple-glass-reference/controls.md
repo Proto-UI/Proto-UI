@@ -178,6 +178,33 @@ Our formulas, calculated on a CPU, against Apple's glass over hard black and whi
 
 The constants were fitted on these scenes. For all shapes the fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame. The table shows that the formulas describe Apple's glass, not that they hold for every background. No dark frames over hard edges exist yet.
 
+## Two pieces of glass that merge
+
+Pieces of glass in one `GlassEffectContainer` flow into each other when they come close. The outline follows a smooth union of their two distance fields, without a number of our own. `a` and `b` are the distances to the two outlines in pt, negative inside, and `na`, `nb` their directions (gradients of length 1):
+
+```text
+k = spacing * (1 - dot(na, nb)) / 2
+h = max(k - abs(a - b), 0)
+distance = min(a, b) - h * h / (4 * k)      // min(a, b) where k is 0
+```
+
+`spacing` is the value of the container. The direction term is 1 where two outlines face each other, and gets smaller where they turn away. Without it the neck becomes too thick.
+
+| Shapes, spacing | Neck, largest error | The same without the direction term | Outline, typical / largest error |
+| --- | --- | --- | --- |
+| Two circles of 56, 20 | 0.4 pt | 4.1 pt | 0.18 / 1.0 pt |
+| Two circles of 56, 40 | 0.4 pt | 10.6 pt | 0.17 / 1.6 pt |
+| Two capsules of 140 × 44, 20 | 0.4 pt | 4.5 pt | 0.16 / 0.9 pt |
+| Two capsules of 140 × 44, 40 | 0.4 pt | 11.1 pt | 0.15 / 1.4 pt |
+
+- **When the neck appears**: at a gap of half the spacing, 10 pt for 20 and 20 pt for 40, for circles and capsules alike. The outlines bulge towards each other already before that, from a gap equal to the spacing.
+- **Width of the neck, circles, spacing 40**: 40.8 pt at a gap of 0, 30.4 at 10, 20.0 at 16, 14.2 at 18.
+- **Closing and opening**: the same. In a film at 6 pt/s the neck appears and breaks at the same gap, and its error stays within 0.6 pt. Faster movements are not measured.
+- **How it was fitted**: with a free size and a free power of the direction term, the circles give 1.005 · spacing and 0.95. The rule rounds both to 1. The capsules were not used for the fit.
+- **Largest errors of the outline**: at the pointed tips, where the outline is nearly vertical.
+- **Light and refraction**: the rim, the shadow and the bent picture follow the merged outline. This is seen in the film and not measured.
+- **Dark**: not checked.
+
 ## Motion
 
 ### Button
