@@ -288,7 +288,10 @@ function createScene(
         phase,
         matte,
       ]);
-      if (!force && signature === lastSourceSignature && lease.current()) return;
+      // Cache by source geometry/theme signature alone: an over-budget or
+      // unavailable lease deliberately leaves `current()` null, and requiring a
+      // frame here re-draws on every sink style notification (an unbounded loop).
+      if (!force && signature === lastSourceSignature) return;
       lastSourceSignature = signature;
       lease.draw((ctx, width, height) => {
         if (presentation === 'preview') {

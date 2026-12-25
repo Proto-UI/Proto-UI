@@ -262,6 +262,20 @@ describe('bounded visible Previewer source layout', () => {
     s.redraw();
     expect(s.lease.current()).toBeNull();
   });
+  it('does not redraw an unchanged over-budget source on repeated refresh notifications', () => {
+    const s = scene();
+    vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(6);
+    const drawSpy = vi.spyOn(s.lease, 'draw');
+    s.redraw();
+    expect(s.lease.current()).toBeNull();
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+    // Every refresh with the same geometry/theme must reuse the signature cache
+    // even though no lease frame exists (sink fallback style writes re-notify us).
+    s.pause(false);
+    s.pause(true);
+    expect(s.lease.current()).toBeNull();
+    expect(drawSpy).toHaveBeenCalledTimes(1);
+  });
   it('refreshes a paused source from physical-pixel resize without a CSS resize or media callback', () => {
     const registrations: Array<{
       callback: ResizeObserverCallback;

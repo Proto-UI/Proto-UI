@@ -17,6 +17,13 @@
   --radius-lg: var(--pui-radius-lg);
   --radius-md: var(--pui-radius-md);
   --radius-sm: var(--pui-radius-sm);
+}
+
+/* Reference --pui-* at the element rather than :root: preview scopes such as
+   .brutalist-demo-frame define --pui-* locally, so resolving --color-* on :root
+   bakes in shadcn's defaults (or guaranteed-invalid values for Brutalist-only
+   palette tokens) before the scoped variables ever apply. */
+@theme inline {
   --color-background: var(--pui-background);
   --color-foreground: var(--pui-foreground);
   --color-card: var(--pui-card);
@@ -72,6 +79,69 @@
   --color-code-number: var(--pui-code-number);
   --color-selection: var(--pui-selection);
   --color-selection-foreground: var(--pui-selection-foreground);
+}
+
+/* @theme inline omits theme variable emission; keep :root custom properties
+   available for site stylesheets that read var(--color-*). */
+@layer theme {
+  :root,
+  :host {
+    --color-background: var(--pui-background);
+    --color-foreground: var(--pui-foreground);
+    --color-card: var(--pui-card);
+    --color-card-foreground: var(--pui-card-foreground);
+    --color-popover: var(--pui-popover);
+    --color-popover-foreground: var(--pui-popover-foreground);
+    --color-primary: var(--pui-primary);
+    --color-primary-foreground: var(--pui-primary-foreground);
+    --color-secondary: var(--pui-secondary);
+    --color-secondary-foreground: var(--pui-secondary-foreground);
+    --color-muted: var(--pui-muted);
+    --color-muted-foreground: var(--pui-muted-foreground);
+    --color-accent: var(--pui-accent);
+    --color-accent-foreground: var(--pui-accent-foreground);
+    --color-destructive: var(--pui-destructive);
+    --color-destructive-foreground: var(--pui-destructive-foreground);
+    --color-destructive-ink: var(--pui-destructive-ink);
+    --color-main: var(--pui-main);
+    --color-main-foreground: var(--pui-main-foreground);
+    --color-secondary-background: var(--pui-secondary-background);
+    --color-overlay: var(--pui-overlay);
+    --color-canary: var(--pui-canary);
+    --color-canary-foreground: var(--pui-canary-foreground);
+    --color-mint: var(--pui-mint);
+    --color-mint-foreground: var(--pui-mint-foreground);
+    --color-lavender: var(--pui-lavender);
+    --color-lavender-foreground: var(--pui-lavender-foreground);
+    --color-coral: var(--pui-coral);
+    --color-coral-foreground: var(--pui-coral-foreground);
+    --color-sky: var(--pui-sky);
+    --color-sky-foreground: var(--pui-sky-foreground);
+    --color-border: var(--pui-border);
+    --color-input: var(--pui-input);
+    --color-ring: var(--pui-ring);
+    --color-chart-1: var(--pui-chart-1);
+    --color-chart-2: var(--pui-chart-2);
+    --color-chart-3: var(--pui-chart-3);
+    --color-chart-4: var(--pui-chart-4);
+    --color-chart-5: var(--pui-chart-5);
+    --color-sidebar: var(--pui-sidebar);
+    --color-sidebar-foreground: var(--pui-sidebar-foreground);
+    --color-sidebar-primary: var(--pui-sidebar-primary);
+    --color-sidebar-primary-foreground: var(--pui-sidebar-primary-foreground);
+    --color-sidebar-accent: var(--pui-sidebar-accent);
+    --color-sidebar-accent-foreground: var(--pui-sidebar-accent-foreground);
+    --color-sidebar-border: var(--pui-sidebar-border);
+    --color-sidebar-ring: var(--pui-sidebar-ring);
+    --color-surface: var(--pui-surface);
+    --color-surface-foreground: var(--pui-surface-foreground);
+    --color-code: var(--pui-code);
+    --color-code-foreground: var(--pui-code-foreground);
+    --color-code-highlight: var(--pui-code-highlight);
+    --color-code-number: var(--pui-code-number);
+    --color-selection: var(--pui-selection);
+    --color-selection-foreground: var(--pui-selection-foreground);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
