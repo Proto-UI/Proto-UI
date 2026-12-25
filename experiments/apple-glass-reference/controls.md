@@ -275,6 +275,30 @@ After the finger lifts, the slider knob does not stop at once:
 
 During a drag the knob stays 20–25 pt behind the finger, and it catches up after the lift. A formula is still open: one spring for all releases misses by up to 56 pt.
 
+### Lens of a tab bar
+
+A touched tab bar lifts its selected part to clear glass, and this lens moves to the tab. The numbers come from the layers of a bar with three tabs, 86 pt apart, in the iOS 26.2 simulator: 16 taps and 10 drags. The fits use 3 taps and 5 drags, the others check them.
+
+| Change | Response | Damping | Start after touch or lift | Largest error, fit / others |
+| --- | --- | --- | --- | --- |
+| Tap: lens slides to the tab | 0.37 s | 0.90 | 40–150 ms | 2.6 / 5.7 pt |
+| Release at rest: lens slides to the nearest tab | 0.41 s | 0.88 | 20–135 ms | 0.5 / 1.9 pt |
+| Touch: grey fill fades out | 0.28 s | 0.96 | 30–80 ms | 0.06 / 0.06 |
+| Release: grey fill fades in | 0.26 s | 0.98 | 40–80 ms | 0.06 / 0.06 |
+| Touch: icons and labels under the glass grow | 0.24 s | 1.0 | 30–85 ms | 0.003 / 0.012 |
+| Release: they shrink | 0.26 s | 0.97 | 40–85 ms | 0.008 / 0.003 |
+
+- **Size**: 94 × 54 at rest, 116 × 73.5 when held, without the stretch. It grows with 0.29 / 0.85 and shrinks with 0.33 / 0.81. These are the middles of a fit for each of the 10 drags, 0.25–0.33 and 0.31–0.37. Their largest error is 1.1 pt.
+- **Content**: icons and labels grow by 1.16 in all three tabs, and only the lens shows the grown ones.
+- **Tap**: a tap is enough to lift the lens. It is largest after 0.2–0.25 s and has lost half of the growth after 0.33 s, also on the tab that is already selected.
+- **Place under a resting finger**: the lens is exactly under the finger, counted in the bar. The held bar is 5.5 % wider and moved by its pull, so on the screen the lens is up to 6 pt further out than the finger.
+- **Place during a drag**: the lens repeats the way of the finger 0.054 s later, through one low pass of 0.049 s. So it is about 0.1 s behind at a steady speed. Largest error: 4.8 pt in the fit, 3.6 pt in the others.
+- **Release in motion**: the spring takes over the place and the speed of the lens. Largest error 2.5 pt, but 6.6 pt after the quickest drag, 172 pt in 0.2 s.
+- **Which tab**: the one nearest to the lens. Released at 0.4 and 1.45 of the way it went back, at 0.6 and 1.55 it went on. The speed did not carry it further: a quick drag of 0.3 s that ended in the middle between tab 2 and 3 went back to tab 2, because the lens was still behind the finger.
+- **Stretch in a drag**: the rule of the dragged knob above also holds here, with the same numbers. In the 10 drags σ reaches 0.196. The typical error is 0.01–0.02, the largest 0.058, and 0.109 after the quickest drag.
+- **The area does not stay the same here**: when the lens is long and flat, it loses area, up to 12 %. At 1.14 of the width it has 0.77 of the height, where the rule expects 0.88. When it is short and tall, the area stays within 3 %.
+- **Stretch on a tap**: no formula. The width goes from 0.85 to 1.21 and the height from 0.71 to 1.11, and two taps in the same direction begin with opposite signs. The simulator lost up to 0.2 s of frames at the start of a tap.
+
 ### Light
 
 Apple describes three effects of light that our model does not have yet ([Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/)):
@@ -544,7 +568,7 @@ Compare all of them, light and dark: at rest, under the pointer, held, dragged, 
 The recording has only about ten different frames per second during these movements.
 
 - **Slider, after a quick release**: the way is in the table above, the formula is open.
-- **Tab bar**: how the lens moves on a tap and between two tabs. The set `droplets` records it.
+- **Tab bar**: the stretch of the lens on a tap. Place, size and fade are fitted, see "Lens of a tab bar".
 
 ## Still missing
 
