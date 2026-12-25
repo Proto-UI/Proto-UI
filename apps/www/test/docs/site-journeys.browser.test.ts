@@ -22,7 +22,7 @@ let browser: Browser;
 let baseUrl: string;
 
 beforeAll(async () => {
-  baseUrl = await startServer([HOME, DOCS]);
+  baseUrl = await startServer([HOME, DOCS, DIALOG, QUICK_START]);
   browser = await launchBrowser();
 }, 240_000);
 afterAll(async () => {
