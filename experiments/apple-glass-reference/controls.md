@@ -367,6 +367,34 @@ What happens inside:
 
 The lift of the finger and the first frame of the motion are 100 to 180 ms apart in the simulator. That is not a value to copy.
 
+#### Popover with an arrow, alert and sheet
+
+These three use springs of the system, and their constants can be read from the layers. In a recording ten times slower, the formulas miss the real layers by at most 1.2 pt and 0.005 of the opacity. Light and dark are the same, a tap outside and a command are the same.
+
+| Panel | Change | Spring | What moves |
+| --- | --- | --- | --- |
+| Popover with an arrow | open | 0.345 / 0.80 | scale 0.01 to 1 around the tip of the arrow, height of the box 100 to 203, opacity 0 to 1 |
+| Popover with an arrow | close | 0.373 / 0.85 | the same way back |
+| Alert | open | 0.275 / 1.00 | scale 1.2 to 1 around its middle, opacity 0 to 1 |
+| Alert | close | 0.275 / 1.00 | only the opacity, 1 to 0; the size stays |
+| Sheet, medium | both | 0.344 / 1.00 | the middle moves down by 450 pt, out of the screen and back; no fade, no change of size |
+
+- **Popover with an arrow**: the button stays where it is and does not turn into the panel. The height of 203 has the arrow in it. Only the height of the box changes, the width stays 300, so the arrow keeps its shape.
+- **Sheet**: Apple stores the spring as mass 3, stiffness 1000, damping 500 for 0.5 s. On the screen it moves like 0.344 / 1. The sheet comes from 8 pt further left. The radius of its upper corners goes from 33.3 to 41.5 with the same spring.
+- **Darkened page**: alert and sheet lay black over the page, 20 % in light and 48 % in dark, with the spring of the panel. No popover darkens the page.
+- **Content and glass**: the content moves and fades with its panel. It has no blur or delay of its own.
+
+#### With "reduce motion"
+
+| Panel | Open | Close |
+| --- | --- | --- |
+| Popover from a toolbar button | appears at once, no fade | fades in place, about 0.2 / 1.00 (error 0.03, once 0.09) |
+| Popover with an arrow | only the fade, same spring | only the fade, same spring |
+| Alert | only the fade, same spring | the same as without the setting |
+| Sheet | the same as without it | the same as without it |
+
+So the sheet still slides. The setting "prefer cross-fade transitions" was not switched on.
+
 ### Optical centring
 
 The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.
@@ -469,6 +497,6 @@ The recording has only about ten different frames per second during these moveme
 
 ## Still missing
 
-- Fits for the menu, the popover with an arrow, the alert and the sheet, and all panels with "reduce motion". The gestures are recorded.
+- A fit for the menu, also with "reduce motion". The gestures are recorded.
 - How the popover, the menu and the alert move on macOS. Nothing is recorded yet.
 - A menu over a complex background, and a menu row under a finger.
