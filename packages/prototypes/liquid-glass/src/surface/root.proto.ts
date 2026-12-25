@@ -190,7 +190,7 @@ export const LiquidGlassSurfaceRoot = definePrototype({
         !(read.get(reducedMotion) === 'no-preference'),
       style: tw(COMMAND_PRESS),
     });
-    return (renderer) => renderer.slot();
+    return (renderer) => renderer.el('div', {}, [renderer.slot()]);
   },
 });
 export default LiquidGlassSurfaceRoot;

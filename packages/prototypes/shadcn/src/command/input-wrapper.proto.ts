@@ -5,6 +5,7 @@ import {
   COMMAND_INPUT_PAINT,
   COMMAND_INPUT_PAINT_04,
   type CommandInputPaint04,
+  type LegacyCommandInputPaint,
 } from './paint-context';
 
 const WRAPPER_RECIPES: readonly (readonly [ShadcnStyleId, string])[] = [
@@ -35,9 +36,10 @@ export const commandInputWrapper = definePrototype({
 
     def.context.provide(
       COMMAND_INPUT_PAINT,
-      (read): CommandInputPaint04 => ({
+      (read): LegacyCommandInputPaint => ({
         command: true,
         presentation: read.get(props.presentation) === 'menu' ? 'menu' : 'default',
+        legacy: true,
       })
     );
     def.context.provide(
@@ -69,7 +71,7 @@ export const commandInputWrapper = definePrototype({
         style: tw(tokens),
       });
     }
-    return (r) => r.slot();
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

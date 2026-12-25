@@ -11,7 +11,13 @@ export const COMMAND_INPUT_PAINT_04 = createContextKey<CommandInputPaint04>(
 );
 
 /** Private owned composition fact; never inferred from wrapped editor DOM. */
-export const COMMAND_INPUT_PAINT = createContextKey<{
+export type LegacyCommandInputPaint = {
   command: boolean;
-  presentation?: 'default' | 'menu';
-}>('shadcn-command-input-paint');
+  presentation: 'default' | 'menu';
+  /** Keeps this 0.3 record nominally distinct from the 0.4 bridge for native modules. */
+  legacy: boolean;
+};
+
+export const COMMAND_INPUT_PAINT = createContextKey<LegacyCommandInputPaint>(
+  'shadcn-command-input-paint'
+);
