@@ -585,10 +585,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-fieldset-checkbox-group': wcCheckboxGroupSnippet('brutalist', true),
     'demo-brutalist-fieldset-nested-disabled': wcNestedDisabledSnippet('brutalist'),
     'demo-duostrap-fieldset': wcAddressSnippet('duostrap'),
-    'demo-duostrap-fieldset-checkbox-group': wcCheckboxGroupSnippet(
-      'duostrap',
-      false
-    ),
+    'demo-duostrap-fieldset-checkbox-group': wcCheckboxGroupSnippet('duostrap', false),
     'demo-duostrap-fieldset-nested-disabled': wcNestedDisabledSnippet('duostrap'),
     'demo-liquid-glass-fieldset': withRows(wcAddressSnippet('liquid-glass')),
     'demo-liquid-glass-fieldset-checkbox-group': wcCheckboxGroupSnippet('liquid-glass', true),
@@ -693,7 +690,9 @@ export function MultiSectionFieldset() {
     'demo-duostrap-fieldset-nested-disabled': reactNestedDisabledSnippet(
       '@/components/duostrap/fieldset'
     ),
-    'demo-liquid-glass-fieldset': withRows(reactAddressSnippet('@/components/liquid-glass/fieldset')),
+    'demo-liquid-glass-fieldset': withRows(
+      reactAddressSnippet('@/components/liquid-glass/fieldset')
+    ),
     'demo-liquid-glass-fieldset-checkbox-group': reactCheckboxGroupSnippet(
       '@/components/liquid-glass/fieldset',
       true
@@ -933,7 +932,9 @@ export default {
     'demo-duostrap-fieldset-nested-disabled': vue2NestedDisabledSnippet(
       '@/components/duostrap/fieldset'
     ),
-    'demo-liquid-glass-fieldset': withRows(vue2AddressSnippet('@/components/liquid-glass/fieldset')),
+    'demo-liquid-glass-fieldset': withRows(
+      vue2AddressSnippet('@/components/liquid-glass/fieldset')
+    ),
     'demo-liquid-glass-fieldset-checkbox-group': vue2CheckboxGroupSnippet(
       '@/components/liquid-glass/fieldset',
       true

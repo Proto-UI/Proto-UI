@@ -23,7 +23,7 @@ criteria:
   - id: P-LIQUID-GLASS-FORM-ROW
     text:
       zh-CN: 位于 Fieldset Rows 内时，Form Field 与 Field Root 一样是卡片中的一行。
-      en: "Inside Fieldset Rows a Form Field is a row of the card, like Field Root."
+      en: 'Inside Fieldset Rows a Form Field is a row of the card, like Field Root.'
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
