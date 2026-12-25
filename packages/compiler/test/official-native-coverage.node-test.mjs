@@ -269,6 +269,10 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+        `${library}/input/root`,
+        `${library}/textarea/root`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
@@ -384,7 +388,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/toolbar/root`,
       ]),
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/dropdown/trigger`
       ),
       ...[
@@ -404,6 +408,15 @@ const targets = {
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
+        `${library}/input/root labelledBy`,
+        `${library}/input/root describedBy`,
+        `${library}/input/root minLength`,
+        `${library}/textarea/root labelledBy`,
+        `${library}/textarea/root describedBy`,
+        `${library}/textarea/root minLength`,
+        `${library}/textarea/root wrap`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/root labelledBy`,
         `${library}/meter/root meter`,
@@ -455,6 +468,9 @@ const targets = {
         `${library}/toolbar/root orientation`,
         `${library}/toolbar/root toolbar`,
       ]),
+      'liquid-glass/toolbar/root motion',
+      'liquid-glass/toolbar/root orientation',
+      'liquid-glass/toolbar/root toolbar',
     ],
   },
 };

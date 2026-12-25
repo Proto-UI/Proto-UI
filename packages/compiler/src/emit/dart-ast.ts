@@ -420,6 +420,10 @@ function layout(e0: Expr, indent: number, col: number, tail: number): string {
     }
     case 'closure': {
       const params = closureParams(e.params);
+      if (Array.isArray(e.body) && e.params?.length && col + params.length + 2 > WIDTH) {
+        const tall = `(\n${e.params.map((p) => `${pad(indent + 2)}${printParam(p)},\n`).join('')}${pad(indent)})`;
+        return `${tall} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`;
+      }
       return Array.isArray(e.body)
         ? `${params} {\n${printStmts(e.body, indent + 2)}${pad(indent)}}`
         : `${params} =>${arrowBody(e.body, indent, col + params.length + 4, tail)}`;

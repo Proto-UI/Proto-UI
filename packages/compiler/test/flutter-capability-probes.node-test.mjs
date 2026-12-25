@@ -729,3 +729,35 @@ test('Flutter names a slot control label from its built child text', (t) => {
   assert.match(dart, /protoWidgetText\(/);
   assert.match(dart, /ProtoControlLabel\(/);
 });
+
+test('Flutter lowers text-control inputs, edit facts, and reset', () => {
+  const fileName = path.join(repository, 'packages/prototypes/base/src/input/root.proto.ts');
+  const program = createProtoProgram({
+    rootNames: [fileName],
+    project: path.join(repository, 'tsconfig.json'),
+  });
+  const produced = produceComponentIR(program, { fileName, publicName: 'Part' });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const warnings = [];
+  const dart = emitFlutter(produced.component, {
+    onWarning: ({ message }) => warnings.push(message),
+  });
+  assert.ok(warnings.some((message) => message.includes('without its minLength')));
+  assert.match(dart, /ProtoTextController\(text: widget\.value \?\? _prop_defaultValue\)/);
+  assert.match(dart, /_textCtrl\.listen\(/);
+  assert.match(dart, /type: eventType,/);
+  assert.match(dart, /value: eventValue,/);
+  assert.match(dart, /PartData\d+_none\(PartData\d+\(\)\)/);
+  assert.match(dart, /PartData\d+_some\(PartData\d+\(value: eventData\)\)/);
+  assert.match(
+    dart,
+    /PartData\d+\(\s*direction: eventSelection\.direction,\s*end: eventSelection\.end,\s*start: eventSelection\.start,?\s*\)/s
+  );
+  assert.match(dart, /isRequired: _prop_required,/);
+  assert.match(dart, /identifier: _prop_name,/);
+  assert.match(dart, /autofillHints: protoAutofillHints\(_prop_autoComplete\)/);
+  assert.match(dart, /keyboardType: protoKeyboardType\(_prop_inputMode, false\)/);
+  assert.match(dart, /textInputAction: protoTextInputAction\(_prop_enterKeyHint, false\)/);
+  assert.match(dart, /void resetValue\(\)/);
+  assert.match(dart, /_state\._textCtrl\.resetToInitial\(\)/);
+});

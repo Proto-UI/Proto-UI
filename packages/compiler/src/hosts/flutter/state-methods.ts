@@ -1,5 +1,6 @@
 /** Native capability init/update statements, view-epoch hooks, and input-observer methods. */
-import type { Expr, Member, Stmt } from '../../emit/dart-ast.ts';
+import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
+import type { ValueType } from '../../ir.ts';
 import {
   bin,
   call,
@@ -14,6 +15,96 @@ import {
 } from './ast.ts';
 import { globalRoutes } from './events.ts';
 
+function textEditFactsExpr(
+  ctx: FlutterBodyContext,
+  callback: string,
+  vars: {
+    type: string;
+    value: string;
+    composing: string;
+    data: string;
+    inputType: string;
+    selection: string;
+  }
+): Expr {
+  const { body, lib } = ctx;
+  const { sharedData } = lib;
+  const behavior = body.behaviors.find((candidate) => candidate.binding.id === callback);
+  const dataType = behavior?.params[0]?.type;
+  const record = sharedData.data(dataType);
+  if (!record || record.kind !== 'record')
+    throw new Error('Flutter text-control callback needs a facts record parameter');
+  const optionField = (
+    type: ValueType,
+    sourceName: string,
+    some: (payload: ValueType) => Expr
+  ): Expr => {
+    const dt = sharedData.data(type);
+    if (dt?.kind !== 'tagged') return some(type);
+    const none = dt.cases.find((arm) => arm.tag === 'none');
+    const someArm = dt.cases.find((arm) => arm.tag === 'some');
+    if (!none || !someArm) throw new Error('Flutter text-edit facts need a none/some option type');
+    const nonePayload = sharedData.data(none.payload);
+    if (!nonePayload || nonePayload.kind !== 'record' || nonePayload.fields.length)
+      throw new Error('Flutter text-edit option none payload is not an empty record');
+    const somePayload = sharedData.data(someArm.payload);
+    if (!somePayload || somePayload.kind !== 'record' || somePayload.fields.length !== 1)
+      throw new Error('Flutter text-edit option some payload is not a single-field record');
+    const field = somePayload.fields[0]!;
+    const payload = call(name(sharedData.type(someArm.payload).name), [
+      named(field.name, some(field.type)),
+    ]);
+    return {
+      kind: 'cond',
+      test: bin('==', name(sourceName), { kind: 'null' }),
+      then: call(name(sharedData.variant(type, 'none').name), [
+        call(name(sharedData.type(none.payload).name), []),
+      ]),
+      else: call(name(sharedData.variant(type, 'some').name), [payload]),
+    };
+  };
+  const someScalar = (type: ValueType, sourceName: string): Expr => {
+    const dt = sharedData.data(type);
+    if (dt?.kind === 'record') {
+      const source = name(sourceName);
+      const args = dt.fields.map((field) => {
+        const known =
+          field.name === 'start' || field.name === 'end' || field.name === 'direction'
+            ? member(source, field.name)
+            : undefined;
+        if (!known)
+          throw new Error(`Flutter text-selection facts have an unknown field "${field.name}"`);
+        return named(field.name, known);
+      });
+      return call(name(sharedData.type(type).name), args);
+    }
+    return name(sourceName);
+  };
+  const fieldType = (name: string): ValueType => {
+    const field = record.fields.find((candidate) => candidate.name === name);
+    if (!field) throw new Error(`Flutter text-edit facts omit the "${name}" field`);
+    return field.type;
+  };
+  const values: Readonly<Record<string, Expr>> = {
+    type: name(vars.type),
+    value: name(vars.value),
+    composing: name(vars.composing),
+    data: optionField(fieldType('data'), vars.data, (payload) => someScalar(payload, vars.data)),
+    inputType: optionField(fieldType('inputType'), vars.inputType, (payload) =>
+      someScalar(payload, vars.inputType)
+    ),
+    selection: optionField(fieldType('selection'), vars.selection, (payload) =>
+      someScalar(payload, vars.selection)
+    ),
+  };
+  const args = record.fields.map((field) => {
+    const value = values[field.name];
+    if (!value) throw new Error(`Flutter text-edit facts have an unknown field "${field.name}"`);
+    return named(field.name, value);
+  });
+  return call(name(sharedData.type(dataType!).name), args);
+}
+
 export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
   nativeInitStmts: Stmt[];
   nativeUpdateStmts: Stmt[];
@@ -25,6 +116,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
     overlayCap,
     textCtrl,
     textCap,
+    focusNode,
     syncFocus,
     highlightChanged,
     host,
@@ -45,6 +137,7 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
     nativeUpdateStmts.push(syncOverlay());
   }
   if (textCtrl && textCap) {
+    const customizable = Boolean(textCap.callback || textCap.meta?.reset);
     const valInput = textCap.inputs.find((inp) => inp.name === 'value');
     const val = valInput ? lowered.value(valInput.fn) : undefined;
     const defVal = capInputExpr(lowered, textCap, 'defaultValue');
@@ -55,9 +148,118 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
       expr: bin(
         '=',
         name(textCtrl),
-        call(name(fw('TextEditingController')), [named('text', initialText)])
+        call(
+          name(customizable ? host.support('ProtoTextController') : fw('TextEditingController')),
+          [named('text', initialText)]
+        )
       ),
     });
+    if (textCap.callback) {
+      const eventType = 'eventType';
+      const eventValue = 'eventValue';
+      const eventComposing = 'eventComposing';
+      const eventData = 'eventData';
+      const eventInputType = 'eventInputType';
+      const eventSelection = 'eventSelection';
+      const facts = textEditFactsExpr(ctx, textCap.callback, {
+        type: eventType,
+        value: eventValue,
+        composing: eventComposing,
+        data: eventData,
+        inputType: eventInputType,
+        selection: eventSelection,
+      });
+      const listenerBody: Stmt[] = [
+        { kind: 'expr', expr: call(lowered.entry(textCap.callback), [facts]) },
+      ];
+      if (valInput) {
+        const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
+        const valNullable = valBehavior ? lowered.type(valBehavior.binding.type).nullable : true;
+        const nextText = createHostLocals(ctx).take('nextText');
+        const nextValue = lowered.value(valInput.fn);
+        const syncThen: Stmt[] = [
+          {
+            kind: 'if',
+            cond: valNullable
+              ? bin(
+                  '&&',
+                  bin('!=', name(nextText), { kind: 'null' }),
+                  bin('!=', member(name(textCtrl), 'text'), name(nextText))
+                )
+              : bin('!=', member(name(textCtrl), 'text'), name(nextText)),
+            then: [
+              {
+                kind: 'expr',
+                expr: call(member(name(textCtrl), 'applyText'), [name(nextText)]),
+              },
+            ],
+          },
+        ];
+        listenerBody.push({
+          kind: 'expr',
+          expr: call(
+            member(member(name(fw('WidgetsBinding')), 'instance'), 'addPostFrameCallback'),
+            [
+              {
+                kind: 'closure',
+                params: [{ name: '_' }],
+                body: [
+                  {
+                    kind: 'if',
+                    cond: { kind: 'unary', op: '!', expr: name('mounted') },
+                    then: [{ kind: 'return' }],
+                  },
+                  { kind: 'final', name: nextText, init: nextValue },
+                  ...syncThen,
+                ],
+              },
+            ]
+          ),
+        });
+      }
+      nativeInitStmts.push({
+        kind: 'expr',
+        expr: call(member(name(textCtrl), 'listen'), [
+          {
+            kind: 'closure',
+            params: [
+              { name: eventType, type: { name: 'String' } },
+              { name: eventValue, type: { name: 'String' } },
+              { name: eventComposing, type: { name: 'bool' } },
+              { name: eventData, type: { name: 'String', nullable: true } },
+              { name: eventInputType, type: { name: 'String', nullable: true } },
+              {
+                name: eventSelection,
+                type: { name: host.support('ProtoTextSelection'), nullable: true },
+              },
+            ],
+            body: listenerBody,
+          },
+        ]),
+      });
+      if (focusNode) {
+        nativeInitStmts.push({
+          kind: 'expr',
+          expr: call(member(name(focusNode), 'addListener'), [
+            {
+              kind: 'closure',
+              body: [
+                {
+                  kind: 'if',
+                  cond: { kind: 'unary', op: '!', expr: member(name(focusNode), 'hasFocus') },
+                  then: [
+                    {
+                      kind: 'expr',
+                      expr: call(member(name(textCtrl), 'blur')),
+                    },
+                  ],
+                },
+              ],
+            },
+          ]),
+        });
+      }
+    }
     if (valInput) {
       const valBehavior = body.behaviors.find((behavior) => behavior.binding.id === valInput.fn);
       const valNullable = valBehavior ? lowered.type(valBehavior.binding.type).nullable : true;
@@ -76,7 +278,9 @@ export function buildNativeLifecycleStmts(ctx: FlutterBodyContext): {
           then: [
             {
               kind: 'expr',
-              expr: bin('=', member(name(textCtrl), 'text'), name(nextText)),
+              expr: customizable
+                ? call(member(name(textCtrl), 'applyText'), [name(nextText)])
+                : bin('=', member(name(textCtrl), 'text'), name(nextText)),
             },
           ],
         }

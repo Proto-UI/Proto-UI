@@ -1,0 +1,386 @@
+import 'package:flutter/material.dart';
+
+import 'proto_support.dart';
+
+final class SingleData1 {
+  const SingleData1();
+
+  @override
+  bool operator ==(Object other) => other is SingleData1;
+
+  @override
+  int get hashCode => Object.hashAll([SingleData1]);
+}
+
+final class SingleData2 {
+  const SingleData2({required this.value});
+
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData2 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(SingleData2, value);
+}
+
+sealed class SingleData3 {
+  const SingleData3();
+
+  String get kind;
+}
+
+final class SingleData3_none extends SingleData3 {
+  const SingleData3_none(this.payload);
+
+  final SingleData1 payload;
+
+  @override
+  String get kind => 'none';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData3_none && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SingleData3_none, payload);
+}
+
+final class SingleData3_some extends SingleData3 {
+  const SingleData3_some(this.payload);
+
+  final SingleData2 payload;
+
+  @override
+  String get kind => 'some';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData3_some && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SingleData3_some, payload);
+}
+
+final class SingleData4 {
+  const SingleData4({
+    required this.direction,
+    required this.end,
+    required this.start,
+  });
+
+  final String direction;
+  final double end;
+  final double start;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData4 &&
+      direction == other.direction &&
+      end == other.end &&
+      start == other.start;
+
+  @override
+  int get hashCode => Object.hash(
+    SingleData4,
+    direction,
+    end == 0.0 ? 0.0 : end,
+    start == 0.0 ? 0.0 : start,
+  );
+}
+
+final class SingleData5 {
+  const SingleData5({required this.value});
+
+  final SingleData4 value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData5 && value == other.value;
+
+  @override
+  int get hashCode => Object.hash(SingleData5, value);
+}
+
+sealed class SingleData6 {
+  const SingleData6();
+
+  String get kind;
+}
+
+final class SingleData6_none extends SingleData6 {
+  const SingleData6_none(this.payload);
+
+  final SingleData1 payload;
+
+  @override
+  String get kind => 'none';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData6_none && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SingleData6_none, payload);
+}
+
+final class SingleData6_some extends SingleData6 {
+  const SingleData6_some(this.payload);
+
+  final SingleData5 payload;
+
+  @override
+  String get kind => 'some';
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData6_some && payload == other.payload;
+
+  @override
+  int get hashCode => Object.hash(SingleData6_some, payload);
+}
+
+final class SingleData7 {
+  const SingleData7({
+    required this.composing,
+    required this.data,
+    required this.inputType,
+    required this.selection,
+    required this.type,
+    required this.value,
+  });
+
+  final bool composing;
+  final SingleData3 data;
+  final SingleData3 inputType;
+  final SingleData6 selection;
+  final String type;
+  final String value;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SingleData7 &&
+      composing == other.composing &&
+      data == other.data &&
+      inputType == other.inputType &&
+      selection == other.selection &&
+      type == other.type &&
+      value == other.value;
+
+  @override
+  int get hashCode => Object.hash(
+    SingleData7,
+    composing,
+    data,
+    inputType,
+    selection,
+    type,
+    value,
+  );
+}
+
+class Single extends StatefulWidget {
+  const Single({
+    super.key,
+    this.value,
+    this.defaultValue = 'initial',
+    this.disabled = false,
+    this.readOnly = false,
+    this.placeholder = '',
+    this.maxLength = 64.0,
+    this.fieldName = '',
+    this.onEdited,
+  });
+
+  final String? value;
+  final String defaultValue;
+  final bool disabled;
+  final bool readOnly;
+  final String placeholder;
+  final double maxLength;
+  final String fieldName;
+  final ValueChanged<SingleData7>? onEdited;
+
+  @override
+  State<Single> createState() => SingleState();
+}
+
+class SingleState extends State<Single> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  bool _viewRetiring = false;
+  late final SingleHandle handle = SingleHandle._(this);
+  late final ProtoTextController _textCtrl;
+  final FocusNode _focusNode = FocusNode();
+  String _suffix = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _textCtrl = ProtoTextController(text: widget.value ?? widget.defaultValue);
+    _textCtrl.listen((
+      String eventType,
+      String eventValue,
+      bool eventComposing,
+      String? eventData,
+      String? eventInputType,
+      ProtoTextSelection? eventSelection,
+    ) {
+      _publish(
+        SingleData7(
+          composing: eventComposing,
+          data: eventData == null
+              ? SingleData3_none(SingleData1())
+              : SingleData3_some(SingleData2(value: eventData)),
+          inputType: eventInputType == null
+              ? SingleData3_none(SingleData1())
+              : SingleData3_some(SingleData2(value: eventInputType)),
+          selection: eventSelection == null
+              ? SingleData6_none(SingleData1())
+              : SingleData6_some(
+                  SingleData5(
+                    value: SingleData4(
+                      direction: eventSelection.direction,
+                      end: eventSelection.end,
+                      start: eventSelection.start,
+                    ),
+                  ),
+                ),
+          type: eventType,
+          value: eventValue,
+        ),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        final nextText = widget.value;
+        if (nextText != null && _textCtrl.text != nextText) {
+          _textCtrl.applyText(nextText);
+        }
+      });
+    });
+    _focusNode.addListener(() {
+      if (!_focusNode.hasFocus) {
+        _textCtrl.blur();
+      }
+    });
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant Single oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextText = widget.value;
+    if (nextText != null && _textCtrl.text != nextText) {
+      _textCtrl.applyText(nextText);
+    }
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _textCtrl.dispose(), errors);
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  ProtoActionDispatch<void> _rename(String next) {
+    return _actions.run<void>(() {
+      _suffix = next;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _publish(SingleData7 facts) {
+    return _actions.run<void>(() {
+      final operand = facts;
+      _actions.effect(() {
+        widget.onEdited?.call(operand);
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _publishFocus(bool value0, bool value1) {
+    return _actions.run<void>(() {
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.disabled;
+    return Focus(
+      canRequestFocus: !p,
+      focusNode: _focusNode,
+      child: Semantics(
+        identifier: widget.fieldName + _suffix,
+        child: TextField(
+          controller: _textCtrl,
+          maxLines: 1,
+          enabled: !p,
+          readOnly: widget.readOnly,
+          maxLength: protoMaxLength(widget.maxLength),
+          decoration: InputDecoration(hintText: widget.placeholder),
+        ),
+      ),
+    );
+  }
+}
+
+class SingleHandle {
+  SingleHandle._(this._state);
+
+  final SingleState _state;
+
+  ProtoActionDispatch<void> rename(String next) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._rename(next);
+  }
+
+  void focusSelf({bool preventScroll = false}) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    if (_state.widget.disabled) {
+      return;
+    }
+    _state._focusNode.requestFocus();
+    _state._syncFocus();
+  }
+}

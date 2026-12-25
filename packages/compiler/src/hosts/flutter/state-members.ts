@@ -328,6 +328,7 @@ export function appendCapabilityFields(
 ): void {
   const {
     focusCap,
+    textCap,
     overlayCtrl,
     axisCtrl,
     textCtrl,
@@ -359,7 +360,11 @@ export function appendCapabilityFields(
     stateMembers.push({
       kind: 'field',
       mods: 'late final',
-      type: { name: fw('TextEditingController') },
+      type: {
+        name: Boolean(textCap?.callback || textCap?.meta?.reset)
+          ? host.support('ProtoTextController')
+          : fw('TextEditingController'),
+      },
       name: textCtrl,
     });
   const statusArgs = liveCapInputs(lowered, focusCap, ['selected', 'active']);

@@ -1,0 +1,23 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+
+class AsyncRegion extends StatefulWidget {
+  const AsyncRegion({super.key, this.label = 'Results', this.loading = false});
+
+  final String label;
+  final bool loading;
+
+  @override
+  State<AsyncRegion> createState() => AsyncRegionState();
+}
+
+class AsyncRegionState extends State<AsyncRegion> {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      role: SemanticsRole.region,
+      label: widget.label,
+      child: Text(widget.loading ? 'Loading' : 'Ready'),
+    );
+  }
+}

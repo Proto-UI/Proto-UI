@@ -1047,7 +1047,17 @@ function dropUnusedFacts(
         if (motionOmitted && cap.policies?.until === 'motion') return { ...cap, policies: {} };
       }
       const binding = realizations[cap.kind];
-      if (cap.kind !== 'accessible' || !('unexpressed' in binding)) return cap;
+      if (!('unexpressed' in binding)) return cap;
+      if (cap.kind !== 'accessible') {
+        const facts = binding.unexpressed?.filter(({ role }) => role === undefined) ?? [];
+        if (!facts.length) return cap;
+        const inputs = cap.inputs.filter(({ name, source }) => {
+          const fact = facts.find((fact) => 'input' in fact && fact.input === name);
+          if (fact) warn(name, fact.reason, source);
+          return !fact;
+        });
+        return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
+      }
       const facts =
         binding.unexpressed?.filter(({ role }) => role === undefined || role === cap.meta?.role) ??
         [];
