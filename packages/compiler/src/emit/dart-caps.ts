@@ -125,6 +125,7 @@ export function lowerCapOpExpr(
   if (e.cap === 'list') {
     const values = sub(e.args[0]!);
     if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
+    if (e.op === 'copy') return call(name(ctx.host.support('protoListCopy')), [values]);
     if (e.op === 'unique') return call(name(ctx.host.support('protoListUnique')), [values]);
     if (e.op === 'without')
       return call(name(ctx.host.support('protoListWithout')), [values, sub(e.args[1]!)]);

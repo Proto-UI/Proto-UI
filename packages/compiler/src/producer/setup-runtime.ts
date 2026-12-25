@@ -323,6 +323,11 @@ export function makeAuthoringLib(host: ProducerHost): object {
       fromNumber: host.run.fn((v: unknown) => String(numberOf(host, v))),
     }),
     list: host.run.obj({
+      copy: host.run.fn((values: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return [...values];
+      }),
       contains: host.run.fn((values: unknown, item: unknown) => {
         if (!Array.isArray(values))
           fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');

@@ -3,6 +3,10 @@ pub fn list_contains<T: PartialEq>(values: &[T], item: &T) -> bool {
     values.contains(item)
 }
 
+pub fn list_copy<T: Clone>(values: &[T]) -> Vec<T> {
+    values.to_vec()
+}
+
 pub fn list_unique<T: PartialEq + Clone>(values: &[T]) -> Vec<T> {
     let mut out = Vec::new();
     for value in values {
@@ -47,6 +51,8 @@ mod tests {
     #[test]
     fn list_ops_preserve_source_order() {
         let values = vec!["a".to_string(), "b".to_string(), "a".to_string()];
+        let copied = list_copy(&values);
+        assert_eq!(copied, values);
         assert!(list_contains(&values, &"b".to_string()));
         assert_eq!(list_unique(&values), vec!["a", "b"]);
         assert_eq!(list_without(&values, &"a".to_string()), vec!["b"]);

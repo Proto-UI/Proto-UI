@@ -5,11 +5,13 @@
 # "controls" and "stills" show the system's own controls,
 # and "parts" the same controls while they are held and bare glass in their sizes;
 # "styles" shows the parts as apps use them: forms, dialogs, sheets, lists;
+# "panels" writes down how popovers, menus, alerts and sheets open and close;
+# "droplets" shows how two pieces of glass merge and how the lens of a tab bar moves;
 # "refraction" shows controls and glass over the background that every target shares,
 # and films the controls in motion.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles]}
+out=${1:?usage: capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|matrix|styles|panels|droplets]}
 set=${2:-rest}
 # The set "matrix" is large: this run takes the frames of one part.
 part=${3:-0}
@@ -118,8 +120,9 @@ case $set in
   controls) source "$here/controls.sh"; exit ;;
   stills) source "$here/stills.sh"; exit ;;
   styles) source "$here/styles.sh"; exit ;;
-  motion | flick | magnet | pointer) source "$here/motion.sh"; exit ;;
+  motion | flick | magnet | pointer | panels) source "$here/motion.sh"; exit ;;
   refraction) source "$here/refraction.sh"; source "$here/motion.sh"; exit ;;
+  droplets) source "$here/droplets.sh"; exit ;;
   matrix) source "$here/matrix.sh"; exit ;;
   parts | trial | behaviour) build Reference ui.proto.apple-glass-reference; source "$here/behaviour.sh"; exit ;;
 esac

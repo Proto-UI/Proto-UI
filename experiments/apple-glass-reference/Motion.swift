@@ -3,11 +3,11 @@ import SwiftUI
 import UIKit
 
 // The system's own controls on a plain page, for films of their motion. MotionTouch.swift touches them.
-// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet,
+// Launch arguments: -page controls|menu|popover|alert|sheet|glow|magnet|magnet-alert|bars|touch|touch-sheet|panels,
 // -scheme light|dark, -backdrop refraction|grey|NAME of a picture (the page is plain without it), -speed 0.1 (every window ten times slower),
 // -hold SECONDS (how long a popover, alert or sheet stays open and closed), -parts YES (also writes down
 // where the knob is in every frame: middle x, middle y, width, height, opacity; LAYERS does so for every
-// layer that moves, with its own transform).
+// layer that moves, with its own transform; PANELS writes down much more, see Panels.swift).
 //
 // The 20 squares at the top state the time of each frame in milliseconds, highest bit first, black for
 // 0. They run in a window of their own, which keeps its speed. Documents/motion.txt has one line per
@@ -156,6 +156,10 @@ extension UIApplication {
           layers(below: other.layer, in: other.layer.presentation() ?? other.layer)
         }
       }
+    }
+    if UserDefaults.standard.string(forKey: "parts") == "PANELS" {
+      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      Trace.frame(scenes.flatMap(\.windows).filter { $0 !== window })
     }
     if UserDefaults.standard.bool(forKey: "parts") {
       for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
@@ -373,7 +377,7 @@ private struct Bars: View {
 }
 
 /// A picture of the bundle, pixel for pixel; refraction.png is the background that every target shares.
-private func picture(_ name: String) -> Image {
+func picture(_ name: String) -> Image {
   let file = Bundle.main.url(forResource: name, withExtension: "png")!
   let source = CGImageSourceCreateWithURL(file as CFURL, nil)!
   return Image(decorative: CGImageSourceCreateImageAtIndex(source, 0, nil)!, scale: 3)
@@ -403,6 +407,7 @@ private func picture(_ name: String) -> Image {
         case "bars": Bars()
         case "touch": Touched()
         case "touch-sheet": TouchedSheet()
+        case "panels": Panels()
         case let name: Page(name: name ?? "controls")
         }
       }

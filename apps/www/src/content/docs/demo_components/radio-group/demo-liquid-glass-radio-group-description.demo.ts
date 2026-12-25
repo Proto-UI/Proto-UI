@@ -4,13 +4,13 @@ function option(value: string, label: string, description: string): DemoNode {
   const key = `lg-desc-${value}`;
   return {
     kind: 'box',
-    className: 'flex items-start gap-3',
+    className: 'flex items-start gap-2',
     children: [
       {
         kind: 'proto',
         prototypeId: 'liquid-glass-radio-group-item',
         ref: key,
-        className: 'mt-0.5',
+        className: 'mt-[3px]',
         props: { value },
         associations: { controlLabel: key },
         children: [{ kind: 'proto', prototypeId: 'liquid-glass-radio-group-indicator' }],
@@ -25,7 +25,7 @@ function option(value: string, label: string, description: string): DemoNode {
             ref: `${key}-label`,
             associations: { controlLabel: key },
             props: { naming: true, activation: true },
-            className: 'text-sm font-medium leading-none',
+            className: 'text-sm font-medium',
             children: [label],
           },
           {

@@ -443,6 +443,14 @@ test('native targets diagnose unsupported material slices and preserve supported
   for (const [kind, change, pattern] of [
     ['material-rule', (cap) => (cap.meta.candidate = { intent: 'adaptive-blur' }), /blur/],
     [
+      'material-rule',
+      (cap) => {
+        const spring = { response: 0.5, damping: 0.7 };
+        cap.meta.candidate = { intent: 'liquid-glass', fade: { in: spring, out: spring } };
+      },
+      /fade/,
+    ],
+    [
       'material',
       (cap) => (cap.meta = { material: { source: { kind: 'behind-window' } } }),
       /behind the window/,

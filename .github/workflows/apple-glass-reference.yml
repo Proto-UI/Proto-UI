@@ -21,6 +21,8 @@ on:
             behaviour,
             matrix,
             styles,
+            panels,
+            droplets,
           ]
         default: rest
       parts:

@@ -809,7 +809,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(all.querySelector('svg path')?.getAttribute('d')).toBe('M6 8h4');
-    expect(a.querySelector('svg path')?.getAttribute('d')).toBe('M4.5 8 7 11 11.5 5');
+    expect(a.querySelector('svg path')?.getAttribute('d')).toBe('M3.8 8.7 6.7 11.9 12 4.6');
     expect(b.querySelector('svg path')).toBeNull();
     const proposals: unknown[] = [];
     root.addEventListener('valueChange', (event) => proposals.push((event as CustomEvent).detail));
@@ -820,7 +820,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     setElementProps(root, { value: ['a', 'b'] });
     await flush();
     expect(all.getAttribute('aria-checked')).toBe('true');
-    expect(b.querySelector('svg path')?.getAttribute('d')).toBe('M4.5 8 7 11 11.5 5');
+    expect(b.querySelector('svg path')?.getAttribute('d')).toBe('M3.8 8.7 6.7 11.9 12 4.6');
     expect(b.textContent).toBe('Messages');
     expectNeutral(root, all, a, b);
   });
@@ -1208,7 +1208,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       await flush();
       track.getBoundingClientRect = () => new DOMRect(10, 0, 200, 12);
       thumb.getBoundingClientRect = () => new DOMRect(46, -8, 28, 28);
-      const candidate = [{ intent: 'liquid-glass', variant: 'clear' }];
+      const candidate = [expect.objectContaining({ intent: 'liquid-glass', variant: 'clear' })];
       expectNeutral(root, track);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(

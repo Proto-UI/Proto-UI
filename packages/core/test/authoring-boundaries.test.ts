@@ -94,6 +94,11 @@ describe('authoring input and publication boundaries', () => {
 
   it('keeps portable list operations ordered, deduplicated, and bounded', () => {
     const values = ['', 'a', 'b', 'a'];
+    const copied = list.copy(values);
+    expect(copied).toEqual(values);
+    expect(copied).not.toBe(values);
+    copied.push('mutated');
+    expect(values).toEqual(['', 'a', 'b', 'a']);
     expect(list.contains(values, 'b')).toBe(true);
     expect(list.contains(values, 'z')).toBe(false);
     expect(list.unique(values)).toEqual(['', 'a', 'b']);

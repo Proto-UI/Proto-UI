@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Checkbox Group 由 `Root`、`Item` 与 `All` 组成，采用紧凑的内容层 20×20 圆角复选框与清晰的非颜色勾选/横线状态指示，避免在表单与卡片内容中叠加玻璃材质，确保高对比度与可读回退。
+Liquid Glass Checkbox Group 由 `Root`、`Item` 与 `All` 组成，每行带一个 macOS 样式的复选框：16 宽，没有描边和玻璃，用对勾或横线表示状态。
 
 ## 预览
 
@@ -37,9 +37,9 @@ Liquid Glass Checkbox Group 由 `Root`、`Item` 与 `All` 组成，采用紧凑�
 ### 部件结构与材质分层
 
 - **Root**：管理选中字符串数组（`value` / `defaultValue`）、`orientation`、`disabled`、`readOnly` 与 `ariaLabel`。
-- **Item**：单个复选框项，包含紧凑的 20×20 圆角指示框与聚焦反馈；每项独立参与 `Tab` 顺序，按 `Space` 切换（`Enter` 不切换）。
+- **Item**：单个复选框项，包含16 宽的方框与聚焦反馈；每项独立参与 `Tab` 顺序，按 `Space` 切换（`Enter` 不切换）。
 - **All**：根据全部可用项推导勾选、未选或混合（`mixed`）状态，切换时保留已禁用项的原状态。
-- **内容层与无障碍**：复选框组作为内容层表单控件保持中性表面（不叠加玻璃卡片），禁用态采用低饱和度语义前景色而非整行透明度衰减，置于 [Field](/zh-cn/ui-libraries/liquid-glass/field/) 或 [Form](/zh-cn/ui-libraries/liquid-glass/form/) 内时自动联动标签激活、必填校验、序列化与重置。
+- **内容层与无障碍**：行本身没有底色；禁用时方框变淡、文字变灰。置于 [Field](/zh-cn/ui-libraries/liquid-glass/field/) 或 [Form](/zh-cn/ui-libraries/liquid-glass/form/) 内时自动联动标签激活、必填校验、序列化与重置。
 
 ## 示例
 

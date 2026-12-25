@@ -198,7 +198,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
                         case "none": return [];
                         case "checked": return [(() => {
                                 const g = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-                                g.setAttribute("d", "M4.5 8 7 11 11.5 5");
+                                g.setAttribute("d", "M3.8 8.7 6.7 11.9 12 4.6");
                                 return g;
                             })()];
                         case "indeterminate": return [(() => {
