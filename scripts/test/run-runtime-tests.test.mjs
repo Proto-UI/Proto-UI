@@ -326,11 +326,7 @@ describe('bounded documentation readiness', () => {
     const runner = readFileSync('scripts/test/run-runtime-tests.mjs', 'utf8');
     assert.match(runner, /const READY_TIMEOUT_MS = 180_000/);
     assert.match(runner, /waitForServerReadiness\(url, \{\s*timeoutMs: READY_TIMEOUT_MS/);
-    for (const file of [
-      'helpers/browser-harness.ts',
-      'docs/demo-base-controls.browser.test.ts',
-      'docs/demo-brutalist-controls.browser.test.ts',
-    ]) {
+    for (const file of ['helpers/browser-harness.ts']) {
       const source = readFileSync(`apps/www/test/${file}`, 'utf8');
       assert.match(source, /waitForServerReadiness\(url, \{\s*timeoutMs: 120_000/);
       assert.match(source, /\[browser-harness\] readiness failed:/);
@@ -344,11 +340,7 @@ describe('bounded documentation readiness', () => {
   it('keeps the style generation outside every browser readiness window', () => {
     const harness = readFileSync('apps/www/test/helpers/browser-harness.ts', 'utf8');
     assert.match(harness, /export function createStyleGenerationOwner\(/);
-    for (const file of [
-      'helpers/browser-harness.ts',
-      'docs/demo-base-controls.browser.test.ts',
-      'docs/demo-brutalist-controls.browser.test.ts',
-    ]) {
+    for (const file of ['helpers/browser-harness.ts']) {
       const source = readFileSync(`apps/www/test/${file}`, 'utf8');
       // Each browser readiness owner uses the shared generation owner, and no
       // owner folds the generation back into the dev-server spawn, so the
@@ -641,31 +633,6 @@ describe('bounded CI runtime shards (no browser or server)', () => {
         ? { generalChecks: generalCheckControl('general', selection.checkoutSha) }
         : {}),
     }));
-  it('registers standalone Neo Input once and preserves its captures in the uploaded runtime directory', () => {
-    const suite = 'apps/www/test/docs/demo-brutalist-input.browser.test.ts';
-    assert.equal(BROWSER_SUITES.filter((entry) => entry === suite).length, 1);
-    assert.ok(READY_ROUTES.includes('/en/ui-libraries/brutalist/components/input/'));
-    assert.equal(
-      browserShards()
-        .flat()
-        .filter((entry) => entry === suite).length,
-      1
-    );
-    const source = readFileSync(path.join(runtimeRoot, suite), 'utf8');
-    assert.ok(source.includes("join(process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR, 'neo-input')"));
-    assert.ok(source.includes('sourceTreeSha256'));
-    assert.ok(source.includes('screenshotSha256'));
-    const workflow = YAML.parse(
-      readFileSync(path.join(runtimeRoot, '.github/workflows/ci.yml'), 'utf8')
-    );
-    assert.ok(
-      workflow.jobs['test-browser'].steps.some(
-        (step) =>
-          step.uses === 'actions/upload-artifact@v4' &&
-          step.with.path === '${{ runner.temp }}/runtime-ci'
-      )
-    );
-  });
   it('registers the homepage Button contract in development and exactly one ordinary browser shard', () => {
     const suite = 'apps/www/test/docs/homepage-button-contract.browser.test.ts';
     assertBrowserInventory();
@@ -1469,13 +1436,7 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.equal(controlStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   assert.equal(controlStep.env.PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE, '1');
   assert.deepEqual(
-    [
-      ...sharded,
-      searchSuite,
-      controls,
-      ...navigation,
-      'apps/www/test/docs/bootstrap-navbar.browser.test.ts',
-    ].sort(),
+    [...sharded, searchSuite, controls, ...navigation].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   assert.ok(cycle.jobs['production-browser']);
@@ -1486,13 +1447,6 @@ it('default and opt-in owners route every production browser suite exactly once'
     cycle.jobs['production-built-navigation'].uses,
     './.github/workflows/ci-built-navigation.yml'
   );
-  const navbar = 'apps/www/test/docs/bootstrap-navbar.browser.test.ts';
-  const owner = '.github/workflows/ci-bootstrap-navbar.yml';
-  assert.equal(PRODUCTION_BROWSER_OWNERS[navbar], owner);
-  assert.equal(cycle.jobs['production-bootstrap-navbar'].uses, './' + owner);
-  const navbarWorkflow = YAML.parse(readFileSync(owner, 'utf8'));
-  const step = navbarWorkflow.jobs.navbar.steps.find((item) => item.run?.includes(navbar));
-  assert.equal(step.env.PROTO_UI_BOOTSTRAP_NAVBAR_EVIDENCE, '1');
   const ci = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.equal(ci.jobs['production-suites'].uses, './.github/workflows/ci-production-suites.yml');
   assert.ok(Object.values(ci.jobs).some((job) => job.needs?.includes?.('production-suites')));

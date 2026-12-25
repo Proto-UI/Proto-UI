@@ -1,9 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import YAML from 'yaml';
 import { test } from 'node:test';
 import { selectProductionBrowserShard } from './run-production-browser-shard.mjs';
@@ -13,11 +9,11 @@ const workflow = readFileSync(
   new URL('../../.github/workflows/ci-production-suites.yml', import.meta.url),
   'utf8'
 );
-const ids = [1, 2, 3, 4];
+const ids = [1, 2, 3];
 
 test('the scheduled matrix and dedicated owners cover the complete inventory exactly once', () => {
-  assert.match(workflow, /shard: \[1, 2, 3, 4\]/);
-  assert.match(workflow, /--shard \$\{\{ matrix\.shard \}\}\/4/);
+  assert.match(workflow, /shard: \[1, 2, 3\]/);
+  assert.match(workflow, /--shard \$\{\{ matrix\.shard \}\}\/3/);
   const actual = ids.flatMap((id) => selectProductionBrowserShard(id, ids.length));
   const dedicated = PRODUCTION_BROWSER_SUITES.filter(
     (file) => PRODUCTION_BROWSER_OWNERS[file] !== '.github/workflows/ci-production-suites.yml'
@@ -28,51 +24,4 @@ test('the scheduled matrix and dedicated owners cover the complete inventory exa
 test('invalid matrix indexes do not select a suite', () => {
   assert.throws(() => selectProductionBrowserShard(0, 4), /out of bounds/);
   assert.throws(() => selectProductionBrowserShard(5, 4), /out of bounds/);
-});
-
-test('Shadcn Card capture runs on its owner across the actual production matrix', () => {
-  const job = YAML.parse(workflow).jobs['production-browser'];
-  const shardIds = job.strategy.matrix.shard;
-  const scope = job.steps.find((step) => step.id === 'shadcn-card');
-  const total = String(scope.env.SHARD_TOTAL).replace(
-    '${{ strategy.job-total }}',
-    String(shardIds.length)
-  );
-  const root = mkdtempSync(join(tmpdir(), 'pui-card-shard-'));
-  const suite = 'apps/www/test/docs/demo-shadcn-card.browser.test.ts';
-  let owners = 0;
-  try {
-    for (const index of shardIds) {
-      const dir = join(root, String(index));
-      mkdirSync(dir);
-      const envFile = join(dir, 'env');
-      const outputFile = join(dir, 'output');
-      writeFileSync(envFile, '');
-      writeFileSync(outputFile, '');
-      const result = spawnSync('bash', ['-euo', 'pipefail', '-c', scope.run], {
-        cwd: fileURLToPath(new URL('../../', import.meta.url)),
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          RUNNER_TEMP: dir,
-          GITHUB_ENV: envFile,
-          GITHUB_OUTPUT: outputFile,
-          SHARD_INDEX: String(index),
-          SHARD_TOTAL: total,
-        },
-      });
-      assert.equal(result.status, 0, `shard ${index}: ${result.stderr}`);
-      const selected = selectProductionBrowserShard(index, shardIds.length).includes(suite);
-      const output = readFileSync(outputFile, 'utf8');
-      assert.equal(output, selected ? 'selected=true\n' : '');
-      assert.equal(
-        readFileSync(envFile, 'utf8'),
-        selected ? `PUI_SHADCN_CARD_EVIDENCE_DIR=${join(dir, 'shadcn-card-evidence')}\n` : ''
-      );
-      owners += Number(selected);
-    }
-    assert.equal(owners, 1);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });

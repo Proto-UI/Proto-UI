@@ -264,7 +264,7 @@ const webTargets = {
 };
 /** Update this with the number of official parts that use the authoring entry. */
 const partCount = 341;
-/** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
+/** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/select/value',
@@ -277,6 +277,7 @@ const withoutIR = [
   'duostrap/select/value',
   'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
+  'liquid-glass/held-bar',
   'liquid-glass/select/value',
   'liquid-glass/surface/root',
   'liquid-glass/toggle-group/item',

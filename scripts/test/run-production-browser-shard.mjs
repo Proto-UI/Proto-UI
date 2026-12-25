@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url';
 import {
   corepackInvocation,
   OPT_IN_PRODUCTION_BROWSER_OWNERS,
-  PRODUCTION_BOOTSTRAP_NAVBAR_SUITE,
   PRODUCTION_BROWSER_SUITES,
   PRODUCTION_BUILT_NAVIGATION_SUITES,
 } from './runtime-test-plan.mjs';
@@ -24,7 +23,6 @@ export function selectProductionBrowserShard(shardIndex, shardTotal) {
   return suites.filter(
     (suite, index) =>
       index % shardTotal === shardIndex - 1 &&
-      suite !== PRODUCTION_BOOTSTRAP_NAVBAR_SUITE &&
       !PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite) &&
       !Object.hasOwn(OPT_IN_PRODUCTION_BROWSER_OWNERS, suite)
   );

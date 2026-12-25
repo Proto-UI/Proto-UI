@@ -1,5 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar';
+import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar.proto';
 import { asTabsList, type TabsListProps } from '@proto.ui/prototypes-base/tabs';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 

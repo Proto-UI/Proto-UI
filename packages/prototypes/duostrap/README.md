@@ -18,7 +18,7 @@ All component paint lives in Prototype tokens, Rule contributions and the shared
 
 The bilingual `/en/ui-libraries/duostrap/` and `/zh-cn/ui-libraries/duostrap/` pages expose the implemented kinds and recipes, using Duostrap Select parts and Text labels with the page's four-Web runtime switcher.
 
-The Button fixture is `/en/test/new-projection-families/`; the controls fixture is `/en/test/bootstrap-state-controls/`. A prepared read-only Actions workflow binds real browser evidence to the exact candidate SHA. Local simulated-host, physical CSS, source/preset and package checks do not establish real browser paint, general Prototype Compiler, GPUI, Flutter or Qt conformance. Source-derived GPUI token data preserves unsupported-property diagnostics and is not native component execution. #792 stays open for all remaining Base parts and host/compiler evidence.
+`apps/www/test/docs/demo-families.browser.test.ts` presses the public Checkbox and Select demos in Chromium. Local simulated-host, physical CSS, source/preset and package checks do not establish real browser paint, general Prototype Compiler, GPUI, Flutter or Qt conformance. Source-derived GPUI token data preserves unsupported-property diagnostics and is not native component execution. #792 stays open for all remaining Base parts and host/compiler evidence.
 
 Select has eleven direct parts: Root, Trigger, Value, Content, Surface, Viewport, Item, ItemText, Group, Label and Separator. Content owns the pinned dropdown-menu chrome, Surface is structural and Viewport is the one scrollport. Compose Content > Surface > Viewport > Item > ItemText, with named Groups and contentless Separators inside Viewport. Select is a button-dropdown design-language extension, not native HTML select or jQuery API parity. Private `/select` and `/text` CLI entries require explicit workspace source mode. All eight Text axes are retained, with no user-selection override.
 
@@ -60,7 +60,7 @@ Button size accepts `default`, `large`, `small`, and `mini` (default `default`) 
 
 Button variants are `default`, `primary`, `warning`, `danger`, `success`, `info`, and `inverse`. The v2.3.2 text shadows and final modern-browser border colors are retained. Hover/focus keeps the gradient at its -15px endpoint; pressed/disabled removes it. The stronger focus-visible ring remains. Ordinary enabled hover/focus enters that background position in 100ms with linear easing; leaving both states returns immediately, as in pinned `buttons.less`. Disabled and navbar context revoke the transition. Generated Web CSS also cancels it when the host requests reduced motion, while retaining the final paint. Only background position interpolates: geometry, images, color, border and shadow remain discrete. Full contrast/target acceptance remains separate. Complete finite paint recipes respect current token-group merging; old passive exports remain unchanged for other component owners.
 
-`bootstrap-button-motion.browser.test.ts` records actual native pointer/Tab entry, browser transition events and rendered intermediate positions from the public four-Web fixture. It separately exercises mid-motion disabled/navbar updates, Chromium reduced-motion preference changes, disposal and same-owner recovery. The independent opt-in Actions step preserves all 96 runtime/theme/phase terminals; a unit pass or authored script does not count as native execution. The public fixture's controlled prop/lifecycle updates and emulated media are identified in its manifest. No physical-device or non-Web result is inferred.
+No browser suite records this motion; the unit tests check the emitted rules only.
 
 ### Navbar composition
 
@@ -70,4 +70,4 @@ Passive Surface uses the same opt-in context only with `actionProfile: 'none'` a
 
 The www composition fixes its reference to [`twbs/bootstrap@b4c4072679943773a7582daa63f545ba818fa627`](https://github.com/twbs/bootstrap/tree/b4c4072679943773a7582daa63f545ba818fa627): `less/navbar.less` and `less/variables.less` specify the 40px desktop row, 30px controls, 20px/200-weight brand and 10px 15px navigation padding. Website geometry is passed through public `surfaceStyle`; family prototypes still own all component paint. The blue/dark palettes, 44px mobile targets, accessible focus treatment, and contemporary settings/search composition are explicit adaptations. The native anchor, preferences subtree and disclosure owner survive responsive docking and theme changes.
 
-`bootstrap-navbar.browser.test.ts` exercises the homepage across WC, React, Vue 3, and Vue 2, the documentation navbar, and same-instance Button palette restoration, and runs in the scheduled `ci-production-suites.yml` Nightly browser shards.
+No browser suite covers the navbar composition.
