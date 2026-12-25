@@ -7,7 +7,7 @@ export default definePrototype({
   name: 'liquid-glass-fieldset-rows',
   setup(def) {
     const contrast = def.meta.preference('preference.contrast');
-    def.context.provide(FIELDSET_ROWS, () => ({ rows: true as const }));
+    def.context.provide(FIELDSET_ROWS, () => ({ rows: true }));
     def.rule({
       when: () => true,
       style: tw('flex w-full min-w-0 flex-col overflow-hidden', GROUP),
