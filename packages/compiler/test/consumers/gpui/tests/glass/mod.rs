@@ -250,8 +250,8 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
         Some(preferences)
     };
     type Change = fn(&mut Page);
-    let cases: [(Option<Preferences>, Change, Refusal); 14] = [
-        (None, |_| {}, Refusal::LegibilityUnproven),
+    let cases: [(Option<Preferences>, Change, Refusal); 13] = [
+        (None, |_| {}, Refusal::SchemeMissing),
         (
             state(|stated| stated.transparency = Preference::Restricted),
             |_| {},
@@ -266,11 +266,6 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             state(|stated| stated.forced_colors = true),
             |_| {},
             Refusal::Preference("forced-colors"),
-        ),
-        (
-            state(|stated| stated.contrast = Preference::Unknown),
-            |page| page.variant = Variant::Clear,
-            Refusal::LegibilityUnproven,
         ),
         (
             state(|stated| stated.scheme = None),
@@ -316,15 +311,67 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             "case {index}"
         );
     }
-    // Glass comes back and goes away with the preference.
+    // Glass goes away with a stated restriction and comes back when only unknowns remain.
     let mut stage = Stage::new(allowed(), |_| {});
-    stage.cx.update(|cx| Preferences::default().state(cx));
+    let mut restricted = allowed().unwrap();
+    restricted.contrast = Preference::Restricted;
+    stage.cx.update(|cx| restricted.state(cx));
     stage.show(|_| {});
     assert!(stage.has_plate());
-    assert_eq!(stage.outcome(), Err(Refusal::LegibilityUnproven));
+    assert_eq!(stage.outcome(), Err(Refusal::Preference("contrast")));
+
+    let mut unknown = allowed().unwrap();
+    unknown.contrast = Preference::Unknown;
+    stage.cx.update(|cx| unknown.state(cx));
+    stage.show(|_| {});
+    assert!(!stage.has_plate());
+    assert_eq!(
+        stage.outcome(),
+        Ok(Shown {
+            contrast_unknown: true,
+            ..shown(true).unwrap()
+        })
+    );
 
     let clear = RgbaImage::from_pixel(2, 2, Pixel([0, 0, 0, 254]));
     assert_eq!(Source::image(clear).err(), Some(Refusal::SourceUnavailable));
+}
+
+#[test]
+fn glass_is_shown_by_default_when_preferences_are_unknown() {
+    // Only the scheme is stated, as an application that cannot report preferences gives it.
+    let stated = Preferences {
+        scheme: Some(Scheme::Light),
+        ..Preferences::default()
+    };
+    let mut stage = Stage::new(Some(stated), |_| {});
+    assert!(!stage.has_plate());
+    assert_eq!(stage.painted.images.borrow().len(), 1);
+    assert_eq!(
+        stage.outcome(),
+        Ok(Shown {
+            transparency_unknown: true,
+            contrast_unknown: true,
+            ..shown(true).unwrap()
+        })
+    );
+    assert_eq!(DRAWN.take()[0].scheme, Scheme::Light);
+
+    // Clear glass is shown too, and each preference states which one it leaves unknown.
+    let next = Preferences {
+        transparency: Preference::NoPreference,
+        ..stated
+    };
+    stage.cx.update(|cx| next.state(cx));
+    stage.show(|page| page.variant = Variant::Clear);
+    assert_eq!(
+        stage.outcome(),
+        Ok(Shown {
+            transparency_unknown: false,
+            contrast_unknown: true,
+            ..shown(false).unwrap()
+        })
+    );
 }
 
 #[test]
@@ -485,4 +532,27 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
         let plate = painted.fills.borrow().contains(&Some(rgb(PLATE).into()));
         assert_eq!(plate, outcome.is_err(), "{variant:?} {material:?}");
     }
+
+    // Without a statement on transparency and contrast the official button shows glass too.
+    cx.update(|cx| {
+        Preferences {
+            scheme: Some(Scheme::Dark),
+            ..Preferences::default()
+        }
+        .state(cx)
+    });
+    cx.run_until_parked();
+    cx.capture_screenshot(window.into()).unwrap();
+    cx.run_until_parked();
+    let report = button.read_with(&cx, |view, _| view.glass_report()).unwrap();
+    assert_eq!(
+        report.outcome,
+        Ok(Shown {
+            transparency_unknown: true,
+            contrast_unknown: true,
+            ..glass.unwrap()
+        })
+    );
+    assert_eq!(painted.images.borrow().len(), 1);
+    assert!(!painted.fills.borrow().contains(&Some(rgb(PLATE).into())));
 }
