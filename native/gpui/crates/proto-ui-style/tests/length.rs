@@ -256,9 +256,11 @@ const INVALID_ON_THE_WEB_TOO: [&str; 0] = [];
 
 // Valid CSS, but choosing the smaller value needs the real containing size.
 // This source inventory does not certify a native available-space projection.
-const NEEDS_LAYOUT_BASIS: [&str; 6] = [
+const NEEDS_LAYOUT_BASIS: [&str; 8] = [
+    "min(17rem,calc(100% - 2rem))",
     "min(20rem,calc(100% - 2rem))",
     "min(24rem,calc(100% - 2rem))",
+    "min(260px,calc(100% - 2rem))",
     "min(28rem,calc(100% - 2rem))",
     "min(32rem,calc(100% - 2rem))",
     "min(360px,100%)",

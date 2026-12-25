@@ -344,22 +344,31 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </wc-duostrap-toggle-group-root>
     `),
     'demo-liquid-glass-toggle-group': formatCode(`
-<wc-liquid-glass-toggle-group-root id="lg-tg-hero" multiple a11y-label="Text formatting">
-  <wc-liquid-glass-toggle-group-item value="bold">
-    <wc-lucide-bold-icon aria-hidden="true"></wc-lucide-bold-icon>
-    <span class="sr-only">Toggle bold</span>
-  </wc-liquid-glass-toggle-group-item>
-  <wc-liquid-glass-toggle-group-item value="italic">
-    <wc-lucide-italic-icon aria-hidden="true"></wc-lucide-italic-icon>
-    <span class="sr-only">Toggle italic</span>
-  </wc-liquid-glass-toggle-group-item>
-  <wc-liquid-glass-toggle-group-item value="underline">
-    <wc-lucide-underline-icon aria-hidden="true"></wc-lucide-underline-icon>
-    <span class="sr-only">Toggle underline</span>
-  </wc-liquid-glass-toggle-group-item>
-</wc-liquid-glass-toggle-group-root>
+<div class="flex flex-col items-center gap-4">
+  <wc-liquid-glass-toggle-group-root id="lg-tg-range" a11y-label="Calendar range">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
+    <wc-liquid-glass-toggle-group-item value="day">Day</wc-liquid-glass-toggle-group-item>
+    <wc-liquid-glass-toggle-group-item value="week">Week</wc-liquid-glass-toggle-group-item>
+    <wc-liquid-glass-toggle-group-item value="month">Month</wc-liquid-glass-toggle-group-item>
+  </wc-liquid-glass-toggle-group-root>
+  <wc-liquid-glass-toggle-group-root id="lg-tg-hero" multiple a11y-label="Text formatting">
+    <wc-liquid-glass-toggle-group-item value="bold">
+      <wc-lucide-bold-icon aria-hidden="true"></wc-lucide-bold-icon>
+      <span class="sr-only">Toggle bold</span>
+    </wc-liquid-glass-toggle-group-item>
+    <wc-liquid-glass-toggle-group-item value="italic">
+      <wc-lucide-italic-icon aria-hidden="true"></wc-lucide-italic-icon>
+      <span class="sr-only">Toggle italic</span>
+    </wc-liquid-glass-toggle-group-item>
+    <wc-liquid-glass-toggle-group-item value="underline">
+      <wc-lucide-underline-icon aria-hidden="true"></wc-lucide-underline-icon>
+      <span class="sr-only">Toggle underline</span>
+    </wc-liquid-glass-toggle-group-item>
+  </wc-liquid-glass-toggle-group-root>
+</div>
 <script type="module">
   import { setElementProps } from '@proto.ui/adapter-web-component';
+  setElementProps(document.querySelector('#lg-tg-range'), { defaultValue: ['week'] });
   setElementProps(document.querySelector('#lg-tg-hero'), {
     multiple: true,
     defaultValue: ['bold'],
@@ -369,11 +378,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-liquid-glass-toggle-group-single': formatCode(`
 <div class="flex flex-col items-center gap-4">
   <wc-liquid-glass-toggle-group-root variant="regular" a11y-label="Calendar range regular">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="day">Day</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="week">Week</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="month">Month</wc-liquid-glass-toggle-group-item>
   </wc-liquid-glass-toggle-group-root>
   <wc-liquid-glass-toggle-group-root variant="prominent" a11y-label="Calendar range prominent">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="day">Day</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="week">Week</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="month">Month</wc-liquid-glass-toggle-group-item>
@@ -383,18 +394,21 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-liquid-glass-toggle-group-sizes': formatCode(`
 <div class="flex flex-col items-center gap-4">
   <wc-liquid-glass-toggle-group-root size="sm" a11y-label="Small position selector">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="top">Top</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="bottom">Bottom</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="left">Left</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="right">Right</wc-liquid-glass-toggle-group-item>
   </wc-liquid-glass-toggle-group-root>
   <wc-liquid-glass-toggle-group-root size="default" a11y-label="Default position selector">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="top">Top</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="bottom">Bottom</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="left">Left</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="right">Right</wc-liquid-glass-toggle-group-item>
   </wc-liquid-glass-toggle-group-root>
   <wc-liquid-glass-toggle-group-root size="lg" a11y-label="Large position selector">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="top">Top</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="bottom">Bottom</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="left">Left</wc-liquid-glass-toggle-group-item>
@@ -420,11 +434,13 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-liquid-glass-toggle-group-disabled': formatCode(`
 <div class="flex flex-col items-center gap-4">
   <wc-liquid-glass-toggle-group-root material="opaque" a11y-label="Opaque surface fallback">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="day">Day</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="week">Week</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="month">Month</wc-liquid-glass-toggle-group-item>
   </wc-liquid-glass-toggle-group-root>
   <wc-liquid-glass-toggle-group-root disabled a11y-label="Disabled toggle group">
+    <wc-liquid-glass-toggle-group-indicator></wc-liquid-glass-toggle-group-indicator>
     <wc-liquid-glass-toggle-group-item value="day">Day</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="week">Week</wc-liquid-glass-toggle-group-item>
     <wc-liquid-glass-toggle-group-item value="month">Month</wc-liquid-glass-toggle-group-item>
@@ -911,31 +927,41 @@ export function BootstrapToggleGroupDisabledDemo() {
     'demo-liquid-glass-toggle-group': formatCode(`
 import { Bold, Italic, Underline } from 'lucide-react';
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/react';
 
 export function LiquidGlassToggleGroupDemo() {
   return (
-    <LiquidGlassToggleGroupRoot multiple defaultValue={['bold']} a11yLabel="Text formatting">
-      <LiquidGlassToggleGroupItem value="bold">
-        <Bold className="size-4" aria-hidden="true" />
-        <span className="sr-only">Toggle bold</span>
-      </LiquidGlassToggleGroupItem>
-      <LiquidGlassToggleGroupItem value="italic">
-        <Italic className="size-4" aria-hidden="true" />
-        <span className="sr-only">Toggle italic</span>
-      </LiquidGlassToggleGroupItem>
-      <LiquidGlassToggleGroupItem value="underline">
-        <Underline className="size-4" aria-hidden="true" />
-        <span className="sr-only">Toggle underline</span>
-      </LiquidGlassToggleGroupItem>
-    </LiquidGlassToggleGroupRoot>
+    <div className="flex flex-col items-center gap-4">
+      <LiquidGlassToggleGroupRoot defaultValue={['week']} a11yLabel="Calendar range">
+        <LiquidGlassToggleGroupIndicator />
+        <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
+        <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
+        <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
+      </LiquidGlassToggleGroupRoot>
+      <LiquidGlassToggleGroupRoot multiple defaultValue={['bold']} a11yLabel="Text formatting">
+        <LiquidGlassToggleGroupItem value="bold">
+          <Bold className="size-4" aria-hidden="true" />
+          <span className="sr-only">Toggle bold</span>
+        </LiquidGlassToggleGroupItem>
+        <LiquidGlassToggleGroupItem value="italic">
+          <Italic className="size-4" aria-hidden="true" />
+          <span className="sr-only">Toggle italic</span>
+        </LiquidGlassToggleGroupItem>
+        <LiquidGlassToggleGroupItem value="underline">
+          <Underline className="size-4" aria-hidden="true" />
+          <span className="sr-only">Toggle underline</span>
+        </LiquidGlassToggleGroupItem>
+      </LiquidGlassToggleGroupRoot>
+    </div>
   );
 }
     `),
     'demo-liquid-glass-toggle-group-single': formatCode(`
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/react';
@@ -944,11 +970,13 @@ export function LiquidGlassToggleGroupSingleDemo() {
   return (
     <div className="flex flex-col items-center gap-4">
       <LiquidGlassToggleGroupRoot variant="regular" defaultValue={['week']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
       </LiquidGlassToggleGroupRoot>
       <LiquidGlassToggleGroupRoot variant="prominent" defaultValue={['week']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -959,6 +987,7 @@ export function LiquidGlassToggleGroupSingleDemo() {
     `),
     'demo-liquid-glass-toggle-group-sizes': formatCode(`
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/react';
@@ -967,18 +996,21 @@ export function LiquidGlassToggleGroupSizesDemo() {
   return (
     <div className="flex flex-col items-center gap-4">
       <LiquidGlassToggleGroupRoot size="sm" defaultValue={['top']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
       </LiquidGlassToggleGroupRoot>
       <LiquidGlassToggleGroupRoot size="default" defaultValue={['top']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
       </LiquidGlassToggleGroupRoot>
       <LiquidGlassToggleGroupRoot size="lg" defaultValue={['top']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
@@ -1011,6 +1043,7 @@ export function LiquidGlassToggleGroupVerticalDemo() {
     `),
     'demo-liquid-glass-toggle-group-disabled': formatCode(`
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/react';
@@ -1019,11 +1052,13 @@ export function LiquidGlassToggleGroupDisabledDemo() {
   return (
     <div className="flex flex-col items-center gap-4">
       <LiquidGlassToggleGroupRoot material="opaque" defaultValue={['day']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
       </LiquidGlassToggleGroupRoot>
       <LiquidGlassToggleGroupRoot disabled defaultValue={['day']}>
+        <LiquidGlassToggleGroupIndicator />
         <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
         <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -1431,22 +1466,32 @@ import {
     'demo-liquid-glass-toggle-group': formatCode(`
 <script setup lang="ts">
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue';
 </script>
 
 <template>
-  <LiquidGlassToggleGroupRoot :multiple="true" :defaultValue="['bold']" a11yLabel="Text formatting">
-    <LiquidGlassToggleGroupItem value="bold">B</LiquidGlassToggleGroupItem>
-    <LiquidGlassToggleGroupItem value="italic">I</LiquidGlassToggleGroupItem>
-    <LiquidGlassToggleGroupItem value="underline">U</LiquidGlassToggleGroupItem>
-  </LiquidGlassToggleGroupRoot>
+  <div class="flex flex-col items-center gap-4">
+    <LiquidGlassToggleGroupRoot :defaultValue="['week']" a11yLabel="Calendar range">
+      <LiquidGlassToggleGroupIndicator />
+      <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
+    </LiquidGlassToggleGroupRoot>
+    <LiquidGlassToggleGroupRoot :multiple="true" :defaultValue="['bold']" a11yLabel="Text formatting">
+      <LiquidGlassToggleGroupItem value="bold">B</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="italic">I</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="underline">U</LiquidGlassToggleGroupItem>
+    </LiquidGlassToggleGroupRoot>
+  </div>
 </template>
     `),
     'demo-liquid-glass-toggle-group-single': formatCode(`
 <script setup lang="ts">
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue';
@@ -1455,11 +1500,13 @@ import {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot variant="regular" :defaultValue="['week']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot variant="prominent" :defaultValue="['week']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -1470,6 +1517,7 @@ import {
     'demo-liquid-glass-toggle-group-sizes': formatCode(`
 <script setup lang="ts">
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue';
@@ -1478,18 +1526,21 @@ import {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot size="sm" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot size="default" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot size="lg" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
@@ -1517,6 +1568,7 @@ import {
     'demo-liquid-glass-toggle-group-disabled': formatCode(`
 <script setup lang="ts">
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue';
@@ -1525,11 +1577,13 @@ import {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot material="opaque" :defaultValue="['day']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot :disabled="true" :defaultValue="['day']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -2066,21 +2120,31 @@ export default {
     `),
     'demo-liquid-glass-toggle-group': formatCode(`
 <template>
-  <LiquidGlassToggleGroupRoot :multiple="true" :defaultValue="['bold']" a11yLabel="Text formatting">
-    <LiquidGlassToggleGroupItem value="bold">B</LiquidGlassToggleGroupItem>
-    <LiquidGlassToggleGroupItem value="italic">I</LiquidGlassToggleGroupItem>
-    <LiquidGlassToggleGroupItem value="underline">U</LiquidGlassToggleGroupItem>
-  </LiquidGlassToggleGroupRoot>
+  <div class="flex flex-col items-center gap-4">
+    <LiquidGlassToggleGroupRoot :defaultValue="['week']" a11yLabel="Calendar range">
+      <LiquidGlassToggleGroupIndicator />
+      <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
+    </LiquidGlassToggleGroupRoot>
+    <LiquidGlassToggleGroupRoot :multiple="true" :defaultValue="['bold']" a11yLabel="Text formatting">
+      <LiquidGlassToggleGroupItem value="bold">B</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="italic">I</LiquidGlassToggleGroupItem>
+      <LiquidGlassToggleGroupItem value="underline">U</LiquidGlassToggleGroupItem>
+    </LiquidGlassToggleGroupRoot>
+  </div>
 </template>
 
 <script>
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
+    LiquidGlassToggleGroupIndicator,
     LiquidGlassToggleGroupItem,
     LiquidGlassToggleGroupRoot,
   },
@@ -2091,11 +2155,13 @@ export default {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot variant="regular" :defaultValue="['week']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot variant="prominent" :defaultValue="['week']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -2105,12 +2171,14 @@ export default {
 
 <script>
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
+    LiquidGlassToggleGroupIndicator,
     LiquidGlassToggleGroupItem,
     LiquidGlassToggleGroupRoot,
   },
@@ -2121,18 +2189,21 @@ export default {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot size="sm" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot size="default" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="right">Right</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot size="lg" :defaultValue="['top']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="top">Top</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="bottom">Bottom</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="left">Left</LiquidGlassToggleGroupItem>
@@ -2143,12 +2214,14 @@ export default {
 
 <script>
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
+    LiquidGlassToggleGroupIndicator,
     LiquidGlassToggleGroupItem,
     LiquidGlassToggleGroupRoot,
   },
@@ -2182,11 +2255,13 @@ export default {
 <template>
   <div class="flex flex-col items-center gap-4">
     <LiquidGlassToggleGroupRoot material="opaque" :defaultValue="['day']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
     </LiquidGlassToggleGroupRoot>
     <LiquidGlassToggleGroupRoot :disabled="true" :defaultValue="['day']">
+      <LiquidGlassToggleGroupIndicator />
       <LiquidGlassToggleGroupItem value="day">Day</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="week">Week</LiquidGlassToggleGroupItem>
       <LiquidGlassToggleGroupItem value="month">Month</LiquidGlassToggleGroupItem>
@@ -2196,12 +2271,14 @@ export default {
 
 <script>
 import {
+  LiquidGlassToggleGroupIndicator,
   LiquidGlassToggleGroupItem,
   LiquidGlassToggleGroupRoot,
 } from '../proto-ui/components/vue2';
 
 export default {
   components: {
+    LiquidGlassToggleGroupIndicator,
     LiquidGlassToggleGroupItem,
     LiquidGlassToggleGroupRoot,
   },

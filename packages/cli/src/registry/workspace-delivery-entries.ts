@@ -169,7 +169,14 @@ const MULTI_FAMILY_OVERLAY_AND_COMMAND_SPECS: readonly MultiFamilyWorkspaceSpec[
     slug: 'popover',
     items: prefixedParts('popover', 'Root', 'Trigger', 'Content', 'Title', 'Description', 'Close'),
   },
-  { slug: 'toggle-group', title: 'ToggleGroup', items: ['toggleGroupRoot', 'toggleGroupItem'] },
+  {
+    slug: 'toggle-group',
+    title: 'ToggleGroup',
+    items: ['toggleGroupRoot', 'toggleGroupItem'],
+    overrides: {
+      'liquid-glass': { items: ['toggleGroupRoot', 'toggleGroupItem', 'toggleGroupIndicator'] },
+    },
+  },
   { slug: 'toolbar', items: prefixedParts('toolbar', 'Root', 'Button', 'Separator') },
   {
     slug: 'toast',

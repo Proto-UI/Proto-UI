@@ -15,6 +15,7 @@ export default {
           a11yLabel: 'Calendar range regular',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',
@@ -44,6 +45,7 @@ export default {
           a11yLabel: 'Calendar range prominent',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',

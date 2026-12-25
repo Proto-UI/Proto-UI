@@ -104,6 +104,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
           value: list.copy(read.get(value)),
           disabled: read.get(disabled),
           readOnly: read.get(props.readOnly),
+          orientation: read.get(orientation),
           current: currentId === '' ? { kind: 'none' } : { kind: 'some', value: currentId },
         };
       });
