@@ -1,6 +1,6 @@
 # Apple's controls, measured
 
-The Liquid Glass family of Proto UI follows these numbers. They come from Apple's own controls in the iOS 26.2 simulator, light and dark, at 3 pixels per point. One point is one CSS pixel. The checkbox is the macOS control. Nothing here was compared with a real device.
+The Liquid Glass family of Proto UI follows these numbers. They come from Apple's own controls in the iOS 26.2 simulator, light and dark, at 3 pixels per point. In [The parts as apps use them](#the-parts-as-apps-use-them), they also come from macOS 26.7 on a hosted machine at 1 pixel per point (good to 1 pt), light and dark, beside iOS 26.2 simulator measurements at 3 pixels per point, light and dark. The checkbox is the macOS control in the older measurements above that section. One point is one CSS pixel. Nothing here was compared with a real device.
 
 Change a number only with a new capture, and write down which one.
 
