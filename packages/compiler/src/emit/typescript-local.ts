@@ -1,7 +1,8 @@
 /** Complete native TypeScript modules for the checked local component slice. */
 import ts from 'typescript';
 import { capabilityOf, hasSlot, type ValueType } from '../ir.ts';
-import { affectedObservers, buttonCommit, type BodyAnalysis, type LoweredUnit } from '../middle.ts';
+import { affectedObservers, buttonCommit } from '../middle/body-facts.ts';
+import type { BodyAnalysis, LoweredUnit } from '../middle.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import type { SharedFunctions } from '../shared-functions.ts';
 import type { EsmExternBindings } from '../targets/extern-bindings.ts';
