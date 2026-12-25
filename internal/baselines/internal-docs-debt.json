@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "description": "Frozen legacy internal-docs debt baseline. New files must pass with zero errors; existing files may only reduce debt. Refresh via `pnpm check:internal-docs:baseline` after cleaning debt.",
   "totalFilesWithDebt": 167,
-  "totalViolations": 1190,
+  "totalViolations": 1182,
   "files": {
     "internal/compiler/atomic-lowering-completion.md": {
       "prose/single-slot-disclaimer": 1
@@ -83,9 +83,8 @@
       "prose/max-paragraph-length": 5
     },
     "internal/contracts/overlay/brutalist-popover-title.presentation.v0.md": {
-      "prose/max-paragraph-length": 10,
-      "prose/single-slot-disclaimer": 1,
-      "prose/structural-rhythm": 1
+      "prose/max-paragraph-length": 8,
+      "prose/single-slot-disclaimer": 1
     },
     "internal/contracts/overlay/shadcn-alert-dialog.presentation.v0.md": {
       "prose/max-paragraph-length": 11,
@@ -97,12 +96,11 @@
     },
     "internal/contracts/overlay/shadcn-popover-command-density.presentation.v0.md": {
       "internal/no-merged-tokens": 1,
-      "prose/max-paragraph-length": 6,
-      "prose/no-stacked-negatives": 1,
-      "prose/single-slot-disclaimer": 1
+      "prose/max-paragraph-length": 5,
+      "prose/no-stacked-negatives": 1
     },
     "internal/contracts/overlay/shadcn-popover-title.presentation.v0.md": {
-      "prose/max-paragraph-length": 8,
+      "prose/max-paragraph-length": 5,
       "prose/no-stacked-negatives": 2,
       "prose/single-slot-disclaimer": 1
     },

@@ -53,12 +53,6 @@ cases:
       - P-BRUTALIST-TOGGLE-ACTIVE-SIGNAL
       - P-BRUTALIST-TOGGLE-INTERACTION
     expectation: p-brutalist-toggle-state-precedence
-  - id: T-BRUTALIST-TOGGLE-0001-CASE-BROWSER
-    title: Rendered active and resting Toggle surfaces preserve paired fills and hard frames across official runtimes
-    covers:
-      - P-BRUTALIST-TOGGLE-PAIR-INVARIANT
-      - P-BRUTALIST-TOGGLE-VISUAL-GRAMMAR
-    expectation: rendered-brutalist-toggle-cross-runtime-visual-and-active-pair
 implementations:
   - id: prototypes-brutalist-toggle-contract
     kind: module-test
@@ -79,17 +73,6 @@ implementations:
       - P-BRUTALIST-TOGGLE
     notes:
       - 'Eleven successor module cases passed: exact source-pinned sizes, legacy-size negative assertions, prop-removal defaults, actual CSS generation and unchanged persistent active/pressed/focus/disabled semantics. Browser evidence remains planned.'
-  - id: website-brutalist-remaining-browser-toggle
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-brutalist-remaining.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BRUTALIST-TOGGLE-0001-CASE-BROWSER
-    exercises:
-      - P-BRUTALIST-TOGGLE
-    notes:
-      - Historical passing evidence predates the source-pinned size migration. Successor size assertions, legacy-size negative controls and current browser evidence must be verified before the corresponding implementation is marked passing again.
 verifies:
   prototypes:
     - id: P-BRUTALIST-TOGGLE

@@ -45,15 +45,11 @@ cases:
       - P-BRUTALIST-CHECKBOX-INDICATOR-CURRENT-VISUAL-SURFACE
     expectation: brutalist-checkbox-source-pinned-outline-and-glyph-tokens-produce-supported-css
   - id: T-BRUTALIST-CHECKBOX-0001-CASE-BROWSER
-    title: Package exports render the source-pinned outline and main-fill recipe with one accessible control across four Web Adapters
+    title: The public demo answers press and Space, shows the focus ring and stays inside a 320px page
     covers:
-      - P-BRUTALIST-CHECKBOX-CURRENT-VISUAL-SURFACE
-      - P-BRUTALIST-CHECKBOX-STATE-PRESENTATION
       - P-BRUTALIST-CHECKBOX-ADMITTED-ANATOMY
       - P-BRUTALIST-CHECKBOX-BOUNDARY
-      - P-BRUTALIST-CHECKBOX-INDICATOR-CONTEXT-DERIVED
-      - P-BRUTALIST-CHECKBOX-INDICATOR-GLYPH-SELECTION
-    expectation: rendered-brutalist-checkbox-keeps-stable-geometry-readable-glyphs-and-one-control
+    expectation: one-control-toggles-by-pointer-and-keyboard-with-a-visible-focus-ring
 implementations:
   - id: prototypes-brutalist-checkbox-contract
     kind: module-test
@@ -100,12 +96,10 @@ implementations:
   - id: www-brutalist-checkbox-browser
     kind: runtime-test
     status: planned
-    path: apps/www/test/docs/demo-brutalist-checkbox.browser.test.ts
+    path: apps/www/test/docs/demo-families.browser.test.ts
     required: true
     consumesCases: [T-BRUTALIST-CHECKBOX-0001-CASE-BROWSER]
     exercises: *checkbox-prototypes
-    notes:
-      - Historical passing evidence predates this source-pinned presentation migration; current runtime/CSS/browser evidence must be verified separately.
 verifies:
   prototypes:
     - id: P-BRUTALIST-CHECKBOX

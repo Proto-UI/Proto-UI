@@ -2,7 +2,7 @@
 
 ## Explicit Nova evidence consumer (2026-11-21)
 
-The public `demo-shadcn-popover` now selects Rhea through `withShadcnRheaDemo`. Its 0.75rem inline command inset is not the Nova 0.625rem oracle below. The dedicated historical density suite therefore mounts a separate minimal ordinary consumer of the public Popover prototypes with the public style scope explicitly set to `nova`, using the existing preview renderer and theme surface. It preserves all original geometry, scaling and pointer assertions and records both profile identities. The public demo and prototype recipes remain unchanged. These rows establish Nova consumer evidence only; they do not establish Rhea page acceptance.
+The public `demo-shadcn-popover` now selects Rhea through `withShadcnRheaDemo`. Its 0.75rem inline command inset is not the Nova 0.625rem oracle below. No browser suite measures either profile.
 
 The private consumer scrolls its mounted host into the viewport before any coordinate-based hit probe. Its application-owned portal outlet precedes the authored outside control in native DOM focus order; neither policy changes the commands' styling, dimensions, hit ownership or input behavior.
 
@@ -45,7 +45,7 @@ Verify actual `box-sizing: border-box` and actual border widths in each host. Do
 
 ## Boundaries and mapping
 
-Planned source/CSS suite: `packages/prototypes/shadcn/test/popover-command-density.test.ts`. Planned public browser suite: `apps/www/src/content/docs/zh-cn/finf-popover-command-density.browser.test.ts`, separately registered with the existing dedicated Finf evidence workflow and runtime planner. Registration is not executed evidence.
+Planned source/CSS suite: `packages/prototypes/shadcn/test/popover-command-density.test.ts`. No browser suite measures these commands; criteria 3, 4, 5 and 7 and the browser part of 6 have no browser proof.
 
 Only the two Shadcn family recipes, this definition and directly associated evidence/registration may change. No Base, Compiler, IR, Adapter, Body, other family, public demo content, or Finf completion-count mutation. LiquidGlass appearance, material admission and diagnostic planning are outside this definition.
 

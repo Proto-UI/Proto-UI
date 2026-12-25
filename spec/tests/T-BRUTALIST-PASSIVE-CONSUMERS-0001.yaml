@@ -1,10 +1,10 @@
 id: T-BRUTALIST-PASSIVE-CONSUMERS-0001
 type: test
 title: Brutalist Image, Separator and Surface public Web consumer evidence
-status: draft
+status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: 'Issue #1146 adds a bounded evidence candidate for existing draft passive projections. The browser implementation is planned and unexecuted; native results, visual review and independent acceptance remain required. This does not activate a Prototype or replace the original all-component condition.'
+  en: The planned browser suite only recorded computed paint of Image, Separator and Surface across four renderers and two themes, and it never became accepted evidence. T-BRUTALIST-IMAGE-0001, T-BRUTALIST-SEPARATOR-0001 and T-SURFACE-0001 keep the boundaries of the three prototypes.
 summary: Exercises the actual public Brutalist recipes through all four Web renderers, complementary desktop/compact/font-pressure observations and meaningful passive boundaries.
 statement:
   en: 'The suite uses the existing public Image, Separator and Surface pages and their real Runtime controls. Root-font pressure is an explicit author-style injection, not browser zoom. Separator orientation reversal uses the existing demo prop-update event and is not native input evidence. Image decoding, real pointer hover and native word selection are browser observations. Computed colors and timing policy do not prove rendered-adjacency contrast, a motion trajectory, assistive-technology delivery, complete family parity or non-Web support.'
@@ -38,8 +38,7 @@ cases:
 implementations:
   - id: www-brutalist-passive-public-browser
     kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/brutalist-passive-consumers.browser.test.ts
+    status: missing
     required: true
     consumesCases:
       - T-BRUTALIST-PASSIVE-CONSUMERS-0001-CASE-IMAGE
@@ -68,7 +67,6 @@ exercises:
     - P-BASE-SEPARATOR
     - P-BASE-SURFACE
 sources:
-  - path: apps/www/test/docs/brutalist-passive-consumers.browser.test.ts
   - path: internal/records/2026-11-10-brutalist-passive-consumer-evidence.md
   - path: https://github.com/Proto-UI/Proto-UI/issues/1146
   - path: https://github.com/Proto-UI/Proto-UI/issues/1161
@@ -76,4 +74,8 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added planned current-public-consumer browser evidence without changing production, historical evidence or draft lifecycle.
+  - version: 0.4.0
+    change: removed
+    summary: Removed with its browser suite; no replacement browser evidence.
 tags: [test, brutalist, image, separator, surface, browser, consumer]
+removedSince: 0.4.0

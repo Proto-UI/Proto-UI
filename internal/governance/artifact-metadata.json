@@ -834,14 +834,11 @@
       "generatorInput": false,
       "id": "website-root-component-repair-fixtures",
       "paths": [
-        "apps/www/test/fixtures/button-boundary-fixture.ts",
         "apps/www/test/fixtures/component-consumer-repairs.ts",
-        "apps/www/test/fixtures/popover-nova-fixture.ts",
-        "apps/www/test/fixtures/shadcn-card-new-york.ts",
         "apps/www/test/fixtures/slider-upstream-fixture.ts",
         "apps/www/test/fixtures/table-react19.ts"
       ],
-      "behavior": "Button boundary and component consumer repair fixture modules consumed by website component and boundary browser tests."
+      "behavior": "Component consumer repair, Slider and Table fixture modules consumed by website browser tests."
     },
     {
       "productLayer": "docs-site",

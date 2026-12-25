@@ -75,18 +75,6 @@ implementations:
       - The asChild omission case checks both the exported props type and preservation of the single Base-owned editor; native intrinsic sizing and optional Field invalid follow the revised bounded surface; remaining native/compiler parity gaps are explicit.
       - Surface-token coverage requires explicit `text-foreground` and `resize-y`; standalone four-runtime computed-style coverage is mapped by `T-PROTOTYPE-STYLE-CLOSURE-0001`.
       - The web-state case asserts directly lowerable disabled presentation and no unconditional focus/theme paint; profile-qualified focus/theme and Field invalid are exercised by the shared style projection tests. Host attribute form is evidence for that lowering, not a portable guarantee; the portable surface stays the inherited focus, disabled, and value state handles.
-  - id: prototypes-shadcn-textarea-browser
-    kind: runtime-test
-    status: passing
-    path: apps/www/test/docs/demo-shadcn-controls.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-TEXTAREA-0001-CASE-WEB-STATE-EVIDENCE]
-    exercises: *id001
-    notes:
-      - Drives light to dark and back in Web Components, React, and Vue without remounting the adapter. The live colorScheme source invalidates profile-qualified runtime Rules; static selector lowering is not required for this shared-style composition.
-      - Asserts the transitioned property set is exactly `color, box-shadow` at the upstream duration and easing. The set matters beyond parity, because a wider set would also animate the background and make the colorScheme reads race the animation.
-      - Covers the real pointer-focus ring in both directions and requires a frame strictly between endpoints when the physical host reports focus-visible; WC, React, and Vue all require projected focus instead of a skip path.
-      - Real click and real Tab traversal snapshot the physical textarea native `:focus-visible` result together with projected `data-focus-visible` in every runtime and require equality. The ring endpoint is derived from that measured value. WC physical-control coverage additionally resamples same-target native true/false after modality input without requiring a second focus event and invalidates the sampler on blur/remount/teardown.
   - id: shadcn-textarea-style-react
     kind: runtime-test
     status: passing

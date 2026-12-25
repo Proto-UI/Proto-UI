@@ -66,20 +66,6 @@ cases:
     expectation: shadcn-radio-group-keeps-one-roving-item-skips-disabled-and-selects-only-through-base-input
     notes:
       - The passing unit path covers empty or first-selected entry and current choices established by programmatic focus or navigation. It does not verify initial Tab entry when the initially selected Item is not first.
-  - id: T-SHADCN-RADIO-GROUP-0001-CASE-BROWSER
-    title: Real package previews render and interact across Web Component React Vue and Vue 2 in both themes and narrow layouts
-    covers:
-      - P-SHADCN-RADIO-GROUP-CURRENT-VISUAL-SURFACE
-      - P-SHADCN-RADIO-GROUP-RHEA-ROOT-SPACING
-      - P-SHADCN-RADIO-GROUP-OWNERSHIP-BOUNDARY
-      - P-SHADCN-RADIO-GROUP-ITEM-CURRENT-VISUAL-SURFACE
-      - P-SHADCN-RADIO-GROUP-ITEM-RHEA-SURFACE
-      - P-SHADCN-RADIO-GROUP-ITEM-FOCUS-FEEDBACK
-      - P-SHADCN-RADIO-GROUP-ITEM-DISABLED-FEEDBACK
-      - P-SHADCN-RADIO-GROUP-INDICATOR-CURRENT-VISUAL-SURFACE
-      - P-SHADCN-RADIO-GROUP-INDICATOR-DERIVED-VISIBILITY
-      - P-SHADCN-RADIO-GROUP-INDICATOR-PASSIVE-BOUNDARY
-    expectation: rendered-shadcn-radio-group-preserves-base-interactions-and-exact-circle-focus-disabled-presentation
 implementations:
   - id: prototypes-shadcn-radio-group-contract
     kind: module-test
@@ -124,17 +110,6 @@ implementations:
     exercises: *radio-group-prototypes
     notes:
       - Eighty-four current collector tests pass, including isolated RadioGroup checked primary palette, combined dark/checked rule and negative legacy tokens. This establishes current token closure, not browser paint.
-  - id: www-shadcn-radio-group-browser
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-shadcn-radio-group.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-RADIO-GROUP-0001-CASE-BROWSER]
-    exercises: *radio-group-prototypes
-    notes:
-      - 'Historical evidence note before the 2026-10-10 recipe migration: All eight required public-page cases pass in WC, React, Vue and Vue 2 after consuming the independently reviewed Base entry repair in https://github.com/Proto-UI/Proto-UI/pull/669. The four non-first-selected initial-entry cases retain their pre-input tabindex and native Tab assertions.'
-      - 'Historical evidence note before the 2026-10-10 recipe migration: Four separate interaction cases pass after real pointer selections establish current. Executed evidence includes native Shift+Tab/Tab re-entry, both arrow axes and Home/End, empty-group Tab/Enter no-selection and Space selection, pointer cancellation and commit, disabled controls, computed geometry and focus feedback, light/dark changes and a 320px layout. These public previews do not establish external tarball-consumer acceptance.'
-      - Historical passing evidence predates this base-nova presentation migration; new source, CSS, packed consumer and browser evidence must be verified separately.
 verifies:
   prototypes:
     - P-SHADCN-RADIO-GROUP

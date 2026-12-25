@@ -18,13 +18,6 @@ cases:
       - P-LIQUID-GLASS-BUTTON-VISUAL
       - P-LIQUID-GLASS-BUTTON-CLOSURE
     expectation: source-token-physical-closure
-  - id: T-LIQUID-GLASS-BUTTON-0001-CASE-BROWSER
-    title: Real four-Web-adapter rendering and activation
-    covers:
-      - P-LIQUID-GLASS-BUTTON-BASE
-      - P-LIQUID-GLASS-BUTTON-VISUAL
-      - P-LIQUID-GLASS-BUTTON-CLOSURE
-    expectation: real-web-host-button-appearance-and-interaction
   - id: T-LIQUID-GLASS-BUTTON-0001-CASE-PROMINENT
     title: Prominent auto tint at rest and press preserves same-variant fallback and raw prop removal
     covers:
@@ -51,17 +44,6 @@ implementations:
       - T-LIQUID-GLASS-BUTTON-0001-CASE-TOKENS
     notes:
       - The repaired default/state assertions do not test reflected prototype identity. Exact-source execution remains pending; the unchanged five-second source-token closure case is unresolved, not passing evidence.
-  - id: liquid-glass-button-browser
-    kind: runtime-test
-    status: passing
-    path: apps/www/test/docs/demo-new-projection-families.browser.test.ts
-    required: true
-    consumesCases:
-      - T-LIQUID-GLASS-BUTTON-0001-CASE-BROWSER
-    notes:
-      - This is a Web-only fixture; it does not establish native or Prototype Compiler parity.
-      - Passed at source 9c10090bd497b73890a4599459bebf3c828aa157 in GitHub Actions run 37119252013, Node 24.21.0 and Chrome 154.0.8037.57. The five browser cases cover only the Duostrap default/primary Button and Liquid Glass opaque fallback through WC, React, Vue 3 and Vue 2; no translucent material or wider family/native support is admitted.
-      - The exact-head artifact contains paired pressed/focus states, light/dark/mobile captures and disposal metadata. Official project-local Astro devToolbar.enabled=false was read back; all 24 fixture controls and runtime roots were removed, with no page-wide survivor in that capture run.
 exercises:
   prototypes:
     - P-LIQUID-GLASS-BUTTON

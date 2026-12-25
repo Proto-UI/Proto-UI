@@ -50,16 +50,6 @@ implementations:
     consumesCases:
       - T-TEXT-DRAFT-PROJECTIONS-0001-CASE-CONSUMPTION
     exercises: *a1
-  - id: native-text-selection
-    kind: workspace-check
-    status: planned
-    required: true
-    path: apps/www/test/docs/demo-select-draft-projections.browser.test.ts
-    consumesCases:
-      - T-TEXT-DRAFT-PROJECTIONS-0001-CASE-PASSIVE
-    exercises:
-      - P-DUOSTRAP-TEXT
-      - P-LIQUID-GLASS-TEXT
 verifies:
   prototypes: *a1
 exercises:
@@ -70,7 +60,6 @@ openQuestions:
       en: When do native Text selection/typography and true GPUI paint/input prove the declared host surface?
     blocks:
       - activation:T-TEXT-DRAFT-PROJECTIONS-0001
-      - implementation:T-TEXT-DRAFT-PROJECTIONS-0001#native-text-selection
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

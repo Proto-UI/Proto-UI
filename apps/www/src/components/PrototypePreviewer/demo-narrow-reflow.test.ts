@@ -10,7 +10,7 @@ function children(node: DemoNode): DemoNode[] {
 }
 
 // These are source/recipe constraints, not a simulated browser geometry pass.
-// demo-matrix.browser and demo-brutalist-button.browser own real reflow evidence.
+// demo-matrix.browser and demo-families.browser own real reflow evidence.
 describe('Demo consumer narrow-layout constraints', () => {
   it('bounds the Brutalist button recipe and lets text grow above the default touch height', () => {
     assertDemoSpec(buttonDemo);
