@@ -71,6 +71,19 @@ export function lowerAnatomyExpr(
         : { kind: 'int', value: index },
     ]);
   }
+  if (e.op === 'whereIn') {
+    const state = textOf(second);
+    const item = (env ? env.names.scope() : ctx.locals()).take('part');
+    return call(name(ctx.host.support('protoPartsWhereIn')), [
+      on,
+      ctx.expr(third!, env),
+      {
+        kind: 'closure',
+        params: [{ name: item }],
+        body: member(name(item), dartMemberName(state)),
+      },
+    ]);
+  }
   // `where` and `indexOfState` compare one state of each part.
   const state = textOf(second);
   const receiver = ctx.dataOf(ctx.typeOf(first!, env));

@@ -38,6 +38,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.step': 4,
   'anatomy.matchPrefix': 4,
   'anatomy.where': 3,
+  'anatomy.whereIn': 3,
   'anatomy.indexOfState': 3,
   'anatomy.partId': 1,
   'anatomy.get': 2,
@@ -184,6 +185,12 @@ export function checkCapOpExpr(
       takes(2, stateType());
       if (e.op === 'where') return args[0]!;
       break;
+    case 'whereIn': {
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      if (dataTypeOf(state, args[2]!)?.kind !== 'text-list')
+        return state.fail('type-mismatch', source, `${op} requires a text list.`);
+      return args[0]!;
+    }
     case 'length':
       break;
     default:

@@ -49,6 +49,15 @@ export function matchOrderedPartsPrefix<T>(
   return matchOrderedPrefix(parts.length, (i) => readLabel(parts[i]!()), query, fromIndex);
 }
 
+export function filterPartsInState<T>(
+  parts: readonly T[],
+  read: (part: T) => string,
+  values: readonly string[]
+): T[] {
+  const wanted = new Set(values);
+  return parts.filter((part) => wanted.has(read(part)));
+}
+
 export function computeTableCell<Row, Cell>(
   rows: readonly Lease<Row>[],
   cells: readonly Lease<Cell>[],

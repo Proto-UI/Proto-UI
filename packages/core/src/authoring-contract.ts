@@ -400,6 +400,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'length',
       'at',
       'where',
+      'whereIn',
       'indexOfState',
       'indexOfId',
       'step',
