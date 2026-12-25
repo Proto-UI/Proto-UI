@@ -283,7 +283,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </script>
     `),
     'demo-liquid-glass-collapsible': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+<div class="w-full max-w-md">
   <proto-ui-liquid-glass-collapsible-root>
     <proto-ui-liquid-glass-collapsible-trigger>Order #4189 — Shipping & delivery details</proto-ui-liquid-glass-collapsible-trigger>
     <proto-ui-liquid-glass-collapsible-content>
@@ -293,38 +293,21 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
     `),
     'demo-liquid-glass-collapsible-basic': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+<div class="w-full max-w-md">
   <proto-ui-liquid-glass-collapsible-root>
     <proto-ui-liquid-glass-collapsible-trigger>Order #4189 — Product details</proto-ui-liquid-glass-collapsible-trigger>
     <proto-ui-liquid-glass-collapsible-content>
-      Status: Shipped · 100 Market St, San Francisco · Content stays opaque for crisp legibility.
+      Shipped to 100 Market St, San Francisco
     </proto-ui-liquid-glass-collapsible-content>
   </proto-ui-liquid-glass-collapsible-root>
 </div>
     `),
-    'demo-liquid-glass-collapsible-prominence': formatCode(`
-<div class="grid gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
-  <proto-ui-liquid-glass-collapsible-root>
-    <proto-ui-liquid-glass-collapsible-trigger id="lg-prominent">Prominent glass trigger</proto-ui-liquid-glass-collapsible-trigger>
-    <proto-ui-liquid-glass-collapsible-content>Primary tinted emphasis for high-priority disclosure actions.</proto-ui-liquid-glass-collapsible-content>
-  </proto-ui-liquid-glass-collapsible-root>
-  <proto-ui-liquid-glass-collapsible-root>
-    <proto-ui-liquid-glass-collapsible-trigger id="lg-opaque">Opaque opt-out trigger</proto-ui-liquid-glass-collapsible-trigger>
-    <proto-ui-liquid-glass-collapsible-content>Withdraws optical material intent while keeping the complete opaque surface.</proto-ui-liquid-glass-collapsible-content>
-  </proto-ui-liquid-glass-collapsible-root>
-</div>
-<script type="module">
-  import { setElementProps } from '@proto.ui/adapter-web-component';
-  setElementProps(document.querySelector('#lg-prominent'), { variant: 'prominent', material: 'auto' });
-  setElementProps(document.querySelector('#lg-opaque'), { variant: 'regular', material: 'opaque' });
-</script>
-    `),
     'demo-liquid-glass-collapsible-controlled': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+<div class="w-full max-w-md">
   <proto-ui-liquid-glass-collapsible-root id="lg-controlled">
-    <proto-ui-liquid-glass-collapsible-trigger>Display & transparency settings</proto-ui-liquid-glass-collapsible-trigger>
+    <proto-ui-liquid-glass-collapsible-trigger>Transparency</proto-ui-liquid-glass-collapsible-trigger>
     <proto-ui-liquid-glass-collapsible-content>
-      Controlled via open and onOpenChange over rich backdrops.
+      Text on glass takes a stronger colour.
     </proto-ui-liquid-glass-collapsible-content>
   </proto-ui-liquid-glass-collapsible-root>
 </div>
@@ -778,7 +761,7 @@ import {
 
 export function LiquidGlassCollapsibleDemo() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+    <div className="w-full max-w-md">
       <LiquidGlassCollapsibleRoot>
         <LiquidGlassCollapsibleTrigger>Order #4189 — Shipping & delivery details</LiquidGlassCollapsibleTrigger>
         <LiquidGlassCollapsibleContent>
@@ -799,47 +782,15 @@ import {
 
 export function LiquidGlassBasicDemo() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+    <div className="w-full max-w-md">
       <LiquidGlassCollapsibleRoot>
         <LiquidGlassCollapsibleTrigger>Order #4189 — Product details</LiquidGlassCollapsibleTrigger>
         <LiquidGlassCollapsibleContent>
           <div className="grid gap-3">
-            <p>Status: Shipped · Content stays opaque for crisp legibility.</p>
+            <p>Shipped to 100 Market St, San Francisco</p>
             <LiquidGlassButton variant="prominent">Learn More</LiquidGlassButton>
           </div>
         </LiquidGlassCollapsibleContent>
-      </LiquidGlassCollapsibleRoot>
-    </div>
-  );
-}
-    `),
-    'demo-liquid-glass-collapsible-prominence': formatCode(`
-import {
-  LiquidGlassCollapsibleRoot,
-  LiquidGlassCollapsibleTrigger,
-  LiquidGlassCollapsibleContent,
-} from '../proto-ui/components/react';
-
-export function LiquidGlassProminenceDemo() {
-  return (
-    <div className="grid gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
-      <LiquidGlassCollapsibleRoot>
-        <LiquidGlassCollapsibleTrigger variant="regular" material="auto">
-          Regular glass trigger
-        </LiquidGlassCollapsibleTrigger>
-        <LiquidGlassCollapsibleContent>Default neutral liquid-glass control.</LiquidGlassCollapsibleContent>
-      </LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleRoot>
-        <LiquidGlassCollapsibleTrigger variant="prominent" material="auto">
-          Prominent glass trigger
-        </LiquidGlassCollapsibleTrigger>
-        <LiquidGlassCollapsibleContent>Primary tinted emphasis.</LiquidGlassCollapsibleContent>
-      </LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleRoot>
-        <LiquidGlassCollapsibleTrigger variant="regular" material="opaque">
-          Opaque opt-out trigger
-        </LiquidGlassCollapsibleTrigger>
-        <LiquidGlassCollapsibleContent>Withdraws optical material intent cleanly.</LiquidGlassCollapsibleContent>
       </LiquidGlassCollapsibleRoot>
     </div>
   );
@@ -858,14 +809,14 @@ export function LiquidGlassControlledDemo() {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="grid gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+    <div className="grid w-full max-w-md gap-4">
       <LiquidGlassButton onClick={() => setOpen((prev) => !prev)}>
         {open ? 'Collapse panel' : 'Expand panel'}
       </LiquidGlassButton>
       <LiquidGlassCollapsibleRoot open={open} onOpenChange={(req) => setOpen(req.open)}>
-        <LiquidGlassCollapsibleTrigger>Display & transparency settings</LiquidGlassCollapsibleTrigger>
+        <LiquidGlassCollapsibleTrigger>Transparency</LiquidGlassCollapsibleTrigger>
         <LiquidGlassCollapsibleContent>
-          Controlled via open and onOpenChange over layered backdrops.
+          Text on glass takes a stronger colour.
         </LiquidGlassCollapsibleContent>
       </LiquidGlassCollapsibleRoot>
     </div>
@@ -1190,7 +1141,7 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot>
       <LiquidGlassCollapsibleTrigger>Order #4189 — Shipping & delivery details</LiquidGlassCollapsibleTrigger>
       <LiquidGlassCollapsibleContent>100 Market St, San Francisco, CA.</LiquidGlassCollapsibleContent>
@@ -1208,32 +1159,10 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot>
       <LiquidGlassCollapsibleTrigger>Order #4189 — Product details</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Opaque reading surface over layered backdrop.</LiquidGlassCollapsibleContent>
-    </LiquidGlassCollapsibleRoot>
-  </div>
-</template>
-    `),
-    'demo-liquid-glass-collapsible-prominence': formatCode(`
-<script setup lang="ts">
-import {
-  LiquidGlassCollapsibleRoot,
-  LiquidGlassCollapsibleTrigger,
-  LiquidGlassCollapsibleContent,
-} from '../proto-ui/components/vue';
-</script>
-
-<template>
-  <div class="grid gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
-    <LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleTrigger variant="prominent">Prominent glass trigger</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Primary tinted emphasis.</LiquidGlassCollapsibleContent>
-    </LiquidGlassCollapsibleRoot>
-    <LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleTrigger material="opaque">Opaque opt-out trigger</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Opaque fallback surface.</LiquidGlassCollapsibleContent>
+      <LiquidGlassCollapsibleContent>Shipped to 100 Market St, San Francisco</LiquidGlassCollapsibleContent>
     </LiquidGlassCollapsibleRoot>
   </div>
 </template>
@@ -1251,10 +1180,10 @@ const open = ref(false);
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot :open="open" @openChange="(req) => (open = req.open)">
-      <LiquidGlassCollapsibleTrigger>Display & transparency settings</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Controlled via open and openChange.</LiquidGlassCollapsibleContent>
+      <LiquidGlassCollapsibleTrigger>Transparency</LiquidGlassCollapsibleTrigger>
+      <LiquidGlassCollapsibleContent>Text on glass takes a stronger colour.</LiquidGlassCollapsibleContent>
     </LiquidGlassCollapsibleRoot>
   </div>
 </template>
@@ -1604,7 +1533,7 @@ export default {
     `),
     'demo-liquid-glass-collapsible': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot>
       <LiquidGlassCollapsibleTrigger>Order #4189 — Shipping & delivery details</LiquidGlassCollapsibleTrigger>
       <LiquidGlassCollapsibleContent>100 Market St, San Francisco, CA.</LiquidGlassCollapsibleContent>
@@ -1630,40 +1559,10 @@ export default {
     `),
     'demo-liquid-glass-collapsible-basic': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot>
       <LiquidGlassCollapsibleTrigger>Order #4189 — Product details</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Opaque reading surface over layered backdrop.</LiquidGlassCollapsibleContent>
-    </LiquidGlassCollapsibleRoot>
-  </div>
-</template>
-
-<script>
-import {
-  LiquidGlassCollapsibleRoot,
-  LiquidGlassCollapsibleTrigger,
-  LiquidGlassCollapsibleContent,
-} from '../proto-ui/components/vue2';
-
-export default {
-  components: {
-    LiquidGlassCollapsibleRoot,
-    LiquidGlassCollapsibleTrigger,
-    LiquidGlassCollapsibleContent,
-  },
-};
-</script>
-    `),
-    'demo-liquid-glass-collapsible-prominence': formatCode(`
-<template>
-  <div class="grid gap-4 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
-    <LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleTrigger variant="prominent">Prominent glass trigger</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Primary tinted emphasis.</LiquidGlassCollapsibleContent>
-    </LiquidGlassCollapsibleRoot>
-    <LiquidGlassCollapsibleRoot>
-      <LiquidGlassCollapsibleTrigger material="opaque">Opaque opt-out trigger</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Opaque fallback surface.</LiquidGlassCollapsibleContent>
+      <LiquidGlassCollapsibleContent>Shipped to 100 Market St, San Francisco</LiquidGlassCollapsibleContent>
     </LiquidGlassCollapsibleRoot>
   </div>
 </template>
@@ -1686,10 +1585,10 @@ export default {
     `),
     'demo-liquid-glass-collapsible-controlled': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-5">
+  <div class="w-full max-w-md">
     <LiquidGlassCollapsibleRoot :open="open" @openChange="onOpenChange">
-      <LiquidGlassCollapsibleTrigger>Display & transparency settings</LiquidGlassCollapsibleTrigger>
-      <LiquidGlassCollapsibleContent>Controlled via open and openChange.</LiquidGlassCollapsibleContent>
+      <LiquidGlassCollapsibleTrigger>Transparency</LiquidGlassCollapsibleTrigger>
+      <LiquidGlassCollapsibleContent>Text on glass takes a stronger colour.</LiquidGlassCollapsibleContent>
     </LiquidGlassCollapsibleRoot>
   </div>
 </template>
