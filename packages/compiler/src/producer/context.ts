@@ -288,7 +288,7 @@ export type HandleValue =
       type: IR.ValueType;
       literals?: readonly string[];
     }
-  | { kind: 'action' | 'task'; id: string }
+  | { kind: 'action' | 'task'; id: string; payload?: readonly IR.ValueType[] }
   | { kind: 'focus-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'blur-cmd'; cap: IR.CapabilityUse<'focus'> }
   | { kind: 'focus-roving'; cap: IR.CapabilityUse<'focusRoving'> }

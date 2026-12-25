@@ -350,7 +350,14 @@ export const POINTER_EVENTS = [
 ] as const;
 export const KEY_EVENTS = ['key.down', 'key.up'] as const;
 export const PRESS_EVENTS = ['press.start', 'press.end', 'press.cancel', 'press.commit'] as const;
-export const INPUT_EVENTS = [...POINTER_EVENTS, ...KEY_EVENTS, ...PRESS_EVENTS] as const;
+/** Explicit host-delivered events. Web hosts pass the suffix to the root DOM listener. */
+export const HOST_EVENTS = ['host:dblclick'] as const;
+export const INPUT_EVENTS = [
+  ...POINTER_EVENTS,
+  ...KEY_EVENTS,
+  ...PRESS_EVENTS,
+  ...HOST_EVENTS,
+] as const;
 export type InputEventType = (typeof INPUT_EVENTS)[number];
 
 export function inputFields(

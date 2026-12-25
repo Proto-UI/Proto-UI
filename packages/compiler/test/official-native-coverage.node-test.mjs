@@ -252,23 +252,19 @@ const targets = {
     ],
   },
 };
-const web = { rejects: {} };
+const web = { rejects: { 'host-lowering': ['base/selectable-row/root'] } };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
   vue2: { emit: emitVue2, ...web },
-  'web-components': {
-    emit: emitWebComponents,
-    rejects: {},
-  },
+  'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 341;
+const partCount = 342;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/select/value',
-  'base/selectable-row/root',
   'base/toggle-group/item',
   'base/toggle-group/root',
   'brutalist/dropdown/trigger',
