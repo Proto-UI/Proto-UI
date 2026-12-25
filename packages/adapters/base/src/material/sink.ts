@@ -346,6 +346,9 @@ function bindDocument(
     });
     report('materialIntent', policy.requestedIntent ?? undefined);
     report('materialMotion', policy.effectiveMotion ?? undefined);
+    const level = preferences.level?.() ?? 'full';
+    if (level === 'off' && policy.requestedIntent)
+      return { kind: 'fallback', fill, reason: 'glass-level-off', passing: false };
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
     const colors = JSON.stringify([fill, foreground]);
     if (policy.decision !== 'eligible' || !source || !place.valid || !glass || !palette.scheme)
@@ -369,7 +372,7 @@ function bindDocument(
       width: rect.width,
       height: rect.height,
       radius,
-      dpr,
+      dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
       variant: glass.variant ?? 'regular',
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),

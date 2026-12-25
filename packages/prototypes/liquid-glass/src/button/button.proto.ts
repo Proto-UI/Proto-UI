@@ -1,6 +1,6 @@
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
 import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
-import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
+import { TYPE_BODY, TYPE_FINE_BODY, TYPE_FINE_SMALL, TYPE_SUBHEAD } from '../type-scale';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asButton } from '@proto.ui/prototypes-base/button/proto';
 
@@ -60,6 +60,17 @@ const SIZES: Record<LiquidGlassButtonSize, string> = {
   'icon-lg': `size-[3.125rem] p-0 ${TYPE_BODY}`,
 };
 
+// Buttons of macOS 26: 20, 24 and 28 px high, side padding 10, 12 and 14. The two smaller ones
+// are rounded rectangles. Icon buttons are circles of the same heights.
+const FINE_SIZES: Record<LiquidGlassButtonSize, string> = {
+  sm: `px-2.5 py-[3px] gap-1 rounded-[5px] ${TYPE_FINE_SMALL}`,
+  default: `px-3 py-1 gap-1 rounded-[6px] ${TYPE_FINE_BODY}`,
+  lg: `px-3.5 py-1.5 gap-1.5 ${TYPE_FINE_BODY}`,
+  'icon-sm': `size-5 p-0 ${TYPE_FINE_SMALL}`,
+  icon: `size-6 p-0 ${TYPE_FINE_BODY}`,
+  'icon-lg': `size-7 p-0 ${TYPE_FINE_BODY}`,
+};
+
 const button = definePrototype({
   name: 'liquid-glass-button',
   setup(def) {
@@ -91,6 +102,7 @@ const button = definePrototype({
       },
     });
 
+    const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
@@ -109,8 +121,12 @@ const button = definePrototype({
     for (let i = 0; i < BUTTON_SIZES.length; i++) {
       const size = BUTTON_SIZES[i]!;
       def.rule({
-        when: (read) => read.get(props.size) === size,
+        when: (read) => read.get(props.size) === size && read.get(profile) !== 'fine',
         style: tw(SIZES[size]),
+      });
+      def.rule({
+        when: (read) => read.get(props.size) === size && read.get(profile) === 'fine',
+        style: tw(FINE_SIZES[size]),
       });
     }
     def.rule({

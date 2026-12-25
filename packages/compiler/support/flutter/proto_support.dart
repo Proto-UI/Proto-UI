@@ -4,7 +4,8 @@ library;
 import 'dart:async' show scheduleMicrotask;
 import 'dart:ui' show Brightness, PointerDeviceKind;
 
-import 'package:flutter/foundation.dart' show listEquals, setEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, listEquals, setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
@@ -621,6 +622,13 @@ String protoPreference(BuildContext context, String key) {
     'preference.contrast' => media.highContrast ? 'more' : 'no-preference',
     'preference.colorScheme' =>
       media.platformBrightness == Brightness.dark ? 'dark' : 'light',
+    'preference.controlProfile' => switch (defaultTargetPlatform) {
+        TargetPlatform.macOS ||
+        TargetPlatform.windows ||
+        TargetPlatform.linux =>
+          'fine',
+        _ => 'coarse',
+      },
     _ => 'unknown',
   };
 }

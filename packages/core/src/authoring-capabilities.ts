@@ -424,6 +424,7 @@ const PREFERENCE_ALLOWED: Readonly<Record<AuthoringPreferenceKey, readonly strin
   'preference.contrast': ['no-preference', 'less', 'more', 'custom', 'unknown'],
   'preference.forcedColors': ['none', 'active', 'unknown'],
   'preference.colorScheme': ['light', 'dark', 'unknown'],
+  'preference.controlProfile': ['coarse', 'fine', 'unknown'],
 };
 
 export function normalizePreferenceValue<K extends AuthoringPreferenceKey>(
