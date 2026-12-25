@@ -1,5 +1,5 @@
 import { createContextKey } from '@proto.ui/core/authoring';
 
-export const LIQUID_GLASS_TABS_LIST_VARIANT = createContextKey<{ variant: 'default' | 'line' }>(
-  'liquid-glass-tabs-list-variant'
-);
+export const LIQUID_GLASS_TABS_LIST_VARIANT = createContextKey<{
+  variant: 'default' | 'line' | 'bar';
+}>('liquid-glass-tabs-list-variant');

@@ -314,4 +314,26 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(a, 'border-b-2')).toBe(false);
     expect(styleContains(a, 'border-primary')).toBe(true);
   });
+
+  it('draws the bar on the List and follows the selection on its Triggers', async () => {
+    const { root, list, a, b } = make();
+    setElementProps(list, { variant: 'bar', prominence: 'prominent' });
+    await flush();
+    expect(styleContains(list, 'rounded-full')).toBe(true);
+    expect(styleContains(list, 'bg-secondary')).toBe(true);
+    expect(styleContains(a, 'h-[54px]')).toBe(true);
+    expect(styleContains(a, 'bg-foreground/7')).toBe(true);
+    expect(styleContains(b, 'bg-foreground/7')).toBe(false);
+
+    b.click();
+    await flush();
+    expect(styleContains(a, 'bg-foreground/7')).toBe(false);
+    expect(styleContains(b, 'bg-foreground/7')).toBe(true);
+    expect(b.getAttribute('aria-selected')).toBe('true');
+
+    setElementProps(list, { variant: 'default' });
+    await flush();
+    expect(styleContains(b, 'h-[54px]')).toBe(false);
+    expect(root.isConnected).toBe(true);
+  });
 });
