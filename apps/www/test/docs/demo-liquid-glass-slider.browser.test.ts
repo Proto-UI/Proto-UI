@@ -58,8 +58,8 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
       }
       await page.mouse.up();
       await expect
-        .poll(() => knob.getAttribute('data-material-reason'), { timeout: 10_000 })
-        .toBe('no-active-material-candidate');
+        .poll(() => knob.getAttribute('data-material-quality'), { timeout: 10_000 })
+        .toBe('opaque-fallback');
       return { seen: [...seen], pictures: pictures.size };
     };
 
