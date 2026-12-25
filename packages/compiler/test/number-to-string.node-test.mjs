@@ -6,7 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Window } from 'happy-dom';
+import { list } from '../../core/src/authoring.ts';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { call, identifier, lowerExpression, printExpression } from '../src/emit/typescript-ast.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -778,6 +780,7 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /Array\.from\(new Set\(/, `${target} emits list.unique`);
       assert.match(code, /\.filter\(/, `${target} emits list.without`);
       assert.match(code, /\.slice\(/, `${target} emits list.take`);
+      assert.match(code, /Math\.trunc\(/, `${target} list.take truncates positive counts`);
     } else if (target === 'flutter') {
       assert.match(code, /protoListUnique/, 'flutter emits protoListUnique');
       assert.match(code, /protoListWithout/, 'flutter emits protoListWithout');
@@ -789,4 +792,77 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /p::list_take/, 'gpui emits p::list_take');
     }
   }
+});
+
+test('Web list.take and list.without match portable list semantics and evaluate operands once', () => {
+  const unused = () => {
+    throw new Error('unused lowering operation');
+  };
+  const loweringOps = {
+    reference: (expr) => identifier(expr.id),
+    invoke: (fn, args) => call(identifier(fn), args),
+    equal: unused,
+    tagged: unused,
+  };
+  const probeCall = (fn) => ({ kind: 'call', fn, args: [] });
+  const compileRunner = (op, args) => {
+    const expression = printExpression(
+      lowerExpression({ kind: 'capOp', cap: 'list', op, args }, loweringOps)
+    );
+    return loadGenerated(
+      `export function run(probeValues: () => readonly string[], probeCount: () => number, probeItem: () => string) { return ${expression}; }`
+    ).run;
+  };
+
+  const takeRun = compileRunner('take', [probeCall('probeValues'), probeCall('probeCount')]);
+  const values = ['', 'a', 'b', 'a', 'c'];
+  const counts = [-1, 0, 2.7, NaN, Infinity];
+  const expectedByCount = [[], [], ['', 'a'], [], values];
+  counts.forEach((count, index) => {
+    let valuesCalls = 0;
+    let countCalls = 0;
+    const result = takeRun(
+      () => {
+        valuesCalls += 1;
+        return values;
+      },
+      () => {
+        countCalls += 1;
+        return count;
+      },
+      () => ''
+    );
+    assert.deepEqual(
+      result,
+      list.take(values, count),
+      `take(${String(count)}) matches core list.take`
+    );
+    assert.deepEqual(result, expectedByCount[index], `take(${String(count)}) expected prefix`);
+    assert.equal(valuesCalls, 1, `take(${String(count)}) evaluates values once`);
+    assert.equal(countCalls, 1, `take(${String(count)}) evaluates count once`);
+  });
+
+  const withoutRun = compileRunner('without', [probeCall('probeValues'), probeCall('probeItem')]);
+  const order = [];
+  let itemCalls = 0;
+  const withoutResult = withoutRun(
+    () => {
+      order.push('values');
+      return values;
+    },
+    () => 0,
+    () => {
+      order.push('item');
+      itemCalls += 1;
+      return 'a';
+    }
+  );
+  assert.deepEqual(withoutResult, list.without(values, 'a'));
+  assert.deepEqual(withoutResult, ['', 'b', 'c']);
+  assert.equal(itemCalls, 1, 'list.without evaluates the item operand exactly once');
+  assert.deepEqual(
+    order,
+    ['values', 'item'],
+    'list.without evaluates values then item left-to-right'
+  );
 });
