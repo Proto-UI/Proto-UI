@@ -23,3 +23,15 @@ export const TOAST_DESCRIPTION_RECIPES = [
   ['rhea', 'text-[13px] leading-[1.4] text-muted-foreground'],
   ['new-york-v4', 'text-[13px] leading-[1.4] text-muted-foreground'],
 ] as const;
+
+export const TOAST_CLOSE_RECIPES = [
+  ['vega', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['nova', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['maia', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['lyra', 'rounded-none h-6 px-2 text-xs font-medium border border-border'],
+  ['mira', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['luma', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['sera', 'rounded-none h-6 px-2 text-xs font-medium border border-border'],
+  ['rhea', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+  ['new-york-v4', 'rounded-md h-6 px-2 text-xs font-medium border border-border'],
+] as const;

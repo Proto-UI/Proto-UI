@@ -189,7 +189,7 @@ const browserTestFor = (family: Family, script: () => string) =>
       try {
         await page.setContent(`<html data-family="${family}"></html>`);
         await page.addStyleTag({
-          content: renderProtoStyleTokenCss(['hidden', 'flex', 'inline-flex']),
+          content: renderProtoStyleTokenCss(['hidden', 'flex', 'flex-col', 'inline-flex']),
         });
         await page.addScriptTag({ content: script() });
         await use(page);

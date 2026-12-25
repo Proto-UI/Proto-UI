@@ -1,67 +1,102 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
-import { TOAST_FAMILY, dismissToast, createToastId } from './shared';
-import type { ToastCloseProps, ToastCloseExposes, ToastCloseAsHookContract } from './types';
-function setup(def: DefHandle<ToastCloseProps, ToastCloseExposes>) {
-  const focusId = createToastId();
-  let mounted = false;
-  def.lifecycle.onMounted(() => {
-    mounted = true;
-  });
-  def.anatomy.claim(TOAST_FAMILY, { role: 'close' });
-  asTrigger();
-  def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } });
-  def.props.setDefaults({ disabled: false });
-  const disabled = def.state.bool('disabled', false);
-  const focus = asFocusable();
-  focus.configure({ disabled: false });
-  const a11y = asAccessible();
-  a11y.role('button');
-  a11y.action('activate', { event: 'press.commit' });
-  a11y.nameFromContent();
-  a11y.state('disabled', disabled);
-  def.expose.state('disabled', disabled);
-  def.expose.state('focused', focus.focused);
-  def.expose.state('focusVisible', focus.focusVisible);
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type Focusable,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { TOAST_FAMILY } from './authoring';
 
-  const sync = (run: any) => {
-    disabled.set(!!run.props.get().disabled, 'reason: toast command disabled');
-    focus.setDisabled(disabled.get());
-  };
-  def.lifecycle.onCreated(sync);
-  def.props.watchAll(sync);
-  const notifyFocus = (run: any, focused: boolean) => {
-    try {
-      const fn = run.anatomy.partsOf(TOAST_FAMILY, 'root')[0]?.getExpose('__setFocused');
-      if (typeof fn === 'function') fn(focusId, focused);
-    } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'ANATOMY_CLAIM_INVALID' || code === 'CONTEXT_DISCONNECTED') return;
-      throw error;
-    }
-  };
-  focus.focused.watch((run, event) => {
-    if (event.type === 'next') notifyFocus(run, event.next);
-  });
-  def.lifecycle.onUnmounted((run) => {
-    mounted = false;
-    notifyFocus(run, false);
-  });
-  def.event.onGlobal('key.down', (_run, event) => {
-    if (focus.focused.get() && !disabled.get() && event.key === ' ')
-      event.control.requestDefaultActionPrevention({
-        reason: 'toast.command-space',
-        source: 'base-toast-close',
-      });
-  });
-  def.event.on('press.commit', (run) => {
-    if (!mounted || disabled.get()) return;
-    dismissToast(run, 'close');
-  });
-}
-export const asToastClose = defineAsHook<
-  ToastCloseProps,
-  ToastCloseExposes,
-  ToastCloseAsHookContract
->({ name: 'as-toast-close', setup });
-export default definePrototype({ name: 'base-toast-close', setup });
+export type ToastCloseHookResult = {
+  disabled: StateHandle<boolean>;
+  focused: Focusable['focused'];
+  focusVisible: Focusable['focusVisible'];
+};
+
+export const asToastClose: AsHook<ToastCloseHookResult> = defineAsHook<ToastCloseHookResult>({
+  name: 'as-toast-close',
+  setup(def) {
+    def.anatomy.claim(TOAST_FAMILY, { role: 'close' });
+    asTrigger();
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false, empty: 'fallback' },
+    });
+    const disabled = def.state.define<boolean>('disabled', {
+      initialize: (read) => read.get(props.disabled),
+    });
+    const focus = asFocusable();
+    focus.configure({ disabled });
+
+    const accessible = asAccessible();
+    accessible.role('button');
+    accessible.nameFromContent();
+    accessible.state('disabled', disabled);
+
+    def.expose.state('disabled', disabled);
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+
+    const reportedFocus = def.state.define<boolean>('__reportedToastFocus', {
+      initialize: () => false,
+    });
+    const callRootFocus = (run: ActionContext, focused: boolean) => {
+      const roots = run.anatomy.order.partsOf(TOAST_FAMILY, 'root');
+      if (roots.length === 0) return;
+      roots.at(0).call('__setFocused', run.anatomy.order.idOfSelf(TOAST_FAMILY), focused);
+    };
+    const notifyFocus = def.action('notifyFocus', (run) => {
+      const next = run.get(focus.focused);
+      if (next === run.get(reportedFocus)) return;
+      run.set(reportedFocus, next);
+      callRootFocus(run, next);
+    });
+    def.observe(focus.focused, notifyFocus);
+    const clearFocus = def.action('clearToastFocus', (run) => {
+      run.set(reportedFocus, false);
+    });
+    def.lifecycle.onUnmounted(clearFocus);
+
+    const syncProps = def.action('syncProps', (run) => {
+      run.set(disabled, run.get(props.disabled));
+    });
+    def.observe(props.disabled, syncProps);
+    def.lifecycle.onCreated(syncProps);
+
+    def.event.onGlobal(
+      'key.down',
+      def.action('preventSpaceDefault', () => {}),
+      {
+        preventDefault: (read, event) =>
+          !read.get(disabled) && read.get(focus.focused) && event.key === ' ',
+      }
+    );
+
+    const activate = def.action('activate', (run) => {
+      if (run.get(disabled)) return;
+      const roots = run.anatomy.order.partsOf(TOAST_FAMILY, 'root');
+      if (roots.length > 0) roots.at(0).call('close', 'close');
+    });
+    accessible.action('activate', activate);
+    def.event.on('press.commit', activate);
+
+    return {
+      disabled,
+      focused: focus.focused,
+      focusVisible: focus.focusVisible,
+    };
+  },
+});
+
+const toastClose = definePrototype({
+  name: 'base-toast-close',
+  setup() {
+    asToastClose();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default toastClose;

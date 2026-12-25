@@ -59,15 +59,3 @@ export const TOAST_ACTION_RECIPES = {
     'rounded-md h-6 px-2.5 text-xs font-medium text-primary-foreground border border-transparent'
   ),
 } as const satisfies OverlayRecipes;
-
-export const TOAST_CLOSE_RECIPES = {
-  vega: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  nova: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  maia: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  lyra: tw('rounded-none h-6 px-2 text-xs font-medium border border-border'),
-  mira: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  luma: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  sera: tw('rounded-none h-6 px-2 text-xs font-medium border border-border'),
-  rhea: tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-  'new-york-v4': tw('rounded-md h-6 px-2 text-xs font-medium border border-border'),
-} as const satisfies OverlayRecipes;

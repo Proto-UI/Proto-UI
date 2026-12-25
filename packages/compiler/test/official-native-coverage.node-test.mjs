@@ -88,6 +88,7 @@ const gpui = [
     `${library}/meter/indicator`,
     `${library}/progress/indicator`,
   ]),
+  'duostrap/switch/thumb',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
     `${library}/checkbox/root`,
@@ -161,6 +162,7 @@ const targets = {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [
       'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
@@ -180,6 +182,9 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/close`
+        ),
       ],
     },
   },
@@ -196,6 +201,7 @@ const targets = {
       }),
     warns: [
       'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
@@ -214,6 +220,9 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/close`
+        ),
       ],
     },
     compiles: [
@@ -253,6 +262,11 @@ const targets = {
     },
     compiles: [
       ...both,
+      ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/indicator`,
+        `${library}/progress/indicator`,
+      ]),
+      'duostrap/switch/thumb',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/root`
@@ -310,6 +324,9 @@ const targets = {
         ])
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toast/close`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
@@ -336,9 +353,16 @@ const targets = {
         `${library}/async-region/root`,
         `${library}/dropdown/separator`,
         `${library}/toolbar/separator`,
+        `${library}/meter/root`,
+        `${library}/progress/root`,
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/root labelledBy`,
+        `${library}/meter/root meter`,
+        `${library}/progress/root labelledBy`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tabs/content labelledBy`,
         `${library}/async-region/root busy`,
@@ -445,7 +469,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 411;
+const partCount = 418;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

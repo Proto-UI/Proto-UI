@@ -133,9 +133,11 @@ it.each([
     await root.session.mount();
     await command.session.mount();
     try {
-      expect(command.semantics.actions.activate).toBeDefined();
-      const route = command.semantics.actions.activate.event;
-      expect(typeof route).toBe('string');
+      expect(command.semantics.actions.activate).toEqual(
+        kind === 'close' ? {} : { event: 'press.commit' }
+      );
+      // C-A11Y-0001-F: a 0.4 close binds its activate handle and runs press.commit directly.
+      const route = kind === 'close' ? 'press.commit' : command.semantics.actions.activate.event;
       command.target.dispatchEvent(new Event(route));
       expect(actions).toEqual(
         kind === 'action' ? ['action', 'beforeLeave', 'openChange'] : ['beforeLeave', 'openChange']
@@ -249,7 +251,7 @@ it.each([
     await root.session.mount();
     await command.session.mount();
     try {
-      const route = command.semantics.actions.activate.event;
+      const route = kind === 'close' ? 'press.commit' : command.semantics.actions.activate.event;
       command.target.dispatchEvent(new Event(route));
       expect(actions).toEqual([]);
       command.session.controller.applyRawProps({ disabled: false });

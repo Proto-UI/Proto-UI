@@ -198,6 +198,9 @@
       "@proto.ui/prototypes-base/radio-group/indicator/proto": [
         "packages/prototypes/base/src/radio-group/indicator.proto.ts"
       ],
+      "@proto.ui/prototypes-base/toast/close/proto": [
+        "packages/prototypes/base/src/toast/close.proto.ts"
+      ],
       "@proto.ui/prototypes-base/toast/description/proto": [
         "packages/prototypes/base/src/toast/description.proto.ts"
       ],

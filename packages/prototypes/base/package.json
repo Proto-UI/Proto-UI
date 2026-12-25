@@ -756,6 +756,12 @@
       "import": "./dist/radio-group/indicator.proto.js",
       "default": "./dist/radio-group/indicator.proto.js"
     },
+    "./toast/close/proto": {
+      "proto": "./src/toast/close.proto.ts",
+      "types": "./dist/toast/close.proto.d.ts",
+      "import": "./dist/toast/close.proto.js",
+      "default": "./dist/toast/close.proto.js"
+    },
     "./toast/description/proto": {
       "proto": "./src/toast/description.proto.ts",
       "types": "./dist/toast/description.proto.d.ts",

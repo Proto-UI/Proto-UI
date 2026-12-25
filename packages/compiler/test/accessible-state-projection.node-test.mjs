@@ -321,6 +321,30 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   const gpuiSelectedRust = emitGpui(gpuiSelectedIr);
   assert.match(gpuiSelectedRust, /\.aria_selected\(/);
 
+  const gpuiPopupIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'gpui-popup',
+      setup(def) {
+        const props = def.props.define({
+          hasPopup: {
+            type: 'enum',
+            options: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'],
+            default: 'menu',
+          },
+        });
+        asAccessible().state('hasPopup', props.hasPopup);
+        return (r) => r.el('div', {}, ['Trigger']);
+      },
+    });
+  `,
+    'GpuiPopup'
+  );
+  const gpuiPopupRust = emitGpui(gpuiPopupIr);
+  assert.match(gpuiPopupRust, /p::accessible_has_popup\(/);
+  assert.match(gpuiPopupRust, /g::accesskit::HasPopup::Menu/);
+
   const gpuiCheckboxFlagsIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -376,15 +400,9 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   );
 
   // GPUI fails closed cleanly on web-only ARIA states.
-  for (const state of ['expanded', 'hasPopup', 'modal', 'rowCount']) {
+  for (const state of ['modal', 'rowCount']) {
     const ir = produce(
-      ARCHETYPES[
-        state === 'expanded' || state === 'hasPopup'
-          ? 'DialogTrigger'
-          : state === 'modal'
-            ? 'DialogContent'
-            : 'DataTableRoot'
-      ],
+      ARCHETYPES[state === 'modal' ? 'DialogContent' : 'DataTableRoot'],
       `GpuiReject_${state}`
     );
     // Strip role metadata so we specifically exercise the input rejection boundary on GPUI.
@@ -430,6 +448,25 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   assert.match(flutterDart, /expanded:/);
   assert.match(flutterDart, /selected:/);
 
+  // Flutter lowers polite/off live to Semantics.liveRegion and refuses assertive live.
+  const politeLiveIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'flutter-polite-live',
+      setup(def) {
+        const props = def.props.define({
+          live: { type: 'enum', options: ['off', 'polite'], default: 'polite' },
+        });
+        asAccessible().state('live', props.live);
+        return (r) => r.el('div', {}, ['Notice']);
+      },
+    });
+  `,
+    'FlutterPoliteLive'
+  );
+  assert.match(emitFlutter(politeLiveIr), /liveRegion:\s*widget\.live == 'polite'/);
+
   // Flutter warns on hasPopup (no Semantics property) while keeping native expanded state.
   const hasPopupIr = produce(ARCHETYPES.DialogTrigger, 'FlutterHasPopup');
   delete hasPopupIr.capabilities[0].meta;
@@ -447,7 +484,6 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
 
   // Flutter fails closed cleanly on unsupported web-only states.
   for (const [label, irSource] of [
-    ['live/busy/atomic', ARCHETYPES.FormLiveStatus],
     ['modal', ARCHETYPES.DialogContent],
     ['rowCount/columnCount', ARCHETYPES.DataTableRoot],
   ]) {
@@ -462,6 +498,16 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
       `Flutter must fail closed on ${label}`
     );
   }
+
+  const assertiveLiveIr = produce(ARCHETYPES.FormLiveStatus, 'FlutterAssertiveLive');
+  delete assertiveLiveIr.capabilities[0].meta;
+  assert.throws(
+    () => emitFlutter(assertiveLiveIr, { onWarning: () => {} }),
+    (error) =>
+      error.code === 'host-lowering' &&
+      /liveRegion is polite only and cannot express accessible live assertive/.test(error.message),
+    'Flutter must fail closed on assertive live'
+  );
 });
 
 test('FR-1 negative: producer and IR validation reject unknown keys, invalid domains, duplicates, non-handles, and non-setup calls', () => {

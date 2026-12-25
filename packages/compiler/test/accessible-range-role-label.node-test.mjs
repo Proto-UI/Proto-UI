@@ -795,7 +795,7 @@ test('live dynamic BoolIn control-label toggles aria-labelledby and pointer acti
   }
 });
 
-test('non-web targets: Flutter maps valueText natively and GPUI the range, and both fail closed on the rest', () => {
+test('non-web targets: Flutter and GPUI map value ranges natively and fail closed on the rest', () => {
   const flutterValueTextIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -814,9 +814,24 @@ test('non-web targets: Flutter maps valueText natively and GPUI the range, and b
   assert.match(flutterDart, /Semantics\(/);
   assert.match(flutterDart, /value:.*\.isEmpty \? null :/);
 
-  // Flutter fails closed cleanly on range bounds, orientation, and dynamic role.
+  // Flutter maps minValue/maxValue strings and a finite value fallback to native Semantics.
+  const progressRange = emitFlutter(irs.ProgressRange, { onWarning: () => {} });
+  assert.match(progressRange, /SemanticsRole\.progressBar/);
+  assert.match(progressRange, /minValue:.*\.toString\(\)/);
+  assert.match(progressRange, /maxValue:.*\.toString\(\)/);
+  assert.match(progressRange, /isFinite/);
+
+  const meterWarnings = [];
+  const meterDart = emitFlutter(irs.MeterRange, {
+    onWarning: (warning) => meterWarnings.push(warning.message),
+  });
+  assert.ok(meterWarnings.some((message) => message.includes('accessible meter role')));
+  assert.match(meterDart, /minValue:/);
+  assert.match(meterDart, /maxValue:/);
+  assert.doesNotMatch(meterDart, /SemanticsRole/);
+
+  // Flutter fails closed cleanly on orientation and dynamic role.
   for (const [label, ir] of [
-    ['valueMin/valueMax/valueNow', irs.MeterRange],
     ['orientation', irs.SliderRange],
     ['dynamic role', irs.LiveRegionDynamicRole],
   ]) {

@@ -148,7 +148,7 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
       `const props = def.props.define({ label: { type: 'string', default: 'Load' }, disabled: { type: 'boolean', default: false }, busy: { type: 'boolean', default: false } });
     const a = asAccessible(); a.role('button'); a.name(props.label); a.state('disabled', props.disabled); a.state('busy', props.busy);`,
       [['accessible busy', 'Flutter Semantics has no busy property.']],
-      [/button: true/, /label: widget\.label/, /enabled: !widget\.disabled/],
+      [/button: true/, /label: widget\.label/, /enabled:\s*!widget\.disabled/],
       [/busy:/],
     ],
     [
@@ -210,7 +210,99 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
     [
       `const props = def.props.define({ live: { type: 'enum', options: ['off', 'polite', 'assertive'], default: 'polite' } });
     asAccessible().state('live', props.live);`,
-      /does not implement accessible input live\./,
+      /liveRegion is polite only and cannot express accessible live assertive/,
+    ],
+  ]) {
+    assert.throws(
+      () => emitFlutter(produce(t, accessibleProto(body))),
+      (error) => error?.code === 'host-lowering' && message.test(error.message)
+    );
+  }
+});
+
+test('Flutter lowers polite live, value range, and switch toggled natively and fails closed otherwise', (t) => {
+  // Polite/off live props map to Semantics.liveRegion without host-limit warnings.
+  const liveWarnings = [];
+  const liveDart = emitFlutter(
+    produce(
+      t,
+      accessibleProto(`const props = def.props.define({ live: { type: 'enum', options: ['off', 'polite'], default: 'polite' } });
+    asAccessible().state('live', props.live);`)
+    ),
+    { onWarning: (warning) => liveWarnings.push(warning) }
+  );
+  assert.deepEqual(liveWarnings, []);
+  assert.match(liveDart, /liveRegion:\s*widget\.live == 'polite'/);
+
+  // Progress range maps minValue/maxValue strings and finite valueNow fallback, with progressBar role.
+  const progressWarnings = [];
+  const progressDart = emitFlutter(
+    produce(
+      t,
+      accessibleProto(`const props = def.props.define({ min: { type: 'number', default: 0 }, max: { type: 'number', default: 100 }, value: { type: 'number', default: 25 } });
+    const a = asAccessible(); a.role('progressbar'); a.state('valueMin', props.min); a.state('valueMax', props.max); a.state('valueNow', props.value);`)
+    ),
+    { onWarning: (warning) => progressWarnings.push(warning) }
+  );
+  assert.deepEqual(progressWarnings, []);
+  assert.match(
+    progressDart,
+    /Semantics\([\s\S]*?SemanticsRole\.progressBar[\s\S]*?minValue:\s*widget\.min\.toString\(\)[\s\S]*?maxValue:\s*widget\.max\.toString\(\)[\s\S]*?value:\s*\w+\.isFinite\s*\?\s*\w+\.toString\(\)\s*:\s*null/
+  );
+
+  // Meter has no SemanticsRole: warn host-limit and still lower its numeric range.
+  const meterWarnings = [];
+  const meterDart = emitFlutter(
+    produce(
+      t,
+      accessibleProto(`const props = def.props.define({ min: { type: 'number', default: 0 }, max: { type: 'number', default: 100 }, value: { type: 'number', default: 50 } });
+    const a = asAccessible(); a.role('meter'); a.state('valueMin', props.min); a.state('valueMax', props.max); a.state('valueNow', props.value);`)
+    ),
+    { onWarning: (warning) => meterWarnings.push(warning.message.replace(/^\S+ /, '')) }
+  );
+  assert.deepEqual(meterWarnings, [
+    'flutter compiles this part without its accessible meter role. Flutter Semantics has no meter role.',
+  ]);
+  assert.match(meterDart, /minValue:\s*widget\.min\.toString\(\)/);
+  assert.doesNotMatch(meterDart, /SemanticsRole/);
+
+  // Switch role emits toggled from checked (never checked/mixed) plus enabled and onTap.
+  const switchDart = emitFlutter(
+    produce(
+      t,
+      `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'switch-root-probe',
+  setup(def) {
+    const props = def.props.define({ checked: { type: 'boolean', default: false }, disabled: { type: 'boolean', default: false } });
+    const toggle = def.action('toggle', (run) => {});
+    const a = asAccessible();
+    a.role('switch');
+    a.state('checked', props.checked);
+    a.state('disabled', props.disabled);
+    a.action('activate', toggle);
+    return (view) => view.el('div', {}, ['On']);
+  },
+});
+`
+    )
+  );
+  const switchSemantics = switchDart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
+  assert.match(switchSemantics, /toggled:\s*widget\.checked/);
+  assert.match(switchSemantics, /enabled:\s*!widget\.disabled/);
+  assert.match(switchSemantics, /onTap:\s*/);
+  assert.doesNotMatch(switchSemantics, /\bchecked:|\bmixed:|SemanticsRole/);
+
+  // Fail closed on progressbar without range inputs or switch without checked.
+  for (const [body, message] of [
+    [
+      `const a = asAccessible(); a.role('progressbar');`,
+      /A Flutter progressbar needs valueNow, valueMin, valueMax\./,
+    ],
+    [
+      `const props = def.props.define({ disabled: { type: 'boolean', default: false } });
+    asAccessible().role('switch'); asAccessible().state('disabled', props.disabled);`,
+      /A Flutter switch needs a boolean checked state\./,
     ],
   ]) {
     assert.throws(
