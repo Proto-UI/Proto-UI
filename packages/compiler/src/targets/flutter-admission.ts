@@ -51,10 +51,8 @@ export interface FlutterAdmission {
 export function checkFlutterTopology(body: ComponentBody): void {
   const seenParents = new Map<string, readonly [parent: number, key: string]>();
   let nextParent = 0;
-  const walk = (node: ViewNode): void => {
-    if (node.kind !== 'element') return;
-    const parentId = nextParent++;
-    for (const child of node.children) {
+  const walkChildren = (children: readonly ViewNode[], parentId: number): void => {
+    for (const child of children) {
       if (child.kind === 'element') {
         walk(child);
       } else if (child.kind === 'child') {
@@ -68,9 +66,17 @@ export function checkFlutterTopology(body: ComponentBody): void {
           );
         }
         seenParents.set(child.component, [parentId, child.key]);
+      } else if (child.kind === 'view-choice') {
+        walkChildren(child.whenTrue, parentId);
+        walkChildren(child.whenFalse, parentId);
       }
     }
   };
+  function walk(node: ViewNode): void {
+    if (node.kind !== 'element') return;
+    const parentId = nextParent++;
+    walkChildren(node.children, parentId);
+  }
   walk(body.view);
 }
 
@@ -313,6 +319,10 @@ export function admitFlutter(
       else if (node.kind === 'svg' || node.kind === 'geometry-choice')
         fail(node.source, 'SVG geometry outside view.svg.root has no viewport to draw in.');
       else if (node.kind === 'element') node.children.forEach(planGeometry);
+      else if (node.kind === 'view-choice') {
+        node.whenTrue.forEach(planGeometry);
+        node.whenFalse.forEach(planGeometry);
+      }
     };
     planGeometry(body.view);
     for (const node of viewNodes(body.view)) {

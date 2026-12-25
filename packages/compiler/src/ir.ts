@@ -428,6 +428,12 @@ export interface GeometryChoice extends WithSource {
   cases: readonly { key: string; children: readonly Geometry[] }[];
 }
 export type Geometry = SvgView | GeometryChoice;
+export interface ViewChoice extends WithSource {
+  kind: 'view-choice';
+  selector: string;
+  whenTrue: readonly ViewNode[];
+  whenFalse: readonly ViewNode[];
+}
 export const HTML_TAGS = ['span', 'i', 'section', 'div', 'button', 'native-control'] as const;
 export const isHtmlTag = (tag: string): tag is (typeof HTML_TAGS)[number] =>
   (HTML_TAGS as readonly string[]).includes(tag);
@@ -442,7 +448,13 @@ export interface HtmlView extends WithSource {
 }
 export type ElementView = HtmlView | SvgView;
 export type RootView = ElementView | SlotView;
-export type ViewNode = TextRegion | ElementView | ChildView | SlotView | GeometryChoice;
+export type ViewNode =
+  | TextRegion
+  | ElementView
+  | ChildView
+  | SlotView
+  | GeometryChoice
+  | ViewChoice;
 
 export interface ComponentBody extends WithSource {
   id: string;
@@ -485,6 +497,8 @@ export function* viewNodes(node: ViewNode): Generator<ViewNode> {
     for (const child of node.children) yield* viewNodes(child);
   else if (node.kind === 'geometry-choice')
     for (const arm of node.cases) for (const child of arm.children) yield* viewNodes(child);
+  else if (node.kind === 'view-choice')
+    for (const child of [...node.whenTrue, ...node.whenFalse]) yield* viewNodes(child);
 }
 
 export function hasSlot(node: ViewNode): boolean {
@@ -609,6 +623,7 @@ export function rootBehaviorIds(body: ComponentBody): string[] {
       node.props.forEach((p) => out.push(p.fn));
     } else if (node.kind === 'svg') node.attributes.forEach((a) => out.push(a.fn));
     else if (node.kind === 'geometry-choice') out.push(node.selector);
+    else if (node.kind === 'view-choice') out.push(node.selector);
   }
   return out;
 }

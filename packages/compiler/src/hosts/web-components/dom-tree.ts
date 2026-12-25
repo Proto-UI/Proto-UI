@@ -83,6 +83,7 @@ export function lowerDomView(
     hasOwner,
     slotNodes,
     slotAttributes,
+    viewChoices,
     elements,
     childNodes,
     dynamicChildNodes,
@@ -440,6 +441,7 @@ export function lowerDomView(
           : child.expression;
         if (
           ts.isConditionalExpression(unwrapped) &&
+          !viewChoices.has(unwrapped) &&
           ts.isArrayLiteralExpression(unwrapped.whenTrue) &&
           ts.isArrayLiteralExpression(unwrapped.whenFalse) &&
           unwrapped.whenFalse.elements.length === 0
