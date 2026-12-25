@@ -59,6 +59,11 @@ export function lowerAnatomyExpr(
     return double(
       call(member(parts(ctx.host.role!(textOf(first))), 'indexOf'), [ctx.host.self!(textOf(first))])
     );
+  if (e.op === 'idOfSelf') {
+    const own = ctx.host.idOfSelf?.(textOf(first));
+    if (!own) throw new Error('anatomy.idOfSelf reached Dart lowering without a host binding');
+    return own;
+  }
   const on = ctx.expr(first!, env);
   if (e.op === 'length') return double(member(on, 'length'));
   if (e.op === 'values') {
