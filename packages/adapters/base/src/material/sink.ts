@@ -153,6 +153,8 @@ function bindDocument(
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
   /** Since when the picture stays although the part could not be drawn now. */
+  /** Whether the backdrop, or what makes it unavailable, can lie outside the scene. */
+  let elsewhere = false;
   let held: number | null = null;
   let holding: number | undefined;
   /** A picture that did not decode is not asked for again with the same inputs. */
@@ -317,6 +319,7 @@ function bindDocument(
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
     const place = inspectCanvasBackdrop(host, source, glassReach(rect.width, rect.height, variant));
+    elsewhere = !place.valid || place.covered;
     const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
     if (newest) revisions.source = source.revision;
@@ -601,7 +604,7 @@ function bindDocument(
         () => refresh(),
         () => ownStyle,
         () => ownTokens,
-        () => options.source.current()?.scope ?? null
+        () => (elsewhere ? null : (options.source.current()?.scope ?? null))
       )
     );
     disposers.push(options.source.subscribe(() => refresh()));

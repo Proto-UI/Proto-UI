@@ -173,6 +173,16 @@ it('looks again only for changes that can reach the backdrop of the part', async
     scene.appendChild(document.createElement('i'))
   ) as [HTMLElement, HTMLElement, HTMLElement];
   const changed = vi.fn();
+  // A popup in a portal takes the same scene from outside.
+  const popup = document.body.appendChild(document.createElement('i'));
+  const portalled = vi.fn();
+  const releasePopup = observeMaterialGeometry(
+    popup,
+    portalled,
+    () => null,
+    () => null,
+    () => one
+  );
   const release = observeMaterialGeometry(
     host,
     changed,
@@ -195,12 +205,15 @@ it('looks again only for changes that can reach the backdrop of the part', async
       [() => sheet.append('i { color: blue }'), 1],
     ] as const) {
       changed.mockClear();
+      portalled.mockClear();
       change();
       await frames();
       expect(changed).toHaveBeenCalledTimes(times);
+      expect(portalled).toHaveBeenCalledTimes(1);
     }
   } finally {
     release();
+    releasePopup();
     page.remove();
     sheet.remove();
   }
