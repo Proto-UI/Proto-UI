@@ -41,7 +41,7 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
         if (group.kind !== 'some') return;
         const selected = items.whereIn('value', group.value.value);
         const index =
-          selected.length === 1 ? items.indexOfState('value', group.value.value[0] ?? '') : -1;
+          selected.length === 1 ? items.indexOfState('value', selected.at(0).get('value')) : -1;
         run.set(orientation, group.value.orientation);
         // Its first place, and a new one after items came or went, is no way that it goes.
         run.set(moved, chosen && index >= 0 && run.get(placed));

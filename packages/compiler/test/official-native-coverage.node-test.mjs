@@ -232,6 +232,7 @@ const targets = {
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
+      'base/toggle-group/indicator',
     ],
   },
   flutter: {
@@ -267,6 +268,7 @@ const targets = {
         `${library}/toggle-group/item`,
         `${library}/toolbar/button`,
       ]),
+      'base/toggle-group/indicator',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
         `${library}/scroll-area/thumb`,
