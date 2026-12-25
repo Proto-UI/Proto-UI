@@ -215,10 +215,16 @@ it.each([false, true])(
       setup(def) {
         asPopoverRoot();
         def.context.subscribe(POPOVER_CONTEXT, (run) => {
-          current = run.context.read(POPOVER_CONTEXT);
+          current = run.context.read(POPOVER_CONTEXT) as unknown as {
+            open: boolean;
+            openSessionId: number;
+          };
         });
         def.lifecycle.onMounted((run) => {
-          current = run.context.read(POPOVER_CONTEXT);
+          current = run.context.read(POPOVER_CONTEXT) as unknown as {
+            open: boolean;
+            openSessionId: number;
+          };
         });
       },
     });

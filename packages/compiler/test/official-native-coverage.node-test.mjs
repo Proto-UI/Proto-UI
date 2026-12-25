@@ -371,6 +371,7 @@ const web = {
   },
 };
 const webTargets = {
+  react: {
     emit: emitReact,
     rejects: {
       'host-lowering': [
@@ -438,6 +439,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
+const partCount = 411;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

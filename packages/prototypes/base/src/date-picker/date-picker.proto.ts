@@ -15,7 +15,13 @@ import type {
 export type * from './types';
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asCalendarRoot, asCalendarDay, CALENDAR_CONTEXT } from '../calendar';
-import { asPopoverRoot, asPopoverTrigger, POPOVER_CONTEXT, POPOVER_FAMILY } from '../popover';
+import {
+  asPopoverRoot,
+  asPopoverTrigger,
+  POPOVER_CONTEXT,
+  POPOVER_FAMILY,
+  type PopoverContextValue,
+} from '../popover';
 
 function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
   asPopoverRoot();
@@ -24,7 +30,7 @@ function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
   let lastCompletion = 0;
   let requestSession: { id: number; openSessionId: number } | null = null;
   calendar.registerSelectionCapture(({ id, context }) => {
-    const popup = context.read(POPOVER_CONTEXT);
+    const popup = context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
     requestSession = mounted && popup.open ? { id, openSessionId: popup.openSessionId } : null;
   });
   def.context.subscribe(CALENDAR_CONTEXT, (run) => {
@@ -32,7 +38,7 @@ function setupRoot(def: DefHandle<DatePickerRootProps, DatePickerRootExposes>) {
     const completion = next.selectionCommit;
     if (!completion || completion.id <= lastCompletion) return;
     lastCompletion = completion.id;
-    const popup = run.context.read(POPOVER_CONTEXT);
+    const popup = run.context.read(POPOVER_CONTEXT) as unknown as PopoverContextValue;
     if (
       completion.id !== requestSession?.id ||
       !mounted ||

@@ -833,19 +833,10 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
-  const { dispatch: rawDispatch, enqueue } = createQueue();
+  const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
   let dispatchDepth = 0;
-  let deliveryDepth = 0;
-  function deliverInOwner(effects: readonly Effect[], value?: unknown): Outcome {
-    deliveryDepth++;
-    try {
-      return deliver(effects, value);
-    } finally {
-      deliveryDepth--;
-    }
-  }
   function dispatch(next: () => Outcome) {
-    if (bridged && deliveryDepth > 0) return next();
+    if (bridged && isActive()) return next();
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
@@ -866,18 +857,11 @@ function createAuthoringOwner(
     }
     return result;
   }
+  const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
   function setCoreState(state: unknown, next: unknown): void {
+    if (unchanged(coreStateValue(state), next)) return;
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
-  }
-  function readCoreState(state: unknown): { known: boolean; value?: unknown } {
-    const get = (state as { get?: () => unknown } | null | undefined)?.get;
-    if (typeof get !== 'function') return { known: false };
-    return { known: true, value: get.call(state) };
-  }
-  function applyCoreStateWrite(coreState: unknown, next: unknown): void {
-    const current = readCoreState(coreState);
-    if (!current.known || !unchanged(current.value, next)) setCoreState(coreState, next);
   }
   function inferDefaultValue(
     target: object,
@@ -1211,14 +1195,14 @@ function createAuthoringOwner(
     }
     if (!changed) {
       if (shouldEmit) {
-        return deliverInOwner(
+        return deliver(
           effects.map((effect) => () => {
             if (alive && shouldEmit()) effect();
           }),
           value
         );
       }
-      return deliverInOwner(
+      return deliver(
         effects.map((effect) => () => {
           if (alive) effect();
         }),
@@ -1256,28 +1240,15 @@ function createAuthoringOwner(
       next && typeof next === 'object' && !Array.isArray(next)
         ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
         : ({ value: next } as JsonObject);
-    const pushEffects = () => {
-      if (shouldEmit) {
-        for (const effect of effects) {
-          notifications.push(() => {
-            if (alive && shouldEmit()) effect();
-          });
-        }
-      } else {
-        for (const effect of effects) {
-          notifications.push(() => {
-            if (alive) effect();
-          });
-        }
-      }
-    };
-    if (bridged) pushEffects();
+    const effectItems = effects.map((effect) => () => {
+      if (alive && (!shouldEmit || shouldEmit())) effect();
+    });
+    if (bridged) notifications.push(...effectItems);
     for (const [index, provider] of providers.entries()) {
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
         notifyModules(() => {
-          // A nested publish during delivery may have superseded this provider value.
           if (!unchanged(provider.current, next)) return;
           runtime.context.update(provider.key, wrapProvidedContext(next));
         });
@@ -1287,10 +1258,7 @@ function createAuthoringOwner(
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifyModules(() => {
-          if (!unchanged(entry.current, next)) return;
-          entry.apply(next);
-        });
+        notifyModules(() => (unchanged(entry.current, next) ? entry.apply(next) : undefined));
       }
     }
     for (const [index, projection] of projections.entries())
@@ -1298,8 +1266,8 @@ function createAuthoringOwner(
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
     if (needsRender) notifyModules(() => runtime.update?.());
-    if (!bridged) pushEffects();
-    return deliverInOwner(notifications, value);
+    if (!bridged) notifications.push(...effectItems);
+    return deliver(notifications, value);
   }
 
   function segment() {
@@ -2871,9 +2839,7 @@ function createAuthoringOwner(
               disposers.push(
                 statePort.watch(coreState, (_ctx, ev) => {
                   if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
-                    const current = readCoreState(coreState);
-                    // Drop queued deliveries superseded by a newer write on the core state.
-                    if (current.known && !unchanged(current.value, ev.next)) return;
+                    if (!unchanged(coreStateValue(coreState), ev.next)) return;
                     observeDelivery(
                       dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), []))
                     );
@@ -2883,7 +2849,7 @@ function createAuthoringOwner(
             }
             addSync(
               (read) => snapshot(read.get(key)),
-              (next) => applyCoreStateWrite(coreState, next)
+              (next) => setCoreState(coreState, next)
             );
           }
         }
@@ -2990,8 +2956,7 @@ function createAuthoringOwner(
               disposers.push(
                 statePort.watch(coreState, (_ctx, ev) => {
                   if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
-                    const current = readCoreState(coreState);
-                    if (current.known && !unchanged(current.value, ev.next)) return;
+                    if (!unchanged(coreStateValue(coreState), ev.next)) return;
                     observeDelivery(
                       dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
                     );
@@ -3001,7 +2966,7 @@ function createAuthoringOwner(
             }
             addSync(
               (read) => snapshot(read.get(handle)),
-              (next) => applyCoreStateWrite(coreState, next)
+              (next) => setCoreState(coreState, next)
             );
             return;
           }
