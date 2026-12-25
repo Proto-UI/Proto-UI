@@ -15,5 +15,9 @@ export function createShadowSplitMetaGetter({
   environment,
   baseGetMeta,
 }: ShadowSplitMetaOptions): ShadowSplitMetaGetter {
-  return (key) => (key === 'colorScheme' ? environment.colorScheme : baseGetMeta(key));
+  // Both names of the fact, or a part follows the document while its styles follow the host.
+  return (key) =>
+    key === 'colorScheme' || key === 'preference.colorScheme'
+      ? environment.colorScheme
+      : baseGetMeta(key);
 }

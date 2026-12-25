@@ -141,7 +141,7 @@ it('shows the colour of the glass until the picture is decoded, and gives everyt
   expect(host.style.backgroundColor).toBe('transparent');
   expect(host.dataset.materialQuality).toBe('self-optical');
   expect(host.style.backgroundImage).toContain('base64,1');
-  expect(host.style.boxShadow).toMatch(/--tw-ring-shadow.*24px 10px/);
+  expect(host.style.boxShadow).toMatch(/--pui-ring-shadow.*24px 10px/);
   expect(host.style.borderColor).toBe('transparent');
   release();
   expect(host.style.backgroundImage).toBe('');

@@ -40,12 +40,9 @@ const PASSING = new Set([
   'webgl2-unavailable',
 ]);
 /** The rings of an authored style stay, such as the one that marks focus; only its shadow is replaced. */
-const RINGS = [
-  '--tw-inset-shadow',
-  '--tw-inset-ring-shadow',
-  '--tw-ring-offset-shadow',
-  '--tw-ring-shadow',
-].map((name) => `var(${name}, 0 0 #0000)`);
+const RINGS = ['--pui-ring-offset-shadow', '--pui-ring-shadow'].map(
+  (name) => `var(${name}, 0 0 #0000)`
+);
 
 /**
  * Paints the glass of one part over the visible canvas of its scene. The picture is the background
