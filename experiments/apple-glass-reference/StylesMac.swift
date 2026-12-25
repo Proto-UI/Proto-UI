@@ -15,7 +15,7 @@ private let options = UserDefaults.standard
 /// One line of JSON per view of every window, with places on the screen from its top left corner.
 @MainActor private func describe() -> Data {
   var lines: [String] = []
-  func round(_ value: CGFloat) -> Double { value.isFinite ? (Double(value) * 100).rounded() / 100 : -1 }
+  func round(_ value: CGFloat) -> Double { abs(value) < 1e9 ? (Double(value) * 100).rounded() / 100 : -1 }
   func add(_ values: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: values, options: .sortedKeys) {
       lines.append(String(decoding: data, as: UTF8.self))

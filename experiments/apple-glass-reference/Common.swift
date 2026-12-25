@@ -51,9 +51,9 @@ struct Bits: View {
 
 /// What UIKit says about every view on the screen.
 @MainActor enum ViewTree {
-  /// JSON has no infinite numbers, and some views of the system are that large.
+  /// JSON has no infinite numbers. Some views of the system are so large that the product would be one.
   private static func rounded(_ value: CGFloat) -> Double {
-    value.isFinite ? (Double(value) * 100).rounded() / 100 : -1
+    abs(value) < 1e9 ? (Double(value) * 100).rounded() / 100 : -1
   }
 
   private static func hex(_ color: UIColor, _ traits: UITraitCollection) -> String {
