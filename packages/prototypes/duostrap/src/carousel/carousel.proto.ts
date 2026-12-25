@@ -5,111 +5,14 @@ import type {
   CarouselViewportExposes,
   CarouselSlideProps,
   CarouselSlideExposes,
-  CarouselPreviousProps,
-  CarouselPreviousExposes,
-  CarouselNextProps,
-  CarouselNextExposes,
 } from '@proto.ui/prototypes-base/carousel';
-import { definePrototype, tw, type DefHandle, type RunHandle, type State } from '@proto.ui/core';
-import { duostrapButtonPressed } from '../button/paint';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
-  CAROUSEL_CONTEXT,
   asCarouselRoot,
   asCarouselViewport,
   asCarouselSlide,
-  asCarouselPrevious,
-  asCarouselNext,
 } from '@proto.ui/prototypes-base/carousel';
 export type * from '@proto.ui/prototypes-base/carousel';
-
-function setupCarouselLayoutState<Props extends Record<string, any>, Exposes>(
-  def: DefHandle<Props, Exposes>
-) {
-  const axis = def.state.string('duostrapCarouselAxis', 'horizontal');
-  const direction = def.state.string('duostrapCarouselDirection', 'ltr');
-  const sync = (run: RunHandle<Props>) => {
-    const context = run.context.read(CAROUSEL_CONTEXT);
-    axis.set(context.orientation, 'duostrap carousel axis');
-    direction.set(context.direction, 'duostrap carousel direction');
-  };
-  // The inherited navigation hook requires this owner on the same component.
-  def.context.subscribe(CAROUSEL_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  return { axis, direction };
-}
-
-type ButtonStates = {
-  hovered: State<boolean>;
-  pressed: State<boolean>;
-  focused: State<boolean>;
-  focusVisible: State<boolean>;
-  disabled: State<boolean>;
-};
-
-function setupDuostrapCarouselControl<Props extends Record<string, any>, Exposes>(
-  def: DefHandle<Props, Exposes>,
-  state: ButtonStates,
-  side: 'previous' | 'next'
-) {
-  const { axis, direction } = setupCarouselLayoutState(def);
-  def.feedback.style.use(
-    tw(
-      'absolute z-10 inline-flex items-center justify-center w-[40px] h-[40px] p-0 text-[60px] font-[100] leading-[30px] text-primary-foreground text-center bg-[#222] border-[3px] border-white rounded-[23px] no-underline select-none cursor-pointer opacity-50'
-    )
-  );
-  def.rule({
-    when: (w) => w.all(w.state(axis).eq('horizontal'), w.state(direction).eq('ltr')),
-    intent: (i) =>
-      i.feedback.style.use(
-        side === 'previous'
-          ? tw('top-[40%] left-[15px] mt-[-20px]')
-          : tw('top-[40%] right-[15px] mt-[-20px]')
-      ),
-  });
-  def.rule({
-    when: (w) => w.all(w.state(axis).eq('horizontal'), w.state(direction).eq('rtl')),
-    intent: (i) =>
-      i.feedback.style.use(
-        side === 'previous'
-          ? tw('top-[40%] right-[15px] mt-[-20px]')
-          : tw('top-[40%] left-[15px] mt-[-20px]')
-      ),
-  });
-  def.rule({
-    when: (w) => w.state(axis).eq('vertical'),
-    intent: (i) =>
-      i.feedback.style.use(
-        side === 'previous'
-          ? tw('top-[15px] left-1/2 -translate-x-1/2')
-          : tw('bottom-[15px] left-1/2 -translate-x-1/2')
-      ),
-  });
-  def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.disabled).eq(false),
-        w.any(w.state(state.hovered).eq(true), w.state(state.focused).eq(true))
-      ),
-    intent: (i) => i.feedback.style.use(tw('opacity-90')),
-  });
-  def.rule({
-    when: (w) => w.state(state.focusVisible).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(tw('outline-none ring-2 ring-ring forced-colors-focus-outline')),
-  });
-  def.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(
-        tw('pointer-events-none cursor-default border-border text-muted-foreground')
-      ),
-  });
-  // Presentation consumes the existing owner; no second interaction hook.
-  def.rule({
-    when: (w) => w.all(w.state(state.pressed).eq(true), w.state(state.disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw(duostrapButtonPressed)),
-  });
-}
 
 // twbs/bootstrap@b4c4072 less/carousel.less. Base owns the index, input,
 // availability, continuous equal-slide scrolling and committed snapping. The
@@ -160,31 +63,3 @@ export const carouselSlide = definePrototype<CarouselSlideProps, CarouselSlideEx
   },
 });
 export { carouselSlide as duostrapCarouselSlide };
-
-export const carouselPrevious = definePrototype<CarouselPreviousProps, CarouselPreviousExposes>({
-  name: 'duostrap-carousel-previous',
-  modules: asCarouselPrevious.modules,
-  setup(def) {
-    const behavior = asCarouselPrevious();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-carousel] Required inherited Button states unavailable.');
-    setupDuostrapCarouselControl(def, state, 'previous');
-    return behavior.render;
-  },
-});
-export { carouselPrevious as duostrapCarouselPrevious };
-
-export const carouselNext = definePrototype<CarouselNextProps, CarouselNextExposes>({
-  name: 'duostrap-carousel-next',
-  modules: asCarouselNext.modules,
-  setup(def) {
-    const behavior = asCarouselNext();
-    const state = behavior.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[duostrap-carousel] Required inherited Button states unavailable.');
-    setupDuostrapCarouselControl(def, state, 'next');
-    return behavior.render;
-  },
-});
-export { carouselNext as duostrapCarouselNext };

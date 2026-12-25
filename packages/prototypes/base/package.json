@@ -804,6 +804,12 @@
       "import": "./dist/message-scroller/index.js",
       "default": "./dist/message-scroller/index.js"
     },
+    "./message-scroller/jump/proto": {
+      "proto": "./src/message-scroller/jump.proto.ts",
+      "types": "./dist/message-scroller/jump.proto.d.ts",
+      "import": "./dist/message-scroller/jump.proto.js",
+      "default": "./dist/message-scroller/jump.proto.js"
+    },
     "./resizable": {
       "proto": "./src/resizable/index.ts",
       "types": "./dist/resizable/index.d.ts",
@@ -815,6 +821,18 @@
       "types": "./dist/carousel/index.d.ts",
       "import": "./dist/carousel/index.js",
       "default": "./dist/carousel/index.js"
+    },
+    "./carousel/previous/proto": {
+      "proto": "./src/carousel/previous.proto.ts",
+      "types": "./dist/carousel/previous.proto.d.ts",
+      "import": "./dist/carousel/previous.proto.js",
+      "default": "./dist/carousel/previous.proto.js"
+    },
+    "./carousel/next/proto": {
+      "proto": "./src/carousel/next.proto.ts",
+      "types": "./dist/carousel/next.proto.d.ts",
+      "import": "./dist/carousel/next.proto.js",
+      "default": "./dist/carousel/next.proto.js"
     },
     "./virtual-list": {
       "proto": "./src/virtual-list/index.ts",
@@ -929,9 +947,13 @@
     "src/calendar/selection.ts",
     "src/calendar/shared.ts",
     "src/calendar/types.ts",
+    "src/carousel/authoring.ts",
     "src/carousel/carousel.proto.ts",
     "src/carousel/index.ts",
     "src/carousel/model.ts",
+    "src/carousel/navigation-setup.ts",
+    "src/carousel/next.proto.ts",
+    "src/carousel/previous.proto.ts",
     "src/carousel/types.ts",
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/index.ts",
@@ -1087,7 +1109,9 @@
     "src/menu-primitives/submenu-setup.ts",
     "src/menu-primitives/types.ts",
     "src/menubar/index.ts",
+    "src/message-scroller/authoring.ts",
     "src/message-scroller/index.ts",
+    "src/message-scroller/jump.proto.ts",
     "src/message-scroller/message-scroller.proto.ts",
     "src/message-scroller/reading-plan.ts",
     "src/message-scroller/reading.proto.ts",

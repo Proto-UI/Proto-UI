@@ -3,17 +3,13 @@ import type {
   CarouselViewportProps,
   CarouselViewportExposes,
   CarouselSlideExposes,
-  CarouselPreviousProps,
-  CarouselPreviousExposes,
   CarouselRootAsHookContract,
   CarouselViewportAsHookContract,
   CarouselSlideAsHookContract,
-  CarouselNavigationAsHookContract,
 } from './types';
 export type * from './types';
 import {
-  createAnatomyFamily,
-  createContextKey,
+  type createContextKey,
   defineAsHook,
   definePrototype,
   tw,
@@ -28,7 +24,12 @@ import {
   asAxisInput,
   asScrollSurface,
 } from '@proto.ui/hooks';
-import { asButton } from '../button';
+import {
+  CAROUSEL_FAMILY,
+  CAROUSEL_CONTEXT as AUTHORING_CAROUSEL_CONTEXT,
+  carouselContextPayload,
+  type CarouselContext,
+} from './authoring';
 import { callOwner } from '../collection-controls/shared';
 import {
   carouselSlidesPerView,
@@ -39,6 +40,11 @@ import {
   carouselPosition,
 } from './model';
 export * from './model';
+export { CAROUSEL_FAMILY };
+export const CAROUSEL_CONTEXT = AUTHORING_CAROUSEL_CONTEXT as unknown as ReturnType<
+  typeof createContextKey<Context>
+>;
+export type { CarouselContext };
 export interface CarouselRootProps {
   index?: number;
   defaultIndex?: number;
@@ -55,37 +61,14 @@ export interface CarouselRootProps {
 export interface CarouselSlideProps {
   index?: number;
 }
-export const CAROUSEL_FAMILY = createAnatomyFamily('base-carousel', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    viewport: { cardinality: { min: 1, max: 1 } },
-    slide: { cardinality: { min: 0, max: '*' } },
-    previous: { cardinality: { min: 0, max: 1 } },
-    next: { cardinality: { min: 0, max: 1 } },
-  },
-});
-type Context = {
-  index: number;
-  count: number;
-  loop: boolean;
-  disabled: boolean;
-  orientation: 'horizontal' | 'vertical';
-  direction: 'ltr' | 'rtl';
-  slidesPerView: number;
-  minSlideSize: number;
-  visibleSlides: number;
-  maxIndex: number;
-  viewportRatio: number;
-  position: number;
-  dragging: boolean;
-};
-export const CAROUSEL_CONTEXT = createContextKey<Context>('base-carousel');
+type Context = CarouselContext;
+
 const updateContext = (run: RunHandle<any>, patch: Partial<Context>) => {
-  const current = run.context.read(CAROUSEL_CONTEXT);
+  const current = run.context.read(CAROUSEL_CONTEXT) as Context;
   if (
     Object.entries(patch).some(([key, value]) => !Object.is(current[key as keyof Context], value))
   )
-    run.context.update(CAROUSEL_CONTEXT, { ...current, ...patch });
+    run.context.update(CAROUSEL_CONTEXT, carouselContextPayload(current, patch));
 };
 function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
   def.anatomy.claim(CAROUSEL_FAMILY, { role: 'root' });
@@ -111,21 +94,24 @@ function setupRoot(def: DefHandle<CarouselRootProps, CarouselRootExposes>) {
     slidesPerView: 1,
     minSlideSize: 0,
   });
-  def.context.provide(CAROUSEL_CONTEXT, {
-    index: 0,
-    count: 0,
-    loop: false,
-    disabled: false,
-    orientation: 'horizontal',
-    direction: 'ltr',
-    slidesPerView: 1,
-    minSlideSize: 0,
-    visibleSlides: 1,
-    maxIndex: 0,
-    viewportRatio: 0,
-    position: 0,
-    dragging: false,
-  });
+  def.context.provide(
+    CAROUSEL_CONTEXT,
+    carouselContextPayload({
+      index: 0,
+      count: 0,
+      loop: false,
+      disabled: false,
+      orientation: 'horizontal',
+      direction: 'ltr',
+      slidesPerView: 1,
+      minSlideSize: 0,
+      visibleSlides: 1,
+      maxIndex: 0,
+      viewportRatio: 0,
+      position: 0,
+      dragging: false,
+    })
+  );
   def.context.subscribe(CAROUSEL_CONTEXT, (run, next, previous) => {
     if (owner && next && next.viewportRatio !== previous?.viewportRatio) publish(run);
   });
@@ -289,12 +275,12 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
   let nativePending = false;
   let committed: unknown[] = [];
   const publishViewport = (run: RunHandle<CarouselViewportProps>, patch: Partial<Context>) => {
-    const current = run.context.tryRead(CAROUSEL_CONTEXT);
+    const current = run.context.tryRead(CAROUSEL_CONTEXT) as Context | undefined;
     if (
       current &&
       Object.entries(patch).some(([key, value]) => !Object.is(current[key as keyof Context], value))
     )
-      run.context.tryUpdate(CAROUSEL_CONTEXT, { ...current, ...patch });
+      run.context.tryUpdate(CAROUSEL_CONTEXT, carouselContextPayload(current, patch));
   };
   const align = (run: RunHandle<CarouselViewportProps>) => {
     if (!mounted || dragging.get() || applying) return;
@@ -539,55 +525,3 @@ export const asCarouselSlide = defineAsHook<
   CarouselSlideAsHookContract
 >({ name: 'as-carousel-slide', setup: setupSlide });
 export const carouselSlide = definePrototype({ name: 'base-carousel-slide', setup: setupSlide });
-function navigation(delta: number) {
-  return (def: DefHandle<CarouselPreviousProps, CarouselPreviousExposes>) => {
-    const button = asButton();
-    const focus = asFocusable();
-    def.anatomy.claim(CAROUSEL_FAMILY, { role: delta < 0 ? 'previous' : 'next' });
-    const isDisabled = (run: RunHandle<CarouselPreviousProps>) => {
-      const c = run.context.read(CAROUSEL_CONTEXT);
-      return (
-        !!run.props.get().disabled ||
-        c.disabled ||
-        !c.count ||
-        (!c.loop && (delta < 0 ? c.index <= 0 : c.index >= c.maxIndex))
-      );
-    };
-    const sync = (run: RunHandle<CarouselPreviousProps>) => {
-      const disabled = isDisabled(run);
-      const states = button.stateHandles!;
-      states.disabled.set(disabled, 'carousel control availability');
-      focus.setDisabled(disabled);
-      if (disabled) {
-        states.hovered.set(false, 'carousel control disabled');
-        states.pressed.set(false, 'carousel control disabled');
-      }
-    };
-    def.context.subscribe(CAROUSEL_CONTEXT, sync);
-    def.lifecycle.onMounted(sync);
-    def.props.watchAll(sync);
-    def.event.on('press.commit', (run) => {
-      if (isDisabled(run)) return;
-      const c = run.context.read(CAROUSEL_CONTEXT);
-      callOwner(run, CAROUSEL_FAMILY, 'requestIndex', c.index + delta);
-    });
-  };
-}
-export const asCarouselPrevious = defineAsHook<
-  CarouselPreviousProps,
-  CarouselPreviousExposes,
-  CarouselNavigationAsHookContract
->({
-  name: 'as-carousel-previous',
-  setup: navigation(-1),
-});
-export const carouselPrevious = definePrototype({
-  name: 'base-carousel-previous',
-  setup: navigation(-1),
-});
-export const asCarouselNext = defineAsHook<
-  CarouselPreviousProps,
-  CarouselPreviousExposes,
-  CarouselNavigationAsHookContract
->({ name: 'as-carousel-next', setup: navigation(1) });
-export const carouselNext = definePrototype({ name: 'base-carousel-next', setup: navigation(1) });

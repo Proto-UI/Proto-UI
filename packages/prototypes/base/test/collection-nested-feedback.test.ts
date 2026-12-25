@@ -64,6 +64,11 @@ const hasDynamicLiquidFeedback = (family: string, component: string, part: strin
     component === 'data-table' ||
     component === 'message-scroller' ||
     (component === 'date-picker' && part === 'trigger'));
+// Carousel navigation and Message Scroller Jump are authored on the pure 0.4
+// Authoring API: their state paint is resolved into computed tokens rather than
+// static `data-[state]:` variants.
+const isAuthoring04 = (component: string) =>
+  component === 'carousel' || component === 'message-scroller';
 const disabledTokens = (family: string, component: string, part: string): string[] => {
   if (hasDynamicLiquidFeedback(family, component, part))
     return component === 'carousel' || component === 'date-picker'
@@ -79,6 +84,17 @@ const disabledTokens = (family: string, component: string, part: string): string
     // Liquid disabled commands withdraw optional material without whole-control
     // opacity (README: no opacity suppression for disabled commands).
     return ['data-[disabled]:cursor-default', 'data-[disabled]:shadow-none'];
+  if (isAuthoring04(component)) {
+    if (family === 'shadcn')
+      return component === 'carousel'
+        ? ['opacity-50', 'pointer-events-none']
+        : ['opacity-50', 'pointer-events-none', 'cursor-default', 'shadow-none'];
+    if (family === 'duostrap')
+      return component === 'carousel'
+        ? ['pointer-events-none', 'cursor-default']
+        : ['opacity-65', 'cursor-default', 'shadow-none'];
+    return ['opacity-50', 'pointer-events-none', 'cursor-default', 'shadow-none'];
+  }
   if (family === 'duostrap')
     return component === 'carousel'
       ? ['data-[disabled]:cursor-default']
@@ -87,9 +103,9 @@ const disabledTokens = (family: string, component: string, part: string): string
   return ['data-[disabled]:opacity-50'];
 };
 const focusVisibleToken = (family: string, component: string, part: string): string | null => {
-  if (hasDynamicLiquidFeedback(family, component, part)) return null;
+  if (hasDynamicLiquidFeedback(family, component, part) || isAuthoring04(component)) return null;
   if (family !== 'shadcn') return 'data-[focus-visible]:ring-2';
-  if (component === 'carousel' || component === 'message-scroller' || part === 'day')
+  if (part === 'day')
     // Profile-gated ring paints dynamically; asserted in the focused phase.
     return null;
   return 'data-[focus-visible]:forced-colors-focus-outline';
@@ -103,17 +119,14 @@ const pressedTokens = (family: string, component: string, part: string): string[
         : 'data-[pressed]:not-[data-disabled]:';
     return [`${selector}bg-muted`, `${selector}shadow-none`];
   }
-  if (family === 'shadcn')
-    // Multi-profile press paint is dynamic; asserted in the pressed phase.
+  if (family === 'shadcn' || isAuthoring04(component))
+    // Multi-profile or authoring feedback presses paint dynamically; asserted in the pressed phase.
     return [];
   if (family === 'brutalist' && part === 'day')
     // Flat grid day cell aligned with brutalist-calendar-day; no raised press translation.
     return [];
   const token = `data-[pressed]:not-[data-disabled]:${pressToken[family as keyof typeof pressToken]}`;
   if (family === 'duostrap') {
-    if (component === 'message-scroller')
-      // Jump consumes the shared Button recipe whose press paint is unguarded.
-      return [`data-[pressed]:${pressToken['duostrap']}`];
     if (part === 'day')
       return [`data-[pressed]:not-[data-disabled]:not-[data-selected]:${pressToken['duostrap']}`];
   }
@@ -123,6 +136,14 @@ const pressedTokens = (family: string, component: string, part: string): string[
 // New York profile and popup triggers intentionally register none.
 const dynamicPressed: Record<string, Record<string, string[]>> = {
   'liquid-glass': { carousel: ['shadow-xs'], 'data-table': ['shadow-xs'] },
+  brutalist: {
+    carousel: ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
+    'message-scroller': ['translate-x-1', 'translate-y-1', 'shadow-[0_0_0_0_#000]'],
+  },
+  duostrap: {
+    carousel: [pressToken.duostrap],
+    'message-scroller': [pressToken.duostrap],
+  },
   shadcn: {
     tree: ['translate-y-px'],
     'data-table': ['translate-y-px'],

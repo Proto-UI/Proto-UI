@@ -157,14 +157,6 @@
       "entries": [
         {
           "kind": "asHook",
-          "name": "as-carousel-next"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-carousel-previous"
-        },
-        {
-          "kind": "asHook",
           "name": "as-carousel-root"
         },
         {
@@ -177,14 +169,6 @@
         },
         {
           "kind": "prototype",
-          "name": "base-carousel-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-carousel-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "base-carousel-root"
         },
         {
@@ -194,6 +178,32 @@
         {
           "kind": "prototype",
           "name": "base-carousel-viewport"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/carousel/next.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-carousel-next"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-carousel-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/carousel/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "asHook",
+          "name": "as-carousel-previous"
+        },
+        {
+          "kind": "prototype",
+          "name": "base-carousel-previous"
         }
       ]
     },
@@ -667,12 +677,21 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/base/src/message-scroller/jump.proto.ts",
       "entries": [
         {
           "kind": "asHook",
           "name": "as-message-scroller-jump"
         },
+        {
+          "kind": "prototype",
+          "name": "base-message-scroller-jump"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/base/src/message-scroller/message-scroller.proto.ts",
+      "entries": [
         {
           "kind": "asHook",
           "name": "as-message-scroller-root"
@@ -680,10 +699,6 @@
         {
           "kind": "asHook",
           "name": "as-message-scroller-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-message-scroller-jump"
         },
         {
           "kind": "prototype",
@@ -1421,14 +1436,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "brutalist-carousel-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "brutalist-carousel-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "brutalist-carousel-root"
         },
         {
@@ -1438,6 +1445,24 @@
         {
           "kind": "prototype",
           "name": "brutalist-carousel-viewport"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/carousel/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-carousel-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/carousel/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "brutalist-carousel-previous"
         }
       ]
     },
@@ -1856,12 +1881,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/brutalist/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/brutalist/src/message-scroller/jump.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "brutalist-message-scroller-jump"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/brutalist/src/message-scroller/message-scroller.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "brutalist-message-scroller-root"
@@ -2499,14 +2529,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "duostrap-carousel-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "duostrap-carousel-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "duostrap-carousel-root"
         },
         {
@@ -2516,6 +2538,24 @@
         {
           "kind": "prototype",
           "name": "duostrap-carousel-viewport"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-carousel-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/carousel/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "duostrap-carousel-previous"
         }
       ]
     },
@@ -2925,12 +2965,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/duostrap/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/duostrap/src/message-scroller/jump.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-message-scroller-jump"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/message-scroller/message-scroller.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-message-scroller-root"
@@ -3541,14 +3586,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "liquid-glass-carousel-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-carousel-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "liquid-glass-carousel-root"
         },
         {
@@ -3558,6 +3595,24 @@
         {
           "kind": "prototype",
           "name": "liquid-glass-carousel-viewport"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/carousel/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-carousel-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/carousel/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "liquid-glass-carousel-previous"
         }
       ]
     },
@@ -3958,12 +4013,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/liquid-glass/src/message-scroller/jump.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "liquid-glass-message-scroller-jump"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/liquid-glass/src/message-scroller/message-scroller.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "liquid-glass-message-scroller-root"
@@ -4565,14 +4625,6 @@
       "entries": [
         {
           "kind": "prototype",
-          "name": "shadcn-carousel-next"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-previous"
-        },
-        {
-          "kind": "prototype",
           "name": "shadcn-carousel-root"
         },
         {
@@ -4582,6 +4634,24 @@
         {
           "kind": "prototype",
           "name": "shadcn-carousel-viewport"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/carousel/next.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-carousel-next"
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/carousel/previous.proto.ts",
+      "entries": [
+        {
+          "kind": "prototype",
+          "name": "shadcn-carousel-previous"
         }
       ]
     },
@@ -4955,12 +5025,17 @@
       ]
     },
     {
-      "file": "packages/prototypes/shadcn/src/message-scroller/message-scroller.proto.ts",
+      "file": "packages/prototypes/shadcn/src/message-scroller/jump.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "shadcn-message-scroller-jump"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/shadcn/src/message-scroller/message-scroller.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "shadcn-message-scroller-root"

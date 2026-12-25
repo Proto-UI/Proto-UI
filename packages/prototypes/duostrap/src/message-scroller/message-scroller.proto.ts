@@ -3,16 +3,12 @@ import type {
   MessageScrollerRootExposes,
   MessageScrollerViewportProps,
   MessageScrollerViewportExposes,
-  MessageScrollerJumpProps,
-  MessageScrollerJumpExposes,
 } from '@proto.ui/prototypes-base/message-scroller';
 import { definePrototype, tw } from '@proto.ui/core';
 import {
   asMessageScrollerRoot,
   asMessageScrollerViewport,
-  asMessageScrollerJump,
 } from '@proto.ui/prototypes-base/message-scroller';
-import { setupButtonVisual } from '../button/visual';
 export type * from '@proto.ui/prototypes-base/message-scroller';
 
 // Proto extension: Duostrap supplies the typography, panel chrome and
@@ -60,21 +56,3 @@ export const messageScrollerViewport = definePrototype<
   },
 });
 export { messageScrollerViewport as duostrapMessageScrollerViewport };
-
-export const messageScrollerJump = definePrototype<
-  MessageScrollerJumpProps,
-  MessageScrollerJumpExposes
->({
-  name: 'duostrap-message-scroller-jump',
-  modules: asMessageScrollerJump.modules,
-  setup(def) {
-    const inherited = asMessageScrollerJump();
-    const button = inherited.getAsHookHandle!('as-button');
-    if (!button?.stateHandles)
-      throw new Error('[duostrap-message-scroller-jump] Base Button facts required.');
-    setupButtonVisual(def, button.stateHandles);
-    def.feedback.style.use(tw('absolute bottom-3 right-4 z-10'));
-    return inherited.render;
-  },
-});
-export { messageScrollerJump as duostrapMessageScrollerJump };

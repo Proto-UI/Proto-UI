@@ -174,7 +174,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[disabled]:bg-[#e6e6e6]',
     'data-[disabled]:bg-[#e6e6e6_none_0_0_repeat-x]',
     'data-[disabled]:bg-[#eee]',
-    'data-[disabled]:border-border',
     'data-[disabled]:cursor-default',
     'data-[disabled]:cursor-not-allowed',
     'data-[disabled]:no-underline',

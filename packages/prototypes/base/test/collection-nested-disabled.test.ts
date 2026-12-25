@@ -31,15 +31,18 @@ for (const [family, atoms] of Object.entries(families)) {
     expect(previous.getAttribute('aria-disabled')).toBe('true');
     const style = previous.getAttribute('data-pui-style') ?? '';
     const tokens = style.split(/\s+/);
-    expect(tokens, 'required disabled family rule is not registered').toContain(
-      // Bootstrap bakes the disabled opacity into its glyph recipe and registers
-      // the cursor; liquid withdraws material instead of whole-control opacity.
-      family === 'liquid-glass'
-        ? 'cursor-default'
-        : family === 'duostrap'
-          ? 'data-[disabled]:cursor-default'
-          : 'data-[disabled]:opacity-50'
-    );
+    // Carousel navigation is authored on the pure 0.4 Authoring API, so its
+    // disabled rule resolves into computed tokens instead of a static variant.
+    if (family === 'liquid-glass')
+      expect(tokens, 'required disabled family rule is not registered').toContain('cursor-default');
+    else if (family === 'duostrap')
+      expect(tokens, 'required disabled family rule is not registered').toEqual(
+        expect.arrayContaining(['pointer-events-none', 'cursor-default'])
+      );
+    else
+      expect(tokens, 'required disabled family rule is not registered').toEqual(
+        expect.arrayContaining(['opacity-50', 'pointer-events-none'])
+      );
     if (family === 'liquid-glass') {
       // Material-owning controls resolve the disabled candidate dynamically.
       expect(tokens).toEqual(
