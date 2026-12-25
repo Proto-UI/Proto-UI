@@ -20,11 +20,13 @@ final class StylesTouch: XCTestCase {
     continueAfterFailure = true
     for scheme in ["light", "dark"] {
       var app = start("context", scheme)
-      app.images["Photo"].firstMatch.press(forDuration: 1.2)
+      app.images["Photo"].firstMatch.press(forDuration: 1.5)
+      XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 5), "The context menu did not open")
       try save("context-\(scheme)")
 
       app = start("pickers", scheme)
       app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Menu'")).firstMatch.tap()
+      XCTAssert(app.buttons["Three"].firstMatch.waitForExistence(timeout: 5), "The picker did not open")
       try save("picker-open-\(scheme)")
 
       app = start("pickers", scheme)

@@ -50,7 +50,7 @@ White on the normal primary colour has a contrast of about 3.5:1. That is Apple'
 
 ## The parts as apps use them
 
-Captures `styles`, run 51716890056: stock parts of SwiftUI, UIKit and AppKit without any styling, light and dark. iOS 26.2 is the simulator at 3 pixels per point. macOS 26.7 is a hosted machine at 1 pixel per point, so its sizes are good to 1 pt. Sizes are in pt. Text is 17 on iOS and 13 on macOS where nothing else is said.
+Captures `styles`, runs 51716890056 and 51721189441: stock parts of SwiftUI, UIKit and AppKit without any styling, light and dark. iOS 26.2 is the simulator at 3 pixels per point. macOS 26.7 is a hosted machine at 1 pixel per point, so its sizes are good to 1 pt. Sizes are in pt. Text is 17 on iOS and 13 on macOS where nothing else is said.
 
 ### Forms and fields
 
@@ -76,10 +76,11 @@ Captures `styles`, run 51716890056: stock parts of SwiftUI, UIKit and AppKit wit
 | One setting | switch in a row | switch 36 × 16 in a grouped form, otherwise a checkbox |
 | Checkbox, radio | do not exist | 16 wide, no border, `#e6e6e6` when off, blue with a white mark when on |
 | Several of a list | blue tick at the end of the row; in edit mode a round mark of 22 in front and a grey row | rows with a blue fill |
-| One of a list | grey value with a small double arrow at the end of the row | the same with the arrow in a grey circle; alone a grey button 24 high |
+| One of a list | value with a small double arrow at the end of the row, blue or grey; or rows with a blue tick; the chosen row of the menu has a tick in front | the same with the arrow in a grey circle; alone a grey button 24 high |
 | Segmented control | see the table above | 24 high, radius 6, selected part blue |
-| Disclosure | not captured yet | a small arrow in front of the label, no box |
-| Date | a wheel in a card, the chosen line on a grey band about 30 high | a field with a stepper; a small calendar with a grey square for the chosen day |
+| Disclosure | a row of 52 with a small arrow at the end, right when closed, down when open; the content follows as rows, 20 further in | a small arrow in front of the label, no box |
+| Date | two grey capsules 36 high for day and time, blue text while open; or a wheel in a card, the chosen line on a grey band about 30 high | a field with a stepper; a small calendar with a grey square for the chosen day |
+| Calendar | in a card, or on glass below the capsule: days 20 in circles of 44, chosen day blue and semibold on `#0088ff` at 12 %; weekdays 13 semibold grey capitals; month 17 semibold at the start, two arrows at the end; no lines between days | 139 × 148 with small text and a hairline around it |
 
 ### Buttons
 
@@ -359,4 +360,3 @@ The recording has only about ten different frames per second during these moveme
 
 - Fits for the switch, slider, segmented control, menu, popover, alert and sheet. The gestures are recorded.
 - A menu over a complex background, and a menu row under a finger.
-- The calendar.
