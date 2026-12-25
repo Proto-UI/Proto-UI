@@ -324,14 +324,27 @@ const targets = {
       ),
       'duostrap/collapsible/content',
       'duostrap/drawer/header',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/async-region/root`,
+        `${library}/dropdown/separator`,
+        `${library}/toolbar/separator`,
+      ]),
     ],
     warns: [
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/content labelledBy`
-      ),
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
-        (library) => `${library}/tabs/list orientation`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tabs/content labelledBy`,
+        `${library}/async-region/root busy`,
+        `${library}/dropdown/separator orientation`,
+        `${library}/dropdown/separator separator`,
+        `${library}/toolbar/separator orientation`,
+        `${library}/toolbar/separator separator`,
+        `${library}/fieldset/root describedBy`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/tabs/list orientation`,
+        `${library}/dropdown/trigger hasPopup`,
+        `${library}/popover/trigger hasPopup`,
+      ]),
     ],
   },
 };

@@ -1040,7 +1040,9 @@ function dropUnusedFacts(
       }
       const binding = realizations[cap.kind];
       if (cap.kind !== 'accessible' || !('unexpressed' in binding)) return cap;
-      const facts = binding.unexpressed?.filter(({ role }) => role === cap.meta?.role) ?? [];
+      const facts =
+        binding.unexpressed?.filter(({ role }) => role === undefined || role === cap.meta?.role) ??
+        [];
       const relations = cap.meta?.relations ?? [];
       const inputs = cap.inputs.filter(({ name, source }) => {
         const fact = facts.find((fact) => 'input' in fact && fact.input === name);
@@ -1056,8 +1058,13 @@ function dropUnusedFacts(
         if (fact) warn(`accessible ${key}`, fact.reason, reader || cap.source);
         return !fact;
       });
-      if (inputs.length === cap.inputs.length && kept.length === relations.length) return cap;
+      const roleName = cap.meta?.role;
+      const roleReason = roleName ? binding.unexpressedRoles?.[roleName] : undefined;
+      if (roleReason) warn(`accessible ${roleName} role`, roleReason, cap.source);
+      if (inputs.length === cap.inputs.length && kept.length === relations.length && !roleReason)
+        return cap;
       const { relations: _, ...meta } = cap.meta ?? {};
+      if (roleReason) delete meta.role;
       return { ...cap, inputs, meta: kept.length ? { ...meta, relations: kept } : meta };
     });
     if (

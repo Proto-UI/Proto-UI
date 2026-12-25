@@ -249,21 +249,24 @@ const flutter = {
       'treeHidden',
     ],
     hostLimits: {
-      busy: 'Flutter Semantics has no busy property.',
       orientation: FLUTTER_NO_ORIENTATION,
     },
     unexpressed: [
-      {
-        role: 'tablist',
-        input: 'orientation',
-        reason: FLUTTER_NO_ORIENTATION,
-      },
+      { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
+      { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
+      { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
+      { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
+      { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
+      { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       {
         role: 'tabpanel',
         relation: 'labelledBy',
         reason: 'Flutter Semantics has no labelledBy relation.',
       },
     ],
+    unexpressedRoles: {
+      separator: 'Flutter Semantics has no separator role.',
+    },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
       role: ['button', 'checkbox', 'group', 'heading', 'tab', 'tablist', 'tabpanel'],

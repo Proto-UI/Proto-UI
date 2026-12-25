@@ -45,9 +45,9 @@ const ACCESSIBLE_STATE_INPUTS = Object.fromEntries(
   ])
 ) as Record<AuthoringAccessibleStateKey, CapabilityInputKind>;
 
-/** One input or relation, dropped with a warning on one static role. */
+/** One input or relation, dropped with a warning on one static role, or on every role when omitted. */
 export type UnexpressedFact<Input extends string = string> = {
-  readonly role: string;
+  readonly role?: string;
   readonly reason: string;
 } & ({ readonly input: Input } | { readonly relation: string });
 
@@ -59,8 +59,10 @@ export interface CapabilityTargetBinding {
   inputs?: readonly string[];
   /** Inputs the host framework itself cannot express, with the fact that decides it. */
   hostLimits?: Readonly<Record<string, string>>;
-  /** Facts the host has no property for, which a component with this static role compiles without. */
+  /** Facts the host has no property for, which a component compiles without (filtered by role when set). */
   unexpressed?: readonly UnexpressedFact[];
+  /** Static roles the host has no role value for, with the reason, which compile without the role. */
+  unexpressedRoles?: Readonly<Record<string, string>>;
   modes?: readonly string[];
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
@@ -311,6 +313,7 @@ export type CapabilitySlice<K extends CapabilityKind> = {
   readonly inputs?: readonly (keyof Row<K>['inputs'] & string)[];
   readonly hostLimits?: { readonly [N in keyof Row<K>['inputs'] & string]?: string };
   readonly unexpressed?: readonly UnexpressedFact<keyof Row<K>['inputs'] & string>[];
+  readonly unexpressedRoles?: Readonly<Record<string, string>>;
   readonly modes?: Row<K> extends { modes: readonly (infer M)[] } ? readonly M[] : never;
   readonly policies?: Row<K> extends { policies: infer P extends Record<string, readonly string[]> }
     ? { readonly [N in keyof P]?: readonly P[N][number][] }
