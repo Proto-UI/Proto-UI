@@ -82,7 +82,7 @@ cases:
       - D-WEB-COMPONENT-SHADOW-STYLE-0001-E
     expectation: one-source-drives-css-and-runtime-meta-without-pull-only-color-scheme-override
   - id: T-WEB-COMPONENT-SHADOW-STYLE-0001-CASE-PRIVATE-META-COMPOSITION
-    title: The private split getter reserves colorScheme and delegates every other meta key
+    title: The private split getter reserves both color-scheme names and delegates every other meta key
     covers:
       - D-WEB-COMPONENT-SHADOW-STYLE-0001-E
       - D-WEB-COMPONENT-SHADOW-STYLE-0001-I
@@ -385,6 +385,9 @@ sources:
   - path: packages/adapters/web-component/test/shadow-style-artifact.test.ts
   - path: packages/adapters/web-component/test/types.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The meta composition case also covers preference.colorScheme.
   - version: 0.3.0-alpha.0
     change: revised
     summary: Added executable evidence for the trusted generated-companion and non-authenticating receipt boundary while retaining canonical checks for governed cross-boundary recipes.
