@@ -148,7 +148,11 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     compiles: gpui,
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -167,7 +171,11 @@ const targets = {
           )
         ),
       }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/toggle-group/root`

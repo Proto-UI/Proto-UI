@@ -4,14 +4,14 @@ title: Liquid Toggle semantics, material ownership and delivery evidence
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale: Local semantic and translation checks do not establish exact-head optical or native/compiler acceptance.
-summary: Test one Base owner, persistent active versus transient press, stable decorative text/icon selection markers and accessible names, candidate cardinality, same-state opaque restoration, source-bound selected tint and real four-Web optical/fallback delivery.
+summary: Test one Base owner, persistent active versus transient press, unchanged content and accessible names, candidate cardinality, same-state opaque restoration, source-bound selected tint and real four-Web optical/fallback delivery.
 cases:
   - id: T-LIQUID-GLASS-TOGGLE-0001-CASE-SEMANTIC
-    title: Base identity, controlled and uncontrolled selection, stable text/icon markers, accessible names, focus and disabled cancellation
+    title: Base identity, controlled and uncontrolled selection, unchanged content, accessible names, focus and disabled cancellation
     covers: [P-LIQUID-GLASS-TOGGLE-BASE, P-LIQUID-GLASS-TOGGLE-VISUAL]
-    expectation: base-owned-selection-with-noncolor-fixed-geometry
+    expectation: base-owned-selection-with-fixed-geometry
   - id: T-LIQUID-GLASS-TOGGLE-0001-CASE-MATERIAL
-    title: One slot and candidate, active glass retention, raw removal and no-provider fallback
+    title: Controlled value and the tinted candidate while on; the shared command suite covers press, focus, disabled and raw removal
     covers: [P-LIQUID-GLASS-TOGGLE-MATERIAL, P-LIQUID-GLASS-TOGGLE-GATES]
     expectation: complete-regular-material-or-readable-opaque-fallback
   - id: T-LIQUID-GLASS-TOGGLE-0001-CASE-DELIVERY
@@ -31,7 +31,7 @@ cases:
     expectation: real-four-web-optical-and-fallback-input-evidence
     notes:
       - Preserve all eleven original complete browser scenarios and their source, input, preference, controlled, geometry and cleanup assertions. Replace only the superseded same-fill or same-foreground restrictions with state-specific governed palette assertions.
-      - Frozen same-source tint and zero-refraction controls plus nonempty decoded content-pixel contrast prove more than transparent host CSS or changing image hashes. The currentColor check in permanently reserved space replaces underline for text and icon-only content. Verify equal permanent leading/trailing reserves and actual content-to-control center alignment in LTR and RTL, compact symmetric padding, same-instance content and outer geometry, preserved names, disabled selected markers and separate focus cues. No platform Differentiate Without Color preference mapping is claimed; native and exact-head browser results remain separate.
+      - Frozen same-source tint and zero-refraction controls plus nonempty decoded content-pixel contrast prove more than transparent host CSS or changing image hashes. Verify that the content stays centered and the outer geometry the same in both states, in LTR and RTL, with separate focus cues. No platform Differentiate Without Color preference mapping is claimed; native and exact-head browser results remain separate.
 implementations:
   - id: liquid-glass-toggle-contract
     kind: module-test
@@ -64,6 +64,9 @@ exercises:
 sources:
   - path: packages/prototypes/liquid-glass/test/toggle.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the cases that repeated the shared command suite or asserted the old press candidates, and those for the removed check.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.

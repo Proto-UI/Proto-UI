@@ -1,9 +1,5 @@
-import {
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-  COMMAND_FOCUS,
-  COMMAND_DISABLED,
-} from '../interactive-surface';
+import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
+import { setupGlassCommand } from '../glass-command';
 import type {
   DatePickerRootProps,
   DatePickerRootExposes,
@@ -37,11 +33,6 @@ export interface LiquidGlassDatePickerContentProps extends DatePickerContentProp
   material?: 'auto' | 'opaque';
 }
 
-const TRIGGER_FILLS = {
-  regular: 'bg-secondary text-secondary-foreground',
-  prominent: 'bg-primary text-primary-foreground',
-} as const;
-
 export const datePickerRoot = definePrototype<DatePickerRootProps, DatePickerRootExposes>({
   name: 'liquid-glass-date-picker-root',
   modules: asDatePickerRoot.modules,
@@ -71,78 +62,12 @@ export const datePickerTrigger = definePrototype<
   name: 'liquid-glass-date-picker-trigger',
   modules: asDatePickerTrigger.modules,
   setup(def) {
-    def.props.define({
-      variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-    });
-    def.props.setDefaults({ variant: 'regular', material: 'auto' });
     const behavior = asDatePickerTrigger();
     const states = behavior.getAsHookHandle?.('as-popover-trigger')?.stateHandles;
     if (!states)
       throw new Error('[liquid-glass-date-picker] Required inherited state is unavailable.');
-    def.feedback.style.use(
-      tw(
-        'min-w-0 max-w-full inline-flex min-h-9 items-center justify-between gap-2 rounded-full border border-border px-4 py-2 font-sans text-sm font-medium text-start select-none cursor-pointer shadow-sm transition-shadow'
-      )
-    );
-    (Object.keys(TRIGGER_FILLS) as Array<keyof typeof TRIGGER_FILLS>).forEach((variant) => {
-      def.rule({
-        when: (w) => w.prop('variant').eq(variant),
-        intent: (i) => i.feedback.style.use(tw(TRIGGER_FILLS[variant])),
-      });
-    });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    for (const variant of ['regular', 'prominent'] as const) {
-      for (const phase of [false, true]) {
-        def.rule({
-          when: (w) =>
-            w.all(
-              w.prop('variant').eq(variant),
-              w.prop('material').eq('auto'),
-              w.state(states.disabled).eq(false),
-              w.state(states.pressed).eq(phase)
-            ),
-          intent: (i) =>
-            i.feedback.material.use({
-              intent: 'liquid-glass',
-              variant: 'regular',
-              ...(variant === 'prominent' ? { tint: 'style-fill' as const } : {}),
-              deformation: {
-                kind: 'press',
-                phase: phase ? 'pressed' : 'rest',
-                contact: 'pointer',
-              },
-            }),
-        });
-      }
-    }
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(states.hovered).eq(true),
-          w.state(states.pressed).eq(false),
-          w.state(states.disabled).eq(false),
-          w.state(states.focusVisible).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(states.pressed).eq(true), w.state(states.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-    });
-    def.rule({
-      when: (w) => w.state(states.focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(states.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground')),
-    });
+    setupGlassCommand(def, states, 'variant');
+    def.feedback.style.use(tw('min-w-0 max-w-full justify-between text-start'));
     return behavior.render;
   },
 });

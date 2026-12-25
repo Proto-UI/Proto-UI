@@ -70,11 +70,11 @@ export type SelectTriggerExposes = {
 };
 
 export type SelectCommandStateHandles = {
-  disabled: State<boolean>;
+  disabled: ObservedStateHandle<boolean, SelectTriggerProps>;
   hovered: State<boolean>;
   focused: ObservedStateHandle<boolean, SelectTriggerProps>;
   focusVisible: ObservedStateHandle<boolean, SelectTriggerProps>;
-  pressed: State<boolean>;
+  pressed: ObservedStateHandle<boolean, SelectTriggerProps>;
 };
 export type SelectTriggerAsHookContract = {
   state: SelectCommandStateHandles & { placeholder: State<boolean> };

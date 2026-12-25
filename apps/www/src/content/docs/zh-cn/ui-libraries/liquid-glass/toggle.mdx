@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Toggle 继承 [Base Toggle](/zh-cn/ui-libraries/base/toggle/) 的持久开关语义，未激活时使用中性 `regular` 玻璃表面，激活时切换为主色染色玻璃，并通过对称预留空间的 `currentColor` 勾选标记在不改变胶囊尺寸的前提下提供非颜色选中提示。
+Liquid Glass Toggle 继承 [Base Toggle](/zh-cn/ui-libraries/base/toggle/) 的持久开关语义，未激活时使用中性 `regular` 玻璃表面，激活时变为蓝色玻璃。和苹果的按钮式开关一样，不在文字旁添加任何标记。
 
 ## 预览
 
@@ -81,7 +81,7 @@ Liquid Glass Toggle 继承 [Base Toggle](/zh-cn/ui-libraries/base/toggle/) 的�
 
 ### 禁用
 
-禁用态撤回光学候选并保留高对比度不透明回退与激活态勾选标记，阻止激活交互。
+禁用时文字仍然可读，并且不能激活。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toggle-disabled"
