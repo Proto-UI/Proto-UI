@@ -23,9 +23,6 @@ jobs:
   intranet-preview-checks:
     uses: ./.github/workflows/intranet-preview-checks.yml
 
-  material-source-specializer:
-    uses: ./.github/workflows/material-source-specializer.yml
-
   production-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

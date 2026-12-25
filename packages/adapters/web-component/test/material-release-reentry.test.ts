@@ -5,7 +5,7 @@ import {
   type FinalStyleSink,
 } from '../../../modules/feedback/src/material/final-style-sink';
 import type { OwnedMaterialConfig } from '../../../modules/feedback/src/material/owned-slot';
-import button from '../../../../experiments/material-specializer/button.proto';
+import button from './fixtures/owned-material-button.proto';
 import { createOwnedTwTokenApplier } from '../src/feedback-style';
 import {
   createOwnedTextureVisualSink,
