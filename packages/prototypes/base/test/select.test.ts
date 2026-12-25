@@ -116,6 +116,7 @@ describe('prototypes/base: select', () => {
     expect(root.getExposes().textValue.get()).toBe('Beta');
     expect(value.getExposes().displayValue.get()).toBe('Beta');
     expect(value.textContent).toBe('Beta');
+    expect(value.getAttribute('data-display-value')).toBe('Beta');
     expect(
       root
         .getExposes()
@@ -772,14 +773,17 @@ describe('prototypes/base: select', () => {
     );
     expect(value.getExposes().displayValue.get()).toBe('missing');
     expect(value.textContent).toBe('missing');
+    expect(value.getAttribute('data-display-value')).toBe('missing');
 
     setElementProps(root, { value: '' });
     await flush();
     expect(value.textContent).toBe('Initial placeholder');
+    expect(value.getAttribute('data-display-value')).toBe('Initial placeholder');
     setElementProps(value, { placeholder: 'Updated placeholder' });
     await flush();
     expect(value.getExposes().displayValue.get()).toBe('Updated placeholder');
     expect(value.textContent).toBe('Updated placeholder');
+    expect(value.getAttribute('data-display-value')).toBe('Updated placeholder');
     expect(value.getExposes()).not.toHaveProperty('focusSelf');
     expect(value.getExposes()).not.toHaveProperty('click');
   });

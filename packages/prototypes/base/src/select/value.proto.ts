@@ -18,14 +18,10 @@ export const asSelectValue: AsHook<SelectValueHookResult> = defineAsHook<SelectV
     });
     const context = def.context.consume(SELECT_AUTHORING_CONTEXT);
     const displayValue = def.state.define<string>('displayValue', {
-      initialize: (read) => {
-        const ctx = read.get(context);
-        return ctx.textValue !== ''
-          ? ctx.textValue
-          : ctx.value !== ''
-            ? ctx.value
-            : read.get(props.placeholder);
-      },
+      // Seed from the placeholder so bridge inference sees a string state; the
+      // initializer dry-run cannot resolve context, and a failed dry-run falls
+      // back to a boolean bridge state (publishing data-display-value="").
+      initialize: (read) => read.get(props.placeholder),
     });
     const syncDisplayValue = def.action('syncDisplayValue', (run) => {
       const ctx = run.get(context);
