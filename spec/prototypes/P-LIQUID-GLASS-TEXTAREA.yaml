@@ -13,7 +13,7 @@ criteria:
       en: Invoke asTextareaRoot() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-TEXTAREA-VISUAL
     text:
-      en: 'Shares the Input-family field recipe with multiline geometry; no second editor or material owner. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
+      en: 'Shares the Input-family field recipe with multiline geometry; no second editor or material owner. The paint is flat: a grey fill without an outline unless contrast is increased, and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.'
   - id: P-LIQUID-GLASS-TEXTAREA-FIELD-COMPOSITION
     text:
       en: The public fieldTextarea entry composes asFieldTextarea once with the same editor and family paint; the optional Field binding remains sole owner of invalid, pending, policy and relationships, and ordinary Root retains independent explicit-label semantics.
@@ -45,6 +45,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Removed glass and the material prop. The part is flat content paint, as in Apple's grouped forms.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The field is a grey fill without an outline, as in an iOS 26 alert. The outline returns with increased contrast.
 tags:
   - prototype
   - liquid-glass
