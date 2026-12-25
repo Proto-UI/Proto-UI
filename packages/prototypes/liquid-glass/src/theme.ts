@@ -49,6 +49,8 @@ export const THEME = {
     'destructive-glass': '#f8343a',
     'primary-ink': '#0061cc',
     'primary-strong': '#1e6ef4',
+    // The selected tab of Apple's tab bar.
+    'primary-bar': '#007ef5',
     'destructive-strong': '#e9152d',
     'strong-foreground': '#ffffff',
     'fill': 'rgb(0 0 0 / 0.12)',
@@ -99,6 +101,7 @@ export const THEME = {
     'destructive-glass': '#ff525a',
     'primary-ink': '#5cb8ff',
     'primary-strong': '#5cb8ff',
+    'primary-bar': '#1bacff',
     'destructive-strong': '#ff6165',
     'strong-foreground': '#000000',
     'fill': 'rgb(255 255 255 / 0.11)',
