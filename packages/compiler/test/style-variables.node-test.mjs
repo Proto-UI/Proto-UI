@@ -128,8 +128,12 @@ test('a style that reads a state without a value has a located error', () => {
         located('style-variable'),
         `${id}, ${target}`
       );
-  for (const emit of [emitFlutter, emitGpui])
-    assert.throws(() => emit(component('base/level-own')), located('host-lowering'));
+  const flutter = emitFlutter(component('base/level-own'));
+  assert.match(flutter, /protoStyleTokens/);
+  assert.match(flutter, /protoFormatNumber/);
+  const gpui = emitGpui(component('base/level-own'));
+  assert.match(gpui, /p::style_tokens_vars/);
+  assert.match(gpui, /p::format_number/);
 });
 
 test('M-EXPOSE-STATE-WEB-0001-G: compiled roots emit style-read CSS variables and no data-* mirrors', async () => {

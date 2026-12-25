@@ -321,6 +321,30 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   const gpuiSelectedRust = emitGpui(gpuiSelectedIr);
   assert.match(gpuiSelectedRust, /\.aria_selected\(/);
 
+  const gpuiPopupIr = produce(
+    `
+    import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'gpui-popup',
+      setup(def) {
+        const props = def.props.define({
+          hasPopup: {
+            type: 'enum',
+            options: ['false', 'true', 'menu', 'listbox', 'tree', 'grid', 'dialog'],
+            default: 'menu',
+          },
+        });
+        asAccessible().state('hasPopup', props.hasPopup);
+        return (r) => r.el('div', {}, ['Trigger']);
+      },
+    });
+  `,
+    'GpuiPopup'
+  );
+  const gpuiPopupRust = emitGpui(gpuiPopupIr);
+  assert.match(gpuiPopupRust, /p::accessible_has_popup\(/);
+  assert.match(gpuiPopupRust, /g::accesskit::HasPopup::Menu/);
+
   const gpuiCheckboxFlagsIr = produce(
     `
     import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
@@ -376,15 +400,9 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   );
 
   // GPUI fails closed cleanly on web-only ARIA states.
-  for (const state of ['expanded', 'hasPopup', 'modal', 'rowCount']) {
+  for (const state of ['modal', 'rowCount']) {
     const ir = produce(
-      ARCHETYPES[
-        state === 'expanded' || state === 'hasPopup'
-          ? 'DialogTrigger'
-          : state === 'modal'
-            ? 'DialogContent'
-            : 'DataTableRoot'
-      ],
+      ARCHETYPES[state === 'modal' ? 'DialogContent' : 'DataTableRoot'],
       `GpuiReject_${state}`
     );
     // Strip role metadata so we specifically exercise the input rejection boundary on GPUI.

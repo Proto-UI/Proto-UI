@@ -170,6 +170,7 @@ const gpui = {
       'readOnly',
       'required',
       'expanded',
+      'hasPopup',
       'selected',
       'busy',
       'role',

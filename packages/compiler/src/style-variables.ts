@@ -169,6 +169,9 @@ export function styleVariables(ir: ComponentIR): Map<string, readonly StyleVaria
   return new Map([...published].map(([id, variables]) => [id, [...variables.values()]]));
 }
 
+/** Whether only the supplying body reads a variable, so its state value is local to that body. */
+export const isOwnStyleVariable = (variable: StyleVariable): boolean => variable.inherited !== true;
+
 /** A native style resolver receives the tokens only, so it cannot know the value of a state. */
 export function refuseStyleVariables(
   target: string,

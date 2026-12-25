@@ -33,7 +33,7 @@ pub use svg::SvgBuilder;
 pub use transition::{transition, Timing};
 
 use gpui::{accesskit as ak, *};
-use std::{collections::VecDeque, mem, panic::Location, rc::Rc};
+use std::{borrow::Cow, collections::VecDeque, mem, panic::Location, rc::Rc};
 
 pub fn release_after_update<T: 'static>(cx: &mut App, v: T) {
     if mem::needs_drop::<T>() {
@@ -88,6 +88,80 @@ pub fn style_tokens_timed(
             timing.read(token);
             resolve(token, style);
         }
+    }
+}
+fn resolve_style_token<'a>(token: &'a str, vars: &'a [(&str, String)]) -> Cow<'a, str> {
+    if !token.contains("var(") {
+        return Cow::Borrowed(token);
+    }
+    let mut out = String::with_capacity(token.len());
+    let mut rest = token;
+    let mut changed = false;
+    while let Some(start) = rest.find("var(") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 4..];
+        if let Some(end) = after.find(')') {
+            let expression = &after[..end];
+            let name = expression.split(',').next().unwrap_or("").trim();
+            if let Some((_, value)) = vars.iter().find(|(key, _)| *key == name) {
+                out.push_str(value);
+                rest = &after[end + 1..];
+                changed = true;
+                continue;
+            }
+        }
+        out.push_str("var(");
+        rest = after;
+    }
+    if !changed {
+        return Cow::Borrowed(token);
+    }
+    out.push_str(rest);
+    Cow::Owned(out)
+}
+pub fn style_token_vars(
+    token: &str,
+    vars: &[(&str, String)],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+) {
+    let resolved = resolve_style_token(token, vars);
+    if let Some(resolve) = resolve {
+        resolve(&resolved, style);
+    }
+}
+pub fn style_token_vars_timed(
+    token: &str,
+    vars: &[(&str, String)],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+    timing: &mut Timing,
+) {
+    let resolved = resolve_style_token(token, vars);
+    timing.read(&resolved);
+    if let Some(resolve) = resolve {
+        resolve(&resolved, style);
+    }
+}
+pub fn style_tokens_vars(
+    tokens: &[&str],
+    vars: &[(&str, String)],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+) {
+    for &token in tokens {
+        style_token_vars(token, vars, resolve, style);
+    }
+}
+pub fn style_tokens_vars_timed(
+    tokens: &[&str],
+    vars: &[(&str, String)],
+    resolve: Option<&dyn Fn(&str, &mut StyleRefinement)>,
+    style: &mut StyleRefinement,
+    timing: &mut Timing,
+) {
+    for &token in tokens {
+        style_token_vars_timed(token, vars, resolve, style, timing);
     }
 }
 pub fn style_rules_timed(
@@ -430,6 +504,13 @@ pub fn accessible_atomic<E: Element>(el: E, atomic: bool) -> impl Element {
 /// Announces changes below the element with the given politeness.
 pub fn accessible_live<E: Element>(el: E, live: ak::Live) -> impl Element {
     Wrap(el, move |n: &mut ak::Node| n.set_live(live))
+}
+/// Marks the element as opening a popup of the given kind, or clears that fact.
+pub fn accessible_has_popup<E: Element>(el: E, popup: Option<ak::HasPopup>) -> impl Element {
+    Wrap(el, move |n: &mut ak::Node| match popup {
+        Some(popup) => n.set_has_popup(popup),
+        None => n.clear_has_popup(),
+    })
 }
 fn flag<E: Element>(el: E, on: bool, set: fn(&mut ak::Node)) -> impl Element {
     Wrap(el, move |n: &mut ak::Node| {
