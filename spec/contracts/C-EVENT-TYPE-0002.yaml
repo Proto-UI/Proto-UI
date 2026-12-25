@@ -70,6 +70,10 @@ criteria:
     rationale:
       zh-CN: '2026-12-24 maintainer 裁定：保留编程式与辅助技术零详情 click 的单发 `press.commit` 回退及键盘合成 click 去重，同时重申宿主时刻是确认边界而非事件别名（`-G`）。'
       en: 'Maintainer ruling of 2026-12-24: retains the single `press.commit` fallback for programmatic and assistive-technology zero-detail clicks with keyboard-synthesized click deduplication, while reaffirming that host moments are confirmation boundaries rather than event aliases (`-G`).'
+  - id: C-EVENT-TYPE-0002-L
+    text:
+      zh-CN: '一次按键属于按下那一刻拥有焦点的元素。处理该按键的一方可以移动焦点；新获得焦点的部件不得把同一次按键当作自己的 `key.down` 或 `press.*`。'
+      en: 'A key belongs to the element that had focus when it went down. Whoever acts on the key may move focus; the part that receives focus must not take the same key as its own `key.down` or `press.*`.'
 openQuestions:
   - id: C-EVENT-TYPE-0002-Q-ACTIVATION-NAMING
     question:
@@ -100,6 +104,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Pin cross-leg keyboard confirmation timing (Enter at keydown, Space at keyup), commit_repeats for Enter with held-Space repeat policy, pointerup commit source, end-then-cancel pairing, all-four press phase delivery and the zero-detail click fallback per the 2026-12-24 maintainer ruling.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: State that a key stays with the element that had focus when it went down.
 tags:
   - event
   - event-type
