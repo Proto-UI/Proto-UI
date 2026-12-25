@@ -52,6 +52,7 @@ DrawerRoot
 - **No glass-on-glass stacking**: `Content` and page-level `Trigger` declare v2 Liquid Glass material, while interior controls (`Close`, `Header`, `Footer`) remain clean non-glass surfaces inside the sheet.
 - **Prominence and fallbacks**: Use `variant="regular" | "prominent"` on `Trigger` and `Close` to separate primary from secondary actions. Pass `material="opaque"` on `Content` or `Trigger` to opt into the solid fallback, which also activates automatically under reduced transparency or unsupported hosts.
 - **Motion and snapping**: `Content` animates smoothly over 320ms enter / 240ms leave (respecting `prefers-reduced-motion`) over a soft `bg-black/30` scrim. Pass `(0, 1]` fractions in `snapPoints` on `Content` for multi-stop dragging and arrow-key resizing.
+- **Held state**: The sheet grows by 0.87 % while a finger holds it outside its parts, as Apple's does. Reduced motion stops this.
 
 ## Examples
 

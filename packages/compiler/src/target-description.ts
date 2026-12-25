@@ -6,8 +6,7 @@ import type {
   NativeControlKind,
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
-import type * as NativeControls from './support/native-controls.ts';
-import { GPUI_ROLES } from './targets/gpui-roles.ts';
+import { GPUI_ROLES } from './ir/gpui-roles.ts';
 
 type Missing = {
   readonly role: 'unsupported';
@@ -19,9 +18,11 @@ type Implementation =
   | { readonly role: 'native' }
   | { readonly role: 'translated' | 'emulated'; readonly reason: string };
 
+export type DomControlFactory = 'createTextControl' | 'createImageView' | 'createFilePicker';
+
 export interface DomControlRealization {
   readonly tag: 'input' | 'img';
-  readonly factory: keyof typeof NativeControls;
+  readonly factory: DomControlFactory;
   readonly containEvents: boolean;
   readonly multiline?: 'textarea';
   readonly inputType?: 'file';
