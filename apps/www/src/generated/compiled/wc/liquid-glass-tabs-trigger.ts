@@ -104,10 +104,11 @@ function sameData8(a: Data8, b: Data8): boolean {
     }
 }
 type Data9 = {
+    readonly prominence: string;
     readonly variant: string;
 };
 function sameData9(a: Data9, b: Data9): boolean {
-    return a.variant === b.variant;
+    return a.prominence === b.prominence && a.variant === b.variant;
 }
 type Data11 = {
     readonly kind: "none";
@@ -127,6 +128,9 @@ type Data2 = () => Base_tabsParts["root"];
 type Data5 = () => Liquid_glass_barParts["root"];
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data3): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
+}
+function blueSelected(preference_controlProfile_2: string, prominence_2: string): boolean {
+    return preference_controlProfile_2 === "fine" || prominence_2 === "prominent";
 }
 export interface LiquidGlassTabsTriggerProjection {
     readonly value: string;
@@ -294,9 +298,11 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
-        let preference_reducedMotion: string = "unknown";
+        let preference_controlProfile: string = "unknown";
         let preference_contrast: string = "unknown";
+        let preference_forcedColors: string = "unknown";
         let preference_colorScheme: string = "unknown";
+        let preference_reducedMotion: string = "unknown";
         let selected: boolean = false;
         let active: boolean = false;
         let relationshipKey: string = $initialInputs.value;
@@ -305,10 +311,11 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         let pressed: boolean = false;
         let orientation: string = "horizontal";
         let variant: string = "default";
+        let prominence: string = "regular";
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
         const $focusRovingMember = createFocusRovingMember();
-        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.contrast", "preference.colorScheme"]);
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast", "preference.forcedColors", "preference.colorScheme", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -542,13 +549,17 @@ class LiquidGlassTabsTrigger extends HTMLElement {
             return dispatchAction($owner, $inputs => {
                 let orientation_2: string = orientation;
                 let variant_2: string = variant;
+                let prominence_2: string = prominence;
                 const tabs = $inputs.context_base_tabs_2();
                 const list = $inputs.context_liquid_glass_tabs_list_variant();
                 orientation_2 = tabs.kind === "some" ? tabs.value.orientation : "horizontal";
                 variant_2 = list.kind === "some" ? list.value.variant : "default";
+                prominence_2 = list.kind === "some" && list.value.prominence === "prominent" ? "prominent" : "regular";
                 if (!Object.is(orientation, orientation = orientation_2))
                     $invalidate();
                 if (!Object.is(variant, variant = variant_2))
+                    $invalidate();
+                if (!Object.is(prominence, prominence = prominence_2))
                     $invalidate();
                 return;
             });
@@ -574,24 +585,34 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 return;
             });
         }
-        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string, value3: string, value4: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassTabsTrigger.publishPreferences.value0");
             readText(value1, "LiquidGlassTabsTrigger.publishPreferences.value1");
             readText(value2, "LiquidGlassTabsTrigger.publishPreferences.value2");
+            readText(value3, "LiquidGlassTabsTrigger.publishPreferences.value3");
+            readText(value4, "LiquidGlassTabsTrigger.publishPreferences.value4");
             return dispatchAction($owner, () => {
-                let preference_reducedMotion_2: string = preference_reducedMotion;
+                let preference_controlProfile_2: string = preference_controlProfile;
                 let preference_contrast_2: string = preference_contrast;
+                let preference_forcedColors_2: string = preference_forcedColors;
                 let preference_colorScheme_2: string = preference_colorScheme;
-                preference_reducedMotion_2 = value0;
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_controlProfile_2 = value0;
                 preference_contrast_2 = value1;
-                preference_colorScheme_2 = value2;
-                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                preference_forcedColors_2 = value2;
+                preference_colorScheme_2 = value3;
+                preference_reducedMotion_2 = value4;
+                if (!Object.is(preference_controlProfile, preference_controlProfile = preference_controlProfile_2))
                     $invalidate();
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate();
                 if (!Object.is(preference_colorScheme, preference_colorScheme = preference_colorScheme_2))
+                    $invalidate();
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
                     $invalidate();
                 return;
             });
@@ -623,7 +644,7 @@ class LiquidGlassTabsTrigger extends HTMLElement {
                 active: active
             }));
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3], $preferenceValues[4]));
             }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
@@ -712,26 +733,46 @@ class LiquidGlassTabsTrigger extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
+            const $s = blueSelected(preference_controlProfile, prominence);
             const $t: string[] = [];
             if ($renderInputs.appearance === "default") {
                 if (variant === "default") {
-                    $t.push(..."inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap border border-transparent px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150".split(" "));
+                    $t.push(..."inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150".split(" "));
                     if (orientation === "horizontal")
                         $t.push("rounded-full");
                     else if (orientation === "vertical")
                         $t.push("w-full", "justify-start", "rounded-xl");
-                    if (selected)
-                        $t.push(..."bg-background text-foreground border-border/60 ring-1 ring-inset ring-foreground/10 shadow-sm cursor-default".split(" "));
-                    if (!disabled) {
-                        if (hovered && !selected && !pressed)
-                            $t.push("text-foreground", "bg-foreground/5");
-                        else if (pressed)
-                            $t.push("shadow-xs");
+                    if (preference_controlProfile === "fine")
+                        $t.push(..."min-h-6 rounded-[6px] px-3 py-1 text-[0.8125rem] leading-[1rem]".split(" "));
+                    if (hovered && !selected && !pressed && !disabled)
+                        $t.push("text-foreground", "bg-fill");
+                    else if (selected) {
+                        if (!$s)
+                            $t.push(..."bg-segmented-selected text-foreground font-semibold shadow-sm cursor-default".split(" "));
+                        else
+                            $t.push(..."bg-primary text-primary-foreground font-semibold shadow-none cursor-default".split(" "));
+                    }
+                    if (pressed) {
+                        if (!disabled) {
+                            if (!(selected && $s))
+                                $t.push("bg-fill-pressed");
+                            if (selected && $s)
+                                $t.push("bg-primary/80");
+                        }
+                    }
+                    if (selected) {
+                        if (!$s && (preference_contrast === "more" || preference_forcedColors === "active"))
+                            $t.push("ring-1", "ring-inset", "ring-foreground");
+                        else if ($s && preference_contrast === "more")
+                            $t.push("bg-primary-strong", "text-strong-foreground");
                     }
                     if (focusVisible)
                         $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-inset".split(" "));
-                    if (disabled)
-                        $t.push(..."pointer-events-none cursor-default shadow-none text-muted-foreground".split(" "));
+                    if (disabled) {
+                        $t.push("pointer-events-none", "cursor-default", "shadow-none");
+                        if (!(selected && $s))
+                            $t.push("text-muted-foreground");
+                    }
                 }
                 else if (variant === "bar") {
                     $t.push(..."inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer".split(" "));

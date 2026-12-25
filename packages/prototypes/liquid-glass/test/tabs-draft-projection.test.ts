@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { createRuntimeSession } from '@proto.ui/runtime';
 import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
@@ -56,7 +56,11 @@ function make(options: { orientation?: 'horizontal' | 'vertical'; value?: string
   return { root, list, a, b, content, indicator };
 }
 
+beforeEach(() => {
+  document.documentElement.dataset.controlProfile = 'coarse';
+});
 afterEach(async () => {
+  delete document.documentElement.dataset.controlProfile;
   document.body.replaceChildren();
   await flush();
 });
@@ -98,19 +102,24 @@ describe('Liquid Glass Tabs draft projection', () => {
   });
 
   it('keeps functional navigation on the List and selected Trigger while Content remains neutral', async () => {
+    document.documentElement.dataset.controlProfile = 'coarse';
     const { root, list, a, b, content } = make();
     await flush();
     expect(styleContains(list, 'rounded-full')).toBe(true);
+    expect(styleContains(list, 'border-border')).toBe(false);
+    expect(styleContains(list, 'ring-inset')).toBe(false);
     expect(styleContains(a, 'rounded-full')).toBe(true);
-    expect(styleContains(a, 'bg-background')).toBe(true);
-    expect(styleContains(content, 'bg-background')).toBe(false);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(true);
+    expect(styleContains(a, 'border-border/60')).toBe(false);
+    expect(styleContains(a, 'ring-inset')).toBe(false);
+    expect(styleContains(content, 'bg-segmented-selected')).toBe(false);
     b.click();
     await flush();
     expect(root.getExposes().value.get()).toBe('b');
     expect(b.getExposes().selected.get()).toBe(true);
     expect(b.getAttribute('aria-selected')).toBe('true');
-    expect(styleContains(b, 'bg-background')).toBe(true);
-    expect(styleContains(a, 'bg-background')).toBe(false);
+    expect(styleContains(b, 'bg-segmented-selected')).toBe(true);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(false);
     expect(content.getExposes().current.get()).toBe(false);
   });
 
@@ -127,8 +136,8 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(root.getExposes().value.get()).toBe('a');
     expect(indicator.getExposes().value.get()).toBe('a');
     expect(indicator.getExposes().activeValue.get()).toBe('b');
-    expect(styleContains(a, 'bg-background')).toBe(true);
-    expect(styleContains(b, 'bg-background')).toBe(false);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(true);
+    expect(styleContains(b, 'bg-segmented-selected')).toBe(false);
     setElementProps(b, { value: 'b', disabled: true });
     b.click();
     await flush();
@@ -290,7 +299,7 @@ describe('Liquid Glass Tabs draft projection', () => {
     const { root, list, a, b } = make();
     await flush();
     expect(styleContains(list, 'bg-secondary')).toBe(true);
-    expect(styleContains(a, 'bg-background')).toBe(true);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(true);
     expect(styleContains(a, 'border-b-2')).toBe(false);
 
     setElementProps(list, { variant: 'line' });
@@ -299,7 +308,7 @@ describe('Liquid Glass Tabs draft projection', () => {
     expect(styleContains(list, 'bg-secondary')).toBe(false);
     expect(styleContains(a, 'border-b-2')).toBe(true);
     expect(styleContains(a, 'border-primary')).toBe(true);
-    expect(styleContains(a, 'bg-background')).toBe(false);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(false);
     expect(styleContains(b, 'border-b-2')).toBe(true);
     expect(styleContains(b, 'border-primary')).toBe(false);
 
@@ -335,5 +344,33 @@ describe('Liquid Glass Tabs draft projection', () => {
     await flush();
     expect(styleContains(b, 'h-[54px]')).toBe(false);
     expect(root.isConnected).toBe(true);
+  });
+
+  it('uses Apple segmented selected fills: blue on macOS or prominent, borderless at rest', async () => {
+    document.documentElement.dataset.controlProfile = 'coarse';
+    const { list, a, b } = make();
+    await flush();
+    expect(styleContains(list, 'border-border')).toBe(false);
+    expect(styleContains(a, 'bg-segmented-selected')).toBe(true);
+    expect(styleContains(a, 'bg-primary')).toBe(false);
+
+    setElementProps(list, { prominence: 'prominent' });
+    await flush();
+    expect(styleContains(list, 'border-primary/40')).toBe(false);
+    expect(styleContains(list, 'ring-primary/20')).toBe(false);
+    expect(styleContains(a, 'bg-primary')).toBe(true);
+    expect(styleContains(a, 'text-primary-foreground')).toBe(true);
+    expect(styleContains(b, 'bg-primary')).toBe(false);
+
+    document.body.replaceChildren();
+    await flush();
+    document.documentElement.dataset.controlProfile = 'fine';
+    const mac = make();
+    await flush();
+    expect(styleContains(mac.list, 'rounded-[8px]')).toBe(true);
+    expect(styleContains(mac.a, 'rounded-[6px]')).toBe(true);
+    expect(styleContains(mac.a, 'bg-primary')).toBe(true);
+    expect(styleContains(mac.a, 'text-primary-foreground')).toBe(true);
+    expect(styleContains(mac.b, 'bg-primary')).toBe(false);
   });
 });

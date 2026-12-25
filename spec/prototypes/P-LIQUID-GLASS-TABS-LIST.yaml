@@ -17,7 +17,7 @@ criteria:
       en: Expose the independently defined liquid-glass-tabs-list prototype and typed tabsList export through @proto.ui/prototypes-liquid-glass/tabs. This is a private source-only entry; registry publication or unsupported Compiler/non-Web admission must not be inferred.
   - id: P-LIQUID-GLASS-TABS-LIST-VISUAL-DEFAULT
     text:
-      en: With appearance=default, provide an independently authored rounded segmented surface with restrained border, padded label spacing and readable theme foreground. Optical material uses the shared material protocol with an opaque style fallback; underline appearance withdraws the material contribution. Do not claim an official Apple component or optical realization without host evidence.
+      en: With appearance=default, provide a borderless rounded glass track (capsule horizontally, rounded-2xl vertically, compact 8px radius under the fine macOS control profile) with an opaque style fallback; increased contrast or forced colors adds the EDGE border. Optical material uses the shared material protocol; underline and line withdraw the material contribution. Do not claim an official Apple component or optical realization without host evidence.
   - id: P-LIQUID-GLASS-TABS-LIST-APPEARANCE
     text:
       en: 'Accept appearance=default|underline with default as the omission behavior. Default preserves the family surface. Underline is a horizontal Runtime consumer opt-in: full-width transparent, borderless, non-wrapping text row, 24px label gap and horizontal overflow on narrow hosts. It must retain Base roving, orientation and naming semantics; it is not a claim of upstream line-variant or vertical visual parity. Each change withdraws the previous appearance contribution and restores the default surface when reversed.'
@@ -54,6 +54,9 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Removed default border and inset ring on variant=default (keeping EDGE only for more contrast / forced colors), added macOS fine track geometry, and propagated prominence through private context.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add variant=bar, the app tab bar measured on Apple's.

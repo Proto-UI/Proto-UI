@@ -1,12 +1,9 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsTrigger, TABS_CONTEXT, type TabsTriggerProps } from '@proto.ui/prototypes-base/tabs';
 import { BAR_FAMILY } from '../held-bar.proto';
-import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_FOCUS_INSET,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_DISABLED, COMMAND_FOCUS, COMMAND_FOCUS_INSET } from '../interactive-surface';
+import { FILL_FLAT_PRESSED, FILL_PROMINENT, FILL_PROMINENT_STRONG } from '../overlay-surface';
+import { TYPE_FINE_BODY } from '../type-scale';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 
 export type FamilyTabsTriggerProps = TabsTriggerProps & { appearance?: 'default' | 'underline' };
@@ -32,6 +29,10 @@ const tabsTrigger = definePrototype({
         if (bars.length > 0) bars.at(0).call('hold');
       })
     );
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const colorScheme = def.meta.preference('preference.colorScheme');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const tabsContext = def.context.consumeOptional(TABS_CONTEXT);
     const variantContext = def.context.consumeOptional(LIQUID_GLASS_TABS_LIST_VARIANT);
@@ -41,19 +42,31 @@ const tabsTrigger = definePrototype({
     const variant = def.state.define<'default' | 'line' | 'bar'>('variant', {
       initialize: () => 'default',
     });
+    const prominence = def.state.define<'regular' | 'prominent'>('prominence', {
+      initialize: () => 'regular',
+    });
     const sync = def.action('syncTabsContext', (run) => {
       const tabs = run.get(tabsContext);
       const list = run.get(variantContext);
       run.set(orientation, tabs.kind === 'some' ? tabs.value.orientation : 'horizontal');
       run.set(variant, list.kind === 'some' ? list.value.variant : 'default');
+      run.set(
+        prominence,
+        list.kind === 'some' && list.value.prominence === 'prominent' ? 'prominent' : 'regular'
+      );
     });
     def.observe([tabsContext, variantContext], sync);
     def.lifecycle.onCreated(sync);
+    const blueSelected = def.derive(
+      'blueSelected',
+      (read) => read.get(profile) === 'fine' || read.get(prominence) === 'prominent'
+    );
 
+    // Borderless segmented tab; selected sits as a flat fill (grey on iOS, blue on macOS or prominent).
     def.rule({
       when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'default',
       style: tw(
-        'inline-flex flex-none items-center justify-center gap-2 whitespace-nowrap border border-transparent px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
+        'inline-flex box-border flex-none items-center justify-center gap-2 whitespace-nowrap px-3.5 py-1.5 text-sm font-medium text-muted-foreground select-none outline-none cursor-pointer transition-[color,box-shadow,background-color] duration-150'
       ),
     });
     def.rule({
@@ -74,10 +87,8 @@ const tabsTrigger = definePrototype({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'default' &&
-        read.get(selected),
-      style: tw(
-        'bg-background text-foreground border-border/60 ring-1 ring-inset ring-foreground/10 shadow-sm cursor-default'
-      ),
+        read.get(profile) === 'fine',
+      style: tw(`min-h-6 rounded-[6px] px-3 py-1 ${TYPE_FINE_BODY}`),
     });
     def.rule({
       when: (read) =>
@@ -87,15 +98,60 @@ const tabsTrigger = definePrototype({
         !read.get(selected) &&
         !read.get(pressed) &&
         !read.get(disabled),
-      style: tw('text-foreground bg-foreground/5'),
+      style: tw('text-foreground bg-fill'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        !read.get(blueSelected),
+      style: tw('bg-segmented-selected text-foreground font-semibold shadow-sm cursor-default'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        read.get(blueSelected),
+      style: tw(`${FILL_PROMINENT} font-semibold shadow-none cursor-default`),
     });
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'default' &&
         read.get(pressed) &&
+        !read.get(disabled) &&
+        !(read.get(selected) && read.get(blueSelected)),
+      style: tw(FILL_FLAT_PRESSED),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        read.get(blueSelected) &&
+        read.get(pressed) &&
         !read.get(disabled),
-      style: tw(COMMAND_PRESS),
+      style: tw('bg-primary/80'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        !read.get(blueSelected) &&
+        (read.get(contrast) === 'more' || read.get(forcedColors) === 'active'),
+      style: tw('ring-1 ring-inset ring-foreground'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(selected) &&
+        read.get(blueSelected) &&
+        read.get(contrast) === 'more',
+      style: tw(FILL_PROMINENT_STRONG),
     });
     def.rule({
       when: (read) =>
@@ -109,7 +165,15 @@ const tabsTrigger = definePrototype({
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'default' &&
         read.get(disabled),
-      style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
+      style: tw(COMMAND_DISABLED),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'default' &&
+        read.get(disabled) &&
+        !(read.get(selected) && read.get(blueSelected)),
+      style: tw('text-muted-foreground'),
     });
 
     // Apple's tab, 94 x 54, an icon of 28 over a label of 10 on 12. Neighbours overlap by 8.
@@ -119,8 +183,6 @@ const tabsTrigger = definePrototype({
         'inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
       ),
     });
-    const contrast = def.meta.preference('preference.contrast');
-    const colorScheme = def.meta.preference('preference.colorScheme');
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&

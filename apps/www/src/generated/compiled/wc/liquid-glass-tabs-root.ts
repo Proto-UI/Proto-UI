@@ -81,6 +81,7 @@ type Data2 = {
     readonly value: string;
 };
 type Data5 = {
+    readonly prominence: string;
     readonly variant: string;
 };
 function init_value(value_3: Data0, defaultValue_2: string): string {
@@ -464,7 +465,7 @@ class LiquidGlassTabsRoot extends HTMLElement {
                 return;
             });
         }
-        this.#provide1 = () => Object.freeze({ variant: "default" });
+        this.#provide1 = () => Object.freeze({ variant: "default", prominence: "regular" });
         this.#provide0 = () => {
             const $inputs = $owner.read();
             return Object.freeze({ value: value, activeValue: activeValue, orientation: $inputs.orientation, activationMode: $inputs.activationMode, controlled: $inputs.value.kind === "present" });

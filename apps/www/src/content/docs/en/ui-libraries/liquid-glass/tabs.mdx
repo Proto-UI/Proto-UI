@@ -1,6 +1,6 @@
 ---
 title: 'Tabs'
-description: 'A Liquid Glass tabs component with concentric capsule geometry, prominence hierarchy, opaque fallback, and accessible keyboard navigation.'
+description: 'Liquid Glass tabs with a borderless floating track, Apple segmented selection, bottom tab bar, and underline variants.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Tabs builds on [Base Tabs](/en/ui-libraries/base/tabs/) and scopes Liquid Glass translucency strictly to the navigation `TabsList` layer—never stacking glass onto `TabsTrigger` or `TabsContent`—with concentric capsule radii, `regular` / `prominent` hierarchy, and explicit `material="opaque"` fallback.
+Liquid Glass Tabs builds on [Base Tabs](/en/ui-libraries/base/tabs/). Only `TabsList` wears glass (never `TabsTrigger` or `TabsContent`). The default track is a borderless pill on touch and a compact 8 px rounded track on pointer; the selected tab sits as a flat grey segment on iOS and turns blue on macOS or when `prominence="prominent"` is set.
 
 ## Preview
 
@@ -21,7 +21,7 @@ Liquid Glass Tabs builds on [Base Tabs](/en/ui-libraries/base/tabs/) and scopes 
 
 ## Installation
 
-Available directly from workspace source at `@proto.ui/prototypes-liquid-glass/tabs`.
+Available from workspace source at `@proto.ui/prototypes-liquid-glass/tabs`.
 
 ```ts
 import {
@@ -35,7 +35,7 @@ import {
 
 ## Usage
 
-Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
+Use the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tabs')}
@@ -44,26 +44,27 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Tabs usage example"
 />
 
-### Composition
+### How the layers work
 
 ```text
 TabsRoot
-├── TabsList (Liquid Glass navigation layer)
-│   ├── TabsTrigger (concentric active lens, non-glass)
+├── TabsList (borderless Liquid Glass track)
+│   ├── TabsTrigger (flat selected segment, no glass)
 │   └── TabsTrigger
-├── TabsContent (neutral content layer, non-glass)
+├── TabsContent (plain content, no glass)
 └── TabsContent
 ```
 
-- **Material layering & fallback**: Only `TabsList` declares a `liquid-glass` material candidate when `appearance="default"` and `material="auto"`. Reduced-transparency environments, increased-contrast settings, or `material="opaque"` fall back cleanly to readable opaque fills.
-- **Held state**: While a tab is held, the whole bar grows a little, follows the finger and lights up under it. Reduced motion keeps only the light. The `line` and `underline` lists do not react.
-- **Motion & accessibility**: Selection transitions respect `prefers-reduced-motion: reduce`, focus rings use high-contrast inset outlines with `forced-colors` support, and disabled items preserve contrast without dimming opacity.
+- **Glass & fallbacks**: Only `TabsList` asks for `liquid-glass` when `appearance="default"` and `material="auto"`. Setting `material="opaque"`, turning on reduced transparency, or asking for more contrast falls back to solid colors and adds an outline only where contrast needs one.
+- **Selected tab**: At rest there are no outlines on the track or tabs. Touch (`coarse`) highlights the selected tab with Apple's flat segmented grey; pointer (`fine`, macOS) and `prominence="prominent"` use the blue accent fill (and stronger blue under increased contrast).
+- **Held state**: Holding a tab lifts and widens the whole bar slightly, follows the finger, and lights up under it. With reduced motion only the light remains; `line` and `underline` lists stay still.
+- **Keyboard & disabled**: Focus rings stay inset inside each tab, selection transitions stop under `prefers-reduced-motion: reduce`, and disabled tabs drop pointer handling without washing out contrast.
 
 ## Examples
 
 ### Tab bar
 
-`variant="bar"` on `TabsList` draws the bar that sits at the bottom of an app: 62px high, with an icon over the label of each tab. Every tab needs both an icon and a label; the label is its accessible name. The bar is horizontal only, and `prominence` does not change it.
+`variant="bar"` on `TabsList` draws Apple's bottom tab bar: 62 px high, with an icon above the label of each tab. Give every tab both an icon and a label; the label is its accessible name. The bar is horizontal only and ignores `prominence`.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-bar"
@@ -73,7 +74,7 @@ TabsRoot
 
 ### Prominence & Opaque Fallback
 
-Use `prominence="prominent"` for tinted primary emphasis, or `material="opaque"` to opt out of backdrop glass explicitly.
+Set `prominence="prominent"` to tint the glass track and highlight the active tab in blue, or pass `material="opaque"` to disable glass explicitly.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-prominence"
@@ -83,7 +84,7 @@ Use `prominence="prominent"` for tinted primary emphasis, or `material="opaque"`
 
 ### Vertical
 
-In vertical orientation, the outer track switches to `rounded-2xl` (16px) with `p-1` (4px) and concentric `rounded-xl` (12px) triggers.
+In vertical orientation, the borderless track uses a 16 px outer radius (`rounded-2xl`) with 4 px padding (`p-1`) around concentric 12 px (`rounded-xl`) triggers.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-vertical"
@@ -93,7 +94,7 @@ In vertical orientation, the outer track switches to `rounded-2xl` (16px) with `
 
 ### Underline
 
-Pass `appearance="underline"` on `TabsList` and `TabsTrigger` to omit the glass track for lightweight secondary navigation.
+Pass `appearance="underline"` on `TabsList` and `TabsTrigger` (or `variant="line"` on `TabsList`) to drop the glass track for plain underline tabs.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-underline"
@@ -103,7 +104,7 @@ Pass `appearance="underline"` on `TabsList` and `TabsTrigger` to omit the glass 
 
 ### Disabled
 
-Disabled triggers withdraw pointer interaction and elevation via `COMMAND_DISABLED` instead of reducing opacity, keeping opaque fallbacks legible.
+Disabled triggers stay readable over both glass and opaque fallbacks instead of fading their opacity.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-disabled"
