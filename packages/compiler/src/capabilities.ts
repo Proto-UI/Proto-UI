@@ -65,6 +65,8 @@ export interface CapabilityTargetBinding {
   policies?: Readonly<Record<string, readonly string[]>>;
   metadata?: readonly string[];
   metadataValues?: Readonly<Record<string, readonly (string | boolean)[]>>;
+  /** Fields of a material candidate that the host cannot draw, with the reason. */
+  candidateLimits?: Readonly<Record<string, string>>;
   callback?: 'declared' | 'none' | 'nullary';
 }
 

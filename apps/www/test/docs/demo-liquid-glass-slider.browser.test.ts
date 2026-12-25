@@ -22,6 +22,13 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
     await knob.waitFor({ timeout: 60_000 });
     await knob.scrollIntoViewIfNeeded();
     /** Holds and drags the knob and returns what it reported, and how many pictures it showed. */
+    /** How far the middle of the rail lies below the middle of the knob, in px. */
+    const offset = () =>
+      knob.evaluate((element) => {
+        const middle = (box: DOMRect) => box.top + box.height / 2;
+        const rail = element.parentElement!.getBoundingClientRect();
+        return middle(rail) - middle(element.getBoundingClientRect());
+      });
     const drag = async (card: string) => {
       await knob.evaluate((element, css) => {
         // The painted box of the demo is the last one around the slider inside its scene.
@@ -38,6 +45,7 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
         .not.toBe('no-active-material-candidate');
       const width = () => knob.evaluate((element) => element.getBoundingClientRect().width);
       await expect.poll(width, { timeout: 10_000 }).toBeCloseTo(1.55 * 37, 1);
+      expect(await offset()).toBeCloseTo(0, 1);
       const seen = new Set<string>();
       const pictures = new Set<string>();
       for (let step = 0; step < 12; step++) {
@@ -58,18 +66,37 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
         seen.add(state);
         if (picture.includes('data:image/png')) pictures.add(picture);
       }
+      const fade = knob.evaluate(
+        (element: HTMLElement) =>
+          new Promise<number[]>((resolve) => {
+            const covers: number[] = [];
+            const look = () => {
+              const cover = element.style.getPropertyValue('--pui-glass-cover');
+              if (cover) covers.push(Number(cover));
+              if (cover || !covers.length) requestAnimationFrame(look);
+              else resolve(covers);
+              if (element.dataset.materialReason?.startsWith('source-')) resolve([]);
+            };
+            look();
+          })
+      );
       await page.mouse.up();
+      const covers = await fade;
       await expect
         .poll(() => knob.getAttribute('data-material-quality'), { timeout: 10_000 })
         .toBe('opaque-fallback');
       await expect.poll(width, { timeout: 10_000 }).toBeCloseTo(37, 1);
-      return { seen: [...seen], pictures: pictures.size };
+      expect(await offset()).toBeCloseTo(0, 1);
+      return { seen: [...seen], pictures: pictures.size, covers };
     };
 
     const plain = await drag('');
     expect(plain.seen).toEqual(['self-optical rendered']);
     // The fill of the rail ends under the knob, so the glass over it changes as the knob moves.
     expect(plain.pictures).toBeGreaterThan(3);
+    // The white comes back over the glass step by step.
+    expect(plain.covers[0]).toBe(0);
+    expect(plain.covers.filter((cover) => cover > 0.05 && cover < 0.95).length).toBeGreaterThan(1);
     const card = await drag(
       'background: #fff; border: 1px solid #ddd; border-radius: 20px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.2)'
     );
@@ -77,7 +104,11 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
     const over = await drag(
       `background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E")`
     );
-    expect(over).toEqual({ seen: ['opaque-fallback source-painted-ancestor'], pictures: 0 });
+    expect(over).toEqual({
+      seen: ['opaque-fallback source-painted-ancestor'],
+      pictures: 0,
+      covers: [],
+    });
   } finally {
     await context.close();
   }

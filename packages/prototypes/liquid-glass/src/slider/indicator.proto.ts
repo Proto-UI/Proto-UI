@@ -8,7 +8,7 @@ export default definePrototype<SliderPartProps, SliderPartExposes>({
     const inherited = asSliderIndicator();
     def.feedback.style.use(
       tw(
-        'absolute box-border left-[-18.5px] top-[-0.5px] h-full w-[calc(var(--pui-display-percentage)*1%_+_18.5px)] rounded-full border border-transparent bg-primary'
+        'absolute box-border left-[-18.5px] top-0 h-full w-[calc(var(--pui-display-percentage)*1%_+_18.5px)] rounded-full border border-transparent bg-primary'
       )
     );
     def.rule({

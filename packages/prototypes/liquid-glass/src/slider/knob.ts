@@ -6,7 +6,7 @@ import { TYPE_BODY } from '../type-scale';
 // 37 x 24 that never leaves the rail. The Track part is therefore only the way of the knob's
 // middle: 18.5 shorter than the drawn rail at each end. Pointer and knob then agree everywhere.
 //
-// The rail lies half a pixel above the knob's middle.
+// Rail and knob have the same middle, at rest and held, as in Apple's frames.
 //
 // A transparent border draws nothing. In forced colors it becomes the outline that the lost fill
 // and shadow would leave out.
@@ -14,7 +14,7 @@ export const TRACK =
   'relative block h-1.5 w-[calc(100%_-_37px)] mx-[18.5px] mt-[13px] mb-[12px] touch-none select-none';
 export const TRACK_VERTICAL = 'w-1.5 h-[calc(12rem_-_37px)] mt-[18.5px] mb-[18.5px] mx-[13px]';
 export const RAIL =
-  'absolute box-border top-[-0.5px] bottom-[0.5px] left-[-18.5px] right-[-18.5px] rounded-full border border-transparent bg-slider-track pointer-events-none';
+  'absolute box-border top-0 bottom-0 left-[-18.5px] right-[-18.5px] rounded-full border border-transparent bg-slider-track pointer-events-none';
 export const RAIL_VERTICAL = 'left-0 right-0 top-[-18.5px] bottom-[-18.5px]';
 export const LABEL = `block w-full ${TYPE_BODY}`;
 export const VALUE = `tabular-nums text-muted-foreground ${TYPE_BODY}`;

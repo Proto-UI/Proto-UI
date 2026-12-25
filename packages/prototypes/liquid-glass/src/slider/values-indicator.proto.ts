@@ -12,7 +12,7 @@ export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
     const state = inherited.stateHandles!;
     def.feedback.style.use(
       tw(
-        'pointer-events-none absolute box-border left-[calc(var(--pui-start-percentage)*1%)] top-[-0.5px] h-full w-[calc(var(--pui-extent)*1%)] rounded-full border border-transparent bg-primary'
+        'pointer-events-none absolute box-border left-[calc(var(--pui-start-percentage)*1%)] top-0 h-full w-[calc(var(--pui-extent)*1%)] rounded-full border border-transparent bg-primary'
       )
     );
     def.rule({
