@@ -231,11 +231,12 @@ function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element |
  * unavailable rather than being silently left out of it. An opaque box that covers the host needs
  * no scene behind it.
  * `scale` says how much larger than its layout box the host is shown, `reach` how far around the
- * host its glass reads. */
+ * host its glass reads, and `overGlass` whether one other glass may be among the boxes. */
 export function inspectCanvasBackdrop(
   host: HTMLElement,
   frame: CanvasBackdropFrame | null,
-  reach = 0
+  reach = 0,
+  overGlass = false
 ) {
   const fail = (reason: string) => ({ valid: false as const, reason });
   const win = host.ownerDocument.defaultView;
@@ -267,7 +268,8 @@ export function inspectCanvasBackdrop(
     host,
     root,
     (css) => (plain(css) ? enlargement(css) : null),
-    base ? null : scene!.canvas
+    base ? null : scene!.canvas,
+    overGlass
   );
   let scale: readonly [number, number] = [1, 1];
   let current: Element | null = host;
@@ -340,6 +342,8 @@ export function inspectCanvasBackdrop(
     limit,
     area,
     boxes,
+    /** The glass under this one, whose picture is among the boxes. */
+    glass: flat.glass(),
     /** Same boxes at the same place of the scene, wherever the page is scrolled to. */
     signature: signFlatBoxes(boxes, limit),
     bounds: [

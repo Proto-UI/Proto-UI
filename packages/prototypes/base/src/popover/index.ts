@@ -4,13 +4,21 @@ import popoverTitleProto, { asPopoverTitle as asPopoverTitleProto } from './titl
 import popoverDescriptionProto, {
   asPopoverDescription as asPopoverDescriptionProto,
 } from './description.proto';
+import popoverTriggerProto, { asPopoverTrigger as asPopoverTriggerProto } from './trigger.proto';
+import popoverCloseProto, { asPopoverClose as asPopoverCloseProto } from './close.proto';
 import type {
+  PopoverCloseAsHookContract,
+  PopoverCloseExposes,
+  PopoverCloseProps,
   PopoverDescriptionAsHookContract,
   PopoverDescriptionExposes,
   PopoverDescriptionProps,
   PopoverTitleAsHookContract,
   PopoverTitleExposes,
   PopoverTitleProps,
+  PopoverTriggerAsHookContract,
+  PopoverTriggerExposes,
+  PopoverTriggerProps,
 } from './types';
 
 export type {
@@ -38,7 +46,17 @@ export type { PopoverContextValue } from './shared';
 
 export { POPOVER_CONTEXT, POPOVER_FAMILY } from './shared';
 export { asPopoverRoot, default as popoverRoot } from './root.proto';
-export { asPopoverTrigger, default as popoverTrigger } from './trigger.proto';
+export const asPopoverTrigger: AsHookCaller<
+  PopoverTriggerProps,
+  PopoverTriggerExposes,
+  PopoverTriggerAsHookContract
+> = asPopoverTriggerProto as unknown as AsHookCaller<
+  PopoverTriggerProps,
+  PopoverTriggerExposes,
+  PopoverTriggerAsHookContract
+>;
+export const popoverTrigger: Prototype<PopoverTriggerProps, PopoverTriggerExposes> =
+  popoverTriggerProto as Prototype<PopoverTriggerProps, PopoverTriggerExposes>;
 export { asPopoverContent, default as popoverContent } from './content.proto';
 export const asPopoverTitle: AsHookCaller<
   PopoverTitleProps,
@@ -62,6 +80,16 @@ export const asPopoverDescription: AsHookCaller<
 >;
 export const popoverDescription: Prototype<PopoverDescriptionProps, PopoverDescriptionExposes> =
   popoverDescriptionProto as Prototype<PopoverDescriptionProps, PopoverDescriptionExposes>;
-export { asPopoverClose, default as popoverClose } from './close.proto';
+export const asPopoverClose: AsHookCaller<
+  PopoverCloseProps,
+  PopoverCloseExposes,
+  PopoverCloseAsHookContract
+> = asPopoverCloseProto as unknown as AsHookCaller<
+  PopoverCloseProps,
+  PopoverCloseExposes,
+  PopoverCloseAsHookContract
+>;
+export const popoverClose: Prototype<PopoverCloseProps, PopoverCloseExposes> =
+  popoverCloseProto as Prototype<PopoverCloseProps, PopoverCloseExposes>;
 
 export default popoverRoot;

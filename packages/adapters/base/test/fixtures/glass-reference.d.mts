@@ -22,7 +22,7 @@ export function reference(input: {
   radius: number;
   scale: number;
   scheme: 'light' | 'dark';
-  variant: 'regular' | 'clear';
+  variant: 'regular' | 'clear' | 'lens';
   tint?: readonly [number, number, number];
 }): ReferenceImage;
 export function difference(

@@ -30,7 +30,7 @@ cases:
     title: Flat boxes under the glass are drawn as the browser paints them
     covers:
       - C-FEEDBACK-MATERIAL-0001-BACKDROP
-    expectation: The composed backdrop equals a photograph of the page without the glass, for fills, a linear gradient, borders, outer shadows, clips, opacity and stacking order, and for an opaque card without a scene. Text, other glass, inset shadows, other gradients and paint above the part are refused with their reason. This checks the backdrop, not the optics.
+    expectation: The composed backdrop equals a photograph of the page without the glass, for fills, a linear gradient, borders, outer shadows, clips, opacity and stacking order, for an opaque card without a scene, and for one other glass under a lens, which also follows it when the scene changes. Text, other glass, inset shadows, other gradients and paint above the part are refused with their reason. This checks the backdrop, not the optics.
 implementations:
   - id: web-material-flat-boxes
     kind: runtime-test

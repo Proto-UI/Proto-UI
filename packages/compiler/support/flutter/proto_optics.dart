@@ -25,6 +25,93 @@ const glassLensContinuousCorner = 1.528;
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 const glassLensPull = 0.9;
 
+/// of the shorter side
+const glassLensZoneLens = 0.195;
+
+/// of the shorter side
+const glassLensReachLens = 0.4855;
+
+/// pt, sigma of the blurred backdrop near the edge
+const glassBlurLens = 0.9286;
+
+/// how far from the middle the backdrop is read, of the place itself
+const glassLensZoom = 1.0047;
+
+/// red and blue read beside the pixel by this share of the place turned a quarter
+const glassLensSplit = 0.0423;
+
+/// power of the fall of lens-split over the zone
+const glassLensSplitFall = 0.5;
+
+/// of the shorter side: where the blurred backdrop begins
+const glassLensSoftZone = 0.2664;
+
+/// its share at the edge; above 1 it is all of it before the edge
+const glassLensSoft = 1.6545;
+
+/// level
+const glassLensLift = 0.098;
+
+/// gain of the local luma
+const glassLensLuma = 0.87;
+
+/// gain of the local chroma
+const glassLensChroma = 0.98;
+
+/// share of the light lost inside the edge
+const glassLensInner = 0.113;
+
+/// sigma, of the shorter side
+const glassLensInnerBlur = 0.0808;
+
+/// of the shorter side
+const glassLensInnerDown = 0.202;
+
+/// added to the facing of the light side, which so reaches round the shape
+const glassLensRimShift = 0.3663;
+
+/// pt
+const glassLensRimLightWidth = 0.9725;
+
+/// strength at the edge
+const glassLensRimLight = 1.3121;
+
+/// level
+const glassLensRimLightLift = 0.4245;
+
+/// per channel of the blurred backdrop
+const glassLensRimLightGain = 0.6782;
+
+/// gain of its luma
+const glassLensRimLightLuma = -0.1188;
+
+/// pt
+const glassLensRimDarkWidth = 1.047;
+
+/// strength at the edge
+const glassLensRimDark = 1.8815;
+
+/// level
+const glassLensRimDarkLift = -0.3497;
+
+/// per channel of the blurred backdrop
+const glassLensRimDarkGain = 1.5872;
+
+/// gain of its luma
+const glassLensRimDarkLuma = -1.1966;
+
+/// strength of the grey under the lens
+const glassLensShadow = 0.2078;
+
+/// level
+const glassLensShadowGrey = 0.4154;
+
+/// sigma, of the shorter side
+const glassLensShadowBlur = 0.1572;
+
+/// of the shorter side
+const glassLensShadowDown = 0.1879;
+
 /// pt, sigma
 const glassBlurClear = 1.4;
 

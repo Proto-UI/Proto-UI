@@ -22,6 +22,10 @@ export type PopoverRootExposes = {
   openPopover: ExposeMethod<(reason?: string) => void>;
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
+  /** The request channel of the trigger and close parts. */
+  requestFromCommand: ExposeMethod<
+    (open: boolean, reason: string, focusReason: PopoverOpenFocusReason) => void
+  >;
 
   openChange: ExposeEvent<{
     open: boolean;

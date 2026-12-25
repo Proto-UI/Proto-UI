@@ -6,6 +6,7 @@ import {
   type MaterialSlot,
 } from '@proto.ui/core';
 
+type GlassVariant = NonNullable<Extract<MaterialCandidate, { intent: 'liquid-glass' }>['variant']>;
 export type Rgba = readonly [number, number, number, 1];
 export type MaterialBackend = 'self-optical' | 'system-native' | 'browser-compositor';
 export type MaterialDecision = 'removed' | 'unavailable' | 'opaque-fallback' | 'eligible';
@@ -30,8 +31,8 @@ export type MaterialProviderFacts = Readonly<{
   pressDeformationSupported: boolean;
   /** Whether the style fill can fade over the glass. Absent means that the two switch at once. */
   fadeSupported?: boolean;
-  variants: readonly ('regular' | 'clear')[];
-  styleTintVariants?: readonly ('regular' | 'clear')[];
+  variants: readonly GlassVariant[];
+  styleTintVariants?: readonly GlassVariant[];
   tones: readonly ('system' | 'light' | 'dark')[];
   maxSurfacePixels: number;
   /** Whether glass and content turn together, in the same frame. Absent means that they hold. */
@@ -102,7 +103,7 @@ export function isOpaqueRgba(value: unknown): value is Rgba {
 // Treat the optional capability as data, not executable provider code. A malformed
 // announcement cannot leave a previous optical paint in place by throwing. This
 // check is deliberately never consulted for an untinted candidate.
-function supportsStyleTint(provider: MaterialProviderFacts, variant: 'regular' | 'clear'): boolean {
+function supportsStyleTint(provider: MaterialProviderFacts, variant: GlassVariant): boolean {
   try {
     const fact = Object.getOwnPropertyDescriptor(provider, 'styleTintVariants');
     if (!fact?.enumerable || !('value' in fact) || !Array.isArray(fact.value)) return false;
@@ -118,7 +119,7 @@ function supportsStyleTint(provider: MaterialProviderFacts, variant: 'regular' |
       if (
         !entry?.enumerable ||
         !('value' in entry) ||
-        (entry.value !== 'regular' && entry.value !== 'clear')
+        !['regular', 'clear', 'lens'].includes(entry.value as string)
       )
         return false;
       if (entry.value === variant) supported = true;

@@ -1,94 +1,69 @@
-import { asAccessible } from '@proto.ui/hooks';
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { setupPopoverCommand } from './command';
 import {
-  createPopoverPartId,
-  POPOVER_CONTEXT,
-  POPOVER_FAMILY,
-  requestPopoverOpen,
-  type PopoverContextValue,
-  type PopoverOpenFocusReason,
-} from './shared';
-import type {
-  PopoverTriggerAsHookContract,
-  PopoverTriggerExposes,
-  PopoverTriggerProps,
-} from './types';
+  asAccessible,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type PressCommitFacts,
+} from '@proto.ui/core/authoring';
+import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
+import { POPOVER_COMMAND_CONTEXT, POPOVER_FAMILY } from './authoring';
 
-function setupPopoverTrigger(def: DefHandle<PopoverTriggerProps, PopoverTriggerExposes>): void {
-  const accessible = asAccessible();
+export type { OverlayCommand };
 
-  def.anatomy.claim(POPOVER_FAMILY, { role: 'trigger' });
-  const command = setupPopoverCommand(def, 'popover trigger');
-  const expanded = def.state.bool('popoverExpanded', false);
-  const hasPopup = def.state.string('popoverHasPopup', 'dialog');
-  const controls = def.state.string('popoverContentId', '');
-
-  accessible.state('expanded', expanded);
-  accessible.state('hasPopup', hasPopup);
-  accessible.relation('controls', { target: controls });
-
-  const readPopoverContext = (run: RunHandle<PopoverTriggerProps>): PopoverContextValue | null => {
-    try {
-      return run.context.read(POPOVER_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return null;
-      throw error;
-    }
-  };
-
-  const syncPopoverFacts = (ctx: PopoverContextValue) => {
-    expanded.set(ctx.open, 'reason: popover trigger expanded sync');
-    controls.set(
-      createPopoverPartId(ctx.rootId, 'content'),
-      'reason: popover trigger controls sync'
-    );
-  };
-
-  const sync = (run: RunHandle<PopoverTriggerProps>) => {
-    const ctx = readPopoverContext(run);
-    command.syncDisabled(!!run.props.get().disabled || !!ctx?.disabled);
-    if (ctx) {
-      syncPopoverFacts(ctx);
-    } else {
-      expanded.set(false, 'reason: popover trigger disconnected expanded reset');
-      controls.set('', 'reason: popover trigger disconnected controls reset');
-    }
-  };
-
-  def.context.subscribe(POPOVER_CONTEXT, (run, next) => {
-    command.syncDisabled(!!run.props.get().disabled || next.disabled);
-    syncPopoverFacts(next);
-  });
-
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onMounted(sync);
-  def.lifecycle.onUpdated(sync);
-
-  def.props.watch(['disabled'], (run, next) => {
-    command.syncDisabled(!!next.disabled || !!readPopoverContext(run)?.disabled);
-  });
-
-  def.event.on('press.commit', (run, ev) => {
-    const ctx = readPopoverContext(run);
-    if (!ctx || command.disabled.get()) return;
-    const openFocusReason: PopoverOpenFocusReason = ev?.key ? 'keyboard' : 'pointer';
-    requestPopoverOpen(run, !ctx.open, 'trigger.press', openFocusReason);
-  });
-}
-
-export const asPopoverTrigger = defineAsHook<
-  PopoverTriggerProps,
-  PopoverTriggerExposes,
-  PopoverTriggerAsHookContract
->({
+export const asPopoverTrigger: AsHook<OverlayCommand> = defineAsHook<OverlayCommand>({
   name: 'as-popover-trigger',
-  setup: setupPopoverTrigger,
+  setup(def) {
+    def.anatomy.claim(POPOVER_FAMILY, { role: 'trigger' });
+    const popover = def.context.consumeOptional(POPOVER_COMMAND_CONTEXT);
+    const familyDisabled = def.derive<boolean>('popoverDisabled', (read) => {
+      const facts = read.get(popover);
+      return facts.kind === 'some' && facts.value.disabled;
+    });
+    const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
+    const contentId = def.state.define<string>('contentId', { initialize: () => '' });
+    const hasPopup = def.state.define<'dialog'>('hasPopup', { initialize: () => 'dialog' });
+    const syncPopover = def.action('syncPopover', (run) => {
+      const facts = run.get(popover);
+      run.set(expanded, facts.kind === 'some' && facts.value.open);
+      run.set(contentId, facts.kind === 'some' ? facts.value.contentId : '');
+    });
+    def.observe(popover, syncPopover);
+    def.lifecycle.onCreated(syncPopover);
+    const command = setupOverlayCommand(def, familyDisabled);
+
+    const request = (run: ActionContext, source: 'keyboard' | 'pointer') => {
+      run.set(command.pressed, false);
+      const facts = run.get(popover);
+      if (run.get(command.disabled) || facts.kind === 'none') return;
+      const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
+      if (roots.length > 0)
+        roots.at(0).call('requestFromCommand', !facts.value.open, 'trigger.press', source);
+    };
+    const accessible = asAccessible();
+    accessible.state('expanded', expanded);
+    accessible.state('hasPopup', hasPopup);
+    accessible.relation('controls', { target: contentId });
+    accessible.action(
+      'activate',
+      def.action('activate', (run) => request(run, 'pointer'))
+    );
+    def.event.on(
+      'press.commit',
+      def.action<[PressCommitFacts], void>('pressCommit', (run, press) =>
+        request(run, press.key === '' ? 'pointer' : 'keyboard')
+      )
+    );
+    return command;
+  },
 });
 
 const popoverTrigger = definePrototype({
   name: 'base-popover-trigger',
-  setup: setupPopoverTrigger,
+  setup() {
+    asPopoverTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default popoverTrigger;

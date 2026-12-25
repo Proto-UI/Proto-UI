@@ -90,8 +90,7 @@ export function setupKnob(
         w.state(held).eq(true),
         w.state(state.disabled).eq(false)
       ),
-    intent: (i) =>
-      i.feedback.material.use({ intent: 'liquid-glass', variant: 'clear', fade: FADE }),
+    intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'lens', fade: FADE }),
   });
 
   const move = def.feedback.motion.declareRoot();

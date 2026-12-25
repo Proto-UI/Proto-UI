@@ -1204,7 +1204,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       await flush();
       track.getBoundingClientRect = () => new DOMRect(10, 0, 200, 12);
       thumb.getBoundingClientRect = () => new DOMRect(46, -8, 28, 28);
-      const candidate = [expect.objectContaining({ intent: 'liquid-glass', variant: 'clear' })];
+      const candidate = [expect.objectContaining({ intent: 'liquid-glass', variant: 'lens' })];
       expectNeutral(root, track);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(

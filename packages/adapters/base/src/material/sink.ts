@@ -7,6 +7,7 @@ import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
 import { composeFlatBackdrop } from './flat-boxes';
 import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
+import { setPaintedGlass, watchPaintedGlass } from './painted-glass';
 import {
   releaseWebMaterialPaintFootprint,
   updateWebMaterialPaintReservation,
@@ -49,6 +50,9 @@ const PASSING = new Set([
 const RINGS = ['--pui-ring-offset-shadow', '--pui-ring-shadow'].map(
   (name) => `var(${name}, 0 0 #0000)`
 );
+
+/** The colours in the value of a shadow. */
+const COLOUR = /#[\da-f]+|[a-z]+\([^()]*\)/gi;
 
 /**
  * Paints the glass of one part over the visible canvas of its scene. The picture is the background
@@ -161,6 +165,8 @@ function bindDocument(
   let pending: Ticket | null = null;
   /** Whether the backdrop, or what makes it unavailable, can lie outside the scene. */
   let elsewhere = false;
+  /** The other glass that this one refracts. */
+  let under: Element | null = null;
   /** How much of the style fill lies over the glass. */
   let cover: SpringState = { position: 0, velocity: 0 };
   let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
@@ -195,6 +201,7 @@ function bindDocument(
     if (fading) window!.cancelAnimationFrame(fading.frame);
     fading = null;
     setGlassFill(host, null);
+    setPaintedGlass(host, null);
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
       else if (value.before[0]) host.style.setProperty(name, ...value.before);
@@ -336,7 +343,14 @@ function bindDocument(
     }
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
-    const place = inspectCanvasBackdrop(host, source, glassReach(rect.width, rect.height, variant));
+    const place = inspectCanvasBackdrop(
+      host,
+      source,
+      glassReach(rect.width, rect.height, variant),
+      // The lens is there only while a hand holds it. Glass that stays never lies over other glass.
+      variant === 'lens'
+    );
+    under = place.valid ? place.glass : null;
     elsewhere = !place.valid || place.covered;
     const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
@@ -379,7 +393,7 @@ function bindDocument(
         // Pressed glass has not been measured yet.
         pressDeformationSupported: false,
         fadeSupported: true,
-        variants: ['regular', 'clear'],
+        variants: ['regular', 'clear', 'lens'],
         styleTintVariants: ['regular'],
         tones: [],
         maxSurfacePixels: 2048 * 2048,
@@ -411,6 +425,7 @@ function bindDocument(
       radius,
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
       variant,
+      zoom: larger,
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
@@ -485,10 +500,11 @@ function bindDocument(
     for (const key of ['materialBackend', 'materialProfile', 'materialSource', 'materialNotes'])
       report(key, undefined);
   }
+  /** `image` is the picture once it is decoded. Until then its mean colour lies under it. */
   function install(
     admission: Extract<Admission, { kind: 'glass' }>,
     paint: GlassPaint,
-    under: string
+    image: HTMLImageElement | null
   ) {
     setGlassFill(host, { color: paint.color, tinted: !!admission.frame.tint });
     const { veil } = admission;
@@ -499,12 +515,29 @@ function bindDocument(
       (veil ? `linear-gradient(rgb(${r} ${g} ${b} / var(${COVER})) 0 0), ` : '') +
         `url("${paint.image}")`
     );
-    own('background-color', under);
+    own('background-color', image ? 'transparent' : paint.color);
     own('background-origin', 'border-box');
     own('background-clip', 'border-box');
     own('background-size', '100% 100%');
     own('background-repeat', 'no-repeat');
-    own('box-shadow', [...RINGS, ...(paint.shadow ? [paint.shadow] : [])].join(', '));
+    const shadows = [...RINGS];
+    if (paint.shadow) {
+      const { shape, color, alpha } = paint.shadow;
+      const share = alpha.toFixed(4);
+      shadows.push(
+        `${shape} rgb(${color.map((part) => part.toFixed(1)).join(' ')} / ` +
+          `${veil ? `calc(${share} * (1 - var(${COVER})))` : share})`
+      );
+    }
+    // The shadow of the style goes and comes back with its fill.
+    if (veil)
+      shadows.push(
+        window!
+          .getComputedStyle(host)
+          .getPropertyValue('--pui-shadow')
+          .replace(COLOUR, `color-mix(in srgb, $& calc(100% * var(${COVER})), transparent)`)
+      );
+    own('box-shadow', shadows.filter(Boolean).join(', '));
     if (admission.hairline) own('border-color', 'transparent');
     report('materialQuality', 'self-optical');
     report('materialReason', 'rendered');
@@ -514,6 +547,8 @@ function bindDocument(
     report('materialSource', admission.place.reason);
     report('materialSourceRevision', String(admission.revision));
     report('materialFrame', String(++paints));
+    // No glass may lie over a lens, so a third layer stays refused.
+    if (admission.frame.variant !== 'lens') setPaintedGlass(host, { image, color: paint.color });
   }
 
   /** Lets the style fill fade away from the glass that is asked for, or over the one that is not. */
@@ -617,7 +652,7 @@ function bindDocument(
     if (painted?.look !== look) {
       if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
       painted = ticket;
-      install(admission, paint, paint.color);
+      install(admission, paint, null);
     }
     image.decode().then(
       () => {
@@ -626,7 +661,7 @@ function bindDocument(
         const now = admit(last);
         if (now.kind === 'glass' && now.look === ticket.look) {
           painted = ticket;
-          install(now, paint, 'transparent');
+          install(now, paint, image);
           remember();
           fade();
         }
@@ -678,6 +713,7 @@ function bindDocument(
         () => (elsewhere ? null : (options.source.current()?.scope ?? null))
       )
     );
+    disposers.push(watchPaintedGlass((changed) => changed === under && refresh()));
     disposers.push(options.source.subscribe(() => refresh()));
     disposers.push(options.palette.subscribe(() => refresh()));
     disposers.push(preferences.subscribe(() => refresh()));

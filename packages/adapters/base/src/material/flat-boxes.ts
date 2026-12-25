@@ -1,3 +1,5 @@
+import { readPaintedGlass, type PaintedGlass } from './painted-glass';
+
 type Corner = Readonly<{ x: number; y: number }>;
 type Shape = Readonly<{ x: number; y: number; width: number; height: number; corners: Corner[] }>;
 type Area = Readonly<{ left: number; top: number; right: number; bottom: number }>;
@@ -7,7 +9,7 @@ type Gradient = Readonly<{
   y: number;
   stops: ReadonlyArray<Readonly<{ at: number; color: string }>>;
 }>;
-/** One solid colour or simple gradient in one rounded shape, in pixels of the viewport, cut by its ancestors. */
+/** One solid colour, simple gradient or finished picture of glass in one rounded shape, in pixels of the viewport, cut by its ancestors. */
 export type FlatBox = Readonly<{
   shape: Shape;
   /** A border leaves this shape open. */
@@ -16,6 +18,8 @@ export type FlatBox = Readonly<{
   shadow?: Readonly<{ x: number; y: number; blur: number }>;
   /** Replaces the colour: where it runs to, as a vector, and its colours along the way. */
   gradient?: Gradient;
+  /** Replaces the colour once it is decoded. */
+  glass?: PaintedGlass;
   color: string;
   opacity: number;
   clips: readonly Shape[];
@@ -165,8 +169,16 @@ function linearGradient(css: CSSStyleDeclaration, width: number, height: number)
   return { x: x * length, y: y * length, stops: stops.filter(({ at }) => at >= 0 && at <= 1) };
 }
 
-/** What an element paints itself, or nothing when that is more than flat colours. */
-function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
+/**
+ * What an element paints itself, or nothing when that is more than flat colours. The background of
+ * a part that is glass is the picture of it.
+ */
+function flatPaint(
+  css: CSSStyleDeclaration,
+  box: DOMRect,
+  scale: Scale,
+  glass: PaintedGlass | null = null
+) {
   const { outer, inner, widths } = shapes(css, box, scale);
   const cast = shadows(css);
   const lines = SIDES.filter(
@@ -175,13 +187,14 @@ function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
   const seen = lines.filter((side) => alphaOf(css[`border${side}Color`]) > 0);
   const border = seen.length ? css[`border${seen[0]!}Color`] : null;
   const clip = css.backgroundClip || 'border-box';
-  const fills = alphaOf(css.backgroundColor) > 0;
+  const fills = !glass && alphaOf(css.backgroundColor) > 0;
+  const pictured = !glass && set(css.backgroundImage);
   const gradient =
-    set(css.backgroundImage) && !lines.length && clip === 'border-box'
+    pictured && !lines.length && clip === 'border-box'
       ? linearGradient(css, box.width, box.height)
       : null;
   if (
-    (set(css.backgroundImage) && !gradient) ||
+    (pictured && !gradient) ||
     set(css.borderImageSource) ||
     cast.some(({ inset }) => inset) ||
     (fills && !['border-box', 'padding-box'].includes(clip)) ||
@@ -202,6 +215,7 @@ function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
     ...(fills
       ? [{ shape: clip === 'border-box' ? outer : inner, color: css.backgroundColor }]
       : []),
+    ...(glass ? [{ shape: outer, glass, color: glass.color }] : []),
     ...(gradient ? [{ shape: outer, gradient, color: '' }] : []),
     ...(border ? [{ shape: outer, hole: inner, color: border }] : []),
   ];
@@ -231,7 +245,9 @@ export function createFlatBoxes(
   /** The scale of one element, or nothing when it is turned or has an effect. */
   scaleOf: (css: CSSStyleDeclaration) => Scale | null,
   /** The picture of the scene, which hides what is painted before it. */
-  scene: Element | null
+  scene: Element | null,
+  /** Whether one other glass may lie under this one. */
+  overGlass: boolean
 ) {
   const win = host.ownerDocument.defaultView!;
   const styles = new Map<Element, CSSStyleDeclaration>();
@@ -318,13 +334,27 @@ export function createFlatBoxes(
     return found;
   }
 
+  let lower: Element | null = null;
+  /** What the element paints, if it is flat or the one other glass that may lie here. */
+  function paintOf(element: Element, box: DOMRect) {
+    const factor = scale(element);
+    if (!factor) return null;
+    if (!isGlass(element as HTMLElement)) return flatPaint(style(element), box, factor);
+    if (!overGlass || (lower && lower !== element)) return null;
+    // Glass that fell back to its opaque fill is a flat box.
+    const glass = readPaintedGlass(element);
+    const shows = (element as HTMLElement).dataset.materialQuality === 'self-optical';
+    const paint = shows && !glass ? null : flatPaint(style(element), box, factor, glass);
+    if (paint) lower = element;
+    return paint;
+  }
+
   const found: Array<{ element: Element; boxes: FlatBox[] }> = [];
   return {
     /** Adds an ancestor of the glass. Says no when it paints more than flat colours. */
     addAncestor(element: Element, target: Area): boolean {
-      const factor = scale(element);
-      const paint = factor && flatPaint(style(element), element.getBoundingClientRect(), factor);
-      if (!paint || isGlass(element as HTMLElement) || hasTextIn(element, target)) return false;
+      const paint = paintOf(element, element.getBoundingClientRect());
+      if (!paint || hasTextIn(element, target)) return false;
       if (paint.length) {
         const cuts = clips(element);
         found.push({ element, boxes: paint.map((box) => ({ ...box, opacity: 1, clips: cuts })) });
@@ -341,13 +371,11 @@ export function createFlatBoxes(
       const css = style(element);
       const by = shadowReach(css);
       if (!under && !overlaps(area, grown(box, by))) return true;
-      const factor = scale(element);
-      const paint = factor && flatPaint(css, box, factor);
+      const paint = paintOf(element, box);
       if (
         !paint ||
         REPLACED.test(element.localName) ||
         element.shadowRoot ||
-        isGlass(element as HTMLElement) ||
         (css.display === 'list-item' && set(css.listStyleType)) ||
         (paint.length > 0 && element.getClientRects().length > 1) ||
         hasTextIn(element, target)
@@ -364,6 +392,8 @@ export function createFlatBoxes(
       found.push({ element, boxes: paint.map((item) => ({ ...item, opacity, clips: cuts })) });
       return true;
     },
+    /** The glass among the boxes. */
+    glass: () => lower,
     /** All boxes, in the order in which the browser paints them. */
     list: (): FlatBox[] =>
       found
@@ -385,10 +415,11 @@ export function signFlatBoxes(
   ];
   return boxes.length
     ? JSON.stringify(
-        boxes.map(({ shape, hole, shadow, gradient, color, opacity, clips }) => [
+        boxes.map(({ shape, hole, shadow, gradient, glass, color, opacity, clips }) => [
           place(shape),
           shadow,
           gradient,
+          glass?.id,
           hole && place(hole),
           color,
           opacity,
@@ -426,7 +457,7 @@ export function composeFlatBackdrop(
   context.setTransform(dpr, 0, 0, dpr, -(origin.left * dpr + x), -(origin.top * dpr + y));
   const trace = (shape: Shape) =>
     context.roundRect(shape.x, shape.y, shape.width, shape.height, shape.corners);
-  for (const { shape, hole, shadow, gradient, color, opacity, clips } of boxes) {
+  for (const { shape, hole, shadow, gradient, glass, color, opacity, clips } of boxes) {
     context.save();
     for (const clip of clips) {
       context.beginPath();
@@ -449,6 +480,9 @@ export function composeFlatBackdrop(
       context.beginPath();
       trace({ ...shape, x: shape.x - away });
       context.fill();
+    } else if (glass?.image) {
+      // The picture has the rounded edge of its shape already.
+      context.drawImage(glass.image, shape.x, shape.y, shape.width, shape.height);
     } else {
       if (gradient) {
         const [x, y] = [shape.x + shape.width / 2, shape.y + shape.height / 2];
