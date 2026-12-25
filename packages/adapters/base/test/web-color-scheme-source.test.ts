@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createDefaultWebColorSchemeSource, createDefaultWebMetaGetter } from '../src';
+import {
+  createDefaultWebColorSchemeSource,
+  createDefaultWebMetaGetter,
+  createDefaultWebPreferenceSource,
+} from '../src';
 
 const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 const cleanups: (() => void)[] = [];
@@ -262,6 +266,67 @@ describe('default Web color scheme source', () => {
     await Promise.resolve();
     expect(invalidate).toHaveBeenCalledTimes(2);
     expect(getter('colorScheme')).toBe('light');
+  });
+
+  it('shares one root observer and one dark MQL listener with preference.colorScheme subscribers', async () => {
+    let dark = false;
+    const darkListeners = new Set<() => void>();
+    const lightListeners = new Set<() => void>();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+      const bucket = query === DARK_MEDIA_QUERY ? darkListeners : lightListeners;
+      return {
+        get matches() {
+          return query === DARK_MEDIA_QUERY ? dark : !dark;
+        },
+        addEventListener: vi.fn((_type: string, fn: () => void) => bucket.add(fn)),
+        removeEventListener: vi.fn((_type: string, fn: () => void) => bucket.delete(fn)),
+      } as any;
+    });
+    const observers: Array<{
+      cb: () => void;
+      observe: ReturnType<typeof vi.fn>;
+      disconnect: ReturnType<typeof vi.fn>;
+    }> = [];
+    vi.stubGlobal(
+      'MutationObserver',
+      vi.fn(function (cb: () => void) {
+        const observer = { cb, observe: vi.fn(), disconnect: vi.fn() };
+        observers.push(observer);
+        return observer;
+      })
+    );
+
+    const getter = createDefaultWebMetaGetter();
+    const invColor = vi.fn();
+    const invPreference = vi.fn();
+    const colorOff = createDefaultWebColorSchemeSource(getter)!.subscribe(invColor);
+    const prefOff = createDefaultWebPreferenceSource(getter)!.subscribe(
+      ['preference.colorScheme'],
+      invPreference
+    );
+    cleanups.push(colorOff, prefOff);
+
+    expect(observers).toHaveLength(1);
+    expect(observers[0].observe).toHaveBeenCalledWith(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+    expect(darkListeners.size).toBe(1);
+    expect(lightListeners.size).toBe(1);
+
+    dark = true;
+    for (const fn of [...darkListeners]) fn();
+    await Promise.resolve();
+    expect(invColor).toHaveBeenCalledTimes(1);
+    expect(invPreference).toHaveBeenCalledTimes(1);
+
+    colorOff();
+    expect(observers[0].disconnect).not.toHaveBeenCalled();
+    expect(darkListeners.size).toBe(1);
+    prefOff();
+    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(darkListeners.size).toBe(0);
+    expect(lightListeners.size).toBe(0);
   });
 
   it('does not provide a source without a document or MutationObserver', () => {

@@ -1,3 +1,5 @@
+import { acquireWebColorSchemeSignals } from './web-color-scheme-signals';
+
 /** Bounded draft preference inputs. This does not describe material rendering support. */
 export const WEB_PREFERENCE_QUERIES = {
   'preference.reducedMotion': ['prefers-reduced-motion', ['no-preference', 'reduce']],
@@ -66,6 +68,8 @@ function createDocumentSource(doc: Document) {
   type Listener = { keys: readonly WebPreferenceKey[]; invalidate: () => void };
   type Observed = {
     entries: Query[];
+    listenedMedia: MediaQueryList[];
+    signals?: { release(): void };
     observer?: MutationObserver;
     value: string;
     onChange: () => void;
@@ -80,7 +84,14 @@ function createDocumentSource(doc: Document) {
     for (const [key, state] of observed) {
       if (needed.has(key)) continue;
       observed.delete(key);
-      for (const { media } of state.entries) media.removeEventListener('change', state.onChange);
+      for (const media of state.listenedMedia) {
+        try {
+          media.removeEventListener('change', state.onChange);
+        } catch {}
+      }
+      try {
+        state.signals?.release();
+      } catch {}
       try {
         state.observer?.disconnect();
       } catch {}
@@ -98,6 +109,7 @@ function createDocumentSource(doc: Document) {
         );
       const state: Observed = {
         entries: observable ? entries : [],
+        listenedMedia: [],
         value: 'unknown',
         onChange: () => {},
       };
@@ -131,18 +143,48 @@ function createDocumentSource(doc: Document) {
         });
       };
       observed.set(key, state);
+      if (key === 'preference.colorScheme') {
+        // Root markers and the dark query ride the shared document color-scheme
+        // signals so a document running both colorScheme and preference.colorScheme
+        // consumers keeps one root observer and one dark-query listener. The light
+        // alternative stays paired for explicit-alternative conflict semantics.
+        try {
+          const light = state.entries.find((entry) => entry.value === 'light')?.media;
+          if (light) {
+            state.listenedMedia.push(light);
+            light.addEventListener('change', state.onChange);
+          }
+          state.signals = acquireWebColorSchemeSignals(doc, state.onChange);
+        } catch {
+          for (const media of state.listenedMedia) {
+            try {
+              media.removeEventListener('change', state.onChange);
+            } catch {}
+          }
+          state.listenedMedia = [];
+          try {
+            state.signals?.release();
+          } catch {}
+          state.signals = undefined;
+          state.entries = [];
+          state.value = sampleKey(doc, key, state.entries);
+        }
+        continue;
+      }
       const registered: MediaQueryList[] = [];
       try {
         for (const { media } of state.entries) {
           registered.push(media);
           media.addEventListener('change', state.onChange);
         }
+        state.listenedMedia = registered;
       } catch {
         for (const media of registered) {
           try {
             media.removeEventListener('change', state.onChange);
           } catch {}
         }
+        state.listenedMedia = [];
         state.entries = [];
         state.value = sampleKey(doc, key, state.entries);
       }
