@@ -22,6 +22,7 @@ on:
             matrix,
             styles,
             panels,
+            droplets,
           ]
         default: rest
       parts:
