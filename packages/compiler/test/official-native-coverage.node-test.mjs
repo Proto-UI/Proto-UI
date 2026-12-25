@@ -267,17 +267,12 @@ const targets = {
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
-    rejects: {
-      'host-lowering': [
-
-        ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
-      ],
-    },
     compiles: [
       ...both,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/label/root`
       ),
+      ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
       'liquid-glass/toolbar/root',
       ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/indicator`,
