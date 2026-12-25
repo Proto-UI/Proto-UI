@@ -294,16 +294,16 @@ class LiquidGlassToggle extends HTMLElement {
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
-        let preference_reducedMotion: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
+        let preference_reducedMotion: string = "unknown";
         let active: boolean = init_active($initialInputs.active, $initialInputs.defaultActive);
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.contrast", "preference.forcedColors"]);
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -492,17 +492,17 @@ class LiquidGlassToggle extends HTMLElement {
             readText(value1, "LiquidGlassToggle.publishPreferences.value1");
             readText(value2, "LiquidGlassToggle.publishPreferences.value2");
             return dispatchAction($owner, () => {
-                let preference_reducedMotion_2: string = preference_reducedMotion;
                 let preference_contrast_2: string = preference_contrast;
                 let preference_forcedColors_2: string = preference_forcedColors;
-                preference_reducedMotion_2 = value0;
-                preference_contrast_2 = value1;
-                preference_forcedColors_2 = value2;
-                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
-                    $invalidate();
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_contrast_2 = value0;
+                preference_forcedColors_2 = value1;
+                preference_reducedMotion_2 = value2;
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate();
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
                     $invalidate();
                 $publishMotion();
                 return;
@@ -575,21 +575,15 @@ class LiquidGlassToggle extends HTMLElement {
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.material === "auto" && !disabled && !active && !pressed, $inputs.material === "auto" && !disabled && !active && pressed, $inputs.material === "auto" && !disabled && active && !pressed, $inputs.material === "auto" && !disabled && active && pressed, $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.material === "auto" && !active, $inputs.material === "auto" && active && !disabled, $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.material === "auto" && !disabled && !active && !pressed) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
+                if ($inputs.material === "auto" && !active) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
-                if ($inputs.material === "auto" && !disabled && !active && pressed) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
-                }
-                if ($inputs.material === "auto" && !disabled && active && !pressed) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
-                }
-                if ($inputs.material === "auto" && !disabled && active && pressed) {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
+                if ($inputs.material === "auto" && active && !disabled) {
+                    $candidates.push({ intent: "liquid-glass", variant: "regular", tint: "style-fill" });
                 }
                 return $candidates;
             }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
@@ -638,23 +632,29 @@ class LiquidGlassToggle extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $t: string[] = [];
-            $t.push(..."inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium whitespace-nowrap select-none cursor-pointer shadow-sm bg-secondary text-secondary-foreground".split(" "));
+            $t.push(..."inline-flex box-border shrink-0 items-center justify-center gap-2 rounded-full font-sans font-normal whitespace-nowrap select-none cursor-pointer bg-secondary text-secondary-foreground".split(" "));
             if ($renderInputs.size === "sm")
-                $t.push("px-2", "py-1.5", "text-xs");
+                $t.push(..."px-2.5 py-1 text-[0.9375rem] leading-[1.25rem]".split(" "));
             else if ($renderInputs.size === "default")
-                $t.push("px-2", "py-2", "text-sm");
+                $t.push(..."px-3 py-1.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
             else if ($renderInputs.size === "lg")
-                $t.push("px-3", "py-2.5", "text-base");
-            if (!active)
-                $t.push("border-border");
-            else
-                $t.push("bg-primary", "text-primary-foreground", "border-ring");
+                $t.push(..."px-5 py-3.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
+            if (preference_contrast === "more" || preference_forcedColors === "active")
+                $t.push("border", "border-muted-foreground");
+            if (active) {
+                $t.push("bg-primary", "text-primary-foreground");
+                if (preference_contrast === "more")
+                    $t.push("bg-primary-strong", "text-strong-foreground");
+            }
             if (focusVisible)
                 $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
-            if (disabled)
-                $t.push("pointer-events-none", "cursor-default", "shadow-none");
+            if (disabled) {
+                $t.push(..."pointer-events-none cursor-default shadow-none bg-disabled-fill text-disabled-fill-foreground".split(" "));
+                if (!active)
+                    $t.push("bg-secondary", "text-disabled-foreground");
+            }
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && !disabled && !active && !pressed, $renderInputs.material === "auto" && !disabled && !active && pressed, $renderInputs.material === "auto" && !disabled && active && !pressed, $renderInputs.material === "auto" && !disabled && active && pressed, this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             _root.className = mergeTwTokensV0($t).tokens.join(" ");
             if ($styleKeys.length)
