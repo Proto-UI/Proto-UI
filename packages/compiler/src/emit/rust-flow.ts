@@ -72,6 +72,8 @@ export interface RustFlowHost {
   startTask?(taskFn: string, args: readonly Expr[]): Stmt;
   /** Cancel an owned task after commit. */
   cancelTask?(taskFn: string): Stmt;
+  /** Deliver a committed capability call after commit. */
+  capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   /** Terminal outcome for a directly committed action that completes successfully. */
   committed(): Expr;
   /** Terminal outcome for a directly committed action that reports a failure. */

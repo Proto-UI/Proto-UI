@@ -9,6 +9,7 @@ import { lookupDataType, type DataType, type ValueType } from '../ir.ts';
 /** Capability realizations supported by the native GPUI Rust backend. */
 export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<CapabilityKind>([
   'focus',
+  'focusRoving',
   'positioning',
   'accessible',
   'style-rule',
@@ -40,6 +41,15 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.retain',
   'list.withoutAll',
   'clock.now',
+]);
+
+/** Roving capability calls delivered as committed effects with a native GPUI binding. */
+export const GPUI_ROVING_CAP_OPS: ReadonlySet<string> = new Set([
+  'focusRoving.focusFirst',
+  'focusRoving.focusLast',
+  'focusRoving.focusNext',
+  'focusRoving.focusPrev',
+  'focusRoving.focusSelected',
 ]);
 
 /** Window-scoped pointer phases with a native GPUI global boundary route. */

@@ -1,0 +1,77 @@
+import { asFocusable, definePrototype } from '@proto.ui/core/authoring';
+
+function rovingList(
+  name: string,
+  navigation: 'none' | 'tab' | 'arrow' | 'tab+arrow',
+  entry: 'first' | 'selected' | 'active' | 'manual'
+) {
+  return definePrototype({
+    name,
+    setup(def) {
+      const props = def.props.define({
+        orientation: {
+          type: 'enum',
+          options: ['horizontal', 'vertical', 'both'],
+          default: 'horizontal',
+        },
+        loop: { type: 'boolean', default: false },
+      });
+      const orientation = def.state.define<'horizontal' | 'vertical' | 'both'>('orientation', {
+        initialize: (read) =>
+          read.get(props.orientation) as 'horizontal' | 'vertical' | 'both',
+      });
+      const loop = def.state.define<boolean>('loop', {
+        initialize: (read) => read.get(props.loop),
+      });
+      const sync = def.action('sync', (run) => {
+        run.set(orientation, run.get(props.orientation) as 'horizontal' | 'vertical' | 'both');
+        run.set(loop, run.get(props.loop));
+      });
+      def.observe([props.orientation, props.loop], sync);
+      const roving = def.view.focusRoving({ navigation, orientation, loop, entry });
+      const focusFirst = def.action('focusFirst', () => roving.focusFirst());
+      const focusLast = def.action('focusLast', () => roving.focusLast());
+      const focusNext = def.action('focusNext', () => roving.focusNext());
+      const focusPrev = def.action('focusPrev', () => roving.focusPrev());
+      const focusSelected = def.action('focusSelected', () => roving.focusSelected());
+      def.expose.action('focusFirst', focusFirst);
+      def.expose.action('focusLast', focusLast);
+      def.expose.action('focusNext', focusNext);
+      def.expose.action('focusPrev', focusPrev);
+      def.expose.action('focusSelected', focusSelected);
+      def.expose.state('orientation', orientation);
+      def.expose.state('loop', loop);
+      return (view) => view.el('div', {}, [view.slot()]);
+    },
+  });
+}
+
+export const RovingList = rovingList('roving-list', 'arrow', 'first');
+export const RovingManualList = rovingList('roving-manual-list', 'arrow', 'manual');
+export const RovingSelectedList = rovingList('roving-selected-list', 'arrow', 'selected');
+export const RovingActiveList = rovingList('roving-active-list', 'arrow', 'active');
+export const RovingNoArrowList = rovingList('roving-no-arrow-list', 'none', 'first');
+export const RovingTabList = rovingList('roving-tab-list', 'tab', 'first');
+
+export const RovingItem = definePrototype({
+  name: 'roving-item',
+  setup(def) {
+    const props = def.props.define({
+      label: { type: 'string', default: '' },
+      disabled: { type: 'boolean', default: false },
+      selected: { type: 'boolean', default: false },
+      active: { type: 'boolean', default: false },
+    });
+    const focus = asFocusable();
+    focus.configure({ disabled: props.disabled });
+    focus.roving({ selected: props.selected, active: props.active });
+    def.expose.method('focusSelf', focus.focusSelf);
+    def.expose.state('focused', focus.focused);
+    def.expose.state('focusVisible', focus.focusVisible);
+    def.expose.state('label', props.label);
+    def.expose.state('disabled', props.disabled);
+    def.expose.state('selected', props.selected);
+    def.expose.state('active', props.active);
+    return (view) => view.el('div', {}, [view.get(props.label)]);
+  },
+});

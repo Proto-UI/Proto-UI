@@ -38,7 +38,8 @@ const {
 } = await import('../src/targets/gpui-capabilities.ts');
 const { baselineDir, readBaseline } = await import('./golden/archive.mjs');
 const { externBindings } = await import('./golden/harness.mjs');
-const { authoredSource, officialPart } = await import('./fixtures/authoring-source.mjs');
+const { authoredRovingSource, authoredSource, officialPart } =
+  await import('./fixtures/authoring-source.mjs');
 const { nativeInputs } = await import('./fixtures/native-inputs.mjs');
 
 const baseline = readBaseline(baselineDir);
@@ -229,6 +230,97 @@ test('a slot names no element with a role that AccessKit does not name by its co
   assert.equal(entered, false);
   assert.equal(error.code, 'host-lowering');
   assert.match(error.message, /a slot supplies text that the name of its element cannot read/);
+});
+
+test('GPUI roving admission rejects unsupported inputs, policies, callbacks, and effect forms', () => {
+  const rovingSource = () => authoredRovingSource('RovingList').component;
+  const itemSource = () => authoredRovingSource('RovingItem').component;
+  const rovingCap = (ir) => ir.capabilities.find(({ kind }) => kind === 'focusRoving');
+  const actionEffect = (ir, name) =>
+    ir.behaviors.find(({ phase, binding }) => phase === 'action' && binding?.name === name).body[0];
+
+  const base = rovingSource();
+  const admitted = rejected(base);
+  assert.equal(admitted.entered, true);
+  assert.match(admitted.error.message, /GPUI printer entered/);
+
+  const selectOnFocus = structuredClone(base);
+  const boolInput = rovingCap(selectOnFocus).inputs.find(({ name }) => name === 'loop');
+  rovingCap(selectOnFocus).inputs.push({
+    name: 'selectOnFocus',
+    fn: boolInput.fn,
+    source: boolInput.source,
+  });
+  const selectRejected = rejected(selectOnFocus);
+  assert.equal(selectRejected.entered, false);
+  assert.equal(selectRejected.error.code, 'host-lowering');
+  assert.match(selectRejected.error.message, /does not implement focusRoving input selectOnFocus/);
+  assert.deepEqual(selectRejected.error.bindings, [selectOnFocus.id]);
+
+  const unknownInput = structuredClone(base);
+  const textInput = rovingCap(unknownInput).inputs.find(({ name }) => name === 'orientation');
+  textInput.name = 'rovingHint';
+  const unknownRejected = rejected(unknownInput);
+  assert.equal(unknownRejected.entered, false);
+  assert.equal(unknownRejected.error.code, 'type-mismatch');
+  assert.match(unknownRejected.error.message, /Unknown focusRoving input rovingHint/);
+
+  const badPolicy = structuredClone(base);
+  rovingCap(badPolicy).policies.navigation = 'pointer';
+  const policyRejected = rejected(badPolicy);
+  assert.equal(policyRejected.entered, false);
+  assert.equal(policyRejected.error.code, 'ir-shape');
+  assert.match(policyRejected.error.message, /Invalid focusRoving policy navigation=pointer/);
+
+  const callback = structuredClone(base);
+  rovingCap(callback).callback = 'act_focusFirst:10';
+  const callbackRejected = rejected(callback);
+  assert.equal(callbackRejected.entered, false);
+  assert.equal(callbackRejected.error.code, 'ir-shape');
+  assert.match(callbackRejected.error.message, /focusRoving does not declare a callback/);
+
+  const conflict = structuredClone(itemSource());
+  const member = conflict.capabilities.find(({ kind }) => kind === 'focus');
+  const disabled = member.inputs.find(({ name }) => name === 'disabled');
+  const selected = member.inputs.find(({ name }) => name === 'selected');
+  conflict.capabilities.push({
+    kind: 'focusRoving',
+    source: disabled.source,
+    inputs: [{ name: 'loop', fn: disabled.fn, source: disabled.source }],
+    policies: { navigation: 'arrow', entry: 'first' },
+  });
+  const conflictRejected = rejected(conflict);
+  assert.equal(conflictRejected.entered, false);
+  assert.equal(conflictRejected.error.code, 'host-lowering');
+  assert.match(
+    conflictRejected.error.message,
+    /cannot both own a roving group and publish roving member status/
+  );
+  assert.deepEqual(conflictRejected.error.bindings, [conflict.id, selected.fn]);
+
+  const unknownOp = structuredClone(base);
+  const middle = actionEffect(unknownOp, 'focusNext');
+  middle.fn = 'focusRoving.focusMiddle';
+  middle.op = 'focusMiddle';
+  const opRejected = rejected(unknownOp);
+  assert.equal(opRejected.entered, false);
+  assert.equal(opRejected.error.code, 'ir-shape');
+  assert.match(opRejected.error.message, /Invalid focusRoving call focusMiddle/);
+
+  const withArgs = structuredClone(base);
+  actionEffect(withArgs, 'focusPrev').args = [{ kind: 'prop', id: 'prop:orientation' }];
+  const argsRejected = rejected(withArgs);
+  assert.equal(argsRejected.entered, false);
+  assert.equal(argsRejected.error.code, 'ir-shape');
+  assert.match(argsRejected.error.message, /Invalid focusRoving call focusPrev/);
+
+  const orphan = structuredClone(base);
+  orphan.capabilities = orphan.capabilities.filter(({ kind }) => kind !== 'focusRoving');
+  const orphanRejected = rejected(orphan);
+  assert.equal(orphanRejected.entered, false);
+  assert.equal(orphanRejected.error.code, 'host-lowering');
+  assert.match(orphanRejected.error.message, /does not implement focusRoving\.focusFirst/);
+  assert.deepEqual(orphanRejected.error.bindings, [orphan.id]);
 });
 
 test('shared GPUI capability and event tables match target description and stay subset-consistent', () => {

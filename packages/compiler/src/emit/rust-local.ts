@@ -38,6 +38,7 @@ import {
   GPUI_KEY_EVENTS,
   GPUI_POINTER_EVENTS,
   GPUI_PRESS_EVENTS,
+  GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
 } from '../targets/gpui-capabilities.ts';
@@ -50,8 +51,12 @@ import { lowerBodyTasks } from './rust-local/tasks.ts';
 import { createBodyPureHelpers } from './rust-local/helpers.ts';
 import { createBodyStorageHooks } from './rust-local/hooks.ts';
 
-/** Capability operations lowered in Rust: shared expression ops plus action/task anatomy lookups. */
-const OPERATIONS = new Set([...GPUI_CAP_OPS, ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`)]);
+/** Capability operations lowered in Rust: shared expression ops plus action/task anatomy and roving calls. */
+const OPERATIONS = new Set([
+  ...GPUI_CAP_OPS,
+  ...GPUI_ROVING_CAP_OPS,
+  ...[...ANATOMY_LOOKUPS].map((op) => `anatomy.${op}`),
+]);
 
 function supportsRustGeometryCallback(ir: ComponentIR, fn: Behavior | undefined): boolean {
   if (!fn) return false;
@@ -152,6 +157,17 @@ const ROOTED_CAPABILITIES = new Set(['geometry', 'axis', 'accessible', 'control-
  * tasks, keyed children, registered anatomy parts and shared Context keys to that scope.
  */
 function rustShape({ ir }: LoweredUnit, shares: boolean): 'plain' | 'rooted' | 'scoped' {
+  if (
+    componentBodies(ir).some((body) =>
+      body.capabilities.some(
+        (cap) =>
+          cap.kind === 'focusRoving' ||
+          (cap.kind === 'focus' &&
+            cap.inputs.some((input) => input.name === 'selected' || input.name === 'active'))
+      )
+    )
+  )
+    return 'scoped';
   if (ir.components.length || ir.tasks.length || shares) return 'scoped';
   if (!ir.keys.length && !ir.created.length && !ir.unmounted?.length) return 'plain';
   return ir.capabilities.every((use) => ROOTED_CAPABILITIES.has(use.kind)) &&
@@ -223,7 +239,10 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
       if (!capOps.every((op) => OPERATIONS.has(op))) return false;
       if (fn.phase === 'pure' || fn.phase === 'init') return true;
       const sites = new Set(facts.capOpSites.map((site) => `${site.cap}.${site.op}`));
-      return (fn.phase === 'action' || fn.phase === 'task') && capOps.every((op) => sites.has(op));
+      return (
+        (fn.phase === 'action' || fn.phase === 'task') &&
+        capOps.every((op) => sites.has(op) || GPUI_ROVING_CAP_OPS.has(op))
+      );
     });
   });
 }
@@ -343,6 +362,7 @@ export interface RustHost {
   /** Optional host bindings for owned async tasks. */
   startTask?(taskIndex: number, entryMethod: string, args: readonly Expr[]): Stmt;
   cancelTask?(taskIndex: number): Stmt;
+  capEffect?(cap: string, op: string, args: readonly Expr[]): Stmt;
   taskComplete?(value?: Expr): Expr;
   taskFail?(failure: Expr): Expr;
   taskAwait?(

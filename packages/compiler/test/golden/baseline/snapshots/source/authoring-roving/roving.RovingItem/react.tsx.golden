@@ -1,0 +1,111 @@
+import { type ActionDispatch, type ActionResult, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface RovingItemProps {
+    readonly label?: string;
+    readonly disabled?: boolean;
+    readonly selected?: boolean;
+    readonly active?: boolean;
+    readonly styleProjection?: (projection: RovingItemProjection) => CSSProperties;
+    readonly ref?: Ref<RovingItemHandle>;
+}
+export interface RovingItemProjection {
+    readonly focused: boolean;
+    readonly focusVisible: boolean;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly active: boolean;
+}
+export interface RovingItemHandle extends RovingItemProjection {
+    focusSelf(options?: FocusRequestOptions): void;
+}
+const RovingItem = forwardRef<RovingItemHandle, RovingItemProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+            const $inputs = $owner.read();
+            return !$inputs.disabled;
+        });
+        $focusRovingMember.attach(_root, $signal, () => ({
+            selected: selected,
+            active: active
+        }));
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const label = Object.hasOwn(props, "label") ? readText(props.label, "RovingItem.label") : "";
+    const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "RovingItem.disabled") : false;
+    const selected = Object.hasOwn(props, "selected") ? readBool(props.selected, "RovingItem.selected") : false;
+    const active = Object.hasOwn(props, "active") ? readBool(props.active, "RovingItem.active") : false;
+    const $owner = useRetainedInputs({
+        label: label,
+        disabled: disabled,
+        selected: selected,
+        active: active
+    });
+    const [focused, set_focused] = useState<boolean>(() => false);
+    const focusedRef = useRef(focused);
+    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const focusVisibleRef = useRef(focusVisible);
+    const [$focusTarget] = useState(() => createFocusTarget());
+    const [$focusRovingMember] = useState(() => createFocusRovingMember());
+    function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+        if (!$owner.active())
+            return disposed;
+        readBool(value0, "RovingItem.publishFocus.value0");
+        readBool(value1, "RovingItem.publishFocus.value1");
+        const $run = (): ActionResult<void> => {
+            set_focused(focusedRef.current = value0);
+            set_focusVisible(focusVisibleRef.current = value1);
+            return committed;
+        };
+        if (deferAction)
+            return deferAction($owner, $run);
+        return $run();
+    }
+    const $handle = useRef<RovingItemHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get focused(): boolean {
+            $owner.read();
+            return focusedRef.current;
+        },
+        get focusVisible(): boolean {
+            $owner.read();
+            return focusVisibleRef.current;
+        },
+        get label(): string {
+            const $inputs = $owner.read();
+            return $inputs.label;
+        },
+        get disabled(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.disabled;
+        },
+        get selected(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.selected;
+        },
+        get active(): boolean {
+            const $inputs = $owner.read();
+            return $inputs.active;
+        },
+        focusSelf(options?: FocusRequestOptions): void {
+            $focusTarget.focusSelf(options);
+        }
+    }), [$owner], createElement("div", {
+        ref: $bindView,
+        style: readCallback(props.styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
+            focused: focused,
+            focusVisible: focusVisible,
+            label: label,
+            disabled: disabled,
+            selected: selected,
+            active: active
+        })),
+        tabIndex: disabled ? -1 : 0
+    }, label));
+});
+export { RovingItem };

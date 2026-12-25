@@ -1,0 +1,127 @@
+import { type ActionDispatch, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { useInputPublication } from "@proto.ui/compiler/support/react";
+import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type ReactNode, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+export interface RovingSelectedListProps {
+    readonly orientation?: "horizontal" | "vertical" | "both";
+    readonly loop?: boolean;
+    readonly styleProjection?: (projection: RovingSelectedListProjection) => CSSProperties;
+    readonly ref?: Ref<RovingSelectedListHandle>;
+    readonly children?: ReactNode;
+}
+export interface RovingSelectedListProjection {
+    readonly orientation: string;
+    readonly loop: boolean;
+}
+export interface RovingSelectedListHandle extends RovingSelectedListProjection {
+    focusFirst(): ActionDispatch<void>;
+    focusLast(): ActionDispatch<void>;
+    focusNext(): ActionDispatch<void>;
+    focusPrev(): ActionDispatch<void>;
+    focusSelected(): ActionDispatch<void>;
+}
+const RovingSelectedList = forwardRef<RovingSelectedListHandle, RovingSelectedListProps>((props, ref) => {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $focusRoving.attach(_root, $signal, () => ({
+            orientation: orientationRef.current as RovingOrientation,
+            loop: loopRef.current,
+            navigation: "arrow",
+            entry: "selected"
+        }));
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const orientation_2 = Object.hasOwn(props, "orientation") ? readEnum(props.orientation, ["horizontal", "vertical", "both"], "RovingSelectedList.orientation") : "horizontal";
+    const loop_2 = Object.hasOwn(props, "loop") ? readBool(props.loop, "RovingSelectedList.loop") : false;
+    const $owner = useRetainedInputs({
+        orientation: orientation_2,
+        loop: loop_2
+    });
+    const [orientation, set_orientation] = useState<string>(() => orientation_2);
+    const orientationRef = useRef(orientation);
+    const [loop, set_loop] = useState<boolean>(() => loop_2);
+    const loopRef = useRef(loop);
+    const [$focusRoving] = useState(() => createRegisteredFocusRovingProvider());
+    useInputPublication({
+        orientation: orientation_2,
+        loop: loop_2
+    }, ($before, $after) => observeCallback(dispatchAction($owner, () => {
+        const previous = $before.orientation;
+        const previous_2 = $before.loop;
+        const changed = !(previous === $after.orientation);
+        const changed_2 = !(previous_2 === $after.loop);
+        if (changed || changed_2)
+            observeCallback(sync());
+    })), [orientation_2, loop_2]);
+    function sync(): ActionDispatch<void> {
+        return dispatchAction($owner, $inputs => {
+            let orientation_3: string = orientationRef.current;
+            let loop_3: boolean = loopRef.current;
+            orientation_3 = $inputs.orientation;
+            loop_3 = $inputs.loop;
+            set_orientation(orientationRef.current = orientation_3);
+            set_loop(loopRef.current = loop_3);
+            return;
+        });
+    }
+    function focusFirst(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $focusRoving.focusFirst();
+            });
+        });
+    }
+    function focusLast(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $focusRoving.focusLast();
+            });
+        });
+    }
+    function focusNext(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $focusRoving.focusNext();
+            });
+        });
+    }
+    function focusPrev(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $focusRoving.focusPrev();
+            });
+        });
+    }
+    function focusSelected(): ActionDispatch<void> {
+        return dispatchAction($owner, () => {
+            return sendSignals($owner, () => {
+                $focusRoving.focusSelected();
+            });
+        });
+    }
+    const $handle = useRef<RovingSelectedListHandle | null>(null);
+    return useRetainedHandle($owner, ref, () => $handle.current ??= Object.freeze({
+        get orientation(): string {
+            $owner.read();
+            return orientationRef.current;
+        },
+        get loop(): boolean {
+            $owner.read();
+            return loopRef.current;
+        },
+        focusFirst: focusFirst,
+        focusLast: focusLast,
+        focusNext: focusNext,
+        focusPrev: focusPrev,
+        focusSelected: focusSelected
+    }), [$owner], createElement("div", {
+        ref: $bindView,
+        style: readCallback(props.styleProjection, "RovingSelectedList.styleProjection")?.(Object.freeze({
+            orientation: orientation,
+            loop: loop
+        }))
+    }, props.children));
+});
+export { RovingSelectedList };

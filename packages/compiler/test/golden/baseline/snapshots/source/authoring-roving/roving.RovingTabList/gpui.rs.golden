@@ -1,0 +1,489 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support::{self as p, context as pc, ActionOutcome};
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    pub use pc::MissingContext;
+
+    #[derive(Clone, Default, PartialEq)]
+    pub struct ContextSlots {}
+
+    pub type ContextScope = pc::Scope<ContextSlots>;
+
+    impl pc::ClearSlots for ContextSlots {
+        fn clear_slots(&mut self) {}
+    }
+
+    impl pc::BindShared for ContextSlots {
+        fn bind_shared(&mut self, shared: &pc::Shared) {}
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RovingTabListProps {
+        pub orientation: String,
+        pub r#loop: bool,
+    }
+
+    impl RovingTabListProps {
+        pub fn new() -> Self {
+            Self {
+                orientation: String::from("horizontal"),
+                r#loop: false,
+            }
+        }
+    }
+
+    impl Default for RovingTabListProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct RovingTabListProjection {
+        orientation: String,
+        r#loop: bool,
+    }
+
+    impl RovingTabListProjection {
+        pub fn orientation(&self) -> &str {
+            self.orientation.as_str()
+        }
+
+        pub fn r#loop(&self) -> bool {
+            self.r#loop
+        }
+    }
+
+    pub struct RovingTabList {
+        props: RovingTabListProps,
+        style_projection: Option<Box<dyn Fn(&RovingTabListProjection, &mut Sty)>>,
+        content: Option<Box<dyn Fn(&mut g::Window, &mut g::App) -> g::AnyElement>>,
+        field_0: String,
+        field_1: bool,
+        observer_value_0: String,
+        observer_value_1: bool,
+        publication: p::PublicationQueue<RovingTabListCommand>,
+        roving_group: g::Entity<p::RovingGroup>,
+        scope: ContextScope,
+        retired: bool,
+    }
+
+    pub struct RovingTabListActions<'a, 'app> {
+        owner: &'a mut RovingTabList,
+        cx: &'a mut Cx<'app, RovingTabList>,
+    }
+
+    impl RovingTabListActions<'_, '_> {
+        pub fn focusFirst(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RovingTabListCommand::Action7, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusLast(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RovingTabListCommand::Action8, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusNext(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RovingTabListCommand::Action9, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusPrev(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RovingTabListCommand::Action10, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+
+        pub fn focusSelected(&mut self) -> ActionOutcome {
+            p::dispatch_action(
+                !self.owner.retired && !self.owner.publication.publishing,
+                self.owner,
+                self.cx,
+                move |__pui_v, __pui_c| {
+                    __pui_v.__pui_submit(RovingTabListCommand::Action11, __pui_c)
+                },
+                |_, _| {},
+            )
+        }
+    }
+
+    enum RovingTabListCommand {
+        Sync(Option<ContextScope>, Option<RovingTabListProps>),
+        Action7,
+        Action8,
+        Action9,
+        Action10,
+        Action11,
+        Action2,
+    }
+
+    impl RovingTabList {
+        fn __pui_observe_release(cx: &Cx<Self>) {
+            let sub = cx.on_release(|o: &mut Self, a| o.__pui_release(a));
+            sub.detach();
+        }
+
+        fn __pui_release(&mut self, app: &mut g::App) {
+            if ::core::mem::replace(&mut self.retired, true) {
+                return;
+            }
+            self.publication.retire(app);
+            self.scope.withdraw(app);
+            p::replace_opt(app, &mut self.style_projection, None);
+            p::replace_opt(app, &mut self.content, None);
+        }
+
+        pub fn mount(
+            props: RovingTabListProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> Result<g::Entity<Self>, MissingContext> {
+            Ok(Self::__pui_mount(props, scope, app))
+        }
+
+        fn __pui_mount(
+            props: RovingTabListProps,
+            scope: &ContextScope,
+            app: &mut g::App,
+        ) -> g::Entity<Self> {
+            use g::AppContext as _;
+            app.new(|cx| {
+                let field_0 = String::from(props.orientation.as_str());
+                let field_1 = props.r#loop;
+                let observer_value_0 = String::from(props.orientation.as_str());
+                let observer_value_1 = props.r#loop;
+                let owner = Self {
+                    props,
+                    style_projection: None,
+                    content: None,
+                    field_0,
+                    field_1,
+                    observer_value_0,
+                    observer_value_1,
+                    publication: p::PublicationQueue::new(),
+                    roving_group: cx.new(|_| p::RovingGroup::new()),
+                    scope: scope.clone(),
+                    retired: false,
+                };
+                owner
+            })
+        }
+
+        pub fn set_style_projection(
+            &mut self,
+            style: impl Fn(&RovingTabListProjection, &mut Sty) + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, style);
+                return;
+            }
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.style_projection, Some(Box::new(style)));
+            cx.notify();
+        }
+
+        pub fn set_content(
+            &mut self,
+            content: impl Fn(&mut g::Window, &mut g::App) -> g::AnyElement + 'static,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                p::release_after_update(cx, content);
+                return;
+            }
+            if self.style_projection.is_none() && self.content.is_none() {
+                Self::__pui_observe_release(cx);
+            }
+            p::replace_opt(cx, &mut self.content, Some(Box::new(content)));
+            cx.notify();
+        }
+
+        pub fn child_scope(&self) -> ContextScope {
+            let mut s = self.scope.clone();
+            s.shared = s.shared.with(&self.roving_group);
+            s
+        }
+
+        pub fn rebind(
+            &mut self,
+            scope: &ContextScope,
+            cx: &mut Cx<Self>,
+        ) -> Result<(), MissingContext> {
+            if !self.retired {
+                self.__pui_submit(RovingTabListCommand::Sync(Some(scope.clone()), None), cx);
+            }
+            Ok(())
+        }
+
+        fn __pui_sync(
+            &mut self,
+            sc: Option<&ContextScope>,
+            pr: Option<RovingTabListProps>,
+            cx: &mut Cx<Self>,
+        ) {
+            if self.retired {
+                return;
+            }
+            let moved = if let Some(scope) = sc {
+                if self.scope.same(scope) {
+                    false
+                } else {
+                    self.scope.withdraw(cx);
+                    self.scope = scope.clone();
+                    true
+                }
+            } else {
+                false
+            };
+            let changed = if let Some(props) = pr {
+                let c = self.props.orientation != props.orientation
+                    || self.props.r#loop != props.r#loop;
+                self.props = props;
+                moved || c
+            } else {
+                sc.is_none() || moved
+            };
+            if changed {
+                p::begin_delivery(cx);
+                let observer_changed_0 = {
+                    let next = String::from(self.props.orientation.as_str());
+                    let changed = self.observer_value_0 != next;
+                    self.observer_value_0 = next;
+                    changed
+                };
+                let observer_changed_1 = {
+                    let next = self.props.r#loop;
+                    let changed = self.observer_value_1 != next;
+                    self.observer_value_1 = next;
+                    changed
+                };
+                if observer_changed_0 || observer_changed_1 {
+                    self.publication.q.push_back(RovingTabListCommand::Action2);
+                }
+                self.__pui_refresh(moved, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+        }
+
+        fn __pui_refresh(&mut self, moved: bool, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+        }
+
+        pub fn projection(&self) -> RovingTabListProjection {
+            RovingTabListProjection {
+                orientation: String::from(self.field_0.as_str()),
+                r#loop: self.field_1,
+            }
+        }
+
+        pub fn set_props(&mut self, props: RovingTabListProps, cx: &mut Cx<Self>) -> ActionOutcome {
+            self.__pui_submit(RovingTabListCommand::Sync(None, Some(props)), cx)
+        }
+
+        pub fn actions<'a, 'app>(
+            &'a mut self,
+            cx: &'a mut Cx<'app, Self>,
+        ) -> RovingTabListActions<'a, 'app> {
+            RovingTabListActions { owner: self, cx }
+        }
+
+        fn __pui_submit(&mut self, cmd: RovingTabListCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            if self.publication.publishing {
+                self.publication.q.push_back(cmd);
+                return ActionOutcome::Queued;
+            }
+            self.__pui_run(cmd, cx)
+        }
+
+        fn __pui_resume(&mut self, cx: &mut Cx<Self>) {
+            if self.retired {
+                return;
+            }
+            self.publication.publishing = false;
+            while !self.publication.publishing {
+                let Some(cmd) = self.publication.q.pop_front() else {
+                    break;
+                };
+                self.__pui_run(cmd, cx);
+            }
+        }
+
+        fn __pui_run(&mut self, cmd: RovingTabListCommand, cx: &mut Cx<Self>) -> ActionOutcome {
+            match cmd {
+                RovingTabListCommand::Sync(s, p) => {
+                    self.__pui_sync(s.as_ref(), p, cx);
+                    ActionOutcome::Committed
+                }
+                RovingTabListCommand::Action7 => self.__pui_action_7(cx),
+                RovingTabListCommand::Action8 => self.__pui_action_8(cx),
+                RovingTabListCommand::Action9 => self.__pui_action_9(cx),
+                RovingTabListCommand::Action10 => self.__pui_action_10(cx),
+                RovingTabListCommand::Action11 => self.__pui_action_11(cx),
+                RovingTabListCommand::Action2 => self.__pui_action_2(cx),
+            }
+        }
+
+        fn __pui_action_7(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            p::roving_focus_first(&self.roving_group, cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_8(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            p::roving_focus_last(&self.roving_group, cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_9(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            p::roving_focus_next(&self.roving_group, cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_10(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            p::roving_focus_prev(&self.roving_group, cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_11(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            p::begin_delivery(cx);
+            p::roving_focus_selected(&self.roving_group, cx);
+            self.publication.mark(cx, true, Self::__pui_resume);
+            ActionOutcome::Committed
+        }
+
+        fn __pui_action_2(&mut self, cx: &mut Cx<Self>) -> ActionOutcome {
+            if self.retired {
+                return ActionOutcome::Disposed;
+            }
+            let mut pending_0 = p::PendingWrite::new(&self.field_0);
+            let mut pending_1 = p::PendingWrite::new(&self.field_1);
+            pending_0.write(String::from(self.props.orientation.as_str()));
+            pending_1.write(self.props.r#loop);
+            let mut changed = false;
+            if let Some(next) = pending_0.finish() {
+                changed |= self.field_0 != next;
+                self.field_0 = next;
+            }
+            if let Some(next) = pending_1.finish() {
+                changed |= self.field_1 != next;
+                self.field_1 = next;
+            }
+            if changed {
+                p::begin_delivery(cx);
+                self.__pui_refresh(false, cx);
+                cx.notify();
+                self.publication.mark(cx, true, Self::__pui_resume);
+            }
+            ActionOutcome::Committed
+        }
+    }
+
+    impl g::Render for RovingTabList {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let mut node = g::div().id(("RovingTabList", cx.entity_id()));
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.on_key_down(cx.listener(|view, ev: &g::KeyDownEvent, window, cx| {
+                if p::roving_key_down(&view.roving_group, ev, window, cx) {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                }
+            }));
+            node = node.children(self.content.as_ref().map(|content| content(window, cx)));
+            if self.retired {
+                node.into_any_element()
+            } else {
+                p::roving_root(node, self.roving_group.clone(), p::RovingConfig {
+                    navigation: String::from("tab"),
+                    orientation: self.field_0.as_str().to_string(),
+                    entry: String::from("first"),
+                    loop_enabled: self.field_1,
+                })
+                .into_any_element()
+            }
+        }
+    }
+}
+
+pub use self::__pui_generated::*;
