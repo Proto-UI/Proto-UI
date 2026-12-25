@@ -1,34 +1,35 @@
-import type { SliderPartExposes } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderLabel } from '@proto.ui/prototypes-base/slider';
-import { setupScalarSliderStyle, type ShadcnSliderPartProps } from './scalar-visual';
-export default definePrototype<ShadcnSliderPartProps, SliderPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderLabel } from '@proto.ui/prototypes-base/slider/label/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+export default definePrototype({
   name: 'shadcn-slider-label',
-  modules: asSliderLabel.modules,
   setup(def) {
-    const inherited = asSliderLabel();
-    const style = setupScalarSliderStyle(def);
-    def.feedback.style.use(tw('block w-full font-medium'));
+    asSliderLabel();
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    def.rule({ when: () => true, style: tw('block w-full font-medium') });
     def.rule({
-      when: (w) =>
-        w.any(w.state(style).eq('lyra'), w.state(style).eq('mira'), w.state(style).eq('sera')),
-      intent: (i) => i.feedback.style.use(tw('text-xs')),
+      when: (read) => {
+        const s = read.get(style);
+        return s === 'lyra' || s === 'mira' || s === 'sera';
+      },
+      style: tw('text-xs'),
     });
     def.rule({
-      when: (w) =>
-        w.not(
-          w.any(w.state(style).eq('lyra'), w.state(style).eq('mira'), w.state(style).eq('sera'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
+      when: (read) => {
+        const s = read.get(style);
+        return s !== 'lyra' && s !== 'mira' && s !== 'sera';
+      },
+      style: tw('text-sm'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('mira'),
-      intent: (i) => i.feedback.style.use(tw('leading-relaxed')),
+      when: (read) => read.get(style) === 'mira',
+      style: tw('leading-relaxed'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('sera'),
-      intent: (i) => i.feedback.style.use(tw('font-semibold uppercase tracking-wide')),
+      when: (read) => read.get(style) === 'sera',
+      style: tw('font-semibold uppercase tracking-wide'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

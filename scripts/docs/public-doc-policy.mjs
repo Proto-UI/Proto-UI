@@ -263,6 +263,36 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base ProgressValue and asProgressValue used by closed-world compiler consumers; the component family is documented at ./progress (P-BASE-PROGRESS).',
         },
+        './slider/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderRoot and asSliderRoot used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/track/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderTrack and asSliderTrack used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/thumb/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderThumb and asSliderThumb used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/label/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderLabel and asSliderLabel used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/indicator/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderIndicator and asSliderIndicator used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
+        './slider/value/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SliderValue and asSliderValue used by closed-world compiler consumers; the component family is documented at ./slider (P-BASE-SLIDER).',
+        },
         './meter/root/proto': {
           kind: 'non-component',
           reason:

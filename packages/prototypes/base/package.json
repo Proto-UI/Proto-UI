@@ -750,6 +750,42 @@
       "import": "./dist/slider/index.js",
       "default": "./dist/slider/index.js"
     },
+    "./slider/root/proto": {
+      "proto": "./src/slider/root.proto.ts",
+      "types": "./dist/slider/root.proto.d.ts",
+      "import": "./dist/slider/root.proto.js",
+      "default": "./dist/slider/root.proto.js"
+    },
+    "./slider/track/proto": {
+      "proto": "./src/slider/track.proto.ts",
+      "types": "./dist/slider/track.proto.d.ts",
+      "import": "./dist/slider/track.proto.js",
+      "default": "./dist/slider/track.proto.js"
+    },
+    "./slider/thumb/proto": {
+      "proto": "./src/slider/thumb.proto.ts",
+      "types": "./dist/slider/thumb.proto.d.ts",
+      "import": "./dist/slider/thumb.proto.js",
+      "default": "./dist/slider/thumb.proto.js"
+    },
+    "./slider/label/proto": {
+      "proto": "./src/slider/label.proto.ts",
+      "types": "./dist/slider/label.proto.d.ts",
+      "import": "./dist/slider/label.proto.js",
+      "default": "./dist/slider/label.proto.js"
+    },
+    "./slider/indicator/proto": {
+      "proto": "./src/slider/indicator.proto.ts",
+      "types": "./dist/slider/indicator.proto.d.ts",
+      "import": "./dist/slider/indicator.proto.js",
+      "default": "./dist/slider/indicator.proto.js"
+    },
+    "./slider/value/proto": {
+      "proto": "./src/slider/value.proto.ts",
+      "types": "./dist/slider/value.proto.d.ts",
+      "import": "./dist/slider/value.proto.js",
+      "default": "./dist/slider/value.proto.js"
+    },
     "./number-field": {
       "proto": "./src/number-field/index.ts",
       "types": "./dist/number-field/index.d.ts",
@@ -1238,11 +1274,14 @@
     "src/separator/index.ts",
     "src/separator/root.proto.ts",
     "src/separator/types.ts",
+    "src/slider/authoring.ts",
+    "src/slider/field-thumb-setup.ts",
+    "src/slider/field-thumb-types.ts",
     "src/slider/field-thumb.proto.ts",
     "src/slider/index.ts",
     "src/slider/indicator.proto.ts",
     "src/slider/label.proto.ts",
-    "src/slider/part-setup.ts",
+    "src/slider/part.ts",
     "src/slider/root.proto.ts",
     "src/slider/shared.ts",
     "src/slider/thumb.proto.ts",

@@ -5,6 +5,13 @@ import type {
   FocusRequestOptions,
   State,
 } from '@proto.ui/core';
+import type {
+  DerivedHandle,
+  EventHandle,
+  Focusable,
+  PropHandle,
+  StateHandle,
+} from '@proto.ui/core/authoring';
 export interface SliderRootProps {
   value?: number;
   defaultValue?: number;
@@ -43,7 +50,34 @@ export type SliderRootExposes = {
   valueChange: ExposeEvent<{ value: number }>;
   valueCommit: ExposeEvent<{ value: number }>;
 };
-export type SliderRootAsHookContract = { state: SliderStates };
+export interface SliderRootHookResult {
+  readonly value: StateHandle<number>;
+  readonly percentage: DerivedHandle<number>;
+  readonly displayPercentage: DerivedHandle<number>;
+  readonly disabled: DerivedHandle<boolean>;
+  readonly readOnly: DerivedHandle<boolean>;
+  readonly dragging: StateHandle<boolean>;
+  readonly orientation: PropHandle<'horizontal' | 'vertical'>;
+  readonly valueChange: EventHandle<{ value: number }>;
+  readonly valueCommit: EventHandle<{ value: number }>;
+}
+export interface SliderPartHookResult {
+  readonly value: StateHandle<number>;
+  readonly percentage: StateHandle<number>;
+  readonly displayPercentage: StateHandle<number>;
+  readonly disabled: StateHandle<boolean>;
+  readonly readOnly: StateHandle<boolean>;
+  readonly orientation: StateHandle<'horizontal' | 'vertical'>;
+  readonly direction: StateHandle<'ltr' | 'rtl'>;
+}
+export interface SliderThumbHookResult extends SliderPartHookResult {
+  readonly focusVisible: Focusable['focusVisible'];
+  readonly hovered: StateHandle<boolean>;
+  readonly pressed: StateHandle<boolean>;
+}
+export interface SliderValueHookResult extends SliderPartHookResult {
+  readonly valueText: StateHandle<string>;
+}
 export interface SliderPartProps {}
 
 /** Read-only facts registered by every Slider part; editing requests remain on Root. */
@@ -62,8 +96,4 @@ export type SliderThumbExposes = SliderPartExposes & {
   pressed: ExposeState<boolean>;
   focusSelf: ExposeMethod<(options?: FocusRequestOptions) => void>;
   resetValue: ExposeMethod<() => boolean>;
-  __fieldInput: ExposeMethod<() => void>;
-};
-export type SliderFieldThumbExposes = SliderThumbExposes & {
-  [K in keyof import('../field').FieldControlBindingStates]: ExposeState<boolean>;
 };

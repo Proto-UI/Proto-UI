@@ -1,26 +1,31 @@
-import type { SliderPartExposes } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValue } from '@proto.ui/prototypes-base/slider';
-import { setupScalarSliderStyle, type ShadcnSliderPartProps } from './scalar-visual';
-export default definePrototype<ShadcnSliderPartProps, SliderPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValue } from '@proto.ui/prototypes-base/slider/value/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+export default definePrototype({
   name: 'shadcn-slider-value',
-  modules: asSliderValue.modules,
   setup(def) {
-    const inherited = asSliderValue();
-    const style = setupScalarSliderStyle(def);
-    def.feedback.style.use(tw('tabular-nums text-muted-foreground'));
+    const { valueText } = asSliderValue();
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    def.rule({ when: () => true, style: tw('tabular-nums text-muted-foreground') });
     def.rule({
-      when: (w) => w.any(w.state(style).eq('lyra'), w.state(style).eq('mira')),
-      intent: (i) => i.feedback.style.use(tw('text-xs')),
+      when: (read) => {
+        const s = read.get(style);
+        return s === 'lyra' || s === 'mira';
+      },
+      style: tw('text-xs'),
     });
     def.rule({
-      when: (w) => w.not(w.any(w.state(style).eq('lyra'), w.state(style).eq('mira'))),
-      intent: (i) => i.feedback.style.use(tw('text-sm')),
+      when: (read) => {
+        const s = read.get(style);
+        return s !== 'lyra' && s !== 'mira';
+      },
+      style: tw('text-sm'),
     });
     def.rule({
-      when: (w) => w.state(style).eq('mira'),
-      intent: (i) => i.feedback.style.use(tw('leading-relaxed')),
+      when: (read) => read.get(style) === 'mira',
+      style: tw('leading-relaxed'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.get(valueText)]);
   },
 });

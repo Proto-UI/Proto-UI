@@ -903,30 +903,27 @@ function createAuthoringOwner(
   let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
   let dispatchDepth = 0;
-  function dispatch(next: () => Outcome) {
-    if (bridged && isActive()) return next();
-    dispatchDepth++;
-    let result: ReturnType<typeof rawDispatch>;
+  function drainObservers() {
     try {
-      result = rawDispatch(next);
-    } finally {
-      dispatchDepth--;
-    }
-    if (dispatchDepth === 0 && result.status === 'committed') drainPendingObservers();
-    return result;
-  }
-  const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
-  function drainPendingObservers() {
-    try {
-      while (pendingObservers.length > 0 && alive) {
-        const signal = pendingObservers.shift()!;
-        observeDelivery(submit(signal));
-      }
+      while (pendingObservers.length > 0 && alive) observeDelivery(submit(pendingObservers.shift()!));
     } catch (error) {
       pendingObservers.length = 0;
       throw error;
     }
   }
+  function dispatch(next: () => Outcome, direct = false) {
+    if (!direct && bridged && isActive()) return next();
+    dispatchDepth++;
+    let result: ReturnType<typeof rawDispatch>;
+    try {
+      result = direct ? next() : rawDispatch(next);
+    } finally {
+      dispatchDepth--;
+    }
+    if (dispatchDepth === 0 && result.status === 'committed') drainObservers();
+    return result;
+  }
+  const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
   function setCoreState(state: unknown, next: unknown): void {
     if (unchanged(coreStateValue(state), next)) return;
     if (typeof statePort?.set === 'function') statePort.set(state, next);
@@ -1238,24 +1235,28 @@ function createAuthoringOwner(
     const view: ReadContext = { get: get as ReadContext['get'] };
     return view;
   }
+  function runSegment<A extends readonly unknown[], R>(
+    shouldEmit: (() => boolean) | undefined,
+    action: ActionHandle<A, R>,
+    args: A
+  ): Outcome {
+    if (!alive) return { status: 'disposed' };
+    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
+    const tx = segment();
+    if (isLifecycleCleanup) lifecycleCleanupDepth++;
+    try {
+      return tx.publish(actions.get(action)(tx.run, ...args), shouldEmit);
+    } finally {
+      if (isLifecycleCleanup) lifecycleCleanupDepth--;
+      tx.discard();
+    }
+  }
   function submitWithGuard<A extends readonly unknown[], R>(
     shouldEmit: (() => boolean) | undefined,
     action: ActionHandle<A, R>,
     ...args: A
   ) {
-    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
-    return dispatch(() => {
-      if (!alive) return { status: 'disposed' };
-      const tx = segment();
-      if (isLifecycleCleanup) lifecycleCleanupDepth++;
-      try {
-        const result = actions.get(action)(tx.run, ...args);
-        return tx.publish(result, shouldEmit);
-      } finally {
-        if (isLifecycleCleanup) lifecycleCleanupDepth--;
-        tx.discard();
-      }
-    });
+    return dispatch(() => runSegment(shouldEmit, action, args));
   }
   function submit<A extends readonly unknown[], R>(action: ActionHandle<A, R>, ...args: A) {
     return submitWithGuard(undefined, action, ...args);
@@ -1457,7 +1458,7 @@ function createAuthoringOwner(
             let out: ReturnType<typeof tx.publish> | undefined;
             const commit = () => {
               out = tx.publish();
-              if (out.status === 'committed' && dispatchDepth === 0) drainPendingObservers();
+              if (out.status === 'committed' && dispatchDepth === 0) drainObservers();
             };
             // Task continuations resume from promise jobs outside the host callback,
             // but publishing a context provider requires runtime callback phase.
@@ -2823,12 +2824,10 @@ function createAuthoringOwner(
         claimExposeName(name);
         actions.get(action);
         def.expose.method(name, (...args: A) => {
-          if (!alive) return { status: 'disposed' };
-          const result = submit(action, ...(snapshot(args) as A));
-          if (result.status === 'committed' && result.value !== undefined) {
-            return result.value;
-          }
-          return result;
+          const result = dispatch(() => runSegment(undefined, action, snapshot(args) as A), true);
+          if (result.status !== 'committed') return result;
+          if (!alive && typeof result.value === 'boolean') return false;
+          return result.value !== undefined ? result.value : result;
         });
       },
       event<T>(name: string) {

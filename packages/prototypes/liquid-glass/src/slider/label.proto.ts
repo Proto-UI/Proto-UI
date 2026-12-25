@@ -1,13 +1,12 @@
-import type { SliderPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderLabel } from '@proto.ui/prototypes-base/slider';
-import { LABEL } from './knob';
-export default definePrototype<SliderPartProps, SliderPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderLabel } from '@proto.ui/prototypes-base/slider/label/proto';
+import { LABEL } from './knob-tokens';
+
+export default definePrototype({
   name: 'liquid-glass-slider-label',
   setup(def) {
-    const inherited = asSliderLabel();
-    def.feedback.style.use(tw(LABEL));
-    return inherited.render;
+    asSliderLabel();
+    def.rule({ when: () => true, style: tw(LABEL) });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -97,27 +97,6 @@ export const SCALAR_RAIL: Record<
   },
 };
 
-export const SCALAR_RANGE: Record<
-  ShadcnStyleId,
-  { horizontal: StyleHandle; vertical: StyleHandle }
-> = {
-  vega: { horizontal: tw('h-1.5 rounded-full'), vertical: tw('w-1.5 rounded-full') },
-  nova: { horizontal: tw('h-1 rounded-full'), vertical: tw('w-1 rounded-full') },
-  maia: {
-    horizontal: tw('h-3 rounded-[var(--pui-radius-4xl)]'),
-    vertical: tw('w-3 rounded-[var(--pui-radius-4xl)]'),
-  },
-  lyra: { horizontal: tw('h-1 rounded-none'), vertical: tw('w-1 rounded-none') },
-  mira: { horizontal: tw('h-1 rounded-md'), vertical: tw('w-1 rounded-md') },
-  luma: { horizontal: tw('h-2 rounded-full'), vertical: tw('w-2 rounded-full') },
-  sera: { horizontal: tw('h-0.5 rounded-none'), vertical: tw('w-0.5 rounded-none') },
-  rhea: {
-    horizontal: tw('h-1 rounded-[var(--pui-radius-2xl)]'),
-    vertical: tw('w-1 rounded-[var(--pui-radius-2xl)]'),
-  },
-  'new-york-v4': { horizontal: tw('h-1.5 rounded-full'), vertical: tw('w-1.5 rounded-full') },
-};
-
 // Nova/Lyra/Mira's .75rem ink + .5rem per-side hit expansion stays on the
 // existing real Thumb, separate from paint. It creates no input owner.
 export const SCALAR_THUMB_HIT: Record<

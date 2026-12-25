@@ -18,7 +18,8 @@ verifies:
   tests: [T-BASE-SLIDER-THUMB-0001]
 sources:
   - path: packages/prototypes/base/src/slider/field-thumb.proto.ts
-  - path: packages/prototypes/base/src/slider/part-setup.ts
+  - path: packages/prototypes/base/src/slider/field-thumb-setup.ts
+  - path: packages/prototypes/base/src/slider/field-thumb-types.ts
   - path: packages/prototypes/base/src/slider/types.ts
 revisions:
   - version: 0.3.0-alpha.1

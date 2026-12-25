@@ -1,25 +1,23 @@
-import type { SliderPartExposes } from './types';
-import type { State } from '@proto.ui/core';
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { setupSliderPart } from './part-setup';
-import type { SliderPartProps } from './types';
-const setup = (def: DefHandle<SliderPartProps>) => setupSliderPart(def, 'label');
-export const asSliderLabel = defineAsHook<
-  SliderPartProps,
-  SliderPartExposes,
-  {
-    state: {
-      value: State<number>;
-      percentage: State<number>;
-      displayPercentage: State<number>;
-      disabled: State<boolean>;
-      readOnly: State<boolean>;
-      orientation: State<string>;
-      direction: State<string>;
-    };
-  }
->({ name: 'as-slider-label', setup });
-export default definePrototype<SliderPartProps, SliderPartExposes>({
-  name: 'base-slider-label',
-  setup,
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { SLIDER_FAMILY } from './authoring';
+import { setupSliderFacts } from './part';
+import type { SliderPartHookResult } from './types';
+
+export const asSliderLabel: AsHook<SliderPartHookResult> = defineAsHook<SliderPartHookResult>({
+  name: 'as-slider-label',
+  setup(def) {
+    def.anatomy.claim(SLIDER_FAMILY, { role: 'label' });
+    asAccessible().part(SLIDER_FAMILY, { key: 'label' });
+    return setupSliderFacts(def);
+  },
 });
+
+const sliderLabel = definePrototype({
+  name: 'base-slider-label',
+  setup() {
+    asSliderLabel();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default sliderLabel;
