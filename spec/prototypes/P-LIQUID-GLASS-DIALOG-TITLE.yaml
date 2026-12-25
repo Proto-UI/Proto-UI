@@ -14,7 +14,7 @@ criteria:
       en: Invoke asDialogTitle() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-DIALOG-TITLE-VISUAL
     text:
-      en: 'Title carries family heading typography inside Content while Base owns the title relationship. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Title carries the 17/22 semibold family headline, left aligned, inside Content while Base owns the title relationship. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DIALOG-TITLE-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -40,6 +40,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Title Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The title takes the size and inset of an iOS 26 alert title.
 tags:
   - prototype
   - liquid-glass

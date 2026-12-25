@@ -51,6 +51,9 @@ jobs:
           node --test scripts/ci/test/cycle-job-inventory.test.mjs scripts/ci/test/cycle-report.test.mjs scripts/ci/test/check-pr-base-and-reverts.test.mjs scripts/ci/test/collect-cycle-history.test.mjs scripts/test/run-production-browser-shard.test.mjs
           node scripts/ci/check-ci-schedule.mjs
 
+      - name: Test Vercel deployment cleanup planner
+        run: node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs
+
   # Lightweight PR compile/lint checks run on pull_request so internal PRs can
   # merge linearly without waiting on multi-hour suites; heavy integration,
   # full Astro/browser, Rust, and release suites run on the scheduled
@@ -723,9 +726,7 @@ jobs:
         run: |
           set -euo pipefail
           export PROTO_UI_RUNTIME_EVIDENCE_DIR="$RUNNER_TEMP/runtime-ci"
-          export PROTO_UI_TYPOGRAPHY_EVIDENCE_DIR="$PROTO_UI_RUNTIME_EVIDENCE_DIR/typography"
           export PROTO_UI_MATERIAL_EVIDENCE_DIR="$PROTO_UI_RUNTIME_EVIDENCE_DIR/material"
-          export PUI_QUICK_START_EVIDENCE_DIR="$PROTO_UI_RUNTIME_EVIDENCE_DIR/quick-start-first-frame"
           mkdir -p "$PROTO_UI_RUNTIME_EVIDENCE_DIR"
           git rev-parse HEAD | tee "$PROTO_UI_RUNTIME_EVIDENCE_DIR/source-sha.txt"
           # Each matrix job owns an independent checkout, server and Astro cache.

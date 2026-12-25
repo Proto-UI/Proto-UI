@@ -1,6 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asPopoverContent, type PopoverContentExposes } from '@proto.ui/prototypes-base/popover';
 import type { PopoverContentProps } from './types';
+import { EDGE, POPOVER } from '../overlay-surface';
 
 export default definePrototype<PopoverContentProps, PopoverContentExposes>({
   name: 'liquid-glass-popover-content',
@@ -15,21 +16,12 @@ export default definePrototype<PopoverContentProps, PopoverContentExposes>({
       material: 'auto',
       prominence: 'regular',
     });
-    // Outer rounded-2xl (16px) with p-4 (16px) pairs concentrically with inner
-    // rounded-xl controls and provides a readable opaque fallback surface.
     def.feedback.style.use(
       tw(
-        'rounded-2xl border border-border bg-secondary text-secondary-foreground font-sans p-4 z-50 w-80 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto flex flex-col gap-3 outline-none transition-none'
+        POPOVER,
+        'font-sans z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto flex flex-col gap-4 outline-none transition-none'
       )
     );
-    def.rule({
-      when: (w) => w.prop('prominence').eq('regular'),
-      intent: (i) => i.feedback.style.use(tw('shadow-md ring-1 ring-inset ring-foreground/10')),
-    });
-    def.rule({
-      when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) => i.feedback.style.use(tw('shadow-lg ring-1 ring-inset ring-border')),
-    });
     const { open } = behavior.stateHandles;
     // Keep the entry animation within Base's finite perceptual phase so a
     // forwards-filled transform never survives into optical rest.
@@ -55,6 +47,15 @@ export default definePrototype<PopoverContentProps, PopoverContentExposes>({
     def.rule({
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.feedback.material.declare({
       version: 2,

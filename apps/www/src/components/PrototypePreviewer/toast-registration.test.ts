@@ -73,12 +73,11 @@ function toastViewports(root: DemoChild) {
 
 describe('Toast actual DemoSpec registration', () => {
   for (const [path, load] of Object.entries(TOAST_DEMOS)) {
-    it(`${path} carries the preview theme on its actual portal viewport`, async () => {
+    it(`${path} has one viewport with a ref`, async () => {
       const { default: demo } = await load();
       expect(() => assertDemoSpec(demo)).not.toThrow();
       const viewports = toastViewports(demo.root);
       expect(viewports).toHaveLength(1);
-      expect(viewports[0]?.previewTheme).toBe('portal');
       expect(viewports[0]?.ref).toBeTruthy();
     });
   }

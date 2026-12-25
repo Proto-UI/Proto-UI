@@ -56,7 +56,7 @@ LiquidGlassPopoverRoot
     └── LiquidGlassPopoverClose
 ```
 
-- **材质层级与禁止玻璃叠玻璃**：`Content` 仅在展开且 `material="auto"` 时声明 `liquid-glass` 材质；`Close` 采用同心圆角不透明控件（`rounded-xl` 嵌套在 `rounded-2xl` 外壳内），避免在玻璃浮层内部再次叠加玻璃材质控件。
+- **材质层级与禁止玻璃叠玻璃**：`Content` 仅在展开且 `material="auto"` 时声明 `liquid-glass` 材质；`Close` 是高 48px 的扁平胶囊，放在圆角 34px 的面板内，避免在玻璃浮层内部再次叠加玻璃材质控件。
 - **无障碍自动回退**：当用户开启系统“降低透明度”（`prefers-reduced-transparency: reduce`）或“强制颜色模式”（`forced-colors: active`）时，自动撤回半透明材质并切换为高对比度不透明表面；开启“减少动态效果”（`prefers-reduced-motion: reduce`）时禁用缩放与过渡动效。
 - **定位与关闭**：支持 `side`、`align`、`sideOffset`、`alignOffset` 与 `collisionPadding`；点击外部、按下 `Escape`、激活 `Close` 或焦点移出弹层均会请求关闭。
 

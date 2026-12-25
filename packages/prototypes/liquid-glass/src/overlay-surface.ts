@@ -6,6 +6,16 @@ import { TYPE_BODY, TYPE_SUBHEAD } from './type-scale';
 /** Glass command that opens a menu: the large glass button, 50px high. */
 export const GLASS_COMMAND = `inline-flex box-border items-center justify-center gap-2 rounded-full px-5 py-3.5 font-sans font-normal outline-none select-none cursor-pointer ${TYPE_BODY}`;
 
+/** Panel of an alert or dialog. Commands sit 16px from the edge. */
+export const PANEL = 'rounded-[34px] bg-secondary text-secondary-foreground px-4 pt-[21px] pb-4';
+/** Text in a panel starts 14px further in than the commands. */
+export const PANEL_TEXT = 'px-3.5';
+/**
+ * Command inside a panel: a flat capsule, 48px high, with a medium label. Glass never lies on
+ * glass.
+ */
+export const FLAT_COMMAND = `inline-flex box-border items-center justify-center rounded-full px-4 py-[13px] min-w-0 max-w-full font-sans font-medium text-center whitespace-normal wrap-anywhere outline-none select-none cursor-pointer ${TYPE_BODY}`;
+
 /** Edge of a shape that has no glass to draw one. */
 export const EDGE = 'border border-muted-foreground';
 
@@ -13,6 +23,12 @@ export const FILL_REGULAR = 'bg-secondary text-secondary-foreground';
 export const FILL_PROMINENT = 'bg-primary text-primary-foreground';
 /** Apple's colour for increased contrast. A label on it reaches 4.5:1. */
 export const FILL_PROMINENT_STRONG = 'bg-primary-strong text-strong-foreground';
+export const FILL_DESTRUCTIVE = 'bg-destructive text-destructive-foreground';
+export const FILL_DESTRUCTIVE_STRONG = 'bg-destructive-strong text-strong-foreground';
+/** Flat commands. A destructive one has red text on the same gray, as in Apple's alert. */
+export const FILL_FLAT = 'bg-fill text-foreground';
+export const FILL_FLAT_DESTRUCTIVE = 'bg-fill text-destructive-ink';
+export const FILL_FLAT_PRESSED = 'bg-fill-pressed';
 export const FILL_DISABLED = 'bg-disabled-fill text-disabled-fill-foreground';
 /** A disabled glass command keeps its glass and grays only its label. */
 export const FILL_DISABLED_GLASS = 'bg-secondary text-disabled-foreground';
@@ -31,3 +47,7 @@ export const MENU_INSET_TICK = 'pl-[30px]';
 export const MENU_ROW_ACTIVE = 'bg-fill';
 export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
 export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
+
+/** Popover panel: 300px wide, radius 34px. Its content sits 16px from the edge. */
+export const POPOVER =
+  'box-border w-[300px] rounded-[34px] shadow-xl bg-secondary text-secondary-foreground p-4';

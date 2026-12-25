@@ -19,12 +19,18 @@ const SCALARS = new Set<ValueType>(['bool', 'number', 'text']);
 const OPERATIONS = new Set([
   'text.contains',
   'text.fromNumber',
+  'list.contains',
+  'list.unique',
+  'list.without',
+  'list.append',
+  'list.take',
   'clock.now',
   'anatomy.partsOf',
   'anatomy.length',
   'anatomy.at',
   'anatomy.get',
   'anatomy.where',
+  'anatomy.whereIn',
   'anatomy.indexOfState',
   'anatomy.indexOfSelf',
 ]);

@@ -22,7 +22,11 @@ criteria:
   - id: P-LIQUID-GLASS-FIELD-CONTROL-MATERIAL
     text:
       zh-CN: 带细边框的方框，不声明 material slot、候选或 material 属性：Apple 只把玻璃用于浮在内容之上的控件。
-      en: A box with a hairline border that declares no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.
+      en: A grey fill without an outline unless contrast is increased; it declares no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content.
+  - id: P-LIQUID-GLASS-FIELD-CONTROL-ROW
+    text:
+      zh-CN: 位于 Fieldset Rows 内时，没有填充，文字靠行尾，焦点环保留；无效由标签与错误文字的红色表达。
+      en: Inside Fieldset Rows it has no fill and aligns its text to the end of the row. The focus ring stays; the red label and error text show that the value is invalid.
 inherits:
   prototypes:
     - P-BASE-FIELD-CONTROL
@@ -42,6 +46,12 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Removed glass and the material prop. The part is flat content paint, as in Apple's grouped forms.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The field is a grey fill without an outline, as in an iOS 26 alert. The outline returns with increased contrast.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Inside Fieldset Rows the text field has no fill of its own.
 tags:
   - prototype
   - liquid-glass

@@ -430,13 +430,11 @@ describe('shared Shadcn typography outside the Text prototype', () => {
                   kind: 'proto',
                   prototypeId: 'shadcn-dialog-mask',
                   ref: 'mask',
-                  previewTheme: 'portal',
                 },
                 {
                   kind: 'proto',
                   prototypeId: 'shadcn-dialog-content',
                   ref: 'content',
-                  previewTheme: 'portal',
                   children: [
                     {
                       kind: 'proto',

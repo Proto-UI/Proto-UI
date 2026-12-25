@@ -151,6 +151,7 @@ import type {
   TableCoordinates,
   TextEditFacts,
   TextOperations,
+  ListOperations,
   TextSelectionFacts,
   ViewDefinition,
   ViewStamp,
@@ -287,6 +288,7 @@ export type {
   TableCoordinates,
   TextEditFacts,
   TextOperations,
+  ListOperations,
   TextSelectionFacts,
   ViewDefinition,
   ViewStamp,
@@ -316,6 +318,19 @@ export const text: TextOperations = Object.freeze({
     }
     return String(value);
   },
+});
+
+export const list: ListOperations = Object.freeze({
+  contains: (values: readonly string[], item: string) => values.includes(item),
+  unique: (values: readonly string[]) => {
+    const out: string[] = [];
+    for (const value of values) if (!out.includes(value)) out.push(value);
+    return out;
+  },
+  without: (values: readonly string[], item: string) => values.filter((value) => value !== item),
+  append: (values: readonly string[], item: string) => [...values, item],
+  take: (values: readonly string[], count: number) =>
+    Number.isNaN(count) || count <= 0 ? [] : values.slice(0, Math.trunc(count)),
 });
 
 const OPTION_NONE = Object.freeze({ kind: 'none' as const });

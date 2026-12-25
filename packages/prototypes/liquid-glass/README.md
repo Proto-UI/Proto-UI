@@ -10,6 +10,8 @@ This private, unreleased source package projects Base Button into a functional-c
 - `material: auto | opaque`, default `auto`
 - inherited `disabled`, default `false`
 
+How the parts look, and why, is in [DESIGN.md](DESIGN.md).
+
 ## V2 material and source ownership
 
 Enabled auto Button requests one complete regular `liquid-glass` candidate and consumes Base press state. Regular is neutral; prominent requests finite `tint: 'style-fill'` in both rest and pressed phases using its existing primary fill/foreground pair. Prominence changes neither geometry nor size. Surface is ordinary opaque content by default (`material: 'opaque'`); only explicit `material: 'auto'` on an eligible outline, secondary or muted Surface opts into the existing static optical candidate. Fieldset remains ordinary, nonmaterial grouping. Final opaque fill and foreground tokens remain the designated fallback; the host resolves their palette provenance after Rule/runtime patches. Neither Prototype contains browser observers, shader fields or GPU uniforms.

@@ -1,20 +1,25 @@
 import { definePrototype, tw } from '@proto.ui/core';
-import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import {
   asAlertDialogTrigger,
   type AlertDialogTriggerExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogProminence, LiquidGlassAlertDialogTriggerProps } from './types';
+import {
+  EDGE,
+  FILL_DESTRUCTIVE,
+  FILL_DESTRUCTIVE_STRONG,
+  FILL_DISABLED,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  FILL_REGULAR,
+  GLASS_COMMAND,
+} from '../overlay-surface';
 
 const FILLS: Record<LiquidGlassAlertDialogProminence, string> = {
-  regular: 'bg-secondary text-secondary-foreground border-border',
-  prominent: 'bg-primary text-primary-foreground border-transparent',
-  destructive: 'bg-destructive text-destructive-foreground border-transparent',
+  regular: FILL_REGULAR,
+  prominent: FILL_PROMINENT,
+  destructive: FILL_DESTRUCTIVE,
 };
 
 export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTriggerExposes>({
@@ -32,21 +37,25 @@ export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTr
     def.props.setDefaults({ variant: 'regular', material: 'auto' });
     const behavior = asAlertDialogTrigger();
     const state = behavior.getState!;
-    const hovered = state('hovered')!;
     const pressed = state('pressed')!;
     const focusVisible = state('focusVisible')!;
     const disabled = state('disabled')!;
 
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium whitespace-nowrap select-none cursor-pointer shadow-sm outline-none'
-      )
-    );
+    def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0 whitespace-nowrap'));
     (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
       def.rule({
         when: (w) => w.prop('variant').eq(variant),
         intent: (i) => i.feedback.style.use(tw(FILLS[variant])),
       });
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.feedback.material.declare({
       version: 2,
@@ -79,26 +88,22 @@ export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTr
       }
     }
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(hovered).eq(true),
-          w.state(pressed).eq(false),
-          w.state(focusVisible).eq(false),
-          w.state(disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(pressed).eq(true), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
-    });
-    def.rule({
       when: (w) => w.state(focusVisible).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     def.rule({
+      when: (w) =>
+        w.all(w.prop('variant').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.prop('variant').eq('destructive'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_DESTRUCTIVE_STRONG)),
+    });
+    def.rule({
       when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
     });
     return behavior.render;
   },

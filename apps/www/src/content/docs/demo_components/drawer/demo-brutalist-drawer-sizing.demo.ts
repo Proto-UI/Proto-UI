@@ -24,7 +24,6 @@ export default {
             kind: 'proto',
             prototypeId: 'brutalist-drawer-content',
             ref: 'sizing-content',
-            previewTheme: 'portal',
             props: {
               side: 'right',
               maxExtent: { unit: 'logical', value: 420 },

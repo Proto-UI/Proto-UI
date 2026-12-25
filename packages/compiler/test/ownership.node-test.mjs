@@ -6,7 +6,8 @@ import { createProtoProgram } from '@proto.ui/compiler/frontend';
 import { produceComponentIR } from '@proto.ui/compiler/producer';
 import { emitGpui } from '@proto.ui/compiler/targets/gpui';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
-import { affectedObservers, analyzeComponent } from '@proto.ui/compiler/middle';
+import { affectedObservers } from '../src/middle/body-facts.ts';
+import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { authoredSource } from './fixtures/authoring-source.mjs';
 import { emitters } from './fixtures/input-consumer.mjs';
 

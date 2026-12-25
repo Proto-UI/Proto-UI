@@ -120,7 +120,6 @@ export function createCalendarSelectionDemo(family: CalendarFamily, picker = fal
                 kind: 'proto',
                 prototypeId: proto('date-picker-content'),
                 ref: `${mode}-content`,
-                previewTheme: 'portal',
                 props: { side: 'bottom', align: 'start', sideOffset: 6 },
                 ...(base
                   ? {

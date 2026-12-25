@@ -29,6 +29,11 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
 export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'text.contains',
   'text.fromNumber',
+  'list.contains',
+  'list.unique',
+  'list.without',
+  'list.append',
+  'list.take',
   'clock.now',
 ]);
 

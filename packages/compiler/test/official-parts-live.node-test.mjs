@@ -385,7 +385,7 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Email' },
-        has: ['h-[34px]', 'rounded-[5px]', 'border-field-border', 'bg-field'],
+        has: ['h-12', 'rounded-[24px]', 'border-transparent', 'bg-field'],
         is: { tag: 'input', role: 'textbox' },
       },
       {
@@ -405,7 +405,7 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Notes' },
-        has: ['resize-y', 'rounded-[5px]', 'border-field-border', 'bg-field'],
+        has: ['resize-y', 'rounded-[24px]', 'border-transparent', 'bg-field'],
         is: { tag: 'textarea', role: 'textbox' },
       },
       {
@@ -897,7 +897,7 @@ const compositions = {
     legend: { variant: 'label' },
     has: ['font-semibold', 'text-[0.9375rem]'],
     description: ['text-[0.8125rem]', 'text-muted-foreground'],
-    whenDisabled: [['text-muted-foreground'], ['cursor-not-allowed']],
+    whenDisabled: [[], ['cursor-not-allowed']],
   }),
   'shadcn/fieldset': fieldset('shadcn', {
     legend: { styleProfile: 'sera', variant: 'label' },

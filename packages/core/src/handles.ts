@@ -34,6 +34,7 @@ import {
   SvgFactories,
 } from './spec';
 import type { AnatomyClaimDecl, AnatomyFamily, AnatomyOrderView, AnatomyPartView } from './anatomy';
+import type { MotionValues } from './authoring-motion';
 import { State, StateDefAPI, type BorrowedStateHandle, type OwnedStateHandle } from './state';
 import type { Unsubscribe } from './state';
 
@@ -281,6 +282,13 @@ export interface DefHandle<Props extends PropsBaseType, Exposes = Record<string,
       use(candidate: MaterialCandidate): UnUse;
       /** Draft finite shader graph; setup-only, exclusive root paint owner. */
       shader(declaration: ShaderPresentationDeclaration): UnUse;
+    };
+    motion: {
+      /**
+       * The painted size of the root and the spring that leads to it, as `def.view.motion` states
+       * them for authoring prototypes. Setup-only and once per part. Call the result with new values.
+       */
+      declareRoot(): (values: MotionValues) => void;
     };
     style: {
       use: (...handles: StyleHandle[]) => UnUse;

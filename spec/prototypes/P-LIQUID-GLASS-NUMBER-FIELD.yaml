@@ -13,13 +13,17 @@ criteria:
       en: Invoke asNumberField* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-NUMBER-FIELD-VISUAL
     text:
-      en: 'Root/Label/Input/Control/Increment/Decrement preserve the single numeric editor, draft/commit and step requests; no part owns an optical surface. The paint is flat: a box with a hairline border and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content. Decrement directly before Increment draws one stepper capsule with a dividing line.'
+      en: 'Root/Label/Input/Control/Increment/Decrement preserve the single numeric editor, draft/commit and step requests; no part owns an optical surface. The paint is flat: a grey fill without an outline unless contrast is increased, and no material slot, candidate or material prop, because Apple keeps glass for controls that float above the content. Decrement directly before Increment draws one stepper capsule with a dividing line.'
   - id: P-LIQUID-GLASS-NUMBER-FIELD-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply paint.
   - id: P-LIQUID-GLASS-NUMBER-FIELD-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
+  - id: P-LIQUID-GLASS-NUMBER-FIELD-ROW
+    text:
+      zh-CN: 位于 Fieldset Rows 内时，编辑框没有填充，步进器在行尾。
+      en: 'Inside Fieldset Rows the editor has no fill and the stepper stands at the end of the row.'
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -45,6 +49,12 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Decrement and Increment join into one stepper capsule.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The field is a grey fill without an outline, as in an iOS 26 alert. The outline returns with increased contrast.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Inside Fieldset Rows the editor has no fill of its own.
 tags:
   - prototype
   - liquid-glass

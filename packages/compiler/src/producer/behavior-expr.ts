@@ -374,6 +374,27 @@ function lowerPartsMethodCall(
       method === 'where' ? base.type : 'number'
     );
   }
+  if (method === 'whereIn') {
+    checkArguments(expr, 2);
+    const state = env.namedState(dt, expr);
+    if (state.type !== 'text')
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `OrderedParts.whereIn requires a string state, got ${state.name}.`
+      );
+    const values = lowerExpr(env, expr.arguments[1]!);
+    if (lookupDataType(host.types, values.type)?.kind !== 'text-list')
+      fail('producer/type', expr, 'OrderedParts.whereIn requires a text list.');
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'whereIn',
+      [base.expr, env.text(state.name), values.expr],
+      base.type
+    );
+  }
   if (method === 'at') {
     checkArguments(expr, 1);
     const idx = lowerExpr(env, expr.arguments[0]!, 'number');
@@ -502,6 +523,36 @@ function lowerCallExpr(
           'fromNumber',
           [lowerExpr(env, expr.arguments[0]!, 'number').expr],
           'text'
+        );
+      }
+    }
+    if (host.authName(recv) === 'list') {
+      const arity =
+        method === 'unique'
+          ? 1
+          : method === 'contains' ||
+              method === 'without' ||
+              method === 'append' ||
+              method === 'take'
+            ? 2
+            : 0;
+      if (arity > 0) {
+        checkArguments(expr, arity);
+        const values = lowerExpr(env, expr.arguments[0]!);
+        const dt = lookupDataType(host.types, values.type);
+        if (dt?.kind !== 'text-list')
+          fail('producer/type', expr, 'List operations require a text list.');
+        const itemType = 'text';
+        const args = [values.expr];
+        if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
+        else if (arity === 2) args.push(lowerExpr(env, expr.arguments[1]!, itemType).expr);
+        return capExpr(
+          env,
+          expr,
+          'list',
+          method,
+          args,
+          method === 'contains' ? 'bool' : values.type
         );
       }
     }

@@ -34,7 +34,6 @@ def inventory():
         ],
         "ci-production-suites": ["production-search"],
         "package-budget-evidence": ["whole-entry-budgets"],
-        "ci-built-navigation": ["navigation"],
         "material-source-specializer": ["source-and-host"],
         "shadcn-style-source": ["inspect-source"],
         "effect-graph-model": ["inspect-models"],
@@ -43,7 +42,7 @@ def inventory():
     lanes = {job: (file, job, "", 0) for file, jobs in singles.items() for job in jobs}
     for job, total in [
         ("test-general", 4),
-        ("test-browser", 10),
+        ("test-browser", 8),
         ("production-browser", 3),
     ]:
         for index in range(1, total + 1):

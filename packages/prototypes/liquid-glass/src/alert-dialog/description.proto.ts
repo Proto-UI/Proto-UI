@@ -1,5 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asAlertDialogDescription } from '@proto.ui/prototypes-base/alert-dialog/description/proto';
+import { PANEL_TEXT } from '../overlay-surface';
+import { TYPE_SUBHEAD } from '../type-scale';
 
 const alertDialogDescription = definePrototype({
   name: 'liquid-glass-alert-dialog-description',
@@ -7,7 +9,7 @@ const alertDialogDescription = definePrototype({
     asAlertDialogDescription();
     def.rule({
       when: () => true,
-      style: tw('text-sm leading-relaxed text-muted-foreground'),
+      style: tw(TYPE_SUBHEAD, PANEL_TEXT, 'text-muted-foreground'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

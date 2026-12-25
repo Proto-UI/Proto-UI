@@ -19,6 +19,7 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  'liquid-glass/fieldset/rows',
   ...['meter', 'progress'].flatMap((name) => [
     `base/${name}/indicator`,
     `base/${name}/track`,
@@ -32,6 +33,7 @@ const both = [
     ),
   ]),
   'base/surface/root',
+  'base/drawer/header',
   'base/text/root',
   'brutalist/badge/root',
   'brutalist/card/content',
@@ -74,6 +76,9 @@ const both = [
   ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
   'shadcn/card/root',
   'shadcn/input-shell/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/select/value`
+  ),
 ];
 const gpui = [
   ...both,
@@ -252,42 +257,28 @@ const targets = {
     ],
   },
 };
-const web = { rejects: {} };
+const web = { rejects: { 'host-lowering': ['base/selectable-row/root'] } };
 const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
   vue2: { emit: emitVue2, ...web },
-  'web-components': {
-    emit: emitWebComponents,
-    rejects: {},
-  },
+  'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 341;
+const partCount = 354;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
-  'base/select/value',
-  'base/selectable-row/root',
-  'base/toggle-group/item',
   'base/toggle-group/root',
   'brutalist/dropdown/trigger',
-  'brutalist/select/value',
-  'brutalist/toggle-group/item',
   'brutalist/toggle-group/root',
-  'duostrap/select/value',
-  'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
-  'liquid-glass/select/value',
   'liquid-glass/surface/root',
-  'liquid-glass/toggle-group/item',
   'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
   'shadcn/dropdown/trigger',
-  'shadcn/select/value',
-  'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',
 ];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

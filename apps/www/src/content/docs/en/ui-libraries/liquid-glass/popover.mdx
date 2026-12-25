@@ -56,7 +56,7 @@ LiquidGlassPopoverRoot
     └── LiquidGlassPopoverClose
 ```
 
-- **Material layering (never stack glass-on-glass)**: `Content` activates the `liquid-glass` material only while open with `material="auto"`. `Close` stays an opaque concentric control (`rounded-xl` inside the `rounded-2xl` container) so nested controls never stack glass over glass.
+- **Material layering (never stack glass-on-glass)**: `Content` activates the `liquid-glass` material only while open with `material="auto"`. `Close` stays an opaque concentric control (a flat 48px capsule inside the 34px corners of the panel) so nested controls never stack glass over glass.
 - **Accessibility fallbacks**: When Reduced Transparency (`prefers-reduced-transparency: reduce`) or Forced Colors (`forced-colors: active`) is enabled, the material candidate withdraws automatically to the high-contrast opaque fallback surface. Reduced Motion (`prefers-reduced-motion: reduce`) disables enter/leave animations and transitions.
 - **Positioning & dismissal**: Supports `side`, `align`, `sideOffset`, `alignOffset`, and `collisionPadding`. Outside presses, `Escape`, `Close`, and focus moving outside both `Trigger` and `Content` request dismissal.
 

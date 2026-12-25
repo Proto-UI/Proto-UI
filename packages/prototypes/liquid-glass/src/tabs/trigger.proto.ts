@@ -38,7 +38,7 @@ const tabsTrigger = definePrototype({
     const orientation = def.state.define<'horizontal' | 'vertical'>('orientation', {
       initialize: () => 'horizontal',
     });
-    const variant = def.state.define<'default' | 'line'>('variant', {
+    const variant = def.state.define<'default' | 'line' | 'bar'>('variant', {
       initialize: () => 'default',
     });
     const sync = def.action('syncTabsContext', (run) => {
@@ -108,6 +108,55 @@ const tabsTrigger = definePrototype({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(variant) === 'default' &&
+        read.get(disabled),
+      style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
+    });
+
+    // Apple's tab, 94 x 54, an icon of 28 over a label of 10 on 12. Neighbours overlap by 8.
+    def.rule({
+      when: (read) => read.get(props.appearance) === 'default' && read.get(variant) === 'bar',
+      style: tw(
+        'inline-flex box-border min-w-0 w-[94px] h-[54px] mx-[-4px] flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] leading-[0.75rem] font-medium whitespace-nowrap select-none outline-none cursor-pointer'
+      ),
+    });
+    const contrast = def.meta.preference('preference.contrast');
+    const colorScheme = def.meta.preference('preference.colorScheme');
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(selected),
+      style: tw('bg-foreground/7 font-semibold text-primary-ink cursor-default'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(selected) &&
+        read.get(colorScheme) === 'dark',
+      style: tw('bg-foreground/15'),
+    });
+    // Apple's blue reaches only about 3:1 here. Hosts that cannot say that nobody asked for more
+    // contrast keep the stronger one.
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(selected) &&
+        read.get(contrast) === 'no-preference',
+      style: tw('text-primary-bar'),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
+        read.get(focusVisible),
+      style: tw(COMMAND_FOCUS_INSET),
+    });
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(variant) === 'bar' &&
         read.get(disabled),
       style: tw(`${COMMAND_DISABLED} text-muted-foreground`),
     });

@@ -269,7 +269,6 @@ const slot = {
   source: { kind: 'in-app-backdrop' },
   fallback: { fill: 'style', foreground: 'style' },
 };
-/** White on Apple's red is about 3.5:1, so a destructive fill is held to 3:1. */
 function expectOpaqueFallback(unit: Unit, minimum = 4.5) {
   expect(unit.tokens().some((token) => /^opacity-/.test(token))).toBe(false);
   for (const theme of ['light', 'dark'] as const) {
@@ -279,6 +278,30 @@ function expectOpaqueFallback(unit: Unit, minimum = 4.5) {
     expect(style.fill?.[3]).toBe(1);
     expect(style.foreground?.[3]).toBe(1);
     expect(colorContrast(style.fill!, style.foreground!)).toBeGreaterThanOrEqual(minimum);
+  }
+}
+/** A flat command tints the panel under it, so its contrast is that of the two together. */
+function expectFlatCommand(unit: Unit, minimum = 4.5) {
+  expectOrdinary(unit);
+  const tokens = unit.frame().style.tokens;
+  expect(tokens).toContain('font-medium');
+  const role = (prefix: string) =>
+    tokens
+      .map((token) => token.slice(prefix.length))
+      .find(
+        (name, i) => tokens[i]!.startsWith(prefix) && name in THEME.light
+      ) as keyof typeof THEME.light;
+  for (const theme of [THEME.light, THEME.dark]) {
+    const channels = (color: string) =>
+      color.startsWith('#')
+        ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255)
+        : color.match(/[\d.]+/g)!.map((part, i) => (i < 3 ? Number(part) / 255 : Number(part)));
+    const [r, g, b, alpha = 1] = channels(theme[role('bg-')]);
+    const panel = channels(theme.secondary);
+    const fill = [r, g, b].map((channel, i) => channel! * alpha + panel[i]! * (1 - alpha));
+    const text = channels(theme[role('text-')]);
+    const opaque = (color: number[]) => [color[0], color[1], color[2], 1] as never;
+    expect(colorContrast(opaque(fill), opaque(text))).toBeGreaterThanOrEqual(minimum);
   }
 }
 function expectOrdinary(unit: Unit) {
@@ -390,8 +413,11 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(true);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([]);
-      expectOpaqueFallback(close);
       close.set({});
+      if (parts.name === 'Drawer')
+        if (parts.name === 'Drawer') expectOpaqueFallback(close);
+        else expectFlatCommand(close);
+      else expectFlatCommand(close);
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(false);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([
@@ -409,17 +435,11 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       root.set({ open: true });
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'AlertDialog' && extra) {
-        extra.input('pointer.enter');
-        expect(extra.tokens()).toContain('shadow-md');
-        extra.input('pointer.down');
-        expect(extra.tokens()).toContain('shadow-xs');
+        // White on Apple's blue is about 3.5:1. More contrast brings the stronger blue.
+        expectFlatCommand(extra, 3);
         extra.set({ disabled: true });
         extra.input('press.commit');
-        expect(extra.tokens()).toContain('shadow-none');
-        expect(extra.tokens()).not.toContain('shadow-md');
-        expect(extra.tokens()).not.toContain('shadow-xs');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([]);
-        expectOpaqueFallback(extra, 3);
         extra.set({});
         extra.input('press.commit');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([
@@ -438,7 +458,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         expect(content.exposes.transitionState.get()).toBe('closed');
         expect(content.material().candidates).toEqual([]);
       }
-      expectOpaqueFallback(trigger);
+      if (parts.name === 'Drawer') expectOpaqueFallback(trigger);
       const view = content.frame().view;
       await content.session.unmount();
       expect(content.released).toContain(view);

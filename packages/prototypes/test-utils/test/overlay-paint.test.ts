@@ -69,7 +69,7 @@ for (const [family, entries] of Object.entries(families)) {
               // at rest; either neutral default fill satisfies distinction.
               'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
             : family === 'liquid-glass'
-              ? 'bg-secondary'
+              ? 'bg-fill'
               : 'bg-background';
       expect(hasIntent(p.action, primary)).toBe(true);
       expect(hasIntent(p.cancel, neutral)).toBe(true);
@@ -113,7 +113,10 @@ for (const [family, entries] of Object.entries(families)) {
                 ? 'bg-[#04c_linear-gradient(#08c,#04c)_0_-15px_repeat-x]'
                 : 'bg-[#e6e6e6_linear-gradient(#fff,#e6e6e6)_0_-15px_repeat-x]'
               : family === 'liquid-glass'
-                ? 'shadow-md'
+                ? // A flat command inside glass has no hover recipe.
+                  role === 'action'
+                  ? 'bg-primary'
+                  : 'bg-fill'
                 : role === 'action'
                   ? // Modern profiles pin /80; new-york-v4 default is /90.
                     'bg-primary/80'
@@ -128,7 +131,9 @@ for (const [family, entries] of Object.entries(families)) {
             : family === 'duostrap'
               ? 'shadow-[inset_0_2px_4px_rgb(0_0_0/15%),0_1px_2px_rgb(0_0_0/5%)]'
               : family === 'liquid-glass'
-                ? 'shadow-xs'
+                ? role === 'action'
+                  ? 'bg-primary/80'
+                  : 'bg-fill-pressed'
                 : 'translate-y-px';
         expect(hasIntent(p[role], pressed)).toBe(true);
         p[role].dispatchEvent(new Event('pointercancel'));

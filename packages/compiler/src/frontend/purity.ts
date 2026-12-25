@@ -232,6 +232,7 @@ export function checkPureCallable(
           const ok =
             ((iface === 'InputReadContext' || iface === 'ReadContext') && method === 'get') ||
             iface === 'TextOperations' ||
+            iface === 'ListOperations' ||
             (ts.isFunctionDeclaration(callee) && /^(equals|tw)$/.test(callee.name?.text ?? ''));
           if (!ok)
             report(

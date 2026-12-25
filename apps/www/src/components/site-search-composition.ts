@@ -172,14 +172,12 @@ export function createSiteSearchComposition(options: {
         // a public Command part, not an override of ordinary Dialog paint.
         proto(family === 'shadcn' ? 'command-dialog-mask' : 'dialog-mask', {
           ref: 'mask',
-          previewTheme: 'portal',
           props: { enterDuration: duration, leaveDuration: duration },
         }),
         proto(family === 'duostrap' ? 'dialog-content' : 'command-dialog-content', {
           ref: 'panel',
           // One bounded inner Command shell; title/description are out of flow.
           surfaceStyle: { gridTemplateRows: 'minmax(0, 1fr)' },
-          previewTheme: 'portal',
           props: { ...style, enterDuration: duration, leaveDuration: duration },
           children: [
             proto('dialog-title', { className: 'sr-only', children: [copy.title] }),

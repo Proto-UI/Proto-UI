@@ -116,6 +116,36 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
+List<T> protoListUnique<T>(List<T> values) {
+  final out = <T>[];
+  for (final value in values) {
+    if (!out.contains(value)) out.add(value);
+  }
+  return out;
+}
+
+List<T> protoListWithout<T>(List<T> values, T item) =>
+    values.where((value) => value != item).toList();
+
+List<T> protoPartsWhereIn<T>(
+  List<T> parts,
+  List<String> values,
+  String Function(T) read,
+) {
+  final wanted = values.toSet();
+  return parts.where((part) => wanted.contains(read(part))).toList();
+}
+
+List<T> protoListAppend<T>(List<T> values, T item) => [...values, item];
+
+List<T> protoListTake<T>(List<T> values, double count) {
+  if (count.isNaN || count <= 0) return <T>[];
+  if (count.isInfinite) return List<T>.of(values);
+  final limit = count.truncate();
+  if (limit <= 0) return <T>[];
+  return limit >= values.length ? List<T>.of(values) : values.sublist(0, limit);
+}
+
 String protoFormatNumber(double value) {
   if (value.isNaN) return 'NaN';
   if (value.isInfinite) return value.isNegative ? '-Infinity' : 'Infinity';

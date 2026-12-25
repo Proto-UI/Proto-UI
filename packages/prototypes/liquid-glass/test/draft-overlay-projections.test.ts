@@ -243,7 +243,7 @@ describe('liquid-glass dialog projection', () => {
       expect(f.content.exposes.open.get()).toBe(false);
       // Mask keeps an ordinary dimming layer; it never becomes a material owner.
       expect(f.mask.frame().material).toEqual({ slot: null, candidates: [] });
-      expect(f.mask.frame().style.tokens).toEqual(expect.arrayContaining(['fixed', 'bg-black/50']));
+      expect(f.mask.frame().style.tokens).toEqual(expect.arrayContaining(['fixed', 'bg-dim']));
       expect(f.content.frame().material.slot).toEqual({
         version: 2,
         shape: { kind: 'rounded-rect', geometry: 'style' },
@@ -258,12 +258,12 @@ describe('liquid-glass dialog projection', () => {
       expect(f.content.exposes.open.get()).toBe(true);
       expect(f.content.frame().material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(f.content.frame().style.tokens).toEqual(
-        expect.arrayContaining(['fixed', 'rounded-2xl', 'bg-secondary'])
+        expect.arrayContaining(['fixed', 'rounded-[34px]', 'bg-secondary'])
       );
       // Neutral label parts stay style-only with no expose authority.
       expect(f.title.exposes).toEqual({});
       expect(f.description.exposes).toEqual({});
-      expect(f.title.frame().style.tokens).toEqual(expect.arrayContaining(['text-lg']));
+      expect(f.title.frame().style.tokens).toEqual(expect.arrayContaining(['text-[1.0625rem]', 'font-semibold']));
       expect(f.description.frame().style.tokens).toEqual(
         expect.arrayContaining(['text-muted-foreground'])
       );
@@ -303,8 +303,8 @@ describe('liquid-glass dialog projection', () => {
         expect(command.exposes.disabled.get()).toBe(true);
         expect(command.frame().style.tokens).toEqual(
           expect.arrayContaining([
-            'bg-secondary',
-            'text-secondary-foreground',
+            'bg-disabled-fill',
+            'text-disabled-fill-foreground',
             'cursor-not-allowed',
             'shadow-none',
           ])

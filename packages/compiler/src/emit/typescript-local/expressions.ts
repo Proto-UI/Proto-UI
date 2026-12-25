@@ -9,7 +9,7 @@ import {
   type Stmt,
 } from '../../ir.ts';
 import type { SharedFunctions } from '../../shared-functions.ts';
-import { pureReturnExpr } from '../../middle.ts';
+import { pureReturnExpr } from '../../middle/style-rules.ts';
 import { reject } from '../../targets/validate.ts';
 import type { NameAllocator } from '../names.ts';
 import {
@@ -238,6 +238,15 @@ export function lowerBodyExpression(
         );
         return call(member(args[0]!, expr.op === 'where' ? 'filter' : 'findIndex'), [
           functionArrow([param(item)], same),
+        ]);
+      }
+      if (expr.op === 'whereIn') {
+        const stateName = lit(expr.args[1]);
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'filterPartsInState')), [
+          args[0]!,
+          functionArrow([param(item)], call(member(call(id(item)), stateName))),
+          args[2]!,
         ]);
       }
       reject(

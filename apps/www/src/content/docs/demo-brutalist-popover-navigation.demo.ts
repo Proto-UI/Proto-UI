@@ -29,7 +29,6 @@ export default {
             'kind': 'proto',
             'prototypeId': 'brutalist-popover-content',
             'ref': 'navigation-content',
-            'previewTheme': 'portal',
             'props': {
               'presentation': 'navigation',
             },

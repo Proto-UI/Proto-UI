@@ -347,7 +347,6 @@ export function contentsPanelParticipant(header: HTMLElement) {
                 }),
                 proto('popover-content', {
                   ref: 'contents-panel',
-                  previewTheme: 'portal',
                   props: {
                     ...navigationStyle,
                     presentation: 'navigation',

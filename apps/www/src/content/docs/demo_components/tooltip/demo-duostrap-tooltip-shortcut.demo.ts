@@ -24,7 +24,6 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'duostrap-tooltip-content',
             ref: 'bsShortcutContent',
-            previewTheme: 'portal',
             props: { side: 'top', align: 'center' },
             children: [
               'Save Changes',

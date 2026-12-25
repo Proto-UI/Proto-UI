@@ -55,6 +55,10 @@ criteria:
     text:
       en: 'Readability is a property of the final composite: the ink as painted against the pixels painted behind it, inside the content boxes of the part itself, at the least favourable point and over every backdrop the source can show. Each appearance the glass can take meets the bound with the ink of that appearance, also while the glass turns and after the backdrop is lost. Contrast between authored fill and foreground is no substitute. The bound carries no number here until the output range of the optical specification is accepted. That small regular glass turns with a plain backdrop is measured; the ink colours, the area that decides over an uneven backdrop, and the size at which turning stops are not, and no provider may claim them.'
       zh-CN: '可读性是最终合成画面的属性：在部件自身的内容框内，以最不利的一点、在来源可能呈现的每种背景上，比较实际所绘 ink 与其后像素。玻璃可取的每种外观都须以该外观的 ink 满足界限，翻转过程中与背景丢失之后亦然；作者 fill 与 foreground 的对比不能替代。在光学规格的输出范围被接受之前，此处不给出数值。小尺寸 regular 玻璃随纯色背景翻转已有测量；ink 颜色、不均匀背景中起决定作用的区域以及停止翻转的尺寸尚未测量，任何 provider 不得声称。'
+  - id: C-FEEDBACK-MATERIAL-0001-BACKDROP
+    text:
+      en: 'An in-app backdrop is what the application painted before the glass, at the place of the glass. It is the picture of the scene and, over it in paint order, the flat boxes that lie between the scene and the glass: the ancestors of the part inside the scene, and boxes that are painted earlier inside them. A flat box has one solid fill of any alpha or one linear gradient of colours, rounded corners, a border of one solid colour and plain outer shadows, and may be clipped by its ancestors; a provider draws it into the backdrop and refracts the result, and the page itself keeps painting every box. An outer shadow paints nothing inside its own box, so the shadow of a box that contains the part does not reach the glass there. Where the scene is missing or does not reach the part, flat boxes that are opaque and cover the part are a complete backdrop alone. Images, other gradients, text, inset shadows, filters, blend modes, masks, rotated boxes, anything painted after the part, and other glass, also while it is opaque, are not flat: when one of them lies under the part, the provider refuses with the reason that names it. A provider without this support refuses painted ancestors as before.'
+      zh-CN: '应用内背景是应用在玻璃之前、于玻璃所在位置绘制的内容：先是场景画面，其上按绘制顺序叠加位于场景与玻璃之间的平面盒，即场景内该部件的祖先，以及在这些祖先内更早绘制的盒。平面盒具有一个任意 alpha 的纯色填充或一个由颜色构成的线性渐变，可有圆角、单一纯色边框与普通外阴影，并可被其祖先裁剪；provider 将其绘入背景并对结果做折射，页面自身仍照常绘制每个盒。外阴影在其自身盒内不绘制任何内容，因此包含该部件的盒的阴影不会到达那里的玻璃。场景缺失或未覆盖该部件时，不透明且完全覆盖该部件的平面盒单独即构成完整背景。图像、其他渐变、文字、内阴影、filter、混合模式、mask、旋转的盒、在该部件之后绘制的任何内容，以及其他玻璃（包括其不透明时）都不是平面盒；其中之一位于该部件之下时，provider 以指明它的原因拒绝。不具备此支持的 provider 仍按原规则拒绝有绘制的祖先。'
 openQuestions:
   - id: C-FEEDBACK-MATERIAL-0001-Q-RESOLVER
     question: Has the private resolver executed the finite grammar, slot, fallback, safety and ownership cases without claiming public integration?
@@ -108,6 +112,9 @@ sources:
   - path: packages/modules/feedback/src/create.ts
     label: Existing style-only module lifecycle; not material integration evidence
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Said what an in-app backdrop is. Flat boxes between the scene and the glass, with their outer shadows, belong to it instead of causing a refusal, and opaque boxes that cover the part need no scene.
   - version: 0.3.0-alpha.1
     change: revised
     summary: A provider that can draw glass at rest but not its press deformation keeps the part as glass and reports press-held, instead of turning it opaque while it is pressed.

@@ -19,8 +19,8 @@ criteria:
       en: Consume asFieldsetLegend once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner.
   - id: P-LIQUID-GLASS-FIELDSET-LEGEND-PRESENTATION
     text:
-      zh-CN: 半粗体正文尺寸被动 legend。
-      en: Semibold base-size passive legend.
+      zh-CN: 卡片外的半粗体次要色被动 legend，左右内边距 16px，与卡片中的文字对齐；禁用时颜色不变。
+      en: Semibold secondary passive legend outside the card, with 16px of inline padding so that it lines up with the text in the card; its colour does not change when disabled.
 dependsOn:
   contracts:
     - C-FIELDSET-0001
@@ -45,6 +45,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Introduced draft Fieldset definition with explicit evidence limits; no stable admission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drew the legend in the secondary colour, aligned with the text in the card.
 tags:
   - fieldset
   - draft
