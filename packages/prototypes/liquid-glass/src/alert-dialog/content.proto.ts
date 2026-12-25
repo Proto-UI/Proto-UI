@@ -4,6 +4,7 @@ import {
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
+import { EDGE, PANEL } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
   name: 'liquid-glass-alert-dialog-content',
@@ -16,25 +17,24 @@ export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogCo
     def.props.setDefaults({ size: 'default', material: 'auto' });
     const behavior = asAlertDialogContent();
     const { open } = behavior.stateHandles;
-    // Concentric outer corner radius (rounded-3xl) with generous padding around
-    // inner rounded-full pill controls; fallback fill/foreground stay readable when opaque.
     def.feedback.style.use(
       tw(
-        'rounded-3xl border border-border ring-1 ring-inset ring-border bg-secondary text-secondary-foreground shadow-xl p-6 fixed z-50 left-[calc(var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] right-[calc(100%_-_var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] top-[calc(var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] bottom-[calc(100%_-_var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] mx-auto my-auto h-fit w-full max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto grid gap-5 outline-none'
+        PANEL,
+        'fixed z-50 left-[calc(var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] right-[calc(100%_-_var(--proto-ui-available-region-center-x,50%)_-_var(--proto-ui-available-region-width,100%)/2)] top-[calc(var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] bottom-[calc(100%_-_var(--proto-ui-available-region-center-y,50%)_-_var(--proto-ui-available-region-height,100%)/2)] mx-auto my-auto h-fit w-full max-h-[calc(var(--proto-ui-available-region-height,100%)_-_2rem)] overflow-y-auto grid gap-[19px] outline-none'
       )
     );
     def.rule({
       when: (w) => w.prop('size').eq('default'),
       intent: (i) =>
         i.feedback.style.use(
-          tw('max-w-[min(28rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
+          tw('max-w-[min(20rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
         ),
     });
     def.rule({
       when: (w) => w.prop('size').eq('sm'),
       intent: (i) =>
         i.feedback.style.use(
-          tw('max-w-[min(20rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
+          tw('max-w-[min(17rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
         ),
     });
     def.rule({
@@ -56,6 +56,15 @@ export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogCo
       intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-150')),
     });
     behavior.asTransition.configure({ enterDuration: 200, leaveDuration: 150 });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
+    });
     def.feedback.material.declare({
       version: 2,
       shape: { kind: 'rounded-rect', geometry: 'style' },

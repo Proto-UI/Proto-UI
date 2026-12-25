@@ -4,7 +4,7 @@ const demo: DemoSpec = {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex min-w-0 items-start',
+    className: 'flex min-w-0 items-center justify-center',
     children: [
       {
         kind: 'proto',
@@ -51,7 +51,7 @@ const demo: DemoSpec = {
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap items-center justify-end gap-2 pt-1',
+                className: 'grid grid-cols-2 gap-2',
                 children: [
                   {
                     kind: 'proto',
