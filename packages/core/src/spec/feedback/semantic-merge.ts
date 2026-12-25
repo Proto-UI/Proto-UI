@@ -45,8 +45,6 @@ export function getSemanticGroupKeyV0(token: string): string {
   const exact = EXACT_GROUPS_V0.get(token);
   if (exact) return exact;
   if (/^font-(normal|medium|semibold|bold|black|\[100\])$/.test(token)) return 'font weight';
-  const roundedSide = token.match(/^rounded-([trbl])-/);
-  if (roundedSide) return `rounded-${roundedSide[1]}-`;
   if (isPlaceholderColorTokenV0(token)) return 'placeholder:text-color';
   if (/^(?:-z-(?:1|10)|z-(?:10|40|50|\[(?:2|1000|1051)\]))$/.test(token)) return 'finite z index';
   // Keep allowlisted selector targets isolated from the element's ordinary
@@ -54,8 +52,9 @@ export function getSemanticGroupKeyV0(token: string): string {
   // underlying utility (for example selection:bg-* is last-wins separately
   // from both selection:text-* and bg-*).
   if (token.startsWith('selection:')) return `selection:${getSemanticGroupKeyV0(token.slice(10))}`;
-  const translateAxis = token.match(/^-?translate-([xy])-/);
-  if (translateAxis) return `translate-${translateAxis[1]}-`;
+  // `inset-*` sets several sides, so it is not in the group of any one of them.
+  const side = token.match(/^-?((translate-[xy]|rounded-[trbl]|left|right|top|bottom)-)/);
+  if (side) return side[1]!;
   const directionalBorderWidth = token.match(/^border-([trblxy])(?:-(0|2|4|8))?$/);
   if (directionalBorderWidth) {
     return `border-${directionalBorderWidth[1]}-width`;
