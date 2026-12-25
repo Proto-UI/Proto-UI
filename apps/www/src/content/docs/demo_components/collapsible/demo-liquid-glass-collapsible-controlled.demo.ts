@@ -1,67 +1,44 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
+import { groupedPage } from '../liquid-glass/grouped-page.shared';
+import { disclosure } from './liquid-glass-collapsible.shared';
 
 type OpenRequest = { open: boolean; reason: 'pointer' | 'keyboard' | 'programmatic' };
 
 export default {
   type: 'demo',
-  root: {
-    kind: 'box',
-    className: 'mx-auto grid w-full max-w-md gap-4',
-    children: [
-      {
-        kind: 'box',
-        className: 'flex items-center justify-between gap-3',
-        children: [
-          {
-            kind: 'box',
-            ref: 'status',
-            attrs: { 'aria-live': 'polite' },
-            className: 'text-sm font-medium text-foreground',
-            children: ['State: Closed'],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-button',
-            ref: 'externalToggle',
-            props: { variant: 'regular' },
-            children: ['Expand panel'],
-          },
-        ],
-      },
-      {
-        kind: 'proto',
-        prototypeId: 'liquid-glass-collapsible-root',
-        ref: 'root',
-        props: { open: false },
-        children: [
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-collapsible-trigger',
-            children: ['Display & transparency settings'],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-collapsible-content',
-            children: [
-              'Controlled via open and onOpenChange. Opaque reading surfaces preserve contrast over rich visual backdrops.',
-            ],
-          },
-        ],
-      },
-    ],
-  },
+  root: groupedPage([
+    disclosure('Transparency', ['Text on glass takes a stronger colour.'], {
+      ref: 'root',
+      props: { open: false },
+    }),
+    {
+      kind: 'box',
+      className: 'flex items-center justify-between gap-3 px-4',
+      children: [
+        {
+          kind: 'box',
+          ref: 'status',
+          attrs: { 'aria-live': 'polite' },
+          className: 'text-[13px] leading-[18px] text-muted-foreground',
+          children: ['Closed'],
+        },
+        {
+          kind: 'proto',
+          prototypeId: 'liquid-glass-button',
+          ref: 'externalToggle',
+          props: { variant: 'regular' },
+          children: ['Open'],
+        },
+      ],
+    },
+  ]),
   setup({ refs, api }) {
-    let open = false;
-    const sync = (next: boolean) => {
-      open = next;
-      api.setProps('root', {
-        open,
-        onOpenChange: (request: OpenRequest) => sync(request.open),
-      });
-      refs.status.textContent = `State: ${open ? 'Open' : 'Closed'}`;
-      refs.externalToggle.textContent = open ? 'Collapse panel' : 'Expand panel';
+    const sync = (open: boolean) => {
+      api.setProps('root', { open, onOpenChange: (request: OpenRequest) => sync(request.open) });
+      refs.status.textContent = open ? 'Open' : 'Closed';
+      refs.externalToggle.textContent = open ? 'Close' : 'Open';
+      api.setProps('externalToggle', { variant: 'regular', onClick: () => sync(!open) });
     };
     sync(false);
-    api.setProps('externalToggle', { variant: 'regular', onClick: () => sync(!open) });
   },
 } satisfies DemoSpec;

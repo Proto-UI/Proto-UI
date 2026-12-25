@@ -4,12 +4,10 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, isDomEvent, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
-import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { ContextSlot, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, ownMember, prevProp, readBool, readCallback, readFallbackEnum, readObject, readText } from "@proto.ui/compiler/support/values";
-import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
         readonly open: () => boolean;
@@ -29,8 +27,6 @@ interface Base_collapsibleParts {
 }
 const COLLAPSIBLE_CONTEXT = createElementContext<Data0>("base-collapsible");
 const Base_collapsibleDomain = createElementContext<PartDomain<Base_collapsibleParts>>("Base_collapsibleDomain");
-type LiquidGlassCollapsibleTriggerVariant = ("regular" | "prominent");
-type LiquidGlassCollapsibleTriggerMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly controlled: boolean;
     readonly disabled: boolean;
@@ -86,6 +82,8 @@ type LiquidGlassCollapsibleTriggerView = {
     readonly render: () => void;
     readonly mount: ($draw: boolean) => void;
     readonly bind: (root: Element | null) => void;
+    readonly slot: () => void;
+    readonly unslot: () => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
     readonly observe: () => void;
@@ -96,35 +94,13 @@ type LiquidGlassCollapsibleTriggerView = {
 class LiquidGlassCollapsibleTrigger extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["disabled", "variant", "material", "puiTriggerParent", "preferenceSource", "materialProvider", "styleProjection"]);
+        upgradeProperties(this, ["disabled", "puiTriggerParent", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
     #in_disabled: boolean | undefined;
     set disabled(value: boolean | undefined) {
         this.#in_disabled = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_variant: LiquidGlassCollapsibleTriggerVariant | undefined;
-    #has_variant = false;
-    get variant(): LiquidGlassCollapsibleTriggerVariant | undefined {
-        return this.#in_variant;
-    }
-    set variant(value: LiquidGlassCollapsibleTriggerVariant | undefined) {
-        this.#has_variant = true;
-        this.#in_variant = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_material: LiquidGlassCollapsibleTriggerMaterial | undefined;
-    #has_material = false;
-    get material(): LiquidGlassCollapsibleTriggerMaterial | undefined {
-        return this.#in_material;
-    }
-    set material(value: LiquidGlassCollapsibleTriggerMaterial | undefined) {
-        this.#has_material = true;
-        this.#in_material = value;
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -144,14 +120,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         this.#in_preferenceSource = value;
         this.#invalidate?.();
     }
-    #in_materialProvider: MaterialHostProvider | undefined;
-    get materialProvider(): MaterialHostProvider | undefined {
-        return this.#in_materialProvider;
-    }
-    set materialProvider(value: MaterialHostProvider | undefined) {
-        this.#in_materialProvider = value;
-        this.#invalidate?.();
-    }
     #in_styleProjection: ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -162,33 +130,14 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
     }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
-        variant: LiquidGlassCollapsibleTriggerVariant | undefined;
-        material: LiquidGlassCollapsibleTriggerMaterial | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
-        materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
             this.disabled = $nextProps["disabled"] as boolean | undefined;
         else if (this.#in_disabled !== undefined) {
             this.#in_disabled = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "variant"))
-            this.variant = $nextProps["variant"] as LiquidGlassCollapsibleTriggerVariant | undefined;
-        else if (this.#has_variant) {
-            this.#has_variant = false;
-            this.#in_variant = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as LiquidGlassCollapsibleTriggerMaterial | undefined;
-        else if (this.#has_material) {
-            this.#has_material = false;
-            this.#in_material = undefined;
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -204,12 +153,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             this.#in_preferenceSource = undefined;
             this.#invalidate?.();
         }
-        if (Object.hasOwn($nextProps, "materialProvider"))
-            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
-        else if (this.#in_materialProvider !== undefined) {
-            this.#in_materialProvider = undefined;
-            this.#invalidate?.();
-        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -219,32 +162,24 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
-    #hostRoot = new HostRoot(this);
-    static observedAttributes = ["class", "style", "role", "aria-disabled", "aria-expanded", "data-pui-a11y-actions"];
-    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
-        this.#hostRoot.changed(name, before, now);
-    }
     #view: LiquidGlassCollapsibleTriggerView | undefined;
     #open(): LiquidGlassCollapsibleTriggerView {
         const $part_fam_0 = new PartParticipant<Base_collapsibleParts, "trigger">("trigger", false);
         const context_base_collapsible = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
+        const $accepted = () => ({
             disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassCollapsibleTrigger.disabled"),
-            variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "regular", ["regular", "prominent"]),
-            material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             puiTriggerParent: this.#in_puiTriggerParent,
             preferenceSource: this.#in_preferenceSource,
-            materialProvider: this.#in_materialProvider,
             context_base_collapsible: context_base_collapsible
-        }));
+        });
         const $readInputs = () => ({ ...$accepted(), context_base_collapsibleValue: context_base_collapsible() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_controlProfile: string = "unknown";
         let expanded: boolean = false;
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
@@ -253,6 +188,18 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         let suppressCommit: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
+        const $preferences = new PreferenceObserver(["preference.controlProfile"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs: ReturnType<typeof $readInputs> | undefined;
         const $captureObserved = (): (() => void) | undefined => {
             if (!$owner.active())
@@ -280,21 +227,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         };
         const $resetObserved = () => {
             $lastInputs = undefined;
-        };
-        const $geometry = new ViewGeometry();
-        const $material = new MaterialSurface();
-        const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
-                return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
         };
         function syncContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
@@ -495,6 +427,18 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                 return;
             });
         }
+        function publishPreferences(value0: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "LiquidGlassCollapsibleTrigger.publishPreferences.value0");
+            return dispatchAction($owner, () => {
+                let preference_controlProfile_2: string = preference_controlProfile;
+                preference_controlProfile_2 = value0;
+                if (!Object.is(preference_controlProfile, preference_controlProfile = preference_controlProfile_2))
+                    $invalidate();
+                return;
+            });
+        }
         const $partRelations = createAccessiblePartRelations();
         const $syncDeps_2 = () => ["content", "content"];
         const $syncEffect_2 = () => $partRelations.sync("content", [{ kind: "part", family: "fam:0", attribute: "aria-controls", role: "content", targetKey: "content", mode: "append" }]);
@@ -508,7 +452,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             $syncEffect_2();
         };
         this.#sync = () => {
-            $renderInputs = $owner.read();
             $sync();
             $sync_2();
         };
@@ -516,11 +459,10 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 return !(disabled || disabled);
             }, $triggerRoute);
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0]));
+            }, $owner.read().preferenceSource);
             _root_2.addEventListener("keydown", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
                 const facts = keyFacts(sample);
                 if ($signal.aborted)
                     return;
@@ -541,39 +483,19 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                     return;
                 observeNativeAction(onGlobalKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
+            _root_2.addEventListener("pointerenter", () => {
                 observeNativeAction(pointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
+            _root_2.addEventListener("pointerdown", () => {
                 observeNativeAction(pointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
+            _root_2.addEventListener("pointerup", () => {
                 observeNativeAction(pointerUp());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
+            _root_2.addEventListener("pointerleave", () => {
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", sample => {
-                if (!isDomEvent(sample))
-                    return;
-                if ($signal.aborted)
-                    return;
+            _root_2.addEventListener("pointercancel", () => {
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { commit: [() => {
@@ -585,63 +507,48 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             });
             $part_fam_0.attach(_root_2, $signal, { focusSelf: ($options?: FocusRequestOptions) => $focusTarget.focusSelf($options), expanded: () => expanded, disabled: () => disabled, focused: () => focused }, $d => [$partRelations.join("fam:0", $d)], () => $triggerRoute.surface);
             $partRelations.attach({ family: "fam:0", role: "trigger" }, _root_2, $signal);
-            $geometry.attach(_root_2, $signal, undefined);
-            const $inputs = $owner.read();
-            $geometry.publishInputs(!pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "regular", pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "regular", !pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "prominent", pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
-            $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
-                const $candidates: MaterialCandidate[] = [];
-                if (!pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "regular") {
-                    $candidates.push({ intent: "liquid-glass", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
-                }
-                if (pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "regular") {
-                    $candidates.push({ intent: "liquid-glass", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
-                }
-                if (!pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "prominent") {
-                    $candidates.push({ intent: "liquid-glass", tint: "style-fill", deformation: { kind: "press", phase: "rest", contact: "pointer" } });
-                }
-                if (pressed && !disabled && $inputs.material === "auto" && $inputs.variant === "prominent") {
-                    $candidates.push({ intent: "liquid-glass", tint: "style-fill", deformation: { kind: "press", phase: "pressed", contact: "pointer" } });
-                }
-                return $candidates;
-            }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
         let $created = false;
+        let $unslot: (() => void) | undefined;
+        const _root = this.ownerDocument.createElement("div");
+        _root.setAttribute("role", "button");
+        _root.setAttribute("data-pui-a11y-actions", "activate");
+        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
+        const node = this.ownerDocument.createElement("span");
+        const node_2 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const node_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+        node_2.append(node_3);
+        node.append(node_2);
+        _root.append(node);
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== this)
+            if ($stale || this.#root !== _root)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === this)
+                if (this.#root === _root)
                     $render();
             });
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
+            $owner.read();
             const $t: string[] = [];
-            $t.push(..."min-w-0 max-w-full text-foreground wrap-anywhere whitespace-break-spaces text-left cursor-pointer select-none inline-flex items-center justify-start gap-2 rounded-xl border border-border bg-secondary px-5 py-3 text-sm font-medium shadow-sm transition-shadow".split(" "));
-            if ($renderInputs.variant === "prominent")
-                $t.push(..."border-primary bg-primary text-primary-foreground shadow-md".split(" "));
-            if (!disabled) {
-                if (expanded)
-                    $t.push("font-semibold");
-                if (hovered && !pressed && !focusVisible)
-                    $t.push(..."shadow-md ring-1 ring-inset ring-border".split(" "));
-                else if (pressed)
-                    $t.push("shadow-xs");
-            }
+            $t.push(..."flex box-border w-full min-w-0 min-h-[52px] items-center gap-3 py-[15px] ps-4 pe-[13px] text-start wrap-anywhere whitespace-normal font-normal cursor-pointer select-none outline-none text-[1.0625rem] leading-[1.375rem]".split(" "));
+            if (preference_controlProfile === "fine")
+                $t.push(..."min-h-6 gap-0.5 rounded-[6px] py-1 ps-0 pe-0 text-[0.8125rem] leading-[1rem]".split(" "));
+            else if (pressed && !disabled)
+                $t.push("bg-fill");
             if (focusVisible)
-                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
+                $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-inset".split(" "));
             if (disabled)
-                $t.push(..."pointer-events-none cursor-default shadow-none transition-none".split(" "));
+                $t.push(..."text-muted-foreground pointer-events-none cursor-default shadow-none".split(" "));
             this.#sync?.();
-            const $rendered: readonly unknown[] = [!pressed && !disabled && $renderInputs.material === "auto" && $renderInputs.variant === "regular", pressed && !disabled && $renderInputs.material === "auto" && $renderInputs.variant === "regular", !pressed && !disabled && $renderInputs.material === "auto" && $renderInputs.variant === "prominent", pressed && !disabled && $renderInputs.material === "auto" && $renderInputs.variant === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
-            $geometry.land();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
-            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
+            _root.className = mergeTwTokensV0($t).tokens.join(" ");
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
                 hovered: hovered,
@@ -649,15 +556,23 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                 focused: focused,
                 focusVisible: focusVisible
             })));
-            this.#hostRoot.attribute("tabindex", disabled ? -1 : 0);
-            this.#hostRoot.attribute("role", "button");
-            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
-            this.#hostRoot.attribute("aria-expanded", expanded ? "true" : "false");
-            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
-            $geometry.commitRender($rendered);
+            _root.setAttribute("tabindex", String(disabled ? -1 : 0));
+            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
+            _root.setAttribute("aria-expanded", expanded ? "true" : "false");
+            node.className = (preference_controlProfile === "fine" ? expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "text-muted-foreground", "order-first", "rotate-0"]) : expanded ? Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-90"]) : Object.freeze(["pointer-events-none", "flex", "shrink-0", "items-center", "transition-transform", "duration-200", "motion-reduce:transition-none", "ms-auto", "rotate-0"])).join(" ");
+            node_2.setAttribute("viewBox", "0 0 14 14");
+            node_2.setAttribute("width", String(preference_controlProfile === "fine" ? 10 : 14));
+            node_2.setAttribute("height", String(preference_controlProfile === "fine" ? 10 : 14));
+            node_2.setAttribute("aria-hidden", "true");
+            node_2.setAttribute("fill", "none");
+            node_2.setAttribute("stroke", "currentColor");
+            node_2.setAttribute("stroke-width", "2.1");
+            node_2.setAttribute("stroke-linecap", "round");
+            node_2.setAttribute("stroke-linejoin", "round");
+            node_3.setAttribute("d", "M4.6 2.2 9.5 7l-4.9 4.8");
         };
         return this.#view = {
-            root: this,
+            root: _root,
             owner: $owner,
             render: $render,
             mount: $draw => {
@@ -671,6 +586,13 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                 observeNativeAction(syncContext());
             },
             bind: $bindView,
+            slot: () => {
+                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
+            },
+            unslot: () => {
+                $unslot?.();
+                $unslot = undefined;
+            },
             rebindAnatomy: () => {
                 {
                     const $previous = this.#anatomyOff0;
@@ -686,7 +608,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
-                this.#hostRoot.release();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -763,7 +684,6 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         if (this.#root) {
             view!.rebindAnatomy();
             view!.bind(this.#root);
-            view!.render();
             view!.mount(true);
             return;
         }
@@ -771,16 +691,12 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             view = this.#open();
         view.rebindAnatomy();
         view.observe();
-        this.#root = this;
-        try {
-            view.bind(view.root);
-            view.render();
-            view.mount(false);
-        }
-        catch ($error) {
-            this.#hostRoot.release();
-            throw $error;
-        }
+        this.#root = view.root;
+        this.append(view.root);
+        view.slot();
+        view.render();
+        view.bind(view.root);
+        view.mount(false);
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -802,8 +718,10 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                     this.#ctx0.unsubscribe(true);
                     this.#anatomyOff0?.();
                     this.#anatomyOff0 = undefined;
+                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
+                    _root.remove();
                     view.retire();
                 }
             }

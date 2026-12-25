@@ -301,7 +301,7 @@ export function createWebProtoEventRouter(opt: {
     return !protoOwner || protoOwner === rootEl;
   }
 
-  function isPressReleaseHit(native: PointerEvent) {
+  function isPressReleaseHit(native: PointerEvent, down: PointerEvent) {
     const pathHit =
       typeof native.composedPath === 'function' && native.composedPath().includes(rootEl);
     if (!pathHit && !isWithinRoot(native.target)) {
@@ -309,6 +309,18 @@ export function createWebProtoEventRouter(opt: {
     }
     if (!native.isTrusted || typeof rootEl.hasPointerCapture !== 'function') return true;
     if (!rootEl.hasPointerCapture(native.pointerId)) return true;
+    // UA touch target adjustment can retarget the release (and click) to rootEl while
+    // leaving pointerup clientX/clientY unadjusted. A stationary touch delivered to
+    // rootEl is a native activation, not an outside release; moved drags still check
+    // the release point.
+    if (
+      pathHit &&
+      native.pointerType === 'touch' &&
+      native.clientX === down.clientX &&
+      native.clientY === down.clientY
+    ) {
+      return true;
+    }
     const rootNode = rootEl.getRootNode();
     const doc =
       rootNode && typeof (rootNode as Document).elementFromPoint === 'function'
@@ -349,7 +361,7 @@ export function createWebProtoEventRouter(opt: {
       clientY: native.clientY,
     } as unknown as MouseEvent;
     const directional = suppressDirectionalClick(rootEl, directionalProbe);
-    const commit = !directional && isPressReleaseHit(native);
+    const commit = !directional && isPressReleaseHit(native, down);
     if (commit && isEnabled() && !down.defaultPrevented) settleTouchPressFocus(native, rootEl);
     emitPressEndOutcome(native, commit);
   }

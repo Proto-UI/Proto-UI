@@ -435,8 +435,10 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       root.set({ open: true });
       expect(content.material().candidates).toEqual([candidate]);
       if (parts.name === 'AlertDialog' && extra) {
-        // White on Apple's blue is about 3.5:1. More contrast brings the stronger blue.
-        expectFlatCommand(extra, 3);
+        // On iOS (touch / unknown profile), every alert button including prominent is grey.
+        expectFlatCommand(extra);
+        expect(extra.tokens()).toContain('bg-fill');
+        expect(extra.tokens()).not.toContain('bg-primary');
         extra.set({ disabled: true });
         extra.input('press.commit');
         expect(extra.actions.filter((event) => event.name === 'action')).toEqual([]);

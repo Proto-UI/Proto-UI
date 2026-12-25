@@ -83,6 +83,11 @@ const both = [
 ];
 const gpui = [
   ...both,
+  // These paint their exposed percentage as a pure width fraction on the root.
+  ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/meter/indicator`,
+    `${library}/progress/indicator`,
+  ]),
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/async-region/root`,
     `${library}/checkbox/root`,
@@ -257,6 +262,7 @@ const targets = {
         (library) => `${library}/accordion/heading`
       ),
       'liquid-glass/accordion/item',
+      'liquid-glass/collapsible/trigger',
       'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,

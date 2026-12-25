@@ -282,7 +282,10 @@ fn collapsible_content_leaves_when_it_closes_and_starts_anew(cx: &mut TestAppCon
     assert_eq!(show(false), (false, 1));
     assert_eq!(show(true), (true, 2));
     assert_eq!(show(false), (false, 2));
-    let kept = CollapsibleContent::PartProps { keepMounted: true };
+    let kept = CollapsibleContent::PartProps {
+        keepMounted: Some(Some(true)),
+        ..Default::default()
+    };
     let _ = content.update(&mut ui, |view, cx| view.set_props(kept, cx));
     ui.run_until_parked();
     assert!(draws.get() > 0, "kept content is built while it is closed");

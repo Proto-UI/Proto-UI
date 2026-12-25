@@ -2018,8 +2018,8 @@
     "order-[var(--pui-stack-index)]": {
       "order": "var(--pui-stack-index)"
     },
-    "origin-[var(--proto-ui-transform-origin)]": {
-      "transform-origin": "var(--proto-ui-transform-origin, 50% 50%)"
+    "order-first": {
+      "order": "-9999"
     },
     "outline-1": {
       "outline-style": "solid",
@@ -4659,7 +4659,7 @@
     "opacity-95",
     "opacity-[0.14]",
     "order-[var(--pui-stack-index)]",
-    "origin-[var(--proto-ui-transform-origin)]",
+    "order-first",
     "outline-none",
     "overflow-auto",
     "overflow-hidden",

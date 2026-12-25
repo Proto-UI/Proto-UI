@@ -8,7 +8,7 @@ export const GROUP_FOOTER = 'px-4 text-[13px] leading-[18px] text-muted-foregrou
  * because these classes belong to the website, whose theme has other neutrals.
  */
 const GROUPED_PAGE =
-  'mx-auto grid w-full min-w-0 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black';
+  'mx-auto grid w-full min-w-0 grid-cols-1 gap-3 rounded-[34px] bg-[#f2f2f7] p-4 text-foreground dark:bg-black';
 /** An iOS grouped page: cards and footers on the page background, without glass. */
 export function groupedPage(children: DemoChild[], width = 'max-w-md'): DemoNode {
   return {

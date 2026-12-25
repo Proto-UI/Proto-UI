@@ -356,6 +356,63 @@ describe('cross-leg press timeline conformance (C-EVENT-TYPE-0002-H..K)', () => 
     ]);
   });
 
+  // Chromium touch target adjustment can deliver pointerup/click to the switch while
+  // leaving pointerup clientX outside the border box. Both legs must accept a
+  // stationary retargeted touch as a native activation, and still cancel moved drags.
+  const touchAt = (type: string, clientX: number, clientY: number) => (h: LegHandle) => {
+    h.el.hasPointerCapture = (() => true) as HTMLButtonElement['hasPointerCapture'];
+    const ev = new PointerEvent(type, {
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      pointerId: 1,
+      pointerType: 'touch',
+      button: 0,
+      isPrimary: true,
+      clientX,
+      clientY,
+    });
+    Object.defineProperty(ev, 'isTrusted', { value: true });
+    h.el.dispatchEvent(ev);
+  };
+  const withOutsidePointHit = (steps: Step[]) => {
+    const originalPoint = document.elementFromPoint;
+    document.elementFromPoint = (() => document.body) as typeof document.elementFromPoint;
+    try {
+      assertTriplePinned(steps);
+    } finally {
+      document.elementFromPoint = originalPoint;
+    }
+  };
+
+  it('10a. UA-retargeted stationary touch release commits once on both legs (-J)', () => {
+    withOutsidePointHit([
+      { name: 'touch pointerdown', expected: ['start'], run: touchAt('pointerdown', 144, 216) },
+      {
+        name: 'stationary touch pointerup with raw point outside root',
+        expected: [...TRIPLE],
+        run: touchAt('pointerup', 144, 216),
+      },
+      {
+        name: 'trailing detail:1 click adds nothing',
+        expected: [...TRIPLE],
+        run: (h) =>
+          h.el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, button: 0 })),
+      },
+    ]);
+  });
+
+  it('10b. Touch drag ending outside target cancels on both legs (-J)', () => {
+    withOutsidePointHit([
+      { name: 'touch pointerdown', expected: ['start'], run: touchAt('pointerdown', 144, 216) },
+      {
+        name: 'moved touch pointerup outside target',
+        expected: ['start', 'end', 'cancel'],
+        run: touchAt('pointerup', 190, 216),
+      },
+    ]);
+  });
+
   it('11. pointercancel while pointer armed emits end-cancel and never commit (-J)', () => {
     assertTriplePinned([
       { name: 'pointerdown', expected: ['start'], run: (h) => ptr(h.el, 'pointerdown') },

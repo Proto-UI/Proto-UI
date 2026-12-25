@@ -250,6 +250,7 @@ export function createStaticUtilities({
     'z-[1000]': ['z-index: 1000;'],
     'z-[calc(1000_-_var(--pui-stack-index))]': ['z-index: calc(1000 - var(--pui-stack-index));'],
     'order-[var(--pui-stack-index)]': ['order: var(--pui-stack-index);'],
+    'order-first': ['order: -9999;'],
     'z-[1051]': ['z-index: 1051;'],
     'z-[2]': ['z-index: 2;'],
     '-z-10': ['z-index: -10;'],
