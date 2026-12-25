@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asTabsTrigger, TABS_CONTEXT, type TabsTriggerProps } from '@proto.ui/prototypes-base/tabs';
-import { BAR_FAMILY } from '../held-bar';
+import { BAR_FAMILY } from '../held-bar.proto';
 import {
   COMMAND_DISABLED,
   COMMAND_FOCUS,
