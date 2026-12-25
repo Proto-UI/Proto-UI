@@ -1,5 +1,5 @@
-import { asAccessible, tw, type ContextKey, type Definition } from '@proto.ui/core/authoring';
-import type { StateHandle } from '@proto.ui/core/authoring';
+import { asAccessible, tw, type Definition } from '@proto.ui/core/authoring';
+import type { ReadHandle, StateHandle } from '@proto.ui/core/authoring';
 import type { TransitionHandles } from '../transition/types';
 
 type KeepMounted = {
@@ -18,12 +18,13 @@ export type DisclosureContent = {
 type Installed = DisclosureContent & { connect(captured: Captured): void };
 
 /**
- * A panel whose owner says in `context` whether it is open. Without a transition it goes at once.
+ * A panel that follows `owned`, the `open` field that its owner gives in `context`. Without a transition it goes at once.
  * With one (C-DISCLOSURE-PRESENCE-0001) it stays until the transition ends.
  */
-export function setupDisclosureContent<T extends { open: boolean }>(
+export function setupDisclosureContent(
   def: Definition,
-  context: ContextKey<T>
+  owned: ReadHandle<boolean>,
+  context: unknown
 ): Installed {
   const props = def.props.define({
     keepMounted: { type: 'boolean', default: false, empty: 'fallback' },
@@ -35,7 +36,6 @@ export function setupDisclosureContent<T extends { open: boolean }>(
   });
   const bound = def.state.define<boolean>('presenceBound', { initialize: () => false });
   const present = def.state.define<boolean>('presencePresent', { initialize: () => false });
-  const owner = def.context.consumeOptional(context);
 
   const syncPresence = def.action<[boolean], void>('syncPresence', (run, next) => {
     run.set(bound, true);
@@ -44,12 +44,11 @@ export function setupDisclosureContent<T extends { open: boolean }>(
   });
   def.expose.action('__disclosurePresenceSync', syncPresence);
   const sync = def.action('syncDisclosure', (run) => {
-    const next = run.get(owner);
-    run.set(open, next.kind === 'some' && next.value.open);
+    run.set(open, run.get(owned));
     run.set(keepMounted, run.get(props.keepMounted));
     run.set(hidden, run.get(bound) ? !run.get(present) : !run.get(open));
   });
-  def.observe([owner, props.keepMounted], sync);
+  def.observe([owned, props.keepMounted], sync);
   def.lifecycle.onCreated(sync);
 
   asAccessible().state('hidden', hidden);
