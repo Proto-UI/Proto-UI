@@ -66,7 +66,6 @@ export const colorVars = new Set([
   'switch-on-strong',
   'placeholder',
   'field',
-  'field-border',
   'field-disabled',
   'stepper',
   'stepper-divider',

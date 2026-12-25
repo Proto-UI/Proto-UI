@@ -91,11 +91,23 @@ export function createFormPrimitivesDemo(
               field('displayName', 'Display name', 'Ada Lovelace', true),
               atom('form', 'field', { name: 'quantity' }, [
                 atom('field', 'label', {}, ['Team seats']),
-                atom('number-field', 'root', { defaultValue: 2 }, [
-                  atom('number-field', 'decrement', {}, ['−']),
-                  atom('number-field', 'control'),
-                  atom('number-field', 'increment', {}, ['+']),
-                ]),
+                atom(
+                  'number-field',
+                  'root',
+                  { defaultValue: 2 },
+                  // Apple's stepper is one capsule after the field.
+                  (family === 'liquid-glass'
+                    ? ['control', 'decrement', 'increment']
+                    : ['decrement', 'control', 'increment']
+                  ).map((part) =>
+                    atom(
+                      'number-field',
+                      part,
+                      {},
+                      part === 'control' ? [] : [part === 'decrement' ? '−' : '+']
+                    )
+                  )
+                ),
               ]),
               atom('form', 'field', { name: 'code' }, [
                 atom('field', 'label', {}, ['Verification code']),
