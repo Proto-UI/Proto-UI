@@ -18,6 +18,7 @@ export default definePrototype({
     const { offset, placed, moved, orientation } = asToggleGroupIndicator();
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'indicator' });
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
+    const profile = def.meta.preference('preference.controlProfile');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
 
     // The curve stays within 1.1 % of Apple's slide, a spring of response 0.42 and damping 0.88.
@@ -31,6 +32,19 @@ export default definePrototype({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw(
         'left-0.5 right-0.5 bottom-auto top-[calc(2px_+_(100%_-_4px)_*_var(--pui-offset)_/_100)] w-auto h-[calc((100%_-_4px)_*_var(--pui-extent)_/_100)] rounded-[14px]'
+      ),
+    });
+    const fine = def.derive('fine', (read) => read.get(profile) === 'fine');
+    def.rule({
+      when: (read) => read.get(fine) && read.get(orientation) === 'horizontal',
+      style: tw(
+        'left-[calc(var(--pui-offset)*1%)] top-0 bottom-0 w-[calc(var(--pui-extent)*1%)] rounded-[6px]'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(fine) && read.get(orientation) === 'vertical',
+      style: tw(
+        'top-[calc(var(--pui-offset)*1%)] left-0 right-0 h-[calc(var(--pui-extent)*1%)] rounded-[6px]'
       ),
     });
     def.rule({ when: (read) => !read.get(placed), style: tw('hidden') });
@@ -48,8 +62,10 @@ export default definePrototype({
         read.get(orientation) === 'vertical',
       style: tw('transition-[top] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
     });
+    // Apple marks it with the accent colour in a window, and flat.
     const prominent = def.derive('prominent', (read) => {
       const group = read.get(visual);
+      if (read.get(fine)) return true;
       return group.kind === 'some' && group.value.variant === 'prominent';
     });
     def.rule({ when: (read) => read.get(prominent), style: tw('bg-primary') });

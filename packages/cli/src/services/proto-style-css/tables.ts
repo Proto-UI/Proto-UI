@@ -702,6 +702,7 @@ export function createStaticUtilities({
     'right-0': ['right: 0px;'],
     'right-full': ['right: 100%;'],
     'top-auto': ['top: auto;'],
+    'bottom-auto': ['bottom: auto;'],
     'opacity-60': ['opacity: 0.6;'],
     'opacity-65': ['opacity: 0.65;'],
     'opacity-70': ['opacity: 0.7;'],

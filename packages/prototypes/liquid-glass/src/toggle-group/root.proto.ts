@@ -31,6 +31,7 @@ export default definePrototype({
       material: { type: 'enum', options: MATERIALS, empty: 'fallback', default: 'auto' },
     });
     const { orientation, value } = asToggleGroupRoot();
+    const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
 
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
@@ -59,6 +60,11 @@ export default definePrototype({
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
       style: tw('grid-flow-row auto-rows-fr rounded-2xl'),
+    });
+    // In a window of macOS 26 the track is 24 high with small corners, and the mark fills it.
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw('rounded-[6px] p-0'),
     });
     def.rule({
       when: (read) => read.get(contrast) === 'more',

@@ -128,7 +128,8 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     for (const [css, reason] of [
       ['background: radial-gradient(red, blue)', 'source-overlapping-content'],
       ['box-shadow: inset 0 0 9px #000', 'source-overlapping-content'],
-      ['z-index: 9', 'source-overlapping-content'],
+      // Over the glass it is no part of the backdrop.
+      ['z-index: 9; background: radial-gradient(red, blue)', 'flat-boxes'],
     ] as const) {
       await change('.fill', css);
       expect([css, (await compare()).reason]).toEqual([css, reason]);
