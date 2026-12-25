@@ -17,7 +17,7 @@ criteria:
       en: Expose the independently defined liquid-glass-tabs-trigger prototype and typed tabsTrigger export through @proto.ui/prototypes-liquid-glass/tabs. This is a private source-only entry; registry publication or unsupported Compiler/non-Web admission must not be inferred.
   - id: P-LIQUID-GLASS-TABS-TRIGGER-VISUAL-DEFAULT
     text:
-      en: With appearance=default, provide rounded medium-weight labels on the material strip. Selected uses a legible raised surface and foreground; hover, focus-visible and disabled appearance consumes Base facts without introducing selection or press truth. Underline must remove the segment fill, radius and elevation. Native optical fidelity remains separately unverified.
+      en: With appearance=default, provide borderless rounded medium-weight labels on the material track. Selected uses a flat segmented fill (bg-segmented-selected on iOS regular, bg-primary under macOS fine control profile or list prominence=prominent, with bg-primary-strong or high-contrast inset ring under more contrast); hover, focus-visible and disabled appearance consumes Base facts without introducing selection or press truth. Underline must remove the segment fill, radius and elevation. Native optical fidelity remains separately unverified.
   - id: P-LIQUID-GLASS-TABS-TRIGGER-APPEARANCE
     text:
       en: 'Accept appearance=default|underline with default as the omission behavior. Underline is a Runtime consumer opt-in: transparent unframed medium-weight 16px label, muted inactive text, foreground selected/hover text and a reserved 2px selected underline spanning the label. Focus-visible remains perceivable and disabled remains gated/dimmed. Selection, hover, press, focus-visible and disabled truth stay Base-owned. Default-to-underline-to-default must withdraw obsolete paint and reproduce the original current-state default contribution; no static-selector representation or upstream line/vertical parity is mandated.'
@@ -50,6 +50,9 @@ verifies:
   tests:
     - T-RUNTIME-TABS-APPEARANCE-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Removed default borders and inset rings on variant=default; selected uses Apple segmented fill (grey on iOS regular, blue on macOS fine or list prominence=prominent).
   - version: 0.4.0-alpha.0
     change: refined
     summary: Project the bar variant of the owning List.

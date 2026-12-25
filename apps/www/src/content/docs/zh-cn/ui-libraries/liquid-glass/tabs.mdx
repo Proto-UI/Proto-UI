@@ -1,6 +1,6 @@
 ---
 title: 'Tabs'
-description: '采用胶囊同心圆角分段玻璃材质、支持 prominence 层级与不透明回退的 Liquid Glass 选项卡组件。'
+description: '无描边悬浮玻璃轨道、Apple 分段选中样式、底部标签栏与下划线变体的 Liquid Glass 选项卡组件。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Tabs 基于 [Base Tabs](/zh-cn/ui-libraries/base/tabs/) 语义协议构建，将 Liquid Glass 半透明材质限定在导航层 `TabsList` 上（不在 `TabsTrigger` 或 `TabsContent` 上重复叠加玻璃层），提供胶囊同心圆角分段外观、`regular` / `prominent` 视觉层级以及 `material="opaque"` 显式不透明回退。
+Liquid Glass Tabs 基于 [Base Tabs](/zh-cn/ui-libraries/base/tabs/) 构建。只有 `TabsList` 使用玻璃，不会在 `TabsTrigger` 或 `TabsContent` 上叠层。默认轨道没有边框，在触控下是胶囊形态，在指针（macOS）下收紧为 8 px 圆角；选中项在 iOS 下为扁平浅灰分段，在 macOS 或 `prominence="prominent"` 下切换为强调蓝。
 
 ## 预览
 
@@ -21,7 +21,7 @@ Liquid Glass Tabs 基于 [Base Tabs](/zh-cn/ui-libraries/base/tabs/) 语义协�
 
 ## 安装
 
-当前在源码工作区提供，可直接从 `@proto.ui/prototypes-liquid-glass/tabs` 导入。
+当前在工作区源码中提供，可从 `@proto.ui/prototypes-liquid-glass/tabs` 引入。
 
 ```ts
 import {
@@ -35,7 +35,7 @@ import {
 
 ## 用法
 
-当前从工作区包引入，也可直接编译为 GPUI 或 Flutter 原生源码。
+可直接从工作区包接入各 Web 框架，或编译为 GPUI 与 Flutter 原生代码。
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/tabs')}
@@ -44,26 +44,27 @@ import {
   label="Tabs 用法示例"
 />
 
-### 组件结构
+### 层级结构
 
 ```text
 TabsRoot
-├── TabsList (Liquid Glass 材质层)
-│   ├── TabsTrigger (同心圆角选中透镜，不叠加玻璃)
+├── TabsList（无描边 Liquid Glass 轨道）
+│   ├── TabsTrigger（扁平选中块，不使用玻璃）
 │   └── TabsTrigger
-├── TabsContent (中性内容层，不叠加玻璃)
+├── TabsContent（普通内容层，不使用玻璃）
 └── TabsContent
 ```
 
-- **材质分层与回退**：仅 `TabsList` 在 `appearance="default"` 且 `material="auto"` 时声明 `liquid-glass` 材质候选；遇到降低透明度、高对比度或显式 `material="opaque"` 时自动回退到高对比度不透明表面。
-- **按住状态**：按住一个标签时，整条标签栏略微变大、跟随手指，并在手指处发亮。开启减弱动态效果后只保留发光。`line` 与 `underline` 列表没有这种响应。
-- **动效与无障碍**：选中与悬停过渡自动响应 `prefers-reduced-motion: reduce` 禁用过渡动效，焦点环采用内嵌高对比度轮廓并支持 `forced-colors`。
+- **玻璃与回退**：仅 `TabsList` 在 `appearance="default"` 且 `material="auto"` 时声明 `liquid-glass`。传入 `material="opaque"`、开启降低透明度或高对比度时，会自动退回实色表面，并在高对比度或强制颜色下补上边线。
+- **选中样式**：常态下轨道与标签项都不画描边。触控（`coarse`）下选中项采用 Apple 分段浅灰底色；指针（`fine`，macOS）与 `prominence="prominent"` 下采用蓝色强调填充（高对比度下切到更深的蓝）。
+- **按住状态**：按住标签时，整条轨道会略微放大、跟随手指并在指尖处发亮；减弱动态效果后只保留高光。`line` 与 `underline` 变体不响应按住动效。
+- **键盘与禁用**：焦点环内嵌在标签内部，`prefers-reduced-motion: reduce` 时关闭过渡动效；禁用标签撤回指针交互但保持文字对比度，不靠降透明度糊成一片。
 
 ## 示例
 
 ### 标签栏
 
-在 `TabsList` 上使用 `variant="bar"` 可呈现应用底部的标签栏：高 62px，每个标签的图标位于文字上方。每个标签都必须同时提供图标与文字，文字即无障碍名称。标签栏仅支持水平方向，`prominence` 对它不起作用。
+在 `TabsList` 上设置 `variant="bar"` 呈现应用底部标签栏：高 62 px，图标在上、文字在下。每个标签都需同时提供图标与文字，文字即无障碍名称。标签栏仅支持水平排列，忽略 `prominence`。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-bar"
@@ -73,7 +74,7 @@ TabsRoot
 
 ### 层级与不透明回退
 
-使用 `prominence="prominent"` 增强导航条视觉重心，或使用 `material="opaque"` 显式退出玻璃材质。
+使用 `prominence="prominent"` 为玻璃轨道着色并以蓝色突出选中项，或传入 `material="opaque"` 显式关闭玻璃。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-prominence"
@@ -83,7 +84,7 @@ TabsRoot
 
 ### 垂直布局
 
-垂直模式下，外层轨道使用 `rounded-2xl`（16px）搭配 `p-1`（4px）与内层 `rounded-xl`（12px）保持同心圆角几何关系。
+垂直模式下，无描边轨道采用 16 px 外圆角（`rounded-2xl`）与 4 px 内边距（`p-1`），内层标签使用同心 12 px 圆角（`rounded-xl`）。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-vertical"
@@ -93,7 +94,7 @@ TabsRoot
 
 ### 下划线变体
 
-在 `TabsList` 与 `TabsTrigger` 上设置 `appearance="underline"`，关闭玻璃容器并切换为轻量下划线导航。
+在 `TabsList` 与 `TabsTrigger` 上设置 `appearance="underline"`（或在 `TabsList` 上使用 `variant="line"`），去掉玻璃轨道改用简洁的下划线导航。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-underline"
@@ -103,7 +104,7 @@ TabsRoot
 
 ### 禁用标签
 
-禁用项通过撤销交互与阴影反馈表达不可用状态，不降低整体不透明度，保证不透明回退下的文字可读性。
+禁用标签在玻璃与实色回退下均保持清晰文字，不降低整体透明度。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-tabs-disabled"

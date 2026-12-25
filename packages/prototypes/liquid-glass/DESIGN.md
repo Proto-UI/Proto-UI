@@ -113,7 +113,8 @@ The last column is the goal. Not every part was checked against it.
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |
 | Toolbar | yes | borderless 44px touch / 36px pointer bar, 36px / 28px concentric inner buttons, red-text destructive |
-| Tabs, Toggle Group | partly | outlines; selected part |
+| Toggle Group | yes | sliding glass lens while held or moving; flat blue on macOS |
+| Tabs | yes | borderless glass track, flat selected segment (grey on iOS, blue on macOS or prominent), 62px tab bar |
 | Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills.

@@ -7,7 +7,10 @@ export default definePrototype({
   setup(def) {
     const { orientation } = asTabsRoot();
     // A nested Tabs domain must not consume an outer List's visual variant.
-    def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, () => ({ variant: 'default' as const }));
+    def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, () => ({
+      variant: 'default' as const,
+      prominence: 'regular' as const,
+    }));
     def.rule({
       when: () => true,
       style: tw('flex min-w-0 gap-3 text-foreground'),
