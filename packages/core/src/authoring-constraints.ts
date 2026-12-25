@@ -82,7 +82,6 @@ export function validateNumberListConstraintsSpec(
   label = 'constraints'
 ): NumberListConstraints {
   const obj = assertNoFunctionsAndAllowedKeys(raw, NUMBER_LIST_CONSTRAINT_KEYS, label);
-  const base = parseNumberConstraintFields(obj, label);
   const out: {
     integer?: boolean;
     min?: number;
@@ -93,7 +92,7 @@ export function validateNumberListConstraintsSpec(
     unique?: boolean;
     minLength?: number;
     maxLength?: number;
-  } = { ...base };
+  } = { ...parseNumberConstraintFields(obj, label) };
 
   if (obj.sorted !== undefined) {
     if (obj.sorted !== 'asc' && obj.sorted !== 'desc') {
@@ -101,32 +100,12 @@ export function validateNumberListConstraintsSpec(
     }
     out.sorted = obj.sorted;
   }
-  if (obj.unique !== undefined) {
-    if (typeof obj.unique !== 'boolean') {
-      throw new TypeError(`[Authoring] ${label}.unique must be a boolean`);
-    }
-    out.unique = obj.unique;
-  }
-  if (obj.minLength !== undefined) {
-    if (
-      typeof obj.minLength !== 'number' ||
-      !Number.isSafeInteger(obj.minLength) ||
-      obj.minLength < 0
-    ) {
-      throw new TypeError(`[Authoring] ${label}.minLength must be a non-negative integer`);
-    }
-    out.minLength = obj.minLength;
-  }
-  if (obj.maxLength !== undefined) {
-    if (
-      typeof obj.maxLength !== 'number' ||
-      !Number.isSafeInteger(obj.maxLength) ||
-      obj.maxLength < 0
-    ) {
-      throw new TypeError(`[Authoring] ${label}.maxLength must be a non-negative integer`);
-    }
-    out.maxLength = obj.maxLength;
-  }
+  const unique = checkBooleanField(obj, 'unique', label);
+  if (unique !== undefined) out.unique = unique;
+  const minLength = checkNonNegativeIntField(obj, 'minLength', label);
+  if (minLength !== undefined) out.minLength = minLength;
+  const maxLength = checkNonNegativeIntField(obj, 'maxLength', label);
+  if (maxLength !== undefined) out.maxLength = maxLength;
   if (out.minLength !== undefined && out.maxLength !== undefined && out.minLength > out.maxLength) {
     throw new RangeError(`[Authoring] ${label}.minLength cannot exceed maxLength`);
   }
@@ -142,37 +121,57 @@ export function hasNumberListOnlyConstraints(spec: NumberListConstraints): boole
   );
 }
 
+function checkBooleanField(
+  obj: Record<string, unknown>,
+  key: string,
+  label: string
+): boolean | undefined {
+  const value = obj[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') {
+    throw new TypeError(`[Authoring] ${label}.${key} must be a boolean`);
+  }
+  return value;
+}
+
+function checkFiniteNumberField(
+  obj: Record<string, unknown>,
+  key: string,
+  label: string
+): number | undefined {
+  const value = obj[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new TypeError(`[Authoring] ${label}.${key} must be a finite number`);
+  }
+  return value;
+}
+
+function checkNonNegativeIntField(
+  obj: Record<string, unknown>,
+  key: string,
+  label: string
+): number | undefined {
+  const value = obj[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new TypeError(`[Authoring] ${label}.${key} must be a non-negative integer`);
+  }
+  return value;
+}
+
 function parseNumberConstraintFields(
   obj: Record<string, unknown>,
   label: string
 ): NumberConstraints {
-  const out: {
-    integer?: boolean;
-    min?: number;
-    max?: number;
-    step?: number;
-    stepBase?: number;
-  } = {};
-
-  if (obj.integer !== undefined) {
-    if (typeof obj.integer !== 'boolean') {
-      throw new TypeError(`[Authoring] ${label}.integer must be a boolean`);
-    }
-    out.integer = obj.integer;
-  }
-  if (obj.min !== undefined) {
-    if (typeof obj.min !== 'number' || !Number.isFinite(obj.min)) {
-      throw new TypeError(`[Authoring] ${label}.min must be a finite number`);
-    }
-    out.min = obj.min;
-  }
-  if (obj.max !== undefined) {
-    if (typeof obj.max !== 'number' || !Number.isFinite(obj.max)) {
-      throw new TypeError(`[Authoring] ${label}.max must be a finite number`);
-    }
-    out.max = obj.max;
-  }
-  if (out.min !== undefined && out.max !== undefined && out.min > out.max) {
+  const out: { -readonly [K in keyof NumberConstraints]: NumberConstraints[K] } = {};
+  const integer = checkBooleanField(obj, 'integer', label);
+  if (integer !== undefined) out.integer = integer;
+  const min = checkFiniteNumberField(obj, 'min', label);
+  const max = checkFiniteNumberField(obj, 'max', label);
+  if (min !== undefined) out.min = min;
+  if (max !== undefined) out.max = max;
+  if (min !== undefined && max !== undefined && min > max) {
     throw new RangeError(`[Authoring] ${label}.min cannot exceed max`);
   }
   if (obj.step !== undefined) {
@@ -181,14 +180,12 @@ function parseNumberConstraintFields(
     }
     out.step = obj.step;
   }
-  if (obj.stepBase !== undefined) {
-    if (typeof obj.stepBase !== 'number' || !Number.isFinite(obj.stepBase)) {
-      throw new TypeError(`[Authoring] ${label}.stepBase must be a finite number`);
-    }
+  const stepBase = checkFiniteNumberField(obj, 'stepBase', label);
+  if (stepBase !== undefined) {
     if (out.step === undefined) {
       throw new TypeError(`[Authoring] ${label}.stepBase requires step`);
     }
-    out.stepBase = obj.stepBase;
+    out.stepBase = stepBase;
   }
   return Object.freeze(out);
 }
