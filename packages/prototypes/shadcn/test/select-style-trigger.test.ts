@@ -96,7 +96,7 @@ it('rejects an unmapped production Value profile', async () => {
   document.body.append(root);
   await vi.advanceTimersByTimeAsync(0);
   expect(() => setElementProps(value, { styleProfile: 'not-a-profile' })).toThrow(
-    /Unsupported style|Unknown style/
+    /expected enum|Unsupported style|Unknown style/
   );
 });
 

@@ -8,8 +8,12 @@ import dropdownSeparatorProto, {
 import dropdownShortcutProto, {
   asDropdownShortcut as asDropdownShortcutProto,
 } from './shortcut.proto';
+import dropdownTriggerProto, { asDropdownTrigger as asDropdownTriggerProto } from './trigger.proto';
 import { DROPDOWN_EXTENSIONS } from './shared';
 import type {
+  DropdownTriggerAsHookContract,
+  DropdownTriggerExposes,
+  DropdownTriggerProps,
   DropdownGroupProps,
   DropdownLabelProps,
   DropdownSeparatorProps,
@@ -55,11 +59,22 @@ export type {
 } from '../menu-primitives/extensions';
 
 export { asDropdownRoot, default as dropdownRoot } from './root.proto';
-export { asDropdownTrigger, default as dropdownTrigger } from './trigger.proto';
 export { asDropdownContent, default as dropdownContent } from './content.proto';
 export { asDropdownItem, default as dropdownItem } from './item.proto';
 
 export default dropdownRoot;
+
+export const asDropdownTrigger: AsHookCaller<
+  DropdownTriggerProps,
+  DropdownTriggerExposes,
+  DropdownTriggerAsHookContract
+> = asDropdownTriggerProto as unknown as AsHookCaller<
+  DropdownTriggerProps,
+  DropdownTriggerExposes,
+  DropdownTriggerAsHookContract
+>;
+export const dropdownTrigger: Prototype<DropdownTriggerProps, DropdownTriggerExposes> =
+  dropdownTriggerProto as Prototype<DropdownTriggerProps, DropdownTriggerExposes>;
 
 export const asDropdownGroup: AsHookCaller<DropdownGroupProps> =
   asDropdownGroupProto as unknown as AsHookCaller<DropdownGroupProps>;

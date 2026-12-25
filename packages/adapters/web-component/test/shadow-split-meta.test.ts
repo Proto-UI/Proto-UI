@@ -7,7 +7,7 @@ import {
 import { createShadowSplitMetaGetter } from '../src/shadow-split-meta';
 
 describe('Shadow split meta composition', () => {
-  it('reserves colorScheme for the retained environment without consulting the base getter', () => {
+  it('reserves both color-scheme names for the retained environment without consulting the base getter', () => {
     let colorScheme: 'light' | 'dark' = 'light';
     const listeners = new Set<() => void>();
     const source: ShadowColorSchemeSource = {

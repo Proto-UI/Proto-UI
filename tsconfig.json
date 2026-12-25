@@ -168,6 +168,9 @@
       "@proto.ui/prototypes-base/select/surface/proto": [
         "packages/prototypes/base/src/select/surface.proto.ts"
       ],
+      "@proto.ui/prototypes-base/select/value/proto": [
+        "packages/prototypes/base/src/select/value.proto.ts"
+      ],
       "@proto.ui/prototypes-base/select/viewport/proto": [
         "packages/prototypes/base/src/select/viewport.proto.ts"
       ],
@@ -182,6 +185,9 @@
       ],
       "@proto.ui/prototypes-base/dropdown/shortcut/proto": [
         "packages/prototypes/base/src/dropdown/shortcut.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/trigger/proto": [
+        "packages/prototypes/base/src/dropdown/trigger.proto.ts"
       ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"

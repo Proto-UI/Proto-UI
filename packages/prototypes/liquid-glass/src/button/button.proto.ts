@@ -1,4 +1,5 @@
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
+import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
 import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asButton } from '@proto.ui/prototypes-base/button/proto';
@@ -45,14 +46,6 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
   prominent: 'bg-primary-strong/80',
   destructive: 'bg-destructive-strong/80',
 };
-
-// Apple's glass buttons in the iOS 26.2 simulator grow by 16 px in width while held, whatever
-// their width (61 to 240 px), and by the same factor in height. Both springs are fitted to the
-// frames of the layer. A long button comes back calmer; the host
-// takes that spring from its table of touch, because the part does not know its width.
-const HELD_GROWTH = 16;
-const PRESS = { response: 0.26, damping: 0.62 };
-const RELEASE = { response: 0.42, damping: 0.36 };
 
 // Apple's glass buttons in the iOS 26.2 simulator: 28, 34 and 50 px high, side
 // padding 10, 12 and 20, labels 15, 17 and 17 px. Padding, not a fixed height,

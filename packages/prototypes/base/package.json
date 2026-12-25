@@ -144,6 +144,12 @@
       "import": "./dist/dropdown/shortcut.proto.js",
       "default": "./dist/dropdown/shortcut.proto.js"
     },
+    "./dropdown/trigger/proto": {
+      "proto": "./src/dropdown/trigger.proto.ts",
+      "types": "./dist/dropdown/trigger.proto.d.ts",
+      "import": "./dist/dropdown/trigger.proto.js",
+      "default": "./dist/dropdown/trigger.proto.js"
+    },
     "./hover-card": {
       "proto": "./src/hover-card/index.ts",
       "types": "./dist/hover-card/index.d.ts",
@@ -203,6 +209,12 @@
       "types": "./dist/select/surface.proto.d.ts",
       "import": "./dist/select/surface.proto.js",
       "default": "./dist/select/surface.proto.js"
+    },
+    "./select/value/proto": {
+      "proto": "./src/select/value.proto.ts",
+      "types": "./dist/select/value.proto.d.ts",
+      "import": "./dist/select/value.proto.js",
+      "default": "./dist/select/value.proto.js"
     },
     "./select/viewport/proto": {
       "proto": "./src/select/viewport.proto.ts",

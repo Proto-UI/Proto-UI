@@ -18,7 +18,10 @@ import type {
   SelectSeparatorAsHookContract,
   SelectSeparatorExposes,
   SelectSeparatorProps,
+  SelectValueExposes,
+  SelectValueProps,
 } from './types';
+import selectValueProto from './value.proto';
 
 export type {
   SelectContentAsHookContract,
@@ -58,9 +61,13 @@ export {
 } from './shared';
 export { asSelectRoot, default as selectRoot } from './root.proto';
 export { asSelectTrigger, default as selectTrigger } from './trigger.proto';
-export { asSelectValue, default as selectValue } from './value.proto';
+export { asSelectValue } from './value.proto';
+export type { SelectValueHookResult } from './value.proto';
 export { asSelectContent, default as selectContent } from './content.proto';
 export { asSelectItem, default as selectItem } from './item.proto';
+
+export const selectValue: Prototype<SelectValueProps, SelectValueExposes> =
+  selectValueProto as Prototype<SelectValueProps, SelectValueExposes>;
 
 export default selectRoot;
 
