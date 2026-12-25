@@ -4,45 +4,23 @@ import {
   type TooltipContentProps as BaseTooltipContentProps,
   type TooltipContentExposes,
 } from '@proto.ui/prototypes-base/tooltip';
+import { TYPE_FINE_SMALL } from '../type-scale';
 
-export type TooltipContentProps = BaseTooltipContentProps & {
-  /** Auto enhances floating tooltip popups; pass opaque to opt out. */
-  material?: 'auto' | 'opaque';
-};
+export type TooltipContentProps = BaseTooltipContentProps;
 
+// iOS has no tooltip; Liquid Glass follows Apple's macOS tooltip directly:
+// 18px high, square corners, small 11/14 text, and an opaque surface (no glass).
 export default definePrototype<TooltipContentProps, TooltipContentExposes>({
   name: 'liquid-glass-tooltip-content',
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
-    });
-    def.props.setDefaults({ material: 'auto' });
     const behavior = asTooltipContent();
     const { open } = behavior.stateHandles;
     def.feedback.style.use(
       tw(
-        'z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 font-sans text-xs font-medium text-secondary-foreground shadow-md text-balance'
+        `z-50 inline-flex box-border min-h-[18px] w-fit max-w-xs items-center gap-1.5 rounded-none border border-border bg-secondary px-1.5 py-[1px] font-sans ${TYPE_FINE_SMALL} font-normal text-secondary-foreground shadow-xs text-balance`
       )
     );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
-    });
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    def.rule({
-      when: (w) => w.all(w.state(open).eq(true), w.prop('material').eq('auto')),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'regular' }),
-    });
     def.rule({
       when: (w) =>
         w.all(
@@ -50,7 +28,7 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
           w.state(behavior.asTransition.transitionState).eq('entering'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
+      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 duration-150')),
     });
     def.rule({
       when: (w) =>
@@ -59,13 +37,13 @@ export default definePrototype<TooltipContentProps, TooltipContentExposes>({
           w.state(behavior.asTransition.transitionState).eq('leaving'),
           w.meta('preference.reducedMotion').eq('no-preference')
         ),
-      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 zoom-out-95 duration-100')),
+      intent: (i) => i.feedback.style.use(tw('animate-out fade-out-0 duration-100')),
     });
     def.rule({
       when: (w) =>
         w.any(
-          w.not(w.meta('preference.reducedTransparency').eq('no-preference')),
-          w.not(w.meta('preference.forcedColors').eq('none'))
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
         ),
       intent: (i) => i.feedback.style.use(tw('border-foreground shadow-none')),
     });

@@ -157,12 +157,13 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
       expect(tokens(toolbar)).toContain('shadow-sm');
       expect(tokens(toolbar)).not.toContain('border-border');
       expect(tokens(toolbar)).not.toContain('ring-inset');
-      expect(tokens(hint)).toContain('shadow-none');
+      expect(tokens(hint)).toContain('rounded-none');
       expect(tokens(hint)).not.toContain('ring-inset');
     };
     const expectTranslucent = () => {
       expect(tokens(line)).toContain('bg-foreground/20');
-      expect(tokens(hint)).toContain('ring-inset');
+      expect(tokens(hint)).toContain('rounded-none');
+      expect(tokens(hint)).not.toContain('ring-inset');
       expect(tokens(toolbar)).not.toContain('ring-inset');
       expect(tokens(toolbar)).not.toContain('border-border');
       expect(tokens(toolbar)).not.toContain('shadow-sm');
@@ -273,8 +274,11 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     }
   });
 
-  it('suppresses tooltip-content inset rim cleanly under reducedTransparency without ring-0/ring-1 collision', async () => {
-    stubMatchMedia({ '(prefers-reduced-transparency: reduce)': true });
+  it('keeps tooltip-content opaque with square corners and strengthens its border under high contrast or forced colors', async () => {
+    const change = stubMatchMedia({
+      '(prefers-contrast: no-preference)': true,
+      '(forced-colors: none)': true,
+    });
     const root = document.createElement(tooltipRoot.name);
     setElementProps(root, { defaultOpen: true });
     const content = document.createElement(tooltipContent.name);
@@ -283,11 +287,27 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     document.body.append(root);
     await flush();
 
-    const actual = tokens(content);
-    expect(actual).toContain('shadow-none');
-    expect(actual).not.toContain('ring-1');
-    expect(actual).not.toContain('ring-inset');
-    expect(actual).not.toContain('ring-0');
+    const base = tokens(content);
+    expect(base).toContain('min-h-[18px]');
+    expect(base).toContain('rounded-none');
+    expect(base).not.toContain('ring-1');
+    expect(base).not.toContain('ring-inset');
+    expect(base).not.toContain('ring-0');
+    expect(base).not.toContain('shadow-none');
+
+    await change({ '(prefers-contrast: no-preference)': false, '(prefers-contrast: more)': true });
+    const highContrast = tokens(content);
+    expect(highContrast).toContain('border-foreground');
+    expect(highContrast).toContain('shadow-none');
+
+    await change({
+      '(prefers-contrast: more)': false,
+      '(forced-colors: none)': false,
+      '(forced-colors: active)': true,
+    });
+    const forced = tokens(content);
+    expect(forced).toContain('border-foreground');
+    expect(forced).toContain('shadow-none');
   });
 
   it('marks every slot of an invalid input-otp', async () => {

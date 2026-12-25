@@ -473,25 +473,25 @@ describe('liquid-glass tooltip projection', () => {
       expect(second.exposes.open.get()).toBe(true);
       expect(secondContent.exposes.open.get()).toBe(true);
 
-      // Tooltip Content declares open-gated regular Liquid Glass with opaque fallback and opt-out.
+      // Tooltip Content follows Apple's macOS tooltip: 18px high, square corners, small text, no glass.
       expect(secondContent.frame().material).toEqual({
-        slot: {
-          version: 2,
-          shape: { kind: 'rounded-rect', geometry: 'style' },
-          source: { kind: 'in-app-backdrop' },
-          fallback: { fill: 'style', foreground: 'style' },
-        },
-        candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
+        slot: null,
+        candidates: [],
       });
-      secondContent.set({ material: 'opaque' });
-      expect(secondContent.frame().material.candidates).toEqual([]);
-      secondContent.set({});
-      expect(secondContent.frame().material.candidates).toEqual([
-        { intent: 'liquid-glass', variant: 'regular' },
-      ]);
-      expect(secondContent.frame().style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground', 'text-xs'])
+      const contentTokens = secondContent.frame().style.tokens;
+      expect(contentTokens).toEqual(
+        expect.arrayContaining([
+          'min-h-[18px]',
+          'rounded-none',
+          'bg-secondary',
+          'text-secondary-foreground',
+          'text-[0.6875rem]',
+          'leading-[0.875rem]',
+          'border-border',
+        ])
       );
+      expect(contentTokens).not.toContain('rounded-xl');
+      expect(contentTokens).not.toContain('ring-inset');
     } finally {
       await disposeAll([
         group,
