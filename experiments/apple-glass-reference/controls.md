@@ -310,6 +310,63 @@ The result stops at 255 but may fall below 0. The strength is that of every othe
 
 Outside a regular or tinted button there is no light, only the shadow. Over black the pixels outside are black in all eight directions. The held knob is different: below it lies a grey layer of about 17 % that fades out within about 14 pt.
 
+### Panels: open and close
+
+Measured on the iOS 26.2 simulator with the set `panels`, light and dark. A simulator may differ from a device. Every spring here is written as in SwiftUI (response, damping).
+
+#### Popover from a toolbar button
+
+**The button itself turns into the panel.** Its glass leaves the bar, grows, moves and becomes the panel. While the popover is open, there is no button in the bar. The page is not darkened. Light and dark move the same way.
+
+The button is 44 × 44 with its middle at 352, 69. The panel is 300 × 190 with its middle at 230, 152.
+
+Opening, from the start of the spring:
+
+| ms  | Middle   | Size      | Radius | Label of the button | Content |
+| --- | -------- | --------- | ------ | ------------------- | ------- |
+| 0   | 352, 69  | 44 × 44   | 22     | 1                   | 0       |
+| 33  | 349, 80  | 62 × 62   | 31     | 0.84                | 0.03    |
+| 67  | 339, 101 | 86 × 84   | 42     | 0.54                | 0.28    |
+| 100 | 312, 121 | 130 × 108 | 54     | 0.3                 | 0.57    |
+| 133 | 283, 136 | 186 × 135 | 58     | 0.13                | 0.78    |
+| 167 | 259, 145 | 236 × 159 | 47     | 0.04                | 0.91    |
+| 200 | 244, 150 | 270 × 175 | 40     | 0                   | 0.98    |
+| 250 | 232, 153 | 296 × 187 | 35     | 0                   | 1       |
+| 300 | 229, 153 | 303 × 191 | 33     | 0                   | 1       |
+| 500 | 230, 152 | 300 × 190 | 34     | 0                   | 1       |
+
+Closing, by a tap outside and by a command alike:
+
+| ms  | Middle   | Size      |
+| --- | -------- | --------- |
+| 0   | 230, 152 | 300 × 190 |
+| 33  | 250, 148 | 258 × 166 |
+| 67  | 286, 126 | 182 × 123 |
+| 100 | 316, 103 | 120 × 87  |
+| 133 | 336, 86  | 78 × 63   |
+| 167 | 347, 75  | 54 × 50   |
+| 200 | 352, 70  | 44 × 44   |
+| 250 | 354, 68  | 40 × 42   |
+| 400 | 352, 69  | 44 × 44   |
+
+Both tables are computed from these rules, which were fitted to the layers:
+
+- **Closing** is one spring, 0.3 / 0.8, for place and size. The vertical place follows 17 ms late. Largest error over 7 gestures: 5.5 pt of the width, 3.9 of the height, 3.2 across, 9 down. In an eighth gesture the simulator dropped frames, and it is not counted.
+- **Opening** starts as a small drop and has two targets. For the first 33 to 50 ms it moves toward a drop of 81 × 81 at 335, 135, then toward the panel.
+- The size on the screen is a scale times a box. The scale goes from 0.23 to 1 with 0.3 / 0.8. The box goes from 190 × 190 to 81 × 81 and then to 300 × 190. After the change of the target the spring is 0.34 / 0.8, and it starts with 1.15 times its speed.
+- Largest error of this over 8 openings: 3.6 pt across, 2.6 down, 10 of the width, 9.4 of the height; root mean square 0.9 to 2 pt. The first logged frame is left out, because its time is uncertain.
+- **One spring for each value is worse**: across 0.355 / 0.80, down 0.32 / 0.81, width 0.39 / 0.77, height 0.41 / 0.79. It misses by up to 16 pt of the place, 19 of the width and 29 of the height.
+- **Radius while opening**: the smaller of half the height and `34 + 54 · (1 − f)`, where `f` is the share of the width that is done. It comes from the film: 9 frames, largest error 4 pt. While closing, the corners become round as half the height within 50 ms; no better fit yet, error up to 10 pt.
+
+What happens inside:
+
+- **Label of the button**: it grows with the glass, gets blurred and fades out with 0.3 / 0.8 from the first frame (largest error 0.05).
+- **Content of the panel**: it is laid out in its final size, scaled to the width of the glass, and fades in with 0.3 / 0.8, 20 ms later (largest error 0.15; while closing 0.07).
+- **A third, blurred copy** lies between both. It is strongest after about 70 ms, at 0.35 while opening and 0.45 while closing, and gone after 250 ms. We could not read its blur radius.
+- **Glass**: the strength of the bend stays the same (34.7 and 34.5 in Apple's own unit). In the film the glass looks denser while it moves: the page shows through only from about 130 ms on.
+
+The lift of the finger and the first frame of the motion are 100 to 180 ms apart in the simulator. That is not a value to copy.
+
 ### Optical centring
 
 The capitals of a button label are centred in the capsule within 0.2 pt. With the shipped Inter ours are centred too, except at a height of 28 px, where they sit up to 0.4 px high. A first comparison showed 1 pt, but that picture was drawn with a substitute font. Compare the capitals, not the line box, and check which font the picture was drawn with.
@@ -412,5 +469,6 @@ The recording has only about ten different frames per second during these moveme
 
 ## Still missing
 
-- Fits for the menu, popover, alert and sheet. The gestures are recorded.
+- Fits for the menu, the popover with an arrow, the alert and the sheet, and all panels with "reduce motion". The gestures are recorded.
+- How the popover, the menu and the alert move on macOS. Nothing is recorded yet.
 - A menu over a complex background, and a menu row under a finger.
