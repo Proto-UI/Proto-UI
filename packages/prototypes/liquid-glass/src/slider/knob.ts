@@ -1,4 +1,4 @@
-import { tw, type DefHandle, type State } from '@proto.ui/core';
+import { tw, type DefHandle, type ObservedStateHandle, type State } from '@proto.ui/core';
 import { COMMAND_FOCUS } from '../interactive-surface';
 import { TYPE_BODY } from '../type-scale';
 
@@ -40,8 +40,6 @@ const HELD = { scale: 1.55, response: 0.25, damping: 0.58 };
 const LET_GO = { scale: 1, response: 0.5, damping: 0.69 };
 
 type KnobProps = { material?: 'auto' | 'opaque' };
-/** The motion of the root as a part in the older form can declare it: it has no `def.view`. */
-type MotionFacade = { motion: { declareRoot(): (values: typeof HELD) => void } };
 
 /** Everything that the knobs of the scalar, the Field and the Values slider have in common. */
 export function setupKnob(
@@ -50,7 +48,7 @@ export function setupKnob(
     Record<'disabled' | 'focusVisible', State<boolean>> &
       Record<'orientation' | 'direction', State<string>>
   >,
-  held: State<boolean>,
+  held: ObservedStateHandle<boolean, any>,
   kind: 'scalar' | 'values'
 ): void {
   def.props.define({
@@ -93,7 +91,9 @@ export function setupKnob(
     intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'clear' }),
   });
 
-  const move = (def.feedback as unknown as MotionFacade).motion.declareRoot();
+  const move = def.feedback.motion.declareRoot();
   move(LET_GO);
-  held.watch(() => move(held.get() ? HELD : LET_GO));
+  held.watch((_run, event) => {
+    if (event.type === 'next') move(event.next ? HELD : LET_GO);
+  });
 }

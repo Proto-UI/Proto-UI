@@ -223,23 +223,31 @@ it('keeps legal opaque fallback and neutral rail while material choices preserve
     source: { kind: 'in-app-backdrop' },
     fallback: { fill: 'style', foreground: 'style' },
   });
-  expect(frames.at(-1)?.material.candidates).toEqual([
-    { intent: 'liquid-glass', variant: 'regular' },
-  ]);
+  // White at rest. A hand on the knob turns that knob to glass, and only that one.
+  expect(frames.at(-1)?.material.candidates).toEqual([]);
   expectOpaqueFallback(frames.at(-1)!);
   setElementProps(thumb, { index: 0, material: 'opaque' });
   await flush();
+  expect(f.x.beginInteraction(0)).toBe(true);
+  await flush();
   expect(frames.at(-1)?.material.candidates).toEqual([]);
   expectOpaqueFallback(frames.at(-1)!);
+  f.x.cancelInteraction();
   await key(thumb, 'ArrowRight');
   expect(f.x.getValue()).toEqual([25, 80]);
   expect(thumb.getExposes().value).toBe(valueState);
   expect(f.marker.parentElement).toBe(thumb);
   setElementProps(thumb, { index: 0, material: 'auto' });
   await flush();
+  expect(f.x.beginInteraction(0)).toBe(true);
+  await flush();
   expect(frames.at(-1)?.material.candidates).toEqual([
-    { intent: 'liquid-glass', variant: 'regular' },
+    { intent: 'liquid-glass', variant: 'clear' },
   ]);
+  expect(visualFrames.get(f.thumbs[1])!.at(-1)?.material.candidates).toEqual([]);
+  f.x.cancelInteraction();
+  await flush();
+  expect(frames.at(-1)?.material.candidates).toEqual([]);
   setElementProps(f.root, { defaultValue: [20, 80], disabled: true });
   await flush();
   expect(frames.at(-1)?.material.candidates).toEqual([]);

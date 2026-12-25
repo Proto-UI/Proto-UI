@@ -1051,17 +1051,11 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       await flush();
       track.getBoundingClientRect = () => new DOMRect(10, 0, 200, 12);
       thumb.getBoundingClientRect = () => new DOMRect(46, -8, 28, 28);
-      const candidate = [
-        {
-          intent: 'liquid-glass',
-          variant: 'regular',
-          deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-        },
-      ];
+      const candidate = [{ intent: 'liquid-glass', variant: 'clear' }];
       expectNeutral(root, track);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       thumb.dispatchEvent(pointer('pointerdown'));
       await flush();
@@ -1073,7 +1067,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       expect(thumb.getExposes().pressed.get()).toBe(true);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       setElementProps(thumb, {});
       await flush();
@@ -1087,7 +1081,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       expect(thumb.getExposes().pressed.get()).toBe(false);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       setElementProps(root, { value: 25 });
       await flush();
