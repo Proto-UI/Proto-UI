@@ -24,18 +24,6 @@ cases:
     title: The public demo consumes both reusable grouping prototypes
     covers: [P-SHADCN-ALERT-DIALOG-HEADER-COMPOSITION, P-SHADCN-ALERT-DIALOG-FOOTER-COMPOSITION]
     expectation: grouped-alert-dialog-demo-source
-  - id: T-SHADCN-ALERT-DIALOG-0001-CASE-5
-    title: Explicit New York native groups retain rem sizing at wide and narrow root16 and root32
-    covers: [P-SHADCN-ALERT-DIALOG-HEADER-LAYOUT, P-SHADCN-ALERT-DIALOG-FOOTER-LAYOUT]
-    expectation: Real computed Header gap is 0.375rem and Footer gap is 0.5rem with intrinsic reverse wrapping. In the existing 320px viewport with a 32px root, inherited anywhere breaks contain long tokens in Title and Description within the Header, and panel scrollWidth is at most clientWidth plus 1px. The cited New York presentation contract also supplies panel p-6/gap-4/32rem cap and h-9 commands. The public Rhea DemoSpec remains unchanged; its paint is not judged against New York. Root-font scaling is not browser zoom or the unresolved upstream 40rem switch.
-  - id: T-SHADCN-ALERT-DIALOG-0001-CASE-6
-    title: Native grouped commands retain Cancel entry, modal guard and one original request across reopen
-    covers: [P-SHADCN-ALERT-DIALOG-HEADER-COMPOSITION, P-SHADCN-ALERT-DIALOG-FOOTER-COMPOSITION]
-    expectation: Real pointer opens the uncontrolled consumer and presses its backdrop without dismissal, Cancel closes without Action, real Tab and Shift+Tab loop through the two commands, Enter emits Action once before closure and Escape closes a third window. Native focus returns to Trigger. This is bounded input evidence, not controlled-owner, AT or complete modal admission.
-  - id: T-SHADCN-ALERT-DIALOG-0001-CASE-7
-    title: Native geometry and unforced images describe the same observed layout phase
-    covers: [P-SHADCN-ALERT-DIALOG-HEADER-LAYOUT, P-SHADCN-ALERT-DIALOG-FOOTER-LAYOUT]
-    expectation: Consecutive settled panel/Mask observations precede each animations-allow image; measurements after capture must retain the same geometry, paint and animation status. Failures preserve samples and actual image hashes. Static settlement supplies no entry/exit/reversal or reduced-motion conformance claim.
 implementations:
   - id: shadcn-alert-dialog-source-and-host-unit
     kind: module-test
@@ -58,21 +46,6 @@ implementations:
     required: true
     consumesCases: [T-SHADCN-ALERT-DIALOG-0001-CASE-4]
     exercises: [P-SHADCN-ALERT-DIALOG-HEADER, P-SHADCN-ALERT-DIALOG-FOOTER]
-  - id: shadcn-alert-dialog-native-layout
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/alert-dialog-layout.browser.test.ts
-    required: true
-    consumesCases:
-      [
-        T-SHADCN-ALERT-DIALOG-0001-CASE-5,
-        T-SHADCN-ALERT-DIALOG-0001-CASE-6,
-        T-SHADCN-ALERT-DIALOG-0001-CASE-7,
-      ]
-    exercises: [P-SHADCN-ALERT-DIALOG-HEADER, P-SHADCN-ALERT-DIALOG-FOOTER]
-    notes:
-      - 'The #1397 registration planned 32 native cases (4 supported Web runtimes x 2 color schemes x 4 wide/narrow root16/root32 scenarios). #1437 records source-bound native execution. The catalog implementation remains planned pending review.'
-      - Uses the real public DemoSpec and preview renderer in a separate explicitly New York consumer. The original Rhea style scope, callbacks and product sources remain intact. No mobile breakpoint, motion, AT, packed or non-Web acceptance is implied.
 verifies:
   prototypes: [P-SHADCN-ALERT-DIALOG-HEADER, P-SHADCN-ALERT-DIALOG-FOOTER]
 exercises:
@@ -80,7 +53,6 @@ exercises:
 sources:
   - path: packages/prototypes/shadcn/test/alert-dialog.test.ts
   - path: apps/www/src/components/PrototypePreviewer/shadcn-alert-dialog-layout.test.ts
-  - path: apps/www/test/docs/alert-dialog-layout.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: revised

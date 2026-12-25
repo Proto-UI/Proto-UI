@@ -34,7 +34,7 @@ cases:
         P-SHADCN-DIALOG-CONTENT-AVAILABLE,
         P-BRUTALIST-DIALOG-CONTENT-AVAILABLE,
       ]
-    expectation: live-region-insets-long-content-and-full-window-mask
+    expectation: panel-stays-inside-a-320-by-480-page-at-double-text-and-its-last-action-can-be-reached
 implementations:
   - id: web-component-available-space-adoption
     kind: adapter-test
@@ -99,11 +99,9 @@ implementations:
   - id: native-dialog-available-space
     kind: runtime-test
     status: planned
-    path: apps/www/test/docs/dialog-available-space.browser.test.ts
+    path: apps/www/test/docs/demo-families.browser.test.ts
     required: true
     exercises: [P-BASE-DIALOG-CONTENT, P-SHADCN-DIALOG-CONTENT, P-BRUTALIST-DIALOG-CONTENT]
-    notes:
-      - Base Dialog Content is exercised through both real styled projections and their inherited available-space behavior; this fixture does not open a separate bare Base demo or certify all native visual contexts.
     consumesCases: [T-AVAILABLE-SPACE-0001-CASE-DIALOG]
 exercises:
   prototypes: [P-BASE-DIALOG-CONTENT, P-SHADCN-DIALOG-CONTENT, P-BRUTALIST-DIALOG-CONTENT]

@@ -125,7 +125,7 @@ cases:
       - C-CONTROL-LABEL-0001-BOUNDS
     expectation: four-web-facades-and-explicit-unsupported-installation
   - id: T-CONTROL-LABEL-0001-CASE-NATIVE
-    title: Real pointer, keyboard, focus and selectable-description behavior
+    title: Pressing a separate Label names, operates and focuses its control
     covers:
       - C-CONTROL-LABEL-0001-INPUT
       - C-CONTROL-LABEL-0001-CONTENT
@@ -386,15 +386,10 @@ implementations:
   - id: control-label-family-consumer-native
     kind: adapter-test
     status: planned
-    path: apps/www/test/docs/demo-control-label.browser.test.ts
+    path: apps/www/test/docs/demo-families.browser.test.ts
     required: true
     consumesCases:
       - T-CONTROL-LABEL-0001-CASE-NATIVE
-      - T-CONTROL-LABEL-0001-CASE-TARGETS
-      - T-CONTROL-LABEL-0001-CASE-PROJECTIONS
-    notes:
-      - Twelve planned public-page journeys cover Base, Shadcn and Brutalist across WC, React, Vue and Vue 2 with real Checkbox, Switch, Radio Item, Input and Textarea targets. Read-only editors retain focus and native selection while rejecting editing; disabled naming, controlled direct/Label/keyboard proposals, copyable content and runtime remount captures remain separate from complete lifecycle and OS assistive-technology acceptance.
-      - Canonical browser-plan registration and parent-owned candidate execution are required; the fixture's source presence is not a passing result. Historical Base-target and failed native packets retain their original source and scope.
   - id: control-label-family-projections
     kind: adapter-test
     status: passing

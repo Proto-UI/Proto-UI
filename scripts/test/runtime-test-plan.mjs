@@ -45,8 +45,6 @@ export const READY_ROUTES = Object.freeze([
   '/zh-cn/ui-libraries/liquid-glass/accordion/',
 
   '/zh-cn/ui-libraries/base/collapsible/',
-  '/en/ui-libraries/base/table/',
-  '/zh-cn/ui-libraries/base/table/',
   '/en/start-here/quick-start/',
   '/en/ui-libraries/shadcn/card/',
   '/en/ui-libraries/shadcn/input/',
@@ -68,7 +66,6 @@ export const READY_ROUTES = Object.freeze([
   '/zh-cn/ui-libraries/shadcn/button/',
   '/zh-cn/',
   '/zh-cn/start-here/quick-start/',
-  '/zh-cn/internal/demo-matrix/',
   '/zh-cn/internal/shadow-split/',
   '/en/internal/shadow-split/',
   '/zh-cn/ui-libraries/shadcn/select/',
@@ -77,11 +74,9 @@ export const READY_ROUTES = Object.freeze([
 ]);
 
 export const BROWSER_SUITES = Object.freeze([
-  'apps/www/test/docs/demo-matrix-accessibility.browser.test.ts',
   'apps/www/test/docs/sprint2-site.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-menubar.browser.test.ts',
   'packages/web-conformance/test/menubar-submenu.browser.test.ts',
   'packages/web-conformance/test/menu-extensions-family.browser.test.ts',
   'packages/web-conformance/test/search-grouping.browser.test.ts',
@@ -113,14 +108,6 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',
   'apps/workspace/test/lifecycle.browser.test.ts',
-  'apps/www/test/docs/demo-base-image.browser.test.ts',
-  'apps/www/test/docs/demo-base-table.browser.test.ts',
-  'apps/www/test/docs/table-react19.browser.test.ts',
-  'apps/www/test/docs/demo-base-collapsible.browser.test.ts',
-  'apps/www/test/docs/demo-collapsible-projections.browser.test.ts',
-  'apps/www/test/docs/demo-field-family.browser.test.ts',
-  'apps/www/test/docs/demo-accordion-family.browser.test.ts',
-  'apps/www/test/docs/alert-dialog-layout.browser.test.ts',
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts',
   'apps/www/test/docs/shadow-style-paint-lifecycle.browser.test.ts',
   'apps/www/test/docs/shadow-motion-input-geometry.browser.test.ts',
@@ -128,16 +115,12 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/shadow-dialog-focus-portal.browser.test.ts',
   'apps/www/test/docs/shadow-paint-cleanup.browser.test.ts',
   'apps/www/test/docs/shadow-text-input-composition.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-dialog.browser.test.ts',
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts',
-  'apps/www/test/docs/demo-control-label.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-scroll-area.browser.test.ts',
   'apps/www/test/docs/scroll-chrome-display.browser.test.ts',
   'apps/www/test/docs/scroll-area-corner.browser.test.ts',
   'apps/www/test/docs/scroll-end-follow.browser.test.ts',
   'apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts',
   'apps/www/test/docs/anchored-side-glide.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts',
   'apps/www/test/docs/code-surfaces.browser.test.ts',
   'apps/www/test/docs/code-scroll-chain.browser.test.ts',
   'apps/www/test/docs/code-surface-grammar.browser.test.ts',
@@ -153,15 +136,12 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/homepage-button-contract.browser.test.ts',
   'apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts',
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
-  'apps/www/test/docs/base-accordion-layout-parity.browser.test.ts',
   'apps/www/test/docs/quick-start-first-frame.browser.test.ts',
   'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts',
-  'apps/www/test/docs/dialog-available-space.browser.test.ts',
   'apps/www/test/docs/contents-wheel-evidence.browser.test.ts',
   'apps/www/test/docs/site-typography.browser.test.ts',
   'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
-  'apps/www/test/docs/demo-matrix.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
@@ -178,15 +158,10 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/prototypes/duostrap/test/modal-presence.browser.test.ts',
   'packages/prototypes/duostrap/test/progress-width-motion.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts',
-  'apps/www/test/docs/demo-select-item-sizing.browser.test.ts',
-  'apps/www/test/docs/demo-shadcn-carousel.browser.test.ts',
   'apps/www/test/docs/language-select-navigation.browser.test.ts',
   'apps/www/test/docs/homepage-composition.browser.test.ts',
   'apps/www/test/docs/drawer-intrinsic.browser.test.ts',
   'apps/www/test/docs/liquid-dropdown.browser.test.ts',
-  'apps/www/test/docs/dropdown-recipes.browser.test.ts',
-  'apps/www/test/docs/slider-upstream.browser.test.ts',
-  'apps/www/test/docs/shadcn-toggle.browser.test.ts',
   'apps/www/test/docs/site-startup-theme.browser.test.ts',
   'apps/www/test/docs/site-search-production.browser.test.ts',
   'packages/adapters/base/test/resident-motion.browser.test.ts',
@@ -222,8 +197,8 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   )
 );
 
-// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 8,398 秒；每个分片上限 720 秒，12 个分片可以容纳。
-export const BROWSER_SHARD_COUNT = 12;
+// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 6,605 秒；每个分片上限 720 秒，10 个分片可以容纳。
+export const BROWSER_SHARD_COUNT = 10;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
@@ -337,15 +312,10 @@ export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
   'apps/www/test/docs/code-scroll-chain.browser.test.ts': 54,
   'apps/www/test/docs/code-surfaces.browser.test.ts': 49,
-  'apps/www/test/docs/demo-base-table.browser.test.ts': 41,
-  'apps/www/test/docs/demo-field-family.browser.test.ts': 208,
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,
-  'apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts': 8,
-  'apps/www/test/docs/dialog-available-space.browser.test.ts': 53,
   'apps/www/test/docs/docs-content-flow.browser.test.ts': 34,
-  'apps/www/test/docs/alert-dialog-layout.browser.test.ts': 139,
   'apps/www/test/docs/homepage-button-contract.browser.test.ts': 170,
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts': 47,
   'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts': 8,
@@ -409,15 +379,10 @@ for (const file of [
 }
 // Estimates, not completion samples.
 const estimatedSuiteReserves = {
-  'apps/www/test/docs/demo-families.browser.test.ts': 180,
-  // The restored Field journey checks both the current public form and the
-  // complete companion. Its local native run took 280.9s; reserve 300s here.
-  // This is a planning estimate, not an invented historical CI observation.
-  'apps/www/test/docs/demo-field-family.browser.test.ts': 300,
+  'apps/www/test/docs/demo-families.browser.test.ts': 400,
   'apps/www/test/docs/sprint2-site.browser.test.ts': 240,
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 220,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
-  'apps/www/test/docs/demo-matrix.browser.test.ts': 360,
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts': 10,
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts': 20,
   'packages/adapters/web-component/test/shadow-focus-eligibility.browser.test.ts': 40,

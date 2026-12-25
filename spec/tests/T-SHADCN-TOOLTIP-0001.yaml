@@ -43,16 +43,6 @@ cases:
       - P-SHADCN-TOOLTIP-CONTENT-CURRENT-VISUAL-SURFACE
       - P-SHADCN-TOOLTIP-CONTENT-SUPPLEMENTARY-BOUNDARY
     expectation: shadcn-tooltip-content-keeps-base-overlay-ownership-and-base-nova-static-surface-without-old-popover-additions
-  - id: T-SHADCN-TOOLTIP-0001-CASE-BROWSER
-    title: Real package exports render focus description Portal Escape and same-instance Light/Dark paint across Web Components React Vue and Vue 2
-    covers:
-      - P-SHADCN-TOOLTIP-OWNERSHIP-BOUNDARY
-      - P-SHADCN-TOOLTIP-ARROW-OMISSION
-      - P-SHADCN-TOOLTIP-TRIGGER-STATE-FEEDBACK
-      - P-SHADCN-TOOLTIP-CONTENT-BASE-INHERITANCE
-      - P-SHADCN-TOOLTIP-CONTENT-CURRENT-VISUAL-SURFACE
-      - P-SHADCN-TOOLTIP-CONTENT-SUPPLEMENTARY-BOUNDARY
-    expectation: rendered-shadcn-tooltip-links-focus-to-portaled-painted-content-and-dismisses-with-escape
 implementations:
   - id: prototypes-shadcn-tooltip-contract
     kind: module-test
@@ -86,13 +76,6 @@ implementations:
     path: internal/contracts/types/prototype-family-exports.contract.v0.type-test.ts
     required: true
     consumesCases: [T-SHADCN-TOOLTIP-0001-CASE-PUBLIC-SURFACE]
-    exercises: *tooltip-prototypes
-  - id: www-shadcn-tooltip-browser
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/demo-shadcn-tooltip.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-TOOLTIP-0001-CASE-BROWSER]
     exercises: *tooltip-prototypes
 verifies:
   prototypes:

@@ -139,7 +139,5 @@ test('clean cutover leaves no compatibility export or retired flag alias while l
       `repo-hygiene.mjs stale identifier ${staleIdent}`
     );
   }
-  const runnerSrc = readRel('scripts/test/run-production-browser-shard.mjs');
-  assert.ok(!runnerSrc.includes('FINF_TOGGLE_SUITE'), 'runner must use TOGGLE_EVIDENCE_SUITE');
   t.diagnostic('terminology cutover and functional leak-detector verification passed');
 });

@@ -15,8 +15,10 @@ import dropdownLabelProto from './label.proto';
 import dropdownRoot from './root.proto';
 import dropdownSeparatorProto from './separator.proto';
 import dropdownShortcutProto from './shortcut.proto';
-import dropdownTrigger from './trigger.proto';
+import dropdownTriggerProto from './trigger.proto';
 import type {
+  ShadcnDropdownTriggerExposes,
+  ShadcnDropdownTriggerProps,
   ShadcnDropdownGroupProps,
   ShadcnDropdownLabelProps,
   ShadcnDropdownSeparatorProps,
@@ -58,9 +60,15 @@ export type {
   ShadcnMenuSubTriggerProps as ShadcnDropdownSubTriggerProps,
 } from '../menu-extensions';
 
+const dropdownTrigger: Prototype<ShadcnDropdownTriggerProps, ShadcnDropdownTriggerExposes> =
+  dropdownTriggerProto as unknown as Prototype<
+    ShadcnDropdownTriggerProps,
+    ShadcnDropdownTriggerExposes
+  >;
+
 export { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem };
 export { default as shadcnDropdownRoot } from './root.proto';
-export { default as shadcnDropdownTrigger } from './trigger.proto';
+export { dropdownTrigger as shadcnDropdownTrigger };
 export { default as shadcnDropdownContent } from './content.proto';
 export { default as shadcnDropdownItem } from './item.proto';
 

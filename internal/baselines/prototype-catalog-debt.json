@@ -3776,15 +3776,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/drawer/content.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-drawer-content"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/liquid-glass/src/drawer/description.proto.ts",
       "entries": [
         {

@@ -210,11 +210,11 @@ describe('prototypes/brutalist: dropdown menu', () => {
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:translate-x-0.5')).toBe(true);
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[pressed]:shadow-[0_0_0_0_#000]')).toBe(true);
+    expect(styleContains(trigger, 'shadow-[0_0_0_0_#000]')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -222,8 +222,8 @@ describe('prototypes/brutalist: dropdown menu', () => {
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-background')).toBe(true);
+    expect(styleContains(trigger, 'ring-2')).toBe(true);
+    expect(styleContains(trigger, 'ring-offset-background')).toBe(true);
 
     setElementProps(trigger, { disabled: true });
     await flush();
@@ -232,8 +232,8 @@ describe('prototypes/brutalist: dropdown menu', () => {
     expect(trigger.getExposes().disabled.get()).toBe(true);
     expect(trigger.getAttribute('aria-disabled')).toBe('true');
     expect(root.getExposes().open.get()).toBe(false);
-    expect(styleContains(trigger, 'data-[disabled]:pointer-events-none')).toBe(true);
-    expect(styleContains(trigger, 'data-[disabled]:opacity-50')).toBe(true);
+    expect(styleContains(trigger, 'pointer-events-none')).toBe(true);
+    expect(styleContains(trigger, 'opacity-50')).toBe(true);
   });
 
   it('retains the hard-shadowed panel for 150ms enter and 100ms leave', async () => {

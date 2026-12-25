@@ -4,9 +4,9 @@ title: Base Collapsible complete bounded disclosure evidence
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  zh-CN: 十一项 cases 描述 Issue 388 接受的完整 Collapsible slice；Base 与四种真实 Web framework owner 的 focused tests 已在 synthetic DOM 执行通过，浏览器 mapping 已实现并注册但尚未执行。保留 draft，等待完整宿主证据、精确 revision 与独立稳定准入审查；passing mapping 不是 native fidelity 或稳定保证。
-  en: Eleven cases describe the complete accepted Issue 388 Collapsible slice. Focused Base and four real Web framework-owner tests passed under a synthetic DOM; the implemented and registered browser mapping is unexecuted. This entity remains draft pending complete host evidence, exact revision binding and independent stable-admission review. A passing mapping is not native fidelity or a stable guarantee.
-summary: Executed synthetic-DOM Base and four Web Adapter evidence with a separately unexecuted public-browser mapping.
+  zh-CN: 十一项 cases 描述 Issue 388 接受的完整 Collapsible slice；Base 与四种真实 Web framework owner 的 focused tests 已在 synthetic DOM 执行通过，浏览器只检查按键开合，没有对应 mapping。保留 draft，等待完整宿主证据、精确 revision 与独立稳定准入审查；passing mapping 不是 native fidelity 或稳定保证。
+  en: Eleven cases describe the complete accepted Issue 388 Collapsible slice. Focused Base and four real Web framework-owner tests passed under a synthetic DOM; a browser only checks opening and closing by key. This entity remains draft pending complete host evidence, exact revision binding and independent stable-admission review. A passing mapping is not native fidelity or a stable guarantee.
+summary: Executed synthetic-DOM Base and four Web Adapter evidence.
 statement:
   zh-CN: 五个 focused implementation 覆盖 Base 与四种 Web Adapter；第六个 public-browser mapping 单独承担实际输入与可见 surface 的证据，当前尚未执行。各 mapping 的 notes 限定已检查的子范围；passing 标记不是新鲜运行、native browser 或独立 approval，运行结果仍须由 provenance 绑定实际源 revision。稳定准入与实现完成是分开的决定。
   en: Five focused implementations cover Base and four Web Adapters; a sixth public-browser mapping separately exercises actual input and visible surfaces and is unexecuted. Each mapping’s notes bound its checked subsets. A passing label is neither a fresh run, native browser evidence nor independent approval; execution results still require provenance bound to the actual source revision. Stable admission and implementation completion remain separate decisions.
@@ -259,30 +259,6 @@ implementations:
       - Five shared conformance cases executed with actual Vue 2 owners under happy-dom through packages/adapters/base/test/fixtures/collapsible-conformance.ts.
       - Covers logical ownership, synthetic activation, controls, two L1 cycles, retained hidden projection, domains, cleanup, ready anatomy and creation-time duplicates through authored Root, Trigger and Content wrappers using all three Collapsible asHooks. Direct public-package consumers are separately attributed.
       - No native input, computed paint, OS accessibility or complete relationship-service conformance is claimed. A detached WC host view may retain a hidden logical Custom Element.
-  - id: public-collapsible-native-browser
-    kind: workspace-check
-    status: planned
-    path: apps/www/test/docs/demo-base-collapsible.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BASE-COLLAPSIBLE-0001-CASE-UNCONTROLLED
-      - T-BASE-COLLAPSIBLE-0001-CASE-CONTROLLED
-      - T-BASE-COLLAPSIBLE-0001-CASE-DISABLED
-      - T-BASE-COLLAPSIBLE-0001-CASE-ACTIVATION
-      - T-BASE-COLLAPSIBLE-0001-CASE-RELATIONSHIP
-      - T-BASE-COLLAPSIBLE-0001-CASE-L1-LIFECYCLE
-      - T-BASE-COLLAPSIBLE-0001-CASE-KEEP-MOUNTED
-      - T-BASE-COLLAPSIBLE-0001-CASE-DOMAIN-ISOLATION
-      - T-BASE-COLLAPSIBLE-0001-CASE-TERMINAL-CLEANUP
-    exercises:
-      - P-BASE-COLLAPSIBLE
-      - P-BASE-COLLAPSIBLE-TRIGGER
-      - P-BASE-COLLAPSIBLE-CONTENT
-    notes:
-      - Implemented and registered in the standard sequential browser plan with bilingual warm routes. All five journeys executed successfully for the first PR835 head af669b2984ba811778511af07894417b2aad37a0 in trusted CI run 37238882547 on merge tree 843d4d6b40f12efb0ce8e1908599a9a2c5ee1b94; that historical result is not a pass for this later repaired candidate, which requires fresh source-bound CI.
-      - Plans four Web-runtime pointer/Tab/Enter/Space journeys, controlled acceptance, disabled skip, repeated L1 identity, computed retained hiding, sibling isolation and physical-view renderer teardown, plus a narrow Chinese Vue 2 surface.
-      - Renderer teardown assertions establish physical host removal, not complete reservation/semantic-disposal conformance. Screenshots are conditional on PROTO_UI_COLLAPSIBLE_SCREENSHOT_DIR; a passing journey alone is not a verified capture.
-      - Requires a source-bound Chromium surface or exact-head trusted CI. Local broker/browser unavailability does not authorize synthetic substitution or weaker assertions.
 verifies:
   prototypes:
     - id: P-BASE-COLLAPSIBLE
@@ -336,11 +312,10 @@ openQuestions:
       zh-CN: 独立维护者何时确认十一项 cases 的准确 mappings、真实执行结果、精确源 revision 与宿主证据足以稳定准入？
       en: When will an independent maintainer confirm that accurate mappings, real execution results, exact source revisions, and host evidence for the eleven cases justify stable admission?
     context:
-      zh-CN: 五个 focused mappings 只对 notes 所列 synthetic-DOM 子范围记为 passing；public-browser mapping 尚未执行。文件存在、passing 和 prerequisite 合入都不是 native proof 或独立 approval；各 P 的 activation blocker 独立保留。
-      en: Five focused mappings are passing only for their documented synthetic-DOM subsets; the public-browser mapping is unexecuted. File existence, passing labels and merged prerequisites are neither native proof nor independent approval; each P retains its independent activation blocker.
+      zh-CN: 五个 focused mappings 只对 notes 所列 synthetic-DOM 子范围记为 passing；浏览器只检查按键开合。文件存在、passing 和 prerequisite 合入都不是 native proof 或独立 approval；各 P 的 activation blocker 独立保留。
+      en: Five focused mappings are passing only for their documented synthetic-DOM subsets; a browser only checks opening and closing by key. File existence, passing labels and merged prerequisites are neither native proof nor independent approval; each P retains its independent activation blocker.
     blocks:
       - activation:T-BASE-COLLAPSIBLE-0001
-      - implementation:T-BASE-COLLAPSIBLE-0001#public-collapsible-native-browser
 sources:
   - path: https://github.com/Proto-UI/Proto-UI/issues/388
     sections:
@@ -360,8 +335,6 @@ sources:
     label: Executed synthetic-DOM assertions; fresh provenance and native evidence remain separate
   - path: packages/adapters/base/test/fixtures/collapsible-conformance.ts
     label: Shared real-framework-owner assertions consumed by four Adapter paths
-  - path: apps/www/test/docs/demo-base-collapsible.browser.test.ts
-    label: Implemented and registered public-browser journeys; not executed
 references:
   contracts: [C-A11Y-PART-RELATIONSHIP-0001, C-LIFECYCLE-0008]
 revisions:

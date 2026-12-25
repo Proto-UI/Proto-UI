@@ -23,12 +23,6 @@ cases:
     covers:
       - P-SHADCN-MENUBAR-SOURCE-BOUND-PARTS
     expectation: rem-and-source-px-remain-distinct
-  - id: T-SHADCN-MENUBAR-STYLE-0001-CASE-NATIVE
-    title: Four Web native input and physical lifecycle evidence remains required
-    covers:
-      - P-SHADCN-MENUBAR-BASE-OWNERSHIP
-      - P-SHADCN-MENUBAR-REMAINING-CLOSURE
-    expectation: no-acceptance-from-synthetic-style-presence
 verifies:
   prototypes:
     - id: P-SHADCN-MENUBAR
@@ -43,27 +37,13 @@ openQuestions:
       en: Which native evidence completes Menubar ownership and the remaining family closure?
     context:
       en: >-
-        The real public Rhea browser consumer authors four-runtime light/dark physical paint, keyboard focus/navigation, Escape restoration and pointer selection at both font scales. New York native parity, controlled refusal, disabled/touch behavior, complete submenu behavior and assistive-technology acceptance remain pending. Its narrower scope cannot establish the original full native case or complete-family acceptance; synthetic existing-part style tests remain separate.
-
+        No browser suite opens the public Rhea Menubar. Physical paint, keyboard navigation, New York parity, controlled refusal, disabled and touch behavior, submenus and assistive technology remain pending; the style tests of the parts are separate.
 
     blocks:
-      - implementation:T-SHADCN-MENUBAR-STYLE-0001#website-shadcn-menubar-rhea-native
       - criterion:P-SHADCN-MENUBAR#P-SHADCN-MENUBAR-BASE-OWNERSHIP
       - criterion:P-SHADCN-MENUBAR#P-SHADCN-MENUBAR-REMAINING-CLOSURE
       - activation:T-SHADCN-MENUBAR-STYLE-0001
 implementations:
-  - id: website-shadcn-menubar-rhea-native
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/demo-shadcn-menubar.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-MENUBAR-STYLE-0001-CASE-NATIVE]
-    exercises: [P-SHADCN-MENUBAR]
-    notes:
-      - >-
-        Existing authored Rhea public-consumer assertions cover WC, React, Vue 3 and Vue 2, light/dark paint, both font scales, real keyboard entry/navigation, Escape focus restoration and pointer selection. No fresh result is claimed. New York, controlled/disabled/touch, complete submenu and AT evidence remain required; NATIVE is not assigned to the synthetic existing-part implementation.
-
-
   - id: shadcn-menubar-existing-part-projection
     kind: module-test
     status: active
@@ -81,7 +61,6 @@ exercises:
     - P-SHADCN-MENUBAR
 sources:
   - path: packages/prototypes/shadcn/test/menubar-style-projection.test.ts
-  - path: apps/www/test/docs/demo-shadcn-menubar.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

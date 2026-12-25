@@ -29,24 +29,6 @@ This contract describes the `new-york-v4` compatibility projection. The public `
 
 Source/host-unit and document/Shadow token closure tests prove authored static intent, exports, nested accessibility relations and single command requests only. They do not establish actual browser geometry, real focus, mobile parity, motion, native/GPUI or full delivery. Preserve the earlier exact-head screenshot and failed runs. After publication, CI must capture panel, groups and commands for the exact new SHA before visual acceptance.
 
-### Planned native New York layout evidence
+### Native New York layout
 
-`apps/www/src/content/docs/zh-cn/finf-alert-dialog-layout.browser.test.ts` supplies the executable plan for the static-layout/root-font child of [#1097](https://github.com/Proto-UI/Proto-UI/issues/1097), mapped by `T-SHADCN-ALERT-DIALOG-0001-CASE-5` through `CASE-7`. The [Linux run](https://github.com/HyacinthHaru/Proto-UI/actions/runs/42956789913/job/130313754304) passed all 32 AlertDialog cases on `5a890933a5701fb2924830480c9304254e99d36e`. The enclosing browser shard later reached its deadline and exited 124. The catalog implementation remains `planned` pending review of the source-bound results.
-
-The suite renders a separate ordinary consumer of the real DemoSpec and preview renderer. It changes that consumer's public style-scope input to `new-york-v4`, adds observation refs and records the original callback while preserving its delivery. The public Rhea DemoSpec and page remain unchanged. The fixture retains the real text, parts, zero-duration inputs and inherited command owners; it supplies no replacement panel, command paint or transition.
-
-The inventory has 32 cases: `wc`, `react`, `vue`, `vue2` × light/dark × `wide-root16`, `wide-root32`, `narrow-root16`, `narrow-root32`. Wide and narrow viewport widths are 1280px and 320px; height is 1000px. Root font sizes are 16px and 32px. IDs follow `alert-layout-new-york-v4-<runtime>-<scheme>-<scenario>`.
-
-The official runner must bind a clean checked-out candidate to `CANDIDATE_SHA`, register the suite once in the canonical browser inventory and retain a loopback documentation server owned by that exact-source job. It runs:
-
-```sh
-corepack pnpm@10.32.1 exec vitest run apps/www/src/content/docs/zh-cn/finf-alert-dialog-layout.browser.test.ts --maxWorkers=1
-```
-
-Use `PUI_ALERT_DIALOG_LAYOUT_EVIDENCE_DIR` for a targeted job's artifact directory. In the canonical browser shard, artifacts default to `alert-dialog-layout` beneath `PROTO_UI_RUNTIME_EVIDENCE_DIR`, which the existing CI workflow uploads. The suite accepts that runner's `PROTO_UI_BROWSER_BASE_URL` only with a browser-phase selection receipt matching the exact checkout, shard and suite membership; otherwise an official targeted invocation starts its own server. External hosts and arbitrary reused servers are rejected. The actual GitHub Actions environment remains required; a local invocation or forged environment is not official execution. Main owns registry admission, supported workflow selection and serialized execution. Merely adding this file does not demonstrate that any runner selected it.
-
-Each case measures the real panel, Mask, groups, typography and command border boxes. It checks the rem-derived 1.5rem panel padding, 1rem panel gap, 0.375rem Header gap, 0.5rem Footer gap and 2.25rem command height, plus the available-region cap and horizontal containment. Pointer input opens, tests the backdrop guard and cancels. Real Tab/Shift+Tab, Enter and Escape exercise grouped focus and distinct requests across three open windows. Current results may expose a product, host or fixture failure; none is asserted before execution.
-
-Opened, outside-guard and reopened images use `animations: allow`, with consecutive settled native observations and matching measurements before and after capture. Closed images bind the actual Trigger focus and expanded state on both sides. Source/candidate hashes, every declared case ID, samples, callback details, console diagnostics, actual failures and image hashes are retained. No initial passing baseline or failing-before repair claim is manufactured.
-
-Inspect the actual panel/group/command captures in both themes and root sizes before accepting this bounded evidence. Passing these cases would establish only their static geometry and input observations. Root-font scaling is not browser zoom; intrinsic wrapping at 320px is not the upstream 40rem breakpoint. Rhea paint, other families, font selection, long-label extensions, controlled/native-owner cases, motion/interruption/reduced-motion conformance, AT, packed consumers and non-Web targets remain separate obligations. No parent checkbox or Issue closure follows from this suite alone.
+No browser suite measures this layout. The 32-case matrix is gone; the [Linux run](https://github.com/HyacinthHaru/Proto-UI/actions/runs/42956789913/job/130313754304) that passed it on `5a890933a5701fb2924830480c9304254e99d36e` stays as history. Geometry, root-font scaling, grouped focus and distinct requests across reopening have no browser proof.

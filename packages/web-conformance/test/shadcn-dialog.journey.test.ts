@@ -139,7 +139,7 @@ function expectConsumerActionLayout(target: HTMLElement): HTMLElement {
   expectTransparentSemanticParent(target);
   // Inspect the mounted public Button's recipe, not a source file or its
   // transparent Close parent. Native CSS and unbroken text are checked below
-  // in dialog-available-space.browser.test.ts.
+  // in demo-families.browser.test.ts.
   expect(styleContains(target, 'wrap-anywhere')).toBe(true);
   const close = target.parentElement?.closest<HTMLElement>('[data-pui-root]');
   const layout = close?.parentElement;
@@ -272,7 +272,7 @@ describe('Web adapter conformance / Shadcn Dialog keyboard journey', () => {
 });
 
 // Happy DOM proves ownership and the real consumer recipe, not native geometry.
-// dialog-available-space.browser.test.ts supplies the 320px / 200% text oracle.
+// demo-families.browser.test.ts supplies the 320px / 200% text oracle.
 describe('Web adapter conformance / Shadcn Dialog long-action composition', () => {
   it.each(WEB_ADAPTERS)(
     '%s keeps long labels on the sole Button surface',

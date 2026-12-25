@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "description": "Frozen legacy internal-docs debt baseline. New files must pass with zero errors; existing files may only reduce debt. Refresh via `pnpm check:internal-docs:baseline` after cleaning debt.",
   "totalFilesWithDebt": 167,
-  "totalViolations": 1182,
+  "totalViolations": 1175,
   "files": {
     "internal/compiler/atomic-lowering-completion.md": {
       "prose/single-slot-disclaimer": 1
@@ -87,8 +87,7 @@
       "prose/single-slot-disclaimer": 1
     },
     "internal/contracts/overlay/shadcn-alert-dialog.presentation.v0.md": {
-      "prose/max-paragraph-length": 11,
-      "prose/no-inline-code-stuffing": 1
+      "prose/max-paragraph-length": 5
     },
     "internal/contracts/overlay/shadcn-drawer-command-density.presentation.v0.md": {
       "prose/max-paragraph-length": 3,
