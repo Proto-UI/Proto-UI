@@ -1,4 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { ROW } from '../content-surface';
+import { fieldsetRow } from '../field-paint';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -31,6 +33,11 @@ export default definePrototype<LiquidGlassFieldRootProps, FieldRootExposes>({
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+    const row = fieldsetRow(def);
+    def.rule({
+      when: (w) => w.state(row).eq(true),
+      intent: (i) => i.feedback.style.use(tw(ROW)),
     });
     return inherited.render;
   },

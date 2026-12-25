@@ -20,3 +20,11 @@ export const FIELD_DISABLED = 'bg-field-disabled cursor-not-allowed';
 /** A group of rows or controls: a card on the grouped page background. */
 export const GROUP =
   'rounded-[26px] border border-transparent bg-secondary text-secondary-foreground';
+
+/** A row of a form: 52px with its line, which starts and ends 16px from the edges of the card. */
+export const ROW =
+  '-mt-px mx-4 w-auto min-h-[52px] flex-row flex-wrap items-center justify-between gap-x-4 gap-y-0 border-t border-border';
+/** The field of a row is only its text at the end of the row; the card is its fill. */
+export const ROW_FIELD = 'h-[50px] w-auto flex-1 rounded-[10px] bg-transparent px-1 text-right';
+/** Label and message of an invalid row are red, so its field needs no box. */
+export const ROW_FIELD_INVALID = 'border-transparent';

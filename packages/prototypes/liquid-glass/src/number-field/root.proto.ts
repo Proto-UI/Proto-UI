@@ -3,6 +3,7 @@ import type {
   NumberFieldRootExposes,
 } from '@proto.ui/prototypes-base/number-field';
 import { definePrototype, tw } from '@proto.ui/core';
+import { fieldsetRow } from '../field-paint';
 import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
 export default definePrototype<NumberFieldRootProps, NumberFieldRootExposes>({
   name: 'liquid-glass-number-field-root',
@@ -10,6 +11,11 @@ export default definePrototype<NumberFieldRootProps, NumberFieldRootExposes>({
   setup(def) {
     const inherited = asNumberFieldRoot();
     def.feedback.style.use(tw('flex w-full min-w-0 items-center font-sans text-foreground'));
+    const row = fieldsetRow(def);
+    def.rule({
+      when: (w) => w.state(row).eq(true),
+      intent: (i) => i.feedback.style.use(tw('w-auto flex-1')),
+    });
     return inherited.render;
   },
 });
