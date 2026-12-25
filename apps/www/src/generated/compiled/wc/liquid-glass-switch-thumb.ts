@@ -5,9 +5,12 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { checkConstrainedNumber, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
+import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_switchParts {
     readonly root: {
         readonly checked: () => boolean;
@@ -24,6 +27,7 @@ interface Base_switchParts {
 }
 const SWITCH_CONTEXT = createElementContext<Data0>("base-switch");
 const Base_switchDomain = createElementContext<PartDomain<Base_switchParts>>("Base_switchDomain");
+type LiquidGlassSwitchThumbMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly checked: boolean;
     readonly direction: string;
@@ -31,9 +35,13 @@ type Data0 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly percentage: number;
+    readonly pressed: boolean;
 };
 function sameData0(a: Data0, b: Data0): boolean {
-    return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage);
+    return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage) && a.pressed === b.pressed;
+}
+function held(disabled_2: boolean, pressed_2: boolean): boolean {
+    return pressed_2 && !disabled_2;
 }
 export interface LiquidGlassSwitchThumbProjection {
     readonly checked: boolean;
@@ -51,6 +59,7 @@ type LiquidGlassSwitchThumbView = {
     readonly bind: (root: Element | null) => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
+    readonly publishView: () => void;
     readonly observe: () => void;
     readonly captureObserved: () => (() => void) | undefined;
     readonly resetObserved: () => void;
@@ -59,17 +68,38 @@ type LiquidGlassSwitchThumbView = {
 class LiquidGlassSwitchThumb extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["preferenceSource", "styleProjection"]);
+        upgradeProperties(this, ["material", "preferenceSource", "materialProvider", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
+    #in_material: LiquidGlassSwitchThumbMaterial | undefined;
+    #has_material = false;
+    get material(): LiquidGlassSwitchThumbMaterial | undefined {
+        return this.#in_material;
+    }
+    set material(value: LiquidGlassSwitchThumbMaterial | undefined) {
+        this.#has_material = true;
+        this.#in_material = value;
+        this.#view?.publishView();
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_preferenceSource: WebPreferenceSource | undefined;
     get preferenceSource(): WebPreferenceSource | undefined {
         return this.#in_preferenceSource;
     }
     set preferenceSource(value: WebPreferenceSource | undefined) {
         this.#in_preferenceSource = value;
-        this.#sync?.();
+        this.#view?.publishView();
+        this.#invalidate?.();
+    }
+    #in_materialProvider: MaterialHostProvider | undefined;
+    get materialProvider(): MaterialHostProvider | undefined {
+        return this.#in_materialProvider;
+    }
+    set materialProvider(value: MaterialHostProvider | undefined) {
+        this.#in_materialProvider = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_styleProjection: ((projection: LiquidGlassSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -78,25 +108,41 @@ class LiquidGlassSwitchThumb extends HTMLElement {
     }
     set styleProjection(value: ((projection: LiquidGlassSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined) {
         this.#in_styleProjection = value;
-        this.#sync?.();
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
+        material: LiquidGlassSwitchThumbMaterial | undefined;
         preferenceSource: WebPreferenceSource | undefined;
+        materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
+        if (Object.hasOwn($nextProps, "material"))
+            this.material = $nextProps["material"] as LiquidGlassSwitchThumbMaterial | undefined;
+        else if (this.#has_material) {
+            this.#has_material = false;
+            this.#in_material = undefined;
+            this.#view?.publishView();
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
         else if (this.#in_preferenceSource !== undefined) {
             this.#in_preferenceSource = undefined;
-            this.#sync?.();
+            this.#view?.publishView();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "materialProvider"))
+            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
+        else if (this.#in_materialProvider !== undefined) {
+            this.#in_materialProvider = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassSwitchThumbProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
             this.#in_styleProjection = undefined;
-            this.#sync?.();
             this.#invalidate?.();
         }
     }
@@ -113,17 +159,22 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         const context_base_switch = () => {
             return this.#ctx0.read();
         };
-        const $accepted = () => ({
+        const $accepted = fallbackInputs(($prev?: unknown) => ({
+            material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             preferenceSource: this.#in_preferenceSource,
+            materialProvider: this.#in_materialProvider,
             context_base_switch: context_base_switch
-        });
+        }));
         const $readInputs = () => ({ ...$accepted(), context_base_switchValue: context_base_switch() });
         const $owner = new LiveInputs($accepted);
+        let $renderInputs = $owner.read();
+        $accepted();
         let preference_reducedMotion: string = "unknown";
         let preference_contrast: string = "unknown";
         let checked: boolean = false;
         let disabled: boolean = false;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "LiquidGlassSwitchThumb.percentage");
+        let pressed: boolean = false;
         let dragging: boolean = false;
         let draggable: boolean = false;
         let direction: string = "ltr";
@@ -165,11 +216,31 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         const $resetObserved = () => {
             $lastInputs = undefined;
         };
+        const $motion = new RootMotion();
+        function $publishMotion(): void {
+            $motion.sync(held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 1.58 : 1, held(disabled, pressed) ? 0.25 : 0.5, held(disabled, pressed) ? 0.58 : 0.69);
+        }
+        const $geometry = new ViewGeometry();
+        const $material = new MaterialSurface();
+        const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_2 = () => {
+            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
+        };
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+                return;
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
+        };
         function syncContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let checked_2: boolean = checked;
                 let disabled_2: boolean = disabled;
                 let percentage_2: number = percentage;
+                let pressed_2: boolean = pressed;
                 let dragging_2: boolean = dragging;
                 let draggable_2: boolean = draggable;
                 let direction_2: string = direction;
@@ -177,6 +248,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 checked_2 = next.checked;
                 disabled_2 = next.disabled;
                 percentage_2 = checkConstrainedNumber(next.percentage, { min: 0, max: 100 }, "LiquidGlassSwitchThumb.percentage");
+                pressed_2 = next.pressed;
                 dragging_2 = next.dragging;
                 draggable_2 = next.draggable;
                 direction_2 = next.direction;
@@ -186,12 +258,15 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                     $invalidate();
                 if (!Object.is(percentage, percentage = percentage_2))
                     $invalidate();
+                if (!Object.is(pressed, pressed = pressed_2))
+                    $invalidate();
                 if (!Object.is(dragging, dragging = dragging_2))
                     $invalidate();
                 if (!Object.is(draggable, draggable = draggable_2))
                     $invalidate();
                 if (!Object.is(direction, direction = direction_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -215,15 +290,33 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                     $invalidate();
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
-        this.#sync = $sync;
+        this.#sync = () => {
+            $renderInputs = $owner.read();
+            $sync();
+            $sync_2();
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
+            $motion.attach(_root_2, $signal);
+            $motion.sync(held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 1.58 : 1, held(disabled, pressed) ? 0.25 : 0.5, held(disabled, pressed) ? 0.58 : 0.69);
             $part_fam_0.attach(_root_2, $signal, { checked: () => checked, percentage: () => percentage, dragging: () => dragging });
+            $geometry.attach(_root_2, $signal, undefined);
+            const $inputs = $owner.read();
+            $geometry.publishInputs(held(disabled, pressed) && $inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
+            $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
+                const $inputs = $owner.read();
+                const $candidates: MaterialCandidate[] = [];
+                if (held(disabled, pressed) && $inputs.material === "auto") {
+                    $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } } });
+                }
+                return $candidates;
+            }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
         });
         let $created = false;
         let $stale = false;
@@ -239,16 +332,20 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $renderInputs = $owner.read();
             const $t: string[] = [];
-            $t.push(..."absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-1/2 block h-6 w-[37px] -translate-y-1/2 rounded-full border border-transparent bg-primary-foreground shadow-sm pointer-events-none transition-all duration-200 ease-in-out".split(" "));
+            $t.push(..."absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black shadow-[0_0.75px_10.5px_rgb(0_0_0/13%)] pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]".split(" "));
             if (direction === "rtl")
-                $t.push("left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]");
+                $t.push("left-auto", "right-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)]", "transition-[right]");
             if (dragging)
                 $t.push("transition-none");
             if (preference_reducedMotion === "reduce")
                 $t.push("transition-none");
             if (checked && !disabled && preference_contrast === "more")
                 $t.push("bg-strong-foreground");
+            this.#sync?.();
+            const $rendered: readonly unknown[] = [held(disabled, pressed) && $renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
+            $geometry.land();
             this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles({
                 ...readCallback(this.#in_styleProjection, "LiquidGlassSwitchThumb.styleProjection")?.(Object.freeze({
@@ -258,6 +355,8 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 })),
                 "--pui-percentage": String(percentage)
             });
+            $geometry.commitRender($rendered);
+            $motion.sync(held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 1.58 : 1, held(disabled, pressed) ? 0.25 : 0.5, held(disabled, pressed) ? 0.58 : 0.69);
         };
         return this.#view = {
             root: this,
@@ -290,6 +389,11 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 $owner.release();
                 $part_fam_0.bind(undefined);
                 this.#hostRoot.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $motion.sync(held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 1.58 : 1, held(disabled, pressed) ? 0.25 : 0.5, held(disabled, pressed) ? 0.58 : 0.69);
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
@@ -333,6 +437,9 @@ class LiquidGlassSwitchThumb extends HTMLElement {
             const $obs = this.#view?.captureObserved();
             if ($epoch_2 !== this.#epoch)
                 return;
+            this.#view?.publishView();
+            if ($epoch_2 !== this.#epoch)
+                return;
             this.#invalidate?.();
             $obs?.();
             if ($epoch_2 !== this.#epoch)
@@ -343,6 +450,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         if (this.#root) {
             view!.rebindAnatomy();
             view!.bind(this.#root);
+            view!.render();
             view!.mount(true);
             return;
         }
@@ -352,8 +460,8 @@ class LiquidGlassSwitchThumb extends HTMLElement {
         view.observe();
         this.#root = this;
         try {
-            view.render();
             view.bind(view.root);
+            view.render();
             view.mount(false);
         }
         catch ($error) {
