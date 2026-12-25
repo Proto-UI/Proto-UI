@@ -322,12 +322,13 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 385;
+const partCount = 387;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
-  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-    `${library}/accordion/root`,
-  ]),
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/root`),
+  'liquid-glass/accordion/item',
+  'liquid-glass/accordion/root',
+  'liquid-glass/accordion/trigger',
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',

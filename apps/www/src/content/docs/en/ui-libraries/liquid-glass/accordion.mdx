@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Accordion'
-description: 'A five-part Liquid Glass accordion separating translucent interactive triggers from opaque readable content, with regular/prominent hierarchy and accessible fallbacks.'
+description: "Sections that open and close in place, drawn as Apple's disclosure rows for touch and for a pointer."
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Accordion composes five parts—Root, Item, Heading, Trigger, and Content—built on Base Accordion semantics. Only the interactive `Trigger` carries Liquid Glass optical material and press deformation, while `Content` stays opaque for legibility and never stacks glass on glass.
+Liquid Glass Accordion has five parts: Root, Item, Heading, Trigger, and Content. It follows Apple's disclosure rows, so it has no glass of its own: Apple keeps glass for controls that float above the content.
 
 ## Preview
 
@@ -47,19 +47,19 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Accordion usage example"
 />
 
-### Anatomy and material layering
+### Anatomy
 
 ```text
-AccordionRoot
-└── AccordionItem (transparent structural frame)
-    ├── AccordionHeading (paint reservation boundary)
-    │   └── AccordionTrigger (optical Liquid Glass interactive surface)
-    └── AccordionContent (opaque readable content surface)
+AccordionRoot               a card of rows
+└── AccordionItem           one row and its line
+    ├── AccordionHeading    the semantic heading
+    │   └── AccordionTrigger  the row with its arrow
+    └── AccordionContent    the text below the row
 ```
 
-- **Single optical layer**: `Item` stays transparent so it never obscures backdrop sampling or stacks glass on glass; `Content` owns its opaque surface, subtle top divider, and reading padding.
-- **Prominence and accessibility fallbacks**: `Trigger` supports `prominence="regular" | "prominent"` and an explicit `material="opaque"` opt-out. Under `prefers-reduced-transparency: reduce`, `forced-colors: active`, disabled/collapse-blocked states, or hosts without an optical sink, optical candidates withdraw cleanly to readable opaque theme tokens.
-- **Readable disabled state**: Disabled triggers withdraw optical elevation and pointer interaction without dimming the entire host via `opacity-50`.
+- **Touch (iOS form)**: a card with a radius of 26px. A row is 52px high, its arrow stands at the end, and the content starts 20px further in.
+- **Pointer (macOS form)**: no card and no lines. A small arrow stands before the label. The form follows the pointer of the device; the preview can switch it.
+- **On a grouped page**: put the card on a grey page background, as in an iOS list. The whole row is grey while it is held.
 
 ### Keyboard and accessibility
 
@@ -71,7 +71,7 @@ AccordionRoot
 
 ### Basic
 
-Single-open accordion showcased over a colorful gradient stage to highlight Liquid Glass translucency.
+One section is open at a time.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-accordion-basic"
@@ -91,20 +91,10 @@ Set `mode="multiple"` to expand several sections independently.
 
 ### Disabled
 
-Disabled sections withdraw optical elevation while preserving full opaque text contrast.
+A disabled row has grey text and does not react. The arrow keys skip it.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-accordion-disabled"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### Prominence and opaque opt-out
-
-Compare `prominence="regular"`, `prominence="prominent"`, and `material="opaque"` triggers.
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-accordion-prominence"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -163,27 +153,6 @@ Compare `prominence="regular"`, `prominence="prominent"`, and `material="opaque"
       type: 'boolean',
       default: 'true',
       description: 'Wraps keyboard focus from end to start',
-    },
-  ]}
-/>
-
-### Trigger
-
-<ApiPropsTable
-  headers={{ name: 'Prop', type: 'Type', default: 'Default', description: 'Description' }}
-  rows={[
-    {
-      name: 'material',
-      type: "'auto' | 'opaque'",
-      default: "'auto'",
-      description:
-        'auto submits optical candidates while honoring reduced transparency; opaque forces an opaque surface',
-    },
-    {
-      name: 'prominence',
-      type: "'regular' | 'prominent'",
-      default: "'regular'",
-      description: 'Selects regular translucent glass or primary-tinted prominent emphasis',
     },
   ]}
 />

@@ -21,8 +21,8 @@ criteria:
       en: Owns family tokens with min-width shrink safety, wrapping labels, normal content flow and overflow containment. Trigger focus and expanded visuals derive from Base. No fixed-height clipping or own activation callbacks.
   - id: P-LIQUID-GLASS-ACCORDION-EVIDENCE
     text:
-      zh-CN: 当前源码是opaque视觉基线。显式LiquidGlass光学自实现与adaptive nativeblur是共享材质工作拥有的独立意图；真实材质和GPUI证据通过前本draft不完整。
-      en: Current source is the opaque visual baseline. Explicit LiquidGlass optical self rendering and adaptive native blur are separate intents owned by shared material work; this draft is incomplete until real material and GPUI evidence pass.
+      zh-CN: Root 是一张没有玻璃的分组卡片，圆角 26px；精确指针（macOS 形式）下没有卡片。高对比度时显示边框。
+      en: Root is a grouped card without glass, with a radius of 26px. With a fine pointer (the macOS form) there is no card. More contrast shows its border.
 inherits:
   prototypes:
     - P-BASE-ACCORDION
@@ -32,10 +32,14 @@ dependsOn:
 verifies:
   tests:
     - T-BASE-ACCORDION-0001
+    - T-ACCORDION-RECIPES-0001
 sources:
   - path: packages/prototypes/liquid-glass/src/accordion/root.proto.ts
   - path: packages/prototypes/liquid-glass/src/accordion/index.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Draw Apple disclosure rows without glass in the 0.4 API; the earlier material criteria no longer apply.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the independent Base-consuming presentation, without claiming release or complete material/native parity.

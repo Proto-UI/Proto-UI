@@ -67,6 +67,10 @@ describe('Accordion source to Web compiler closure', () => {
         expect(
           trigger.querySelector('svg')?.parentElement?.getAttribute('data-pui-style')
         ).toContain('rotate-180');
+      } else if (name === 'liquid') {
+        expect(
+          trigger.querySelector('svg')?.parentElement?.getAttribute('data-pui-style')
+        ).toContain('rotate-90');
       } else if (name !== 'bootstrap') {
         expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
         expect(trigger.querySelector('path')?.getAttribute('d')).toBe('m6 15 6-6 6 6');

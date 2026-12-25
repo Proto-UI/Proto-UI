@@ -4,7 +4,7 @@ title: Liquid Glass command hover and existing press-contact conformance
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale: The shared recipe retains prior portable/closure evidence and the recorded 2026-10-29 failing baseline. Main independently corrected disabled host opacity; portable and native validation of this reconciled tree remains pending. Source availability does not admit all family roles, moving hover optics or cross-host equivalence.
-summary: Separate semantic ownership, generated physical closure and exact-head native hover/material evidence for six existing command parts.
+summary: Separate semantic ownership, generated physical closure and exact-head native hover/material evidence for five existing command parts.
 cases:
   - id: T-LIQUID-GLASS-COMMAND-INTERACTION-0001-CASE-STATE
     title: Borrowed Base states preserve action and persistent semantics
@@ -15,7 +15,7 @@ cases:
         C-LIQUID-GLASS-COMMAND-INTERACTION-0001-PRESS,
         C-LIQUID-GLASS-COMMAND-INTERACTION-0001-FOCUS,
       ]
-    expectation: six-parts-exclusive-css-feedback-base-owned-state-and-request-counts
+    expectation: five-parts-exclusive-css-feedback-base-owned-state-and-request-counts
   - id: T-LIQUID-GLASS-COMMAND-INTERACTION-0001-CASE-CLOSURE
     title: Private token data resolves through real style extraction and supported lowering
     covers:
@@ -51,7 +51,6 @@ exercises:
   prototypes:
     - P-LIQUID-GLASS-BUTTON
     - P-LIQUID-GLASS-TOGGLE
-    - P-LIQUID-GLASS-ACCORDION-TRIGGER
     - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER
     - P-LIQUID-GLASS-SELECT-TRIGGER
     - P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER
@@ -60,6 +59,9 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/interactive-surface.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the Accordion Trigger case. It is a disclosure row without glass.
   - version: 0.4.0-alpha.0
     change: revised
     summary: Drop the Form case. Form Submit and Reset are flat content paint.

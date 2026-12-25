@@ -159,42 +159,6 @@ test('material-only composable is detected through alias without name dispatch',
     }
   ));
 
-test('real repaired Accordion template and reverted-paint control are bound to source hashes', () => {
-  const files = ['root', 'item', 'heading', 'trigger', 'content'].map((name) =>
-    resolve(root, `packages/prototypes/liquid-glass/src/accordion/${name}.proto.ts`)
-  );
-  files.push(resolve(root, 'packages/prototypes/liquid-glass/src/button/button.proto.ts'));
-  const args = {
-    root,
-    entry: 'apps/www/src/content/docs/demo-liquid-glass-accordion.demo.ts',
-    prototypeFiles: files,
-  };
-  const before = auditComposition({
-    ...args,
-    read: (path, encoding) => {
-      const source = readFileSync(path, encoding);
-      if (path.endsWith('/liquid-glass/src/accordion/item.proto.ts'))
-        return source.replace('bg-transparent', 'bg-background');
-      if (path.endsWith('/liquid-glass/src/accordion/content.proto.ts'))
-        return source.replace('bg-background rounded-2xl ', '');
-      return source;
-    },
-  });
-  assert.ok(risks(before).some((d) => d.evidence[0].path.endsWith('/item.proto.ts')));
-  const after = auditComposition(args);
-  assert.equal(risks(after).filter((d) => d.evidence[0].path.endsWith('/item.proto.ts')).length, 0);
-  assert.ok(
-    risks(after).some(
-      (d) =>
-        d.evidence[0].path.endsWith('/content.proto.ts') && d.compositionPath.includes('nested')
-    )
-  );
-  assert.equal(risks(after).filter((d) => !d.compositionPath.includes('nested')).length, 0);
-  const item = 'packages/prototypes/liquid-glass/src/accordion/item.proto.ts';
-  assert.notEqual(before.inputs[item], after.inputs[item]);
-  assert.equal(after.status, 'needs-runtime');
-});
-
 test('nested lexical shadowing does not leak out of its block', () =>
   fixture((dir) => assert.equal(risks(run(dir)).length, 1), {
     'parent.ts': proto(
