@@ -262,6 +262,7 @@ const flutter = {
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
+      { role: 'group', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
       { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       {

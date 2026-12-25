@@ -31,6 +31,7 @@ export const ANATOMY_LOOKUPS = new Set([
   'length',
   'at',
   'get',
+  'values',
   'where',
   'whereIn',
   'indexOfState',
@@ -97,7 +98,11 @@ export function rustPartRoles(unit: LoweredUnit, shared?: SharedModules): RustPa
       [...unit.bodies.get(body.id)!.behaviors.values()].flatMap((facts) =>
         facts.capOpSites.flatMap(({ cap, op, args: [, state] }) =>
           cap === 'anatomy' &&
-          (op === 'get' || op === 'where' || op === 'whereIn' || op === 'indexOfState') &&
+          (op === 'get' ||
+            op === 'values' ||
+            op === 'where' ||
+            op === 'whereIn' ||
+            op === 'indexOfState') &&
           state?.kind === 'lit' &&
           state.value.kind === 'text'
             ? [state.value.value]
@@ -236,6 +241,18 @@ export function rustLookups(
     const list = x.expr(e.args[0]!, env);
     const data = types.data(list.t) as { family: string; role: string };
     const role = roleOf(data.family, data.role);
+    if (e.op === 'values') {
+      const state = role.states.find((entry) => entry.name === text(e.args[1]))!;
+      const listIdx = types.ir.types.findIndex((type) => type.kind === 'text-list');
+      if (listIdx < 0) throw new Error('anatomy.values needs a text-list type');
+      const field = rField(rPath('part'), state.field);
+      const getter: R = {
+        kind: 'closure',
+        params: [{ pat: rIdent('part') }],
+        body: rMethod(field, 'clone'),
+      };
+      return { e: rCall('an::values', [x.bor(list), getter]), t: `data:${listIdx}`, owned: true };
+    }
     if (e.op === 'length')
       return {
         e: { kind: 'cast', expr: rMethod(list.e, 'len'), to: rType('f64') },
