@@ -175,7 +175,9 @@ function f2Methods(
   return [result, value, values, invalid];
 }
 void f2Methods;
-type f3fieldsetSurface = Assert<Equal<Surface<typeof f3fieldset>, Surface<typeof basefieldset>>>;
+type f3fieldsetSurface = Assert<
+  Equal<Surface<Omit<typeof f3fieldset, 'fieldsetRows'>>, Surface<typeof basefieldset>>
+>;
 // @ts-expect-error canonical Base prop domain is retained
 const f3fieldsetBad: PropsOf<typeof f3fieldset.fieldsetRoot> = { disabled: 'wrong' };
 void f3fieldsetBad;

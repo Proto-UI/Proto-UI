@@ -217,10 +217,7 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
         },
       },
       motion: {
-        declareRoot() {
-          ensureSetup('def.feedback.motion.declareRoot');
-          return feedback.motion.declareRoot();
-        },
+        declareRoot: () => feedback.motion.declareRoot(),
       },
       style: {
         declareDecoration: () => {

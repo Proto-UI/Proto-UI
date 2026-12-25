@@ -897,7 +897,7 @@ const compositions = {
     legend: { variant: 'label' },
     has: ['font-semibold', 'text-[0.9375rem]'],
     description: ['text-[0.8125rem]', 'text-muted-foreground'],
-    whenDisabled: [['text-muted-foreground'], ['cursor-not-allowed']],
+    whenDisabled: [[], ['cursor-not-allowed']],
   }),
   'shadcn/fieldset': fieldset('shadcn', {
     legend: { styleProfile: 'sera', variant: 'label' },

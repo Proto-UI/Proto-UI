@@ -328,6 +328,7 @@ export const list: ListOperations = Object.freeze({
     return out;
   },
   without: (values: readonly string[], item: string) => values.filter((value) => value !== item),
+  append: (values: readonly string[], item: string) => [...values, item],
   take: (values: readonly string[], count: number) =>
     Number.isNaN(count) || count <= 0 ? [] : values.slice(0, Math.trunc(count)),
 });

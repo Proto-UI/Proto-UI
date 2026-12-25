@@ -20,6 +20,10 @@ criteria:
   - id: P-LIQUID-GLASS-FORM-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
+  - id: P-LIQUID-GLASS-FORM-ROW
+    text:
+      zh-CN: 位于 Fieldset Rows 内时，Form Field 与 Field Root 一样是卡片中的一行。
+      en: 'Inside Fieldset Rows a Form Field is a row of the card, like Field Root.'
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -42,6 +46,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Removed glass and the material prop. The part is flat content paint, as in Apple's grouped forms.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Inside Fieldset Rows a Form Field is a row of the card.
 tags:
   - prototype
   - liquid-glass

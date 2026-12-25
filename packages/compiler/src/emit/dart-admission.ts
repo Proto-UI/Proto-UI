@@ -22,6 +22,7 @@ const OPERATIONS = new Set([
   'list.contains',
   'list.unique',
   'list.without',
+  'list.append',
   'list.take',
   'clock.now',
   'anatomy.partsOf',

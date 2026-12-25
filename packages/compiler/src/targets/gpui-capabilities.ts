@@ -32,6 +32,7 @@ export const GPUI_CAP_OPS: ReadonlySet<string> = new Set([
   'list.contains',
   'list.unique',
   'list.without',
+  'list.append',
   'list.take',
   'clock.now',
 ]);
