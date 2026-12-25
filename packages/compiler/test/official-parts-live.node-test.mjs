@@ -856,10 +856,13 @@ const compositions = {
     ],
   }),
   'liquid-glass/collapsible': collapsible('liquid-glass', {
-    open: ['bg-secondary'],
+    open: ['ps-9', 'block'],
     steps: [
-      { at: 'Trigger', has: ['rounded-xl', 'bg-secondary'], lacks: ['backdrop-blur'] },
-      { at: 'Trigger', props: { variant: 'prominent', material: 'opaque' }, has: ['bg-primary'] },
+      {
+        at: 'Trigger',
+        has: ['min-h-[52px]', 'text-start'],
+        lacks: ['rounded-xl', 'bg-secondary', 'backdrop-blur'],
+      },
     ],
   }),
   'duostrap/switch': switches('duostrap'),
@@ -1191,7 +1194,7 @@ test('an exposed hidden state preserves native hidden attribute assignment', asy
 });
 
 test('Liquid Glass parts keep their material on every target', () => {
-  for (const id of ['liquid-glass/button/button', 'liquid-glass/collapsible/trigger'])
+  for (const id of ['liquid-glass/button/button'])
     for (const [target, emit] of Object.entries(webEmitters)) {
       const code = emit(irs.get(id));
       for (const fact of [

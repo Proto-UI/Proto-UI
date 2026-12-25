@@ -257,6 +257,7 @@ const targets = {
         (library) => `${library}/accordion/heading`
       ),
       'liquid-glass/accordion/item',
+      'liquid-glass/collapsible/trigger',
       'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
