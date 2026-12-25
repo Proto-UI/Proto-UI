@@ -384,6 +384,42 @@ These three use springs of the system, and their constants can be read from the 
 - **Darkened page**: alert and sheet lay black over the page, 20 % in light and 48 % in dark, with the spring of the panel. No popover darkens the page.
 - **Content and glass**: the content moves and fades with its panel. It has no blur or delay of its own.
 
+#### Menu from a button
+
+The button turns into the menu, but not as one shape that grows. Two pieces of glass move at the same time and melt into each other: the button shrinks to a drop, and the menu grows out of a drop at the same place. Closing runs the other way.
+
+Measured frame: button 81.7 × 50.3 with its middle at y 428.5, menu 250 × 146 with its middle at y 380.7. The middle in x stays at 195. The page is not darkened.
+
+| Piece | Change | Spring | Scale | Own box, before the scale | Middle in y |
+| --- | --- | --- | --- | --- | --- |
+| Menu | open | 0.354 / 0.76 | 0.10 to 1 | 250 wide, height 250 to 146 | 428 to 380.7 |
+| Button | open | 0.354 / 0.76 | 1 to 0.25 | 50.3 high, width 81.7 to 50.3 (own spring) | 428.5 to 416.2 |
+| Menu | close | 0.490 / 0.80 | 1 to 0.10 | 250 wide, height 146 to 250 | 380.7 to 428 |
+| Button | close | 0.490 / 0.80 | 0.25 to 1 | 50.3 high, width 50.3 to 81.7 | 416.2 to 428.5 |
+
+- **Drops**: the menu starts as a square of 25 pt, the button ends as a square of 12.6 pt.
+- **Width of the button on opening**: its own spring, 0.214 / 1.00, error up to 1.3 pt.
+- **Fade of the menu**: the opacity of its rows is the progress of the spring, from 0 to 1. On closing it runs back.
+- **Fade of the button**: its label fades 1.5 times as fast as the spring and is done at two thirds of the way, error 0.025.
+- **Errors with these fixed springs**: 8 openings and 8 closings, light and dark. The scale misses by 0.017 at most, which is 4.3 pt of the width of the menu. In 11 of the 16 runs of the menu it misses by less than 0.008, which is 2 pt. Only the start time is free in each run.
+
+While the menu opens and closes, the pieces also swing upwards or downwards. This swing comes on top of "Middle in y". It is not a spring that I could fit: a formula from the speed of the main spring misses by up to 9 pt. So here are the values, in pt, minus is upwards. The brackets hold the range of 8 runs.
+
+| ms after the start | Menu opens           | Menu closes          | Button on closing |
+| ------------------ | -------------------- | -------------------- | ----------------- |
+| 17                 | not seen             | -9.4 (-11.3, -7.5)   | 0.2 (0.2, 0.3)    |
+| 33                 | not seen             | -18.4 (-20.0, -17.2) | 0.6 (0.5, 0.7)    |
+| 50                 | -10.0 (-10.4, -9.4)  | -26.7 (-27.6, -20.3) | 1.3 (1.2, 1.5)    |
+| 83                 | -21.4 (-21.9, -18.3) | -30.0 (-31.0, -21.8) | 3.7 (2.9, 4.0)    |
+| 117                | -24.7 (-29.6, -20.2) | -23.3 (-24.7, -16.3) | 6.3 (4.0, 7.5)    |
+| 150                | -20.4 (-26.7, -16.1) | -15.4 (-16.6, -10.2) | 7.6 (4.3, 9.9)    |
+| 200                | -10.0 (-18.2, -7.5)  | -6.6 (-7.2, -4.3)    | 7.0 (3.6, 10.0)   |
+| 267                | -1.1 (-4.2, -0.5)    | -1.7 (-2.1, -1.1)    | 4.2 (2.0, 6.3)    |
+| 350                | 1.1 (0.9, 1.2)       | -0.3 (-0.3, -0.2)    | 1.4 (0.6, 2.4)    |
+
+- **Button on opening**: it has no swing.
+- **Not measured**: the outline where both pieces melt together, and the blur of the rows. The simulator drew only 3 to 9 different pictures in each change of the menu, the numbers come from the layers.
+
 #### With "reduce motion"
 
 | Panel | Open | Close |
@@ -392,8 +428,9 @@ These three use springs of the system, and their constants can be read from the 
 | Popover with an arrow | only the fade, same spring | only the fade, same spring |
 | Alert | only the fade, same spring | the same as without the setting |
 | Sheet | the same as without it | the same as without it |
+| Menu from a button | the same as without it | the same as without it |
 
-So the sheet still slides. The setting "prefer cross-fade transitions" was not switched on.
+So the sheet still slides, and the menu still grows out of the button. In 16 runs of the menu the scale misses by 0.039 once and by at most 0.025 otherwise. The setting "prefer cross-fade transitions" was not switched on.
 
 ### Optical centring
 
@@ -497,6 +534,6 @@ The recording has only about ten different frames per second during these moveme
 
 ## Still missing
 
-- A fit for the menu, also with "reduce motion". The gestures are recorded.
+- A formula for the vertical swing of the menu, and its outline while it melts out of the button.
 - How the popover, the menu and the alert move on macOS. Nothing is recorded yet.
 - A menu over a complex background, and a menu row under a finger.
