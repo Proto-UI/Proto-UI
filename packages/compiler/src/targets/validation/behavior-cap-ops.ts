@@ -24,6 +24,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.contains': 2,
   'text.fromNumber': 1,
   'list.contains': 2,
+  'list.copy': 1,
   'list.unique': 1,
   'list.without': 2,
   'list.append': 2,

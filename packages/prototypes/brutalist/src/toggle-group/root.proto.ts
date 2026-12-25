@@ -21,13 +21,10 @@ export default definePrototype({
       spacing: { type: 'number', empty: 'fallback', default: 1 },
     });
     const { orientation } = asToggleGroupRoot();
-    const spacing = def.derive<BrutalistToggleGroupSpacing>(
-      'brutalistToggleGroupSpacing',
-      (read) => {
-        const raw = read.get(props.spacing);
-        return raw === 0 || raw === 1 || raw === 2 ? raw : 1;
-      }
-    );
+    const spacing = def.derive<number>('brutalistToggleGroupSpacing', (read) => {
+      const raw = read.get(props.spacing);
+      return raw === 0 || raw === 1 || raw === 2 ? raw : 1;
+    });
     def.context.provide(TOGGLE_GROUP_VISUAL_CONTEXT, (read): BrutalistToggleGroupVisualContext => {
       const rawSize = read.get(props.size);
       const variant: BrutalistToggleGroupVariant =
