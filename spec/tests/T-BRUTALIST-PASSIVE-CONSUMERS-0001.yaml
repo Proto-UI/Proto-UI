@@ -4,7 +4,7 @@ title: Brutalist Image, Separator and Surface public Web consumer evidence
 status: removed
 since: 0.3.0-alpha.1
 lifecycleRationale:
-  en: The planned browser suite only recorded computed paint of Image, Separator and Surface across four renderers and two themes, and it never became accepted evidence. The unit tests of the three Brutalist prototypes keep their boundaries and tokens.
+  en: The planned browser suite only recorded computed paint of Image, Separator and Surface across four renderers and two themes, and it never became accepted evidence. T-BRUTALIST-IMAGE-0001, T-BRUTALIST-SEPARATOR-0001 and T-SURFACE-0001 keep the boundaries of the three prototypes.
 summary: Exercises the actual public Brutalist recipes through all four Web renderers, complementary desktop/compact/font-pressure observations and meaningful passive boundaries.
 statement:
   en: 'The suite uses the existing public Image, Separator and Surface pages and their real Runtime controls. Root-font pressure is an explicit author-style injection, not browser zoom. Separator orientation reversal uses the existing demo prop-update event and is not native input evidence. Image decoding, real pointer hover and native word selection are browser observations. Computed colors and timing policy do not prove rendered-adjacency contrast, a motion trajectory, assistive-technology delivery, complete family parity or non-Web support.'
