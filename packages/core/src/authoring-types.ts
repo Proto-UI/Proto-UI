@@ -49,6 +49,12 @@ export interface TextOperations {
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
 }
+export interface ListOperations {
+  contains(values: readonly string[], item: string): boolean;
+  unique(values: readonly string[]): string[];
+  without(values: readonly string[], item: string): string[];
+  take(values: readonly string[], count: number): string[];
+}
 
 export type PreferenceKey = AuthoringPreferenceKey;
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';

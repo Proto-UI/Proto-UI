@@ -1,15 +1,11 @@
 import { createContextKey } from '@proto.ui/core/authoring';
-import type {
-  BrutalistToggleGroupSize,
-  BrutalistToggleGroupSpacing,
-  BrutalistToggleGroupVariant,
-} from './types';
+import type { BrutalistToggleGroupSize, BrutalistToggleGroupVariant } from './types';
 
 export type BrutalistToggleGroupVisualContext = {
   orientation: string;
   variant: BrutalistToggleGroupVariant;
   size: BrutalistToggleGroupSize;
-  spacing: BrutalistToggleGroupSpacing;
+  spacing: number;
 };
 
 /** Presentation-only transport of Base orientation and Brutalist Root visual props. */

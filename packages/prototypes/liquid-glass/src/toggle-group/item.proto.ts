@@ -46,15 +46,25 @@ export default definePrototype({
 
     const applyVisual = (run: ActionContext) => {
       const consumed = run.get(visual);
-      const ctx = consumed.kind === 'some' ? consumed.value : undefined;
-      run.set(axis, ctx?.orientation ?? 'horizontal');
+      run.set(axis, consumed.kind === 'some' ? consumed.value.orientation : 'horizontal');
       const ownVariant = run.get(props.variant);
       run.set(
         resolvedVariant,
-        ownVariant.kind === 'present' ? ownVariant.value : (ctx?.variant ?? 'regular')
+        ownVariant.kind === 'present'
+          ? ownVariant.value
+          : consumed.kind === 'some'
+            ? consumed.value.variant
+            : 'regular'
       );
       const ownSize = run.get(props.size);
-      run.set(resolvedSize, ownSize.kind === 'present' ? ownSize.value : (ctx?.size ?? 'default'));
+      run.set(
+        resolvedSize,
+        ownSize.kind === 'present'
+          ? ownSize.value
+          : consumed.kind === 'some'
+            ? consumed.value.size
+            : 'default'
+      );
     };
     const syncVisual = def.action('syncVisual', (run) => applyVisual(run));
     const clearPointer = def.action('clearPointer', (run) => {

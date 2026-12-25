@@ -23,7 +23,7 @@ criteria:
   - id: P-LIQUID-GLASS-NUMBER-FIELD-ROW
     text:
       zh-CN: 位于 Fieldset Rows 内时，编辑框没有填充，步进器在行尾。
-      en: "Inside Fieldset Rows the editor has no fill and the stepper stands at the end of the row."
+      en: 'Inside Fieldset Rows the editor has no fill and the stepper stands at the end of the row.'
 dependsOn:
   contracts:
     - C-AS-HOOK-0001

@@ -160,3 +160,61 @@ it.each([false, true])(
     expect(frames.size).toBe(0);
   }
 );
+
+it('looks again only for changes that can reach the backdrop of the part', async () => {
+  const [one, other, header, sheet] = ['div', 'div', 'header', 'style'].map((name) =>
+    document.createElement(name)
+  ) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  const page = document.createElement('main');
+  page.append(header, one, other);
+  document.body.append(page);
+  document.head.append(sheet);
+  const [host, neighbour, far] = [one, one, other].map((scene) =>
+    scene.appendChild(document.createElement('i'))
+  ) as [HTMLElement, HTMLElement, HTMLElement];
+  const changed = vi.fn();
+  // A popup in a portal takes the same scene from outside.
+  const popup = document.body.appendChild(document.createElement('i'));
+  const portalled = vi.fn();
+  const releasePopup = observeMaterialGeometry(
+    popup,
+    portalled,
+    () => null,
+    () => null,
+    () => one
+  );
+  const release = observeMaterialGeometry(
+    host,
+    changed,
+    () => null,
+    () => null,
+    () => one
+  );
+  const frames = async () => {
+    await deliverMutations();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+  try {
+    await frames();
+    for (const [change, times] of [
+      [() => far.setAttribute('style', 'color: red'), 0],
+      [() => header.append('text'), 0],
+      [() => neighbour.setAttribute('style', 'color: red'), 1],
+      [() => page.setAttribute('class', 'dark'), 1],
+      [() => sheet.append('i { color: blue }'), 1],
+    ] as const) {
+      changed.mockClear();
+      portalled.mockClear();
+      change();
+      await frames();
+      expect(changed).toHaveBeenCalledTimes(times);
+      expect(portalled).toHaveBeenCalledTimes(1);
+    }
+  } finally {
+    release();
+    releasePopup();
+    page.remove();
+    sheet.remove();
+  }
+});
