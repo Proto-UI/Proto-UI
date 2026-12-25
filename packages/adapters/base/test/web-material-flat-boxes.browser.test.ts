@@ -128,13 +128,49 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     for (const [css, reason] of [
       ['background: radial-gradient(red, blue)', 'source-overlapping-content'],
       ['box-shadow: inset 0 0 9px #000', 'source-overlapping-content'],
-      // Over the glass it is no part of the backdrop.
-      ['z-index: 9; background: radial-gradient(red, blue)', 'flat-boxes'],
     ] as const) {
       await change('.fill', css);
       expect([css, (await compare()).reason]).toEqual([css, reason]);
       await change('.fill', '');
     }
+    // What is certainly painted over the glass is no part of the backdrop. The levels decide, not
+    // the order in the document, and without a certain order the refusal stays.
+    const paint = 'background: radial-gradient(red, blue)';
+    for (const [fill, knob, reason] of [
+      [`z-index: 9; ${paint}`, '', 'flat-boxes'],
+      [`z-index: 9; ${paint}`, 'z-index: 10', 'source-overlapping-content'],
+      [`z-index: 9; filter: blur(1px); ${paint}`, '', 'source-overlapping-content'],
+    ] as const) {
+      await change('.fill', fill);
+      await change('.knob', knob);
+      expect([fill, knob, (await compare()).reason]).toEqual([fill, knob, reason]);
+    }
+    await page.evaluate(() => {
+      const [fill, knob] = ['.fill', '.knob'].map((name) => document.querySelector(name)!);
+      knob.after(fill!);
+    });
+    for (const [knob, reason] of [
+      ['z-index: 1', 'source-overlapping-content'],
+      ['', 'flat-boxes'],
+      ['position: static; margin: -13px 81px', 'flat-boxes'],
+    ] as const) {
+      await change('.fill', paint);
+      await change('.knob', knob);
+      expect([knob, (await compare()).reason]).toEqual([knob, reason]);
+    }
+    // Both in one layer: a later block may still be painted under an earlier line.
+    await change(
+      '.fill',
+      `position: static; opacity: 1; height: 14px; margin-top: -14px; ${paint}`
+    );
+    await change('.knob', 'position: static; margin: 0');
+    expect((await compare()).reason).toBe('source-overlapping-content');
+    await change('.knob', '');
+    await change('.fill', '');
+    await page.evaluate(() => {
+      const [fill, knob] = ['.fill', '.knob'].map((name) => document.querySelector(name)!);
+      knob!.before(fill!);
+    });
     await change('.rail', 'background: conic-gradient(red, blue)');
     expect((await compare()).reason).toBe('source-painted-ancestor');
     await change('.rail', '');
