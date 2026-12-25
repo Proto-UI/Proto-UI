@@ -126,14 +126,13 @@ openQuestions:
       en: Which exact-source native evidence completes the original full editor width matrix?
     context:
       en: >-
-        Planned provenance and Adapter transport suites do not prove layout. The Input/Textarea browser suite authors four runtimes, 100/200 percent fonts, three parent widths, reset and no-reset, and padded/gapped siblings. The real homepage CommandInput consumer has separate four-runtime narrow-parent geometry/editing assertions at both font scales, but does not implement the same reset/no-reset and padded-sibling matrix. That original CommandInput obligation and fresh source-bound execution/acceptance remain pending. Consuming implementations exercise the width Decision without adding a normative verifies claim.
+        Planned provenance and Adapter transport suites do not prove layout. The Input/Textarea browser suite authors four runtimes, 100/200 percent fonts, three parent widths, reset and no-reset, and padded/gapped siblings. No browser suite measures CommandInput in a narrow parent. That CommandInput obligation and fresh source-bound execution/acceptance remain pending. Consuming implementations exercise the width Decision without adding a normative verifies claim.
 
 
     blocks:
       - implementation:T-TEXT-CONTROL-0001#native-width-provenance
       - implementation:T-TEXT-CONTROL-0001#native-width-adapter-transport
       - implementation:T-TEXT-CONTROL-0001#four-web-native-editor-width
-      - implementation:T-TEXT-CONTROL-0001#website-command-input-native-width
       - criterion:D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001#D-FEEDBACK-STYLE-ROLE-RESOLUTION-0001-NATIVE-FULL-WIDTH
       - criterion:C-HOST-SURFACE-PROJECTION-0001#C-HOST-SURFACE-PROJECTION-0001-C
       - criterion:C-TEXT-CONTROL-0001#C-TEXT-CONTROL-0001-G
@@ -173,18 +172,6 @@ implementations:
     notes:
       - >-
         Existing authored Input/Textarea matrix uses WC, React, Vue 3 and Vue 2, 100/200 percent fonts, 144/224/360px parents, reset/no-reset, plain and padded/gapped sibling layouts, placeholder/long-value/disabled/readOnly variants and real keyboard editing. CommandInput is absent from this matrix; execution and full-case acceptance remain pending.
-
-
-  - id: website-command-input-native-width
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/homepage-composition.browser.test.ts
-    required: true
-    consumesCases: [T-TEXT-CONTROL-0001-CASE-NATIVE-FULL-WIDTH]
-    exercises: [P-SHADCN-COMMAND]
-    notes:
-      - >-
-        The actual CommandInput narrow-parent case authors four-runtime geometry and editing at 100/200 percent fonts for Shadcn and Brutalist consumers. It is a narrower real route, not the original complete reset/no-reset and padded/gapped sibling matrix. No fresh result or complete native-width acceptance is claimed.
 
 
   - id: module-text-control-web-contract

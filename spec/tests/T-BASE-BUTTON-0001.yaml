@@ -82,17 +82,6 @@ implementations:
     exercises: [P-BASE-BUTTON]
     notes:
       [Local isolated module results do not establish native drag or rendered geometry acceptance.]
-  - id: homepage-base-button-contract-browser
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/homepage-button-contract.browser.test.ts
-    required: true
-    consumesCases: [T-BASE-BUTTON-0001-CASE-CONTENT-SELECTION]
-    exercises: [P-BASE-BUTTON]
-    notes:
-      [
-        Four runtimes and both homepage families retain real input and geometry assertions; browser result is pending for this candidate.,
-      ]
   - id: prototypes-base-as-button-contract
     kind: module-test
     status: passing

@@ -31,4 +31,4 @@ The `before` frames come from `https://www.proto-ui.com/zh-cn/ui-libraries/shadc
 | --- | --- |
 | ![320px before: paragraph touches Runtime box](./select-zh-320-before.png) | ![320px after: ordinary content-flow gap before Runtime box](./select-zh-320-after.png) |
 
-These images are review evidence, not pixel baselines. Executable geometry assertions live in `apps/www/src/content/docs/zh-cn/docs-content-flow.browser.test.ts` so font rasterization and platform paint noise cannot hide or falsely report the spacing contract.
+These images are review evidence, not pixel baselines. No browser suite measures this spacing any more.

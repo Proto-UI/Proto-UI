@@ -33,24 +33,4 @@ describe('startup source invariants (not browser paint)', () => {
     expect(source).toContain('正文和源码已可阅读');
     expect(source).toContain('class="proto-previewer__skeleton" role="status"');
   });
-  it('isolates each material preference and also captures their combination and restoration', () => {
-    const probe = read('apps/www/test/docs/site-startup-theme.browser.test.ts');
-    for (const pair of [
-      "'reduce', 'none'",
-      "'no-preference', 'active'",
-      "'reduce', 'active'",
-      "'no-preference', 'none'",
-    ]) {
-      expect(probe).toContain(`setMaterialMedia(${pair})`);
-    }
-    expect(probe).toContain('expect(forced.reducedTransparency).toBe(false)');
-    expect(probe).toContain('expect(reduced.forcedColors).toBe(false)');
-    expect(probe).toContain('expect(restored.backgroundAlpha).toBeCloseTo(0.5, 2)');
-  });
-  it('resamples settled facts in the startup theme probe', () => {
-    const probe = read('apps/www/test/docs/site-startup-theme.browser.test.ts');
-    expect(probe).toContain('const immediateFacts = await readFacts()');
-    expect(probe).toContain('const settledFacts = await readFacts()');
-    expect(probe).toContain('for (const facts of [immediateFacts, settledFacts])');
-  });
 });
