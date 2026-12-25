@@ -425,11 +425,6 @@ it('changes the language by keyboard, stays on the page and fades to it', async 
         );
       })
     );
-    // The crossfade must not depend on when a stylesheet arrives.
-    await page.route('**/*.css*', async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      await route.continue();
-    });
     const root = page.locator('[data-docs-site-header] [data-language-select-root]');
     await expect
       .poll(() => root.getAttribute('data-language-select-initialized'), SOON)

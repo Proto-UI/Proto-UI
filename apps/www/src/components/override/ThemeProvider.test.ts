@@ -23,6 +23,11 @@ if (!inlineScript) {
 }
 
 describe('documentation theme provider compatibility', () => {
+  it('turns the page crossfade on in the document, not in a stylesheet that can come late', () => {
+    const inlineStyle = source.match(/<style is:inline>([\s\S]*?)<\/style>/)?.[1];
+    expect(inlineStyle).toMatch(/no-preference[\s\S]*@view-transition\s*\{\s*navigation: auto/);
+  });
+
   it('defines the Starlight picker API used by the built-in mobile theme select', () => {
     const themeWindow = window as ThemeWindow;
     Reflect.deleteProperty(themeWindow, 'StarlightThemeProvider');
