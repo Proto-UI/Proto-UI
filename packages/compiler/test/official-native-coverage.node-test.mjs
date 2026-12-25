@@ -91,6 +91,9 @@ const gpui = [
     `${library}/live-region/root`,
     `${library}/radio-group/indicator`,
   ]),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/accordion/heading`
+  ),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
@@ -170,9 +173,7 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item', 'trigger'].map(
-          (part) => `liquid-glass/accordion/${part}`
-        ),
+        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
       ],
     },
   },
@@ -205,9 +206,7 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item', 'trigger'].map(
-          (part) => `liquid-glass/accordion/${part}`
-        ),
+        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
       ],
     },
     compiles: [

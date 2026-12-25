@@ -237,6 +237,7 @@ interface GpuiCapabilities {
   readonly accessibleName: string | undefined;
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
+  readonly accessibleLevel: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
@@ -359,6 +360,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     accessibleName: capInput(accessible, 'name'),
     accessiblePressed: capInput(accessible, 'pressed'),
     accessibleChecked: capInput(accessible, 'checked'),
+    accessibleLevel: capInput(accessible, 'level'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
@@ -1001,6 +1003,19 @@ function applyGpuiAccessible(
   if (root && caps.accessibleSelected) {
     lines.push(
       setNode(rMethod(node, 'aria_selected', [b.value(caps.accessibleSelected, 'self').e]))
+    );
+  }
+  if (root && caps.accessibleLevel) {
+    lines.push(
+      setNode(
+        rMethod(node, 'aria_level', [
+          {
+            kind: 'cast',
+            expr: b.value(caps.accessibleLevel, 'self').e,
+            to: rType('usize'),
+          },
+        ])
+      )
     );
   }
   if (root && caps.accessibleExpanded) {
