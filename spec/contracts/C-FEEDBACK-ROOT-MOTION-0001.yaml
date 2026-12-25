@@ -18,7 +18,7 @@ criteria:
       en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-OPACITY
     text:
-      en: "opacity, from 0 to 1, follows the spring of the size, painted within that range. It multiplies nothing that the author wrote: the host gives the property back at 1. Reduced or unknown motion keeps the fade, while the size changes at once. The motion has come to rest when its springs have, or when the root has faded out; a presence that ends with the motion waits for that."
+      en: 'opacity, from 0 to 1, follows the spring of the size, painted within that range. Below 1 it takes the place of an opacity that the author wrote; at 1 the host gives the property back. Reduced or unknown motion keeps the fade, while the size changes at once. The motion has come to rest when its springs have, or when the root has faded out; a presence that ends with the motion waits for that.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-SPRING
     text:
       en: 'response is the period in seconds of the undamped spring and damping its damping ratio. The size follows the exact solution of the spring from the time that has passed, not from the number of frames, so a late frame shows the size of its own time.'
