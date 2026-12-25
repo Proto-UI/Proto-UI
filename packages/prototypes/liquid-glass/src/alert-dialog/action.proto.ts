@@ -16,13 +16,7 @@ import {
   asAlertDialogAction,
   type AlertDialogActionExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
-import type { LiquidGlassAlertDialogActionProps, LiquidGlassAlertDialogProminence } from './types';
-
-const FILLS: Record<LiquidGlassAlertDialogProminence, string> = {
-  prominent: FILL_PROMINENT,
-  regular: FILL_FLAT,
-  destructive: FILL_FLAT_DESTRUCTIVE,
-};
+import type { LiquidGlassAlertDialogActionProps } from './types';
 
 // Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
 // AlertDialog keeps sole activation and focus ownership.
@@ -42,16 +36,27 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     const state = behavior.getState!;
     def.feedback.style.use(tw(FLAT_COMMAND));
     pointerForm(def, FLAT_COMMAND_FINE);
-    (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
-      def.rule({
-        when: (w) => w.prop('variant').eq(variant),
-        intent: (i) => i.feedback.style.use(tw(FILLS[variant])),
-      });
+    // On iOS every alert button is grey, including the main action; on macOS prominent is blue.
+    def.rule({
+      when: (w) => w.not(w.prop('variant').eq('destructive')),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT)),
+    });
+    def.rule({
+      when: (w) => w.prop('variant').eq('destructive'),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_DESTRUCTIVE)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.prop('variant').eq('prominent'), w.meta('preference.controlProfile').eq('fine')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
     });
     def.rule({
       when: (w) =>
         w.all(
-          w.not(w.prop('variant').eq('prominent')),
+          w.any(
+            w.not(w.prop('variant').eq('prominent')),
+            w.not(w.meta('preference.controlProfile').eq('fine'))
+          ),
           w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
@@ -61,6 +66,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
       when: (w) =>
         w.all(
           w.prop('variant').eq('prominent'),
+          w.meta('preference.controlProfile').eq('fine'),
           w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
@@ -81,7 +87,11 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     });
     def.rule({
       when: (w) =>
-        w.all(w.prop('variant').eq('prominent'), w.meta('preference.contrast').eq('more')),
+        w.all(
+          w.prop('variant').eq('prominent'),
+          w.meta('preference.controlProfile').eq('fine'),
+          w.meta('preference.contrast').eq('more')
+        ),
       intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
     });
     def.rule({

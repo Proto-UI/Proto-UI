@@ -37,7 +37,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Material & Layering
 
 - **One sheet of glass**: `Content` is glass while it is open, with an opaque fill as its fallback. The glass draws edge and shadow, so there is no border. `Mask` dims the page to 80 % in light and 52 % in dark.
-- **Flat commands**: `Cancel` and `Action` never carry glass. `regular` is the flat grey of Apple's alert, `prominent` fills one deliberate action with the accent colour, and `destructive` colours the label red. They do not change on hover and darken while pressed.
+- **Flat commands**: `Cancel` and `Action` never carry glass. On touch (iOS), every alert button — including `prominent` — uses the same quiet grey fill, with red text for `destructive`. On pointer (macOS, `fine` control profile), `prominent` fills the primary action with blue while `Cancel`, `regular`, and `destructive` stay grey. Commands do not change on hover and darken while pressed.
 - **Accessibility fallbacks**: Pass `material="opaque"` to opt out explicitly; reduced-transparency and high-contrast preferences fall back automatically to the style-owned opaque palette. Increased contrast and forced colors add a line around panel and commands.
 
 ## Examples
