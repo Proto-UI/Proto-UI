@@ -5,6 +5,7 @@ import selectItemTextProto from './item-text.proto';
 import selectGroupProto from './group.proto';
 import selectLabelProto from './label.proto';
 import selectSeparatorProto from './separator.proto';
+import selectValueProto from './value.proto';
 import type {
   LiquidGlassSelectGroupExposes,
   LiquidGlassSelectGroupProps,
@@ -14,14 +15,18 @@ import type {
   LiquidGlassSelectSeparatorExposes,
   LiquidGlassSelectSeparatorProps,
   LiquidGlassSelectSurfaceProps,
+  LiquidGlassSelectValueExposes,
+  LiquidGlassSelectValueProps,
   LiquidGlassSelectViewportProps,
 } from './types';
 
 export { default as selectRoot, default as liquidGlassSelectRoot } from './root.proto';
 export { default as selectTrigger, default as liquidGlassSelectTrigger } from './trigger.proto';
-export { default as selectValue, default as liquidGlassSelectValue } from './value.proto';
 export { default as selectContent, default as liquidGlassSelectContent } from './content.proto';
 export { default as selectItem, default as liquidGlassSelectItem } from './item.proto';
+
+const selectValue: Prototype<LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes> =
+  selectValueProto as Prototype<LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes>;
 
 const selectSurface: Prototype<LiquidGlassSelectSurfaceProps> =
   selectSurfaceProto as Prototype<LiquidGlassSelectSurfaceProps>;
@@ -42,6 +47,8 @@ const selectSeparator: Prototype<
 >;
 
 export {
+  selectValue,
+  selectValue as liquidGlassSelectValue,
   selectSurface,
   selectSurface as liquidGlassSelectSurface,
   selectViewport,

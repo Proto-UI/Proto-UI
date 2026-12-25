@@ -4,6 +4,7 @@ import selectItemTextProto from './item-text.proto';
 import selectGroupProto from './group.proto';
 import selectLabelProto from './label.proto';
 import selectSeparatorProto from './separator.proto';
+import selectValueProto from './value.proto';
 import type {
   ShadcnSelectGroupExposes,
   ShadcnSelectGroupProps,
@@ -12,19 +13,24 @@ import type {
   ShadcnSelectLabelProps,
   ShadcnSelectSeparatorExposes,
   ShadcnSelectSeparatorProps,
+  ShadcnSelectValueExposes,
+  ShadcnSelectValueProps,
   ShadcnSelectViewportProps,
 } from './types';
 
 export { default as selectRoot } from './root.proto';
 export { default as selectTrigger } from './trigger.proto';
-export { default as selectValue } from './value.proto';
 export { default as selectContent } from './content.proto';
 export { default as selectItem } from './item.proto';
 export { default as shadcnSelectRoot } from './root.proto';
 export { default as shadcnSelectTrigger } from './trigger.proto';
-export { default as shadcnSelectValue } from './value.proto';
 export { default as shadcnSelectContent } from './content.proto';
 export { default as shadcnSelectItem } from './item.proto';
+
+const selectValue: Prototype<ShadcnSelectValueProps, ShadcnSelectValueExposes> =
+  selectValueProto as Prototype<ShadcnSelectValueProps, ShadcnSelectValueExposes>;
+
+export { selectValue, selectValue as shadcnSelectValue };
 
 export type {
   ShadcnSelectRootProps,

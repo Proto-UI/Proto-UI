@@ -18,7 +18,7 @@ import {
   selectItem,
   asSelectValue,
 } from '../src/select';
-import { SELECT_CONTEXT, SELECT_FAMILY } from '../src/select/shared';
+import { SELECT_AUTHORING_CONTEXT, SELECT_CONTEXT, SELECT_FAMILY } from '../src/select/shared';
 import { progressRoot, progressValue, progressIndicator } from '../src/progress';
 import { meterRoot, meterValue, meterIndicator } from '../src/meter';
 import { inputOtpRoot, inputOtpSlot } from '../src/input-otp';
@@ -169,6 +169,9 @@ describe('Base surface, select, progress, and model state sync', () => {
           invalid: false,
           activeValue: '',
         } as any);
+        def.context.provide(SELECT_AUTHORING_CONTEXT, {
+          value: { open: false, value: 'a', textValue: 'Alpha', disabled: false },
+        } as any);
         def.props.watchAll((run) => {
           const p = run.props.get();
           run.context.update(SELECT_CONTEXT, (prev: any) => ({
@@ -176,6 +179,14 @@ describe('Base surface, select, progress, and model state sync', () => {
             value: p.value ?? '',
             textValue: p.textValue ?? '',
           }));
+          run.context.update(SELECT_AUTHORING_CONTEXT, {
+            value: {
+              open: false,
+              value: p.value ?? '',
+              textValue: p.textValue ?? '',
+              disabled: false,
+            },
+          } as any);
         });
         return (r) => r.slot();
       },
@@ -196,11 +207,11 @@ describe('Base surface, select, progress, and model state sync', () => {
     await rootHost.session.mount();
     const mounting = valueHost.session.mount();
     // Initial render committed 'Alpha' before onMounted; mutate context before mount finishes.
-    expect(valueHost.lastChildren).toEqual(['Alpha']);
+    expect(valueHost.lastChildren).toEqual('Alpha');
     rootHost.setProps({ value: 'b', textValue: 'Beta' });
     valueHost.releaseFirstCommit();
     await mounting;
-    expect(valueHost.lastChildren).toEqual(['Beta']);
+    expect(valueHost.lastChildren).toEqual('Beta');
 
     await valueHost.session.dispose();
 

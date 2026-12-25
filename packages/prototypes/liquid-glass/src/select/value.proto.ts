@@ -1,16 +1,18 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSelectValue } from '@proto.ui/prototypes-base/select';
-import type { LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSelectValue } from '@proto.ui/prototypes-base/select/value/proto';
 
-export default definePrototype<LiquidGlassSelectValueProps, LiquidGlassSelectValueExposes>({
+export default definePrototype({
   name: 'liquid-glass-select-value',
   setup(def) {
-    const state = asSelectValue().stateHandles;
-    if (!state)
-      throw new Error('[liquid-glass-select-value] Required Base state handles are missing.');
-    const { displayValue } = state;
+    const { displayValue } = asSelectValue();
     // Grow with long/translated labels; the enclosing Trigger owns pointer hits.
-    def.feedback.style.use(tw('min-w-0 flex-1 whitespace-normal wrap-anywhere text-start'));
-    return () => (displayValue.get() ? [displayValue.get()] : null);
+    def.rule({
+      when: () => true,
+      style: tw('min-w-0 flex-1 whitespace-normal wrap-anywhere text-start'),
+    });
+    return (r) => {
+      const text = r.get(displayValue);
+      return text !== '' ? r.el('div', {}, [text]) : null;
+    };
   },
 });

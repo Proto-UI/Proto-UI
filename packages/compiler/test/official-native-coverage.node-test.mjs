@@ -267,16 +267,21 @@ const partCount = 338;
 /** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
+  'base/select/value',
   'base/toggle-group/item',
   'base/toggle-group/root',
+  'brutalist/select/value',
   'brutalist/toggle-group/item',
   'brutalist/toggle-group/root',
+  'duostrap/select/value',
   'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
+  'liquid-glass/select/value',
   'liquid-glass/surface/root',
   'liquid-glass/toggle-group/item',
   'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
+  'shadcn/select/value',
   'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',
 ];
