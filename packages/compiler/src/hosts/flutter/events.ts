@@ -97,7 +97,8 @@ function pressFact(ctx: FlutterBodyContext, payloadType: ValueType, event?: Expr
 export function keyBranches(
   ctx: FlutterBodyContext,
   list: readonly EventConnection[],
-  event: Expr
+  event: Expr,
+  keyEventResult = false
 ): Stmt[] {
   const { body, lowered } = ctx;
   return (['key.down', 'key.up'] as const).flatMap((eventName): Stmt[] => {
@@ -143,9 +144,20 @@ export function keyBranches(
             ? [
                 {
                   kind: 'return' as const,
-                  value: tests
-                    .map(({ local }) => name(local))
-                    .reduce((left, right) => bin('||', left, right)),
+                  value: (() => {
+                    const prevented = tests
+                      .map(({ local }) => name(local))
+                      .reduce((left, right) => bin('||', left, right));
+                    if (!keyEventResult) return prevented;
+                    const result = (kind: string): Expr =>
+                      member(name(ctx.lib.fw('KeyEventResult')), kind);
+                    return {
+                      kind: 'cond' as const,
+                      test: prevented,
+                      then: result('handled'),
+                      else: result('ignored'),
+                    };
+                  })(),
                 },
               ]
             : []),
@@ -303,7 +315,7 @@ export function wrapFocusAndKeys(
         kind: 'closure',
         params: [{ name: '_' }, { name: 'e' }],
         body: [
-          ...keyBranches(ctx, [...keyDown, ...keyUp], name('e')),
+          ...keyBranches(ctx, [...keyDown, ...keyUp], name('e'), true),
           { kind: 'return', value: member(name(fw('KeyEventResult')), 'ignored') },
         ],
       })

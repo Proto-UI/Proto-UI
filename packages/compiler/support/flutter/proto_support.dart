@@ -156,6 +156,33 @@ List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
 List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
     parts.map(read).toList();
 
+bool _isWholeNumber(double value) =>
+    !value.isNaN && !value.isInfinite && value == value.truncateToDouble();
+
+/// The ordered-part index `delta` away from [fromIndex], matching the JavaScript helper.
+double protoPartsStep<T>(
+  List<T> parts,
+  double fromIndex,
+  double delta,
+  bool wrap,
+) {
+  if (!_isWholeNumber(fromIndex) || !_isWholeNumber(delta)) {
+    throw RangeError(
+      '[Authoring] OrderedParts.step requires integer fromIndex and delta',
+    );
+  }
+  final length = parts.length;
+  if (length <= 0) return -1.0;
+  if (fromIndex < 0 || fromIndex >= length) {
+    return delta >= 0 ? 0.0 : (length - 1).toDouble();
+  }
+  final from = fromIndex.toInt();
+  final step = delta.toInt();
+  if (wrap) return ((((from + step) % length) + length) % length).toDouble();
+  final next = from + step;
+  return (next < 0 ? 0 : (next >= length ? length - 1 : next)).toDouble();
+}
+
 List<T> protoListTake<T>(List<T> values, double count) {
   if (count.isNaN || count <= 0) return <T>[];
   if (count.isInfinite) return List<T>.of(values);

@@ -175,11 +175,11 @@ export function admitFlutter(
           [body.id, connection.fn]
         );
       }
-      if (connection.response && !(connection.scope && connection.event.startsWith('key.'))) {
+      if (connection.response && !connection.event.startsWith('key.')) {
         reject(
           'host-lowering',
           connection.source,
-          'Flutter prevents the default of a global key event only.',
+          'Flutter prevents the default of a key event only.',
           [body.id, connection.fn]
         );
       }

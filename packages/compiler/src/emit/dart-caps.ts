@@ -51,7 +51,7 @@ export function lowerAnatomyExpr(
   e: Extract<IrExpr, { kind: 'capOp' }>,
   env: DartEnv | undefined
 ): Expr {
-  const [first, second, third] = e.args;
+  const [first, second, third, fourth] = e.args;
   const parts = (role: string) => member(member(ctx.host.family!(textOf(first)), role), 'ordered');
   const double = (value: Expr) => call(member(value, 'toDouble'));
   if (e.op === 'partsOf') return parts(ctx.host.role!(textOf(first), textOf(second)));
@@ -66,6 +66,13 @@ export function lowerAnatomyExpr(
   }
   const on = ctx.expr(first!, env);
   if (e.op === 'length') return double(member(on, 'length'));
+  if (e.op === 'step')
+    return call(name(ctx.host.support('protoPartsStep')), [
+      on,
+      ctx.expr(second!, env),
+      ctx.expr(third!, env),
+      ctx.expr(fourth!, env),
+    ]);
   if (e.op === 'values') {
     const state = textOf(second);
     const item = (env ? env.names.scope() : ctx.locals()).take('part');
