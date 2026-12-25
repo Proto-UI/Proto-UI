@@ -2,7 +2,7 @@
 
 `optics.json` holds the numbers of the glass at rest, and `optics.mjs` the formulas that use them. The Web, Flutter and GPUI executors read the files in `generated/`, so that every target draws the same glass. The numbers come from frames of the iOS 26.2 simulator ([how they were taken](../../../experiments/apple-glass-reference/README.md)).
 
-**Status: provisional.** Names and format stay; numbers change with later fits. A match with a picture of the simulator is claimed only where it was measured, below.
+**Status: provisional.** Names and format stay; numbers change with later fits. A match is claimed only where it was measured, below.
 
 | File | For |
 | --- | --- |
@@ -54,7 +54,7 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 ## Output range
 
-`LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated from the formulas in steps of 1/8, not measured.
+`LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated in steps of 1/8, not measured.
 
 | Glass               | Channel   | Luma         |
 | ------------------- | --------- | ------------ |
@@ -68,7 +68,7 @@ Light glass is still dark over a grey of luma 0.188 and already light over pure 
 
 ## Known errors
 
-Root mean square difference to the simulator in levels of 255:
+RMS difference to the simulator, of 255:
 
 | Frame                           | Inside | Edge band, 1.5 to 20 pt | Outer 1.5 pt |
 | ------------------------------- | ------ | ----------------------- | ------------ |
@@ -80,7 +80,7 @@ Root mean square difference to the simulator in levels of 255:
 | Regular dark 240 × 120, checks  | 2.6    | 2.1                     | 12.8         |
 | Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 11.1         |
 
-These shapes were not used to fit a number, except 240 × 260: `lens-pull` was tried on it, and the colour of large glass was fitted to it.
+These shapes were not used to fit a number, except 240 × 260, for `lens-pull` and the colour of large glass.
 
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The light rule was not fitted to any fill.
