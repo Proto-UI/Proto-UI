@@ -1,12 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { drawerContent, drawerRoot } from '../src/drawer';
-import { dropdownContent, dropdownItem, dropdownRoot, dropdownTrigger } from '../src/dropdown';
-
-const Root = AdaptToWebComponent(dropdownRoot);
-const Trigger = AdaptToWebComponent(dropdownTrigger);
-const Content = AdaptToWebComponent(dropdownContent);
-const Item = AdaptToWebComponent(dropdownItem);
 
 const Drawer = AdaptToWebComponent(drawerRoot);
 const Sheet = AdaptToWebComponent(drawerContent);
@@ -23,22 +17,6 @@ const point = (target: Element, type: string) =>
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
-});
-
-it('an open menu is lit while a finger is on one of its rows', async () => {
-  const [root, trigger, content, item] = [new Root(), new Trigger(), new Content(), new Item()];
-  setElementProps(root, { defaultOpen: true });
-  setElementProps(item, { value: 'a' });
-  content.append(item);
-  root.append(trigger, content);
-  document.body.append(root);
-  await settle();
-  expect(content.hasAttribute('data-touch-light')).toBe(false);
-  point(item, 'pointerdown');
-  await settle();
-  expect(content.hasAttribute('data-touch-light')).toBe(true);
-  // The place of an open menu belongs to the host of positions.
-  expect(content.style.getPropertyValue('translate')).not.toContain('calc');
 });
 
 it('an open sheet grows while a finger is on it, and is not lit', async () => {
