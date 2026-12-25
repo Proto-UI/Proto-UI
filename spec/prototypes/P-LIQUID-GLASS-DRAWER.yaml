@@ -3,8 +3,7 @@ type: prototype
 title: Liquid Glass Drawer projection
 status: draft
 since: 0.3.0-alpha.1
-lifecycleRationale:
-    Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
+lifecycleRationale: Draft catalog relation for an implemented family projection. Stable admission requires real consumers, browser/native and material-host evidence plus independent review; source presence, private package availability and intent frames are not release, conformance or Apple-equivalence admission.
 summary: Liquid Glass Drawer family over the Base Drawer protocol with functional sheet chrome.
 statement:
   en: The family composes the exported Base Drawer parts (Root, Trigger, Mask, Content, Title, Description, Close, Handle) plus Header and Footer, each consuming its matching hook once. DRAWER-SCROLL is the Content-owned semantic scroll declaration and DRAWER-ACCEPTED-SIDE is a read-only owner observation helper; neither is a rendered part or a cataloged family entity.
@@ -24,6 +23,10 @@ criteria:
   - id: P-LIQUID-GLASS-DRAWER-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
+  - id: P-LIQUID-GLASS-DRAWER-HELD
+    text:
+      zh-CN: 手指按住 Content 自身时，面板放大 0.87%，松开后恢复且不越过原尺寸。它不发光。减弱动态效果时不放大。
+      en: While a finger holds Content itself, the sheet grows by 0.87 %, and comes back without passing its size at rest in a visible way. It has no light. Reduced motion stops the growth.
 dependsOn:
   contracts:
     - C-AS-HOOK-0001
@@ -37,11 +40,16 @@ verifies:
   tests:
     - T-LIQUID-GLASS-DRAFT-OVERLAY-0001
 sources:
+  - path: packages/prototypes/liquid-glass/src/drawer/content.proto.ts
+  - path: packages/prototypes/liquid-glass/src/held-panel.proto.ts
   - path: packages/prototypes/liquid-glass/src/drawer/root.proto.ts
   - path: packages/prototypes/liquid-glass/src/drawer/index.ts
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Grow the held sheet.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Drawer projection cataloged as a draft family projection over the implemented source slice.

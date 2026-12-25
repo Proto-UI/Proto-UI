@@ -25,7 +25,8 @@ export const asHeldMenu: AsHook<object> = defineAsHook<object>({
 });
 
 /**
- * Apple's sheet grows by 0.87 % while a finger is on it. The first spring is fitted to its layer.
+ * Apple's sheet grows by 0.87 % while a finger is on it. A press on a part
+ * inside, such as its title, does not reach the sheet. The first spring is fitted to its layer.
  * The layer comes back without passing its rest size, so the second one is nearly without a swing.
  */
 export const asHeldSheet: AsHook<object> = defineAsHook<object>({

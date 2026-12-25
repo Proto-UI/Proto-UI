@@ -265,6 +265,8 @@ An open menu keeps its size while a row is held. The menu of the recording is 25
 | Pull, 80 pt to the right | 2.66 at its middle, top edge stays | none: the host places the menu with the same CSS property |
 | Labels | all paler, the red one too | all but red and grey ones |
 
+A sheet of 374 x 442 grows by 0.87 % while a finger is on it, 3.2 wide and 3.8 high. It overshoots by 5 % of that and settles within 0.25 s. After the release it is back at its rest size in 0.17 s and does not pass it. Its text keeps its opacity. Ours takes the growth. It has no light, because Apple's changes grey glass by only about 4 of 255, while our light for other parts brightens the whole shape and fades the text. The sideways pull, 0.33 for 80, is left out too. Apple's sheet also grows when the finger is on its grabber. Ours grows only when the finger is on the sheet itself, not on a part inside it.
+
 **Not built: hold to open.** Apple's menu button opens its menu after 0.5 s of holding. The finger can then slide to a row and let go to choose it. Ours opens when the finger lets go of the button, and a row needs a press of its own.
 
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.

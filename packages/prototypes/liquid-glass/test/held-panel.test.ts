@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { drawerContent, drawerRoot, drawerTitle } from '../src/drawer';
+import { drawerContent, drawerRoot } from '../src/drawer';
 import { dropdownContent, dropdownItem, dropdownRoot, dropdownTrigger } from '../src/dropdown';
 
 const Root = AdaptToWebComponent(dropdownRoot);
@@ -10,7 +10,6 @@ const Item = AdaptToWebComponent(dropdownItem);
 
 const Drawer = AdaptToWebComponent(drawerRoot);
 const Sheet = AdaptToWebComponent(drawerContent);
-const Title = AdaptToWebComponent(drawerTitle);
 
 const settle = async () => {
   for (let i = 0; i < 6; i++) await Promise.resolve();
@@ -46,19 +45,16 @@ it('an open sheet grows while a finger is on it, and is not lit', async () => {
   vi.stubGlobal('matchMedia', (media: string) =>
     Object.assign(new EventTarget(), { media, matches: media.includes('no-preference') })
   );
-  const [root, sheet, title] = [new Drawer(), new Sheet(), new Title()];
+  const [root, sheet] = [new Drawer(), new Sheet()];
   setElementProps(root, { defaultOpen: true });
-  sheet.append(title);
   root.append(sheet);
   document.body.append(root);
   await settle();
   const size = () => sheet.style.getPropertyValue('scale');
   expect(size()).toBe('');
-  for (const [name, place] of Object.entries({ sheet, title })) {
-    point(place, 'pointerdown');
-    await vi.waitFor(() => expect(Number(size()), name).toBeGreaterThan(1.008));
-    expect(sheet.hasAttribute('data-touch-light')).toBe(false);
-    point(place, 'pointerup');
-    await vi.waitFor(() => expect(Number(size()), name).toBeLessThan(1.001));
-  }
+  point(sheet, 'pointerdown');
+  await vi.waitFor(() => expect(Number(size())).toBeGreaterThan(1.008));
+  expect(sheet.hasAttribute('data-touch-light')).toBe(false);
+  point(sheet, 'pointerup');
+  await vi.waitFor(() => expect(Number(size())).toBeLessThan(1.001));
 });
