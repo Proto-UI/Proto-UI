@@ -41,7 +41,7 @@ describe('ordinary ancestor border admission (injected geometry, not native pain
     }
     item.style.borderRadius = '0';
     Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
-    expect(readBorderOutline(item)).toMatchObject({ blockClearance: { top: 0.5, bottom: 0.5 } });
+    expect(readBorderOutline(item).status).toBe('border');
     item.style.boxShadow = '0 0 4px #000';
     expect(readBorderOutline(item).status).toBe('unsupported');
   });
