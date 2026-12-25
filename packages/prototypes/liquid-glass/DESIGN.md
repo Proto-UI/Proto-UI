@@ -53,6 +53,39 @@ Apple uses one language of shapes on both systems and changes the density.
 - **Why not two libraries**: behaviour, names and accessibility would exist twice and drift apart.
 - **Numbers**: a macOS form lands only with numbers measured on macOS. No capture, no macOS form.
 
+## How parts move
+
+These are Apple's springs, written as response / damping and measured on the iOS 26.2 simulator. Our parts do not use all of them yet. The full rules and their errors are in [controls.md](../../../experiments/apple-glass-reference/controls.md).
+
+| Part | Opens or starts | Closes or ends |
+| --- | --- | --- |
+| Popover from a toolbar button | the button becomes the panel, 0.34 / 0.80 | 0.30 / 0.80 |
+| Menu from a button | the button melts into the menu, 0.35 / 0.76 | 0.49 / 0.80 |
+| Popover with an arrow | grows out of the tip and fades, 0.345 / 0.80 | 0.37 / 0.85 |
+| Alert | shrinks from 1.2 and fades, 0.275 / 1 | only fades, 0.275 / 1 |
+| Sheet | slides up, 0.34 / 1 | slides down, 0.34 / 1 |
+| Selected part of a tab bar | becomes a clear lens, 0.29 / 0.85 | slides to the tab, 0.41 / 0.88 |
+
+- **Rule**: a panel comes from what opened it. It does not appear beside it.
+- **Rule**: a dragged knob or lens stretches with its acceleration, not with its speed.
+- **Rule**: two pieces of glass merge by one shared outline, never by one lying over the other.
+- **Rule**: with "reduce motion" a panel only fades or appears at once. Apple's popovers and alert drop the growth too, but its menu still melts and its sheet still slides.
+- **macOS**: no motion is measured yet, so none of these numbers is a macOS number.
+
+## What Apple says
+
+The last column is the goal. Not every part was checked against it.
+
+| Topic | Statement | Rule for this family |
+| --- | --- | --- |
+| [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) | No Liquid Glass in the content layer, except controls while they are touched; use it sparingly | glass only on parts that float |
+| [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) | One or two prominent buttons per view; a destructive action is never the primary one | one blue fill, red is text |
+| [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) | Controls: iOS 44, at least 28; macOS 28, at least 20 | the area that reacts is 44 for a finger, also when the drawing is smaller |
+| [Alerts](https://developer.apple.com/design/human-interface-guidelines/alerts) | Up to three buttons; Cancel at the start of a row or at the bottom of a stack | the same |
+| [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles) | On iOS a switch only in a row of a list; elsewhere a button that stays on | the same for demos and forms |
+| [Popovers](https://developer.apple.com/design/human-interface-guidelines/popovers) | One at a time, none out of another, none for a warning | the same for demos |
+| [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) | People can cancel it and need not wait for it | a new command starts from the current place and speed |
+
 ## Where we differ on purpose
 
 - Text has a contrast of at least 4.5:1. Apple's placeholder and secondary text are paler.
