@@ -13,7 +13,15 @@ import type {
 } from './types';
 import drawerRoot from './root.proto';
 import drawerFooterProto, { asDrawerFooter as asDrawerFooterProto } from './footer.proto';
-import type { DrawerFooterAsHookContract, DrawerFooterExposes, DrawerFooterProps } from './types';
+import drawerHeaderProto, { asDrawerHeader as asDrawerHeaderProto } from './header.proto';
+import type {
+  DrawerFooterAsHookContract,
+  DrawerFooterExposes,
+  DrawerFooterProps,
+  DrawerHeaderAsHookContract,
+  DrawerHeaderExposes,
+  DrawerHeaderProps,
+} from './types';
 
 export type {
   DrawerHandleProps,
@@ -78,7 +86,17 @@ export { asDrawerHandle, useDrawerHandleEdgeStyle, default as drawerHandle } fro
 
 export default drawerRoot;
 
-export { asDrawerHeader, default as drawerHeader } from './header.proto';
+export const asDrawerHeader: AsHookCaller<
+  DrawerHeaderProps,
+  DrawerHeaderExposes,
+  DrawerHeaderAsHookContract
+> = asDrawerHeaderProto as unknown as AsHookCaller<
+  DrawerHeaderProps,
+  DrawerHeaderExposes,
+  DrawerHeaderAsHookContract
+>;
+export const drawerHeader: Prototype<DrawerHeaderProps, DrawerHeaderExposes> =
+  drawerHeaderProto as Prototype<DrawerHeaderProps, DrawerHeaderExposes>;
 export type { DrawerHeaderProps, DrawerHeaderExposes, DrawerHeaderAsHookContract } from './types';
 
 export const asDrawerFooter: AsHookCaller<
