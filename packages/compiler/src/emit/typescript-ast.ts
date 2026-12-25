@@ -347,6 +347,36 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     return call(member(stripped, 'toLowerCase'));
   },
   'text.fromNumber': ([value]) => call(identifier('String'), [value!]),
+  'list.contains': ([values, item]) => call(member(values!, 'includes'), [item!]),
+  'list.unique': ([values]) =>
+    call(member(identifier('Array'), 'from'), [
+      f.createNewExpression(identifier('Set'), undefined, [values!]),
+    ]),
+  'list.without': ([values, item]) =>
+    call(member(values!, 'filter'), [
+      f.createArrowFunction(
+        undefined,
+        undefined,
+        [
+          f.createParameterDeclaration(
+            undefined,
+            undefined,
+            f.createIdentifier('entry'),
+            undefined,
+            undefined
+          ),
+        ],
+        undefined,
+        f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+        f.createBinaryExpression(
+          f.createIdentifier('entry'),
+          ts.SyntaxKind.ExclamationEqualsEqualsToken,
+          item!
+        )
+      ),
+    ]),
+  'list.take': ([values, count]) =>
+    call(member(values!, 'slice'), [f.createNumericLiteral(0), count!]),
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

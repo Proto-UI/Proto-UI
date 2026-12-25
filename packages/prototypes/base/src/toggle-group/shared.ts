@@ -1,6 +1,7 @@
 import {
   createAnatomyFamily,
   createContextKey,
+  list,
   type AnatomyFamily,
   type Option,
 } from '@proto.ui/core/authoring';
@@ -47,19 +48,9 @@ export type ToggleGroupFamily =
 export const TOGGLE_GROUP_CONTEXT = createContextKey<ToggleGroupContext>('base-toggle-group');
 
 export function containsString(values: readonly string[], target: string): boolean {
-  for (let index = 0; index < values.length; index++) {
-    if (values[index] === target) return true;
-  }
-  return false;
+  return list.contains(values, target);
 }
 
 export function normalizeValues(value: readonly string[], multiple: boolean): string[] {
-  let result: string[] = [];
-  for (let index = 0; index < value.length; index++) {
-    const item = value[index];
-    if (item === '' || containsString(result, item)) continue;
-    if (!multiple && result.length >= 1) continue;
-    result = [...result, item];
-  }
-  return result;
+  return list.take(list.without(list.unique(value), ''), multiple ? 1000000000 : 1);
 }

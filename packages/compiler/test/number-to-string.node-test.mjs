@@ -740,3 +740,53 @@ test('GPUI Rust format_number matches ECMAScript String(value) on exact tie-brea
     );
   }
 });
+
+const LIST_OPERATIONS_SOURCE = `import { definePrototype, list } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'list-operations-probe',
+  setup(def) {
+    const props = def.props.define({
+      values: { type: 'string-list', default: ['', 'a', 'b', 'a'], empty: 'fallback' },
+      item: { type: 'string', default: 'b', empty: 'fallback' },
+    });
+    const unique = def.derive('unique', read => list.unique(read.get(props.values)));
+    const without = def.derive('without', read => list.without(read.get(props.values), ''));
+    const taken = def.derive('taken', read => list.take(read.get(props.values), 2));
+    const hasItem = def.derive('hasItem', read => list.contains(read.get(props.values), read.get(props.item)));
+    def.expose.state('unique', unique);
+    def.expose.state('without', without);
+    def.expose.state('taken', taken);
+    def.expose.state('hasItem', hasItem);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`;
+
+test('list operations lower to typed capOps and compile cleanly across all 6 formal targets', () => {
+  const ir = produce(LIST_OPERATIONS_SOURCE, 'PortableListOps');
+  assert.doesNotThrow(() => validateComponent(ir));
+  const serialized = JSON.stringify(ir);
+  for (const op of ['contains', 'unique', 'without', 'take']) {
+    assert.match(serialized, new RegExp(`"kind":"capOp","cap":"list","op":"${op}"`));
+  }
+  for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
+    const code = emit(ir);
+    assert.ok(code.length > 0, `${target} emitted non-empty output`);
+    if (target in WEB_EMITTERS) {
+      typecheckNativeModule(code, target);
+      assert.match(code, /\.includes\(/, `${target} emits list.contains`);
+      assert.match(code, /Array\.from\(new Set\(/, `${target} emits list.unique`);
+      assert.match(code, /\.filter\(/, `${target} emits list.without`);
+      assert.match(code, /\.slice\(/, `${target} emits list.take`);
+    } else if (target === 'flutter') {
+      assert.match(code, /protoListUnique/, 'flutter emits protoListUnique');
+      assert.match(code, /protoListWithout/, 'flutter emits protoListWithout');
+      assert.match(code, /protoListTake/, 'flutter emits protoListTake');
+    } else if (target === 'gpui') {
+      assert.match(code, /p::list_contains/, 'gpui emits p::list_contains');
+      assert.match(code, /p::list_unique/, 'gpui emits p::list_unique');
+      assert.match(code, /p::list_without/, 'gpui emits p::list_without');
+      assert.match(code, /p::list_take/, 'gpui emits p::list_take');
+    }
+  }
+});
