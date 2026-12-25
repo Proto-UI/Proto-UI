@@ -20,11 +20,14 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
+  admitGpuiStyleVariable,
   gpuiNamedByDescendants,
   gpuiRole,
   gpuiRoleChoices,
   isActivationSurface,
+  isGpuiPercentageWidthToken,
 } from '../targets/gpui-admission.ts';
+import type { StyleVariable } from '../style-variables.ts';
 import {
   path,
   type Bound,
@@ -258,6 +261,8 @@ interface GpuiCapabilities {
   /** Each of these takes the focus away. */
   readonly focusBlocks: readonly string[];
   readonly styleRules: readonly { readonly when: string; readonly style: string }[];
+  /** Exposed number projection whose `--pui-percentage` paints pure percentage width. */
+  readonly percentageWidthFn: string | undefined;
   /** Glass in place of the background of the root, and when the root asks for which. */
   readonly material:
     | {
@@ -304,7 +309,11 @@ export const gpuiRootPresses = (body: ComponentBody): boolean =>
     capabilityOf(body.capabilities, 'accessible')?.callback
   );
 
-export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis): GpuiCapabilities {
+export function resolveGpuiCapabilities(
+  body: ComponentBody,
+  info: BodyAnalysis,
+  styleVariables: readonly StyleVariable[] = []
+): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
   const focus = capabilityOf(body.capabilities, 'focus');
   const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
@@ -384,6 +393,7 @@ export function resolveGpuiCapabilities(body: ComponentBody, info: BodyAnalysis)
     hidden,
     focusBlocks: [focusDisabled, hidden].filter((fn) => fn !== undefined),
     styleRules,
+    percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
@@ -827,21 +837,52 @@ function literalTokenValues(e: Expr): string[] | undefined {
   return out;
 }
 
+/** Paint a pure percentage width directly; the token resolver only sees static tokens. */
+function applyPercentageWidth(b: RustBody, fn: string): Stmt {
+  return gpuiAssign(
+    rField(rField(rMethod(node, 'style'), 'size'), 'width'),
+    rCall('Some', [
+      rCall('g::Length::Definite', [
+        rCall('g::DefiniteLength::Fraction', [
+          {
+            kind: 'cast',
+            expr: rBin('/', b.value(fn, 'self').e, { kind: 'float', value: 100 }),
+            to: rType('f32'),
+          },
+        ]),
+      ]),
+    ])
+  );
+}
+
 /** Resolve style tokens onto the node. A scoped view takes its resolver from the scope. */
-function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] {
+function applyGpuiTokens(
+  b: RustBody,
+  tokens: Expr,
+  scoped: boolean,
+  timed: boolean,
+  percentageWidthFn?: string
+): Stmt[] {
   const literal = literalTokenValues(tokens);
   if (literal) {
-    if (!scoped && !timed && literal.length === 1) {
+    const paintWidth = percentageWidthFn !== undefined && literal.some(isGpuiPercentageWidthToken);
+    const plain = paintWidth
+      ? literal.filter((value) => !isGpuiPercentageWidthToken(value))
+      : literal;
+    const width = paintWidth ? [applyPercentageWidth(b, percentageWidthFn)] : [];
+    if (plain.length === 0) return width;
+    if (!scoped && !timed && plain.length === 1) {
       return [
         gpuiStmt(
-          rCall(rField(rPath('self'), 'resolve_token'), [rStr(literal[0]!), rMethod(node, 'style')])
+          rCall(rField(rPath('self'), 'resolve_token'), [rStr(plain[0]!), rMethod(node, 'style')])
         ),
+        ...width,
       ];
     }
-    const tokens: Expr = {
+    const tokenList: Expr = {
       kind: 'unary',
       op: '&',
-      expr: { kind: 'array', items: literal.map((value) => ({ kind: 'str', value })) },
+      expr: { kind: 'array', items: plain.map((value) => ({ kind: 'str', value })) },
     };
     const resolve = scoped
       ? rMethod(rField(rField(rPath('self'), 'scope'), 'resolve_token'), 'as_deref')
@@ -852,14 +893,15 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] 
           timed ? 'p::style_tokens_timed' : 'p::style_tokens',
           timed
             ? [
-                tokens,
+                tokenList,
                 resolve,
                 rMethod(node, 'style'),
                 { kind: 'unary', op: '&mut', expr: rPath('timing') },
               ]
-            : [tokens, resolve, rMethod(node, 'style')]
+            : [tokenList, resolve, rMethod(node, 'style')]
         )
       ),
+      ...width,
     ];
   }
   const resolve = (resolver: Expr): Stmt[] => [
@@ -878,7 +920,8 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] 
       },
     }),
   ];
-  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
+  const width = percentageWidthFn ? [applyPercentageWidth(b, percentageWidthFn)] : [];
+  if (!scoped) return [...resolve(rField(rPath('self'), 'resolve_token')), ...width];
   return [
     gpuiStmt({
       kind: 'if',
@@ -889,6 +932,7 @@ function applyGpuiTokens(tokens: Expr, scoped: boolean, timed: boolean): Stmt[] 
       },
       then: { stmts: resolve(rPath('r')) },
     }),
+    ...width,
   ];
 }
 
@@ -1120,11 +1164,20 @@ export function applyGpuiPreChildCapabilities(
       pat: rIdent('timing', true),
       init: rCall('p::Timing::default'),
     });
-  if (el.style) lines.push(...applyGpuiTokens(b.value(el.style, 'self').e, scoped, timed));
+  if (el.style)
+    lines.push(
+      ...applyGpuiTokens(b, b.value(el.style, 'self').e, scoped, timed, caps.percentageWidthFn)
+    );
   if (root) {
     for (const rule of caps.styleRules) {
       const cond = b.value(rule.when, 'self').e;
-      const tokens = applyGpuiTokens(b.value(rule.style, 'self').e, scoped, timed);
+      const tokens = applyGpuiTokens(
+        b,
+        b.value(rule.style, 'self').e,
+        scoped,
+        timed,
+        caps.percentageWidthFn
+      );
       if (cond.kind === 'bool' && cond.value) lines.push(...tokens);
       else lines.push(gpuiStmt({ kind: 'if', cond, then: { stmts: tokens } }));
     }

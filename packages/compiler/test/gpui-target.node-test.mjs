@@ -700,6 +700,30 @@ test('GPUI refuses to turn a non-button into a button for a pressed state', () =
     );
 });
 
+test('GPUI paints pure --pui-percentage width tokens as a width fraction and refuses other variable reads', () => {
+  const indicator = officialPart('brutalist/meter/indicator');
+  assert.deepEqual(indicator.diagnostics, []);
+  const rust = emitGpui(indicator.component);
+  assert.match(rust, /g::DefiniteLength::Fraction\(/);
+  assert.doesNotMatch(rust, /w-\[calc\(var\(--pui-percentage\)\*1%\)\]/);
+
+  // Only pure percentage width tokens lower; a height read has no admitted mapping.
+  const heightRead = JSON.parse(
+    JSON.stringify(indicator.component).replaceAll(
+      'w-[calc(var(--pui-percentage)*1%)]',
+      'h-[calc(var(--pui-percentage)*1%)]'
+    )
+  );
+  assert.throws(
+    () => emitGpui(heightRead),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.match(error.message, /--pui-percentage/);
+      return true;
+    }
+  );
+});
+
 // Node 24: node --test packages/compiler/test/gpui-target.node-test.mjs
 // Set PROTO_UI_GPUI_CONSUMER_DIR to retain the generated crate after success.
 /** A reader whose style rule holds while the provided level is `raised`. */
@@ -1231,6 +1255,16 @@ test('external Rust consumer renders and interacts with generated views in headl
       new URL('packages/prototypes/liquid-glass/src/button/button.proto.ts', repository)
     ),
   });
+  for (const part of ['brutalist/meter/indicator', 'shadcn/progress/indicator']) {
+    const [library, family, leaf] = part.split('/');
+    parts.push({
+      module: `${library}_${family}_${leaf}`,
+      publicName: 'Part',
+      fileName: fileURLToPath(
+        new URL(`packages/prototypes/${library}/src/${family}/${leaf}.proto.ts`, repository)
+      ),
+    });
+  }
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),

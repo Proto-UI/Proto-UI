@@ -33,8 +33,21 @@ import {
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
-import { refuseStyleVariables } from '../style-variables.ts';
+import { refuseStyleVariables, type StyleVariable } from '../style-variables.ts';
 import { reject } from './validate.ts';
+
+/** A width utility whose whole value is the percentage of the element's own width. */
+const PERCENTAGE_WIDTH_TOKEN = /^w-\[calc\(_*var\(--pui-percentage\)_*\*_*1%_*\)\]$/;
+
+/** Whether the token sets width to `var(--pui-percentage)` percent and nothing else. */
+export const isGpuiPercentageWidthToken = (token: string): boolean =>
+  PERCENTAGE_WIDTH_TOKEN.test(token);
+
+/** Whether GPUI paints the variable directly as a root width fraction instead of a token. */
+export const admitGpuiStyleVariable = (variable: StyleVariable): boolean =>
+  variable.name === '--pui-percentage' &&
+  variable.tokens.length > 0 &&
+  variable.tokens.every(isGpuiPercentageWidthToken);
 
 /** Whether a node is an activation surface: focusable, clickable and a button unless it names a role. */
 export const isActivationSurface = (
@@ -183,7 +196,7 @@ function admitAnatomyLookups(unit: LoweredUnit, shared?: SharedModules): void {
 
 export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
   const bodies = componentBodies(unit.ir);
-  refuseStyleVariables('GPUI', unit.styleVariables);
+  refuseStyleVariables('GPUI', unit.styleVariables, admitGpuiStyleVariable);
   admitAnatomyLookups(unit, shared);
   const byId = new Map(bodies.map((body) => [body.id, body]));
   /** Every component below this one. */
