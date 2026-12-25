@@ -17,10 +17,6 @@ import {
 } from './shared';
 import type { AccordionReason, AccordionTriggerHookResult } from './types';
 
-type Modifiers = Pick<KeyFacts, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'>;
-const modified = (event: Modifiers) =>
-  event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-
 /** Where a key moves among the headers: 0 stays, 1 and -1 step, 2 and -2 jump to an end. */
 function headerMove(key: string, horizontal: boolean, rtl: boolean): number {
   if (key === 'Home') return -2;
@@ -86,7 +82,14 @@ export const asAccordionTrigger: AsHook<AccordionTriggerHookResult> =
       };
       const commit = def.action<[PressCommitFacts], void>('commit', (run, event) => {
         run.set(pressed, false);
-        if (modified(event) || (event.key === 'Enter' && run.get(repeating))) return;
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          (event.key === 'Enter' && run.get(repeating))
+        )
+          return;
         request(run, event.key === '' ? 'pointer' : 'keyboard');
       });
       const activate = def.action('activate', (run) => request(run, 'programmatic'));
@@ -94,7 +97,15 @@ export const asAccordionTrigger: AsHook<AccordionTriggerHookResult> =
         run.set(repeating, event.repeat);
         const root = run.get(group);
         const delta = headerMove(event.key, run.get(horizontal), run.get(rtl));
-        if (delta === 0 || root.kind === 'none' || modified(event)) return;
+        if (
+          delta === 0 ||
+          root.kind === 'none' ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey
+        )
+          return;
         if (run.get(disabled) || !run.get(focus.focused)) return;
         const headers = run.anatomy.order
           .partsOf(ACCORDION_FAMILY, 'trigger')
@@ -127,7 +138,7 @@ export const asAccordionTrigger: AsHook<AccordionTriggerHookResult> =
         preventDefault: (read, event) =>
           !read.get(disabled) &&
           read.get(focus.focused) &&
-          !modified(event) &&
+          !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) &&
           (event.key === ' ' || headerMove(event.key, read.get(horizontal), read.get(rtl)) !== 0),
       });
       def.event.on(

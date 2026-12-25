@@ -158,9 +158,15 @@ const targets = {
     ],
     compiles: gpui,
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+          `${library}/accordion/item`,
+          `${library}/accordion/trigger`,
+        ]),
+      ],
     },
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -181,9 +187,15 @@ const targets = {
       'liquid-glass/toggle/toggle motion',
     ],
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+          `${library}/accordion/item`,
+          `${library}/accordion/trigger`,
+        ]),
+      ],
     },
     compiles: [
       ...gpui,
@@ -214,10 +226,14 @@ const targets = {
           (library) => `${library}/toggle-group/root`
         ),
         'liquid-glass/surface/root',
+        ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+          (library) => `${library}/accordion/trigger`
+        ),
       ],
     },
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
       'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
@@ -294,16 +310,23 @@ const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
   vue2: { emit: emitVue2, ...web },
-  'web-components': { emit: emitWebComponents, ...web },
+  'web-components': {
+    emit: emitWebComponents,
+    rejects: {
+      'host-lowering': [
+        'base/selectable-row/root',
+        'brutalist/accordion/trigger',
+        'shadcn/accordion/trigger',
+      ],
+    },
+  },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 377;
+const partCount = 385;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-    `${library}/accordion/item`,
     `${library}/accordion/root`,
-    `${library}/accordion/trigger`,
   ]),
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
@@ -314,7 +337,6 @@ const withUnresolvedNames = [
   'base/src/accordion/item.proto.ts',
   'base/src/accordion/root.proto.ts',
   'base/src/accordion/shared.ts',
-  'base/src/accordion/trigger.proto.ts',
   'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
   'base/src/fieldset/index.ts',

@@ -40,6 +40,7 @@ export const ACCORDION_ITEM_FAMILY = createAnatomyFamily('base-accordion-item', 
 
 export type AccordionContext = {
   openItems: string[];
+  openCount: number;
   disabled: boolean;
   allowEmpty: boolean;
   orientation: 'vertical' | 'horizontal';
@@ -74,12 +75,23 @@ export function rejectDuplicateItems(run: ActionContext): void {
   }
 }
 
-export function rejectDuplicateParts(
-  run: ActionContext,
-  role: 'heading' | 'trigger' | 'content'
-): void {
-  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, role).length <= 1) return;
-  throw Object.assign(new Error(`Accordion Item permits one ${role}.`), {
+export function rejectDuplicateHeading(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'heading').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one heading.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateTrigger(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'trigger').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one trigger.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateContent(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'content').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one content.'), {
     code: 'ACCORDION_DUPLICATE_PART',
   });
 }
