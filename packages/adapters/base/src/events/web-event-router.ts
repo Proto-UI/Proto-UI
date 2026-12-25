@@ -1,6 +1,7 @@
 import type { SemanticEventType } from '@proto.ui/types';
 import {
   clearKeyboardPressOwner,
+  focusOfKeyboardEvent,
   KEYBOARD_PRESS_OWNER,
   markBridgedKeyboardReset,
   retainNativeKeyboardReset,
@@ -292,7 +293,7 @@ export function createWebProtoEventRouter(opt: {
     if (shouldRouteToCurrentRoot(native)) return true;
     const pathIncludesRoot =
       typeof native.composedPath === 'function' && native.composedPath().includes(rootEl);
-    if (!pathIncludesRoot) return isWithinRoot(native.target) && hasFocusedDescendant();
+    if (!pathIncludesRoot) return isWithinRoot(native.target) && hasFocusedDescendant(native);
     const triggerOwner = resolveOwningTrigger(native, { includeActiveFallback: false });
     if (triggerOwner === REJECTED_TRIGGER_ROUTE) return false;
     if (triggerOwner && triggerOwner !== (opt.instanceToken ?? rootEl)) return false;
@@ -504,7 +505,7 @@ export function createWebProtoEventRouter(opt: {
     const resolved = resolveTarget ? resolveTarget() : resolve(native.target);
     if (resolved) return resolved;
     if (options?.includeActiveFallback === false) return null;
-    return resolve(rootEl.ownerDocument.activeElement);
+    return resolve(focusOfKeyboardEvent(native, rootEl.ownerDocument));
   }
 
   function semanticRouteOwner(
@@ -565,8 +566,8 @@ export function createWebProtoEventRouter(opt: {
     if (opt.isSemanticEventRouteCandidate) {
       const targets = typeof native.composedPath === 'function' ? native.composedPath() : [];
       if (native.target) targets.push(native.target);
-      if (options?.includeActiveFallback !== false && rootEl.ownerDocument.activeElement)
-        targets.push(rootEl.ownerDocument.activeElement);
+      const focus = focusOfKeyboardEvent(native, rootEl.ownerDocument);
+      if (options?.includeActiveFallback !== false && focus) targets.push(focus);
       if (!opt.isSemanticEventRouteCandidate(rootEl, targets)) return false;
     }
     const triggerOwner = resolveOwningTrigger(native, options);
@@ -631,8 +632,8 @@ export function createWebProtoEventRouter(opt: {
     if (seen instanceof Set) seen.delete(rootEl);
   }
 
-  function hasFocusedDescendant() {
-    const active = rootEl.ownerDocument.activeElement;
+  function hasFocusedDescendant(native: Event) {
+    const active = focusOfKeyboardEvent(native, rootEl.ownerDocument);
     return isDomNode(active) && rootEl.contains(active);
   }
 
