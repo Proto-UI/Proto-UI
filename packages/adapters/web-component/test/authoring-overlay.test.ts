@@ -9,7 +9,7 @@ import {
 } from '@proto.ui/core/authoring';
 
 const FAMILY = createAnatomyFamily('AuthoringOverlay', {
-  roles: { root: { cardinality: { min: 1, max: 1 } }, anchor: {}, layer: {} },
+  roles: { root: {}, anchor: {}, layer: {} },
   relations: [
     { kind: 'contains', parent: 'root', child: 'anchor' },
     { kind: 'contains', parent: 'root', child: 'layer' },
@@ -40,8 +40,8 @@ const layer = definePrototype({
       open: { type: 'boolean', default: false },
       protect: { type: 'boolean', default: false },
       duration: { type: 'number', default: 0 },
-      side: { type: 'string', options: ['top', 'bottom'], default: 'bottom' },
-      by: { type: 'string', options: ['keyboard', 'pointer'], default: 'keyboard' },
+      side: { type: 'enum', options: ['top', 'bottom'], default: 'bottom' },
+      by: { type: 'enum', options: ['keyboard', 'pointer'], default: 'keyboard' },
     });
     const dismiss = def.action<[DismissReason], void>('dismiss', (_run, reason) => {
       asked.push(reason);

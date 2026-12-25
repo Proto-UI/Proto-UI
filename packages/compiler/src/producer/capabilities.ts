@@ -77,13 +77,6 @@ export function lowerCap<K extends IR.CapabilityKind>(
     } else if (spec.policies && Object.hasOwn(spec.policies, name)) {
       const handle = host.asHandle(v);
       if (handle.kind !== 'value') {
-        if (!host.valuesIn(handle, spec.policies[name]!))
-          rejectSource(
-            DIAGNOSTIC_CODES.capabilityPolicy,
-            'capability-policy',
-            at,
-            `A ${kind} ${name} handle must read only ${spec.policies[name]!.join(' or ')}.`
-          );
         inputs.push({
           name,
           fn: host.readOf(comp, `${kind}_${name}`, handle, 'text', at),
