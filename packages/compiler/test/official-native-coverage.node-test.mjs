@@ -163,6 +163,9 @@ const targets = {
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
         ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/accordion/root`
+        ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
@@ -194,6 +197,9 @@ const targets = {
       'host-lowering': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
           (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/accordion/root`
         ),
         ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
           `${library}/accordion/item`,
@@ -236,6 +242,9 @@ const targets = {
         'liquid-glass/surface/root',
         ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
           (library) => `${library}/accordion/trigger`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/accordion/root`
         ),
         'liquid-glass/accordion/content',
         'liquid-glass/accordion/heading',
@@ -337,12 +346,9 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 391;
-/** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
+const partCount = 396;
+/** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
-  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-    (library) => `${library}/accordion/root`
-  ),
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
@@ -351,7 +357,6 @@ const withoutIR = [
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/accordion/item.proto.ts',
-  'base/src/accordion/root.proto.ts',
   'base/src/accordion/shared.ts',
   'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
