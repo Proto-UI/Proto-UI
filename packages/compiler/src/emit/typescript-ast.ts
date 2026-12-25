@@ -402,6 +402,8 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
       ),
       [values!, item!]
     ),
+  'list.append': ([values, item]) =>
+    f.createArrayLiteralExpression([f.createSpreadElement(values!), item!]),
   'list.take': ([values, count]) =>
     call(member(values!, 'slice'), [
       f.createNumericLiteral(0),

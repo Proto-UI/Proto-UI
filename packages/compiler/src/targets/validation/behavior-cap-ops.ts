@@ -26,6 +26,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.contains': 2,
   'list.unique': 1,
   'list.without': 2,
+  'list.append': 2,
   'list.take': 2,
   'anatomy.partsOf': 2,
   'anatomy.indexOfSelf': 1,
@@ -96,7 +97,7 @@ export function checkCapOpExpr(
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
     const item = 'text';
-    if (e.op === 'contains' || e.op === 'without') takes(1, item);
+    if (e.op === 'contains' || e.op === 'without' || e.op === 'append') takes(1, item);
     if (e.op === 'take') takes(1, 'number');
     return e.op === 'contains' ? 'bool' : listType;
   }
