@@ -48,7 +48,6 @@ sources:
   - path: packages/modules/rule/src/impl.ts
   - path: packages/modules/rule-expose-state-web/src/create.ts
   - path: packages/runtime/src/kernel/handles/def.ts
-  - path: experiments/material-specializer/shared-intent.mjs
 openQuestions:
   - id: C-RULE-INTENT-FEEDBACK-MATERIAL-0001-Q-HOST
     question: Which actual Adapter and Compiler backend proves complete source-bound paint from the shared contribution path?

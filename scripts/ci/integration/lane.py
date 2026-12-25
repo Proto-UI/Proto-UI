@@ -34,7 +34,6 @@ def inventory():
         ],
         "ci-production-suites": ["production-search"],
         "package-budget-evidence": ["whole-entry-budgets"],
-        "material-source-specializer": ["source-and-host"],
         "shadcn-style-source": ["inspect-source"],
         "effect-graph-model": ["inspect-models"],
         "intranet-preview-checks": ["preview"],

@@ -1,9 +1,8 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asButton, type ButtonExposes, type ButtonProps } from '@proto.ui/prototypes-base/button';
-import { declareMaterial } from './module';
+import { declareMaterial } from '@proto.ui/module-feedback/internal/owned-slot';
 
-// This experimental Prototype is deliberately not in the public family catalog.
-// The private specializer must admit/consume its declaration explicitly.
+// Private owned-material prototype fixture for adapter sink and integration tests.
 export default definePrototype<ButtonProps, ButtonExposes>({
   name: 'experimental-owned-material-button',
   modules: [
