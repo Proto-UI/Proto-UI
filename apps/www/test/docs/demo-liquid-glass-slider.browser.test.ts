@@ -36,6 +36,8 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
       await expect
         .poll(() => knob.getAttribute('data-material-reason'), { timeout: 10_000 })
         .not.toBe('no-active-material-candidate');
+      const width = () => knob.evaluate((element) => element.getBoundingClientRect().width);
+      await expect.poll(width, { timeout: 10_000 }).toBeCloseTo(1.55 * 37, 1);
       const seen = new Set<string>();
       const pictures = new Set<string>();
       for (let step = 0; step < 12; step++) {
@@ -60,6 +62,7 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
       await expect
         .poll(() => knob.getAttribute('data-material-quality'), { timeout: 10_000 })
         .toBe('opaque-fallback');
+      await expect.poll(width, { timeout: 10_000 }).toBeCloseTo(37, 1);
       return { seen: [...seen], pictures: pictures.size };
     };
 
