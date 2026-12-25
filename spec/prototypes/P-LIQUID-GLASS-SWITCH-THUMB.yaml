@@ -13,7 +13,7 @@ criteria:
       en: Invoke asSwitchThumb() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-SWITCH-THUMB-VISUAL
     text:
-      en: "Passive thumb paint and position only; no value, focus, input or event ownership and no material. Apple's thumb is glass while it is touched; this projection does not draw that."
+      en: 'Passive thumb paint, position and motion; no value, focus, input or event ownership. At rest the thumb is white and asks for no glass. While the Root is held and not disabled, the thumb asks for the lens variant with a fade, and grows about its own middle by 1.58; where motion is not wanted it keeps its size. `material: opaque` keeps it white.'
   - id: P-LIQUID-GLASS-SWITCH-THUMB-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -42,6 +42,9 @@ revisions:
   - version: 0.4.0-alpha.0
     change: revised
     summary: Took the size and travel of the iOS 26.2 knob; black on the strong green in dark mode.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Turned the held thumb into the lens, with the measured growth, fade and slide.
 tags:
   - prototype
   - liquid-glass
