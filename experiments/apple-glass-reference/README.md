@@ -76,7 +76,7 @@ The set `matrix` holds the many scenes that a copy of the effect is judged by. [
 
 ## Fit
 
-The set `magnet` pulls the finger away from a held part, and its log holds the place, size and transform of every layer for each display frame. `fit/layers.py` turns that log into one table per gesture. `flick` lets go of a moving knob and films the light under a finger. `pointer` moves the pointer of an iPad over the controls and has not run yet.
+The set `magnet` pulls the finger away from a held part, and its log holds the place, size and transform of every layer for each display frame. `fit/layers.py` turns that log into one table per gesture. `flick` lets go of a moving knob and films the light under a finger. `fit/stretch.py` checks the rule for the shape of the knob against its log. `pointer` moves the pointer of an iPad over the controls and has not run yet.
 
 `fit/` holds the tools that turned the frames into numbers. They need Python with NumPy and Pillow, and count colours from 0 to 255. They are kept as they were used, for whoever continues the fit.
 

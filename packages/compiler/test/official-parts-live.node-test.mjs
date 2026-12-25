@@ -385,7 +385,7 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Email' },
-        has: ['h-[34px]', 'rounded-[5px]', 'border-field-border', 'bg-field'],
+        has: ['h-12', 'rounded-[24px]', 'border-transparent', 'bg-field'],
         is: { tag: 'input', role: 'textbox' },
       },
       {
@@ -405,7 +405,7 @@ const parts = {
     steps: [
       {
         props: { placeholder: 'Notes' },
-        has: ['resize-y', 'rounded-[5px]', 'border-field-border', 'bg-field'],
+        has: ['resize-y', 'rounded-[24px]', 'border-transparent', 'bg-field'],
         is: { tag: 'textarea', role: 'textbox' },
       },
       {

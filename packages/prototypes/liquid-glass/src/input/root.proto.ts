@@ -9,7 +9,7 @@ const inputRoot = definePrototype({
     const contrast = def.meta.preference('preference.contrast');
     def.rule({
       when: () => true,
-      style: tw('block h-[34px] w-full min-w-0', FIELD),
+      style: tw('block h-12 w-full min-w-0', FIELD),
     });
     def.rule({ when: (r) => r.get(contrast) === 'more', style: tw(FIELD_STRONG) });
     def.rule({ when: (r) => r.get(focusVisible), style: tw(FIELD_FOCUS) });

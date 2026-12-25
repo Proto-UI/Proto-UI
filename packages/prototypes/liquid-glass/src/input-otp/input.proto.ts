@@ -31,7 +31,7 @@ export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
     def.lifecycle.onCreated(syncInvalid);
     def.lifecycle.onMounted(syncInvalid);
     def.feedback.style.use(
-      tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
+      tw('block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
     );
     def.rule({
       when: (w) => w.meta('preference.contrast').eq('more'),
