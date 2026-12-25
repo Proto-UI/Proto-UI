@@ -68,6 +68,8 @@ export type PreferenceValues = Readonly<{
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
   /** Whether this host can blur what is behind a surface. */
   'styleSupport.backdropBlur4px': 'supported' | 'unsupported' | 'unknown';
+  /** Which drawing of a control fits: for a finger (`coarse`) or for a pointer (`fine`). */
+  'preference.controlProfile': 'coarse' | 'fine' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',

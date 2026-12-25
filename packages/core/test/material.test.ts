@@ -74,6 +74,20 @@ describe('shared finite material intent vectors', () => {
   });
 });
 
+it('lets only the lens show its backdrop smaller, by shares between 0 and 1', () => {
+  const minify = { x: 0.88, y: 0.77, rest: 0.63 };
+  const lens = { intent: 'liquid-glass', variant: 'lens' };
+  expect(snapshotMaterialCandidate({ ...lens, minify })).toEqual({ ...lens, minify });
+  for (const wrong of [
+    { intent: 'liquid-glass', minify },
+    { ...lens, minify: { ...minify, y: 0 } },
+    { ...lens, minify: { ...minify, x: 1 } },
+    { ...lens, minify: { ...minify, rest: 1 } },
+    { ...lens, minify: { x: 0.88, y: 0.77 } },
+  ])
+    expect(() => snapshotMaterialCandidate(wrong)).toThrow('Invalid liquid-glass x,y,rest');
+});
+
 it('admits only a finite pointer contact request, never author coordinates or programs', () => {
   expect(
     snapshotMaterialCandidate({

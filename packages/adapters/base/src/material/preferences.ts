@@ -1,7 +1,14 @@
 import { transparencyUnreportable } from '@proto.ui/module-feedback/web';
 import type { MaterialPolicyInput } from '@proto.ui/module-feedback/internal/shared-policy';
+/**
+ * How much work a page allows for glass, from `data-glass-level` on its root element. `full` draws
+ * at the density of the screen, `light` with one pixel per CSS pixel, `off` draws no glass.
+ */
+export type GlassLevel = 'full' | 'light' | 'off';
 export type WebMaterialPreferences = {
   current(): MaterialPolicyInput['preferences'];
+  /** Absent means `full`. */
+  level?(): GlassLevel;
   subscribe(invalidate: () => void): () => void;
 };
 const windows = new WeakMap<WebMaterialPreferences, Window>();
@@ -62,7 +69,12 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
     return match ?? 'unknown';
   };
   let unreportable: boolean | undefined;
+  const root = window.document?.documentElement;
   const preferences: WebMaterialPreferences = {
+    level: () => {
+      const level = root?.dataset.glassLevel;
+      return level === 'light' || level === 'off' ? level : 'full';
+    },
     current: () => {
       const reducedTransparency = select(transparency, ['no-preference', 'reduce']);
       // Asked once, and only of an engine without an answer.
@@ -84,9 +96,11 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
       const listener = () => {
         if (live) fn();
       };
+      const marker = root && new (window as Window & typeof globalThis).MutationObserver(listener);
       const dispose = () => {
         if (!live) return;
         live = false;
+        marker?.disconnect();
         fn = () => {};
         let failure: unknown;
         let failed = false;
@@ -103,6 +117,7 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
         if (failed) throw failure;
       };
       try {
+        marker?.observe(root, { attributes: true, attributeFilter: ['data-glass-level'] });
         for (const q of all) {
           // Include the failing call in rollback: a host can install its
           // listener before reporting a registration failure.

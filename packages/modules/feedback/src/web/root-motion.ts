@@ -122,7 +122,13 @@ export class RootMotion {
       this.#target = this.#aim();
       this.#settle();
     }
-    signal.addEventListener('abort', () => this.#root === root && this.#release(), { once: true });
+    const leave = () => {
+      if (this.#root !== root) return;
+      // The view has gone, which its owner hears by itself.
+      this.#waiting.clear();
+      this.#release();
+    };
+    signal.addEventListener('abort', leave, { once: true });
   }
 
   /**

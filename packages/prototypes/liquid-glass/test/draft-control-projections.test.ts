@@ -850,20 +850,23 @@ describe('Liquid draft controls: exact functional material ownership and complet
       const textarea = await f.create(textareaRoot);
       const field = await f.create(fieldRoot);
       const multiline = await f.create(fieldTextarea, {}, field.target);
-      for (const part of [
-        indicator,
-        thumb,
-        group,
-        dot,
-        separator,
-        field,
-        input,
-        textarea,
-        multiline,
-      ])
+      for (const part of [indicator, group, dot, separator, field, input, textarea, multiline])
         expect(part.frame().material).toEqual({ slot: null, candidates: [] });
       for (const contentless of [separator, input, textarea, multiline])
         expect(contentless.commits.at(-1)).toBeNull();
+      // The knob of a switch is glass only while the switch is held.
+      expect(thumb.frame().material.candidates).toEqual([]);
+      toggle.fire('pointer.down');
+      await flush();
+      expect(thumb.frame().material.candidates).toEqual([
+        expect.objectContaining({ intent: 'liquid-glass', variant: 'lens' }),
+      ]);
+      // It stays glass for a moment, so that a quick tap shows it too. A task waits by the real clock.
+      vi.useRealTimers();
+      toggle.fire('pointer.up');
+      expect(thumb.frame().material.candidates).toHaveLength(1);
+      await expect.poll(() => thumb.frame().material.candidates).toEqual([]);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       checkbox.fire('press.commit');
       await indicator.session.unmount();
       const retiredCommits = indicator.commits.length;

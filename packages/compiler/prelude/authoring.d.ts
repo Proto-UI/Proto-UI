@@ -54,7 +54,8 @@ export type PreferenceKey =
   | 'preference.contrast'
   | 'preference.forcedColors'
   | 'preference.colorScheme'
-  | 'styleSupport.backdropBlur4px';
+  | 'styleSupport.backdropBlur4px'
+  | 'preference.controlProfile';
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
 export type PreferenceValues = Ro<{
   'preference.reducedMotion': MotionPref;
@@ -63,6 +64,7 @@ export type PreferenceValues = Ro<{
   'preference.forcedColors': 'none' | 'active' | 'unknown';
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
   'styleSupport.backdropBlur4px': 'supported' | 'unsupported' | 'unknown';
+  'preference.controlProfile': 'coarse' | 'fine' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -465,6 +467,7 @@ export type MaterialCandidate =
       variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
+      minify?: { x: number; y: number; rest: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };

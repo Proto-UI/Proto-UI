@@ -6,6 +6,7 @@ export const PREFERENCE_QUERIES = {
   'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
   // No media query. The document answers once, for its lifetime.
   'styleSupport.backdropBlur4px': [undefined, ['supported', 'unsupported']],
+  'preference.controlProfile': ['pointer', ['coarse', 'fine']],
 } as const;
 
 export const PREFERENCE_VALUES = {
@@ -15,6 +16,7 @@ export const PREFERENCE_VALUES = {
   'preference.forcedColors': PREFERENCE_QUERIES['preference.forcedColors'][1],
   'preference.colorScheme': PREFERENCE_QUERIES['preference.colorScheme'][1],
   'styleSupport.backdropBlur4px': PREFERENCE_QUERIES['styleSupport.backdropBlur4px'][1],
+  'preference.controlProfile': PREFERENCE_QUERIES['preference.controlProfile'][1],
 } as const;
 
 export type PreferenceKey = keyof typeof PREFERENCE_QUERIES;
@@ -92,9 +94,20 @@ function queries(doc: Document, key: PreferenceKey): Query[] {
   }
 }
 
-function readExplicitDocumentColorScheme(doc: Document): 'light' | 'dark' | undefined {
+/** Attributes with which a document forces a preference. The system answers for the others. */
+const MARKERS: Partial<Record<PreferenceKey, readonly string[]>> = {
+  'preference.colorScheme': ['class', 'data-theme'],
+  'preference.controlProfile': ['data-control-profile'],
+};
+
+function readDocumentMarker(doc: Document, key: PreferenceKey): PreferenceValue | undefined {
   const root = doc.documentElement;
   if (!root) return undefined;
+  if (key === 'preference.controlProfile') {
+    const profile = root.dataset?.controlProfile;
+    return profile === 'coarse' || profile === 'fine' ? profile : undefined;
+  }
+  if (key !== 'preference.colorScheme') return undefined;
   const theme = root.dataset?.theme;
   if (theme === 'dark' || root.classList?.contains('dark')) return 'dark';
   if (theme === 'light' || root.classList?.contains('light')) return 'light';
@@ -102,12 +115,10 @@ function readExplicitDocumentColorScheme(doc: Document): 'light' | 'dark' | unde
 }
 
 function sample(key: PreferenceKey, entries: readonly Query[], doc?: Document): PreferenceValue {
-  if (key === 'preference.colorScheme' && doc) {
-    const explicit = readExplicitDocumentColorScheme(doc);
-    if (explicit) return explicit;
-  }
   if (key === 'styleSupport.backdropBlur4px')
     return normalizePreference(key, supportsBackdropBlur(doc));
+  const explicit = doc && readDocumentMarker(doc, key);
+  if (explicit) return explicit;
   let match: string | undefined;
   try {
     for (const { media, value } of entries) {
@@ -214,7 +225,8 @@ class DocumentPreferenceSource {
           }
         });
       };
-      if (key === 'preference.colorScheme' && this.#doc.documentElement) {
+      const markers = MARKERS[key];
+      if (markers && this.#doc.documentElement) {
         const Observer =
           this.#doc.defaultView?.MutationObserver ??
           (typeof MutationObserver !== 'undefined' ? MutationObserver : undefined);
@@ -223,7 +235,7 @@ class DocumentPreferenceSource {
             observer = new Observer(state.onChange);
             observer.observe(this.#doc.documentElement, {
               attributes: true,
-              attributeFilter: ['class', 'data-theme'],
+              attributeFilter: [...markers],
             });
           } catch {
             observer?.disconnect();

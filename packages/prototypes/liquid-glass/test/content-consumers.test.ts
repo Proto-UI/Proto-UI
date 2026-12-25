@@ -775,11 +775,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(day.textContent).toBe('10');
     expectNeutral(root, value, day);
     expect(latest(trigger).material.candidates).toEqual([
-      {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
+      { intent: 'liquid-glass', variant: 'regular' },
     ]);
     expect(latest(content).material.candidates).toEqual([
       { intent: 'liquid-glass', variant: 'regular' },
@@ -793,6 +789,10 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(root.getExposes().open.get()).toBe(true);
     setElementProps(root, { ...props, open: false });
     await flush();
+    // The panel stays glass on its way back into the trigger.
+    expect(content.getExposes().transitionState.get()).toBe('leaving');
+    expect(latest(content).material.candidates).toHaveLength(1);
+    await vi.waitFor(() => expect(content.getExposes().transitionState.get()).toBe('closed'));
     expect(latest(content).material.candidates).toEqual([]);
   });
 

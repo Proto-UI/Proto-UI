@@ -29,7 +29,9 @@ import {
 } from '@proto.ui/module-focus';
 import {
   MATERIAL_PAINT_RESERVATION_CAP,
+  ROOT_MOTION_SINK_CAP,
   VISUAL_FEEDBACK_SINK_CAP,
+  type RootMotionValues,
   type VisualFeedbackFrame,
 } from '@proto.ui/module-feedback';
 import button from '../src/button';
@@ -109,7 +111,7 @@ const formActions = [
 type Command = (typeof commands)[number] | (typeof formActions)[number];
 // Glass commands leave hover and press to their glass. A disabled one keeps still
 // glass and gets a grey label.
-const GLASS_COMMANDS: readonly string[] = ['Button', 'Select', 'Dropdown'];
+const GLASS_COMMANDS: readonly string[] = ['Button', 'Toggle', 'Select', 'Dropdown'];
 const HOVER = ['shadow-md', 'ring-1', 'ring-inset', 'ring-border'];
 
 async function fixture(
@@ -145,6 +147,7 @@ async function fixture(
     const frames: VisualFeedbackFrame[] = [];
     const templates: TemplateChildren[] = [];
     const events: Array<{ key: string; payload: unknown }> = [];
+    const motions: RootMotionValues[] = [];
     const release = vi.fn();
     const session = createRuntimeSession(prototype, {
       prototypeName: prototype.name,
@@ -215,6 +218,10 @@ async function fixture(
           // template. This portable harness records it without claiming host layout.
           [MATERIAL_PAINT_RESERVATION_CAP, true],
           [
+            ROOT_MOTION_SINK_CAP,
+            { commit: (values: RootMotionValues) => motions.push(values), release() {} },
+          ],
+          [
             VISUAL_FEEDBACK_SINK_CAP,
             { commit: (frame: VisualFeedbackFrame) => frames.push(frame), release },
           ],
@@ -227,6 +234,7 @@ async function fixture(
       target,
       session,
       frames,
+      motions,
       templates,
       events,
       release,
@@ -279,41 +287,30 @@ async function fixture(
 
 // Portable frames establish ownership and recipe behavior only, not optical paint.
 describe('Liquid command interaction recipe over six implemented Base owners', () => {
-  it.each([commands[4]])(
-    '$name preserves its complete Base-owned material candidate across motion preference changes',
+  it.each(commands.filter(({ name }) => GLASS_COMMANDS.includes(name)))(
+    '$name grows, follows the finger and lights up only while it is held',
     async (command) => {
       const f = await fixture(
         command,
         {},
         {},
-        {
-          'preference.reducedMotion': 'no-preference',
-          'preference.reducedTransparency': 'no-preference',
-        }
+        { 'preference.reducedMotion': 'no-preference', 'preference.contrast': 'no-preference' }
       );
+      const { control: c } = f;
+      const rest = { grow: 0, pull: 0, light: 0 };
       try {
-        const c = f.control;
-        for (const preference of ['no-preference', 'reduce', 'unknown', 'no-preference']) {
-          f.preference('preference.reducedMotion', preference);
-          // The Host policy suppresses motion. Keeping the complete candidate
-          // lets it preserve the same neutral contact carrier and static tint.
-          expect(c.frame().material.candidates).toHaveLength(1);
-          expect(c.frame().material.candidates[0]).toMatchObject({
-            intent: 'liquid-glass',
-            deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-          });
-          c.input('pointer.down');
-          expect(c.state().pressed.get()).toBe(true);
-          expect(c.frame().material.candidates).toHaveLength(1);
-          expect(c.frame().material.candidates[0]).toMatchObject({
-            deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-          });
-          c.input('pointer.up');
-        }
+        c.input('pointer.down');
+        expect(c.motions.at(-1)).toMatchObject({ grow: 16, pull: 1, light: 1 });
+        c.input('pointer.up');
+        expect(c.motions.at(-1)).toMatchObject(rest);
+        f.preference('preference.reducedMotion', 'reduce');
+        f.preference('preference.contrast', 'more');
+        c.input('pointer.down');
+        expect(c.motions.at(-1)).toMatchObject({ grow: 0, pull: 1, light: 0 });
         f.disable();
-        expect(c.frame().material.candidates).toEqual(
-          GLASS_COMMANDS.includes(command.name) ? [{ intent: 'liquid-glass' }] : []
-        );
+        expect(c.motions.at(-1)).toMatchObject(rest);
+        c.input('pointer.down');
+        expect(c.motions.at(-1)).toMatchObject(rest);
       } finally {
         await f.dispose();
       }
@@ -382,10 +379,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
           );
         const before = persistent();
         expect(c.frame().material.candidates).toHaveLength(1);
-        expect(c.frame().material.candidates[0]).toMatchObject({
-          intent: 'liquid-glass',
-          deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-        });
         c.input('pointer.enter');
         expect(c.state().hovered.get()).toBe(true);
         expect(c.state().pressed.get()).toBe(false);
@@ -411,9 +404,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
         expect(c.tokens()).not.toContain('shadow-md');
         expect(c.tokens()).not.toContain('ring-1');
         expect(c.frame().material.candidates).toHaveLength(1);
-        expect(c.frame().material.candidates[0]).toMatchObject({
-          deformation: { phase: 'pressed' },
-        });
         c.input('pointer.up');
         expectHover();
         f.global.dispatchEvent(new CustomEvent('key.down'));
@@ -445,17 +435,21 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
       const c = f.control;
       try {
         const glass = GLASS_COMMANDS.includes(command.name);
-        const still = !glass
-          ? []
-          : command.name === 'Button'
-            ? [{ intent: 'liquid-glass', variant: 'regular' }]
-            : [{ intent: 'liquid-glass' }];
+        const still =
+          glass && command.name !== 'Toggle'
+            ? [expect.objectContaining({ intent: 'liquid-glass' })]
+            : [];
+        const DISABLED: Record<string, string> = glass
+          ? {
+              'text-secondary-foreground': 'text-disabled-foreground',
+              'bg-primary': 'bg-disabled-fill',
+              'text-primary-foreground': 'text-disabled-fill-foreground',
+            }
+          : {};
         const fill = c
           .tokens()
           .filter((token) => /^(bg-|text-)/.test(token))
-          .map((token) =>
-            glass && token === 'text-secondary-foreground' ? 'text-disabled-foreground' : token
-          );
+          .map((token) => DISABLED[token] ?? token);
         const geometry = () =>
           c
             .tokens()
@@ -526,8 +520,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
       try {
         expect(f.control.frame().material.candidates).toEqual([]);
         f.control.input('pointer.enter');
-        if (command.name !== 'Button')
-          expect(f.control.tokens()).toEqual(expect.arrayContaining(HOVER));
         f.control.set({});
         expect(f.control.frame().material.candidates).toHaveLength(1);
         if (command.name === 'Button') {

@@ -8,6 +8,8 @@ export type SwitchContextValue = {
   checked: boolean;
   disabled: boolean;
   percentage: number;
+  /** The Root is held. The knob of a skin may answer to it. */
+  pressed: boolean;
   dragging: boolean;
   draggable: boolean;
   direction: 'ltr' | 'rtl';

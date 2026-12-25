@@ -130,7 +130,7 @@ describe('root motion', () => {
   it('fades with the spring, also with reduced motion, and settles when it is gone', () => {
     for (const still of [false, true]) {
       reduced = still;
-      const { root, motion, size } = mount();
+      const { root, motion, size, lifetime } = mount();
       const opacity = () => Number(root.style.getPropertyValue('opacity') || 1);
       const settled = vi.fn();
       const show = (shown: number, scale: number) =>
@@ -162,6 +162,12 @@ describe('root motion', () => {
       frame(16);
       expect(settled).toHaveBeenCalledOnce();
       expect(rest).toHaveBeenCalledOnce();
+      // A part that is taken away on the way has not come to rest.
+      const gone = vi.fn();
+      show(0, 0.01);
+      motion.settled(gone);
+      lifetime.abort();
+      expect(gone).not.toHaveBeenCalled();
     }
   });
 

@@ -10,6 +10,7 @@ export const AUTHORING_PREFERENCE_KEYS = [
   'preference.forcedColors',
   'preference.colorScheme',
   'styleSupport.backdropBlur4px',
+  'preference.controlProfile',
 ] as const;
 
 export type AuthoringPreferenceKey = (typeof AUTHORING_PREFERENCE_KEYS)[number];

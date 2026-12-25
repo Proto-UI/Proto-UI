@@ -1,3 +1,4 @@
+import { createWebMaterialPreferences } from '../src/material/preferences';
 import type { MaterialCandidate } from '@proto.ui/core';
 import type { VisualFeedbackFrame } from '@proto.ui/module-feedback';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -23,13 +24,15 @@ const colors = {
 const plain = ['bg-background', 'text-foreground', 'border-border'];
 const primary = ['bg-primary', 'text-primary-foreground'];
 
-function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }) {
+function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }, density = 1) {
+  vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(density);
+  const [width, height] = [400 * density, 240 * density];
   const [scope, canvas, host] = ['div', 'canvas', 'button'].map((tag) =>
     document.createElement(tag)
   ) as [HTMLElement, HTMLCanvasElement, HTMLButtonElement];
   scope.append(canvas, host);
   document.body.append(scope);
-  [canvas.width, canvas.height] = [400, 240];
+  [canvas.width, canvas.height] = [width, height];
   host.style.borderRadius = '20px';
   vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(rect(0, 0, 400, 240));
   const place = vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(rect(40, 30, 100, 40));
@@ -40,15 +43,16 @@ function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }
   };
   let source: CanvasBackdropFrame = {
     revision: 1,
-    width: 400,
-    height: 240,
+    width,
+    height,
     canvas,
     scope,
-    pixels: new Uint8Array(4 * 400 * 240).fill(255),
+    pixels: new Uint8Array(4 * width * height).fill(255),
   };
   let palette: MaterialPaletteSnapshot = { revision: 1, scheme, colors };
   let reducedTransparency: 'no-preference' | 'reduce' = 'no-preference';
   let tokens: string[] = [];
+  const { level } = createWebMaterialPreferences(window);
   const sink = createWebMaterialSink(
     host,
     {
@@ -68,6 +72,7 @@ function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }
           contrast: 'no-preference',
           forcedColors: 'none',
         }),
+        level,
         subscribe: listen,
       },
     }
@@ -134,6 +139,19 @@ afterEach(() => {
   delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
 });
 const frames = () => program.render.mock.calls.map(([frame]) => frame as GlassFrame);
+
+it('draws fewer pixels or no glass at the level that the document sets', async () => {
+  const { host, commit } = part(undefined, 3);
+  const levels = [undefined, 'light', 'off'] as const;
+  for (const level of levels) {
+    if (level) document.documentElement.dataset.glassLevel = level;
+    commit(plain);
+    await decode();
+  }
+  delete document.documentElement.dataset.glassLevel;
+  expect(frames().map((frame) => frame.dpr)).toEqual([3, 1]);
+  expect(host.dataset.materialReason).toBe('glass-level-off');
+});
 
 it('shows the colour of the glass until the picture is decoded, and gives everything back', async () => {
   const { host, commit, release } = part();
