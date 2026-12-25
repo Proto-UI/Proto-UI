@@ -76,7 +76,33 @@ const layer = definePrototype({
     return (r) => r.slot();
   },
 });
-for (const proto of [root, anchor, layer]) AdaptToWebComponent(proto as never);
+
+const fading = definePrototype({
+  name: 'authoring-overlay-fading',
+  setup(def) {
+    const props = def.props.define({ open: { type: 'boolean', default: false } });
+    const there = def.state.define<boolean>('there', { initialize: () => false });
+    const sample = def.action<[PresenceSample], void>('sample', (run, { phase }) => {
+      phases.push(phase);
+      run.set(there, phase === 'mounting' || phase === 'present');
+    });
+    def.view.presence({
+      present: props.open,
+      mode: 'transition',
+      until: 'motion',
+      onSample: sample,
+    });
+    def.view.motion({
+      scale: 1,
+      opacity: def.derive<number>('shown', (read) => (read.get(there) ? 1 : 0)),
+      response: 0.373,
+      damping: 0.85,
+    });
+    return (r) => r.slot();
+  },
+});
+
+for (const proto of [root, anchor, layer, fading]) AdaptToWebComponent(proto as never);
 
 const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve();
@@ -187,4 +213,48 @@ it('keeps the leaving view for its duration and turns back from there', async ()
     'unmounting',
     'absent',
   ]);
+});
+
+it('lets the motion of the layer end the leave, and turns back on the way', async () => {
+  let now = 0;
+  let waiting: (() => void)[] = [];
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('requestAnimationFrame', (step: () => void) => waiting.push(step));
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    waiting = [];
+  });
+  const run = async (ms: number) => {
+    for (const end = now + ms; now < end; ) {
+      now += 10;
+      for (const step of waiting.splice(0)) step();
+      await flush();
+    }
+  };
+  phases.length = 0;
+  const panel = document.createElement(fading.name);
+  setElementProps(panel, { open: true });
+  document.body.append(panel);
+  await flush();
+  const shown = () => Number(panel.style.opacity || 1);
+  expect([phases, shown()]).toEqual([['mounting'], 0]);
+  await run(100);
+  expect(shown()).toBeGreaterThan(0.2);
+  await run(900);
+  expect([phases, shown()]).toEqual([['mounting', 'present'], 1]);
+  const set = (open: boolean) => (setElementProps(panel, { open } as never), flush());
+  await set(false);
+  await run(60);
+  const left = shown();
+  expect(left).toBeLessThan(1);
+  await set(true);
+  await run(10);
+  expect(Math.abs(shown() - left)).toBeLessThan(0.2);
+  await run(900);
+  await set(false);
+  await run(100);
+  expect(phases.at(-1)).toBe('unmounting');
+  await run(500);
+  expect(phases.slice(2)).toEqual(['unmounting', 'mounting', 'present', 'unmounting', 'absent']);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

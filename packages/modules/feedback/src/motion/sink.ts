@@ -27,12 +27,16 @@ export type RootMotionValues = Readonly<{
   pull?: number;
   /** Share of the light under that pointer, from 0 to 1. */
   light?: number;
+  /** Opacity of the root, from 0 to 1. It moves with reduced motion too. */
+  opacity?: number;
   response: number;
   damping: number;
 }>;
 /** Works beside the style and material sinks, because it touches neither. */
 export interface RootMotionSink {
   commit(values: RootMotionValues): void;
+  /** Calls `done` once the motion asked for so far is at rest. Returns how to stop waiting. */
+  settled(done: () => void): () => void;
   release(): void;
 }
 export const ROOT_MOTION_SINK_CAP = cap<RootMotionSink>('@proto.ui/feedback/root-motion-v1');

@@ -606,10 +606,16 @@ export interface ViewDefinition {
     limit?: NumIn;
     onSample?: Handler<WindowSample>;
   }): void;
+  /**
+   * Keeps the view while it leaves. A phase ends after `duration` milliseconds, or, with
+   * `until: 'motion'`, when `def.view.motion` of the same part has come to rest. `onSample` gives
+   * each phase, so a part can put it in a state for its styles and its motion.
+   */
   presence(options: {
     present: BoolIn;
     mode?: 'immediate' | 'transition';
     duration?: NumIn;
+    until?: 'motion';
     onSample?: Handler<PresenceSample>;
   }): void;
   material(options: {
@@ -627,9 +633,11 @@ export interface ViewDefinition {
    * `pull` and `light` are shares from 0 to 1 that work while a pointer is down on the root: the
    * root gives way towards it, and the fill is light under it with a paler label. The part's own
    * pressed state decides when they are above 0.
+   *
+   * `opacity` follows the same spring, also with reduced motion, where the size changes at once.
    */
   motion(
-    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn } & (
+    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn; opacity?: NumIn } & (
       | { scale: NumIn; grow?: undefined }
       | { grow: NumIn; scale?: undefined }
     )

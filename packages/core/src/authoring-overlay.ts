@@ -8,6 +8,7 @@ import type {
   ViewDefinition,
 } from './authoring-types.ts';
 import { delay, type DelayTask } from './delay.ts';
+import { getActiveRuntimeDelayContext } from './internal.ts';
 import type { FocusEntryHandle, FocusRequestOptions, FocusScopeHandle } from './focus';
 import type { DefHandle, RunHandle } from './handles';
 import type { OverlayModuleHandle, OverlayPositionPatch } from './overlay';
@@ -27,6 +28,8 @@ export type OverlayHost = {
   def: Def;
   overlay?: OverlayModuleHandle<PropsBaseType>;
   port?: OverlayPort;
+  /** Calls back when the motion of this part has come to rest. */
+  motionSettled?(done: () => void): () => void;
   focus?: { scope(): FocusScopeHandle; entry(): FocusEntryHandle };
   hasRole(family: AnatomyFamily, role: string): boolean;
   isHandle(value: unknown): boolean;
@@ -198,8 +201,11 @@ export function createOverlaySurface(host: OverlayHost) {
       joinScope();
     },
     presence(options: Options<'presence'>) {
-      const current = (presence = createPresence(options.mode === 'immediate', show, (phase) =>
-        host.sampled(options, { generation: 0, revision: 0, phase })
+      const current = (presence = createPresence(
+        options.mode === 'immediate',
+        show,
+        (phase) => host.sampled(options, { generation: 0, revision: 0, phase }),
+        options.until === 'motion' ? host.motionSettled : undefined
       ));
       def.lifecycle.onMounted?.(() => current.mounted(true));
       def.lifecycle.onUnmounted(() => current.mounted(false));
@@ -220,20 +226,38 @@ export function createOverlaySurface(host: OverlayHost) {
 
 type Phase = PresenceSample['phase'];
 
+/** The host answers outside any callback, so the answer enters one the way a delay does. */
+function whenSettled(settled: (done: () => void) => () => void, end: () => void) {
+  const context = getActiveRuntimeDelayContext();
+  if (!context) throw new Error('[Authoring] a presence phase needs a runtime callback');
+  let task: DelayTask | undefined;
+  const stop = settled(() => {
+    task = context.scheduleDelay(0, end);
+  });
+  return {
+    cancel() {
+      stop();
+      task?.cancel();
+    },
+  };
+}
+
 /**
  * Keeps a view while it leaves. The view is there before it enters, and it goes `duration`
- * milliseconds after `present` turned false. A new target replaces the one under way.
+ * milliseconds after `present` turned false, or when the motion has settled. A new target replaces
+ * the one under way.
  */
 function createPresence(
   immediate: boolean,
   show: (shown: boolean) => void,
-  report: (phase: Phase) => void
+  report: (phase: Phase) => void,
+  settled?: (done: () => void) => () => void
 ) {
   let phase: Phase | undefined;
   let present = false;
   let duration = 0;
   let isMounted = false;
-  let timer: DelayTask | undefined;
+  let timer: Pick<DelayTask, 'cancel'> | undefined;
   const cancel = () => {
     timer?.cancel();
     timer = undefined;
@@ -252,7 +276,8 @@ function createPresence(
     cancel();
     if (immediate || !Number.isFinite(duration)) return settle();
     enterPhase(present ? 'mounting' : 'unmounting');
-    if (duration > 0) timer = delay(duration, settle);
+    if (settled) timer = whenSettled(settled, settle);
+    else if (duration > 0) timer = delay(duration, settle);
     else settle();
   };
   return {
