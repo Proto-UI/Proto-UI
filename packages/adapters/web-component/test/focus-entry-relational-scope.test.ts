@@ -199,9 +199,10 @@ describe('WC entry relational selector observation domains', () => {
     await settle();
     const rule = fixture.sheet.cssRules[0] as CSSStyleRule;
     rule.selectorText = 'body:has([data-hide-region]) .relational-entry button';
-    // The host model lacks the native CSSStyleRule selectorText notification;
-    // request the same dependency refresh through a real local class record.
-    fixture.target.classList.add('refresh-live-rule');
+    // Happy DOM stores selectorText as an instance field without a prototype
+    // setter hook; a watched non-inline CSSOM declaration write triggers the
+    // same stylesheet invalidation as a native selectorText setter.
+    rule.style.setProperty('color', 'transparent');
     await settle();
     expect(fixture.sheet.cssRules[0]).toBe(rule);
     fixture.outside.setAttribute('data-hide-region', '');

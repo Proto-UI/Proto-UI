@@ -105,16 +105,16 @@ describe('WC entry selector analysis work', () => {
     };
     expect(notify()).toBe(false);
     rule.selectorText = 'body:has(input:checked) .selector-analysis-entry button';
-    // Happy DOM does not implement this CSSStyleRule prototype's native setter
-    // notification. A real observed DOM change requests dependency discovery;
-    // the same CSS rule object must now supply its current selector text.
-    target.classList.add('rebuild-current-cssom');
+    // Happy DOM stores selectorText as an instance field without a prototype
+    // setter hook, so pair the direct edit with a watched non-inline CSSOM
+    // declaration write. The same CSS rule object supplies its current text.
+    rule.style.setProperty('color', 'transparent');
     await settle();
     reads.mockClear();
     expect(sheet.cssRules[0]).toBe(rule);
     expect(notify()).toBe(true);
     rule.selectorText = '.selector-analysis-entry button';
-    target.classList.remove('rebuild-current-cssom');
+    rule.style.setProperty('color', 'currentcolor');
     await settle();
     reads.mockClear();
     expect(notify()).toBe(false);
