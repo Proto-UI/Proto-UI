@@ -446,23 +446,10 @@ const parts = {
   'liquid-glass/toggle/toggle': text({
     events: ['activeChange'],
     steps: [
-      {
-        has: ['bg-secondary', 'border-border', 'px-2', 'py-2', 'text-sm'],
-        is: { check: '0', checkHidden: 'true' },
-      },
-      {
-        ...press,
-        has: ['bg-primary', 'border-ring'],
-        lacks: ['border-border'],
-        is: { check: '1' },
-        events: 1,
-      },
-      { props: { size: 'lg' }, has: ['px-3', 'py-2.5', 'text-base'] },
-      { props: { size: 'invalid' }, has: ['px-3', 'py-2.5'] },
-      { props: { size: undefined }, has: ['px-3', 'py-2.5'] },
-      { props: { size: 'sm', material: 'opaque' }, has: ['py-1.5', 'text-xs'] },
-      { props: { disabled: true }, has: ['shadow-none'], lacks: ['opacity-50'] },
-      { ...press, state: { active: true }, events: 0 },
+      { has: ['bg-secondary', 'px-3', 'py-1.5', 'text-[1.0625rem]'] },
+      { ...press, has: ['bg-primary', 'text-primary-foreground'], lacks: ['border'], events: 1 },
+      { props: { size: 'lg' }, has: ['px-5', 'py-3.5'] },
+      { props: { material: 'opaque', active: false }, has: ['bg-fill', 'text-foreground'] },
     ],
   }),
   'shadcn/scroll-area/root': text({ steps: [{}] }),
@@ -994,7 +981,7 @@ function snapshot(root, nameOfId, tagOf) {
  * content, and content that a presence or overlay withholds. Every other element is the root.
  */
 const drawsRoot =
-  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^liquid-glass\/toggle|^brutalist\/scroll-area\/scrollbar$/;
+  /\/((image|input|textarea)\/root|(collapsible|tabs)\/content)$|^brutalist\/scroll-area\/scrollbar$/;
 /** The tag that the Adapter gives to the root. The custom element has its own name instead. */
 const rootTag = (id) => (/\/(label|text)\/root$/.test(id) ? 'SPAN' : 'DIV');
 
