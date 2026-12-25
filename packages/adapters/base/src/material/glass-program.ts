@@ -4,7 +4,7 @@ import type { CanvasBackdropFrame } from './source';
 
 /** One shape over one revision of the source. Lengths are CSS pixels. */
 export type GlassFrame = Readonly<{
-  source: CanvasBackdropFrame;
+  source: Pick<CanvasBackdropFrame, 'width' | 'height' | 'pixels'> & { canvas?: HTMLCanvasElement };
   /** Left, top, width and height of the shape, as shares of the source. */
   bounds: readonly [number, number, number, number];
   width: number;
@@ -17,6 +17,14 @@ export type GlassFrame = Readonly<{
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
 }>;
+/** How far around a part its glass reads the backdrop, in px. The lens reads towards the middle. */
+export function glassReach(width: number, height: number, variant: 'regular' | 'clear'): number {
+  const side = Math.min(width, height);
+  const small = side < K.turnSide;
+  const rim = small ? K.rimOutsideSmall * side : K.rimOutsideLarge;
+  const blur = variant === 'clear' ? K.blurClear : K.blurRegularLarge;
+  return Math.ceil(3 * (variant === 'clear' || small ? blur : K.wideBlur * side) + rim);
+}
 export type GlassPaint = Readonly<{
   image: string;
   shadow: string | null;
@@ -255,7 +263,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
   // Eight bits are enough for the picture, but two rounded passes show as steps in soft colours.
   const fine = Boolean(gl.getExtension('EXT_color_buffer_float'));
   /** Blurs of one revision of one source, by sigma. Every part over that source shares them. */
-  let revision: CanvasBackdropFrame | null = null;
+  let revision: GlassFrame['source'] | null = null;
   let source: Picture | null = null;
   const blurs = new Map<string, Picture>();
   const counts = { blurs: 0, paints: 0 };

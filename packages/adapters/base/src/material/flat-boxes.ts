@@ -1,0 +1,412 @@
+type Corner = Readonly<{ x: number; y: number }>;
+type Shape = Readonly<{ x: number; y: number; width: number; height: number; corners: Corner[] }>;
+type Area = Readonly<{ left: number; top: number; right: number; bottom: number }>;
+type Scale = readonly [number, number];
+/** One solid colour in one rounded shape, in pixels of the viewport, cut by its ancestors. */
+export type FlatBox = Readonly<{
+  shape: Shape;
+  /** A border leaves this shape open. */
+  hole?: Shape;
+  /** The shape is the caster of a soft shadow, which paints only outside the hole. */
+  shadow?: Readonly<{ x: number; y: number; blur: number }>;
+  color: string;
+  opacity: number;
+  clips: readonly Shape[];
+}>;
+
+const REPLACED =
+  /^(img|canvas|video|svg|picture|iframe|object|embed|input|textarea|select|progress|meter)$/i;
+const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+const CORNERS = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'] as const;
+const set = (value: string | undefined, none = 'none') => !!value && value !== none;
+
+export const overlaps = (a: Area, b: Area) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const grown = ({ left, top, right, bottom }: Area, by: number): Area => ({
+  left: left - by,
+  top: top - by,
+  right: right + by,
+  bottom: bottom + by,
+});
+
+/** The alpha of a computed colour. */
+export function alphaOf(color: string): number {
+  if (!color || color === 'transparent') return 0;
+  const alpha =
+    /^rgba\([^/]*,\s*([\d.e-]+)\)$/.exec(color)?.[1] ?? /\/\s*([\d.e-]+%?)\s*\)$/.exec(color)?.[1];
+  if (!alpha) return 1;
+  return alpha.endsWith('%') ? parseFloat(alpha) / 100 : parseFloat(alpha);
+}
+
+/** The shadows of an element that paint anything, from the lowest to the highest. */
+function shadows(css: CSSStyleDeclaration) {
+  return (set(css.boxShadow) ? css.boxShadow : '')
+    .split(/,(?![^(]*\))/)
+    .map((text) => {
+      const color = /[a-z-]+\([^)]*\)|#[\da-f]+/i.exec(text)?.[0] ?? '';
+      const [x = 0, y = 0, blur = 0, spread = 0] = text
+        .replace(color, '')
+        .split(/\s+/)
+        .filter((part) => /^-?[\d.]/.test(part))
+        .map(parseFloat);
+      return { color, x, y, blur, spread, inset: /\binset\b/.test(text) };
+    })
+    .filter(({ color }) => alphaOf(color) > 0)
+    .reverse();
+}
+/** How far the shadows of an element paint outside its box. */
+const shadowReach = (css: CSSStyleDeclaration) =>
+  Math.max(
+    0,
+    ...shadows(css).map(
+      ({ x, y, blur, spread }) => Math.max(Math.abs(x), Math.abs(y)) + blur + spread
+    )
+  );
+const widen = ({ x, y, width, height, corners }: Shape, by: number): Shape => ({
+  x: x - by,
+  y: y - by,
+  width: Math.max(0, width + 2 * by),
+  height: Math.max(0, height + 2 * by),
+  // A sharp corner stays sharp.
+  corners: corners.map((corner) => ({
+    x: corner.x && Math.max(0, corner.x + by),
+    y: corner.y && Math.max(0, corner.y + by),
+  })),
+});
+
+/** The outer shape of an element, and the shape inside its border. */
+function shapes(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
+  const widths = SIDES.map(
+    (side, i) => (parseFloat(css[`border${side}Width`]) || 0) * scale[i % 2 ? 0 : 1]
+  ) as [number, number, number, number];
+  const length = (value: string, extent: number, factor: number) =>
+    value.endsWith('%') ? (parseFloat(value) / 100) * extent : (parseFloat(value) || 0) * factor;
+  const corners = CORNERS.map((corner) => {
+    const [x, y = x] = (css[`border${corner}Radius`] || '0').split(/\s+/) as [string, string?];
+    return { x: length(x, box.width, scale[0]), y: length(y!, box.height, scale[1]) };
+  });
+  const [tl, tr, br, bl] = corners as [Corner, Corner, Corner, Corner];
+  // Corners that do not fit on a side shrink together.
+  const fit = Math.min(
+    1,
+    ...[
+      [box.width, tl.x + tr.x],
+      [box.width, bl.x + br.x],
+      [box.height, tl.y + bl.y],
+      [box.height, tr.y + br.y],
+    ].map(([extent, sum]) => (sum! > 0 ? extent! / sum! : 1))
+  );
+  const [top, right, bottom, left] = widths;
+  const outer: Shape = {
+    x: box.left,
+    y: box.top,
+    width: box.width,
+    height: box.height,
+    corners: corners.map(({ x, y }) => ({ x: x * fit, y: y * fit })),
+  };
+  const inner: Shape = {
+    x: box.left + left,
+    y: box.top + top,
+    width: Math.max(0, box.width - left - right),
+    height: Math.max(0, box.height - top - bottom),
+    corners: outer.corners.map(({ x, y }, i) => ({
+      x: Math.max(0, x - (i === 0 || i === 3 ? left : right)),
+      y: Math.max(0, y - (i < 2 ? top : bottom)),
+    })),
+  };
+  return { outer, inner, widths };
+}
+
+/** What an element paints itself, or nothing when that is more than flat colours. */
+function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
+  const { outer, inner, widths } = shapes(css, box, scale);
+  const cast = shadows(css);
+  const lines = SIDES.filter(
+    (side, i) => widths[i]! > 0 && !['none', 'hidden', ''].includes(css[`border${side}Style`])
+  );
+  const seen = lines.filter((side) => alphaOf(css[`border${side}Color`]) > 0);
+  const border = seen.length ? css[`border${seen[0]!}Color`] : null;
+  const clip = css.backgroundClip || 'border-box';
+  const fills = alphaOf(css.backgroundColor) > 0;
+  if (
+    set(css.backgroundImage) ||
+    set(css.borderImageSource) ||
+    cast.some(({ inset }) => inset) ||
+    (fills && !['border-box', 'padding-box'].includes(clip)) ||
+    // One line of one colour all around; sides that differ meet in a mitre.
+    (seen.length > 0 && seen.length < lines.length) ||
+    seen.some(
+      (side) => css[`border${side}Style`] !== 'solid' || css[`border${side}Color`] !== border
+    )
+  )
+    return null;
+  return [
+    ...cast.map(({ x, y, blur, spread, color }) => ({
+      shape: widen(outer, spread * scale[0]),
+      hole: outer,
+      shadow: { x: x * scale[0], y: y * scale[1], blur: blur * scale[0] },
+      color,
+    })),
+    ...(fills
+      ? [{ shape: clip === 'border-box' ? outer : inner, color: css.backgroundColor }]
+      : []),
+    ...(border ? [{ shape: outer, hole: inner, color: border }] : []),
+  ];
+}
+
+/** Whether a line of the text that stands directly in the element lies in the area. */
+function hasTextIn(element: Element, area: Area): boolean {
+  return Array.from(element.childNodes).some((node) => {
+    if (node.nodeType !== 3 || !node.textContent!.trim()) return false;
+    const range = element.ownerDocument.createRange();
+    range.selectNodeContents(node);
+    return Array.from(range.getClientRects()).some((line) => overlaps(line, area));
+  });
+}
+
+/** A part that is glass, or that asks for it and shows its fallback now. */
+const isGlass = ({ dataset }: HTMLElement) =>
+  dataset?.materialQuality === 'self-optical' || !!dataset?.materialIntent;
+
+/**
+ * Collects the flat boxes between a root and the glass. The root is the scene, or a box that covers
+ * the glass and is added as its first ancestor.
+ */
+export function createFlatBoxes(
+  host: HTMLElement,
+  root: Element,
+  /** The scale of one element, or nothing when it is turned or has an effect. */
+  scaleOf: (css: CSSStyleDeclaration) => Scale | null,
+  /** The picture of the scene, which hides what is painted before it. */
+  scene: Element | null
+) {
+  const win = host.ownerDocument.defaultView!;
+  const styles = new Map<Element, CSSStyleDeclaration>();
+  const style = (element: Element) => {
+    let css = styles.get(element);
+    if (!css) styles.set(element, (css = win.getComputedStyle(element)));
+    return css;
+  };
+  /** From the element up to the root, without the root. */
+  const chain = (element: Element) => {
+    const nodes: Element[] = [];
+    for (let node: Element | null = element; node && node !== root; node = node.parentElement)
+      nodes.push(node);
+    return nodes;
+  };
+  const scales = new Map<Element, Scale | null>();
+  function scale(element: Element): Scale | null {
+    if (!scales.has(element)) {
+      const own = scaleOf(style(element));
+      const outer: Scale | null =
+        element === root || !element.parentElement ? [1, 1] : scale(element.parentElement);
+      scales.set(element, own && outer && [own[0] * outer[0], own[1] * outer[1]]);
+    }
+    return scales.get(element)!;
+  }
+
+  /** The stacking contexts and positioned boxes that hold the element, from the outside. */
+  function layers(element: Element) {
+    const key: Array<{ level: number; node: Element }> = [];
+    let context = 0;
+    for (const node of chain(element).reverse()) {
+      const css = style(node);
+      const moved = set(css.position, 'static');
+      const item = /flex|grid/.test(node.parentElement ? style(node.parentElement).display : '');
+      const level = (moved || item) && set(css.zIndex, 'auto') ? Number(css.zIndex) : null;
+      const closed =
+        level !== null ||
+        Number(css.opacity || '1') < 1 ||
+        css.isolation === 'isolate' ||
+        ['fixed', 'sticky'].includes(css.position) ||
+        [css.transform, css.scale, css.translate].some((value) => set(value)) ||
+        /transform|opacity|scale|translate/.test(css.willChange || '');
+      if (!closed && !moved) continue;
+      key.length = context;
+      key.push({ level: level ?? 0, node });
+      if (closed) context = key.length;
+    }
+    return key;
+  }
+  const inOrder = (a: Element, b: Element) => (a.compareDocumentPosition(b) & 4 ? -1 : 1);
+  /** Negative when `a` is painted before `b`. */
+  function compare(a: Element, b: Element): number {
+    const [x, y] = [layers(a), layers(b)];
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      const [one, other] = [x[i], y[i]];
+      if (one && other) {
+        if (one.node === other.node) continue;
+        return one.level - other.level || inOrder(one.node, other.node);
+      }
+      // A negative level lies below what stands in its context, but above the context's own fill.
+      const [deep, flat, shorter, sign] = one ? [one, b, y, 1] : [other!, a, x, -1];
+      return deep.level < 0 && shorter.at(-1)?.node !== flat ? -sign : sign;
+    }
+    return inOrder(a, b);
+  }
+
+  /** The insides of the ancestors that hide what sticks out of them. */
+  function clips(element: Element): Shape[] {
+    const found: Shape[] = [];
+    let { position } = style(element);
+    for (const node of chain(element).slice(1)) {
+      const css = style(node);
+      const holds = set(css.transform) || (position !== 'fixed' && set(css.position, 'static'));
+      // Only from its containing block on is an absolute or fixed box cut.
+      if ((position === 'absolute' || position === 'fixed') && !holds) continue;
+      ({ position } = css);
+      if ([css.overflowX, css.overflowY].some((value) => set(value, 'visible')))
+        found.push(shapes(css, node.getBoundingClientRect(), scale(node) ?? [1, 1]).inner);
+    }
+    return found;
+  }
+
+  const found: Array<{ element: Element; boxes: FlatBox[] }> = [];
+  return {
+    /** Adds an ancestor of the glass. Says no when it paints more than flat colours. */
+    addAncestor(element: Element, target: Area): boolean {
+      const factor = scale(element);
+      const paint = factor && flatPaint(style(element), element.getBoundingClientRect(), factor);
+      if (!paint || isGlass(element as HTMLElement) || hasTextIn(element, target)) return false;
+      if (paint.length) {
+        const cuts = clips(element);
+        found.push({ element, boxes: paint.map((box) => ({ ...box, opacity: 1, clips: cuts })) });
+      }
+      return true;
+    },
+    /**
+     * Adds an element that does not hold the glass. Says no when it lies at the place of the glass
+     * and is more than an earlier flat box. Beside the glass, only flat boxes count.
+     */
+    addBeside(element: Element, target: Area, area: Area): boolean {
+      const box = element.getBoundingClientRect();
+      const under = overlaps(target, box);
+      const css = style(element);
+      const by = shadowReach(css);
+      if (!under && !overlaps(area, grown(box, by))) return true;
+      const factor = scale(element);
+      const paint = factor && flatPaint(css, box, factor);
+      if (
+        !paint ||
+        REPLACED.test(element.localName) ||
+        element.shadowRoot ||
+        isGlass(element as HTMLElement) ||
+        (css.display === 'list-item' && set(css.listStyleType)) ||
+        (paint.length > 0 && element.getClientRects().length > 1) ||
+        hasTextIn(element, target)
+      )
+        return !under;
+      if (!paint.length) return true;
+      if (compare(element, host) > 0) return !under;
+      let opacity = 1;
+      for (const node of chain(element)) {
+        if (node.contains(host)) break;
+        opacity *= Number(style(node).opacity || '1');
+      }
+      const cuts = clips(element);
+      found.push({ element, boxes: paint.map((item) => ({ ...item, opacity, clips: cuts })) });
+      return true;
+    },
+    /** All boxes, in the order in which the browser paints them. */
+    list: (): FlatBox[] =>
+      found
+        .filter(({ element }) => !scene || compare(element, scene) > 0)
+        .sort((a, b) => compare(a.element, b.element))
+        .flatMap(({ boxes }) => boxes),
+  };
+}
+
+/** The boxes by their place in the scene, so that scrolling the page changes nothing. */
+export function signFlatBoxes(
+  boxes: readonly FlatBox[],
+  origin: Readonly<{ left: number; top: number }>
+): string {
+  const number = (value: number) => Math.round(value * 64) / 64;
+  const place = ({ x, y, width, height, corners }: Shape) => [
+    ...[x - origin.left, y - origin.top, width, height].map(number),
+    ...corners.flatMap((corner) => [number(corner.x), number(corner.y)]),
+  ];
+  return boxes.length
+    ? JSON.stringify(
+        boxes.map(({ shape, hole, shadow, color, opacity, clips }) => [
+          place(shape),
+          shadow,
+          hole && place(hole),
+          color,
+          opacity,
+          clips.map(place),
+        ])
+      )
+    : '';
+}
+
+const canvases = new WeakMap<Document, HTMLCanvasElement>();
+/**
+ * The scene and the flat boxes over it, for the area that the glass can read. `origin` is the place
+ * of the scene in the viewport; without a scene the boxes cover the area alone.
+ */
+export function composeFlatBackdrop(
+  document: Document,
+  scene: HTMLCanvasElement | null,
+  origin: Readonly<{ left: number; top: number }>,
+  area: Area,
+  boxes: readonly FlatBox[],
+  dpr: number
+) {
+  // On whole pixels of the scene, so that copying it does not soften it.
+  const x = Math.floor((area.left - origin.left) * dpr);
+  const y = Math.floor((area.top - origin.top) * dpr);
+  const width = Math.max(1, Math.ceil((area.right - origin.left) * dpr) - x);
+  const height = Math.max(1, Math.ceil((area.bottom - origin.top) * dpr) - y);
+  let canvas = canvases.get(document);
+  if (!canvas) canvases.set(document, (canvas = document.createElement('canvas')));
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('backdrop-2d-context-unavailable');
+  canvas.width = width;
+  canvas.height = height;
+  if (scene) context.drawImage(scene, x, y, width, height, 0, 0, width, height);
+  context.setTransform(dpr, 0, 0, dpr, -(origin.left * dpr + x), -(origin.top * dpr + y));
+  const trace = (shape: Shape) =>
+    context.roundRect(shape.x, shape.y, shape.width, shape.height, shape.corners);
+  for (const { shape, hole, shadow, color, opacity, clips } of boxes) {
+    context.save();
+    for (const clip of clips) {
+      context.beginPath();
+      trace(clip);
+      context.clip();
+    }
+    context.globalAlpha = opacity;
+    if (shadow && hole) {
+      // Only the outside, and only the shadow: its caster stands far outside the picture.
+      context.beginPath();
+      context.rect(area.left - 1, area.top - 1, width / dpr + 2, height / dpr + 2);
+      trace(hole);
+      context.clip('evenodd');
+      const away = 2 * (width / dpr) + shape.width + shadow.blur;
+      context.shadowColor = color;
+      context.shadowBlur = shadow.blur * dpr;
+      context.shadowOffsetX = (shadow.x + away) * dpr;
+      context.shadowOffsetY = shadow.y * dpr;
+      context.fillStyle = '#000';
+      context.beginPath();
+      trace({ ...shape, x: shape.x - away });
+      context.fill();
+    } else {
+      context.fillStyle = color;
+      context.beginPath();
+      trace(shape);
+      if (hole) trace(hole);
+      context.fill('evenodd');
+    }
+    context.restore();
+  }
+  const { data } = context.getImageData(0, 0, width, height);
+  return {
+    width,
+    height,
+    pixels: new Uint8Array(data.buffer, data.byteOffset, data.byteLength),
+    left: origin.left + x / dpr,
+    top: origin.top + y / dpr,
+  };
+}

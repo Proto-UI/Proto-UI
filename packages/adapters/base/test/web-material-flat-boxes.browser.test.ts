@@ -1,0 +1,155 @@
+// @vitest-environment node
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { expect, it } from 'vitest';
+import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
+
+const PAGE = `<!doctype html><style>
+  body { margin: 0 }
+  .scope { position: relative; isolation: isolate; width: 400px; height: 260px }
+  canvas { position: absolute; width: 400px; height: 260px }
+  .card { position: absolute; inset: 20px 30px; border: 3px solid rgb(0 60 160 / 0.5); border-radius: 24px;
+    background: rgb(255 255 255 / 0.8); box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); overflow: hidden }
+  .rail { position: absolute; left: 30px; top: 70px; width: 200px; height: 14px; border-radius: 99px;
+    background: oklab(0.7 0.02 0.01) }
+  .fill { position: absolute; inset: 0 50% 0 0; border-radius: 99px; background: #08f; opacity: 0.7 }
+  .late { position: absolute; z-index: -1; left: 90px; top: 50px; width: 90px; height: 30px; background: #fc0 }
+  .near { position: absolute; left: 150px; top: 40px; width: 40px; height: 12px; border-radius: 4px; background: #eee;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5), 3px 9px 0 2px rgb(0 90 0 / 0.4) }
+  .cut { position: absolute; left: 100px; top: 84px; width: 50px; height: 30px; overflow: hidden; border-radius: 12px }
+  .cut div { width: 90px; height: 60px; background: rgb(200 0 80 / 0.6) }
+  .knob { position: absolute; left: 81px; top: -13px; width: 58px; height: 38px; border-radius: 19px }
+</style><body><div class="scope"><canvas></canvas><div class="card"><div class="near"></div><div class="cut"><div></div></div>
+  <div class="rail"><div class="fill"></div><div class="knob"></div></div><div class="late"></div>
+  <p style="margin: 150px 20px 0">Text beside the glass</p></div></div>`;
+
+it('draws the flat boxes under the glass as the browser paints them, and refuses other paint', async () => {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `export * from './material'; export { composeFlatBackdrop } from './material/flat-boxes';`,
+      resolveDir: fileURLToPath(new URL('../src', import.meta.url)),
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    globalName: 'material',
+    target: 'es2022',
+  });
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ deviceScaleFactor: 2 });
+    await page.setContent(PAGE);
+    await page.addScriptTag({ content: outputFiles[0]!.text });
+    // The oracle is the page itself, photographed without the knob, which paints nothing here.
+    const compare = async () => {
+      const drawn = await page.evaluate(() => {
+        const material = (window as any).material;
+        const [scope, canvas, knob] = ['.scope', 'canvas', '.knob'].map(
+          (name) => document.querySelector(name)!
+        ) as [HTMLElement, HTMLCanvasElement, HTMLElement];
+        const lease = ((window as any).lease ??= material.createCanvasBackdropLease(scope, canvas));
+        if (!lease.current())
+          lease.draw((context: CanvasRenderingContext2D, width: number, height: number) => {
+            for (let x = 0; x < width; x += 40) {
+              context.fillStyle = `hsl(${x} 80% 60%)`;
+              context.fillRect(x, 0, 40, height);
+            }
+          });
+        const place = material.inspectCanvasBackdrop(knob, lease.current(), 30);
+        if (!place.valid) return { reason: place.reason as string };
+        const { limit, area, boxes, covered } = place;
+        const { pixels, ...picture } = material.composeFlatBackdrop(
+          document,
+          covered ? null : canvas,
+          limit,
+          area,
+          boxes,
+          2
+        );
+        return {
+          ...picture,
+          covered,
+          reason: place.reason,
+          pixels: Array.from(pixels as Uint8Array),
+        };
+      });
+      if (!drawn.pixels) return drawn;
+      const { left, top, width, height } = drawn as any;
+      const shot = await page.screenshot({
+        clip: { x: left, y: top, width: width / 2, height: height / 2 },
+      });
+      const seen = await page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        [canvas.width, canvas.height] = [image.width, image.height];
+        const context = canvas.getContext('2d')!;
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(0, 0, image.width, image.height).data);
+      }, shot.toString('base64'));
+      expect(seen.length).toBe(drawn.pixels.length);
+      const off = seen.map((value, i) => Math.abs(value - drawn.pixels![i]!));
+      return {
+        reason: drawn.reason,
+        mean: off.reduce((sum, value) => sum + value, 0) / off.length,
+        // Edges are antialiased a little differently; whole areas are not.
+        wrong: off.filter((value) => value > 40).length / off.length,
+      };
+    };
+    const change = (name: string, css: string) =>
+      page.evaluate(
+        ([name, css]) => {
+          document.querySelector<HTMLElement>(name!)!.style.cssText = css!;
+        },
+        [name, css]
+      );
+
+    const over = await compare();
+    expect(over.reason).toBe('visible-app-canvas');
+    expect(over).toMatchObject({ mean: expect.any(Number) });
+    expect(over.mean).toBeLessThan(0.6);
+    expect(over.wrong).toBeLessThan(0.002);
+
+    // Without its scene the glass still has an opaque card behind it.
+    await change('.card', 'background: #fff');
+    await page.evaluate(() => (window as any).lease.current().canvas.remove());
+    const covered = await compare();
+    expect(covered.reason).toBe('flat-boxes');
+    expect(covered.mean).toBeLessThan(0.6);
+    await change('.card', '');
+    expect((await compare()).reason).toBe('source-scope-unavailable');
+    await change('.card', 'background: #fff');
+
+    for (const [css, reason] of [
+      ['background: linear-gradient(red, blue)', 'source-overlapping-content'],
+      ['box-shadow: inset 0 0 9px #000', 'source-overlapping-content'],
+      ['z-index: 9', 'source-overlapping-content'],
+    ] as const) {
+      await change('.fill', css);
+      expect([css, (await compare()).reason]).toEqual([css, reason]);
+      await change('.fill', '');
+    }
+    await change('.rail', 'background: linear-gradient(red, blue)');
+    expect((await compare()).reason).toBe('source-painted-ancestor');
+    await change('.rail', '');
+    // Text and other glass under the knob.
+    for (const change of ['text', 'glass'] as const) {
+      const reason = await page.evaluate((change) => {
+        const fill = document.querySelector<HTMLElement>('.fill')!;
+        if (change === 'text') fill.textContent = 'some words under the knob';
+        else fill.dataset.materialIntent = 'liquid-glass';
+        const { reason } = (window as any).material.inspectCanvasBackdrop(
+          document.querySelector('.knob'),
+          null
+        );
+        fill.textContent = '';
+        delete fill.dataset.materialIntent;
+        return reason;
+      }, change);
+      expect([change, reason]).toEqual([change, 'source-overlapping-content']);
+    }
+  } finally {
+    await browser.close();
+  }
+}, 120_000);
