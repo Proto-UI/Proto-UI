@@ -249,6 +249,13 @@ export function lowerBodyExpression(
           args[2]!,
         ]);
       }
+      if (expr.op === 'values') {
+        const stateName = lit(expr.args[1]);
+        const item = (scope ? scope.scope() : names.scope()).take('$p');
+        return call(member(args[0]!, 'map'), [
+          functionArrow([param(item)], call(member(call(id(item)), stateName))),
+        ]);
+      }
       reject(
         'host-lowering',
         expr.source ?? ir.source,

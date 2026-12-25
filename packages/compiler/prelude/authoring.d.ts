@@ -38,6 +38,10 @@ export interface ListOperations {
   without(values: readonly string[], item: string): string[];
   append(values: readonly string[], item: string): string[];
   take(values: readonly string[], count: number): string[];
+  length(values: readonly string[]): number;
+  concat(left: readonly string[], right: readonly string[]): string[];
+  retain(values: readonly string[], allowed: readonly string[]): string[];
+  withoutAll(values: readonly string[], blocked: readonly string[]): string[];
 }
 export declare const list: ListOperations;
 
@@ -145,6 +149,7 @@ export interface OrderedParts<R extends PartRole> {
     state: K,
     values: readonly PropValues[RoleStates<R>[K]][]
   ): OrderedParts<R>;
+  values<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
     value: PropValues[RoleStates<R>[K]]
