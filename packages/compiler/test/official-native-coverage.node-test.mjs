@@ -342,9 +342,7 @@ const webTargets = {
   vue2: { emit: emitVue2, ...web },
   'web-components': {
     emit: emitWebComponents,
-    rejects: {
-      'host-lowering': ['liquid-glass/accordion/trigger'],
-    },
+    rejects: {},
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
