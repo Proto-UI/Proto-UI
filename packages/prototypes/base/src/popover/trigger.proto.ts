@@ -35,8 +35,7 @@ export const asPopoverTrigger: AsHook<OverlayCommand> = defineAsHook<OverlayComm
       const facts = run.get(popover);
       if (run.get(command.disabled) || facts.kind === 'none') return;
       const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
-      if (roots.length > 0)
-        roots.at(0).call('request', !facts.value.open, 'trigger.press', source);
+      if (roots.length > 0) roots.at(0).call('request', !facts.value.open, 'trigger.press', source);
     };
     const accessible = asAccessible();
     accessible.state('expanded', expanded);

@@ -96,7 +96,15 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
       const triggers = run.anatomy.order.partsOf(POPOVER_FAMILY, 'trigger');
       if (triggers.length === 0) return;
       const asked = !run.get(requestedOpen);
-      triggers.at(0).focusSelf({ reason: asked ? run.get(requestFocus) : 'programmatic' });
+      const target = triggers.at(0);
+      if (asked) {
+        const focusReason = run.get(requestFocus);
+        if (focusReason === 'keyboard') target.focusSelf({ reason: 'keyboard' });
+        else if (focusReason === 'pointer') target.focusSelf({ reason: 'pointer' });
+        else target.focusSelf({ reason: 'programmatic' });
+      } else {
+        target.focusSelf({ reason: 'programmatic' });
+      }
     });
     def.observe(returning, focusTrigger);
     const byMethod = (run: ActionContext, next: boolean, reason: string) => {

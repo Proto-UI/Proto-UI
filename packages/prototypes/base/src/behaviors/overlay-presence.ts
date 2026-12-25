@@ -10,13 +10,6 @@ export type OverlayPresence = {
   isPresent: DerivedHandle<boolean>;
 };
 
-const STATE_OF = {
-  absent: 'closed',
-  mounting: 'entering',
-  present: 'entered',
-  unmounting: 'leaving',
-} as const;
-
 /** Keeps the view of an overlay while it leaves, and tells its host how far it is. */
 export function setupOverlayPresence(
   def: Definition,
@@ -39,13 +32,21 @@ export function setupOverlayPresence(
   const state = def.state.define<TransitionState>('phase', {
     initialize: (read) => (read.get(open) && !read.get(props.appear) ? 'entered' : 'closed'),
   });
-  const sample = def.action<[PresenceSample], void>('phaseChanged', (run, { phase }) => {
+  const sample = def.action<[PresenceSample], void>('phaseChanged', (run, sampleArg) => {
+    const phase = sampleArg.phase;
     if (run.get(still) && phase !== 'unmounting') {
       if (phase === 'present') run.set(still, false);
       return;
     }
     run.set(still, false);
-    const next = STATE_OF[phase];
+    const next: TransitionState =
+      phase === 'mounting'
+        ? 'entering'
+        : phase === 'present'
+          ? 'entered'
+          : phase === 'unmounting'
+            ? 'leaving'
+            : 'closed';
     if (run.get(state) === next) return;
     run.set(state, next);
     if (phase === 'mounting') run.emit(events.beforeEnter, undefined);

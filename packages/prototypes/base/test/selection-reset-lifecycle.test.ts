@@ -5,7 +5,7 @@ import * as combobox from '../src/combobox';
 import * as command from '../src/command';
 import { datePickerRoot, datePickerDay, asDatePickerRoot } from '../src/date-picker';
 import { asCalendarRoot, CALENDAR_CONTEXT } from '../src/calendar';
-import { asPopoverRoot, POPOVER_CONTEXT, type PopoverContextValue } from '../src/popover';
+import { asPopoverRoot, POPOVER_CONTEXT } from '../src/popover';
 import { formRoot } from '../src/form';
 import { FORM_FAMILY, FORM_CONTEXT } from '../src/form/shared';
 import { createRuntimeSession } from '@proto.ui/runtime';
@@ -24,9 +24,6 @@ import {
   AS_TRIGGER_GET_PROTO_CAP,
 } from '@proto.ui/module-as-trigger';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
-
-const popoverOf = (context: { read(key: typeof POPOVER_CONTEXT): unknown }) =>
-  (context.read(POPOVER_CONTEXT) as { value: PopoverContextValue }).value;
 
 function runtimeHarness() {
   const parents = new Map<any, any>(),
@@ -218,10 +215,10 @@ it.each([false, true])(
       setup(def) {
         asPopoverRoot();
         def.context.subscribe(POPOVER_CONTEXT, (run) => {
-          current = popoverOf(run.context);
+          current = run.context.read(POPOVER_CONTEXT);
         });
         def.lifecycle.onMounted((run) => {
-          current = popoverOf(run.context);
+          current = run.context.read(POPOVER_CONTEXT);
         });
       },
     });
@@ -303,9 +300,9 @@ for (const mode of ['single', 'range'] as const) {
           root.exposes.openPopover('context-subscriber');
         });
         def.context.subscribe(POPOVER_CONTEXT, (run, next) => {
-          if (!(next.value as PopoverContextValue).open || nested) return;
+          if (!next.open || nested) return;
           nested = true;
-          nestedOpen = popoverOf(run.context).open;
+          nestedOpen = run.context.read(POPOVER_CONTEXT).open;
           nestedRequest =
             mode === 'single'
               ? root.exposes.requestValue('2026-10-16')
@@ -354,10 +351,10 @@ for (const mode of ['single', 'range'] as const) {
         asCalendarRoot();
         asPopoverRoot();
         def.context.subscribe(POPOVER_CONTEXT, (run, next) => {
-          if (!armed || (next.value as PopoverContextValue).open || observed) return;
+          if (!armed || next.open || observed) return;
           observed = true;
           root.exposes.openPopover('context-reopen');
-          nestedOpen = popoverOf(run.context).open;
+          nestedOpen = run.context.read(POPOVER_CONTEXT).open;
           nestedRequest =
             mode === 'single'
               ? root.exposes.requestValue('2026-10-16')

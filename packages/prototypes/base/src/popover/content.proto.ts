@@ -129,7 +129,12 @@ export function setupPopoverContent(
 export const asPopoverContent: AsHook<PopoverContent> = defineAsHook<PopoverContent>({
   name: 'as-popover-content',
   setup: (def) =>
-    setupPopoverContent(def, { side: 'bottom', sideOffset: 4, enterDuration: 0, leaveDuration: 0 }),
+    setupPopoverContent(def, {
+      side: 'bottom',
+      sideOffset: 4,
+      enterDuration: 300,
+      leaveDuration: 200,
+    }),
 });
 
 const popoverContent = definePrototype({

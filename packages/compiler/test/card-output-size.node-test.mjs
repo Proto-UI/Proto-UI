@@ -80,10 +80,10 @@ const PART_BUDGETS = {
 };
 
 const BUNDLED_GZIP_BUDGETS = {
-  react: { noSupport: 2_360, withSupport: 5_890 },
-  'web-components': { noSupport: 3_400, withSupport: 7_390 },
-  vue3: { noSupport: 2_550, withSupport: 5_100 },
-  vue2: { noSupport: 2_560, withSupport: 5_095 },
+  react: { noSupport: 2_360, withSupport: 5_940 },
+  'web-components': { noSupport: 3_400, withSupport: 7_450 },
+  vue3: { noSupport: 2_550, withSupport: 5_210 },
+  vue2: { noSupport: 2_560, withSupport: 5_200 },
 };
 
 // Multi-part budgets for planMultiPartSharing: per-part files, sum of part files, sum of all
@@ -99,7 +99,7 @@ const MULTIPART_BUDGETS = {
     },
     partSum: { raw: 14_350, gz: 4_600 },
     allSum: { raw: 16_150, gz: 5_450 },
-    bundled: { noSupport: { min: 7_560, gz: 2_225 }, withSupport: { min: 16_550, gz: 5_785 } },
+    bundled: { noSupport: { min: 7_560, gz: 2_225 }, withSupport: { min: 16_900, gz: 5_880 } },
   },
   'web-components': {
     parts: {
@@ -110,7 +110,7 @@ const MULTIPART_BUDGETS = {
     },
     partSum: { raw: 31_900, gz: 8_060 },
     allSum: { raw: 33_000, gz: 8_700 },
-    bundled: { noSupport: { min: 12_950, gz: 3_330 }, withSupport: { min: 23_670, gz: 7_330 } },
+    bundled: { noSupport: { min: 12_950, gz: 3_330 }, withSupport: { min: 23_900, gz: 7_400 } },
   },
   vue3: {
     parts: {
@@ -121,7 +121,7 @@ const MULTIPART_BUDGETS = {
     },
     partSum: { raw: 17_320, gz: 5_450 },
     allSum: { raw: 18_450, gz: 6_090 },
-    bundled: { noSupport: { min: 8_560, gz: 2_510 }, withSupport: { min: 15_250, gz: 5_040 } },
+    bundled: { noSupport: { min: 8_560, gz: 2_510 }, withSupport: { min: 15_680, gz: 5_180 } },
   },
   vue2: {
     parts: {
@@ -132,7 +132,7 @@ const MULTIPART_BUDGETS = {
     },
     partSum: { raw: 20_700, gz: 6_050 },
     allSum: { raw: 21_700, gz: 6_570 },
-    bundled: { noSupport: { min: 9_230, gz: 2_500 }, withSupport: { min: 15_900, gz: 5_030 } },
+    bundled: { noSupport: { min: 9_230, gz: 2_500 }, withSupport: { min: 16_330, gz: 5_160 } },
   },
 };
 

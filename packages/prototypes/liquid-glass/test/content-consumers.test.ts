@@ -792,9 +792,14 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     // The panel stays glass on its way back into the trigger.
     expect(content.getExposes().transitionState.get()).toBe('leaving');
     expect(latest(content).material.candidates).toHaveLength(1);
-    vi.useRealTimers();
-    await vi.waitFor(() => expect(content.getExposes().transitionState.get()).toBe('closed'));
-    expect(latest(content).material.candidates).toEqual([]);
+    try {
+      vi.useRealTimers();
+      await vi.waitFor(() => expect(content.getExposes().transitionState.get()).toBe('closed'));
+      expect(latest(content).material.candidates).toEqual([]);
+    } finally {
+      // afterEach's flush advances fake timers, so hand them back either way.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    }
   });
 
   it('preserves mixed/checked Checkbox Group glyphs, one request and slotted labels without material', async () => {

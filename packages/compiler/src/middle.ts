@@ -1033,10 +1033,17 @@ function dropUnusedFacts(
       warn(cap.kind, binding.reason, cap.source);
       return false;
     });
+    const motionOmitted =
+      realizations.motion.role === 'unsupported' && Boolean(realizations.motion.optional);
     const capabilities = used.map((cap): CapabilityUse => {
-      if (cap.kind === 'presence' && cap.mode === 'immediate') {
-        const inputs = cap.inputs.filter((input) => input.name !== 'duration');
-        return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
+      if (cap.kind === 'presence') {
+        if (cap.mode === 'immediate') {
+          const inputs = cap.inputs.filter((input) => input.name !== 'duration');
+          return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
+        }
+        // A target that omits its spring cannot settle a leave by motion; hand the
+        // ordinary transition presence to the backend instead of invalid IR.
+        if (motionOmitted && cap.policies?.until === 'motion') return { ...cap, policies: {} };
       }
       const binding = realizations[cap.kind];
       if (cap.kind !== 'accessible' || !('unexpressed' in binding)) return cap;

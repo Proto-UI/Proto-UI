@@ -278,6 +278,8 @@ const targets = {
       'base/switch/thumb',
       'base/native-file-input/root',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/checkbox/root`),
+      'base/popover/root',
+      'duostrap/popover/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/checkbox/indicator`,
         `${library}/image/root`,
@@ -332,25 +334,96 @@ const targets = {
     ],
   },
 };
-const web = { rejects: { 'host-lowering': ['base/selectable-row/root'] } };
+const web = {
+  rejects: {
+    'host-lowering': [
+      'base/date-picker/content',
+      'base/popover/content',
+      'base/selectable-row/root',
+      'brutalist/accordion/trigger',
+      'brutalist/date-picker/content',
+      'brutalist/popover/content',
+      'duostrap/date-picker/content',
+      'duostrap/popover/content',
+      'liquid-glass/accordion/trigger',
+      'liquid-glass/date-picker/content',
+      'liquid-glass/popover/content',
+      'shadcn/accordion/trigger',
+      'shadcn/date-picker/content',
+      'shadcn/popover/content',
+    ],
+  },
+};
 const webTargets = {
-  react: { emit: emitReact, ...web },
-  vue3: { emit: emitVue3, ...web },
-  vue2: { emit: emitVue2, ...web },
-  'web-components': {
-    emit: emitWebComponents,
+  react: {
+    emit: emitReact,
     rejects: {
       'host-lowering': [
+        'base/date-picker/content',
+        'base/popover/content',
+        'base/popover/root',
         'base/selectable-row/root',
-        'brutalist/accordion/trigger',
-        'liquid-glass/accordion/trigger',
-        'shadcn/accordion/trigger',
+        'brutalist/date-picker/content',
+        'brutalist/popover/content',
+        'brutalist/popover/root',
+        'duostrap/date-picker/content',
+        'duostrap/popover/content',
+        'duostrap/popover/root',
+        'liquid-glass/date-picker/content',
+        'liquid-glass/popover/content',
+        'liquid-glass/popover/root',
+        'shadcn/date-picker/content',
+        'shadcn/popover/content',
+        'shadcn/popover/root',
       ],
     },
   },
+  vue3: {
+    emit: emitVue3,
+    rejects: {
+      'host-lowering': [
+        'base/date-picker/content',
+        'base/popover/content',
+        'base/selectable-row/root',
+        'brutalist/date-picker/content',
+        'brutalist/popover/content',
+        'brutalist/popover/root',
+        'duostrap/date-picker/content',
+        'duostrap/popover/content',
+        'liquid-glass/date-picker/content',
+        'liquid-glass/popover/content',
+        'liquid-glass/popover/root',
+        'shadcn/date-picker/content',
+        'shadcn/popover/content',
+        'shadcn/popover/root',
+      ],
+    },
+  },
+  vue2: {
+    emit: emitVue2,
+    rejects: {
+      'host-lowering': [
+        'base/date-picker/content',
+        'base/popover/content',
+        'base/selectable-row/root',
+        'brutalist/date-picker/content',
+        'brutalist/popover/content',
+        'brutalist/popover/root',
+        'duostrap/date-picker/content',
+        'duostrap/popover/content',
+        'liquid-glass/date-picker/content',
+        'liquid-glass/popover/content',
+        'liquid-glass/popover/root',
+        'shadcn/date-picker/content',
+        'shadcn/popover/content',
+        'shadcn/popover/root',
+      ],
+    },
+  },
+  'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 396;
+const partCount = 411;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

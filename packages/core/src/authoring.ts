@@ -835,7 +835,17 @@ function createAuthoringOwner(
   const pendingObservers: Signal[] = [];
   const { dispatch: rawDispatch, enqueue } = createQueue();
   let dispatchDepth = 0;
+  let deliveryDepth = 0;
+  function deliverInOwner(effects: readonly Effect[], value?: unknown): Outcome {
+    deliveryDepth++;
+    try {
+      return deliver(effects, value);
+    } finally {
+      deliveryDepth--;
+    }
+  }
   function dispatch(next: () => Outcome) {
+    if (bridged && deliveryDepth > 0) return next();
     dispatchDepth++;
     let result: ReturnType<typeof rawDispatch>;
     try {
@@ -859,6 +869,15 @@ function createAuthoringOwner(
   function setCoreState(state: unknown, next: unknown): void {
     if (typeof statePort?.set === 'function') statePort.set(state, next);
     else (state as { set?: (value: unknown) => void }).set?.(next);
+  }
+  function readCoreState(state: unknown): { known: boolean; value?: unknown } {
+    const get = (state as { get?: () => unknown } | null | undefined)?.get;
+    if (typeof get !== 'function') return { known: false };
+    return { known: true, value: get.call(state) };
+  }
+  function applyCoreStateWrite(coreState: unknown, next: unknown): void {
+    const current = readCoreState(coreState);
+    if (!current.known || !unchanged(current.value, next)) setCoreState(coreState, next);
   }
   function inferDefaultValue(
     target: object,
@@ -1192,14 +1211,14 @@ function createAuthoringOwner(
     }
     if (!changed) {
       if (shouldEmit) {
-        return deliver(
+        return deliverInOwner(
           effects.map((effect) => () => {
             if (alive && shouldEmit()) effect();
           }),
           value
         );
       }
-      return deliver(
+      return deliverInOwner(
         effects.map((effect) => () => {
           if (alive) effect();
         }),
@@ -1237,18 +1256,41 @@ function createAuthoringOwner(
       next && typeof next === 'object' && !Array.isArray(next)
         ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
         : ({ value: next } as JsonObject);
+    const pushEffects = () => {
+      if (shouldEmit) {
+        for (const effect of effects) {
+          notifications.push(() => {
+            if (alive && shouldEmit()) effect();
+          });
+        }
+      } else {
+        for (const effect of effects) {
+          notifications.push(() => {
+            if (alive) effect();
+          });
+        }
+      }
+    };
+    if (bridged) pushEffects();
     for (const [index, provider] of providers.entries()) {
       const next = provided[index];
       if (!unchanged(provider.current, next)) {
         provider.current = next;
-        notifyModules(() => runtime.context.update(provider.key, wrapProvidedContext(next)));
+        notifyModules(() => {
+          // A nested publish during delivery may have superseded this provider value.
+          if (!unchanged(provider.current, next)) return;
+          runtime.context.update(provider.key, wrapProvidedContext(next));
+        });
       }
     }
     for (const [index, entry] of syncs.entries()) {
       const next = synced[index];
       if (initial || !unchanged(entry.current, next)) {
         entry.current = next;
-        notifyModules(() => entry.apply(next));
+        notifyModules(() => {
+          if (!unchanged(entry.current, next)) return;
+          entry.apply(next);
+        });
       }
     }
     for (const [index, projection] of projections.entries())
@@ -1256,20 +1298,8 @@ function createAuthoringOwner(
     const needsRender =
       !initial && (!hasRendered ? !bridged : changedKeys.some((key) => renderReads.has(key)));
     if (needsRender) notifyModules(() => runtime.update?.());
-    if (shouldEmit) {
-      for (const effect of effects) {
-        notifications.push(() => {
-          if (alive && shouldEmit()) effect();
-        });
-      }
-    } else {
-      for (const effect of effects) {
-        notifications.push(() => {
-          if (alive) effect();
-        });
-      }
-    }
-    return deliver(notifications, value);
+    if (!bridged) pushEffects();
+    return deliverInOwner(notifications, value);
   }
 
   function segment() {
@@ -2842,6 +2872,9 @@ function createAuthoringOwner(
               disposers.push(
                 statePort.watch(coreState, (_ctx, ev) => {
                   if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
+                    const current = readCoreState(coreState);
+                    // Drop queued deliveries superseded by a newer write on the core state.
+                    if (current.known && !unchanged(current.value, ev.next)) return;
                     observeDelivery(
                       dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), []))
                     );
@@ -2851,7 +2884,7 @@ function createAuthoringOwner(
             }
             addSync(
               (read) => snapshot(read.get(key)),
-              (next) => setCoreState(coreState, next)
+              (next) => applyCoreStateWrite(coreState, next)
             );
           }
         }
@@ -2958,6 +2991,8 @@ function createAuthoringOwner(
               disposers.push(
                 statePort.watch(coreState, (_ctx, ev) => {
                   if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
+                    const current = readCoreState(coreState);
+                    if (current.known && !unchanged(current.value, ev.next)) return;
                     observeDelivery(
                       dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
                     );
@@ -2967,7 +3002,7 @@ function createAuthoringOwner(
             }
             addSync(
               (read) => snapshot(read.get(handle)),
-              (next) => setCoreState(coreState, next)
+              (next) => applyCoreStateWrite(coreState, next)
             );
             return;
           }

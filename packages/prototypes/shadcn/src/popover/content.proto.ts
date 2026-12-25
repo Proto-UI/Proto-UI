@@ -2,8 +2,7 @@ import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asPopoverContent } from '@proto.ui/prototypes-base/popover/content/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import { SHADCN_STYLE_IDS } from '../style-scope/ids';
-import { POPUP_CLOSE_TOKENS } from './motion';
-import { setupPopupPanelMotion, setupPopupPanelRing } from './popup-paint';
+import { POPUP_CLOSE_TOKENS, setupPopupPanelMotion, setupPopupPanelRing } from './popup-paint';
 import {
   POPOVER_NAVIGATION_PANEL,
   POPOVER_NAVIGATION_TRANSLUCENCY,

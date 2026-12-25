@@ -217,10 +217,10 @@ export class RootMotion {
     return this.#opacity === 0 && this.#fade.position <= FADE_AT_REST.position;
   }
 
-  #run(): void {
+  #run(resetTime = true): void {
     const win = this.#window;
     if (this.#frame !== null || typeof win?.requestAnimationFrame !== 'function') return;
-    this.#time = win.performance.now();
+    if (resetTime) this.#time = win.performance.now();
     this.#frame = win.requestAnimationFrame(this.#step);
   }
 
@@ -439,7 +439,7 @@ export class RootMotion {
       this.#pullX = this.#pullY = STILL;
       this.#paint();
     } else this.#paint();
-    if (this.#root) this.#run();
+    if (this.#root) this.#run(false);
   };
 
   #rest(lead: Point): void {
