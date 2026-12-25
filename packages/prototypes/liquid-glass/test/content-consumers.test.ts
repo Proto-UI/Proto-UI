@@ -792,6 +792,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     // The panel stays glass on its way back into the trigger.
     expect(content.getExposes().transitionState.get()).toBe('leaving');
     expect(latest(content).material.candidates).toHaveLength(1);
+    vi.useRealTimers();
     await vi.waitFor(() => expect(content.getExposes().transitionState.get()).toBe('closed'));
     expect(latest(content).material.candidates).toEqual([]);
   });
