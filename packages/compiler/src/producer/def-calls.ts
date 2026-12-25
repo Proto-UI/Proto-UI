@@ -36,6 +36,21 @@ import {
   type ProducerHost,
 } from './context.ts';
 
+/** Declared payload tuple arity from the ActionHandle<A, R> type at a use site. */
+function actionPayloadArity(host: ProducerHost, expr: ts.Expression): number | undefined {
+  const type = host.typeOf(expr),
+    signature = host.checker
+      .getPropertiesOfType(type)
+      .find((property) => String(property.escapedName).startsWith('__@inputType@')),
+    signatureType =
+      signature &&
+      host.checker.getTypeOfSymbolAtLocation(signature, signature.valueDeclaration ?? expr),
+    payload = signatureType?.getCallSignatures()[0]?.getReturnType();
+  return payload && host.checker.isTupleType(payload)
+    ? host.checker.getTypeArguments(payload as ts.TypeReference).length
+    : undefined;
+}
+
 function defBehavior(
   host: ProducerHost,
   comp: CompBuilder,
@@ -540,11 +555,13 @@ function defEvent(
     exp = inputFields(ev),
     actionBeh = comp.behaviors.find((b) => b.binding.id === act.id)!,
     resp = a[2];
+  const declaredPayloadArity = actionPayloadArity(host, site.arguments[1]);
   if (
     ev.startsWith('host:') &&
     (method === 'onGlobal' ||
       actionBeh.params.length ||
       (act.payload && act.payload.length > 0) ||
+      (declaredPayloadArity !== undefined && declaredPayloadArity > 0) ||
       resp !== undefined)
   )
     fail(

@@ -89,15 +89,22 @@ export default definePrototype({
 });
 
 test('host:dblclick rejects declared payload tuples regardless of callback arity', () => {
-  for (const [label, cb] of [
-    ['no callback params', '() => {}'],
-    ['only run param', '(run) => {}'],
+  for (const [label, action] of [
+    [
+      'no callback params',
+      "const onDblclick = def.action<[number], void>('onDblclick', () => {});",
+    ],
+    ['only run param', "const onDblclick = def.action<[number], void>('onDblclick', (run) => {});"],
+    [
+      'tuple alias',
+      "type Payload = [number]; const onDblclick = def.action<Payload, void>('onDblclick', () => {});",
+    ],
   ]) {
     const bad = compile(`import { definePrototype } from '@proto.ui/core/authoring';
 export default definePrototype({
   name: 'host-dblclick-bad-tuple',
   setup(def) {
-    const onDblclick = def.action<[number], void>('onDblclick', ${cb});
+    ${action}
     def.event.on('host:dblclick', onDblclick);
     return (render) => render.el('div', {}, [render.slot()]);
   },
