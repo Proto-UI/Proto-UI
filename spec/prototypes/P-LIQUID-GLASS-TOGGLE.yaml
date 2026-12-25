@@ -4,16 +4,16 @@ title: Liquid Glass standalone Toggle over Base active ownership
 status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale: Independently authored Proto design-language extension. Exact-candidate optical browser evidence, independent review and broader native/compiler acceptance remain separate; this is not Apple component or shader parity.
-summary: A persistent Toggle uses opt-in style-fill tint while selected, reserves a decorative non-color check for text and icon-only content, preserves state-stable geometry, and retains the same-state opaque fallback.
+summary: A persistent Toggle is a Button that stays on. Its fill says that it is on, it adds nothing to its content, and it retains the same-state opaque fallback.
 statement:
-  en: Toggle inherits Base active/defaultActive/disabled and activeChange. material is auto | opaque, default auto. Both active states request regular material while enabled and auto. The selected state requests finite style-fill tint from its governed primary fill with primary-foreground; inactive retains neutral secondary fill/foreground. A trailing decorative currentColor check supplies a non-color selection marker for text and icon-only content independently of a press. Its space and template tree remain present in both states; only glyph opacity changes. This is a Proto design-language choice, not an Apple-mandated symbol or an implementation of a platform Differentiate Without Color preference.
+  en: Toggle inherits Base active/defaultActive/disabled and activeChange. material is auto | opaque, default auto. Both active states request regular material while enabled and auto. The selected state requests finite style-fill tint from its governed primary fill with primary-foreground; inactive retains neutral secondary fill/foreground. Nothing is added to the content, as in Apple's button toggle. The two fills differ in lightness as well as in hue.
 criteria:
   - id: P-LIQUID-GLASS-TOGGLE-BASE
     text:
       en: Invoke asToggle once. Base exclusively owns controlled/uncontrolled active, activeChange, keyboard/pointer activation, cancellation, disabled and focus. Do not alias ToggleGroupItem, wrap Surface or create another interaction or material owner.
   - id: P-LIQUID-GLASS-TOGGLE-VISUAL
     text:
-      en: The sizes, type and capsule are those of Button at the same size. Off is bg-secondary with text-secondary-foreground, on is bg-primary with text-primary-foreground, and both keep the same geometry. Equal permanent leading and trailing size-3 reserves with gap-2 center the content itself in LTR and RTL. The trailing one draws a currentColor check with opacity 1 when on and 0 otherwise; it is noninteractive, aria-hidden and names nothing. Icon-only consumers must supply an accessible name. There is no hover paint and no shadow. Increased contrast adds an outline and the stronger blue, forced colors add the outline. Focus has its own ring and forced-colors outline. Disabled and off grays the label on the glass; disabled and on takes the gray disabled fill.
+      en: The sizes, type and capsule are those of Button at the same size. Off is bg-secondary with text-secondary-foreground, on is bg-primary with text-primary-foreground, and both keep the same geometry. Icon-only consumers must supply an accessible name. There is no hover paint and no shadow. Increased contrast adds an outline and the stronger blue, forced colors add the outline, 2 px wide while on because the fill is lost there. Focus has its own ring and forced-colors outline. Disabled and off grays the label on the glass; disabled and on takes the gray disabled fill.
   - id: P-LIQUID-GLASS-TOGGLE-MATERIAL
     text:
       en: Declare exactly one V2 rounded-rect style-geometry slot with in-app-backdrop and style-owned fill/foreground fallback. Auto requests regular liquid-glass while off, disabled or not, and adds the style-fill tint while on and enabled. Disabled and on requests nothing and keeps its fallback. Explicit opaque requests nothing. Raw material removal restores auto. While held the part grows by 16 px, gives way to the pointer and lights up under it, as Button does; it does not grow with reduced motion and has no light with increased contrast or forced colors. No component-owned renderer or new interaction owner is introduced. The shared host must explicitly support the requested tint and variant or use the same current opaque fallback; it may not silently substitute neutral glass.
@@ -59,7 +59,7 @@ verifies:
 revisions:
   - version: 0.4.0-alpha.0
     change: revised
-    summary: Take the sizes, the missing hover paint and the held motion of Button. Drop the outline and shadow at rest.
+    summary: Take the sizes, the missing hover paint and the held motion of Button. Drop the outline and shadow at rest, the check and the space kept for it.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Center text and icon content with symmetric permanent reserves and compact padding while retaining non-color selection, state-stable geometry and all material gates.

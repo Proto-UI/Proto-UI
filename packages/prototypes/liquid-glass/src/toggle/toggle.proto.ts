@@ -74,7 +74,11 @@ const toggle = definePrototype({
       when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
       style: tw(EDGE),
     });
-    // The tick below says that it is on, without relying on color.
+    // Forced colors take the fill away, so a stronger line says that it is on.
+    def.rule({
+      when: (read) => read.get(active) && read.get(forcedColors) === 'active',
+      style: tw('border-2'),
+    });
     def.rule({
       when: (read) => read.get(active),
       style: tw(FILL_PROMINENT),
@@ -119,35 +123,7 @@ const toggle = definePrototype({
       style: tw(FILL_DISABLED_GLASS),
     });
 
-    // Equal noninteractive reserves center the slotted content itself, not the
-    // content-plus-check group. Compact symmetric padding avoids adding width
-    // merely to balance the marker. Both reserves remain in every active state.
-    return (r) =>
-      r.el('div', {}, [
-        r.el('span', { style: tw('pointer-events-none size-3 shrink-0') }),
-        r.slot(),
-        r.el(
-          'span',
-          { style: tw('pointer-events-none flex size-3 shrink-0 items-center justify-center') },
-          [
-            r.svg.root(
-              {
-                viewBox: '0 0 16 16',
-                width: '100%',
-                height: '100%',
-                'aria-hidden': 'true',
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-                opacity: r.get(active) ? 1 : 0,
-              },
-              [r.svg.path({ d: 'm13 4-7 8-3-3' })]
-            ),
-          ]
-        ),
-      ]);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
 

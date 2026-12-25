@@ -66,7 +66,8 @@ Apple uses one language of shapes on both systems and changes the density.
 | Accordion, Tree, Collapsible | no | nested boxes become rows with a chevron |
 | Checkbox and Radio Group | partly | rows in a card |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
-| Toolbar, Tabs, Toggle, Toggle Group | partly | outlines; selected part |
+| Toggle | yes | a Button that stays on: only its fill changes, no check |
+| Toolbar, Tabs, Toggle Group | partly | outlines; selected part |
 | Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills.

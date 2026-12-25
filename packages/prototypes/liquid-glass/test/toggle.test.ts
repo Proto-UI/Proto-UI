@@ -123,93 +123,18 @@ async function fixture(
   };
 }
 describe('Liquid Toggle shared semantic and material projection', () => {
-  it.each(['text', 'icon-only'] as const)(
-    'renders a stable decorative check for %s content without changing its name or Base semantics',
-    async (kind) => {
-      const content =
-        kind === 'text' ? document.createTextNode('Pin') : document.createElement('span');
-      if (content instanceof HTMLElement) {
-        content.setAttribute('aria-hidden', 'true');
-        content.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-      }
-      const label = document.createElement('span');
-      label.id = 'toggle-icon-name';
-      label.textContent = 'Pin';
-      document.body.append(label);
-      const f = await fixture(
-        { active: false },
-        true,
-        [content],
-        kind === 'icon-only' ? 'toggle-icon-name' : undefined
-      );
-      const marker = () => f.host.lastElementChild?.querySelector('svg');
-      const tree = () => JSON.parse(JSON.stringify(f.commits.at(-1)));
-      const initialTree = tree();
-      const assertNameAndSemantics = (active: boolean) => {
-        expect(f.host.getAttribute('role')).toBe('button');
-        expect(f.host.getAttribute('aria-pressed')).toBe(String(active));
-        expect(f.host.getAttribute('aria-label')).toBeNull();
-        expect(f.host.getAttribute('aria-labelledby')).toBe(
-          kind === 'icon-only' ? 'toggle-icon-name' : null
-        );
-        if (kind === 'icon-only')
-          expect(
-            document.getElementById(f.host.getAttribute('aria-labelledby')!)?.textContent
-          ).toBe('Pin');
-        expect(f.host.textContent).toBe(kind === 'text' ? 'Pin' : '');
-        expect(f.host.contains(content)).toBe(true);
-        expect(f.a11y.at(-1).name).toEqual({ kind: 'content' });
-        expect(marker()?.getAttribute('aria-hidden')).toBe('true');
-        expect(marker()?.getAttribute('stroke')).toBe('currentColor');
-        expect(marker()?.querySelector('path')).not.toBeNull();
-        expect(marker()?.querySelector('title, text, a, foreignObject')).toBeNull();
-        expect(f.host.querySelector('[tabindex], input, select, textarea, a, button')).toBeNull();
-        expect(marker()?.parentElement?.getAttribute('data-pui-style')).toContain(
-          'pointer-events-none'
-        );
-        expect(marker()?.parentElement?.getAttribute('data-pui-style')).toContain('size-3');
-        const leadingReserve = f.host.firstElementChild;
-        expect(leadingReserve?.tagName).toBe('SPAN');
-        expect(leadingReserve?.textContent).toBe('');
-        expect(leadingReserve?.getAttribute('data-pui-style')).toBe(
-          'pointer-events-none size-3 shrink-0'
-        );
-      };
-      try {
-        expect(marker()?.getAttribute('opacity')).toBe('0');
-        assertNameAndSemantics(false);
-        f.fire('press.commit');
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(marker()?.getAttribute('opacity')).toBe('0');
-        expect(tree()).toEqual(initialTree);
-        f.update({ active: true });
-        await vi.waitFor(() => expect(marker()?.getAttribute('opacity')).toBe('1'));
-        assertNameAndSemantics(true);
-        const selectedTree = tree();
-        selectedTree[2].children.props.opacity = 0;
-        expect(selectedTree).toEqual(initialTree);
-        f.global.dispatchEvent(new CustomEvent('key.down'));
-        f.fire('host:focus');
-        expect(f.tokens()).toEqual(
-          expect.arrayContaining(['ring-2', 'forced-colors-focus-outline'])
-        );
-        f.fire('pointer.down');
-        f.fire('pointer.cancel');
-        expect(marker()?.getAttribute('opacity')).toBe('1');
-        f.update({ active: true, disabled: true });
-        expect(marker()?.getAttribute('opacity')).toBe('1');
-        expect(f.host.getAttribute('aria-disabled')).toBe('true');
-        assertNameAndSemantics(true);
-        f.update({ active: false });
-        await vi.waitFor(() => expect(marker()?.getAttribute('opacity')).toBe('0'));
-        expect(tree()).toEqual(initialTree);
-        assertNameAndSemantics(false);
-      } finally {
-        await f.session.unmount();
-        label.remove();
-      }
-    }
-  );
+  it('adds nothing to its content: only the fill says that it is on', async () => {
+    const f = await fixture({ active: false }, true, [document.createTextNode('Pin')]);
+    expect(f.tokens()).toContain('bg-secondary');
+    f.update({ active: true });
+    expect(f.tokens()).toContain('bg-primary');
+    expect(f.host.innerHTML).toBe('Pin');
+    expect(f.host.getAttribute('aria-pressed')).toBe('true');
+    expect(f.a11y.at(-1).name).toEqual({ kind: 'content' });
+    f.update({ active: true, disabled: true });
+    expect(f.host.getAttribute('aria-disabled')).toBe('true');
+    await f.session.unmount();
+  });
 
   it('retains controlled rejection until a later owner update', async () => {
     const f = await fixture({ active: false });
