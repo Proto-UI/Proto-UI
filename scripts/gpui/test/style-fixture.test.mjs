@@ -226,7 +226,6 @@ const requiredDraftVariables = {
     '--pui-disabled-foreground',
     '--pui-fill',
     '--pui-field',
-    '--pui-field-border',
     '--pui-field-disabled',
     '--pui-fill-pressed',
     '--pui-placeholder',

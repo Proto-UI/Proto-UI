@@ -94,18 +94,16 @@ afterEach(async () => {
 });
 
 describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motion rules', () => {
-  it('draws a hairline field border, and a full dark one for more contrast', async () => {
+  it('draws no field outline until more contrast is asked for', async () => {
     const change = stubMatchMedia({});
     const host = document.createElement(inputRoot.name);
     document.body.append(host);
     await flush();
     const field = host.querySelector('input')!;
-    expect(tokens(field)).toEqual(
-      expect.arrayContaining(['border-[0.33px]', 'border-field-border'])
-    );
+    expect(tokens(field)).toContain('border-transparent');
     await change({ '(prefers-contrast: more)': true });
     expect(tokens(field)).toEqual(expect.arrayContaining(['border', 'border-muted-foreground']));
-    expect(tokens(field)).not.toContain('border-[0.33px]');
+    expect(tokens(field)).not.toContain('border-transparent');
   });
 
   it('withdraws translucent details on missing or conflicting facts and restores them live', async () => {

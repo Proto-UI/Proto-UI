@@ -29,7 +29,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Alert | 320 wide, buttons 48 high | 260 wide, buttons 28 high |
 | Delete in an alert | red text on grey | red text on pale red |
 | Menu row | 42 high, no highlight before a press | 24 high, the row under the pointer is blue |
-| Field on its own | does not occur in apps | 24 high, nearly invisible hairline, blue ring on focus |
+| Field on its own | only in alerts: grey capsule, 48 high, no border | 24 high, nearly invisible hairline, blue ring on focus |
 | Search | capsule | capsule |
 | Checkbox and radio | do not exist: a switch or a tick at the end of a row | 16, grey fill, no border |
 | Tooltip | does not exist | 18 high, small text, no glass |
@@ -62,7 +62,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
 | Alert Dialog, Dialog, Popover | yes | popover arrow; the fields inside a popover |
 | Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
-| Input, Textarea, Number Field, Input OTP | no | still boxes with a border; they become rows, or a grey fill when alone |
+| Input, Textarea, Number Field, Input OTP | alone: yes | plain rows inside a card; focus shows a ring, Apple only the caret |
 | Field, Fieldset, Form | partly | the card is right, its rows are not |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
 | Accordion, Tree, Collapsible | no | nested boxes become rows with a chevron |
