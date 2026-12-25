@@ -263,7 +263,9 @@ describe('liquid-glass dialog projection', () => {
       // Neutral label parts stay style-only with no expose authority.
       expect(f.title.exposes).toEqual({});
       expect(f.description.exposes).toEqual({});
-      expect(f.title.frame().style.tokens).toEqual(expect.arrayContaining(['text-[1.0625rem]', 'font-semibold']));
+      expect(f.title.frame().style.tokens).toEqual(
+        expect.arrayContaining(['text-[1.0625rem]', 'font-semibold'])
+      );
       expect(f.description.frame().style.tokens).toEqual(
         expect.arrayContaining(['text-muted-foreground'])
       );
@@ -301,13 +303,13 @@ describe('liquid-glass dialog projection', () => {
     try {
       for (const command of [f.trigger, f.close]) {
         expect(command.exposes.disabled.get()).toBe(true);
+        // The trigger keeps its glass and grays its label. The flat button has a gray fill.
         expect(command.frame().style.tokens).toEqual(
-          expect.arrayContaining([
-            'bg-disabled-fill',
-            'text-disabled-fill-foreground',
-            'cursor-not-allowed',
-            'shadow-none',
-          ])
+          expect.arrayContaining(
+            command === f.trigger
+              ? ['bg-secondary', 'text-disabled-foreground', 'cursor-default']
+              : ['bg-disabled-fill', 'text-disabled-fill-foreground', 'cursor-default']
+          )
         );
         expect(command.frame().style.tokens).not.toContain('opacity-50');
       }

@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Toggle inherits persistent selection semantics from [Base Toggle](/en/ui-libraries/base/toggle/). Inactive toggles render neutral `regular` glass, while active toggles switch to a primary-tinted glass treatment with a symmetrically reserved `currentColor` check mark that keeps labels centered and pill geometry stable.
+Liquid Glass Toggle inherits persistent selection semantics from [Base Toggle](/en/ui-libraries/base/toggle/). Inactive toggles render neutral `regular` glass, while active toggles turn to blue tinted glass. Nothing is added to the label, as in Apple's button toggle.
 
 ## Preview
 
@@ -81,7 +81,7 @@ Compare `material="auto"` with explicit `material="opaque"` across resting and a
 
 ### Disabled
 
-Disabled toggles withdraw optical candidates while preserving opaque contrast, the active check mark, and blocked activation.
+Disabled toggles withdraw optical candidates while staying readable, and cannot be activated.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toggle-disabled"
