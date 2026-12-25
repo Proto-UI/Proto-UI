@@ -15,6 +15,7 @@ function pointerClick(el: HTMLElement) {
       bubbles: true,
       composed: true,
       pointerId: 1,
+      isPrimary: true,
       button: 0,
       clientX: 10,
       clientY: 10,
@@ -25,6 +26,7 @@ function pointerClick(el: HTMLElement) {
       bubbles: true,
       composed: true,
       pointerId: 1,
+      isPrimary: true,
       button: 0,
       clientX: 10,
       clientY: 10,
@@ -201,14 +203,14 @@ describe('0.4 Authoring React adapter: range/orientation, dynamic role, and dyna
       expect(target.ref.current.getExposes().count.get()).toBe(1);
 
       // Disable naming & activation dynamically.
-      label.update({ naming: false, activation: false });
+      label.update({ instanceAssociations, naming: false, activation: false });
       for (let i = 0; i < 6; i++) await Promise.resolve();
       expect(target.root!.getAttribute('aria-labelledby')).toBeNull();
       pointerClick(label.root!);
       expect(target.ref.current.getExposes().count.get()).toBe(1);
 
       // Re-enable naming & activation dynamically.
-      label.update({ naming: true, activation: true });
+      label.update({ instanceAssociations, naming: true, activation: true });
       for (let i = 0; i < 6; i++) await Promise.resolve();
       expect(target.root!.getAttribute('aria-labelledby')).toBe(label.root!.getAttribute('id'));
       pointerClick(label.root!);

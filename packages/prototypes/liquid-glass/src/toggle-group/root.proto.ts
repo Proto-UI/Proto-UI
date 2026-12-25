@@ -1,97 +1,91 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group';
-import type { LiquidGlassToggleGroupRootExposes, LiquidGlassToggleGroupRootProps } from './types';
-import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
+import type {
+  LiquidGlassToggleGroupRootExposes,
+  LiquidGlassToggleGroupRootProps,
+  LiquidGlassToggleGroupSize,
+  LiquidGlassToggleGroupVariant,
+} from './types';
+import { TOGGLE_GROUP_VISUAL_CONTEXT, type LiquidGlassToggleGroupVisualContext } from './visual';
 
 export type { LiquidGlassToggleGroupRootProps };
 
+const VARIANTS = ['regular', 'prominent'] as const;
+const SIZES = ['default', 'sm', 'lg'] as const;
+const MATERIALS = ['auto', 'opaque'] as const;
+
 /** Liquid Glass material belongs exclusively to Root so items never stack glass-on-glass. */
-export default definePrototype<LiquidGlassToggleGroupRootProps, LiquidGlassToggleGroupRootExposes>({
+export default definePrototype({
   name: 'liquid-glass-toggle-group-root',
-  modules: asToggleGroupRoot.modules,
   setup(def) {
-    def.props.define({
-      variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      size: { type: 'enum', options: ['default', 'sm', 'lg'], empty: 'fallback' },
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const props = def.props.define({
+      variant: { type: 'enum', options: VARIANTS, empty: 'fallback', default: 'regular' },
+      size: { type: 'enum', options: SIZES, empty: 'fallback', default: 'default' },
+      material: { type: 'enum', options: MATERIALS, empty: 'fallback', default: 'auto' },
     });
-    def.props.setDefaults({ variant: 'regular', size: 'default', material: 'auto' });
-    const behavior = asToggleGroupRoot();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[liquid-glass-toggle-group] Root state unavailable.');
-    def.context.provide(TOGGLE_GROUP_VISUAL_CONTEXT, {
-      orientation: 'horizontal',
-      variant: 'regular',
-      size: 'default',
-    });
-    def.context.subscribe(TOGGLE_GROUP_VISUAL_CONTEXT);
-    const syncVisual = (run: RunHandle<LiquidGlassToggleGroupRootProps>) => {
-      const props = run.props.get();
-      const orientation = state.orientation.get();
-      const variant = props.variant === 'prominent' ? 'prominent' : 'regular';
-      const size = props.size === 'sm' || props.size === 'lg' ? props.size : 'default';
-      const cur = run.context.read(TOGGLE_GROUP_VISUAL_CONTEXT);
-      if (cur.orientation !== orientation || cur.variant !== variant || cur.size !== size) {
-        run.context.update(TOGGLE_GROUP_VISUAL_CONTEXT, { orientation, variant, size });
+    const { orientation, disabled } = asToggleGroupRoot();
+    const reducedTransparency = def.meta.preference('preference.reducedTransparency');
+    const forcedColors = def.meta.preference('preference.forcedColors');
+    const colorScheme = def.meta.preference('preference.colorScheme');
+    def.context.provide(
+      TOGGLE_GROUP_VISUAL_CONTEXT,
+      (read): LiquidGlassToggleGroupVisualContext => {
+        const rawVariant = read.get(props.variant);
+        const rawSize = read.get(props.size);
+        const variant: LiquidGlassToggleGroupVariant =
+          rawVariant === 'prominent' ? 'prominent' : 'regular';
+        const size: LiquidGlassToggleGroupSize =
+          rawSize === 'sm' || rawSize === 'lg' ? rawSize : 'default';
+        return {
+          orientation: read.get(orientation),
+          variant,
+          size,
+        };
       }
-    };
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.props.watch(['orientation', 'variant', 'size'], syncVisual);
-    def.feedback.style.use(
-      tw(
-        'rounded-full border border-border bg-secondary text-secondary-foreground shadow-md p-1 flex w-fit min-w-0 gap-1'
-      )
     );
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none'),
-          w.not(w.meta('colorScheme').eq('dark'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/15')),
+      when: () => true,
+      style: tw(
+        'rounded-full border border-border bg-secondary text-secondary-foreground shadow-md p-1 flex w-fit min-w-0 gap-1'
+      ),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none'),
-          w.meta('colorScheme').eq('dark')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/10')),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none' &&
+        read.get(colorScheme) !== 'dark',
+      style: tw('ring-1 ring-inset ring-foreground/15'),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('flex-col items-stretch rounded-2xl p-1')),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(reducedTransparency) === 'no-preference' &&
+        read.get(forcedColors) === 'none' &&
+        read.get(colorScheme) === 'dark',
+      style: tw('ring-1 ring-inset ring-foreground/10'),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('flex-col items-stretch rounded-2xl p-1'),
+    });
+    def.view.material({
       source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.prop('variant').eq('regular'),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'regular' }),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.variant) === 'regular' &&
+        !read.get(disabled),
+      material: { intent: 'liquid-glass', variant: 'regular' },
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.prop('material').eq('auto'),
-          w.prop('variant').eq('prominent'),
-          w.state(state.disabled).eq(false)
-        ),
-      intent: (i) =>
-        i.feedback.material.use({ intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' }),
+      when: (read) =>
+        read.get(props.material) === 'auto' &&
+        read.get(props.variant) === 'prominent' &&
+        !read.get(disabled),
+      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

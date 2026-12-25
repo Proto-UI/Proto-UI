@@ -322,8 +322,8 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
     await flush();
 
     const actual = tokens(item);
-    expect(actual).toContain('data-[disabled]:bg-muted');
-    expect(actual).toContain('data-[disabled]:text-muted-foreground');
+    expect(actual).toContain('bg-muted');
+    expect(actual).toContain('text-muted-foreground');
     expect(actual).not.toContain('bg-primary');
   });
 

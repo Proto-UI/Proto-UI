@@ -6,7 +6,7 @@ import {
   retainNativeKeyboardReset,
 } from './keyboard-press-owner';
 import { readPointerSampleField } from './pointer-sample';
-import { settleTouchPressFocus } from './touch-press-focus';
+import { settleTouchPressFocus } from '@proto.ui/module-focus/web/touch-press-focus';
 import { createWebPointerContactWriter, type WebPointerContact } from './pointer-contact';
 import {
   observeDirectionalPointerDown,
