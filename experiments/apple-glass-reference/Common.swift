@@ -2,7 +2,7 @@ import ImageIO
 import SwiftUI
 import UIKit
 
-// What Reference.swift, Controls.swift and Stills.swift share.
+// What Reference.swift, Controls.swift, Stills.swift and Styles.swift share.
 
 /// What the device is set to, so that a frame with a setting that did not arrive is not kept.
 @MainActor private func settings() -> Data {
@@ -46,5 +46,63 @@ struct Bits: View {
         Rectangle().fill(ticks >> (13 - bit) & 1 == 1 ? Color.white : .black).frame(width: 20, height: 20)
       }
     }
+  }
+}
+
+/// What UIKit says about every view on the screen.
+@MainActor enum ViewTree {
+  private static func rounded(_ value: CGFloat) -> Double { (Double(value) * 100).rounded() / 100 }
+
+  private static func hex(_ color: UIColor, _ traits: UITraitCollection) -> String {
+    var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+    guard color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a) else { return "\(color)" }
+    let level = { (value: CGFloat) in Int((min(max(value, 0), 1) * 255).rounded()) }
+    return String(format: "#%02x%02x%02x %.3f", level(r), level(g), level(b), Double(a))
+  }
+
+  /// One line of JSON per view: class, depth in the tree, frame on the screen, and what it says about its look.
+  static func write() {
+    var lines: [String] = []
+    func visit(_ view: UIView, _ depth: Int) {
+      guard !view.isHidden, view.alpha > 0 else { return }
+      let box = view.convert(view.bounds, to: nil)
+      var values: [String: Any] = [
+        "class": "\(type(of: view))", "depth": depth,
+        "frame": [rounded(box.minX), rounded(box.minY), rounded(box.width), rounded(box.height)],
+      ]
+      if view.layer.cornerRadius > 0 {
+        values["radius"] = rounded(view.layer.cornerRadius)
+        values["curve"] = view.layer.cornerCurve.rawValue
+      }
+      if view.alpha < 1 { values["alpha"] = rounded(view.alpha) }
+      if let color = view.backgroundColor { values["background"] = hex(color, view.traitCollection) }
+      if let effect = (view as? UIVisualEffectView)?.effect { values["effect"] = "\(effect)" }
+      var font: UIFont?
+      if let label = view as? UILabel {
+        values["text"] = label.text ?? ""
+        values["color"] = hex(label.textColor, label.traitCollection)
+        font = label.font
+      }
+      if let field = view as? UITextField { font = field.font }
+      if let editor = view as? UITextView {
+        font = editor.font
+        let inset = editor.textContainerInset
+        values["inset"] = [rounded(inset.top), rounded(inset.left), rounded(inset.bottom), rounded(inset.right)]
+      }
+      if let font {
+        values["points"] = rounded(font.pointSize)
+        let traits = CTFontCopyTraits(font as CTFont) as NSDictionary
+        values["weight"] = rounded(CGFloat((traits[kCTFontWeightTrait] as? NSNumber)?.doubleValue ?? -9))
+      }
+      if let data = try? JSONSerialization.data(withJSONObject: values, options: .sortedKeys) {
+        lines.append(String(decoding: data, as: UTF8.self))
+      }
+      view.subviews.forEach { visit($0, depth + 1) }
+    }
+    for scene in UIApplication.shared.connectedScenes {
+      (scene as? UIWindowScene)?.windows.forEach { visit($0, 0) }
+    }
+    try? Data((lines.joined(separator: "\n") + "\n").utf8).write(
+      to: URL.temporaryDirectory.appending(path: "tree.jsonl"))
   }
 }

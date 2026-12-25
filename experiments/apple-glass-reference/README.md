@@ -2,7 +2,7 @@
 
 Proto UI draws its own Liquid Glass on every target. These pictures show what it is compared with: the effect of the system, over a scene that any renderer can repeat.
 
-`capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
+`capture.sh OUTPUT_DIRECTORY [rest|controls|stills|refraction|motion|flick|magnet|pointer|parts|trial|behaviour|styles]` needs macOS 26 with Xcode 26. It builds `Reference.swift` for the iOS simulator and saves one PNG per frame. The workflow `apple-glass-reference.yml` runs it by hand on a hosted runner and uploads the frames.
 
 The numbers taken from Apple's real controls (sizes, colours, corners, refraction and motion) and the rules for a comparison are in [controls.md](controls.md).
 
@@ -73,6 +73,12 @@ The set `parts` holds what a renderer of these controls needs:
 For a small lens there are more scenes, by the distance from its centre: `steep-x`, `steep-y` and `hues` rise by 3 or 4 levels per point, `cut-x` and `cut-y` are edges that lean by 1 in 5, `lines-x`, `lines-y` and `dots` repeat every 8 points. `demo:light` and `demo:dark` are the scene of the website. The slider appears with its track and without it, because the glass may treat the track differently from the page.
 
 The set `matrix` holds the many scenes that a copy of the effect is judged by. [matrix.md](matrix.md) lists them, with the frames that stay blind.
+
+## The parts as apps use them
+
+The set `styles` shows what the parts look like where people meet them: fields inside a form, a sheet with a title, a popover with a small form. `Styles.swift` and `StylesMac.swift` use the parts of the system without any styling. The workflow runs one job for iOS and one for macOS. `styles-mac.sh OUTPUT_DIRECTORY` takes the macOS pictures and needs no simulator.
+
+Each page gives one picture per look, and a file of the same name with the view tree. `PAGES`, or the input `pages`, takes some pages only. The picture of macOS shows the whole screen, because menus and popovers are windows of their own; it lies over one plain colour.
 
 ## Fit
 

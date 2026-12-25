@@ -1,0 +1,37 @@
+import XCTest
+
+/// Opens what needs a finger, and saves a picture of each into the folder TEST_RUNNER_FRAMES.
+final class StylesTouch: XCTestCase {
+  @MainActor private func start(_ page: String, _ scheme: String) -> XCUIApplication {
+    let app = XCUIApplication()
+    app.launchArguments = ["-page", page, "-scheme", scheme]
+    app.launch()
+    sleep(1)
+    return app
+  }
+
+  @MainActor private func save(_ name: String) throws {
+    sleep(2)
+    let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["FRAMES"])
+    try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
+  }
+
+  @MainActor func testOpen() throws {
+    continueAfterFailure = true
+    for scheme in ["light", "dark"] {
+      var app = start("context", scheme)
+      app.images["Photo"].firstMatch.press(forDuration: 1.2)
+      try save("context-\(scheme)")
+
+      app = start("pickers", scheme)
+      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Menu'")).firstMatch.tap()
+      try save("picker-open-\(scheme)")
+
+      app = start("pickers", scheme)
+      let date = app.datePickers.firstMatch
+      print("MEASURED date \(date.frame) \(date.debugDescription)")
+      date.buttons.firstMatch.tap()
+      try save("date-open-\(scheme)")
+    }
+  }
+}
