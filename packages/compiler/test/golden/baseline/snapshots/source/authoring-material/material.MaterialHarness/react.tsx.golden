@@ -379,7 +379,7 @@ function SceneSurface(props_4: SceneSurfaceProps) {
         $geometry_4.attach(_root_5, $signal_5, undefined);
         const $inputs_5 = $owner_5.read();
         $geometry_4.publishInputs(true, "surface-regular", $inputs_5.preferenceSource, $inputs_5.materialProvider);
-        $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+        $material_4.attach($geometry_4, _root_5, $signal_5, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
             const $candidates: MaterialCandidate[] = [];
             if (true) {
                 $candidates.push({ intent: "liquid-glass", variant: "regular" });
