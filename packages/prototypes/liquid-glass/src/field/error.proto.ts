@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { fieldsetRow } from '../field-paint';
 import { TYPE_FOOTNOTE } from '../type-scale';
 import {
   asFieldError,
@@ -14,6 +15,11 @@ export default definePrototype<FieldErrorProps, FieldErrorExposes>({
     def.feedback.style.use(
       tw(`block px-1 ${TYPE_FOOTNOTE} font-medium text-destructive-ink break-words`)
     );
+    const row = fieldsetRow(def);
+    def.rule({
+      when: (w) => w.state(row).eq(true),
+      intent: (i) => i.feedback.style.use(tw('col-span-full px-0 pb-3')),
+    });
     return inherited.render;
   },
 });

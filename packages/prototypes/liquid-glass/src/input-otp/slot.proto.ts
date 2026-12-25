@@ -1,15 +1,8 @@
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import { definePrototype, type RunHandle } from '@proto.ui/core';
 import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
 import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
-import {
-  FIELD,
-  FIELD_DISABLED,
-  FIELD_FOCUS,
-  FIELD_INVALID,
-  FIELD_INVALID_FOCUS,
-  FIELD_STRONG,
-} from '../content-surface';
+import { setupFieldPaint } from '../field-paint';
 import { LIQUID_GLASS_INPUT_OTP_VISUAL, type LiquidGlassInputOtpSlotProps } from './visual';
 
 export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes>({
@@ -44,33 +37,12 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
     def.lifecycle.onMounted(syncVisual);
     def.lifecycle.onUpdated(syncVisual);
     const { active } = inherited.stateHandles!;
-    def.feedback.style.use(
-      tw(
-        'relative inline-flex min-w-0 items-center justify-center font-sans tabular-nums',
-        FIELD,
-        'h-12 w-10 px-0 rounded-[12px]'
-      )
+    setupFieldPaint(
+      def,
+      { focus: active, disabled, invalid },
+      'relative inline-flex min-w-0 items-center justify-center font-sans tabular-nums',
+      'h-12 w-10 px-0 rounded-[12px]'
     );
-    def.rule({
-      when: (w) => w.meta('preference.contrast').eq('more'),
-      intent: (i) => i.feedback.style.use(tw(FIELD_STRONG)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(invalid).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(FIELD_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(active).eq(false), w.state(invalid).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(FIELD_INVALID)),
-    });
-    def.rule({
-      when: (w) => w.all(w.state(active).eq(true), w.state(invalid).eq(true)),
-      intent: (i) => i.feedback.style.use(tw(FIELD_INVALID_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(FIELD_DISABLED)),
-    });
     return inherited.render;
   },
 });

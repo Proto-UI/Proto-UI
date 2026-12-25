@@ -772,6 +772,11 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
       'LiquidGlassFieldsetLegend',
     ],
     [
+      'liquid-glass-fieldset-rows',
+      'liquid-glass/src/fieldset/rows.proto.ts',
+      'LiquidGlassFieldsetRows',
+    ],
+    [
       'liquid-glass-fieldset-description',
       'liquid-glass/src/fieldset/description.proto.ts',
       'LiquidGlassFieldsetDescription',

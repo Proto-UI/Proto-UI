@@ -19,6 +19,7 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  'liquid-glass/fieldset/rows',
   ...['meter', 'progress'].flatMap((name) => [
     `base/${name}/indicator`,
     `base/${name}/track`,
@@ -184,6 +185,7 @@ const targets = {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     compiles: [
       ...both,
+      'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
@@ -261,30 +263,25 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 343;
+const partCount = 349;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/select/value',
-  'base/toggle-group/item',
   'base/toggle-group/root',
   'brutalist/dropdown/trigger',
   'brutalist/select/value',
-  'brutalist/toggle-group/item',
   'brutalist/toggle-group/root',
   'duostrap/select/value',
-  'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'liquid-glass/select/value',
   'liquid-glass/surface/root',
-  'liquid-glass/toggle-group/item',
   'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
   'shadcn/dropdown/trigger',
   'shadcn/select/value',
-  'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',
 ];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */

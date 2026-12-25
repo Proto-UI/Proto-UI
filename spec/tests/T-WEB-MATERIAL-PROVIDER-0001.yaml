@@ -26,7 +26,18 @@ cases:
     covers:
       - C-FEEDBACK-MATERIAL-0001-CONTACT
     expectation: Frozen down geometry, finite normalized samples, one primary pointer, outside drag, no capture or activation, cancellation and stale-router retirement are exercised as source-level tests, not GPU visual evidence.
+  - id: T-WEB-MATERIAL-PROVIDER-0001-CASE-BACKDROP
+    title: Flat boxes under the glass are drawn as the browser paints them
+    covers:
+      - C-FEEDBACK-MATERIAL-0001-BACKDROP
+    expectation: The composed backdrop equals a photograph of the page without the glass, for fills, a linear gradient, borders, outer shadows, clips, opacity and stacking order, and for an opaque card without a scene. Text, other glass, inset shadows, other gradients and paint above the part are refused with their reason. This checks the backdrop, not the optics.
 implementations:
+  - id: web-material-flat-boxes
+    kind: runtime-test
+    status: passing
+    path: packages/adapters/base/test/web-material-flat-boxes.browser.test.ts
+    required: true
+    consumesCases: [T-WEB-MATERIAL-PROVIDER-0001-CASE-BACKDROP]
   - id: web-material-pointer-contact
     kind: module-test
     status: passing
@@ -57,7 +68,11 @@ exercises:
 sources:
   - path: packages/modules/feedback/src/material/deferred-view-sink.ts
   - path: packages/adapters/web-component/src/runtime/modules.ts
+  - path: packages/adapters/base/src/material/flat-boxes.ts
 revisions:
+  - version: 0.3.0-alpha.1
+    change: revised
+    summary: Added the comparison of the composed backdrop with the pixels of the browser.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added real four-Adapter provider admission and view-lease tests without claiming optics or native acceptance.

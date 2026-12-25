@@ -1,4 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { ROW } from '../content-surface';
+import { fieldsetRow } from '../field-paint';
 import {
   asFieldRoot,
   type FieldRootProps,
@@ -20,17 +22,22 @@ export default definePrototype<LiquidGlassFieldRootProps, FieldRootExposes>({
     });
     def.props.setDefaults({ orientation: 'vertical' });
     def.feedback.style.use(tw('flex w-full min-w-0 text-foreground'));
+    const row = fieldsetRow(def);
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
+      when: (w) => w.all(w.prop('orientation').eq('vertical'), w.state(row).eq(false)),
       intent: (i) => i.feedback.style.use(tw('flex-col gap-2')),
     });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
+      when: (w) => w.all(w.prop('orientation').eq('horizontal'), w.state(row).eq(false)),
       intent: (i) => i.feedback.style.use(tw('flex-row items-center justify-between gap-3')),
     });
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+    });
+    def.rule({
+      when: (w) => w.state(row).eq(true),
+      intent: (i) => i.feedback.style.use(tw(ROW)),
     });
     return inherited.render;
   },

@@ -67,10 +67,10 @@ Apple uses one language of shapes on both systems and changes the density.
 | Part | Follows | What is missing |
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
-| Alert Dialog, Dialog, Popover | yes | popover arrow; the fields inside a popover |
+| Alert Dialog, Dialog, Popover | yes | popover arrow |
 | Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
-| Input, Textarea, Number Field, Input OTP | alone: yes | plain rows inside a card; focus shows a ring, Apple only the caret |
-| Field, Fieldset, Form | partly | the card is right, its rows are not |
+| Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field |
+| Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
 | Accordion, Tree, Collapsible | no | nested boxes become rows with a chevron |
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |

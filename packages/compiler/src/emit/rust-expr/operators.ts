@@ -82,6 +82,26 @@ export function storedCapabilityOp(
     return { e: rMethod(str(a[0]!), 'contains', [str(a[1]!)]), t: 'bool', owned: true };
   if (e.cap === 'text' && e.op === 'fromNumber')
     return { e: rCall('p::format_number', [a[0]!.e]), t: 'text', owned: true };
+  if (e.cap === 'list') {
+    if (e.op === 'contains')
+      return { e: rCall('p::list_contains', [bor(a[0]!), bor(a[1]!)]), t: 'bool', owned: true };
+    if (e.op === 'unique')
+      return { e: rCall('p::list_unique', [bor(a[0]!)]), t: a[0]!.t, owned: true };
+    if (e.op === 'without')
+      return {
+        e: rCall('p::list_without', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
+    if (e.op === 'append')
+      return {
+        e: rCall('p::list_append', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
+    if (e.op === 'take')
+      return { e: rCall('p::list_take', [bor(a[0]!), a[1]!.e]), t: a[0]!.t, owned: true };
+  }
   if (e.cap === 'clock' && e.op === 'now') {
     const since = rMethod(rCall('::std::time::SystemTime::now'), 'duration_since', [
       rPath('::std::time::UNIX_EPOCH'),

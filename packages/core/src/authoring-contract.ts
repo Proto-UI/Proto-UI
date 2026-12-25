@@ -262,6 +262,7 @@ export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'tw',
   'equals',
   'text',
+  'list',
   'createContextKey',
   'createAnatomyFamily',
   'declareExtern',
@@ -290,6 +291,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Result',
   'StyleTokens',
   'TextOperations',
+  'ListOperations',
   'PropHandle',
   'DerivedHandle',
   'ConsumedContext',
@@ -439,6 +441,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ] as const,
     ControlLabel: ['label', 'target'] as const,
     TextOperations: ['fold', 'contains', 'fromNumber'] as const,
+    ListOperations: ['contains', 'unique', 'without', 'append', 'take'] as const,
     Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [
       'root',

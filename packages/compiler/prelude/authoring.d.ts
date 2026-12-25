@@ -31,6 +31,14 @@ export interface TextOperations {
   fromNumber(value: number): string;
 }
 export declare const text: TextOperations;
+export interface ListOperations {
+  contains(values: readonly string[], item: string): boolean;
+  unique(values: readonly string[]): string[];
+  without(values: readonly string[], item: string): string[];
+  append(values: readonly string[], item: string): string[];
+  take(values: readonly string[], count: number): string[];
+}
+export declare const list: ListOperations;
 
 export interface PropHandle<V> extends TypedHandle<'prop', V> {}
 export interface DerivedHandle<V> extends TypedHandle<'derived', V> {}
