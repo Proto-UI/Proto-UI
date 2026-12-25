@@ -29,6 +29,9 @@ targets:
       - Common.swift
       - { path: refraction.png, buildPhase: resources }
       - { path: pictures, buildPhase: resources, optional: true }
+  Styles:
+    <<: *app
+    sources: [Styles.swift, Common.swift]
   Motion:
     <<: *app
     sources:
@@ -56,6 +59,13 @@ targets:
     dependencies: [target: Stills]
     settings:
       TEST_TARGET_NAME: Stills
+  StylesTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [StylesTouch.swift]
+    dependencies: [target: Styles]
+    settings:
+      TEST_TARGET_NAME: Styles
   MotionTests:
     type: bundle.ui-testing
     platform: iOS
@@ -85,6 +95,13 @@ schemes:
         StillsTests: [test]
     test:
       targets: [StillsTests]
+  Styles:
+    build:
+      targets:
+        Styles: all
+        StylesTests: [test]
+    test:
+      targets: [StylesTests]
   Motion:
     build:
       targets:

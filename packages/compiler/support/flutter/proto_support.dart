@@ -127,6 +127,8 @@ List<T> protoListUnique<T>(List<T> values) {
 List<T> protoListWithout<T>(List<T> values, T item) =>
     values.where((value) => value != item).toList();
 
+List<T> protoListAppend<T>(List<T> values, T item) => [...values, item];
+
 List<T> protoListTake<T>(List<T> values, double count) {
   if (count.isNaN || count <= 0) return <T>[];
   if (count.isInfinite) return List<T>.of(values);

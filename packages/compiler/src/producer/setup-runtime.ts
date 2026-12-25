@@ -340,6 +340,11 @@ export function makeAuthoringLib(host: ProducerHost): object {
           fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
         return values.filter((value) => value !== item);
       }),
+      append: host.run.fn((values: unknown, item: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return [...values, item];
+      }),
       take: host.run.fn((values: unknown, count: unknown) => {
         if (!Array.isArray(values))
           fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');

@@ -27,6 +27,10 @@ criteria:
         - C-FIELD-TEXTAREA-0001
         - C-FIELD-SELECT-0001
         - C-FIELD-SWITCH-0001
+  - id: P-LIQUID-GLASS-FIELD-ROW
+    text:
+      zh-CN: 位于 Fieldset Rows 内时，Root 是卡片中的一行：最小高 52px，左右外边距 16px，上方一条细线，标签在前、内容在后；错误另起一行。其他位置保持竖排。
+      en: Inside Fieldset Rows, Root is a row of the card. It is at least 52px high, has 16px of inline margin and a hairline above it, and places the label first and the content at the end. The error takes a line of its own. Elsewhere the parts stay stacked.
 inherits:
   prototypes:
     - P-BASE-FIELD
@@ -48,6 +52,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added a direct independently authored Base Field presentation; no native optical or release-complete claim.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Inside Fieldset Rows a Field is a row of the card.
 tags:
   - prototype
   - liquid-glass
