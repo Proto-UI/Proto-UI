@@ -6,9 +6,7 @@ import { waitForServerReadiness } from '../../../../scripts/test/server-readines
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access } from 'node:fs/promises';
-import { type Socket } from 'node:net';
 import { createServer } from 'node:http';
-import { TLSSocket, createSecureContext } from 'node:tls';
 import {
   chromium,
   type Browser,
@@ -138,112 +136,6 @@ async function availablePort(): Promise<number> {
       server.close((error) => (error ? reject(error) : resolve(address.port)));
     });
   });
-}
-
-export type TlsConnectProxyRecord = {
-  host: string;
-  method: string;
-  path: string;
-  destination: string | null;
-};
-
-export type TlsConnectProxy = {
-  proxyServer: string;
-  documents: TlsConnectProxyRecord[];
-  refusedHosts: string[];
-  close: () => Promise<void>;
-};
-
-export async function startTlsConnectProxy(options: {
-  hosts: readonly string[];
-  html: string;
-  key: string;
-  cert: string;
-}): Promise<TlsConnectProxy> {
-  const documents: TlsConnectProxyRecord[] = [];
-  const refusedHosts: string[] = [];
-  const secureContext = createSecureContext({ key: options.key, cert: options.cert });
-  const server = createServer((_request, response) => {
-    response.writeHead(405, { 'content-type': 'text/plain' });
-    response.end('CONNECT required');
-  });
-  server.unref();
-  const sockets = new Set<Socket>();
-  server.on('connection', (socket) => {
-    sockets.add(socket);
-    socket.unref();
-    socket.on('close', () => sockets.delete(socket));
-    socket.on('error', () => {});
-  });
-  server.on('connect', (request, socket, head) => {
-    const tunnel = socket as Socket;
-    tunnel.on('error', () => {});
-    const target = request.url ?? '';
-    const host = target.startsWith('[')
-      ? target.slice(1, target.indexOf(']'))
-      : (target.split(':')[0] ?? '');
-    if (!options.hosts.includes(host)) {
-      refusedHosts.push(host);
-      tunnel.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
-      return;
-    }
-    tunnel.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-    if (head.length) tunnel.unshift(head);
-    const secure = new TLSSocket(tunnel, {
-      isServer: true,
-      secureContext,
-      ALPNProtocols: ['http/1.1'],
-    });
-    secure.on('error', () => {});
-    let pending = '';
-    secure.on('data', (chunk) => {
-      pending += chunk.toString('latin1');
-      const headerEnd = pending.indexOf('\r\n\r\n');
-      if (headerEnd === -1) return;
-      const [requestLine = '', ...headerLines] = pending.slice(0, headerEnd).split('\r\n');
-      const [method = '', requestPath = ''] = requestLine.split(' ');
-      const destination =
-        headerLines
-          .find((line) => line.toLowerCase().startsWith('sec-fetch-dest:'))
-          ?.slice('sec-fetch-dest:'.length)
-          .trim() ?? null;
-      documents.push({ host, method, path: requestPath, destination });
-      secure.end(
-        [
-          'HTTP/1.1 200 OK',
-          'Content-Type: text/html; charset=utf-8',
-          `Content-Length: ${Buffer.byteLength(options.html)}`,
-          'Cache-Control: no-store',
-          'Connection: close',
-          '',
-          options.html,
-        ].join('\r\n')
-      );
-    });
-  });
-  const listening = Promise.withResolvers<number>();
-  server.once('error', listening.reject);
-  server.listen(0, '127.0.0.1', () => {
-    server.off('error', listening.reject);
-    const address = server.address();
-    if (!address || typeof address === 'string') {
-      listening.reject(new Error('TLS CONNECT proxy did not bind a loopback port'));
-      return;
-    }
-    listening.resolve(address.port);
-  });
-  const port = await listening.promise;
-  return {
-    proxyServer: `http://127.0.0.1:${port}`,
-    documents,
-    refusedHosts,
-    close: () => {
-      const closed = Promise.withResolvers<void>();
-      for (const socket of sockets) socket.destroy();
-      server.close((error) => (error ? closed.reject(error) : closed.resolve()));
-      return closed.promise;
-    },
-  };
 }
 
 export async function chromeExecutable(): Promise<string> {

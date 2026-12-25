@@ -266,8 +266,6 @@ test('rejects a graph without route-owned Web Component host provenance', () => 
   const graph = graphFixture();
   for (const route of [
     '_astro/home-demo.js',
-    '_astro/new-projection-families.js',
-    '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
   ]) {
@@ -286,8 +284,6 @@ test('does not mistake an orphaned WC runtime for primary host provenance', () =
   const graph = graphFixture();
   for (const route of [
     '_astro/home-demo.js',
-    '_astro/new-projection-families.js',
-    '_astro/bootstrap-state-controls.js',
     '_astro/liquid-library-card.js',
     ...RECONCILED_DEMO_FACADES.map((_, index) => `_astro/reconciled-demo-${index}.js`),
   ]) {
@@ -867,21 +863,6 @@ test('rejects shell dynamic imports of demo-owned framework chunks', () => {
       issue.includes(
         'Website shell entry `apps/www/src/components/override/Search.astro?astro&type=script&index=0&lang.ts` dynamically reaches forbidden React/Vue module(s)'
       )
-    )
-  );
-});
-
-test('admits only the reviewed new-family demonstration route with isolated runtimes', () => {
-  const graph = graphFixture();
-  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  const fixture = graph.chunks.find(
-    (chunk) => chunk.fileName === '_astro/new-projection-families.js'
-  );
-  fixture.facadeModuleId =
-    'apps/www/src/pages/en/test/CopiedFamilies.astro?astro&type=script&index=0&lang.ts';
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('Website shell entry')
     )
   );
 });
@@ -1606,28 +1587,6 @@ for (const moduleId of [
     });
   }
 }
-
-test('Bootstrap state-controls admission is exact and keeps frameworks lazy', () => {
-  const graph = graphFixture();
-  const route = graph.chunks.find(
-    (entry) => entry.fileName === '_astro/bootstrap-state-controls.js'
-  );
-  assert.deepEqual(collectWebsiteProductionBundleIssues({ graph }), []);
-  route.imports.push('_astro/react.js');
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('statically includes the react Adapter')
-    )
-  );
-  route.imports.pop();
-  route.facadeModuleId =
-    'apps/www/src/pages/en/test/copied-bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts';
-  assert.ok(
-    collectWebsiteProductionBundleIssues({ graph }).some((issue) =>
-      issue.includes('Website shell entry')
-    )
-  );
-});
 
 function liquidStateControlsGraph() {
   const graph = graphFixture();
