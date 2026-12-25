@@ -9,7 +9,7 @@ import {
   type Stmt,
 } from '../../ir.ts';
 import type { SharedFunctions } from '../../shared-functions.ts';
-import { pureReturnExpr } from '../../middle.ts';
+import { pureReturnExpr } from '../../middle/style-rules.ts';
 import { reject } from '../../targets/validate.ts';
 import type { NameAllocator } from '../names.ts';
 import {

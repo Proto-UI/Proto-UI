@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { statementsTerminate } from '../src/middle.ts';
+import { statementsTerminate } from '../src/middle/body-facts.ts';
 import * as tsAst from '../src/emit/typescript-ast.ts';
 
 const at = (rel) => new URL(`../${rel}`, import.meta.url);
@@ -211,7 +211,7 @@ test('C19: all three language backends share emitFlow and remain free of framewo
     assert.match(
       code,
       /\baffectedObservers\(/,
-      `${file} must consume authoritative affectedObservers from middle.ts`
+      `${file} must consume authoritative affectedObservers from body-facts.ts`
     );
   }
 
