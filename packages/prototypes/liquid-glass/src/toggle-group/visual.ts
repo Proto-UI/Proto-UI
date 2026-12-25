@@ -12,8 +12,6 @@ export type LiquidGlassToggleGroupVisualContext = {
   material: LiquidGlassToggleGroupMaterial;
   /** Exactly one item is selected. */
   single: boolean;
-  /** The mark of the selected item is off the track, because a hand is on it or it is on its way. */
-  lifted: boolean;
 };
 
 /** Presentation facts that Root shares with its items and the indicator. */
@@ -21,9 +19,9 @@ export const TOGGLE_GROUP_VISUAL_CONTEXT = createContextKey<LiquidGlassToggleGro
   'liquid-glass-toggle-group-visual-context'
 );
 
-/** The selected item tells the group that a hand is on it. */
+/** The selected item tells the mark under it that a hand is there. */
 export const SEGMENTS_FAMILY = createAnatomyFamily('liquid-glass-segments', {
-  roles: { root: { actions: { hold: [] } }, item: {}, indicator: {} },
+  roles: { root: {}, item: {}, indicator: { actions: { hold: [] } } },
   cardinality: {
     root: { min: 1, max: 1 },
     item: { min: 0, max: '*' },

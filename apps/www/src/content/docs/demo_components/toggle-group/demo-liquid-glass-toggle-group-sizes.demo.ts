@@ -15,6 +15,7 @@ export default {
           a11yLabel: 'Small position selector',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',
@@ -50,6 +51,7 @@ export default {
           a11yLabel: 'Default position selector',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',

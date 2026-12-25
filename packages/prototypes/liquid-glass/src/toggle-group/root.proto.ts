@@ -1,4 +1,4 @@
-import { definePrototype, delay, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
 import type {
   LiquidGlassToggleGroupRootExposes,
@@ -16,8 +16,6 @@ export type { LiquidGlassToggleGroupRootExposes, LiquidGlassToggleGroupRootProps
 const VARIANTS = ['regular', 'prominent'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 const MATERIALS = ['auto', 'opaque'] as const;
-// How long the mark stays glass after a choice, so that it arrives as glass and turns white there.
-const LINGER_MS = 170;
 
 /**
  * The segmented control of iOS 26: a flat track with segments of equal size, 32 high, the selected
@@ -32,34 +30,10 @@ export default definePrototype({
       size: { type: 'enum', options: SIZES, empty: 'fallback', default: 'default' },
       material: { type: 'enum', options: MATERIALS, empty: 'fallback', default: 'auto' },
     });
-    const { orientation, disabled, value } = asToggleGroupRoot();
+    const { orientation, value } = asToggleGroupRoot();
     const contrast = def.meta.preference('preference.contrast');
 
-    const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
-    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
-      await task.await(delay, LINGER_MS);
-      task.set(lifted, false);
-    });
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
-    const hold = def.action('hold', (run) => {
-      if (run.get(disabled)) return;
-      run.cancel(letGo);
-      run.set(lifted, true);
-    });
-    def.expose.action('hold', hold);
-    const release = def.action('release', (run) => {
-      if (run.get(lifted)) run.start(letGo);
-    });
-    // The hand may leave the group and still hold the mark.
-    def.event.onGlobal('pointer.up', release);
-    def.event.onGlobal('pointer.cancel', release);
-    def.observe(
-      value,
-      def.action('rise', (run) => {
-        run.set(lifted, !run.get(disabled));
-        run.start(letGo);
-      })
-    );
 
     def.context.provide(
       TOGGLE_GROUP_VISUAL_CONTEXT,
@@ -72,7 +46,6 @@ export default definePrototype({
           size,
           material: read.get(props.material),
           single: read.get(value).length === 1,
-          lifted: read.get(lifted),
         };
       }
     );

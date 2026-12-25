@@ -362,8 +362,8 @@ export function createFlatBoxes(
       return true;
     },
     /**
-     * Adds an element that does not hold the glass. Says no when it lies at the place of the glass
-     * and is more than an earlier flat box. Beside the glass, only flat boxes count.
+     * Adds an element that does not hold the glass. Says no when it lies under the glass and is
+     * more than a flat box. Beside the glass, only flat boxes count.
      */
     addBeside(element: Element, target: Area, area: Area): boolean {
       const box = element.getBoundingClientRect();
@@ -371,6 +371,8 @@ export function createFlatBoxes(
       const css = style(element);
       const by = shadowReach(css);
       if (!under && !overlaps(area, grown(box, by))) return true;
+      // What is painted over the glass, such as a label on it, is not behind it.
+      if (compare(element, host) > 0) return true;
       const paint = paintOf(element, box);
       if (
         !paint ||
@@ -382,7 +384,6 @@ export function createFlatBoxes(
       )
         return !under;
       if (!paint.length) return true;
-      if (compare(element, host) > 0) return !under;
       let opacity = 1;
       for (const node of chain(element)) {
         if (node.contains(host)) break;

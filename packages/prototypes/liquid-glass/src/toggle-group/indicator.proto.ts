@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, delay, tw } from '@proto.ui/core/authoring';
 import { asToggleGroupIndicator } from '@proto.ui/prototypes-base/toggle-group/indicator/proto';
 import { SEGMENTS_FAMILY, TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
 
@@ -8,12 +8,14 @@ const GROWTH = { grow: 25, growAcross: 16 };
 const LIFT = { response: 0.28, damping: 1 };
 const LAND = { response: 0.28, damping: 0.92 };
 const FADE = { in: { response: 0.26, damping: 1 }, out: LAND };
+// After a choice the mark stays glass until it is almost there, and turns white on arrival.
+const LINGER_MS = 170;
 
 /** The mark of the one selected segment. It lies under the labels and goes to a new choice. */
 export default definePrototype({
   name: 'liquid-glass-toggle-group-indicator',
   setup(def) {
-    const { placed, moved, orientation } = asToggleGroupIndicator();
+    const { offset, placed, moved, orientation } = asToggleGroupIndicator();
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'indicator' });
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
     const reducedMotion = def.meta.preference('preference.reducedMotion');
@@ -46,18 +48,36 @@ export default definePrototype({
         read.get(orientation) === 'vertical',
       style: tw('transition-[top] duration-400 ease-[cubic-bezier(0.2,0.1,0.25,1.09)]'),
     });
-    def.rule({
-      when: (read) => {
-        const group = read.get(visual);
-        return group.kind === 'some' && group.value.variant === 'prominent';
-      },
-      style: tw('bg-primary'),
-    });
-
-    const lifted = def.derive('lifted', (read) => {
+    const prominent = def.derive('prominent', (read) => {
       const group = read.get(visual);
-      return group.kind === 'some' && group.value.lifted;
+      return group.kind === 'some' && group.value.variant === 'prominent';
     });
+    def.rule({ when: (read) => read.get(prominent), style: tw('bg-primary') });
+
+    const lifted = def.state.define<boolean>('lifted', { initialize: () => false });
+    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, LINGER_MS);
+      task.set(lifted, false);
+    });
+    const hold = def.action('hold', (run) => {
+      run.cancel(letGo);
+      run.set(lifted, !run.get(prominent));
+    });
+    def.expose.action('hold', hold);
+    const release = def.action('release', (run) => {
+      if (run.get(lifted)) run.start(letGo);
+    });
+    // The hand may leave the group and still hold the mark.
+    def.event.onGlobal('pointer.up', release);
+    def.event.onGlobal('pointer.cancel', release);
+    def.observe(
+      offset,
+      def.action('rise', (run) => {
+        if (!run.get(moved) || run.get(prominent)) return;
+        run.set(lifted, true);
+        run.start(letGo);
+      })
+    );
     const grows = def.derive(
       'grows',
       (read) => read.get(lifted) && read.get(reducedMotion) === 'no-preference'
@@ -74,7 +94,7 @@ export default definePrototype({
     def.rule({
       when: (read) => {
         const group = read.get(visual);
-        return group.kind === 'some' && group.value.material === 'auto' && group.value.lifted;
+        return read.get(lifted) && group.kind === 'some' && group.value.material === 'auto';
       },
       material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
     });

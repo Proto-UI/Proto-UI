@@ -39,9 +39,15 @@ export default definePrototype({
     const contrast = def.meta.preference('preference.contrast');
 
     const hasIndicator = def.state.define<boolean>('hasIndicator', { initialize: () => false });
-    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'indicator', (run, parts) =>
-      run.set(hasIndicator, parts.length > 0)
+    const seek = def.action('seekIndicator', (run) =>
+      run.set(
+        hasIndicator,
+        run.get(visual).kind === 'some' &&
+          run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'indicator').length > 0
+      )
     );
+    def.lifecycle.onCreated(seek);
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'indicator', seek);
     const marked = def.derive('marked', (read) => {
       const group = read.get(visual);
       return read.get(hasIndicator) && group.kind === 'some' && group.value.single;
@@ -67,8 +73,8 @@ export default definePrototype({
       'pointer.down',
       def.action('holdMark', (run) => {
         if (!run.get(active) || run.get(disabled) || !run.get(marked)) return;
-        const groups = run.anatomy.order.partsOf(SEGMENTS_FAMILY, 'root');
-        if (groups.length > 0) groups.at(0).call('hold');
+        const marks = run.anatomy.order.partsOf(SEGMENTS_FAMILY, 'indicator');
+        if (marks.length > 0) marks.at(0).call('hold');
       })
     );
 
@@ -92,13 +98,8 @@ export default definePrototype({
       when: (read) => read.get(active) && !read.get(marked) && read.get(prominent),
       style: tw('bg-primary'),
     });
-    // The label is dark while the tinted mark is clear glass.
     def.rule({
-      when: (read) => {
-        const group = read.get(visual);
-        const lifted = group.kind === 'some' && group.value.lifted;
-        return read.get(active) && read.get(prominent) && !(read.get(marked) && lifted);
-      },
+      when: (read) => read.get(active) && read.get(prominent),
       style: tw('text-primary-foreground'),
     });
     def.rule({
@@ -108,7 +109,7 @@ export default definePrototype({
     def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS_INSET) });
     def.rule({
       when: (read) => read.get(disabled),
-      style: tw(COMMAND_DISABLED, 'text-disabled-foreground'),
+      style: tw(COMMAND_DISABLED, 'text-muted-foreground'),
     });
 
     return (r) => r.el('div', {}, [r.slot()]);

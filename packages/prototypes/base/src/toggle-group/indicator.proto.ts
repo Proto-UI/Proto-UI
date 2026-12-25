@@ -28,10 +28,11 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
 
       const place = (run: ActionContext, chosen: boolean) => {
         const group = run.get(context);
+        if (group.kind !== 'some') return;
         const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
-        const selected = group.kind === 'some' ? group.value.value : [];
+        const selected = group.value.value;
         const index = selected.length === 1 ? items.indexOfState('value', selected[0]!) : -1;
-        if (group.kind === 'some') run.set(orientation, group.value.orientation);
+        run.set(orientation, group.value.orientation);
         // Its first place, and a new one after items came or went, is no way that it goes.
         run.set(moved, chosen && index >= 0 && run.get(placed));
         run.set(placed, index >= 0);
@@ -41,14 +42,16 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
       };
       const follow = def.action('followSelection', (run) => place(run, true));
       def.observe(context, follow);
-      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run) => place(run, false));
+      const settle = def.action('settle', (run) => place(run, false));
+      def.lifecycle.onCreated(settle);
+      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', settle);
 
       asAccessible().tree({ hidden: true });
 
       def.expose.state('offset', offset);
       def.expose.state('extent', extent);
       def.expose.state('placed', placed);
-      return { placed, moved, orientation };
+      return { offset, placed, moved, orientation };
     },
   });
 

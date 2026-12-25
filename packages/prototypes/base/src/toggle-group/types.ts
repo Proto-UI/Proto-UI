@@ -88,6 +88,7 @@ export type ToggleGroupIndicatorExposes = {
 };
 
 export interface ToggleGroupIndicatorHookResult {
+  readonly offset: StateHandle<number>;
   /** Exactly one item is selected, so there is something to mark. */
   readonly placed: StateHandle<boolean>;
   /** The last change was a choice, so the mark goes there instead of appearing there. */
