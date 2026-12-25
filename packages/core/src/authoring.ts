@@ -1596,7 +1596,7 @@ function createAuthoringOwner(
 
   function installFocusScope(options: FocusScopeOptions): void {
     claimSingletonCap('focusScope');
-    layerOf()?.focusScope(options);
+    layerOf('focusScope').focusScope(options);
   }
 
   function installFocusRoving(options: FocusRovingOptions = {}): FocusRoving {
@@ -2049,27 +2049,24 @@ function createAuthoringOwner(
     });
   }
 
-  const focusFacade = facades.focus as FocusRuntimeFacade | undefined;
   let layer: AuthoringLayer | undefined;
   // Only the overlay module knows how to run a layer, so a part without one does not carry it.
-  const layerOf = () =>
-    (layer ??= (facades.overlay as OverlayRuntimeFacade | undefined)?.createLayer({
+  const layerOf = (input: keyof AuthoringLayer): AuthoringLayer => {
+    if (layer) return layer;
+    const overlay = facades.overlay as OverlayRuntimeFacade | undefined;
+    if (!overlay) throw new TypeError(`[Authoring] view.${input} needs the overlay module`);
+    return (layer = overlay.createLayer({
       def,
-      ...(focusFacade
-        ? { focus: { scope: () => focusFacade.getScope(), entry: () => focusFacade.getEntry() } }
-        : {}),
+      focus: facades.focus as FocusRuntimeFacade | undefined,
       motionSettled: (done) => motionSettled(facades.feedback, done),
       hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
-      isHandle: isCoreHandle,
       resolve: resolveInput as never,
       read: () => readView(),
       sync: addSync,
       run: () => runtime,
-      dismissed: (options, reason) => observeDelivery(submit(options.onDismiss, reason)),
-      sampled: (options, sample) => {
-        if (options.onSample !== undefined) observeDelivery(submit(options.onSample, sample));
-      },
+      deliver: (action, value) => observeDelivery(submit(action, value)),
     }));
+  };
   const definition: Definition = {
     view: {
       overlay(options) {
@@ -2078,7 +2075,7 @@ function createAuthoringOwner(
           throw new TypeError('[Authoring] view.overlay requires open');
         if (options.family !== undefined && !getAnatomyRoles(options.family))
           throw new TypeError('[Authoring] view.overlay family must come from createAnatomyFamily');
-        layerOf()?.overlay(options as Parameters<ViewDefinition['overlay']>[0]);
+        layerOf('overlay').overlay(options as Parameters<ViewDefinition['overlay']>[0]);
       },
       positioning(options) {
         claimSingletonCap('positioning');
@@ -2086,14 +2083,14 @@ function createAuthoringOwner(
         if ((options.x !== undefined) !== (options.y !== undefined))
           throw new TypeError('[Authoring] view.positioning requires x and y together');
         if (options.onSample !== undefined) actions.get(options.onSample);
-        layerOf()?.positioning(options);
+        layerOf('positioning').positioning(options);
       },
       boundary(options) {
         claimSingletonCap('boundary');
         if (!options || options.onDismiss === undefined)
           throw new TypeError('[Authoring] view.boundary requires onDismiss');
         actions.get(options.onDismiss);
-        layerOf()?.boundary(options);
+        layerOf('boundary').boundary(options);
       },
       focusScope(options) {
         installFocusScope(options);
@@ -2268,7 +2265,7 @@ function createAuthoringOwner(
         if (!options || options.present === undefined)
           throw new TypeError('[Authoring] view.presence requires present');
         if (options.onSample !== undefined) actions.get(options.onSample);
-        layerOf()?.presence(options);
+        layerOf('presence').presence(options);
       },
       material(options) {
         claimSingletonCap('material');

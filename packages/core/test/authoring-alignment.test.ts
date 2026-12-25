@@ -11,6 +11,7 @@ import {
   definePrototype,
   equals,
   tw,
+  type Definition,
   type DismissReason,
   type PointerFacts,
 } from '@proto.ui/core/authoring';
@@ -562,6 +563,29 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(harness.states.get('__authoring_rule_style_0')?.value).toBe(true);
     expect(harness.states.get('__authoring_rule_material_1')?.value).toBe(false);
     mounted.dispose();
+  });
+
+  it('refuses a layer where the host has no overlay module', () => {
+    const layers: Record<string, (def: Definition) => void> = {
+      overlay: (def) => def.view.overlay({ open: true }),
+      positioning: (def) => def.view.positioning({ placement: 'bottom' }),
+      boundary: (def) =>
+        def.view.boundary({ onDismiss: def.action<[DismissReason], void>('dismiss', () => {}) }),
+      focusScope: (def) => def.view.focusScope({ entry: 'first' }),
+      presence: (def) => def.view.presence({ present: true, mode: 'immediate' }),
+    };
+    for (const [input, declare] of Object.entries(layers)) {
+      const proto = definePrototype({
+        name: 'no-overlay-module',
+        setup(def) {
+          declare(def);
+          return (r) => r.slot();
+        },
+      });
+      expect(() => createTestHarness().mount(proto)).toThrow(
+        `view.${input} needs the overlay module`
+      );
+    }
   });
 
   it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {

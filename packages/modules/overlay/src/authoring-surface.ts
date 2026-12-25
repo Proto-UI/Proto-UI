@@ -48,7 +48,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
 
   /** What a module takes in setup as it is, or else through `apply` whenever the handle changes. */
   const given = (input: InputVal<boolean> | undefined, apply: (value: boolean) => void) => {
-    if (input === undefined || !host.isHandle(input)) return input as boolean | undefined;
+    if (input === undefined || typeof input === 'boolean') return input;
     host.sync(
       (read) => Boolean(host.resolve(read, input)),
       (next) => apply(next as boolean)
@@ -74,12 +74,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   };
   const joinScope = () => {
     if (!layered || !scopeOptions || !host.focus) return;
-    scope = host.focus.scope();
+    scope = host.focus.getScope();
     if (scopeOptions.entry === 'manual' || scopeOptions.entry === 'container') return;
     // `first` is the first control inside, or the layer itself when it has none.
     // A layer with only plain controls inside still holds the focus.
     scope.configure({ entryFallback: 'entry', emptyPolicy: 'container' });
-    entry = host.focus.entry();
+    entry = host.focus.getEntry();
     entry.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
   };
   const setOpen = (next: boolean) => {
@@ -167,7 +167,7 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
           entered = true;
           scope.deactivate({ reason: reason === 'outside.press' ? 'pointer' : 'programmatic' });
         }
-        host.dismissed(options, reason);
+        host.deliver(options.onDismiss, reason);
       });
       overlay.configure({
         closeOnEscape: Boolean(options.closeOnEscape),
@@ -177,12 +177,12 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
     },
     focusScope(options: FocusScopeOptions) {
       scopeOptions = options;
-      host.focus?.scope().configure(
+      host.focus?.getScope().configure(
         defined({
           entry: options.entry,
           restore: options.restore,
-          trap: given(options.trap, (trap) => host.focus?.scope().setTrap(trap)),
-          loop: given(options.loop, (loop) => host.focus?.scope().setLoop(loop)),
+          trap: given(options.trap, (trap) => host.focus?.getScope().setTrap(trap)),
+          loop: given(options.loop, (loop) => host.focus?.getScope().setLoop(loop)),
         })
       );
       joinScope();
@@ -191,7 +191,8 @@ export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
       const current = (presence = createPresence(
         options.mode === 'immediate',
         show,
-        (phase) => host.sampled(options, { generation: 0, revision: 0, phase }),
+        (phase) =>
+          options.onSample && host.deliver(options.onSample, { generation: 0, revision: 0, phase }),
         options.until === 'motion' ? host.motionSettled : undefined
       ));
       if (layered) port.markPresenceBound();

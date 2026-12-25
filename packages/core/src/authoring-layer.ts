@@ -1,6 +1,7 @@
 import type { PropsBaseType } from '@proto.ui/types';
 import type { AnatomyFamily } from './anatomy';
 import type {
+  ActionHandle,
   DismissReason,
   FocusScopeOptions,
   PresenceSample,
@@ -20,15 +21,16 @@ export type AuthoringLayerHost = {
   def: DefHandle<PropsBaseType>;
   /** Calls back when the motion of this part has come to rest. */
   motionSettled(done: () => void): () => void;
-  focus?: { scope(): FocusScopeHandle; entry(): FocusEntryHandle };
+  focus: { getScope(): FocusScopeHandle; getEntry(): FocusEntryHandle } | undefined;
   hasRole(family: AnatomyFamily, role: string): boolean;
-  isHandle(value: unknown): boolean;
   resolve<T extends string | number | boolean>(read: ReadContext, input: AuthoringLayerInput<T>): T;
   read(): ReadContext;
   sync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
   run(): RunHandle<PropsBaseType> | undefined;
-  dismissed(options: AuthoringLayerOptions<'boundary'>, reason: DismissReason): void;
-  sampled(options: AuthoringLayerOptions<'presence'>, sample: PresenceSample): void;
+  deliver<T extends DismissReason | PresenceSample>(
+    action: ActionHandle<[T], void>,
+    value: T
+  ): void;
 };
 
 export type AuthoringLayer = {
