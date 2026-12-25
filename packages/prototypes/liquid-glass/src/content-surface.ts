@@ -26,5 +26,7 @@ export const ROW =
   '-mt-px mx-4 w-auto min-h-[52px] flex-row flex-wrap items-center justify-between gap-x-4 gap-y-0 border-t border-border';
 /** The field of a row is only its text at the end of the row; the card is its fill. */
 export const ROW_FIELD = 'h-[50px] w-auto flex-1 rounded-[10px] bg-transparent px-1 text-right';
+/** Longer text takes the whole width below the label. */
+export const ROW_TEXTAREA = 'h-auto w-full flex-none bg-transparent px-0 pb-3 text-left';
 /** Label and message of an invalid row are red, so its field needs no box. */
 export const ROW_FIELD_INVALID = 'border-transparent';

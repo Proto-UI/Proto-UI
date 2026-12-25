@@ -31,6 +31,8 @@ cases:
       - P-LIQUID-GLASS-FORM-BASE
       - P-LIQUID-GLASS-TOOLBAR-BASE
       - P-LIQUID-GLASS-TOGGLE-GROUP-ORIENTATION
+      - P-LIQUID-GLASS-FIELDSET-ROWS-CONTEXT
+      - P-LIQUID-GLASS-FIELD-ROW
     expectation: passive-facts-and-editors
 implementations:
   - id: liquid-content-source-r91
@@ -59,7 +61,9 @@ implementations:
       - P-LIQUID-GLASS-CHECKBOX-GROUP
       - P-LIQUID-GLASS-INPUT-OTP
       - P-LIQUID-GLASS-NUMBER-FIELD
-      - P-LIQUID-GLASS-FORM
+      - P-LIQUID-GLASS-FIELDSET-ROWS
+      - P-LIQUID-GLASS-FIELDSET-ROWS
+    - P-LIQUID-GLASS-FORM
       - P-LIQUID-GLASS-TOOLBAR
       - P-LIQUID-GLASS-TOGGLE-GROUP
     notes:

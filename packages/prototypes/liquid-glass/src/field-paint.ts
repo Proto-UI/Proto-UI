@@ -28,12 +28,14 @@ type FieldPaintState = {
   disabled: State<boolean>;
   invalid?: State<boolean>;
   row?: State<boolean>;
+  /** What a row changes, when the field is not one line. */
+  rowStyle?: string;
 };
 
 /** Fill, focus ring, invalid and disabled look of every text field of the family. */
 export function setupFieldPaint(
   def: DefHandle<any, any>,
-  { focus, disabled, invalid, row }: FieldPaintState,
+  { focus, disabled, invalid, row, rowStyle = ROW_FIELD }: FieldPaintState,
   /** The size, then tokens that replace those of the common field. */
   size: string,
   override = ''
@@ -42,7 +44,7 @@ export function setupFieldPaint(
   if (row) {
     def.rule({
       when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw(ROW_FIELD)),
+      intent: (i) => i.feedback.style.use(tw(rowStyle)),
     });
   }
   def.rule({

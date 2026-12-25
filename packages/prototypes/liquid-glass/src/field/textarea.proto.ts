@@ -4,7 +4,8 @@ import {
   type FieldTextareaExposes,
   type FieldTextareaProps,
 } from '@proto.ui/prototypes-base/field';
-import { setupFieldPaint } from '../field-paint';
+import { ROW_TEXTAREA } from '../content-surface';
+import { fieldsetRow, setupFieldPaint } from '../field-paint';
 
 export type LiquidGlassFieldTextareaProps = FieldTextareaProps;
 export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
@@ -23,7 +24,13 @@ export default definePrototype<LiquidGlassFieldTextareaProps, LiquidGlassFieldTe
       throw new Error('[liquid-glass-field-textarea] Base Textarea and Field facts are required.');
     setupFieldPaint(
       def,
-      { focus: state.focusVisible, disabled: state.disabled, invalid: binding.state.invalid },
+      {
+        focus: state.focusVisible,
+        disabled: state.disabled,
+        invalid: binding.state.invalid,
+        row: fieldsetRow(def),
+        rowStyle: ROW_TEXTAREA,
+      },
       'block min-h-24 w-full min-w-0 resize-y'
     );
     return inherited.render;

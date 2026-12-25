@@ -18,6 +18,7 @@ import * as otp from '../src/input-otp';
 import * as number from '../src/number-field';
 import * as form from '../src/form';
 import * as field from '../src/field';
+import * as fieldset from '../src/fieldset';
 import * as slider from '../src/slider';
 import * as toolbar from '../src/toolbar';
 import * as toggleGroup from '../src/toggle-group';
@@ -943,6 +944,24 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.hasAttribute('data-disabled')).toBe(false);
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     expectNeutral(root, label, control);
+  });
+
+  it('draws a Field as a row only inside Fieldset Rows', async () => {
+    const parts = () => {
+      const root = make(field.fieldRoot);
+      const control = make(field.fieldControl);
+      root.append(control);
+      return { root, control };
+    };
+    const [inside, outside] = [parts(), parts()];
+    const rows = make(fieldset.fieldsetRows);
+    rows.append(inside.root);
+    document.body.append(rows, outside.root);
+    await flush();
+    expect(inside.root.className).toContain('min-h-[52px]');
+    expect(inside.control.className).toContain('bg-transparent');
+    expect(outside.root.className).not.toContain('min-h-[52px]');
+    expect(outside.control.className).not.toContain('bg-transparent');
   });
 
   it('preserves Toolbar Separator empty rendering and cross-axis withdrawal without another control', async () => {

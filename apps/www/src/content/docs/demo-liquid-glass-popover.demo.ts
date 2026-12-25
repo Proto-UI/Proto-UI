@@ -1,9 +1,9 @@
 import type { DemoSpec } from '@/components/PrototypePreviewer/demo-types';
 
 const DEFAULTS = [
-  { ref: 'width', key: 'lg-popover-width', label: 'Width', value: '100%' },
-  { ref: 'maxWidth', key: 'lg-popover-max-width', label: 'Max. width', value: '300px' },
-  { ref: 'height', key: 'lg-popover-height', label: 'Height', value: '25px' },
+  { ref: 'width', label: 'Width', value: '100%' },
+  { ref: 'maxWidth', label: 'Max. width', value: '300px' },
+  { ref: 'height', label: 'Height', value: '25px' },
 ] as const;
 
 export default {
@@ -46,37 +46,31 @@ export default {
                 ],
               },
               {
-                kind: 'box',
-                className: 'grid gap-2',
-                children: DEFAULTS.map((field) => ({
-                  kind: 'box' as const,
-                  className: 'grid grid-cols-3 items-center gap-3',
-                  children: [
-                    {
+                kind: 'proto',
+                prototypeId: 'liquid-glass-fieldset-root',
+                children: [
+                  {
+                    kind: 'proto',
+                    prototypeId: 'liquid-glass-fieldset-rows',
+                    children: DEFAULTS.map((field) => ({
                       kind: 'proto' as const,
-                      prototypeId: 'liquid-glass-label-root',
-                      associations: { controlLabel: field.key },
-                      children: [field.label],
-                    },
-                    {
-                      kind: 'box' as const,
-                      className: 'col-span-2 min-w-0',
+                      prototypeId: 'liquid-glass-field-root',
                       children: [
                         {
                           kind: 'proto' as const,
-                          prototypeId: 'liquid-glass-input-root',
+                          prototypeId: 'liquid-glass-field-label',
+                          children: [field.label],
+                        },
+                        {
+                          kind: 'proto' as const,
+                          prototypeId: 'liquid-glass-field-control',
                           ref: field.ref,
-                          className: 'w-full min-w-0',
-                          associations: { controlLabel: field.key },
-                          props: {
-                            defaultValue: field.value,
-                            material: 'opaque',
-                          },
+                          props: { defaultValue: field.value },
                         },
                       ],
-                    },
-                  ],
-                })),
+                    })),
+                  },
+                ],
               },
               {
                 kind: 'box',
