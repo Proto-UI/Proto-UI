@@ -14,7 +14,7 @@ This family follows Apple in shape, spacing and colour, not only in glass. Read 
 | Rows in a card | A form is a card with rows. The label is on the left, the value on the right, a thin line between rows. A field has no box of its own. |
 | One main action | One blue fill in a view. Everything else is quiet grey or plain text. |
 | Red is text | A destructive action has red text on the quiet fill, not a red button. |
-| Corners share a centre | An inner corner is the outer radius minus the distance between the two. Capsules inside panels do this by themselves. |
+| Corners share a centre | An inner corner is the outer radius minus the distance between the two. Capsules inside panels do this by themselves. A card of form rows keeps its own 26, also inside a popover of 34. |
 | Never glass on glass | Commands inside a glass panel are flat. |
 | Text starts left | Titles and messages of alerts are aligned to the start, not centred. |
 
@@ -34,7 +34,15 @@ Apple uses one language of shapes on both systems and changes the density.
 | Checkbox and radio | do not exist: a switch or a tick at the end of a row | 16, grey fill, no border |
 | Tooltip | does not exist | 18 high, small text, no glass |
 
-**Rule**: all parts use the iOS form and sizes. A denser form for a fine pointer is planned, not built. Checkbox and radio follow macOS because iOS has none.
+### Two profiles
+
+**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. Status: decided, not built. Until then all parts use the iOS form, except checkbox and radio, which follow macOS because iOS has none.
+
+- **What selects it**: whether the main input is a finger or a pointer, read as a system fact like light and dark. Finger: iOS. Pointer: macOS. Unknown: iOS.
+- **Override**: a page can force one of them, as it can force light or dark.
+- **More than size**: a popover on iOS is a panel with a card of rows. On macOS it is a compact form with an arrow and small fields. Such parts have two drawings, not one drawing with a scale.
+- **Why not two libraries**: behaviour, names and accessibility would exist twice and drift apart.
+- **Numbers**: a macOS form lands only with numbers measured on macOS. No capture, no macOS form.
 
 ## Where we differ on purpose
 
@@ -50,7 +58,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Part | Follows | What is missing |
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
-| Alert Dialog, Dialog, Popover | yes | popover arrow |
+| Alert Dialog, Dialog, Popover | yes | popover arrow; the fields inside a popover |
 | Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
 | Input, Textarea, Number Field, Input OTP | no | still boxes with a border; they become rows, or a grey fill when alone |
 | Field, Fieldset, Form | partly | the card is right, its rows are not |

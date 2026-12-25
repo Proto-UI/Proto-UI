@@ -48,6 +48,6 @@ export const MENU_ROW_ACTIVE = 'bg-fill';
 export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
 export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
 
-/** Popover panel. Apple's radius is 27px; the text sits 16px from the edge. */
+/** Popover panel: 300px wide, radius 34px. Its content sits 16px from the edge. */
 export const POPOVER =
-  'box-border rounded-[27px] shadow-xl bg-secondary text-secondary-foreground p-4';
+  'box-border w-[300px] rounded-[34px] shadow-xl bg-secondary text-secondary-foreground p-4';

@@ -19,7 +19,7 @@ export default definePrototype<PopoverContentProps, PopoverContentExposes>({
     def.feedback.style.use(
       tw(
         POPOVER,
-        'font-sans z-50 w-80 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto flex flex-col gap-4 outline-none transition-none'
+        'font-sans z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto flex flex-col gap-4 outline-none transition-none'
       )
     );
     const { open } = behavior.stateHandles;

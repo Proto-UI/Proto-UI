@@ -30,7 +30,7 @@ Change a number only with a new capture, and write down which one.
 | Segmented control | track 32, selected part 28, inset 2; track `#808088` at 13 % light, `#767683` at 24 % dark; selected white, dark `#c1c1cc` at 47 % |
 | Checkbox | 14, 16 or 18; radius 4, 5 or 6; no border; off `#e6e6e6`, dark `#343434`; on `#0077f9`, dark `#077dff` |
 | Menu | 250 wide, radius 32, rows 42 |
-| Popover | radius 27, with an arrow; its shadow is wider and darker than that of a menu |
+| Popover | opened from a toolbar button: 300 wide, radius 34, no arrow, a card with radius 26 lies 16 from the edge; with an arrow the radius is 27; its shadow is wider and darker than that of a menu |
 | Alert | 320 wide, radius 34; title 17 semibold and text 15, both left, 30 from the edge; flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart; a delete button has red text on the same grey |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
 | Text field with `roundedBorder`; apps use rows of a grouped form instead | 34 high, radius 5, text 7 from the edge, 17 regular; border one pixel at 3x, `#cccccc`, dark `#333333`; fill white, dark black; disabled `#fafafa`, dark `#050505`, with the same text |

@@ -2547,9 +2547,6 @@
     "rounded-[26px]": {
       "border-radius": "26px"
     },
-    "rounded-[27px]": {
-      "border-radius": "27px"
-    },
     "rounded-[2px]": {
       "border-radius": "2px"
     },
@@ -3738,6 +3735,9 @@
     "w-[2px]": {
       "width": "2px"
     },
+    "w-[300px]": {
+      "width": "300px"
+    },
     "w-[30px]": {
       "width": "30px"
     },
@@ -4585,7 +4585,6 @@
     "rounded-[22px]",
     "rounded-[23px]",
     "rounded-[26px]",
-    "rounded-[27px]",
     "rounded-[2px]",
     "rounded-[32px]",
     "rounded-[34px]",
@@ -4879,6 +4878,7 @@
     "w-[250px]",
     "w-[28px]",
     "w-[2px]",
+    "w-[300px]",
     "w-[30px]",
     "w-[32px]",
     "w-[356px]",
