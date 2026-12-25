@@ -4,7 +4,7 @@ import {
   SELECT_AUTHORING_CONTEXT,
 } from '@proto.ui/prototypes-base/select/surface/proto';
 import { asHeldMenu } from '../held-panel.proto';
-import { EDGE, MENU_SURFACE } from '../overlay-surface';
+import { EDGE, MENU_SURFACE, MENU_SURFACE_FINE } from '../overlay-surface';
 
 // In the complete Surface/Viewport/ItemText composition Content is only the
 // portal frame: this Surface is the single eligible owner of the popup paint
@@ -32,6 +32,11 @@ const selectSurface = definePrototype({
         MENU_SURFACE,
         'z-50 relative flex flex-col min-w-0 w-[max(var(--proto-ui-anchor-width),250px)] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-hidden outline-none'
       ),
+    });
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw(MENU_SURFACE_FINE, 'w-[max(var(--proto-ui-anchor-width),84px)]'),
     });
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({

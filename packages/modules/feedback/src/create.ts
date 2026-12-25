@@ -302,6 +302,13 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           this.rootMotionSink = sink;
           sink.commit(this.rootMotion);
         }
+        rootMotionSettled(done: () => void): () => void {
+          if (!this.rootMotionDeclared)
+            throw new Error("[Authoring] presence until 'motion' requires def.view.motion");
+          if (this.rootMotionSink) return this.rootMotionSink.settled(done);
+          done();
+          return () => {};
+        }
         private releaseRootMotion(): void {
           const sink = this.rootMotionSink;
           this.rootMotionSink = null;
@@ -959,6 +966,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         motion: {
           registerSource: (source) => impl.registerMotionSource(source),
           declareRoot: () => impl.declareRootMotion(),
+          settled: (done) => impl.rootMotionSettled(done),
         },
         material: {
           reserve: (declaration) => impl.reserveMaterial(declaration),

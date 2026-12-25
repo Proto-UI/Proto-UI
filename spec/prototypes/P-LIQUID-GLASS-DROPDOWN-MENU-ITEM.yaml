@@ -13,8 +13,8 @@ statement:
 criteria:
   - id: P-LIQUID-GLASS-DROPDOWN-MENU-ITEM-SEMANTICS-AND-PAINT
     text:
-      zh-CN: 全部行为继续遵守共同定义；本家源码配方和实际绘制证据分开验收，不能用fallback冒充光学效果完成。行高 42px；当前行是平面填充，圆角与面板同心，不使用玻璃。用指针打开时没有填充行；填充只在指针悬停或 focus-visible 时出现。
-      en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion. A row is 42px high. The current row is a flat fill with corners concentric with the panel, and never glass. A menu opened with the pointer shows no filled row; the fill appears only for hover or focus-visible.
+      zh-CN: 全部行为继续遵守共同定义；本家源码配方和实际绘制证据分开验收，不能用fallback冒充光学效果完成。行高 42px；fine 控件档位下行高 24px，当前行为蓝底白字，破坏性行不用红字；当前行是平面填充，圆角与面板同心，不使用玻璃。用指针打开时没有填充行；填充只在指针悬停或 focus-visible 时出现。
+      en: All behavior follows the common definition; source recipes and actual paint require separate acceptance, and fallback does not prove optical material completion. A row is 42px high. With the fine control profile it is 24px high, the current row is white on blue, and a destructive row has no red text. The current row is a flat fill with corners concentric with the panel, and never glass. A menu opened with the pointer shows no filled row; the fill appears only for hover or focus-visible.
 inherits:
   prototypes:
     - P-BASE-DROPDOWN-MENU-ITEM
@@ -29,4 +29,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the missing family projection without broader compatibility or platform admission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the macOS form, which the control profile selects.
 tags: [prototype, liquid-glass, dropdown-menu]

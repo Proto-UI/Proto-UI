@@ -1,5 +1,6 @@
 ---
 import { AdapterIds, InternalAdapterIds, selectRuntimeIds, type RuntimeId } from './runtimes/ids';
+import PreviewSettings from './PreviewSettings.astro';
 import CodePanel from './CodePanel.astro';
 import { formatPreviewCode } from './code-format';
 import { highlightCode, type CodeLang } from './code-highlight';
@@ -200,6 +201,8 @@ const isZh = Astro.url.pathname.startsWith('/zh-cn/');
       </div>
     )
   }
+
+  {toolbar && controlFamily === 'liquid-glass' && <PreviewSettings />}
 
   <div id={`${rid}-preview`} class="proto-previewer__preview-panel" data-panel="preview">
     <div class="proto-previewer__preview" role="region" aria-live="polite">

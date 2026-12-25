@@ -112,9 +112,9 @@ describe('root motion', () => {
     const { motion, root } = mount();
     Object.defineProperty(root, 'offsetWidth', { value: 96 });
     Object.defineProperty(root, 'offsetHeight', { value: 28 });
-    motion.sync(undefined, 0, 1, 24, undefined, undefined, 14);
+    motion.sync(undefined, 0, 1, 24, undefined, undefined, 1, 14);
     expect(root.style.getPropertyValue('scale')).toBe('1.25 1.5');
-    motion.sync(undefined, 1, 1, 0, undefined, undefined, 0);
+    motion.sync(undefined, 1, 1, 0, undefined, undefined, 1, 0);
     frame(100);
     const [across, down] = root.style.getPropertyValue('scale').split(' ').map(Number);
     expect(across).toBeLessThan(1.25);
@@ -138,6 +138,44 @@ describe('root motion', () => {
     const { motion, size } = mount();
     motion.sync(Number.NaN, 0.37, 0.34);
     expect(size()).toBe(1);
+  });
+
+  it('fades with the spring, also with reduced motion, and settles when it is gone', () => {
+    for (const still of [false, true]) {
+      reduced = still;
+      const { root, motion, size } = mount();
+      const opacity = () => Number(root.style.getPropertyValue('opacity') || 1);
+      const settled = vi.fn();
+      const show = (shown: number, scale: number) =>
+        motion.sync(scale, 0.373, 0.85, 0, undefined, undefined, shown);
+      show(0, 0.01);
+      motion.settled(settled);
+      frame(16);
+      frame(84);
+      const exact = advanceSpring(
+        { position: 1, velocity: 0 },
+        0,
+        { response: 0.373, damping: 0.85 },
+        0.1
+      );
+      expect(opacity()).toBeCloseTo(exact.position, 3);
+      expect(size() === 0.01).toBe(still);
+      expect(settled).not.toHaveBeenCalled();
+      for (let i = 0; i < 60 && frames.size; i++) frame(16);
+      expect(settled).toHaveBeenCalledOnce();
+      expect([opacity(), size(), frames.size]).toEqual([0, 0.01, 0]);
+      show(1, 1);
+      for (let i = 0; i < 200 && frames.size; i++) frame(16);
+      expect(root.getAttribute('style') ?? '').toBe('');
+      // Somebody who stopped waiting hears nothing, and at rest the answer comes in two frames.
+      motion.settled(settled)();
+      const rest = vi.fn();
+      motion.settled(rest);
+      frame(16);
+      frame(16);
+      expect(settled).toHaveBeenCalledOnce();
+      expect(rest).toHaveBeenCalledOnce();
+    }
   });
 
   it('gives the property back at size 1, on release and to another writer', () => {

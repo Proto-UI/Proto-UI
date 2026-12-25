@@ -9,7 +9,7 @@ import {
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
 } from '../overlay-surface';
-import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
+import { FINE_SIZES, SIZES } from '../button-sizes';
 import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
 
 export type LiquidGlassToggleSize = 'sm' | 'default' | 'lg';
@@ -25,12 +25,6 @@ export interface ToggleProjectionProps {
 
 const TOGGLE_SIZES = ['sm', 'default', 'lg'] as const;
 const MATERIAL_MODES = ['auto', 'opaque'] as const;
-
-const SIZE_TOKENS: Record<LiquidGlassToggleSize, string> = {
-  sm: `px-2.5 py-1 ${TYPE_SUBHEAD}`,
-  default: `px-3 py-1.5 ${TYPE_BODY}`,
-  lg: `px-5 py-3.5 ${TYPE_BODY}`,
-};
 
 // A Button that stays on. Its sizes and its answer to the finger are those of Button.
 const toggle = definePrototype({
@@ -56,15 +50,20 @@ const toggle = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'inline-flex box-border shrink-0 items-center justify-center gap-2 rounded-full font-sans font-normal whitespace-nowrap select-none cursor-pointer bg-secondary text-secondary-foreground'
+        'inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal whitespace-nowrap select-none cursor-pointer bg-secondary text-secondary-foreground'
       ),
     });
 
+    const profile = def.meta.preference('preference.controlProfile');
     for (let i = 0; i < TOGGLE_SIZES.length; i++) {
       const size = TOGGLE_SIZES[i]!;
       def.rule({
-        when: (read) => read.get(props.size) === size,
-        style: tw(SIZE_TOKENS[size]),
+        when: (read) => read.get(props.size) === size && read.get(profile) !== 'fine',
+        style: tw(SIZES[size]),
+      });
+      def.rule({
+        when: (read) => read.get(props.size) === size && read.get(profile) === 'fine',
+        style: tw(FINE_SIZES[size]),
       });
     }
 

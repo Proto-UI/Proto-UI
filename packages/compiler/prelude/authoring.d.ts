@@ -53,7 +53,8 @@ export type PreferenceKey =
   | 'preference.reducedTransparency'
   | 'preference.contrast'
   | 'preference.forcedColors'
-  | 'preference.colorScheme';
+  | 'preference.colorScheme'
+  | 'preference.controlProfile';
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
 export type PreferenceValues = Ro<{
   'preference.reducedMotion': MotionPref;
@@ -61,6 +62,7 @@ export type PreferenceValues = Ro<{
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
+  'preference.controlProfile': 'coarse' | 'fine' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -463,6 +465,7 @@ export type MaterialCandidate =
       variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
+      minify?: { x: number; y: number; rest: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
@@ -585,6 +588,7 @@ export interface ViewDefinition {
     present: BoolIn;
     mode?: 'immediate' | 'transition';
     duration?: NumIn;
+    until?: 'motion';
     onSample?: Handler<PresenceSample>;
   }): void;
   material(options: {
@@ -595,7 +599,7 @@ export interface ViewDefinition {
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
   motion(
-    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn } & (
+    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn; opacity?: NumIn } & (
       | { scale: NumIn; grow?: undefined; growAcross?: undefined }
       /** `growAcross` is for the shorter side, which else grows in proportion. */
       | { grow: NumIn; growAcross?: NumIn; scale?: undefined }

@@ -3,7 +3,7 @@ import type { Spring, SpringState } from '@proto.ui/core';
 import { TouchLight, readTouchLook, showTouchLight } from './touch-light';
 
 type StyledElement = Element & { style: CSSStyleDeclaration };
-type Owned = 'scale' | 'translate' | 'color';
+type Owned = 'scale' | 'translate' | 'color' | 'opacity';
 type Point = Readonly<{ x: number; y: number }>;
 type Contact = {
   readonly id: number;
@@ -17,6 +17,8 @@ type Contact = {
   keeps?: boolean;
 };
 const AT_REST: SpringState = { position: 1e-4, velocity: 2e-3 };
+/** One step of an 8-bit channel: what is left cannot be seen. */
+const FADE_AT_REST: SpringState = { position: 1 / 256, velocity: 0.1 };
 const PULL_AT_REST: SpringState = { position: 0.01, velocity: 0.1 };
 const STILL: SpringState = { position: 0, velocity: 0 };
 const validSpring = ({ response, damping }: Spring) =>
@@ -61,11 +63,12 @@ const short = (value: number) => Math.round(value * 1e5) / 1e5;
 
 /**
  * Moves the painted size of one root with a spring, pulls it towards the pointer that holds it and
- * lights it there. The only writer of the CSS properties `scale` and `translate` on it. The element's own transform and translate stay in effect.
+ * lights it there. The only writer of the CSS properties `scale` and `translate` on it, and of `opacity`
+ * while the part fades. The element's own transform and translate stay in effect.
  *
  * A change of target or spring keeps the size and speed of the last drawn frame. The size follows
  * from the time, not from the number of frames. An unusable spring, reduced or unknown motion and
- * a hidden page go to the target at once and do not pull.
+ * a hidden page go to the target at once and do not pull. Reduced motion keeps the fade.
  *
  * It never captures the pointer or activates anything. It keeps the browser from panning only while
  * a held part gives way to a touch along an axis on which nothing around it can scroll that way.
@@ -81,6 +84,10 @@ export class RootMotion {
   #lean: Point = { x: 1, y: 1 };
   #spring: Spring = { response: 0, damping: 0 };
   #state: SpringState = { position: 1, velocity: 0 };
+  /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
+  #fade: SpringState = { position: 1, velocity: 0 };
+  #opacity = 1;
+  readonly #waiting = new Set<() => void>();
   #known = false;
   #lit = false;
   #shown = false;
@@ -123,8 +130,8 @@ export class RootMotion {
 
   /**
    * `grow` is the growth of the longer side in CSS px, `growAcross` that of the other one, which
-   * else grows in proportion. It multiplies with `scale`. `pull` and
-   * `light` are shares from 0 to 1 and work while a pointer is down on the root.
+   * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
+   * and work while a pointer is down on the root. `opacity` moves with the same spring.
    */
   sync(
     scale = 1,
@@ -133,6 +140,7 @@ export class RootMotion {
     grow = 0,
     pull?: number,
     light?: number,
+    opacity = 1,
     growAcross?: number
   ): void {
     if (!this.#watches && (pull !== undefined || light !== undefined)) {
@@ -143,7 +151,8 @@ export class RootMotion {
     // pointer goes up, as it does under a touch.
     const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
     if (this.#contact && !answers && (this.#pull > 0 || this.#light > 0) && this.#left()) {
-      this.#later = () => this.sync(scale, response, damping, grow, pull, light, growAcross);
+      this.#later = () =>
+        this.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
       return;
     }
     this.#later = null;
@@ -156,6 +165,7 @@ export class RootMotion {
       !first &&
       Object.is(scale, this.#scale) &&
       Object.is(grow, this.#grow) &&
+      Object.is(opacity, this.#opacity) &&
       Object.is(growAcross, this.#growAcross) &&
       response === this.#spring.response &&
       damping === this.#spring.damping
@@ -164,16 +174,48 @@ export class RootMotion {
     this.#known = true;
     this.#scale = scale;
     this.#grow = grow;
+    this.#opacity = share(opacity);
     this.#growAcross = growAcross;
     this.#spring = { response, damping };
     if (!this.#root) return;
     const target = (this.#target = this.#aim());
     if (this.#written.has('scale')) this.#readPlace();
     // What the element shows first is no movement.
-    if (first || !this.#moves()) return this.#settle();
-    if (this.#frame === null && isAtRest(this.#state, target, AT_REST)) return;
+    if (first || !(this.#moves() || (this.#springs() && this.#fades()))) return this.#settle();
+    if (this.#frame === null && isAtRest(this.#state, target, AT_REST) && !this.#fades()) return;
     this.#run();
     this.#time = this.#window!.performance.now();
+  }
+
+  /**
+   * Calls `done` when the motion asked for so far has come to rest. A host may pass a new target
+   * on only with its next view, so the first look comes after two frames. Something that has faded
+   * out is at rest, whatever its size does.
+   */
+  settled(done: () => void): () => void {
+    this.#waiting.add(done);
+    const look = () => {
+      if (this.#waiting.has(done) && (this.#frame === null || this.#gone())) this.#arrive();
+    };
+    const win = this.#window;
+    if (win && this.#root && this.#springs())
+      win.requestAnimationFrame(() => win.requestAnimationFrame(look));
+    else queueMicrotask(look);
+    return () => void this.#waiting.delete(done);
+  }
+
+  #arrive(): void {
+    const waiting = [...this.#waiting];
+    this.#waiting.clear();
+    for (const done of waiting) done();
+  }
+
+  #fades(): boolean {
+    return !isAtRest(this.#fade, this.#opacity, FADE_AT_REST);
+  }
+
+  #gone(): boolean {
+    return this.#opacity === 0 && this.#fade.position <= FADE_AT_REST.position;
   }
 
   #run(): void {
@@ -346,13 +388,18 @@ export class RootMotion {
     return this.#root?.ownerDocument.defaultView ?? null;
   }
 
-  #moves(): boolean {
-    const win = this.#window;
+  #springs(): boolean {
     return (
       validSpring(this.#spring) &&
-      typeof win?.requestAnimationFrame === 'function' &&
-      this.#root!.ownerDocument.visibilityState !== 'hidden' &&
-      win.matchMedia?.('(prefers-reduced-motion: no-preference)').matches === true
+      typeof this.#window?.requestAnimationFrame === 'function' &&
+      this.#root!.ownerDocument.visibilityState !== 'hidden'
+    );
+  }
+
+  #moves(): boolean {
+    return (
+      this.#springs() &&
+      this.#window!.matchMedia?.('(prefers-reduced-motion: no-preference)').matches === true
     );
   }
 
@@ -368,6 +415,11 @@ export class RootMotion {
     }
     this.#glow.advance(seconds);
     const lead = this.#moves() ? this.#lead() : null;
+    this.#fade =
+      this.#springs() && this.#fades()
+        ? advanceSpring(this.#fade, this.#opacity, this.#spring, seconds)
+        : { position: this.#opacity, velocity: 0 };
+    if (this.#gone()) this.#fade = { position: 0, velocity: 0 };
     if (lead) {
       // Size and place of a long shape come back together, calmer than a short one.
       const calm = this.#pulls && this.#grow === 0 && this.#back === TOUCH.pullBack.long;
@@ -378,20 +430,26 @@ export class RootMotion {
       this.#pullX = advanceSpring(this.#pullX, lead.x, spring, seconds);
       this.#pullY = advanceSpring(this.#pullY, lead.y, spring, seconds);
     }
-    if (
+    const still =
       !lead ||
       (isAtRest(this.#state, this.#target, AT_REST) &&
         isAtRest(this.#pullX, lead.x, PULL_AT_REST) &&
-        isAtRest(this.#pullY, lead.y, PULL_AT_REST))
-    ) {
+        isAtRest(this.#pullY, lead.y, PULL_AT_REST));
+    if (this.#gone() || (still && !this.#fades())) {
       this.#rest(lead ?? { x: 0, y: 0 });
+      this.#arrive();
       if (!this.#glow.moves) return;
+    } else if (!lead) {
+      this.#state = { position: this.#target, velocity: 0 };
+      this.#pullX = this.#pullY = STILL;
+      this.#paint();
     } else this.#paint();
     if (this.#root) this.#run();
   };
 
   #rest(lead: Point): void {
     this.#state = { position: this.#target, velocity: 0 };
+    this.#fade = { position: this.#opacity, velocity: 0 };
     this.#pullX = { position: lead.x, velocity: 0 };
     this.#pullY = { position: lead.y, velocity: 0 };
     this.#paint();
@@ -405,6 +463,7 @@ export class RootMotion {
   #settle(): void {
     this.#cancel();
     this.#rest({ x: 0, y: 0 });
+    this.#arrive();
     if (this.#glow.moves) this.#run();
   }
 
@@ -413,7 +472,9 @@ export class RootMotion {
     const pull = { x: this.#pullX.position, y: this.#pullY.position };
     const lit = this.#glow.on;
     if (!lit) this.#unlight();
-    if (size === 1 && pull.x === 0 && pull.y === 0 && !lit) return this.#restore();
+    const fade = Math.min(1, Math.max(0, this.#fade.position));
+    if (size === 1 && pull.x === 0 && pull.y === 0 && !lit && fade === 1) return this.#restore();
+    if (fade !== 1 || this.#written.has('opacity')) this.#write('opacity', String(short(fade)));
     if (!this.#written.has('scale')) this.#readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
     const { x: wide, y: tall } = this.#lean;
@@ -521,6 +582,7 @@ export class RootMotion {
 
   #release(): void {
     this.#cancel();
+    this.#arrive();
     this.#contact = null;
     this.#later = null;
     this.#lit = false;

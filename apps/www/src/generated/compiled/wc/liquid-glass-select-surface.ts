@@ -8,6 +8,7 @@ import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestCont
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_selectParts {
@@ -108,7 +109,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
         }));
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
-        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors"]);
+        let preference_controlProfile: string = "unknown";
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.controlProfile"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -139,15 +141,18 @@ class LiquidGlassSelectSurface extends HTMLElement {
             $prevDeps_2 = $nextDeps_2;
             $syncEffect_2();
         };
-        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassSelectSurface.publishPreferences.value0");
             readText(value1, "LiquidGlassSelectSurface.publishPreferences.value1");
+            readText(value2, "LiquidGlassSelectSurface.publishPreferences.value2");
             const $run = (): ActionResult<void> => {
                 if (!Object.is(preference_contrast, preference_contrast = value0))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = value1))
+                    $invalidate();
+                if (!Object.is(preference_controlProfile, preference_controlProfile = value2))
                     $invalidate();
                 $publishMotion();
                 return committed;
@@ -162,7 +167,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
             }, $owner.read().preferenceSource);
             $motion.attach(_root_2, $signal);
             $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
@@ -194,7 +199,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
         const $render = () => {
             const $rendered: readonly unknown[] = [context_base_select_authoring().open, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            this.#hostRoot.classes(["box-border rounded-[32px] shadow-xl bg-secondary text-secondary-foreground z-50 relative flex flex-col min-w-0 w-[max(var(--proto-ui-anchor-width),250px)] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-hidden outline-none", preference_contrast === "more" || preference_forcedColors === "active" ? "border border-muted-foreground" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0(["box-border", "rounded-[32px]", "shadow-xl", "bg-secondary", "text-secondary-foreground", "z-50", "relative", "flex", "flex-col", "min-w-0", "w-[max(var(--proto-ui-anchor-width),250px)]", "max-w-[var(--proto-ui-available-width)]", "max-h-[var(--proto-ui-available-height)]", "overflow-hidden", "outline-none", ...(preference_controlProfile === "fine" ? ["rounded-[13px]", "w-[max(var(--proto-ui-anchor-width),84px)]"] : []), ...(preference_contrast === "more" || preference_forcedColors === "active" ? ["border", "border-muted-foreground"] : [])]).tokens.join(" "));
             $geometry.commitRender($rendered);
             $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
