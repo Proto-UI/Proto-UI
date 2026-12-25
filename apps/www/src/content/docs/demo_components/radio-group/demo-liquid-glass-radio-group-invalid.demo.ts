@@ -4,7 +4,7 @@ function option(value: string, label: string): DemoNode {
   const key = `lg-invalid-${value}`;
   return {
     kind: 'box',
-    className: 'flex items-center gap-3',
+    className: 'flex items-center gap-2',
     children: [
       {
         kind: 'proto',
@@ -20,7 +20,7 @@ function option(value: string, label: string): DemoNode {
         ref: `${key}-label`,
         associations: { controlLabel: key },
         props: { naming: true, activation: true },
-        className: 'text-sm font-medium leading-none',
+        className: 'text-sm font-medium',
         children: [label],
       },
     ],

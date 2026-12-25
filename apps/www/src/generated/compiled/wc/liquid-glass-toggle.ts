@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { HostRoot, bindViewEpoch, isDomEvent, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { RootMotion } from "@proto.ui/compiler/support/root-motion";
@@ -79,8 +79,6 @@ type LiquidGlassToggleView = {
     readonly owner: LiveInputs<unknown>;
     readonly render: () => void;
     readonly bind: (root: Element | null) => void;
-    readonly slot: () => void;
-    readonly unslot: () => void;
     readonly retire: () => void;
     readonly publishView: () => void;
     readonly observe: () => void;
@@ -276,6 +274,11 @@ class LiquidGlassToggle extends HTMLElement {
     }
     #root: HTMLElement | undefined;
     #epoch = 0;
+    #hostRoot = new HostRoot(this);
+    static observedAttributes = ["class", "style", "role", "aria-pressed", "aria-disabled", "data-pui-a11y-actions"];
+    attributeChangedCallback(name: string, before: string | null, now: string | null): void {
+        this.#hostRoot.changed(name, before, now);
+    }
     #view: LiquidGlassToggleView | undefined;
     #open(): LiquidGlassToggleView {
         const $host = this;
@@ -549,19 +552,39 @@ class LiquidGlassToggle extends HTMLElement {
                     return;
                 observeNativeAction(onKeyDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerenter", () => {
+            _root_2.addEventListener("pointerenter", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerEnter());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerleave", () => {
+            _root_2.addEventListener("pointerleave", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointercancel", () => {
+            _root_2.addEventListener("pointercancel", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(clearTransient());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerdown", () => {
+            _root_2.addEventListener("pointerdown", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerDown());
             }, { signal: $signal });
-            _root_2.addEventListener("pointerup", () => {
+            _root_2.addEventListener("pointerup", sample => {
+                if (!isDomEvent(sample))
+                    return;
+                if ($signal.aborted)
+                    return;
                 observeNativeAction(onPointerUp());
             }, { signal: $signal });
             $triggerRoute.attach(_root_2, $signal, $owner.read().puiTriggerParent, true, { cancel: [() => {
@@ -602,29 +625,14 @@ class LiquidGlassToggle extends HTMLElement {
                 observeNativeAction(activate());
             }, $triggerRoute);
         }, () => observeCallback(clearTransient(dispatchViewCleanup)));
-        let $unslot: (() => void) | undefined;
-        const _root = this.ownerDocument.createElement("div");
-        let $styleKeys: string[] = [];
-        _root.setAttribute("role", "button");
-        _root.setAttribute("data-pui-a11y-actions", "activate");
-        const node = this.ownerDocument.createElement("span");
-        _root.append(node);
-        const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
-        const node_2 = this.ownerDocument.createElement("span");
-        const node_3 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-        const node_4 = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
-        node_3.append(node_4);
-        node_2.append(node_3);
-        _root.append(node_2);
         let $stale = false;
         const $invalidate = () => {
-            if ($stale || this.#root !== _root)
+            if ($stale || this.#root !== this)
                 return;
             $stale = true;
             queueMicrotask(() => {
                 $stale = false;
-                if (this.#root === _root)
+                if (this.#root === this)
                     $render();
             });
         };
@@ -642,6 +650,8 @@ class LiquidGlassToggle extends HTMLElement {
             if (preference_contrast === "more" || preference_forcedColors === "active")
                 $t.push("border", "border-muted-foreground");
             if (active) {
+                if (preference_forcedColors === "active")
+                    $t.push("border-2");
                 $t.push("bg-primary", "text-primary-foreground");
                 if (preference_contrast === "more")
                     $t.push("bg-primary-strong", "text-strong-foreground");
@@ -656,52 +666,31 @@ class LiquidGlassToggle extends HTMLElement {
             this.#sync?.();
             const $rendered: readonly unknown[] = [$renderInputs.material === "auto" && !active, $renderInputs.material === "auto" && active && !disabled, this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
-            _root.className = mergeTwTokensV0($t).tokens.join(" ");
-            if ($styleKeys.length)
-                Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
-            const $style = readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassToggle.styleProjection")?.(Object.freeze({
                 active: active,
                 disabled: disabled,
                 hovered: hovered,
                 focused: focused,
                 focusVisible: focusVisible,
                 pressed: pressed
-            }));
-            $styleKeys = $style ? Object.keys($style) : [];
-            Object.assign(_root.style, $style);
-            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
-            _root.setAttribute("aria-pressed", active ? "true" : "false");
-            _root.setAttribute("aria-disabled", disabled ? "true" : "false");
-            node.className = "pointer-events-none size-3 shrink-0";
-            node_2.className = "pointer-events-none flex size-3 shrink-0 items-center justify-center";
-            node_3.setAttribute("viewBox", "0 0 16 16");
-            node_3.setAttribute("width", "100%");
-            node_3.setAttribute("height", "100%");
-            node_3.setAttribute("aria-hidden", "true");
-            node_3.setAttribute("fill", "none");
-            node_3.setAttribute("stroke", "currentColor");
-            node_3.setAttribute("stroke-width", "2");
-            node_3.setAttribute("stroke-linecap", "round");
-            node_3.setAttribute("stroke-linejoin", "round");
-            node_3.setAttribute("opacity", String(active ? 1 : 0));
-            node_4.setAttribute("d", "m13 4-7 8-3-3");
+            })));
+            this.#hostRoot.attribute("tabindex", $renderInputs.disabled ? -1 : 0);
+            this.#hostRoot.attribute("role", "button");
+            this.#hostRoot.attribute("aria-pressed", active ? "true" : "false");
+            this.#hostRoot.attribute("aria-disabled", disabled ? "true" : "false");
+            this.#hostRoot.attribute("data-pui-a11y-actions", "activate");
             $geometry.commitRender($rendered);
             $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
         return this.#view = {
-            root: _root,
+            root: this,
             owner: $owner,
             render: $render,
             bind: $bindView,
-            slot: () => {
-                $unslot ??= bindContentSlot(this, _root, slotStart, slotEnd);
-            },
-            unslot: () => {
-                $unslot?.();
-                $unslot = undefined;
-            },
             retire: () => {
                 $owner.release();
+                this.#hostRoot.release();
             },
             publishView: () => {
                 if (!this.#root)
@@ -772,11 +761,15 @@ class LiquidGlassToggle extends HTMLElement {
         }
         if (!view?.owner.active())
             view = this.#open();
-        this.#root = view.root;
-        this.append(view.root);
-        view.slot();
-        view.bind(view.root);
-        view.render();
+        this.#root = this;
+        try {
+            view.bind(view.root);
+            view.render();
+        }
+        catch ($error) {
+            this.#hostRoot.release();
+            throw $error;
+        }
     }
     disconnectedCallback(): void {
         const _root = this.#root;
@@ -792,10 +785,8 @@ class LiquidGlassToggle extends HTMLElement {
             }
             finally {
                 if (!this.isConnected) {
-                    view.unslot();
                     this.#sync = undefined;
                     this.#root = undefined;
-                    _root.remove();
                     view.retire();
                 }
             }

@@ -1,3 +1,4 @@
+import { CHOICE_DISABLED } from '../choice-paint';
 import { checkboxGroupGlyph } from './indicator-paint';
 import type {
   CheckboxGroupItemProps,
@@ -12,15 +13,13 @@ export default definePrototype<CheckboxGroupItemProps, CheckboxGroupItemExposes>
     // Content-layer checkbox rows stay compact and neutral (no glass-on-glass card slabs).
     def.feedback.style.use(
       tw(
-        'inline-flex min-h-6 min-w-0 items-center gap-2.5 text-sm font-medium leading-5 text-foreground select-none cursor-pointer outline-none'
+        'inline-flex min-h-6 min-w-0 items-center gap-1.5 text-sm font-medium leading-5 text-foreground select-none cursor-pointer outline-none'
       )
     );
     const state = inherited.stateHandles!;
     def.rule({
       when: (w) => w.state(state.disabled).eq(true),
-      // Avoid whole-host opacity so opaque fallback contrast stays readable.
-      intent: (i) =>
-        i.feedback.style.use(tw('text-muted-foreground cursor-not-allowed shadow-none')),
+      intent: (i) => i.feedback.style.use(tw(CHOICE_DISABLED)),
     });
     def.rule({
       when: (w) => w.all(w.state(state.readOnly).eq(true), w.state(state.disabled).eq(false)),

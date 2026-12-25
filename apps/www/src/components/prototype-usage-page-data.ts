@@ -47420,7 +47420,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47430,6 +47430,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultChecked': false,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47472,7 +47473,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47482,6 +47483,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultChecked': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47538,7 +47540,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47548,6 +47550,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultIndeterminate': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47604,7 +47607,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47615,6 +47618,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       'defaultChecked': true,
                       'disabled': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -55722,7 +55726,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55749,7 +55753,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',
@@ -55765,7 +55769,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55792,7 +55796,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',
@@ -55808,7 +55812,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55835,7 +55839,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',

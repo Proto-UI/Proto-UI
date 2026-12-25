@@ -116,6 +116,8 @@ bool sameOptNumber(double? a, double? b) =>
 
 bool sameValue(Object? a, Object? b) => a == b;
 
+List<T> protoListCopy<T>(List<T> values) => List<T>.of(values);
+
 List<T> protoListUnique<T>(List<T> values) {
   final out = <T>[];
   for (final value in values) {

@@ -64,7 +64,7 @@ export default {
         children: [
           {
             kind: 'box',
-            className: 'flex items-center gap-3',
+            className: 'flex items-center gap-2',
             children: [
               {
                 kind: 'proto',

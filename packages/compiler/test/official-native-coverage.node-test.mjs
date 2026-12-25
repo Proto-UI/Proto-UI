@@ -150,6 +150,11 @@ const targets = {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
     compiles: gpui,
+    rejects: {
+      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toggle-group/root`
+      ),
+    },
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -163,6 +168,11 @@ const targets = {
         ),
       }),
     warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    rejects: {
+      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toggle-group/root`
+      ),
+    },
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -186,8 +196,14 @@ const targets = {
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
+    rejects: {
+      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toggle-group/root`
+      ),
+    },
     compiles: [
       ...both,
+      'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
@@ -265,21 +281,16 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 354;
+const partCount = 359;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
-  'base/toggle-group/root',
   'brutalist/dropdown/trigger',
-  'brutalist/toggle-group/root',
-  'duostrap/toggle-group/root',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'liquid-glass/surface/root',
-  'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
   'shadcn/dropdown/trigger',
-  'shadcn/toggle-group/root',
 ];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
@@ -356,6 +367,8 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       if (compiles) {
         assert.deepEqual([...modules.keys()].sort(), compiles.toSorted());
         assert.deepEqual(warned.sort(), (warns ?? []).toSorted());
+        for (const [code, ids] of Object.entries(rejects ?? {}))
+          for (const id of ids) assert.ok((rejected[code] ?? []).includes(id), `${id}: ${code}`);
         return;
       }
       for (const ids of [...Object.values(rejected), ...Object.values(rejects)]) ids.sort();

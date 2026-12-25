@@ -368,7 +368,6 @@ export default {
 function choiceCardWc(cfg: FamilyTagConfig): string {
   const p = wcProfile(cfg);
   const w = cfg.wcPrefix;
-  const itemExtra = cfg.liquidGlassBackdrop ? ' material="opaque"' : '';
   return formatCode(`
 <${w}-radio-group-root${p} default-value="plus" a11y-label="Plan tier">
   <div class="flex items-start justify-between gap-4 rounded-xl border p-4">
@@ -376,7 +375,7 @@ function choiceCardWc(cfg: FamilyTagConfig): string {
       <${w}-label-root${p}>Plus</${w}-label-root>
       <p class="text-sm text-muted-foreground">For individuals and small teams.</p>
     </div>
-    <${w}-radio-group-item${p} value="plus"${itemExtra}>
+    <${w}-radio-group-item${p} value="plus">
       <${w}-radio-group-indicator${p}></${w}-radio-group-indicator>
     </${w}-radio-group-item>
   </div>
@@ -385,7 +384,7 @@ function choiceCardWc(cfg: FamilyTagConfig): string {
       <${w}-label-root${p}>Pro</${w}-label-root>
       <p class="text-sm text-muted-foreground">For growing businesses.</p>
     </div>
-    <${w}-radio-group-item${p} value="pro"${itemExtra}>
+    <${w}-radio-group-item${p} value="pro">
       <${w}-radio-group-indicator${p}></${w}-radio-group-indicator>
     </${w}-radio-group-item>
   </div>
@@ -394,7 +393,7 @@ function choiceCardWc(cfg: FamilyTagConfig): string {
       <${w}-label-root${p}>Enterprise</${w}-label-root>
       <p class="text-sm text-muted-foreground">For large teams and enterprises.</p>
     </div>
-    <${w}-radio-group-item${p} value="enterprise"${itemExtra}>
+    <${w}-radio-group-item${p} value="enterprise">
       <${w}-radio-group-indicator${p}></${w}-radio-group-indicator>
     </${w}-radio-group-item>
   </div>
@@ -405,7 +404,6 @@ function choiceCardWc(cfg: FamilyTagConfig): string {
 function choiceCardReact(cfg: FamilyTagConfig): string {
   const p = jsxProfile(cfg);
   const c = cfg.compPrefix;
-  const itemExtra = cfg.liquidGlassBackdrop ? ' material="opaque"' : '';
   return formatCode(`
 import {
   ${c}LabelRoot,
@@ -422,21 +420,21 @@ export function RadioGroupChoiceCardDemo() {
           <${c}LabelRoot${p}>Plus</${c}LabelRoot>
           <p className="text-sm text-muted-foreground">For individuals and small teams.</p>
         </div>
-        <${c}RadioGroupItem${p} value="plus"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+        <${c}RadioGroupItem${p} value="plus"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
       </div>
       <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
         <div className="grid gap-1">
           <${c}LabelRoot${p}>Pro</${c}LabelRoot>
           <p className="text-sm text-muted-foreground">For growing businesses.</p>
         </div>
-        <${c}RadioGroupItem${p} value="pro"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+        <${c}RadioGroupItem${p} value="pro"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
       </div>
       <div className="flex items-start justify-between gap-4 rounded-xl border p-4">
         <div className="grid gap-1">
           <${c}LabelRoot${p}>Enterprise</${c}LabelRoot>
           <p className="text-sm text-muted-foreground">For large teams and enterprises.</p>
         </div>
-        <${c}RadioGroupItem${p} value="enterprise"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+        <${c}RadioGroupItem${p} value="enterprise"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
       </div>
     </${c}RadioGroupRoot>
   );
@@ -447,7 +445,6 @@ export function RadioGroupChoiceCardDemo() {
 function choiceCardVue(cfg: FamilyTagConfig): string {
   const p = jsxProfile(cfg);
   const c = cfg.compPrefix;
-  const itemExtra = cfg.liquidGlassBackdrop ? ' material="opaque"' : '';
   return formatCode(`
 <script setup lang="ts">
 import {
@@ -465,21 +462,21 @@ import {
         <${c}LabelRoot${p}>Plus</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For individuals and small teams.</p>
       </div>
-      <${c}RadioGroupItem${p} value="plus"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="plus"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
     <div class="flex items-start justify-between gap-4 rounded-xl border p-4">
       <div class="grid gap-1">
         <${c}LabelRoot${p}>Pro</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For growing businesses.</p>
       </div>
-      <${c}RadioGroupItem${p} value="pro"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="pro"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
     <div class="flex items-start justify-between gap-4 rounded-xl border p-4">
       <div class="grid gap-1">
         <${c}LabelRoot${p}>Enterprise</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For large teams and enterprises.</p>
       </div>
-      <${c}RadioGroupItem${p} value="enterprise"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="enterprise"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
   </${c}RadioGroupRoot>
 </template>
@@ -489,7 +486,6 @@ import {
 function choiceCardVue2(cfg: FamilyTagConfig): string {
   const p = jsxProfile(cfg);
   const c = cfg.compPrefix;
-  const itemExtra = cfg.liquidGlassBackdrop ? ' material="opaque"' : '';
   return formatCode(`
 <template>
   <${c}RadioGroupRoot${p} defaultValue="plus" a11yLabel="Plan tier" class="max-w-sm">
@@ -498,21 +494,21 @@ function choiceCardVue2(cfg: FamilyTagConfig): string {
         <${c}LabelRoot${p}>Plus</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For individuals and small teams.</p>
       </div>
-      <${c}RadioGroupItem${p} value="plus"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="plus"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
     <div class="flex items-start justify-between gap-4 rounded-xl border p-4">
       <div class="grid gap-1">
         <${c}LabelRoot${p}>Pro</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For growing businesses.</p>
       </div>
-      <${c}RadioGroupItem${p} value="pro"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="pro"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
     <div class="flex items-start justify-between gap-4 rounded-xl border p-4">
       <div class="grid gap-1">
         <${c}LabelRoot${p}>Enterprise</${c}LabelRoot>
         <p class="text-sm text-muted-foreground">For large teams and enterprises.</p>
       </div>
-      <${c}RadioGroupItem${p} value="enterprise"${itemExtra}><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
+      <${c}RadioGroupItem${p} value="enterprise"><${c}RadioGroupIndicator${p} /></${c}RadioGroupItem>
     </div>
   </${c}RadioGroupRoot>
 </template>
@@ -1079,25 +1075,6 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-liquid-glass-radio-group': basicWc(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-description': descriptionWc(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-choice-card': choiceCardWc(LIQUID_GLASS),
-    'demo-liquid-glass-radio-group-prominence': formatCode(`
-<div class="grid gap-6 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-  <wc-liquid-glass-radio-group-root default-value="auto" a11y-label="Regular material choices">
-    <wc-liquid-glass-radio-group-item value="auto" variant="regular" material="auto">
-      <wc-liquid-glass-radio-group-indicator></wc-liquid-glass-radio-group-indicator>
-    </wc-liquid-glass-radio-group-item>
-  </wc-liquid-glass-radio-group-root>
-  <wc-liquid-glass-radio-group-root default-value="priority" a11y-label="Prominent material choices">
-    <wc-liquid-glass-radio-group-item value="priority" variant="prominent" material="auto">
-      <wc-liquid-glass-radio-group-indicator></wc-liquid-glass-radio-group-indicator>
-    </wc-liquid-glass-radio-group-item>
-  </wc-liquid-glass-radio-group-root>
-  <wc-liquid-glass-radio-group-root default-value="solid" a11y-label="Opaque fallback choices">
-    <wc-liquid-glass-radio-group-item value="solid" material="opaque">
-      <wc-liquid-glass-radio-group-indicator></wc-liquid-glass-radio-group-indicator>
-    </wc-liquid-glass-radio-group-item>
-  </wc-liquid-glass-radio-group-root>
-</div>
-    `),
     'demo-liquid-glass-radio-group-disabled': disabledWc(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-invalid': invalidWc(LIQUID_GLASS, false),
   },
@@ -1161,45 +1138,6 @@ export function RadioGroupRtlDemo() {
     'demo-liquid-glass-radio-group': basicReact(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-description': descriptionReact(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-choice-card': choiceCardReact(LIQUID_GLASS),
-    'demo-liquid-glass-radio-group-prominence': formatCode(`
-import {
-  LiquidGlassLabelRoot,
-  LiquidGlassRadioGroupIndicator,
-  LiquidGlassRadioGroupItem,
-  LiquidGlassRadioGroupRoot,
-} from '../proto-ui/components/react';
-
-export function RadioGroupProminenceDemo() {
-  return (
-    <div className="grid gap-6 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-      <LiquidGlassRadioGroupRoot defaultValue="auto" a11yLabel="Regular material choices">
-        <div className="flex items-center gap-3">
-          <LiquidGlassRadioGroupItem value="auto" variant="regular" material="auto">
-            <LiquidGlassRadioGroupIndicator />
-          </LiquidGlassRadioGroupItem>
-          <LiquidGlassLabelRoot>Automatic</LiquidGlassLabelRoot>
-        </div>
-      </LiquidGlassRadioGroupRoot>
-      <LiquidGlassRadioGroupRoot defaultValue="priority" a11yLabel="Prominent material choices">
-        <div className="flex items-center gap-3">
-          <LiquidGlassRadioGroupItem value="priority" variant="prominent" material="auto">
-            <LiquidGlassRadioGroupIndicator />
-          </LiquidGlassRadioGroupItem>
-          <LiquidGlassLabelRoot>Priority</LiquidGlassLabelRoot>
-        </div>
-      </LiquidGlassRadioGroupRoot>
-      <LiquidGlassRadioGroupRoot defaultValue="solid" a11yLabel="Opaque fallback choices">
-        <div className="flex items-center gap-3">
-          <LiquidGlassRadioGroupItem value="solid" material="opaque">
-            <LiquidGlassRadioGroupIndicator />
-          </LiquidGlassRadioGroupItem>
-          <LiquidGlassLabelRoot>Solid surface</LiquidGlassLabelRoot>
-        </div>
-      </LiquidGlassRadioGroupRoot>
-    </div>
-  );
-}
-    `),
     'demo-liquid-glass-radio-group-disabled': disabledReact(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-invalid': invalidReact(LIQUID_GLASS, false),
   },
@@ -1256,39 +1194,6 @@ import {
     'demo-liquid-glass-radio-group': basicVue(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-description': descriptionVue(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-choice-card': choiceCardVue(LIQUID_GLASS),
-    'demo-liquid-glass-radio-group-prominence': formatCode(`
-<script setup lang="ts">
-import {
-  LiquidGlassLabelRoot,
-  LiquidGlassRadioGroupIndicator,
-  LiquidGlassRadioGroupItem,
-  LiquidGlassRadioGroupRoot,
-} from '../proto-ui/components/vue';
-</script>
-
-<template>
-  <div class="grid gap-6 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-    <LiquidGlassRadioGroupRoot defaultValue="auto" a11yLabel="Regular material choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="auto" variant="regular" material="auto"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Automatic</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-    <LiquidGlassRadioGroupRoot defaultValue="priority" a11yLabel="Prominent material choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="priority" variant="prominent" material="auto"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Priority</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-    <LiquidGlassRadioGroupRoot defaultValue="solid" a11yLabel="Opaque fallback choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="solid" material="opaque"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Solid surface</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-  </div>
-</template>
-    `),
     'demo-liquid-glass-radio-group-disabled': disabledVue(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-invalid': invalidVue(LIQUID_GLASS, false),
   },
@@ -1354,48 +1259,6 @@ export default {
     'demo-liquid-glass-radio-group': basicVue2(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-description': descriptionVue2(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-choice-card': choiceCardVue2(LIQUID_GLASS),
-    'demo-liquid-glass-radio-group-prominence': formatCode(`
-<template>
-  <div class="grid gap-6 rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6 sm:grid-cols-3">
-    <LiquidGlassRadioGroupRoot defaultValue="auto" a11yLabel="Regular material choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="auto" variant="regular" material="auto"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Automatic</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-    <LiquidGlassRadioGroupRoot defaultValue="priority" a11yLabel="Prominent material choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="priority" variant="prominent" material="auto"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Priority</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-    <LiquidGlassRadioGroupRoot defaultValue="solid" a11yLabel="Opaque fallback choices">
-      <div class="flex items-center gap-3">
-        <LiquidGlassRadioGroupItem value="solid" material="opaque"><LiquidGlassRadioGroupIndicator /></LiquidGlassRadioGroupItem>
-        <LiquidGlassLabelRoot>Solid surface</LiquidGlassLabelRoot>
-      </div>
-    </LiquidGlassRadioGroupRoot>
-  </div>
-</template>
-
-<script>
-import {
-  LiquidGlassLabelRoot,
-  LiquidGlassRadioGroupIndicator,
-  LiquidGlassRadioGroupItem,
-  LiquidGlassRadioGroupRoot,
-} from '../proto-ui/components/vue2';
-
-export default {
-  components: {
-    LiquidGlassLabelRoot,
-    LiquidGlassRadioGroupIndicator,
-    LiquidGlassRadioGroupItem,
-    LiquidGlassRadioGroupRoot,
-  },
-};
-</script>
-    `),
     'demo-liquid-glass-radio-group-disabled': disabledVue2(LIQUID_GLASS),
     'demo-liquid-glass-radio-group-invalid': invalidVue2(LIQUID_GLASS, false),
   },

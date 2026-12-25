@@ -1096,13 +1096,6 @@ const liquidDisabled = familyExampleCode(
   { wc: 'disabled default-checked', jsx: 'disabled defaultChecked' },
   'Audit logging enabled (locked)'
 );
-const liquidMaterial = familyExampleCode(
-  'liquid-glass',
-  'LiquidGlass',
-  '@proto.ui/prototypes-liquid-glass/checkbox',
-  { wc: 'material="opaque" default-checked', jsx: 'material="opaque" defaultChecked' },
-  'Opaque surface (opaque)'
-);
 const liquidControlled = familyExampleCode(
   'liquid-glass',
   'LiquidGlass',
@@ -1134,7 +1127,6 @@ const otherEntries = {
   'demo-liquid-glass-checkbox': liquidHero,
   'demo-liquid-glass-checkbox-description': liquidDesc,
   'demo-liquid-glass-checkbox-disabled': liquidDisabled,
-  'demo-liquid-glass-checkbox-material': liquidMaterial,
   'demo-liquid-glass-checkbox-controlled': liquidControlled,
   'demo-liquid-glass-checkbox-table': liquidTable,
 };

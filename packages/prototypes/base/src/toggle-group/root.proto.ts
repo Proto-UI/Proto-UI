@@ -2,6 +2,7 @@ import {
   asAccessible,
   defineAsHook,
   definePrototype,
+  list,
   type ActionContext,
   type AsHook,
   type StateHandle,
@@ -34,14 +35,13 @@ function syncReconciledParts(
     if (activeEnabled) return;
     run.set(currentExplicit, false);
   }
-  let preferred = enabled.length > 0 ? enabled.at(0).id() : '';
-  for (let index = 0; index < enabled.length; index++) {
-    const candidate = enabled.at(index);
-    if (containsString(selected, candidate.get('value'))) {
-      preferred = candidate.id();
-      break;
-    }
-  }
+  const selectedEnabled = enabled.whereIn('value', selected);
+  const preferred =
+    selectedEnabled.length > 0
+      ? selectedEnabled.at(0).id()
+      : enabled.length > 0
+        ? enabled.at(0).id()
+        : '';
   run.set(current, preferred);
 }
 
@@ -59,8 +59,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         orientation: {
           type: 'enum',
           options: ROOT_ORIENTATIONS,
-          optional: true,
-          controlMode: 'dynamic',
+          default: 'horizontal',
           empty: 'fallback',
         },
         loop: { type: 'boolean', default: true, empty: 'fallback' },
@@ -81,10 +80,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
         initialize: (read) => read.get(props.disabled),
       });
       const orientation = def.state.define<ToggleGroupOrientation>('orientation', {
-        initialize: (read) => {
-          const provided = read.get(props.orientation);
-          return provided.kind === 'present' ? provided.value : 'horizontal';
-        },
+        initialize: (read) => read.get(props.orientation),
       });
       const label = def.state.define<string>('label', {
         initialize: (read) => read.get(props.a11yLabel),
@@ -105,7 +101,7 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       def.context.provide(TOGGLE_GROUP_CONTEXT, (read): ToggleGroupContext => {
         const currentId = read.get(current);
         return {
-          value: [...read.get(value)],
+          value: list.copy(read.get(value)),
           disabled: read.get(disabled),
           readOnly: read.get(props.readOnly),
           current: currentId === '' ? { kind: 'none' } : { kind: 'some', value: currentId },
@@ -137,18 +133,12 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
           .partsOf(TOGGLE_GROUP_FAMILY, 'item')
           .where('value', itemValue);
         if (matches.length !== 1 || matches.at(0).get('disabled')) return false;
-        const previous = [...run.get(value)];
-        let next: string[] = [];
-        if (containsString(previous, itemValue)) {
-          for (let index = 0; index < previous.length; index++) {
-            const entry = previous[index];
-            if (entry !== itemValue) next = [...next, entry];
-          }
-        } else if (run.get(props.multiple)) {
-          next = [...previous, itemValue];
-        } else {
-          next = [itemValue];
-        }
+        const previous = list.copy(run.get(value));
+        const next = containsString(previous, itemValue)
+          ? list.without(previous, itemValue)
+          : run.get(props.multiple)
+            ? list.append(previous, itemValue)
+            : [itemValue];
         if (run.get(props.value).kind === 'omitted') run.set(value, next);
         run.set(current, matches.at(0).id());
         run.set(currentExplicit, true);
@@ -168,16 +158,12 @@ export const asToggleGroupRoot: AsHook<ToggleGroupRootHookResult> =
       });
 
       const syncProps = def.action('syncProps', (run) => {
-        const nextOrientation = run.get(props.orientation);
         run.set(disabled, run.get(props.disabled));
-        run.set(
-          orientation,
-          nextOrientation.kind === 'present' ? nextOrientation.value : 'horizontal'
-        );
+        run.set(orientation, run.get(props.orientation));
         run.set(label, run.get(props.a11yLabel));
       });
 
-      const getValue = def.action('getValue', (run) => [...run.get(value)]);
+      const getValue = def.action('getValue', (run) => list.copy(run.get(value)));
       const focusFirst = def.action('focusFirst', () => roving.focusFirst());
       const focusLast = def.action('focusLast', () => roving.focusLast());
 

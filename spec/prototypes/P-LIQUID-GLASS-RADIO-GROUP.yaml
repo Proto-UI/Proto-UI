@@ -14,13 +14,13 @@ criteria:
       en: Invoke asRadioGroupRoot() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-RADIO-GROUP-VISUAL
     text:
-      en: 'Root establishes the group domain with neutral row paint; checked remains a non-color supplementary signal. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: Root lays out its Items and paints nothing of its own. The mark of an Item tells the choice without colour.
   - id: P-LIQUID-GLASS-RADIO-GROUP-EXTENSION
     text:
       en: This custom control is a Proto design-language extension; no upstream radio-group widget or native-element API parity is claimed.
   - id: P-LIQUID-GLASS-RADIO-GROUP-CLOSURE
     text:
-      en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation. The part declares no material; no website-only CSS, private Apple asset or Adapter component-name dispatch may add one or supply default paint.
   - id: P-LIQUID-GLASS-RADIO-GROUP-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.
@@ -40,6 +40,9 @@ sources:
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Removed the material clauses, because no part of the family has a material.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Radio Group projection cataloged as a draft family projection over the implemented source slice.
