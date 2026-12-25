@@ -2,7 +2,7 @@
 
 `optics.json` holds the numbers of the glass at rest, and `optics.mjs` the formulas that use them. The Web, Flutter and GPUI executors read the files in `generated/`, so that every target draws the same glass. The numbers come from frames of the iOS 26.2 simulator ([how they were taken](../../../experiments/apple-glass-reference/README.md)).
 
-**Status: provisional.** Names and format stay; numbers change with later fits. A match with a picture of the simulator is claimed only where it was measured, below.
+**Status: provisional.** Names and format stay; numbers change with later fits. A match is claimed only where it was measured, below.
 
 | File | For |
 | --- | --- |
@@ -24,7 +24,7 @@ Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, witho
 4. Apply `colour`, then the rim, below.
 5. Outside the shape, regular glass casts a shadow: the shape, 10 pt larger on every side, moved down and blurred. Large glass also mixes in the wide average; small glass only darkens.
 
-**Tinted glass at rest** is an opaque fill with rim and shadow. `tintFill` lets the backdrop shade light fills, by up to 28 levels. The model leaves out that dark fills get up to 20 levels lighter and that pale tints take its hue.
+**Tinted glass at rest** is an opaque fill with rim and shadow. `tintFill` lets the backdrop shade light fills, by up to 28 levels. Not modelled: dark fills get up to 20 levels lighter, pale tints take its hue.
 
 **Blur first, then shift.** Over grey edges on a 240 × 120 shape, this order leaves 1.0 level of 255 as error, and shifting first leaves 2.5. The passes therefore do not depend on the shape: one blur and one read for clear glass, and a second, coarse blur for large regular glass.
 
@@ -48,9 +48,13 @@ Only the rim depends on it. Shadows point straight down in every frame. How the 
 
 There is no glow outside regular glass or tinted fills: next to them, a black page stays at 0 in all eight directions.
 
+## The lens of a held control
+
+`lens` is the glass of a knob under a finger, the same in both schemes. The backdrop stays sharp and only its outer fifth bends; red and blue part there. Rim and inner shade are included; one grey shadow lies below. Fit and errors: [`controls.md`](../../../experiments/apple-glass-reference/controls.md#knob-from-white-to-glass-and-back).
+
 ## Output range
 
-`LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated from the formulas in steps of 1/8, not measured.
+`LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated in steps of 1/8, not measured.
 
 | Glass               | Channel   | Luma         |
 | ------------------- | --------- | ------------ |
@@ -64,7 +68,7 @@ Light glass is still dark over a grey of luma 0.188 and already light over pure 
 
 ## Known errors
 
-Root mean square difference to the simulator in levels of 255:
+RMS difference to the simulator, of 255:
 
 | Frame                           | Inside | Edge band, 1.5 to 20 pt | Outer 1.5 pt |
 | ------------------------------- | ------ | ----------------------- | ------------ |
@@ -76,7 +80,7 @@ Root mean square difference to the simulator in levels of 255:
 | Regular dark 240 × 120, checks  | 2.6    | 2.1                     | 12.8         |
 | Regular dark 56 × 56, checks    | 2.3    | 1.7                     | 11.1         |
 
-These shapes were not used to fit a number, except 240 × 260: `lens-pull` was tried on it, and the colour of large glass was fitted to it. The fit used the ramps, edges and plain colours, and these pictures: `waves` page 2 of clear, regular light and regular dark, the small shapes of `waves` pages 1 and 3 of regular light, and the capsule of the first dark frame.
+These shapes were not used to fit a number, except 240 × 260, for `lens-pull` and the colour of large glass.
 
 - **Rim:** 1 pixel in 100 of the outer 1.5 pt is off by 25 to 35 levels on clear and light glass, and by 40 to 50 on dark glass. The table holds for the outline of the system; circular corners add an error of their own there.
 - **Rim of opaque fills:** root mean square 1.2 in the light look and 0.8 in the dark look, at most 2.9, over the blue, red and green system tints. The light rule was not fitted to any fill.

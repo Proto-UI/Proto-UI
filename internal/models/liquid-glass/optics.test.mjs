@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { colour, direction, measures, rim, shift, tintFill, turns, withRim } from './optics.mjs';
+import {
+  colour,
+  direction,
+  lens,
+  measures,
+  rim,
+  shift,
+  tintFill,
+  turns,
+  withRim,
+} from './optics.mjs';
 
 const rgb = (hex) => [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
 const luma = ([red, green, blue]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue;
@@ -65,6 +75,31 @@ test('small dark glass keeps the contrast of the backdrop as the simulator does'
     const error = luma(colour(glass, grey, grey)) * 255 - expected;
     assert.ok(Math.abs(error) <= 4, `${picture} over ${near}: ${error.toFixed(1)}`);
   }
+});
+
+// The held knob of the slider, 57.5 x 37, in the middle of its frames over one colour, light and dark.
+test('the lens has the colours of the knob under a finger', () => {
+  const size = { width: 57.47, height: 37.04, radius: 18.52 };
+  for (const [hex, places] of [
+    ['ffffff', [247, 219]],
+    ['808080', [136, 121]],
+    ['404040', [81, 72]],
+    ['000000', [25, 22]],
+  ]) {
+    const read = () => rgb(hex);
+    // The middle, and a place 1.5 below the upper edge, where the light inside is lost.
+    [0, -17].forEach((y, index) => {
+      const [red] = lens(size, { x: 0, y }, read, read);
+      const error = red * 255 - places[index];
+      assert.ok(Math.abs(error) <= 3, `${hex} at ${y}: ${error.toFixed(1)}`);
+    });
+  }
+  // The middle shows what lies there. At the edge the lens reads far inwards, over a ramp of 1 per 58.
+  const ramp = (x) => Array(3).fill(x / 58 + 0.5);
+  const at = (x) => lens(size, { x, y: 0 }, ramp, ramp)[1];
+  const plain = (x) => 0.098 + 0.87 * (x / 58 + 0.5);
+  assert.ok(Math.abs(at(0) - plain(0)) < 0.01);
+  assert.ok(at(-27) > plain(-27) + 0.05, `${at(-27)} ${plain(-27)}`);
 });
 
 test('only small glass turns, and only past its limit', () => {
