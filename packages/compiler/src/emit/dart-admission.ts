@@ -20,6 +20,7 @@ const OPERATIONS = new Set([
   'text.contains',
   'text.fromNumber',
   'list.contains',
+  'list.copy',
   'list.unique',
   'list.without',
   'list.append',

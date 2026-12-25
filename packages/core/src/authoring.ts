@@ -321,6 +321,7 @@ export const text: TextOperations = Object.freeze({
 });
 
 export const list: ListOperations = Object.freeze({
+  copy: (values: readonly string[]) => [...values],
   contains: (values: readonly string[], item: string) => values.includes(item),
   unique: (values: readonly string[]) => {
     const out: string[] = [];

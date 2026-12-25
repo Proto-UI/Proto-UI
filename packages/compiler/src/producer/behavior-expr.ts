@@ -528,7 +528,7 @@ function lowerCallExpr(
     }
     if (host.authName(recv) === 'list') {
       const arity =
-        method === 'unique'
+        method === 'unique' || method === 'copy'
           ? 1
           : method === 'contains' ||
               method === 'without' ||
