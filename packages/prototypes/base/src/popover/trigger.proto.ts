@@ -7,7 +7,7 @@ import {
   type PressCommitFacts,
 } from '@proto.ui/core/authoring';
 import { setupOverlayCommand, type OverlayCommand } from '../behaviors/overlay-command';
-import { POPOVER_COMMAND_CONTEXT, POPOVER_FAMILY } from './authoring';
+import { POPOVER_CONTEXT, POPOVER_FAMILY } from './authoring';
 
 export type { OverlayCommand };
 
@@ -15,18 +15,16 @@ export const asPopoverTrigger: AsHook<OverlayCommand> = defineAsHook<OverlayComm
   name: 'as-popover-trigger',
   setup(def) {
     def.anatomy.claim(POPOVER_FAMILY, { role: 'trigger' });
-    const popover = def.context.consumeOptional(POPOVER_COMMAND_CONTEXT);
+    const popover = def.context.consumeOptional(POPOVER_CONTEXT);
     const familyDisabled = def.derive<boolean>('popoverDisabled', (read) => {
       const facts = read.get(popover);
       return facts.kind === 'some' && facts.value.disabled;
     });
     const expanded = def.state.define<boolean>('expanded', { initialize: () => false });
-    const contentId = def.state.define<string>('contentId', { initialize: () => '' });
     const hasPopup = def.state.define<'dialog'>('hasPopup', { initialize: () => 'dialog' });
     const syncPopover = def.action('syncPopover', (run) => {
       const facts = run.get(popover);
       run.set(expanded, facts.kind === 'some' && facts.value.open);
-      run.set(contentId, facts.kind === 'some' ? facts.value.contentId : '');
     });
     def.observe(popover, syncPopover);
     def.lifecycle.onCreated(syncPopover);
@@ -38,12 +36,14 @@ export const asPopoverTrigger: AsHook<OverlayCommand> = defineAsHook<OverlayComm
       if (run.get(command.disabled) || facts.kind === 'none') return;
       const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
       if (roots.length > 0)
-        roots.at(0).call('requestFromCommand', !facts.value.open, 'trigger.press', source);
+        roots.at(0).call('request', !facts.value.open, 'trigger.press', source);
     };
     const accessible = asAccessible();
     accessible.state('expanded', expanded);
     accessible.state('hasPopup', hasPopup);
-    accessible.relation('controls', { target: contentId });
+    accessible.relation('controls', {
+      target: { kind: 'part', family: POPOVER_FAMILY, role: 'content', key: 'content' },
+    });
     accessible.action(
       'activate',
       def.action('activate', (run) => request(run, 'pointer'))

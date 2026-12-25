@@ -1,8 +1,14 @@
-import { createContextKey, definePrototype, tw, type RunHandle } from '@proto.ui/core';
+import {
+  createContextKey,
+  definePrototype,
+  tw,
+  type Prototype,
+  type RunHandle,
+} from '@proto.ui/core';
+import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
   asDatePickerTrigger,
-  asDatePickerContent,
   asDatePickerDay,
   asDatePickerValue,
   type DatePickerRootProps,
@@ -23,9 +29,8 @@ import {
   type ShadcnStyleId,
   type ShadcnStyleProps,
 } from '../style-scope';
-import { CALENDAR_ROOT_PROFILE, setupCalendarDayVisual } from '../calendar/visual';
+import { setupCalendarDayVisual } from '../calendar/visual';
 import { setupCollectionActionVisual } from '../toolbar/action-visual';
-import { setupPopupMotion } from '../popover/motion';
 export type * from '@proto.ui/prototypes-base/date-picker';
 export type ShadcnDatePickerRootProps = DatePickerRootProps & ShadcnStyleProps;
 export type ShadcnDatePickerTriggerProps = DatePickerTriggerProps & ShadcnStyleProps;
@@ -46,26 +51,13 @@ const DATE_PICKER_PRESENTATION = createContextKey<{ open: boolean; empty: boolea
  * instantiate another Calendar Root or add the generic Popover's padding too.
  * Source portal/side motion remains a separate acceptance axis.
  */
-const POPUP_PROFILE = {
-  vega: 'rounded-md ring-1 ring-foreground/10 shadow-md text-sm',
-  nova: 'rounded-lg ring-1 ring-foreground/10 shadow-md text-sm',
-  maia: 'rounded-[var(--pui-radius-2xl)] ring-1 ring-foreground/5 shadow-2xl text-sm',
-  lyra: 'rounded-none ring-1 ring-foreground/10 shadow-md text-xs',
-  mira: 'rounded-lg ring-1 ring-foreground/10 shadow-md text-xs',
-  luma: 'rounded-[var(--pui-radius-3xl)] ring-1 shadow-lg text-sm',
-  sera: 'rounded-none ring-1 ring-foreground/10 shadow-md text-sm',
-  rhea: 'rounded-[var(--pui-radius-3xl)] ring-1 shadow-lg text-sm',
-  'new-york-v4': 'rounded-md border border-border shadow-md text-sm',
-} as const satisfies Record<ShadcnStyleId, string>;
-
 export const datePickerRoot = definePrototype<ShadcnDatePickerRootProps, DatePickerRootExposes>({
   name: 'shadcn-date-picker-root',
   modules: asDatePickerRoot.modules,
   setup(def) {
     const behavior = asDatePickerRoot();
     const calendar = behavior.getAsHookHandle?.('as-calendar-root')?.stateHandles;
-    const open = behavior.getAsHookHandle?.('as-popover-root')?.getAsHookHandle?.('useOpenState')
-      ?.stateHandles?.open;
+    const open = behavior.getAsHookHandle?.('as-popover-root')?.stateHandles?.open;
     if (!calendar || !open) throw new Error('[shadcn-date-picker] Root facts unavailable.');
     def.context.provide(DATE_PICKER_PRESENTATION, { open: false, empty: true });
     def.context.subscribe(DATE_PICKER_PRESENTATION);
@@ -151,64 +143,8 @@ export const datePickerTrigger = definePrototype<
 });
 export { datePickerTrigger as shadcnDatePickerTrigger };
 
-export const datePickerContent = definePrototype<
-  ShadcnDatePickerContentProps,
-  DatePickerContentExposes
->({
-  name: 'shadcn-date-picker-content',
-  modules: asDatePickerContent.modules,
-  setup(def) {
-    const behavior = asDatePickerContent();
-    const open = behavior.getAsHookHandle?.('as-popover-content')?.stateHandles?.open;
-    if (!open) throw new Error('[shadcn-date-picker] Content open state unavailable.');
-    setupPopupMotion(def, open);
-    const style = setupShadcnStyleSelection(def, 'nova');
-    def.feedback.style.use(
-      tw(
-        'z-50 grid w-auto min-w-0 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-hidden gap-2 bg-popover text-popover-foreground outline-none'
-      )
-    );
-    for (const profile of SHADCN_STYLE_IDS) {
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(POPUP_PROFILE[profile])),
-      });
-      def.rule({
-        when: (w) => w.state(style).eq(profile),
-        intent: (i) => i.feedback.style.use(tw(CALENDAR_ROOT_PROFILE[profile])),
-      });
-    }
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.not(w.state(style).eq('new-york-v4')),
-          w.not(w.meta('preference.reducedMotion').eq('reduce'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('duration-100')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.any(w.state(style).eq('luma'), w.state(style).eq('rhea')),
-          w.not(w.meta('colorScheme').eq('dark'))
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-foreground/5')),
-    });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.any(w.state(style).eq('luma'), w.state(style).eq('rhea')),
-          w.meta('colorScheme').eq('dark')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-foreground/10')),
-    });
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('animate-none transition-none')),
-    });
-    return behavior.render;
-  },
-});
+export const datePickerContent: Prototype<ShadcnDatePickerContentProps, DatePickerContentExposes> =
+  datePickerContentProto as Prototype<ShadcnDatePickerContentProps, DatePickerContentExposes>;
 export { datePickerContent as shadcnDatePickerContent };
 
 export const datePickerDay = definePrototype<ShadcnDatePickerDayProps, DatePickerDayExposes>({

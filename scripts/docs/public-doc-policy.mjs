@@ -398,6 +398,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base AlertDialogDescription and asAlertDialogDescription used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
         },
+        './popover/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base PopoverRoot and asPopoverRoot used by closed-world compiler consumers; the component family is documented at ./popover (P-BASE-POPOVER).',
+        },
+        './popover/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base PopoverContent and asPopoverContent used by closed-world compiler consumers; the component family is documented at ./popover (P-BASE-POPOVER).',
+        },
         './popover/trigger/proto': {
           kind: 'non-component',
           reason:

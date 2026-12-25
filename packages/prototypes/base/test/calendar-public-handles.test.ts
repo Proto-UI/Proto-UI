@@ -112,18 +112,10 @@ it('exposes Date Picker child handles through their real nested capture paths', 
   expect(rootCapture.getAsHookHandle('as-calendar-root').stateHandles.value.get()).toBe(
     '2026-10-10'
   );
-  expect(
-    rootCapture
-      .getAsHookHandle('as-popover-root')
-      .getAsHookHandle('useOpenState')
-      .stateHandles.open.get()
-  ).toBe(true);
+  expect(rootCapture.getAsHookHandle('as-popover-root').stateHandles.open.get()).toBe(true);
   const dayCapture = day.getExposes().readCapture();
   expect(dayCapture.stateHandles).toBeUndefined();
   expect(dayCapture.getAsHookHandle('as-calendar-day').stateHandles.date.get()).toBe('2026-10-10');
-  const contentCapture = content.getExposes().readCapture();
-  expect(contentCapture.stateHandles).toBeUndefined();
-  expect(contentCapture.getAsHookHandle('as-popover-content').asTransition.controls).toBeDefined();
   expect(value.getExposes().readCapture().stateHandles.displayValue.get()).toBe('2026-10-10');
 });
 

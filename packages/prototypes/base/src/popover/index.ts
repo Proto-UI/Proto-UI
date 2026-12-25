@@ -1,5 +1,6 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
-import popoverRoot from './root.proto';
+import popoverRootProto, { asPopoverRoot as asPopoverRootProto } from './root.proto';
+import popoverContentProto, { asPopoverContent as asPopoverContentProto } from './content.proto';
 import popoverTitleProto, { asPopoverTitle as asPopoverTitleProto } from './title.proto';
 import popoverDescriptionProto, {
   asPopoverDescription as asPopoverDescriptionProto,
@@ -10,24 +11,8 @@ import type {
   PopoverCloseAsHookContract,
   PopoverCloseExposes,
   PopoverCloseProps,
-  PopoverDescriptionAsHookContract,
-  PopoverDescriptionExposes,
-  PopoverDescriptionProps,
-  PopoverTitleAsHookContract,
-  PopoverTitleExposes,
-  PopoverTitleProps,
-  PopoverTriggerAsHookContract,
-  PopoverTriggerExposes,
-  PopoverTriggerProps,
-} from './types';
-
-export type {
-  PopoverCloseAsHookContract,
-  PopoverCloseExposes,
-  PopoverCloseProps,
   PopoverContentAsHookContract,
   PopoverContentExposes,
-  PopoverContentHandles,
   PopoverContentProps,
   PopoverDescriptionAsHookContract,
   PopoverDescriptionExposes,
@@ -42,10 +27,41 @@ export type {
   PopoverTriggerExposes,
   PopoverTriggerProps,
 } from './types';
-export type { PopoverContextValue } from './shared';
 
-export { POPOVER_CONTEXT, POPOVER_FAMILY } from './shared';
-export { asPopoverRoot, default as popoverRoot } from './root.proto';
+export type {
+  PopoverCloseAsHookContract,
+  PopoverCloseExposes,
+  PopoverCloseProps,
+  PopoverContentAsHookContract,
+  PopoverContentExposes,
+  PopoverContentProps,
+  PopoverDescriptionAsHookContract,
+  PopoverDescriptionExposes,
+  PopoverDescriptionProps,
+  PopoverRootAsHookContract,
+  PopoverRootExposes,
+  PopoverRootProps,
+  PopoverTitleAsHookContract,
+  PopoverTitleExposes,
+  PopoverTitleProps,
+  PopoverTriggerAsHookContract,
+  PopoverTriggerExposes,
+  PopoverTriggerProps,
+} from './types';
+export type { PopoverContextValue } from './authoring';
+
+export { POPOVER_CONTEXT, POPOVER_FAMILY } from './authoring';
+export const asPopoverRoot: AsHookCaller<
+  PopoverRootProps,
+  PopoverRootExposes,
+  PopoverRootAsHookContract
+> = asPopoverRootProto as unknown as AsHookCaller<
+  PopoverRootProps,
+  PopoverRootExposes,
+  PopoverRootAsHookContract
+>;
+export const popoverRoot: Prototype<PopoverRootProps, PopoverRootExposes> =
+  popoverRootProto as Prototype<PopoverRootProps, PopoverRootExposes>;
 export const asPopoverTrigger: AsHookCaller<
   PopoverTriggerProps,
   PopoverTriggerExposes,
@@ -57,7 +73,17 @@ export const asPopoverTrigger: AsHookCaller<
 >;
 export const popoverTrigger: Prototype<PopoverTriggerProps, PopoverTriggerExposes> =
   popoverTriggerProto as Prototype<PopoverTriggerProps, PopoverTriggerExposes>;
-export { asPopoverContent, default as popoverContent } from './content.proto';
+export const asPopoverContent: AsHookCaller<
+  PopoverContentProps,
+  PopoverContentExposes,
+  PopoverContentAsHookContract
+> = asPopoverContentProto as unknown as AsHookCaller<
+  PopoverContentProps,
+  PopoverContentExposes,
+  PopoverContentAsHookContract
+>;
+export const popoverContent: Prototype<PopoverContentProps, PopoverContentExposes> =
+  popoverContentProto as Prototype<PopoverContentProps, PopoverContentExposes>;
 export const asPopoverTitle: AsHookCaller<
   PopoverTitleProps,
   PopoverTitleExposes,

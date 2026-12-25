@@ -1,15 +1,14 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asPopoverRoot, type PopoverRootExposes } from '@proto.ui/prototypes-base/popover';
-import type { PopoverRootProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asPopoverRoot } from '@proto.ui/prototypes-base/popover/root/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-export default definePrototype<PopoverRootProps, PopoverRootExposes>({
+const popoverRoot = definePrototype({
   name: 'shadcn-popover-root',
-  modules: asPopoverRoot.modules,
   setup(def) {
-    const behavior = asPopoverRoot();
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(tw('relative inline-flex min-w-0'));
-    return behavior.render;
+    asPopoverRoot();
+    setupShadcnStyleScope04(def);
+    return (r) => r.el('div', { style: tw('relative inline-flex min-w-0') }, [r.slot()]);
   },
 });
+
+export default popoverRoot;

@@ -1,3 +1,4 @@
+import { CALENDAR_ROOT_PROFILE } from './root-profile';
 import { definePrototype, tw } from '@proto.ui/core';
 import {
   asCalendarRoot,
@@ -35,7 +36,6 @@ import {
   type ShadcnStyleProps,
 } from '../style-scope';
 import {
-  CALENDAR_ROOT_PROFILE,
   CALENDAR_WEEKDAY_WIDTH,
   CALENDAR_CELL_RADIUS,
   CALENDAR_CAPTION_SIZE,

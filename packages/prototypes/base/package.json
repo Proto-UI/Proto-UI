@@ -498,6 +498,18 @@
       "import": "./dist/popover/index.js",
       "default": "./dist/popover/index.js"
     },
+    "./popover/root/proto": {
+      "proto": "./src/popover/root.proto.ts",
+      "types": "./dist/popover/root.proto.d.ts",
+      "import": "./dist/popover/root.proto.js",
+      "default": "./dist/popover/root.proto.js"
+    },
+    "./popover/content/proto": {
+      "proto": "./src/popover/content.proto.ts",
+      "types": "./dist/popover/content.proto.d.ts",
+      "import": "./dist/popover/content.proto.js",
+      "default": "./dist/popover/content.proto.js"
+    },
     "./popover/trigger/proto": {
       "proto": "./src/popover/trigger.proto.ts",
       "types": "./dist/popover/trigger.proto.d.ts",
@@ -1083,12 +1095,10 @@
     "src/number-field/types.ts",
     "src/popover/authoring.ts",
     "src/popover/close.proto.ts",
-    "src/popover/command.ts",
     "src/popover/content.proto.ts",
     "src/popover/description.proto.ts",
     "src/popover/index.ts",
     "src/popover/root.proto.ts",
-    "src/popover/shared.ts",
     "src/popover/title.proto.ts",
     "src/popover/trigger.proto.ts",
     "src/popover/types.ts",

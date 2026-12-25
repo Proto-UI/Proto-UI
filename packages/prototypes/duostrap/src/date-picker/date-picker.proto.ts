@@ -10,11 +10,11 @@ import type {
   DatePickerValueProps,
   DatePickerValueExposes,
 } from '@proto.ui/prototypes-base/date-picker';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw, type Prototype } from '@proto.ui/core';
+import datePickerContentProto from './content.proto';
 import {
   asDatePickerRoot,
   asDatePickerTrigger,
-  asDatePickerContent,
   asDatePickerDay,
   asDatePickerValue,
 } from '@proto.ui/prototypes-base/date-picker';
@@ -129,34 +129,8 @@ export const datePickerTrigger = definePrototype<DatePickerTriggerProps, DatePic
 });
 export { datePickerTrigger as duostrapDatePickerTrigger };
 
-export const datePickerContent = definePrototype<DatePickerContentProps, DatePickerContentExposes>({
-  name: 'duostrap-date-picker-content',
-  modules: asDatePickerContent.modules,
-  setup(def) {
-    const behavior = asDatePickerContent();
-    const popover = behavior.getAsHookHandle?.('as-popover-content');
-    if (!popover)
-      throw new Error(
-        '[duostrap-date-picker] Required inherited Popover Content handle unavailable.'
-      );
-    def.props.setDefaults({ sideOffset: 10 });
-    def.feedback.style.use(
-      tw(
-        'w-auto rounded-[6px] border border-[rgb(0_0_0/20%)] bg-background bg-clip-padding text-foreground font-sans text-[14px] leading-[20px] shadow-[0_5px_10px_rgb(0_0_0/20%)] p-[1px] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-y-auto text-left whitespace-normal'
-      )
-    );
-    popover.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
-    def.feedback.style.presence({
-      owner: popover.asTransition.presentationOwner,
-      closed: { opacity: 0 },
-      entered: { opacity: 1 },
-      easing: [0, 0, 1, 1],
-    });
-    // Base Content has no custom render result. This passive wrapper projects
-    // .popover-content's separate 9px/14px inset, preserving its authored slot.
-    return (renderer) => renderer.el('div', { style: tw('px-[14px] py-[9px]') }, renderer.r.slot());
-  },
-});
+export const datePickerContent: Prototype<DatePickerContentProps, DatePickerContentExposes> =
+  datePickerContentProto as Prototype<DatePickerContentProps, DatePickerContentExposes>;
 export { datePickerContent as duostrapDatePickerContent };
 
 export const datePickerDay = definePrototype<DatePickerDayProps, DatePickerDayExposes>({
