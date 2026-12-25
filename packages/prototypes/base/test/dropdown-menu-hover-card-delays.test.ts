@@ -13,7 +13,6 @@ import * as dropdown from '../src/dropdown';
 import * as menubar from '../src/menubar';
 import * as navigationMenu from '../src/navigation-menu';
 import * as hoverCard from '../src/hover-card';
-import { HOVER_CARD_CONTEXT } from '../src/hover-card/shared';
 
 const wcPrototypes = [
   dropdown.dropdownRoot,
@@ -224,15 +223,8 @@ describe('Dropdown/Menu re-entrant request guards & HoverCard delay lifecycle', 
 
     const triggerInteraction = (reason: 'trigger.blur' | 'trigger.pointerleave') => {
       session.invokeInCallbackScope(() => {
-        const current = session.kernel.run.context.read(HOVER_CARD_CONTEXT);
-        session.kernel.run.context.update(HOVER_CARD_CONTEXT, {
-          ...current,
-          triggerHovered: false,
-          triggerFocused: false,
-          contentHovered: false,
-          interactionVersion: current.interactionVersion + 1,
-          interactionReason: reason,
-        });
+        if (reason === 'trigger.blur') rootExposes.__markTriggerFocus('retained-trigger', false);
+        else rootExposes.__markTriggerHover('retained-trigger', false);
       });
     };
 

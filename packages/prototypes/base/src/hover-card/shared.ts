@@ -1,6 +1,5 @@
-import { createAnatomyFamily, createContextKey, type RunHandle } from '@proto.ui/core';
-import { allocateHoverCardInteractionId } from './interaction-id';
-import type { HoverCardInteractionPart, HoverCardReleaseInteraction } from './types';
+import { createAnatomyFamily, createContextKey } from '@proto.ui/core/authoring';
+import type { HoverCardInteractionPart } from './types';
 
 export type HoverCardInteractionReason =
   | 'trigger.pointerenter'
@@ -20,110 +19,42 @@ export type HoverCardContextValue = {
   triggerHovered: boolean;
   triggerFocused: boolean;
   contentHovered: boolean;
-  triggerInteractionOwner: number | null;
-  contentInteractionOwner: number | null;
-  interactionReason: HoverCardInteractionReason | null;
+  /** 0 means no current interaction contribution owns the Trigger. */
+  triggerInteractionOwner: number;
+  /** 0 means no current interaction contribution owns the Content. */
+  contentInteractionOwner: number;
+  /** Empty string before the first interaction; otherwise the last interaction reason. */
+  interactionReason: HoverCardInteractionReason | '';
   interactionVersion: number;
   requestedOpen: boolean;
-  requestReason: string | null;
+  /** Empty string before the first request; otherwise the last request reason. */
+  requestReason: string;
   requestVersion: number;
 };
+
+export const DEFAULT_HOVER_CARD_OPEN_DELAY = 700;
+export const DEFAULT_HOVER_CARD_CLOSE_DELAY = 300;
 
 export function deriveHoverCardInteractionOpen(ctx: HoverCardContextValue): boolean {
   // P-BASE-HOVER-CARD-INTERACTION-INTENT, P-BASE-HOVER-CARD-CONTENT-HOVER-BRIDGE
   return ctx.triggerHovered || ctx.triggerFocused || ctx.contentHovered;
 }
 
-type InteractionRole = HoverCardInteractionPart;
-type InteractionPatch = Partial<
-  Pick<HoverCardContextValue, 'triggerHovered' | 'triggerFocused' | 'contentHovered'>
->;
-
-/** Borrow the current Root's cleanup operation before the part leaves its domain. */
-export function createHoverCardInteraction(role: InteractionRole) {
-  let owner: number | null = null;
-  let releaseOwner: HoverCardReleaseInteraction | null = null;
-  return {
-    mount(run: RunHandle<any>) {
-      const release = run.anatomy
-        .partsOf(HOVER_CARD_FAMILY, 'root')[0]
-        ?.getExpose('releaseInteraction');
-      if (typeof release !== 'function')
-        throw new Error('[HoverCard] Root releaseInteraction capability missing');
-      owner = allocateHoverCardInteractionId();
-      releaseOwner = release as HoverCardReleaseInteraction;
-    },
-    update(run: RunHandle<any>, patch: InteractionPatch, reason: HoverCardInteractionReason) {
-      if (owner === null) return;
-      let current: HoverCardContextValue;
-      try {
-        current = run.context.read(HOVER_CARD_CONTEXT);
-      } catch (error) {
-        if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-        throw error;
-      }
-      const recordedOwner =
-        role === 'trigger' ? current.triggerInteractionOwner : current.contentInteractionOwner;
-      // A superseded publisher's leave/blur cannot clear a replacement's input.
-      if (recordedOwner !== null && recordedOwner !== owner && !Object.values(patch).some(Boolean))
-        return;
-      updateHoverCardInteraction(run, patch, reason, role, owner);
-    },
-    release() {
-      const previousOwner = owner;
-      const release = releaseOwner;
-      // Retire before calling the owner: request subscribers may synchronously remount.
-      owner = null;
-      releaseOwner = null;
-      if (previousOwner !== null) release?.(role, previousOwner);
-    },
-  };
-}
-
-export function updateHoverCardInteraction(
-  run: any,
-  patch: InteractionPatch,
-  reason: HoverCardInteractionReason,
-  role?: InteractionRole,
-  owner?: number
-): boolean {
-  try {
-    run.context.update(HOVER_CARD_CONTEXT, (prev: HoverCardContextValue) => ({
-      ...prev,
-      ...patch,
-      ...(role === 'trigger' ? { triggerInteractionOwner: owner ?? null } : {}),
-      ...(role === 'content' ? { contentInteractionOwner: owner ?? null } : {}),
-      interactionReason: reason,
-      interactionVersion: prev.interactionVersion + 1,
-    }));
-    return true;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
-  }
-}
-
-export function requestHoverCardOpen(run: any, nextOpen: boolean, reason: string): boolean {
-  // P-BASE-HOVER-CARD-OPEN-CHANGE, P-BASE-HOVER-CARD-CONTROLLED-OWNER
-  try {
-    run.context.update(HOVER_CARD_CONTEXT, (prev: HoverCardContextValue) => ({
-      ...prev,
-      open: prev.controlled ? prev.open : nextOpen,
-      requestedOpen: nextOpen,
-      requestReason: reason,
-      requestVersion: prev.requestVersion + 1,
-    }));
-    return true;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return false;
-    throw error;
-  }
-}
-
 // P-BASE-HOVER-CARD-ANATOMY
 export const HOVER_CARD_FAMILY = createAnatomyFamily('base-hover-card', {
   roles: {
-    root: { cardinality: { min: 1, max: 1 } },
+    root: {
+      cardinality: { min: 1, max: 1 },
+      actions: {
+        releaseInteraction: ['string', 'number'],
+        __markTriggerHover: ['string', 'boolean'],
+        __markTriggerFocus: ['string', 'boolean'],
+        __clearTrigger: ['string'],
+        __markContentHover: ['string', 'boolean'],
+        __withdrawTrigger: ['string'],
+        __withdrawContent: ['string'],
+      },
+    },
     trigger: { cardinality: { min: 0, max: 1 } },
     content: { cardinality: { min: 0, max: 1 } },
   },
@@ -135,3 +66,5 @@ export const HOVER_CARD_FAMILY = createAnatomyFamily('base-hover-card', {
 
 // P-BASE-HOVER-CARD-CONTEXT
 export const HOVER_CARD_CONTEXT = createContextKey<HoverCardContextValue>('base-hover-card');
+
+export type HoverCardFamilyRole = HoverCardInteractionPart;

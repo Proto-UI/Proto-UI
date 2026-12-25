@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('adapter-react: base hover-card compound protocol', () => {
   it('opens and closes from trigger focus using Root-owned delays', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = createMountedReactAdapter(hoverCardRoot, { openDelay: 20, closeDelay: 30 });
     const rootEl = root.root as HTMLElement;
     const trigger = createMountedReactAdapterInto(hoverCardTrigger, appendHost(rootEl));

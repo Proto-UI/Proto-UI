@@ -99,7 +99,7 @@ describe('PrototypePreviewer demo-renderer / wc', () => {
   });
 
   it('passes Hover Card delay props through the demo renderer', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     await loadPrototypes([
       'base-hover-card-root',
       'base-hover-card-trigger',

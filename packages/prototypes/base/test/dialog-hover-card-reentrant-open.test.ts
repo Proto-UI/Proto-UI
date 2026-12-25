@@ -230,7 +230,7 @@ describe('Dialog and HoverCard reentrant open state', () => {
   });
 
   it('hoverCardContent clears contentHovered on root disable and ignores pointerenter while disabled', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement('base-hover-card-root') as any;
     const trigger = document.createElement('base-hover-card-trigger') as any;
     const content = document.createElement('base-hover-card-content') as any;
@@ -268,7 +268,7 @@ describe('Dialog and HoverCard reentrant open state', () => {
   });
 
   it('spurious pointerleave on disabled trigger does not restart an active closeDelay timer', async () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const root = document.createElement('base-hover-card-root') as any;
     const trigger = document.createElement('base-hover-card-trigger') as any;
     const content = document.createElement('base-hover-card-content') as any;

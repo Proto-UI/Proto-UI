@@ -22,7 +22,8 @@ async function advance(ms: number): Promise<void> {
 async function completeTransition(element: any): Promise<void> {
   const exposes = element.getExposes();
   const state = exposes.transitionState.get();
-  if (state === 'entering' || state === 'leaving') exposes.controls.complete();
+  if (state === 'entering') await advance(300);
+  else if (state === 'leaving') await advance(200);
   await flushViewReconciliation();
   if (exposes.transitionState.get() === 'closed') {
     await afterTwoHostFrames();
@@ -50,7 +51,7 @@ describe('prototypes/base: hover-card', () => {
   it('honors open/close delays and keeps the hover bridge open through Transition presence', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-DELAYS
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-PRESENCE
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createHoverCard({ openDelay: 100, closeDelay: 200 });
     const requests: any[] = [];
     root.addEventListener('openChange', (event: Event) => {
@@ -94,7 +95,7 @@ describe('prototypes/base: hover-card', () => {
 
   it('cancels pending interaction intent when pointer returns before a delay completes', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-DELAY-CANCELLATION
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = createHoverCard({ openDelay: 100, closeDelay: 100 });
     await flushViewReconciliation();
 
@@ -118,7 +119,7 @@ describe('prototypes/base: hover-card', () => {
     // Performance invariant: passing several Hover Card triggers while scrolling
     // may produce short enter/leave pairs, but must not cross the delayed-open
     // boundary or attach an Overlay view.
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createHoverCard({ openDelay: 150, closeDelay: 300 });
     const requests: unknown[] = [];
     root.addEventListener('openChange', (event: Event) => {
@@ -140,7 +141,7 @@ describe('prototypes/base: hover-card', () => {
   it('controlled interactions and methods emit requests without replacing owner open', async () => {
     // T-BASE-HOVER-CARD-0001-CASE-CONTROLLED
     // T-BASE-HOVER-CARD-0001-CASE-METHODS
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger, content } = createHoverCard({
       open: false,
       openDelay: 0,
@@ -175,7 +176,7 @@ describe('prototypes/base: hover-card', () => {
   it('opens from trigger focus, suppresses disabled interaction, and owns no button activation', async () => {
     // T-BASE-HOVER-CARD-TRIGGER-0001-CASE-INTERACTION
     // T-BASE-HOVER-CARD-TRIGGER-0001-CASE-INDEPENDENCE
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { root, trigger } = createHoverCard({ openDelay: 0, closeDelay: 0 });
     const requests: Array<{ open: boolean; reason: string | null }> = [];
     root.addEventListener('openChange', (event: Event) => {
@@ -207,7 +208,7 @@ describe('prototypes/base: hover-card', () => {
 
   it('positions from side and alignment props through the anchored host while exposing Transition controls', async () => {
     // T-BASE-HOVER-CARD-CONTENT-0001-CASE-POSITION
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const { trigger, content } = createHoverCard({ openDelay: 0 });
     setElementProps(content, { side: 'top', align: 'start', avoidCollisions: false });
     await flushViewReconciliation();
@@ -222,6 +223,5 @@ describe('prototypes/base: hover-card', () => {
     expect(content.style.top).toMatch(/px$/);
     expect(styleContains(content, 'absolute')).toBe(true);
     expect(content.getExposes().transitionState.get()).toBe('entering');
-    expect(typeof content.getExposes().controls.complete).toBe('function');
   });
 });

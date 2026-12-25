@@ -195,6 +195,11 @@ const targets = {
           `${library}/carousel/next`,
           `${library}/message-scroller/jump`,
         ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/hover-card/root`,
+          `${library}/hover-card/content`,
+          `${library}/hover-card/trigger`,
+        ]),
       ],
     },
   },
@@ -237,6 +242,11 @@ const targets = {
           `${library}/carousel/next`,
           `${library}/message-scroller/jump`,
         ]),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/hover-card/root`,
+          `${library}/hover-card/content`,
+          `${library}/hover-card/trigger`,
+        ]),
       ],
     },
     compiles: [
@@ -267,6 +277,15 @@ const targets = {
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
+    rejects: {
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+          `${library}/hover-card/root`,
+          `${library}/hover-card/content`,
+          `${library}/hover-card/trigger`,
+        ]),
+      ],
+    },
     compiles: [
       ...both,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((library) => [
@@ -480,14 +499,19 @@ const web = {
   rejects: {
     'host-lowering': [
       'base/date-picker/content',
+      'base/hover-card/content',
       'base/popover/content',
       'brutalist/date-picker/content',
+      'brutalist/hover-card/content',
       'brutalist/popover/content',
       'duostrap/date-picker/content',
+      'duostrap/hover-card/content',
       'duostrap/popover/content',
       'liquid-glass/date-picker/content',
+      'liquid-glass/hover-card/content',
       'liquid-glass/popover/content',
       'shadcn/date-picker/content',
+      'shadcn/hover-card/content',
       'shadcn/popover/content',
     ],
   },
@@ -498,19 +522,24 @@ const webTargets = {
     rejects: {
       'host-lowering': [
         'base/date-picker/content',
+        'base/hover-card/content',
         'base/popover/content',
         'base/popover/root',
         'base/selectable-row/root',
         'brutalist/date-picker/content',
+        'brutalist/hover-card/content',
         'brutalist/popover/content',
         'brutalist/popover/root',
         'duostrap/date-picker/content',
+        'duostrap/hover-card/content',
         'duostrap/popover/content',
         'duostrap/popover/root',
         'liquid-glass/date-picker/content',
+        'liquid-glass/hover-card/content',
         'liquid-glass/popover/content',
         'liquid-glass/popover/root',
         'shadcn/date-picker/content',
+        'shadcn/hover-card/content',
         'shadcn/popover/content',
         'shadcn/popover/root',
       ],
@@ -521,17 +550,22 @@ const webTargets = {
     rejects: {
       'host-lowering': [
         'base/date-picker/content',
+        'base/hover-card/content',
         'base/popover/content',
         'base/selectable-row/root',
         'brutalist/date-picker/content',
+        'brutalist/hover-card/content',
         'brutalist/popover/content',
         'brutalist/popover/root',
         'duostrap/date-picker/content',
+        'duostrap/hover-card/content',
         'duostrap/popover/content',
         'liquid-glass/date-picker/content',
+        'liquid-glass/hover-card/content',
         'liquid-glass/popover/content',
         'liquid-glass/popover/root',
         'shadcn/date-picker/content',
+        'shadcn/hover-card/content',
         'shadcn/popover/content',
         'shadcn/popover/root',
       ],
@@ -542,17 +576,22 @@ const webTargets = {
     rejects: {
       'host-lowering': [
         'base/date-picker/content',
+        'base/hover-card/content',
         'base/popover/content',
         'base/selectable-row/root',
         'brutalist/date-picker/content',
+        'brutalist/hover-card/content',
         'brutalist/popover/content',
         'brutalist/popover/root',
         'duostrap/date-picker/content',
+        'duostrap/hover-card/content',
         'duostrap/popover/content',
         'liquid-glass/date-picker/content',
+        'liquid-glass/hover-card/content',
         'liquid-glass/popover/content',
         'liquid-glass/popover/root',
         'shadcn/date-picker/content',
+        'shadcn/hover-card/content',
         'shadcn/popover/content',
         'shadcn/popover/root',
       ],
@@ -561,7 +600,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 443;
+const partCount = 458;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

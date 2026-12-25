@@ -844,6 +844,7 @@ function createAuthoringOwner(
 ) {
   const activeContext = tryGetActiveAsHookContext();
   const facades = activeContext?.facades ?? {};
+  const invokeInCallbackScope = activeContext?.invokeInCallbackScope;
   const statePort = (activeContext?.ports as Record<string, unknown> | undefined)?.state as
     | {
         set?(handle: unknown, value: unknown): void;
@@ -900,6 +901,7 @@ function createAuthoringOwner(
   let nativeControlHosted = false;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
+  let lifecycleCleanupDepth = 0;
   const { dispatch: rawDispatch, enqueue, isActive } = createQueue();
   let dispatchDepth = 0;
   function dispatch(next: () => Outcome) {
@@ -911,20 +913,21 @@ function createAuthoringOwner(
     } finally {
       dispatchDepth--;
     }
-    if (dispatchDepth === 0 && result.status === 'committed') {
-      try {
-        while (pendingObservers.length > 0 && alive) {
-          const signal = pendingObservers.shift()!;
-          observeDelivery(submit(signal));
-        }
-      } catch (error) {
-        pendingObservers.length = 0;
-        throw error;
-      }
-    }
+    if (dispatchDepth === 0 && result.status === 'committed') drainPendingObservers();
     return result;
   }
   const coreStateValue = (s: unknown) => (s as { get?: () => unknown })?.get?.call(s);
+  function drainPendingObservers() {
+    try {
+      while (pendingObservers.length > 0 && alive) {
+        const signal = pendingObservers.shift()!;
+        observeDelivery(submit(signal));
+      }
+    } catch (error) {
+      pendingObservers.length = 0;
+      throw error;
+    }
+  }
   function setCoreState(state: unknown, next: unknown): void {
     if (unchanged(coreStateValue(state), next)) return;
     if (typeof statePort?.set === 'function') statePort.set(state, next);
@@ -1073,6 +1076,8 @@ function createAuthoringOwner(
   let runtime: RunHandle<PropsBaseType>;
   let alive = false;
   let epoch: AbortController | undefined;
+  let viewMounted = false;
+  const deferredFocusObservers: Signal[] = [];
   let declaring = true;
   let hasRendered = false;
   let renderReads = new Set<object>();
@@ -1228,13 +1233,16 @@ function createAuthoringOwner(
     action: ActionHandle<A, R>,
     ...args: A
   ) {
+    const isLifecycleCleanup = cleanup.some((signal) => (signal as unknown) === action);
     return dispatch(() => {
       if (!alive) return { status: 'disposed' };
       const tx = segment();
+      if (isLifecycleCleanup) lifecycleCleanupDepth++;
       try {
         const result = actions.get(action)(tx.run, ...args);
         return tx.publish(result, shouldEmit);
       } finally {
+        if (isLifecycleCleanup) lifecycleCleanupDepth--;
         tx.discard();
       }
     });
@@ -1292,7 +1300,19 @@ function createAuthoringOwner(
     for (const [key, next] of writes) cells.set(key, next);
     for (const [index, observer] of observers.entries()) {
       const next = watched[index]!;
-      if (!initial && !unchanged(observer.last, next)) pendingObservers.push(observer.signal);
+      if (!initial && !unchanged(observer.last, next)) {
+        // A focus fact can be fulfilled before the authored view has mounted. The
+        // exposed fact updates at once, while authored reactions wait for the
+        // mount so a pre-mount observation cannot leak across an unmount/remount.
+        const focusObservation =
+          !viewMounted && observer.keys.some((key) => coreFocusStates.has(key as object));
+        if (focusObservation) {
+          if (!deferredFocusObservers.includes(observer.signal))
+            deferredFocusObservers.push(observer.signal);
+        } else {
+          pendingObservers.push(observer.signal);
+        }
+      }
       observer.last = next;
     }
     const notifications: Effect[] = [];
@@ -1359,7 +1379,23 @@ function createAuthoringOwner(
         const roles = getAnatomyRoles(family);
         if (!roles || !Object.hasOwn(roles, role))
           throw new TypeError(`[Authoring] unknown anatomy role ${String(role)}`);
-        const rawParts = runtime?.anatomy?.order?.partsOf(family, role) ?? [];
+        // A view or part can already be detached from its logical anatomy domain
+        // while its lifecycle cleanup still releases owned Root contributions.
+        const order = runtime?.anatomy?.order as
+          | {
+              partsOf(
+                family: AnatomyFamily<R>,
+                role: K,
+                options?: { missing: 'empty' }
+              ): readonly AnatomyPartView[];
+            }
+          | undefined;
+        const rawParts =
+          order?.partsOf(
+            family,
+            role,
+            lifecycleCleanupDepth > 0 ? { missing: 'empty' } : undefined
+          ) ?? [];
         return wrapOrderedParts<R[K]>(rawParts, stage, snapshot, check);
       },
       indexOfSelf<R extends PartRoles>(family: AnatomyFamily<R>) {
@@ -1502,7 +1538,16 @@ function createAuthoringOwner(
           get: tx.run.get,
           set: tx.run.set,
           commit() {
-            observeDelivery(tx.publish());
+            let out: ReturnType<typeof tx.publish> | undefined;
+            const commit = () => {
+              out = tx.publish();
+              if (out.status === 'committed' && dispatchDepth === 0) drainPendingObservers();
+            };
+            // Task continuations resume from promise jobs outside the host callback,
+            // but publishing a context provider requires runtime callback phase.
+            if (invokeInCallbackScope) invokeInCallbackScope(commit);
+            else commit();
+            if (out) observeDelivery(out);
           },
           discard: tx.discard,
         };
@@ -3026,16 +3071,23 @@ function createAuthoringOwner(
     });
     def.lifecycle.onMounted?.((run) => {
       if (consumed.size) syncConsumed(run);
+      viewMounted = true;
       if (tasks.size) {
         epoch?.abort();
         epoch = new AbortController();
         for (const task of tasks.values()) task.bindView(epoch.signal);
+      }
+      if (deferredFocusObservers.length > 0) {
+        const signals = deferredFocusObservers.splice(0);
+        for (const signal of signals) if (alive) observeDelivery(submit(signal));
       }
     });
     def.lifecycle.onUpdated?.((run) => {
       if (consumed.size) syncConsumed(run);
     });
     def.lifecycle.onUnmounted(() => {
+      viewMounted = false;
+      deferredFocusObservers.length = 0;
       epoch?.abort();
       epoch = undefined;
       if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
@@ -3063,6 +3115,8 @@ function createAuthoringOwner(
     }
     def.lifecycle.onBeforeDispose(() => {
       alive = false;
+      viewMounted = false;
+      deferredFocusObservers.length = 0;
       const effects: Effect[] = [...disposers];
       disposers.length = 0;
       for (const task of tasks.values()) effects.push(() => task.dispose());

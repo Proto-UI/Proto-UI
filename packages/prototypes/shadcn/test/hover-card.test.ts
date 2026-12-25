@@ -53,9 +53,9 @@ describe('prototypes/shadcn: hover-card', () => {
     expect(styleContains(content, 'shadow-md')).toBe(true);
     expect(styleContains(content, 'transition-none')).toBe(true);
     expect(styleContains(content, 'duration-200')).toBe(true);
-    expect(styleContains(content, 'data-[open]:animate-in')).toBe(true);
-    expect(styleContains(content, 'data-[open]:fade-in-0')).toBe(true);
-    expect(styleContains(content, 'data-[open]:zoom-in-95')).toBe(true);
+    expect(styleContains(content, 'animate-in')).toBe(true);
+    expect(styleContains(content, 'fade-in-0')).toBe(true);
+    expect(styleContains(content, 'zoom-in-95')).toBe(true);
     expect(styleContains(content, 'slide-in-from-left-2')).toBe(true);
     expect(content.style.position).toBe('fixed');
     expect(content.dataset.side).toBe('right');

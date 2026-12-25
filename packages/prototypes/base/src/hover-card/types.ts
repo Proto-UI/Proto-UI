@@ -6,7 +6,7 @@ import type {
   ExposeState,
   State,
 } from '@proto.ui/core';
-import type { TransitionExposes, TransitionHandles, TransitionProps } from '../transition/types';
+import type { TransitionProps, TransitionState } from '../transition/types';
 
 export interface HoverCardRootProps {
   // P-BASE-HOVER-CARD-PROPS
@@ -33,7 +33,7 @@ export type HoverCardRootExposes = {
   close: ExposeMethod<(reason?: string) => void>;
   toggle: ExposeMethod<(reason?: string) => void>;
   // P-BASE-HOVER-CARD-OPEN-CHANGE
-  openChange: ExposeEvent<{ open: boolean; reason: string | null }>;
+  openChange: ExposeEvent<{ open: boolean; reason: string }>;
 };
 
 export type HoverCardRootStateHandles = {
@@ -82,25 +82,31 @@ export type HoverCardContentProps = TransitionProps & {
   collisionPadding?: number;
 };
 
-export type HoverCardContentExposes = TransitionExposes & {
+export type HoverCardContentExposes = {
   // P-BASE-HOVER-CARD-CONTENT-PRESENCE
   open: ExposeState<boolean>;
+  transitionState: ExposeState<TransitionState>;
+  isPresent: ExposeState<boolean>;
+  beforeEnter: ExposeEvent<void>;
+  afterEnter: ExposeEvent<void>;
+  beforeLeave: ExposeEvent<void>;
+  afterLeave: ExposeEvent<void>;
 };
 
 export type HoverCardContentStateHandles = {
   open: State<boolean>;
+  transitionState: State<TransitionState>;
+  isPresent: State<boolean>;
 };
 
 export type HoverCardContentAsHookContract = {
   state: HoverCardContentStateHandles;
-  asHooks: {
-    asTransition: TransitionHandles;
-  };
 };
 
 export type HoverCardContentHandles = {
   stateHandles: {
     open: BorrowedStateHandle<boolean, HoverCardContentProps>;
+    transitionState: BorrowedStateHandle<TransitionState, HoverCardContentProps>;
+    isPresent: BorrowedStateHandle<boolean, HoverCardContentProps>;
   };
-  asTransition: TransitionHandles;
 };

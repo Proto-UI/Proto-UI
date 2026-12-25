@@ -1,14 +1,13 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asHoverCardRoot,
-  type HoverCardRootProps,
-  type HoverCardRootExposes,
-} from '@proto.ui/prototypes-base/hover-card';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asHoverCardRoot } from '@proto.ui/prototypes-base/hover-card/root/proto';
 
-export default definePrototype<HoverCardRootProps, HoverCardRootExposes>({
+const hoverCardRoot = definePrototype({
   name: 'liquid-glass-hover-card-root',
   setup(def) {
     const behavior = asHoverCardRoot();
-    def.feedback.style.use(tw('relative inline-flex items-start min-w-0'));
+    def.rule({ when: () => true, style: tw('relative inline-flex items-start min-w-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default hoverCardRoot;

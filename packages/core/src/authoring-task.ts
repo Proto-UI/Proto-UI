@@ -261,6 +261,7 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
   const viewOwned = lifetime === 'view';
   let view: AbortSignal | undefined;
   let usesView = viewOwned;
+  const deferred: { args: A; settled?: (outcome: TaskOutcome<R>) => void }[] = [];
 
   function eligible(epoch: AbortSignal | undefined): boolean {
     if (disposed) return false;
@@ -297,18 +298,37 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     retireViews();
   }
 
+  function settleDeferred(outcome: Retirement): void {
+    if (!deferred.length) return;
+    const queued = deferred.splice(0);
+    for (const item of queued) {
+      if (item.settled !== undefined) queueMicrotask(() => item.settled?.(outcome));
+    }
+  }
+
   function bindView(signal: AbortSignal | undefined): void {
     if (disposed || view === signal) return;
     view?.removeEventListener('abort', endView);
     view = signal?.aborted ? undefined : signal;
     view?.addEventListener('abort', endView, { once: true });
     retireViews();
+    if (view && deferred.length > 0) {
+      const queued = deferred.splice(0);
+      for (const item of queued) {
+        if (!view || disposed) {
+          settleDeferred(ownerEnded);
+          break;
+        }
+        admit(view, item.args, item.settled);
+      }
+    }
   }
 
   function dispose(): void {
     disposed = true;
     view?.removeEventListener('abort', endView);
     view = undefined;
+    settleDeferred(ownerEnded);
     stop(ownerEnded);
   }
 
@@ -359,11 +379,26 @@ function createTaskLifecycle<A extends readonly unknown[], R>(
     handle: createHandle({}) as TaskHandle<A, R>,
     start(afterCommit: PostCommit, args: A, settled?: (outcome: TaskOutcome<R>) => void) {
       const epoch = view;
-      afterCommit(() => admit(epoch, args, settled));
+      afterCommit(() => {
+        if (viewOwned && !epoch) {
+          if (disposed) {
+            if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
+            return;
+          }
+          if (policy === 'latest') settleDeferred(ownerEnded);
+          deferred.push({ args, settled });
+          return;
+        }
+        admit(epoch, args, settled);
+      });
     },
     cancel(afterCommit: PostCommit) {
       const epoch = view;
       afterCommit(() => {
+        if (viewOwned && !epoch) {
+          settleDeferred(cancelled);
+          return;
+        }
         if (eligible(epoch)) stop(cancelled);
       });
     },

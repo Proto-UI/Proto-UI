@@ -99,18 +99,18 @@ describe('prototypes/brutalist: hover-card', () => {
     await advance(0);
     expect(trigger.getExposes().hovered.get()).toBe(true);
     expect(trigger.hasAttribute('data-hovered')).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:translate-x-0.5')).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:translate-y-0.5')).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:shadow-[2px_2px_0_0_#000]')).toBe(true);
+    expect(styleContains(trigger, 'translate-x-0.5')).toBe(true);
+    expect(styleContains(trigger, 'translate-y-0.5')).toBe(true);
+    expect(styleContains(trigger, 'shadow-[2px_2px_0_0_#000]')).toBe(true);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi.spyOn(trigger, 'matches').mockReturnValue(true);
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await advance(0);
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-ring')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-2')).toBe(true);
+    expect(styleContains(trigger, 'ring-2')).toBe(true);
+    expect(styleContains(trigger, 'ring-ring')).toBe(true);
+    expect(styleContains(trigger, 'ring-offset-2')).toBe(true);
 
     root.getExposes().close('test.close');
     await advance(0);
@@ -120,8 +120,8 @@ describe('prototypes/brutalist: hover-card', () => {
     await advance(0);
     expect(trigger.getExposes().disabled.get()).toBe(true);
     expect(root.getExposes().open.get()).toBe(false);
-    expect(styleContains(trigger, 'data-[disabled]:pointer-events-none')).toBe(true);
-    expect(styleContains(trigger, 'data-[disabled]:opacity-50')).toBe(true);
+    expect(styleContains(trigger, 'pointer-events-none')).toBe(true);
+    expect(styleContains(trigger, 'opacity-50')).toBe(true);
     expect(styleContains(trigger, 'bg-main')).toBe(true);
     expect(styleContains(trigger, 'text-main-foreground')).toBe(true);
   });

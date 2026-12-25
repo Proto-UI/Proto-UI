@@ -15,7 +15,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 it('withdraws a removed hovered Content from current HoverCard interaction intent', async () => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   const root = document.createElement('base-hover-card-root') as any;
   const trigger = document.createElement('base-hover-card-trigger') as any;
   const content = document.createElement('base-hover-card-content') as any;
@@ -26,7 +26,7 @@ it('withdraws a removed hovered Content from current HoverCard interaction inten
   trigger.dispatchEvent(new Event('pointerenter'));
   await vi.advanceTimersByTimeAsync(1);
   await flush();
-  content.getExposes().controls.complete();
+  await vi.advanceTimersByTimeAsync(300);
   await flush();
   content.dispatchEvent(new Event('pointerenter'));
   trigger.dispatchEvent(new Event('pointerleave'));
@@ -37,13 +37,5 @@ it('withdraws a removed hovered Content from current HoverCard interaction inten
   await flush();
   await vi.advanceTimersByTimeAsync(100);
   await flush();
-  console.log(
-    JSON.stringify({
-      contentConnected: content.isConnected,
-      triggerHovered: trigger.getExposes().hovered.get(),
-      triggerFocused: trigger.getExposes().focused.get(),
-      rootOpen: root.getExposes().open.get(),
-    })
-  );
   expect(root.getExposes().open.get()).toBe(false);
 });

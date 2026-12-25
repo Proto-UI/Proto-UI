@@ -152,6 +152,7 @@ export function createRuntimeInstance<P extends PropsBaseType>(
   };
 
   let kernel: Kernel<P>;
+  let callbackScopeRef: CallbackScope<P> | undefined;
   try {
     opt?.onModulesReady?.(moduleHub);
     kernel = createKernel<P>(proto, moduleHub, {
@@ -168,6 +169,11 @@ export function createRuntimeInstance<P extends PropsBaseType>(
             rt,
             facades: moduleHub.getFacades(),
             ports: moduleHub.getPorts(),
+            invokeInCallbackScope: (fn) => {
+              const scope = callbackScopeRef;
+              if (!scope) fn();
+              else scope.run(kernel.run, fn);
+            },
           });
         },
         exitSetup: () => {
@@ -193,6 +199,7 @@ export function createRuntimeInstance<P extends PropsBaseType>(
     (p) => kernel.setPhase(p as any),
     moduleHub
   );
+  callbackScopeRef = callbackScope;
   const statePort = moduleHub.getPort<StatePort>('state');
   statePort?.setCallbackDispatcher?.((fn) => {
     callbackScope.runNoSync(kernel.run, () => fn(kernel.run));

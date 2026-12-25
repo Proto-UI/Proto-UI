@@ -438,6 +438,21 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base AlertDialogDescription and asAlertDialogDescription used by closed-world compiler consumers; the component family is documented at ./alert-dialog (P-BASE-ALERT-DIALOG).',
         },
+        './hover-card/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base HoverCardRoot and asHoverCardRoot used by closed-world compiler consumers; the component family is documented at ./hover-card (P-BASE-HOVER-CARD).',
+        },
+        './hover-card/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base HoverCardContent and asHoverCardContent used by closed-world compiler consumers; the component family is documented at ./hover-card (P-BASE-HOVER-CARD).',
+        },
+        './hover-card/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base HoverCardTrigger and asHoverCardTrigger used by closed-world compiler consumers; the component family is documented at ./hover-card (P-BASE-HOVER-CARD).',
+        },
         './popover/root/proto': {
           kind: 'non-component',
           reason:

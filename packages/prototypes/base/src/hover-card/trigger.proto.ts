@@ -1,135 +1,154 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { asFocusable } from '@proto.ui/hooks';
-import { HOVER_CARD_CONTEXT, HOVER_CARD_FAMILY, createHoverCardInteraction } from './shared';
-import type {
-  HoverCardTriggerAsHookContract,
-  HoverCardTriggerExposes,
-  HoverCardTriggerProps,
-} from './types';
+import {
+  asFocusable,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type ReadHandle,
+  type StateHandle,
+} from '@proto.ui/core/authoring';
+import { HOVER_CARD_CONTEXT, HOVER_CARD_FAMILY } from './shared';
 
-function setupHoverCardTrigger(
-  def: DefHandle<HoverCardTriggerProps, HoverCardTriggerExposes>
-): void {
-  // P-BASE-HOVER-CARD-TRIGGER-ROLE, P-BASE-HOVER-CARD-TRIGGER-NO-BUTTON-DEPENDENCY
-  def.anatomy.claim(HOVER_CARD_FAMILY, { role: 'trigger' });
+export type HoverCardTriggerHookResult = {
+  disabled: StateHandle<boolean>;
+  hovered: StateHandle<boolean>;
+  focused: ReadHandle<boolean>;
+  focusVisible: ReadHandle<boolean>;
+};
 
-  def.props.define({ disabled: { type: 'boolean', empty: 'fallback' } });
-  def.props.setDefaults({ disabled: false });
+export const asHoverCardTrigger: AsHook<HoverCardTriggerHookResult> =
+  defineAsHook<HoverCardTriggerHookResult>({
+    name: 'as-hover-card-trigger',
+    setup(def) {
+      // P-BASE-HOVER-CARD-TRIGGER-ROLE, P-BASE-HOVER-CARD-TRIGGER-NO-BUTTON-DEPENDENCY
+      def.anatomy.claim(HOVER_CARD_FAMILY, { role: 'trigger' });
+      const props = def.props.define({
+        disabled: { type: 'boolean', default: false, empty: 'fallback' },
+      });
+      const rootContext = def.context.consumeOptional(HOVER_CARD_CONTEXT);
+      const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+      const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+      const partId = def.state.define<string>('interactionPartId', { initialize: () => '' });
+      const rootPartId = def.state.define<string>('rootPartId', { initialize: () => '' });
+      const focus = asFocusable();
+      focus.configure({ disabled });
 
-  // P-BASE-HOVER-CARD-TRIGGER-INTERACTION
-  const disabled = def.state.bool('disabled', false);
-  const hovered = def.state.bool('hovered', false);
-  const interaction = createHoverCardInteraction('trigger');
-  let interactionMounted = false;
-  let pendingFocused: boolean | null = null;
-  let disposed = false;
-  const focusable = asFocusable<HoverCardTriggerProps>();
-  focusable.configure({ disabled: false });
-  const focused = focusable.focused;
-  const focusVisible = focusable.focusVisible;
+      const markRootTriggerHover = (run: ActionContext, id: string, flag: boolean): void => {
+        const roots = run.anatomy.order.partsOf(HOVER_CARD_FAMILY, 'root');
+        if (roots.length === 0) return;
+        const root = roots.at(0);
+        const rootId = root.id();
+        if (run.get(rootPartId) !== rootId) run.set(rootPartId, rootId);
+        root.call('__markTriggerHover', id, flag);
+      };
+      const markRootTriggerFocus = (run: ActionContext, id: string, flag: boolean): void => {
+        const roots = run.anatomy.order.partsOf(HOVER_CARD_FAMILY, 'root');
+        if (roots.length === 0) return;
+        const root = roots.at(0);
+        const rootId = root.id();
+        if (run.get(rootPartId) !== rootId) run.set(rootPartId, rootId);
+        root.call('__markTriggerFocus', id, flag);
+      };
+      const clearRootTrigger = (run: ActionContext, id: string): void => {
+        const roots = run.anatomy.order.partsOf(HOVER_CARD_FAMILY, 'root');
+        if (roots.length === 0) return;
+        const root = roots.at(0);
+        const rootId = root.id();
+        if (run.get(rootPartId) !== rootId) run.set(rootPartId, rootId);
+        root.call('__clearTrigger', id);
+      };
+      const withdrawRootTrigger = (run: ActionContext): void => {
+        const known = run.get(rootPartId);
+        if (known === '') return;
+        const roots = run.anatomy.order.partsOf(HOVER_CARD_FAMILY, 'root');
+        if (roots.length === 0) return;
+        const root = roots.at(0);
+        if (root.id() !== known) return;
+        root.call('__withdrawTrigger', run.get(partId));
+      };
 
-  def.expose.state('disabled', disabled);
-  def.expose.state('hovered', hovered);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focusable.focusSelf(options);
-  });
+      const applyDisabled = (run: ActionContext): void => {
+        // P-BASE-HOVER-CARD-TRIGGER-DISABLED
+        const facts = run.get(rootContext);
+        const rootDisabled = facts.kind === 'some' && facts.value.disabled;
+        const nextDisabled = run.get(props.disabled) || rootDisabled;
+        run.set(disabled, nextDisabled);
+        if (!nextDisabled) return;
+        run.set(hovered, false);
+        if (
+          facts.kind === 'some' &&
+          (facts.value.triggerHovered || facts.value.triggerFocused)
+        ) {
+          clearRootTrigger(run, run.get(partId));
+        }
+      };
+      const syncDisabled = def.action('syncDisabled', applyDisabled);
 
-  const syncDisabled = (run: any) => {
-    // P-BASE-HOVER-CARD-TRIGGER-DISABLED
-    const ctx = run.context.read(HOVER_CARD_CONTEXT);
-    const nextDisabled = !!run.props.get().disabled || ctx.disabled;
-    disabled.set(nextDisabled, 'reason: hover-card trigger disabled sync');
-    if (nextDisabled) pendingFocused = null;
-    focusable.setDisabled(nextDisabled);
-    if (!nextDisabled) return;
-    hovered.set(false, 'reason: hover-card trigger disabled => hovered false');
-    if (!ctx.triggerHovered && !ctx.triggerFocused) return;
-    interaction.update(
-      run,
-      { triggerHovered: false, triggerFocused: false },
-      'trigger.pointerleave'
-    );
-  };
+      const claimIdentity = def.action('claimIdentity', (run) => {
+        const pid = run.anatomy.order.idOfSelf(HOVER_CARD_FAMILY);
+        run.set(partId, pid);
+        applyDisabled(run);
+      });
 
-  def.context.subscribe(HOVER_CARD_CONTEXT, (run) => syncDisabled(run));
-  def.props.watch(['disabled'], (run) => syncDisabled(run));
-  def.lifecycle.onCreated((run) => syncDisabled(run));
-  def.lifecycle.onMounted((run) => {
-    if (disposed) return;
-    interaction.mount(run);
-    interactionMounted = true;
-    // C-AS-FOCUSABLE-0001-G can fulfill pending focus before this author callback.
-    // Consume only observed next events, never an old retained focused.get().
-    const observed = pendingFocused;
-    pendingFocused = null;
-    if (observed !== null && !disabled.get())
-      interaction.update(
-        run,
-        { triggerFocused: observed },
-        observed ? 'trigger.focus' : 'trigger.blur'
+      def.observe([props.disabled, rootContext], syncDisabled);
+      def.lifecycle.onCreated(claimIdentity);
+
+      const onFocus = def.action('focusChanged', (run) => {
+        if (run.get(disabled)) return;
+        markRootTriggerFocus(run, run.get(partId), run.get(focus.focused));
+      });
+      def.observe(focus.focused, onFocus);
+
+      // P-BASE-HOVER-CARD-TRIGGER-INTERACTION
+      def.event.on(
+        'pointer.enter',
+        def.action('pointerEnter', (run) => {
+          if (run.get(disabled)) return;
+          run.set(hovered, true);
+          markRootTriggerHover(run, run.get(partId), true);
+        })
       );
-  });
-  const releaseInteraction = () => {
-    interactionMounted = false;
-    pendingFocused = null;
-    hovered.set(false, 'reason: hover-card trigger unmounted => hovered false');
-    interaction.release();
-  };
-  def.lifecycle.onUnmounted(releaseInteraction);
-  def.lifecycle.onBeforeDispose(() => {
-    disposed = true;
-    releaseInteraction();
-  });
+      def.event.on(
+        'pointer.leave',
+        def.action('pointerLeave', (run) => {
+          if (run.get(disabled)) return;
+          run.set(hovered, false);
+          markRootTriggerHover(run, run.get(partId), false);
+        })
+      );
 
-  def.event.on('pointer.enter', (run) => {
-    if (disabled.get()) return;
-    hovered.set(true, 'reason: hover-card trigger pointer.enter');
-    interaction.update(run, { triggerHovered: true }, 'trigger.pointerenter');
-  });
-  def.event.on('pointer.leave', (run) => {
-    if (disabled.get()) return;
-    hovered.set(false, 'reason: hover-card trigger pointer.leave');
-    interaction.update(run, { triggerHovered: false }, 'trigger.pointerleave');
-  });
+      const release = def.action('releaseInteraction', (run) => {
+        run.set(hovered, false);
+        withdrawRootTrigger(run);
+      });
+      def.lifecycle.onUnmounted(release);
 
-  focused.watch((run, event) => {
-    if (event.type !== 'next' || disposed) return;
-    if (disabled.get()) {
-      pendingFocused = null;
-      return;
-    }
-    if (!interactionMounted) {
-      pendingFocused = event.next;
-      return;
-    }
-    interaction.update(
-      run,
-      { triggerFocused: event.next },
-      event.next ? 'trigger.focus' : 'trigger.blur'
-    );
+      def.expose.state('disabled', disabled);
+      def.expose.state('hovered', hovered);
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      def.expose.method('focusSelf', focus.focusSelf);
+
+      return {
+        disabled,
+        hovered,
+        focused: focus.focused,
+        focusVisible: focus.focusVisible,
+      };
+    },
   });
-}
 
 /*
  * P-BASE-HOVER-CARD-TRIGGER-NO-ACTIVATION: no click/press action is authored;
  * an application-provided link keeps ownership of navigation activation.
  */
 
-// P-BASE-HOVER-CARD-TRIGGER-AUTHORING-ENTRIES
-export const asHoverCardTrigger = defineAsHook<
-  HoverCardTriggerProps,
-  HoverCardTriggerExposes,
-  HoverCardTriggerAsHookContract
->({
-  name: 'as-hover-card-trigger',
-  setup: setupHoverCardTrigger,
-});
-
 const hoverCardTrigger = definePrototype({
   name: 'base-hover-card-trigger',
-  setup: setupHoverCardTrigger,
+  setup() {
+    asHoverCardTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
 });
 
 export default hoverCardTrigger;
