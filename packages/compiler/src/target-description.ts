@@ -194,12 +194,7 @@ const gpui = {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element'],
   },
-  'material-rule': {
-    ...translated('Choose the one glass whose condition holds in this frame.'),
-    candidateLimits: {
-      fade: 'Glass and style fill switch at once, without a spring between them.',
-    },
-  },
+  'material-rule': translated('Choose the one glass whose condition holds in this frame.'),
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';

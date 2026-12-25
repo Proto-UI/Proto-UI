@@ -66,28 +66,29 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
         seen.add(state);
         if (picture.includes('data:image/png')) pictures.add(picture);
       }
-      const fade = knob.evaluate(
-        (element: HTMLElement) =>
-          new Promise<number[]>((resolve) => {
-            const covers: number[] = [];
-            const look = () => {
-              const cover = element.style.getPropertyValue('--pui-glass-cover');
-              if (cover) covers.push(Number(cover));
-              if (cover || !covers.length) requestAnimationFrame(look);
-              else resolve(covers);
-              if (element.dataset.materialReason?.startsWith('source-')) resolve([]);
-            };
-            look();
-          })
-      );
+      await knob.evaluate((element: HTMLElement) => {
+        const covers: string[] = [];
+        element.dataset.covers = '';
+        const look = () => {
+          const cover = element.style.getPropertyValue('--pui-glass-cover');
+          if (cover) covers.push(cover);
+          element.dataset.covers = covers.join(' ');
+          if (cover || !covers.length) requestAnimationFrame(look);
+        };
+        look();
+      });
       await page.mouse.up();
-      const covers = await fade;
       await expect
         .poll(() => knob.getAttribute('data-material-quality'), { timeout: 10_000 })
         .toBe('opaque-fallback');
       await expect.poll(width, { timeout: 10_000 }).toBeCloseTo(37, 1);
       expect(await offset()).toBeCloseTo(0, 1);
-      return { seen: [...seen], pictures: pictures.size, covers };
+      const covers = await knob.getAttribute('data-covers');
+      return {
+        seen: [...seen],
+        pictures: pictures.size,
+        covers: covers!.split(' ').filter(Boolean).map(Number),
+      };
     };
 
     // Knob and rail have one middle, also when the slider stands.

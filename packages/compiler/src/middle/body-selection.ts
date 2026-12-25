@@ -84,9 +84,6 @@ function selectCapability(
     if (value !== undefined && choices && !choices.some((candidate) => candidate === value))
       return `${target} does not implement ${use.kind} metadata ${name}=${String(value)}.`;
   }
-  for (const name of Object.keys(use.meta?.candidate ?? {}))
-    if (binding.candidateLimits?.[name])
-      return `${target} does not implement ${use.kind} candidate ${name}. ${binding.candidateLimits[name]}`;
   if (use.callback) {
     if (binding.callback === 'none') return `${target} does not implement ${use.kind} callbacks.`;
     if (binding.callback === 'nullary' && callbackArity !== 0)
