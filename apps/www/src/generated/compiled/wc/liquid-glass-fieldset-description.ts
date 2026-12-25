@@ -152,7 +152,7 @@ class LiquidGlassFieldsetDescription extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            this.#hostRoot.classes(["text-[0.8125rem] leading-[1.125rem] text-muted-foreground break-words", disabled ? "cursor-not-allowed" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(["px-4 text-[0.8125rem] leading-[1.125rem] text-muted-foreground break-words", disabled ? "cursor-not-allowed" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

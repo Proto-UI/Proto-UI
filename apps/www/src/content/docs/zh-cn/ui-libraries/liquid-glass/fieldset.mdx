@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将相关字段分组并向下级联禁用状态。外层分组是分组页面背景上的白色卡片，圆角 26px，没有玻璃和描边；嵌套分组是同一卡片中细线下方的一节。
+Liquid Glass Fieldset 由 `Root`、`Legend`、`Rows`、`Description` 组成，用于将相关字段分组并向下级联禁用状态。`Rows` 绘制圆角 26px 的卡片，没有玻璃和描边；其中每个 Field 是一行，标签在前，值在行尾。标题与说明位于卡片之外，与 iOS 表单一致。
 
 ## 预览
 
@@ -34,7 +34,7 @@ Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将�
   label="Fieldset 用法示例"
 />
 
-- **内容层表面与同心圆角**：顶层 `Fieldset.Root` 渲染为不透明分组表面（`rounded-2xl bg-secondary p-4`），嵌套子 `Fieldset.Root` 自动收缩为同心内圆角与对比表面（`rounded-xl bg-background p-3`），保持亮暗模式与增强对比度环境下的清晰边界。禁用态通过语义前景色（`text-muted-foreground`）区分而非降低整块容器透明度。
+- **卡片属于 `Rows`**：`Root` 只负责竖排标题、卡片与说明，自身没有填充。嵌套分组形式相同，各有自己的卡片。
 - **级联禁用**：有效禁用状态等于“自身 `disabled` 或外层 `Fieldset` 已禁用”。在三层嵌套（`outer → middle → inner`）中：
   - 仅禁用 `outer` 时，三层均处于禁用状态；
   - 将 `middle` 也设为禁用后重新启用 `outer`，`middle` 与 `inner` 仍保持禁用；
@@ -52,7 +52,7 @@ Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将�
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 嵌套禁用继承与同心圆角层级
+### 嵌套禁用继承
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-fieldset-nested-disabled"
@@ -79,9 +79,13 @@ Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将�
   rows={[{ name: 'variant', type: "'legend' | 'label'", default: "'legend'" }]}
 />
 
+### Rows
+
+`Rows` 不声明属性，只绘制卡片，并让其中的字段按行排列。不使用它时，字段保持竖排，各自带灰色填充。
+
 ### Description
 
-`Description` 不声明独立属性；三个部件均暴露只读的有效 `disabled` 状态（`ExposeState<boolean>`），如需更改禁用策略请更新 `Root` 的 `disabled` 属性。
+`Description` 不声明独立属性；`Root`、`Legend`、`Description` 均暴露只读的有效 `disabled` 状态（`ExposeState<boolean>`），如需更改禁用策略请更新 `Root` 的 `disabled` 属性。
 
 ## 参考
 
@@ -90,6 +94,7 @@ Liquid Glass Fieldset 由 `Root`、`Legend`、`Description` 组成，用于将�
   files={[
     'P-LIQUID-GLASS-FIELDSET.yaml',
     'P-LIQUID-GLASS-FIELDSET-LEGEND.yaml',
+    'P-LIQUID-GLASS-FIELDSET-ROWS.yaml',
     'P-LIQUID-GLASS-FIELDSET-DESCRIPTION.yaml',
   ]}
 />

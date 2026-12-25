@@ -1,5 +1,5 @@
 import type { DemoNode, DemoSpec } from '@/components/PrototypePreviewer/demo-types';
-import { groupCard, groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
+import { groupedPage } from './demo_components/liquid-glass/grouped-page.shared';
 
 type DemoProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
@@ -38,6 +38,14 @@ export function createFormPrimitivesDemo(
         }
       : {}),
   });
+  // A control of more than one line keeps its distance from the lines of the row.
+  const tall = (control: DemoProtoNode): DemoNode =>
+    family === 'liquid-glass' ? { kind: 'box', className: 'py-3.5', children: [control] } : control;
+  /** Apple puts the rows of a form in one card and its buttons below. */
+  const rows = (children: DemoNode[]): DemoNode[] =>
+    family === 'liquid-glass'
+      ? [atom('fieldset', 'root', {}, [atom('fieldset', 'rows', {}, children)])]
+      : children;
   const field = (name: string, label: string, placeholder: string, form = false) =>
     atom(
       form ? 'form' : 'field',
@@ -88,46 +96,52 @@ export function createFormPrimitivesDemo(
             'root',
             { ariaLabel: 'Account preferences form' },
             [
-              field('displayName', 'Display name', 'Ada Lovelace', true),
-              atom('form', 'field', { name: 'quantity' }, [
-                atom('field', 'label', {}, ['Team seats']),
-                atom(
-                  'number-field',
-                  'root',
-                  { defaultValue: 2 },
-                  // Apple's stepper is one capsule after the field.
-                  (family === 'liquid-glass'
-                    ? ['control', 'decrement', 'increment']
-                    : ['decrement', 'control', 'increment']
-                  ).map((part) =>
-                    atom(
-                      'number-field',
-                      part,
-                      {},
-                      part === 'control' ? [] : [part === 'decrement' ? '−' : '+']
+              ...rows([
+                field('displayName', 'Display name', 'Ada Lovelace', true),
+                atom('form', 'field', { name: 'quantity' }, [
+                  atom('field', 'label', {}, ['Team seats']),
+                  atom(
+                    'number-field',
+                    'root',
+                    { defaultValue: 2 },
+                    // Apple's stepper is one capsule after the field.
+                    (family === 'liquid-glass'
+                      ? ['control', 'decrement', 'increment']
+                      : ['decrement', 'control', 'increment']
+                    ).map((part) =>
+                      atom(
+                        'number-field',
+                        part,
+                        {},
+                        part === 'control' ? [] : [part === 'decrement' ? '−' : '+']
+                      )
                     )
-                  )
-                ),
-              ]),
-              atom('form', 'field', { name: 'code' }, [
-                atom('field', 'label', {}, ['Verification code']),
-                atom('input-otp', 'root', { defaultValue: '12' }, [atom('input-otp', 'control')]),
-              ]),
-              atom('form', 'field', { name: 'level' }, [
-                atom('field', 'label', {}, ['Alert threshold']),
-                atom('slider', 'root', { defaultValue: 25 }, [
-                  atom('slider', 'track', {}, [
-                    atom('slider', 'indicator'),
-                    atom('slider', 'field-thumb'),
-                  ]),
-                  atom('slider', 'value'),
+                  ),
                 ]),
-              ]),
-              atom('form', 'field', { name: 'channels' }, [
-                atom('field', 'label', {}, ['Notification channels']),
-                atom('checkbox-group', 'root', { defaultValue: ['email'] }, [
-                  atom('checkbox-group', 'item', { value: 'email' }, ['Email']),
-                  atom('checkbox-group', 'item', { value: 'sms' }, ['SMS']),
+                atom('form', 'field', { name: 'code' }, [
+                  atom('field', 'label', {}, ['Verification code']),
+                  atom('input-otp', 'root', { defaultValue: '12' }, [atom('input-otp', 'control')]),
+                ]),
+                atom('form', 'field', { name: 'level' }, [
+                  atom('field', 'label', {}, ['Alert threshold']),
+                  tall(
+                    atom('slider', 'root', { defaultValue: 25 }, [
+                      atom('slider', 'track', {}, [
+                        atom('slider', 'indicator'),
+                        atom('slider', 'field-thumb'),
+                      ]),
+                      atom('slider', 'value'),
+                    ])
+                  ),
+                ]),
+                atom('form', 'field', { name: 'channels' }, [
+                  atom('field', 'label', {}, ['Notification channels']),
+                  tall(
+                    atom('checkbox-group', 'root', { defaultValue: ['email'] }, [
+                      atom('checkbox-group', 'item', { value: 'email' }, ['Email']),
+                      atom('checkbox-group', 'item', { value: 'sms' }, ['SMS']),
+                    ])
+                  ),
                 ]),
               ]),
               {
@@ -173,9 +187,7 @@ export function createFormPrimitivesDemo(
   return {
     type: 'demo',
     root:
-      component === 'form' && family === 'liquid-glass'
-        ? groupedPage([groupCard([formContent])])
-        : formContent,
+      component === 'form' && family === 'liquid-glass' ? groupedPage([formContent]) : formContent,
     setup({ api, refs }) {
       if (component !== 'form') return;
       api.setProps('form', {

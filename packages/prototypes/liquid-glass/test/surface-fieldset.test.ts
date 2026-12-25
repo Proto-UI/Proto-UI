@@ -184,12 +184,9 @@ describe('Liquid Fieldset ordinary content preserves its inherited policy and re
     expect(inner.getAttribute('aria-labelledby')).toBe(innerLegend.id);
     expect(inner.getAttribute('aria-describedby')).toBe(innerDescription.id);
     expectNoMaterial(outer, inner, outerLegend, innerLegend, outerDescription, innerDescription);
-    expect(latest(outer).style.tokens).toEqual(
-      expect.arrayContaining(['rounded-[26px]', 'bg-secondary', 'p-4', 'gap-3'])
-    );
-    // A nested group is a section of the same card.
-    expect(latest(inner).style.tokens).toContain('border-t');
-    expect(latest(inner).style.tokens).not.toContain('bg-secondary');
+    // The card is the Rows part, so header and footer of a group stand outside it.
+    for (const group of [outer, inner])
+      expect(latest(group).style.tokens).not.toContain('bg-secondary');
 
     outerLegend.remove();
     outerDescription.remove();

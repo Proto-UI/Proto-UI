@@ -1,4 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { fieldsetRow } from '../field-paint';
 import { TYPE_BODY } from '../type-scale';
 import {
   asFieldLabel,
@@ -15,6 +16,11 @@ export default definePrototype<FieldLabelProps, FieldLabelExposes>({
     def.rule({
       when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed')),
+    });
+    const row = fieldsetRow(def);
+    def.rule({
+      when: (w) => w.state(row).eq(true),
+      intent: (i) => i.feedback.style.use(tw('px-0 mr-4')),
     });
     return inherited.render;
   },

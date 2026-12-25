@@ -19,8 +19,8 @@ criteria:
       en: Consume asFieldsetDescription once and retain the inherited renderer, Props, exposes and modules; add no second policy or relationship owner.
   - id: P-LIQUID-GLASS-FIELDSET-DESCRIPTION-PRESENTATION
     text:
-      zh-CN: 小号弱化色被动 description。
-      en: Small muted passive description.
+      zh-CN: 卡片外 13px 弱化色被动 description，左右内边距 16px。
+      en: Muted passive description of 13px outside the card, with 16px of inline padding.
 dependsOn:
   contracts:
     - C-FIELDSET-0001
@@ -45,6 +45,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Introduced draft Fieldset definition with explicit evidence limits; no stable admission.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Aligned the description with the text in the card.
 tags:
   - fieldset
   - draft
