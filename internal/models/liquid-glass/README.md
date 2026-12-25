@@ -60,6 +60,11 @@ There is no glow outside regular glass or tinted fills: next to them, a black pa
 
 Fitted to the held slider knob, 58 × 37, over smooth, coloured and cut backdrops ([`knob.py`](../../../experiments/apple-glass-reference/fit/knob.py)). Difference in levels of 255: 0.2 to 1.0 inside, 0.6 to 3.2 in the band near the edge, 11 to 25 in the outermost line. Over hard black and white edges it is 6 to 8 inside. Other sizes were not compared yet.
 
+Two known differences, both seen over the control itself:
+
+- The system knows the track of the control as a layer of its own. Its blue lightens the dark side of the rim by about 30, 75 and 110 levels in red, green and blue over white, and still by 0, 37 and 74 over black. It also colours the shadow by up to 10 levels. The lens sees only the finished backdrop, so its dark side stays neutral.
+- While the white comes back after a release, the system also blurs what lies under it.
+
 ## Output range
 
 `LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated from the formulas in steps of 1/8, not measured.
