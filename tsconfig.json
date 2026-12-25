@@ -20,6 +20,7 @@
       "@proto.ui/spec-schema/*": ["packages/spec/schema/src/*"],
       "@proto.ui/module-base/web/*": ["packages/modules/base/src/web/*.ts"],
       "@proto.ui/module-feedback/web/*": ["packages/modules/feedback/src/web/*.ts"],
+      "@proto.ui/module-focus/web/*": ["packages/modules/focus/src/web/*.ts"],
       "@proto.ui/module-*/web": [
         "packages/modules/*/src/web/index.ts",
         "packages/modules/*/src/web.ts"

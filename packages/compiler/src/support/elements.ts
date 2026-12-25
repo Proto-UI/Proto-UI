@@ -1,4 +1,5 @@
 /** Web Components runtime helpers. */
+import { settleTouchPressFocus } from '@proto.ui/module-focus/web/touch-press-focus';
 import {
   HOST_DISPLAY_CLASS,
   HOST_DISPLAY_RULE,
@@ -207,17 +208,15 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
     if (id !== undefined || e.button || !e.isPrimary || !ok()) return;
     arm(e.pointerId);
     const lost = (v: any) => id === v.pointerId && end(v);
-    sub(
-      'pointerup',
-      (v) =>
-        id === v.pointerId &&
-        end(
-          v,
-          hit(v) &&
-            (!(v.isTrusted && el.hasPointerCapture(v.pointerId)) ||
-              el.contains((el.getRootNode() as Document).elementFromPoint(v.clientX, v.clientY)))
-        )
-    );
+    sub('pointerup', (v) => {
+      if (id !== v.pointerId) return;
+      const yes =
+        hit(v) &&
+        (!(v.isTrusted && el.hasPointerCapture(v.pointerId)) ||
+          el.contains((el.getRootNode() as Document).elementFromPoint(v.clientX, v.clientY)));
+      if (yes && ok() && !e.defaultPrevented) settleTouchPressFocus(v, el);
+      end(v, yes);
+    });
     sub('pointercancel', lost);
     sub('lostpointercapture', lost, false);
     emit('start', e);

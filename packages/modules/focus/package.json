@@ -23,6 +23,11 @@
       "types": "./dist/web/index.d.ts",
       "import": "./dist/web/index.js",
       "default": "./dist/web/index.js"
+    },
+    "./web/touch-press-focus": {
+      "types": "./dist/web/touch-press-focus.d.ts",
+      "import": "./dist/web/touch-press-focus.js",
+      "default": "./dist/web/touch-press-focus.js"
     }
   },
   "description": "Proto UI module that provides focus capability for adapters.",
