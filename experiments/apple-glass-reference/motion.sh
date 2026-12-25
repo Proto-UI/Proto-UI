@@ -16,6 +16,15 @@ if [ "$set" = pointer ]; then
   done
   exit
 fi
+if [ "$set" = panels ]; then
+  # How popovers, menus, alerts and sheets open and close, then the same with "reduce motion".
+  record_motion panels PanelsTouch/testNormal film
+  record_motion panels-slow PanelsTouch/testSlow film
+  xcrun simctl spawn "$device" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+  record_motion panels-reduced PanelsTouch/testNormal film
+  record_motion panels-reduced-slow PanelsTouch/testSlow film
+  exit
+fi
 if [ "$set" != flick ]; then
   record_motion normal MotionTouch/testNormal film
   record_motion slow MotionTouch/testSlow film

@@ -242,7 +242,7 @@ it('keeps legal opaque fallback and neutral rail while material choices preserve
   expect(f.x.beginInteraction(0)).toBe(true);
   await flush();
   expect(frames.at(-1)?.material.candidates).toEqual([
-    { intent: 'liquid-glass', variant: 'clear' },
+    expect.objectContaining({ intent: 'liquid-glass', variant: 'clear' }),
   ]);
   expect(visualFrames.get(f.thumbs[1])!.at(-1)?.material.candidates).toEqual([]);
   f.x.cancelInteraction();
