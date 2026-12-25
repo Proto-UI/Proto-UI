@@ -1,5 +1,9 @@
 import { withWebComponentCallerDomMove, withWebComponentOwnedRelocation } from './owned-relocation';
 
+import {
+  getWebComponentPortalOrigin,
+  getWebComponentPortalProjectionForOrigin,
+} from './portal-mount';
 import { isOwnedVisualNode } from './visual-surface';
 
 export class SlotProjector {
@@ -36,7 +40,10 @@ export class SlotProjector {
     const candidates = new Set<Node>();
     for (const node of this.projected) {
       if (isOwnedVisualNode(this.el, node)) continue;
-      if (this.el.contains(node) || (!this.slotEnd && !node.parentNode)) candidates.add(node);
+      // While a caller node is in the portal, its origin marker holds its place in the slot.
+      const origin = getWebComponentPortalOrigin(node as HTMLElement);
+      if (origin && this.el.contains(origin)) candidates.add(origin);
+      else if (this.el.contains(node) || (!this.slotEnd && !node.parentNode)) candidates.add(node);
     }
     for (const node of Array.from(this.el.childNodes)) {
       if (!this.owned.has(node) && !isOwnedVisualNode(this.el, node)) candidates.add(node);
@@ -68,7 +75,9 @@ export class SlotProjector {
     this.owned = args.owned;
     this.slotStart = args.slotStart ?? null;
     this.slotEnd = args.slotEnd ?? null;
-    this.projected = args.projected;
+    this.projected = args.projected.map(
+      (node) => getWebComponentPortalProjectionForOrigin(node) ?? node
+    );
 
     if (!args.enableMO) {
       this.disconnect();
