@@ -35,6 +35,7 @@ export interface ListOperations {
   contains(values: readonly string[], item: string): boolean;
   unique(values: readonly string[]): string[];
   without(values: readonly string[], item: string): string[];
+  append(values: readonly string[], item: string): string[];
   take(values: readonly string[], count: number): string[];
 }
 export declare const list: ListOperations;

@@ -19,6 +19,7 @@ import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const prototypes = path.join(root, 'packages/prototypes');
 const both = [
+  'liquid-glass/fieldset/rows',
   ...['meter', 'progress'].flatMap((name) => [
     `base/${name}/indicator`,
     `base/${name}/track`,
@@ -261,7 +262,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 348;
+const partCount = 349;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

@@ -33,6 +33,16 @@ function wcAddressSnippet(family: string, extraStyleScope = false): string {
   );
 }
 
+/** Liquid Glass puts the fields of a group as rows in one card. The previewer formats the result. */
+function withRows(code: string): string {
+  const rows = code.includes('<proto-ui-') ? 'proto-ui-liquid-glass-fieldset-rows' : 'FieldsetRows';
+  const flat = code
+    .replace(/<div class(?:Name)?="grid grid-cols-2 gap-4">([\s\S]*?)<\/div>/, '$1')
+    .replace(/<div class(?:Name)?="grid gap-4">/, `<${rows}>`)
+    .replace(/<\/div>(?![\s\S]*<\/div>)/, `</${rows}>`);
+  return flat.replaceAll('  FieldsetLegend,\n', '  FieldsetLegend,\n  FieldsetRows,\n');
+}
+
 function reactAddressSnippet(pkg: string): string {
   return formatCode(`
 import {
@@ -575,12 +585,9 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
     'demo-brutalist-fieldset-checkbox-group': wcCheckboxGroupSnippet('brutalist', true),
     'demo-brutalist-fieldset-nested-disabled': wcNestedDisabledSnippet('brutalist'),
     'demo-duostrap-fieldset': wcAddressSnippet('duostrap'),
-    'demo-duostrap-fieldset-checkbox-group': wcCheckboxGroupSnippet(
-      'duostrap',
-      false
-    ),
+    'demo-duostrap-fieldset-checkbox-group': wcCheckboxGroupSnippet('duostrap', false),
     'demo-duostrap-fieldset-nested-disabled': wcNestedDisabledSnippet('duostrap'),
-    'demo-liquid-glass-fieldset': wcAddressSnippet('liquid-glass'),
+    'demo-liquid-glass-fieldset': withRows(wcAddressSnippet('liquid-glass')),
     'demo-liquid-glass-fieldset-checkbox-group': wcCheckboxGroupSnippet('liquid-glass', true),
     'demo-liquid-glass-fieldset-nested-disabled': wcNestedDisabledSnippet('liquid-glass'),
   },
@@ -683,7 +690,9 @@ export function MultiSectionFieldset() {
     'demo-duostrap-fieldset-nested-disabled': reactNestedDisabledSnippet(
       '@/components/duostrap/fieldset'
     ),
-    'demo-liquid-glass-fieldset': reactAddressSnippet('@/components/liquid-glass/fieldset'),
+    'demo-liquid-glass-fieldset': withRows(
+      reactAddressSnippet('@/components/liquid-glass/fieldset')
+    ),
     'demo-liquid-glass-fieldset-checkbox-group': reactCheckboxGroupSnippet(
       '@/components/liquid-glass/fieldset',
       true
@@ -791,7 +800,7 @@ import {
     'demo-duostrap-fieldset-nested-disabled': vueNestedDisabledSnippet(
       '@/components/duostrap/fieldset'
     ),
-    'demo-liquid-glass-fieldset': vueAddressSnippet('@/components/liquid-glass/fieldset'),
+    'demo-liquid-glass-fieldset': withRows(vueAddressSnippet('@/components/liquid-glass/fieldset')),
     'demo-liquid-glass-fieldset-checkbox-group': vueCheckboxGroupSnippet(
       '@/components/liquid-glass/fieldset',
       true
@@ -923,7 +932,9 @@ export default {
     'demo-duostrap-fieldset-nested-disabled': vue2NestedDisabledSnippet(
       '@/components/duostrap/fieldset'
     ),
-    'demo-liquid-glass-fieldset': vue2AddressSnippet('@/components/liquid-glass/fieldset'),
+    'demo-liquid-glass-fieldset': withRows(
+      vue2AddressSnippet('@/components/liquid-glass/fieldset')
+    ),
     'demo-liquid-glass-fieldset-checkbox-group': vue2CheckboxGroupSnippet(
       '@/components/liquid-glass/fieldset',
       true

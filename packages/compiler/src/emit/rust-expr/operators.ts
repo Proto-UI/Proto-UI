@@ -93,6 +93,12 @@ export function storedCapabilityOp(
         t: a[0]!.t,
         owned: true,
       };
+    if (e.op === 'append')
+      return {
+        e: rCall('p::list_append', [bor(a[0]!), bor(a[1]!)]),
+        t: a[0]!.t,
+        owned: true,
+      };
     if (e.op === 'take')
       return { e: rCall('p::list_take', [bor(a[0]!), a[1]!.e]), t: a[0]!.t, owned: true };
   }

@@ -21,6 +21,14 @@ pub fn list_without<T: PartialEq + Clone>(values: &[T], item: &T) -> Vec<T> {
         .collect()
 }
 
+pub fn list_append<T: Clone>(values: &[T], item: &T) -> Vec<T> {
+    values
+        .iter()
+        .cloned()
+        .chain(std::iter::once(item.clone()))
+        .collect()
+}
+
 pub fn list_take<T: Clone>(values: &[T], count: f64) -> Vec<T> {
     if count.is_nan() || count <= 0.0 {
         return Vec::new();
@@ -42,6 +50,10 @@ mod tests {
         assert!(list_contains(&values, &"b".to_string()));
         assert_eq!(list_unique(&values), vec!["a", "b"]);
         assert_eq!(list_without(&values, &"a".to_string()), vec!["b"]);
+        assert_eq!(
+            list_append(&values, &"c".to_string()),
+            vec!["a", "b", "a", "c"]
+        );
         assert_eq!(list_take(&values, 2.0), vec!["a", "b"]);
         assert!(list_take(&values, -1.0).is_empty());
     }

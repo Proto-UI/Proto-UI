@@ -65,6 +65,7 @@ describe('Fieldset actual DemoSpec registration', () => {
       expect(() => assertDemoSpec(demo)).not.toThrow();
       const ids = [...new Set(prototypes(demo.root))].sort();
       const expected = FIELDSET_ROLES.map((role) => `${family}-${role}`);
+      if (family === 'liquid-glass') expected.push('liquid-glass-fieldset-rows');
       if (family === 'shadcn') expected.push('shadcn-style-scope');
       expect(ids).toEqual(expected.sort());
       for (const id of ids) {

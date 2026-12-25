@@ -7,7 +7,7 @@ export default definePrototype({
     const inherited = asFieldsetDescription();
     def.rule({
       when: () => true,
-      style: tw(`${TYPE_FOOTNOTE} text-muted-foreground break-words`),
+      style: tw(`px-4 ${TYPE_FOOTNOTE} text-muted-foreground break-words`),
     });
     def.rule({ when: (read) => read.get(inherited.disabled), style: tw('cursor-not-allowed') });
     return (r) => r.el('div', {}, [r.slot()]);

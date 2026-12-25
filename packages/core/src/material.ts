@@ -53,71 +53,47 @@ function record(value: unknown, required: readonly string[], optional: readonly 
   return required.every((key) => Object.hasOwn(result, key)) ? result : null;
 }
 
+/** A field that may be left out, but has to be one of these values if it is there. */
+function choice(
+  from: Record<string, unknown>,
+  name: string,
+  values: readonly string[],
+  what: string
+) {
+  if (Object.hasOwn(from, name) && !values.includes(from[name] as string))
+    throw new Error(`Invalid ${what}`);
+}
+
 function snapshotSpring(value: unknown): Spring {
   const spring = record(value, ['response', 'damping']);
-  const usable = (part: unknown): part is number =>
-    typeof part === 'number' && Number.isFinite(part) && part > 0;
-  if (!spring || !usable(spring.response) || !usable(spring.damping))
+  if (!spring || !Object.values(spring).every((part) => Number.isFinite(part) && Number(part) > 0))
     throw new Error('Invalid liquid-glass fade');
-  return Object.freeze({ response: spring.response, damping: spring.damping });
+  return Object.freeze({ ...spring }) as Spring;
 }
 
 export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
-  const kind = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint', 'fade']);
-  if (kind?.intent === 'liquid-glass') {
-    const candidate = record(value, ['intent'], ['variant', 'deformation', 'tint', 'fade']);
-    if (!candidate) throw new Error('Invalid liquid-glass material intent');
-    if (
-      Object.hasOwn(candidate, 'variant') &&
-      candidate.variant !== 'regular' &&
-      candidate.variant !== 'clear'
-    )
-      throw new Error('Invalid liquid-glass variant');
-    if (Object.hasOwn(candidate, 'tint') && candidate.tint !== 'style-fill')
-      throw new Error('Invalid liquid-glass tint');
-    let deformation: Extract<MaterialCandidate, { intent: 'liquid-glass' }>['deformation'];
-    if (Object.hasOwn(candidate, 'deformation')) {
-      const data = record(candidate.deformation, ['kind', 'phase'], ['contact']);
-      if (data?.kind !== 'press' || (data.phase !== 'rest' && data.phase !== 'pressed'))
+  const result = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint', 'fade']);
+  if (result?.intent === 'liquid-glass') {
+    choice(result, 'tone', [], 'liquid-glass material intent');
+    choice(result, 'variant', ['regular', 'clear'], 'liquid-glass variant');
+    choice(result, 'tint', ['style-fill'], 'liquid-glass tint');
+    if (Object.hasOwn(result, 'deformation')) {
+      const press = record(result.deformation, ['kind', 'phase'], ['contact']);
+      if (press?.kind !== 'press' || (press.phase !== 'rest' && press.phase !== 'pressed'))
         throw new Error('Invalid finite material deformation');
-      if (Object.hasOwn(data, 'contact') && data.contact !== 'pointer')
-        throw new Error('Invalid finite material contact');
-      deformation = Object.freeze({
-        kind: 'press',
-        phase: data.phase,
-        ...(data.contact === 'pointer' ? { contact: 'pointer' as const } : {}),
-      });
+      choice(press, 'contact', ['pointer'], 'finite material contact');
+      result.deformation = Object.freeze({ ...press });
     }
-    const fade = Object.hasOwn(candidate, 'fade')
-      ? record(candidate.fade, ['in', 'out'])
-      : undefined;
-    if (fade === null) throw new Error('Invalid liquid-glass fade');
-    return Object.freeze({
-      intent: 'liquid-glass',
-      ...(candidate.variant ? { variant: candidate.variant as 'regular' | 'clear' } : {}),
-      ...(deformation ? { deformation } : {}),
-      ...(candidate.tint === 'style-fill' ? { tint: 'style-fill' as const } : {}),
-      ...(fade
-        ? { fade: Object.freeze({ in: snapshotSpring(fade.in), out: snapshotSpring(fade.out) }) }
-        : {}),
-    });
-  }
-  if (kind?.intent === 'adaptive-blur') {
-    const candidate = record(value, ['intent'], ['tone']);
-    if (
-      !candidate ||
-      (Object.hasOwn(candidate, 'tone') &&
-        candidate.tone !== 'system' &&
-        candidate.tone !== 'light' &&
-        candidate.tone !== 'dark')
-    )
+    if (Object.hasOwn(result, 'fade')) {
+      const fade = record(result.fade, ['in', 'out']);
+      result.fade = Object.freeze({ in: snapshotSpring(fade?.in), out: snapshotSpring(fade?.out) });
+    }
+  } else if (result?.intent === 'adaptive-blur') {
+    if (!record(value, ['intent'], ['tone']))
       throw new Error('Invalid adaptive-blur material intent');
-    return Object.freeze({
-      intent: 'adaptive-blur',
-      ...(candidate.tone ? { tone: candidate.tone as 'system' | 'light' | 'dark' } : {}),
-    });
-  }
-  throw new Error('Unknown material intent');
+    choice(result, 'tone', ['system', 'light', 'dark'], 'adaptive-blur material intent');
+  } else throw new Error('Unknown material intent');
+  return Object.freeze({ ...result }) as MaterialCandidate;
 }
 
 export function snapshotMaterialSlot(value: unknown): MaterialSlot {
@@ -133,11 +109,11 @@ export function snapshotMaterialSlot(value: unknown): MaterialSlot {
     shape?.kind !== 'rounded-rect' ||
     shape.geometry !== 'style' ||
     fallback?.fill !== 'style' ||
-    fallback.foreground !== 'style' ||
-    (slot && Object.hasOwn(slot, 'content') && slot.content !== 'follows-glass') ||
-    (slot && Object.hasOwn(slot, 'paintReservation') && slot.paintReservation !== 'required')
+    fallback.foreground !== 'style'
   )
     throw new Error('Invalid material slot');
+  choice(slot, 'content', ['follows-glass'], 'material slot');
+  choice(slot, 'paintReservation', ['required'], 'material slot');
   const source = record(slot.source, ['kind'], ['slot']);
   let copy: MaterialSourceRequest;
   if (
@@ -154,11 +130,9 @@ export function snapshotMaterialSlot(value: unknown): MaterialSlot {
     copy = Object.freeze({ kind: source.kind });
   } else throw new Error('Invalid material source request');
   return Object.freeze({
-    version: 2,
-    shape: Object.freeze({ kind: 'rounded-rect', geometry: 'style' }),
+    ...slot,
+    shape: Object.freeze({ ...shape }),
     source: copy,
-    fallback: Object.freeze({ fill: 'style', foreground: 'style' }),
-    ...(slot.content === 'follows-glass' ? { content: 'follows-glass' as const } : {}),
-    ...(slot.paintReservation === 'required' ? { paintReservation: 'required' as const } : {}),
-  });
+    fallback: Object.freeze({ ...fallback }),
+  }) as MaterialSlot;
 }

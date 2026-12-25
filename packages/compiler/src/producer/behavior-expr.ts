@@ -509,7 +509,10 @@ function lowerCallExpr(
       const arity =
         method === 'unique'
           ? 1
-          : method === 'contains' || method === 'without' || method === 'take'
+          : method === 'contains' ||
+              method === 'without' ||
+              method === 'append' ||
+              method === 'take'
             ? 2
             : 0;
       if (arity > 0) {
