@@ -153,12 +153,16 @@ describe('liquid-glass ring cascade, contrast, today ordering, and reduced-motio
       expect(tokens(line)).toContain('bg-border');
       expect(tokens(line)).not.toContain('bg-foreground/20');
       expect(tokens(toolbar)).toContain('shadow-sm');
+      expect(tokens(toolbar)).not.toContain('border-border');
+      expect(tokens(toolbar)).not.toContain('ring-inset');
       expect(tokens(hint)).toContain('shadow-none');
-      for (const surface of [toolbar, hint]) expect(tokens(surface)).not.toContain('ring-inset');
+      expect(tokens(hint)).not.toContain('ring-inset');
     };
     const expectTranslucent = () => {
       expect(tokens(line)).toContain('bg-foreground/20');
-      for (const surface of [toolbar, hint]) expect(tokens(surface)).toContain('ring-inset');
+      expect(tokens(hint)).toContain('ring-inset');
+      expect(tokens(toolbar)).not.toContain('ring-inset');
+      expect(tokens(toolbar)).not.toContain('border-border');
       expect(tokens(toolbar)).not.toContain('shadow-sm');
       expect(tokens(hint)).not.toContain('shadow-none');
     };

@@ -50,7 +50,7 @@ export default {
             kind: 'proto',
             prototypeId: 'liquid-glass-toolbar-button',
             props: { value: 'opaque-regular', variant: 'regular' },
-            children: ['Opaque Surface'],
+            children: ['Regular'],
           },
           {
             kind: 'proto',

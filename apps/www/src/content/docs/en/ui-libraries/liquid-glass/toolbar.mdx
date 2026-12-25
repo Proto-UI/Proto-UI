@@ -1,6 +1,6 @@
 ---
 title: 'Toolbar'
-description: 'A floating Liquid Glass toolbar with concentric pill geometry, prominence hierarchy, roving focus, and opaque accessibility fallbacks.'
+description: 'A floating Liquid Glass bar for grouped actions, with concentric pill controls, roving focus, and opaque fallbacks.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toolbar applies translucent glass strictly to the floating `Root` layer and hosts borderless concentric pill buttons inside—avoiding glass-on-glass stacking while providing single-Tab roving focus and arrow-key navigation.
+A floating glass bar that holds a small group of commands. Only `Root` is glass; buttons and dividers inside stay flat so text stays readable and never stacks glass on glass.
 
 ## Preview
 
@@ -21,7 +21,7 @@ Liquid Glass Toolbar applies translucent glass strictly to the floating `Root` l
 
 ## Installation
 
-Available from workspace source only (not published on npm). Import the prototypes directly from `@proto.ui/prototypes-liquid-glass/toolbar` and adapt them for your target framework:
+Available from workspace source (`0.4.0-alpha.0`). Import the prototypes from `@proto.ui/prototypes-liquid-glass/toolbar`:
 
 ```ts
 import {
@@ -33,7 +33,7 @@ import {
 
 ## Usage
 
-Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.
+Use from the workspace package on the Web, or compile directly to GPUI and Flutter.
 
 <CodeExample
   usage={getPrototypeUsage('liquid-glass/toolbar')}
@@ -42,18 +42,19 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Toolbar usage example"
 />
 
-### Material Hierarchy and Accessibility
+### Shape, hierarchy and fallbacks
 
-- **No glass-on-glass stacking**: Only `Root` declares the `liquid-glass` material surface (opt out anytime via `material="opaque"`). Child `Button` and `Separator` parts stay optically neutral so foreground labels remain legible.
-- **Concentric geometry and prominence**: Horizontal toolbars pair a capsule (`rounded-full`) container with concentric pill controls, while vertical toolbars use `rounded-2xl`. Reserve `variant="prominent"` for the primary action and use borderless `regular` pills for secondary commands.
-- **Held state**: While a command is held, the whole group grows a little, follows the finger and lights up under it. The held `regular` command fades. Reduced motion keeps only the light and the fade.
-- **System preference fallbacks**: Reduced transparency and forced-colors preferences switch to crisp opaque surfaces with visible focus outlines; reduced motion disables transitions; disabled buttons preserve readable contrast without washing out fallback text via opacity fading.
+- **One glass layer**: Only `Root` requests `liquid-glass` (pass `material="opaque"` to opt out). Buttons and separators draw no nested glass.
+- **Concentric sizing**: On touch, a 44 px glass bar frames 36 px pills and circles with a 4 px inset (`p-1`); on macOS pointer controls (`preference.controlProfile === 'fine'`), it steps down to 36 px and 28 px. Vertical bars use matching `22px` corners.
+- **No default border**: The glass draws its own edge. A hairline border appears only when increased contrast or forced colors are active.
+- **Quiet actions, one primary**: Keep at most one `variant="prominent"` blue button per bar. Destructive actions stay red text on a quiet fill rather than turning into a solid red button.
+- **Held state**: Pressing an enabled command grows the whole bar slightly, pulls it toward the finger, and lights it under the touch while fading the pressed `regular` label. Reduced motion keeps only the light and fade; higher contrast turns both off.
 
 ## Examples
 
-### Prominence Hierarchy and Opaque Mode
+### Prominence and opaque fallback
 
-Compare `regular`, `prominent`, and `destructive` actions on the translucent toolbar against an explicit `material="opaque"` surface below.
+Compare `regular`, `prominent`, and `destructive` commands on glass against an explicit `material="opaque"` bar below.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-prominence"
@@ -61,9 +62,9 @@ Compare `regular`, `prominent`, and `destructive` actions on the translucent too
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Vertical Floating Rail
+### Vertical tool rail
 
-Setting `orientation="vertical"` builds a vertical floating tool rail with horizontal cross-axis dividers and Up/Down arrow navigation.
+Set `orientation="vertical"` for a floating vertical rail with horizontal dividers and Up/Down arrow navigation.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-vertical"
@@ -71,9 +72,9 @@ Setting `orientation="vertical"` builds a vertical floating tool rail with horiz
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Disabled and Non-Looping Navigation
+### Disabled and non-looping navigation
 
-Disabled controls maintain legible contrast on opaque fallback surfaces and are skipped by roving focus. Set `loop={false}` to stop arrow navigation at the ends.
+Disabled buttons are skipped by arrow navigation while keeping legible contrast. Pass `loop={false}` to stop focus at either end.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toolbar-disabled"

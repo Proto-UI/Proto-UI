@@ -49,16 +49,6 @@ export default {
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toolbar-button',
-            props: { value: 'paste', disabled: true },
-            children: ['Paste'],
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-toolbar-separator',
-          },
-          {
-            kind: 'proto',
-            prototypeId: 'liquid-glass-toolbar-button',
             ref: 'publish',
             props: { value: 'publish', variant: 'prominent' },
             children: ['Publish'],

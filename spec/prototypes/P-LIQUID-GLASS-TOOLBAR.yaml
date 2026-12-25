@@ -45,6 +45,9 @@ sources:
 revisions:
   - version: 0.4.0-alpha.0
     change: refined
+    summary: Removed default border and inset ring on Root, aligned touch (44px/36px) and pointer (36px/28px) concentric sizing, and kept destructive hover/press as red text on a quiet fill.
+  - version: 0.4.0-alpha.0
+    change: refined
     summary: The group answers a held command with growth, pull and light, measured on Apple's bar group.
   - version: 0.3.0-alpha.1
     change: introduced
