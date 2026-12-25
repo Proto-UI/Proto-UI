@@ -309,7 +309,7 @@ export { tw } from './spec/feedback/style.ts';
 export type { SvgFactories, SvgTemplateNode as SvgNode } from './spec/template';
 export type { Prototype } from './prototype';
 
-export const text: TextOperations = Object.freeze({
+export const text: TextOperations = /* @__PURE__ */ Object.freeze({
   fold: (value: string) => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(),
   contains: (value: string, query: string) => value.includes(query),
   fromNumber: (value: number) => {
@@ -320,7 +320,7 @@ export const text: TextOperations = Object.freeze({
   },
 });
 
-export const list: ListOperations = Object.freeze({
+export const list: ListOperations = /* @__PURE__ */ Object.freeze({
   copy: (values: readonly string[]) => [...values],
   contains: (values: readonly string[], item: string) => values.includes(item),
   unique: (values: readonly string[]) => {
@@ -344,7 +344,25 @@ export const list: ListOperations = Object.freeze({
   },
 });
 
-const OPTION_NONE = Object.freeze({ kind: 'none' as const });
+const OPTION_NONE = /* @__PURE__ */ Object.freeze({ kind: 'none' as const });
+
+// 0: string, 1: boolean, 2: number, 3: string-or-undefined, 4: multiline number, 5: multiline wrap.
+const TEXT_CONTROL_SYNC_FIELDS = [
+  ['defaultValue', 0],
+  ['disabled', 1],
+  ['readOnly', 1],
+  ['placeholder', 0],
+  ['required', 1],
+  ['autoComplete', 0],
+  ['minLength', 2],
+  ['maxLength', 2],
+  ['name', 0],
+  ['inputMode', 3],
+  ['enterKeyHint', 3],
+  ['rows', 4],
+  ['cols', 4],
+  ['wrap', 5],
+] as const;
 
 function assertContextKey(key: unknown, op: string): asserts key is HostKey {
   if (
@@ -762,6 +780,40 @@ function snapshot(value: unknown): unknown {
   );
 }
 
+function isStringArray(value: unknown): value is readonly string[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => typeof item === 'string' && !/[\uD800-\uDFFF]/u.test(item))
+  );
+}
+
+function isNumberArray(value: unknown): value is readonly number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'number');
+}
+
+function defaultMatchesFieldType(type: string, d: unknown, options?: readonly string[]): boolean {
+  switch (type) {
+    case 'enum':
+      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d) && Boolean(options?.includes(d));
+    case 'string':
+      return typeof d === 'string' && !/[\uD800-\uDFFF]/u.test(d);
+    case 'number':
+      return typeof d === 'number' && Number.isFinite(d);
+    case 'boolean':
+      return typeof d === 'boolean';
+    case 'string-list':
+      return isStringArray(d);
+    default:
+      return isNumberArray(d) && d.every((item) => Number.isFinite(item));
+  }
+}
+
+function wrapProvidedContext(next: unknown): JsonObject {
+  return next && typeof next === 'object' && !Array.isArray(next)
+    ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
+    : ({ value: next } as JsonObject);
+}
+
 function resolveInput<T>(read: ReadContext, input: T | ReadHandle<T>): T {
   return typeof input === 'object' && input !== null && isCoreHandle(input)
     ? (read.get(input as ReadHandle<T>) as T)
@@ -1050,6 +1102,22 @@ function createAuthoringOwner(
     nativeControlKind = kind;
     declaredCaps.add(kind);
   }
+  function linkBridgedState(handle: object, coreState: unknown, watchCore: boolean): void {
+    if (watchCore && typeof statePort?.watch === 'function') {
+      disposers.push(
+        statePort.watch(coreState, (_ctx, ev) => {
+          if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
+            if (!unchanged(coreStateValue(coreState), ev.next)) return;
+            observeDelivery(dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), [])));
+          }
+        })
+      );
+    }
+    addSync(
+      (read) => snapshot(read.get(handle as ReadHandle<unknown>)),
+      (next) => setCoreState(coreState, next)
+    );
+  }
   function checkConstrainedStateValue(state: object, value: unknown): void {
     const entry = stateConstraints.get(state);
     if (!entry) return;
@@ -1084,12 +1152,13 @@ function createAuthoringOwner(
   }
   function projectAccessibleStateValue(key: AuthoringAccessibleStateKey, raw: unknown): unknown {
     const spec = AUTHORING_ACCESSIBLE_STATE_SPECS[key];
+    const invalid = (expected: string): never => {
+      throw new TypeError(
+        `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires ${expected}`
+      );
+    };
     if (spec.kind === 'boolean') {
-      if (typeof raw !== 'boolean') {
-        throw new TypeError(
-          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a boolean value`
-        );
-      }
+      if (typeof raw !== 'boolean') invalid('a boolean value');
       return raw;
     }
     if (spec.kind === 'enum') {
@@ -1098,40 +1167,21 @@ function createAuthoringOwner(
         typeof raw !== 'string' ||
         ((!allowEmpty || raw !== '') && !(spec.values as readonly string[]).includes(raw))
       ) {
-        throw new TypeError(
-          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires one of: ${spec.values.join(', ')}`
-        );
+        invalid(`one of: ${spec.values.join(', ')}`);
       }
       return raw;
     }
     if (spec.kind === 'bool-or-enum') {
       if (typeof raw === 'boolean') return raw ? 'true' : 'false';
       if (typeof raw === 'string' && (spec.values as readonly string[]).includes(raw)) return raw;
-      throw new TypeError(
-        `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a boolean or one of: ${spec.values.join(', ')}`
-      );
+      invalid(`a boolean or one of: ${spec.values.join(', ')}`);
     }
     if (spec.kind === 'text') {
-      if (typeof raw !== 'string') {
-        throw new TypeError(
-          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a string value`
-        );
-      }
+      if (typeof raw !== 'string') invalid('a string value');
       return raw;
     }
-    if (spec.kind === 'finite-number') {
-      if (typeof raw !== 'number') {
-        throw new TypeError(
-          `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a number value`
-        );
-      }
-      return Number.isFinite(raw) ? String(raw) : '';
-    }
-    if (typeof raw !== 'number') {
-      throw new TypeError(
-        `[Authoring] asAccessible().state(${JSON.stringify(key)}) requires a number value`
-      );
-    }
+    if (typeof raw !== 'number') invalid('a number value');
+    if (spec.kind === 'finite-number') return Number.isFinite(raw) ? String(raw) : '';
     return Number.isSafeInteger(raw) ? raw : 0;
   }
   function readView(
@@ -1236,10 +1286,6 @@ function createAuthoringOwner(
       notifications.push(() => {
         if (alive) effect();
       });
-    const wrapProvidedContext = (next: unknown): JsonObject =>
-      next && typeof next === 'object' && !Array.isArray(next)
-        ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
-        : ({ value: next } as JsonObject);
     const effectItems = effects.map((effect) => () => {
       if (alive && (!shouldEmit || shouldEmit())) effect();
     });
@@ -1341,21 +1387,18 @@ function createAuthoringOwner(
         if (!Object.hasOwn(roles, options.cellRole))
           throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
         const cellStates = roles[options.cellRole]?.states;
-        if (!cellStates || cellStates[options.rowIdState] !== 'string')
-          throw new TypeError(
-            `[Authoring] anatomy.order.tableCell rowIdState ${String(options.rowIdState)} must be a string state`
-          );
-        if (options.rowSpanState !== undefined && cellStates[options.rowSpanState] !== 'number')
-          throw new TypeError(
-            `[Authoring] anatomy.order.tableCell rowSpanState ${String(options.rowSpanState)} must be a number state`
-          );
-        if (
-          options.columnSpanState !== undefined &&
-          cellStates[options.columnSpanState] !== 'number'
-        )
-          throw new TypeError(
-            `[Authoring] anatomy.order.tableCell columnSpanState ${String(options.columnSpanState)} must be a number state`
-          );
+        for (const [field, expected] of [
+          ['rowIdState', 'string'],
+          ['rowSpanState', 'number'],
+          ['columnSpanState', 'number'],
+        ] as const) {
+          const name = options[field];
+          if (name === undefined && field !== 'rowIdState') continue;
+          if (!cellStates || cellStates[name!] !== expected)
+            throw new TypeError(
+              `[Authoring] anatomy.order.tableCell ${field} ${String(name)} must be a ${expected} state`
+            );
+        }
         const rawRows = runtime?.anatomy?.order?.partsOf(family, options.rowRole) ?? [];
         const rawCells = runtime?.anatomy?.order?.partsOf(family, options.cellRole) ?? [];
         return computeTableCellCoordinates(
@@ -1520,6 +1563,23 @@ function createAuthoringOwner(
       writes.set(input.key, next);
     }
     return writes;
+  }
+  function consumeContext<T>(
+    key: ContextKey<T>,
+    optional: boolean,
+    op: string
+  ): ConsumedContext<T> {
+    ensureSetup(op);
+    assertContextKey(key, op);
+    const field = make<ConsumedContext<T>>();
+    consumed.set(field, { key, optional });
+    const off = def.context.trySubscribeAncestor(key, (run) => {
+      if (!alive) return;
+      const next = optional ? consumeOptionalValue(key, run) : consumeRequired(key, run);
+      observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
+    });
+    if (typeof off === 'function') disposers.push(off);
+    return field;
   }
   function consumeRequired(key: HostKey, run: RunHandle<PropsBaseType>) {
     const next = run.context.tryReadAncestor(key);
@@ -1820,16 +1880,8 @@ function createAuthoringOwner(
           a11y?.name(value);
           return;
         }
-        if (a11y && def.state?.string) {
-          const bridge = def.state.string(`__authoring_a11y_name_${bridgeSeq++}`, '');
-          a11y.name(bridge);
-          addSync(
-            (read) => String(resolveInput(read, value)),
-            (next) => {
-              setCoreState(bridge, String(next));
-            }
-          );
-        }
+        if (a11y && typeof def.state.string === 'function')
+          a11y.name(bridgeA11yString(value, 'name'));
       },
       part<R extends PartRoles>(
         family: AnatomyFamily<R>,
@@ -2159,39 +2211,23 @@ function createAuthoringOwner(
         }
         // The axis of the configuration in force, which is also the axis of its samples.
         let horizontal = options.mode !== 'vertical';
-        const normalizeSample = (sample: AxisInputSample): AxisSample => {
-          if (sample.phase === 'cancel') {
-            return Object.freeze({
-              generation: 0,
-              revision: 0,
-              phase: 'cancel',
-              reason: sample.reason,
-              ratioX: 0,
-              ratioY: 0,
-              deltaX: 0,
-              deltaY: 0,
-              totalX: 0,
-              totalY: 0,
-            });
-          }
-          return Object.freeze({
-            generation: 0,
-            revision: 0,
-            phase: sample.phase,
-            reason: '',
-            ratioX: horizontal ? sample.position : 0,
-            ratioY: horizontal ? 0 : sample.position,
-            deltaX: horizontal ? sample.delta : 0,
-            deltaY: horizontal ? 0 : sample.delta,
-            totalX: horizontal ? sample.totalDelta : 0,
-            totalY: horizontal ? 0 : sample.totalDelta,
-          });
-        };
         let axisSessionEpoch = 0;
         axis.on((_run, sample) => {
           if (!alive) return;
           if (sample.phase === 'start' || sample.phase === 'cancel') axisSessionEpoch++;
-          const normalized = normalizeSample(sample);
+          const isCancel = sample.phase === 'cancel';
+          const normalized = Object.freeze({
+            generation: 0,
+            revision: 0,
+            phase: sample.phase,
+            reason: isCancel ? sample.reason : '',
+            ratioX: !isCancel && horizontal ? sample.position : 0,
+            ratioY: !isCancel && !horizontal ? sample.position : 0,
+            deltaX: !isCancel && horizontal ? sample.delta : 0,
+            deltaY: !isCancel && !horizontal ? sample.delta : 0,
+            totalX: !isCancel && horizontal ? sample.totalDelta : 0,
+            totalY: !isCancel && !horizontal ? sample.totalDelta : 0,
+          });
           if (sample.phase === 'end') {
             const sessionAtEnd = axisSessionEpoch;
             observeDelivery(
@@ -2396,60 +2432,27 @@ function createAuthoringOwner(
         addSync(
           (read) => {
             const val = options.value ? read.get(options.value) : undefined;
-            const inputMode =
-              options.inputMode !== undefined ? String(resolveInput(read, options.inputMode)) : '';
-            const enterKeyHint =
-              options.enterKeyHint !== undefined
-                ? String(resolveInput(read, options.enterKeyHint))
-                : '';
-            const wrap = options.wrap !== undefined ? String(resolveInput(read, options.wrap)) : '';
-            return {
-              ...(val
-                ? val.kind === 'present'
-                  ? { valueMode: 'controlled' as const, value: val.value }
-                  : { valueMode: 'uncontrolled' as const }
-                : {}),
-              ...(options.defaultValue !== undefined
-                ? { defaultValue: String(resolveInput(read, options.defaultValue)) }
-                : {}),
-              ...(options.disabled !== undefined
-                ? { disabled: Boolean(resolveInput(read, options.disabled)) }
-                : {}),
-              ...(options.readOnly !== undefined
-                ? { readOnly: Boolean(resolveInput(read, options.readOnly)) }
-                : {}),
-              ...(options.placeholder !== undefined
-                ? { placeholder: String(resolveInput(read, options.placeholder)) }
-                : {}),
-              ...(options.required !== undefined
-                ? { required: Boolean(resolveInput(read, options.required)) }
-                : {}),
-              ...(options.autoComplete !== undefined
-                ? { autoComplete: String(resolveInput(read, options.autoComplete)) }
-                : {}),
-              ...(options.minLength !== undefined
-                ? { minLength: Number(resolveInput(read, options.minLength)) }
-                : {}),
-              ...(options.maxLength !== undefined
-                ? { maxLength: Number(resolveInput(read, options.maxLength)) }
-                : {}),
-              ...(options.name !== undefined
-                ? { name: String(resolveInput(read, options.name)) }
-                : {}),
-              ...(options.inputMode !== undefined ? { inputMode: inputMode || undefined } : {}),
-              ...(options.enterKeyHint !== undefined
-                ? { enterKeyHint: enterKeyHint || undefined }
-                : {}),
-              ...(options.lineMode === 'multiline' && options.rows !== undefined
-                ? { rows: Number(resolveInput(read, options.rows)) }
-                : {}),
-              ...(options.lineMode === 'multiline' && options.cols !== undefined
-                ? { cols: Number(resolveInput(read, options.cols)) }
-                : {}),
-              ...(options.lineMode === 'multiline' && (wrap === 'soft' || wrap === 'hard')
-                ? { wrap }
-                : {}),
-            };
+            const patch: Record<string, unknown> = val
+              ? val.kind === 'present'
+                ? { valueMode: 'controlled', value: val.value }
+                : { valueMode: 'uncontrolled' }
+              : {};
+            for (const [key, mode] of TEXT_CONTROL_SYNC_FIELDS) {
+              const raw = (options as Record<string, unknown>)[key];
+              if (raw === undefined) continue;
+              if (mode === 0) patch[key] = String(resolveInput(read, raw));
+              else if (mode === 1) patch[key] = Boolean(resolveInput(read, raw));
+              else if (mode === 2) patch[key] = Number(resolveInput(read, raw));
+              else if (mode === 3) patch[key] = String(resolveInput(read, raw)) || undefined;
+              else if (options.lineMode === 'multiline') {
+                if (mode === 4) patch[key] = Number(resolveInput(read, raw));
+                else {
+                  const wrap = String(resolveInput(read, raw));
+                  if (wrap === 'soft' || wrap === 'hard') patch[key] = wrap;
+                }
+              }
+            }
+            return patch;
           },
           (patch) => handle.sync(patch as Parameters<TextControlHandle['sync']>[0])
         );
@@ -2549,14 +2552,8 @@ function createAuthoringOwner(
               }
               if (alive && runtime && providers.length > 0) {
                 for (const provider of providers) {
-                  if (provider.current !== undefined) {
-                    const next = provider.current;
-                    const payload =
-                      next && typeof next === 'object' && !Array.isArray(next)
-                        ? ({ ...(next as Record<string, unknown>), value: next } as JsonObject)
-                        : ({ value: next } as JsonObject);
-                    runtime.context.update(provider.key, payload);
-                  }
+                  if (provider.current !== undefined)
+                    runtime.context.update(provider.key, wrapProvidedContext(provider.current));
                 }
               }
             }
@@ -2673,53 +2670,36 @@ function createAuthoringOwner(
           if (inputs.has(name)) throw new TypeError(`[Authoring] duplicate input ${name}`);
           let normalizedSpec: Field = spec;
           if ('constraints' in spec && spec.constraints !== undefined) {
-            if (spec.type === 'number') {
-              const validated = validateNumberConstraintsSpec(
-                spec.constraints,
-                `prop ${name}.constraints`
-              );
-              normalizedSpec = { ...spec, constraints: validated };
-              if ('default' in spec && spec.default !== undefined) {
-                const err = numberConstraintViolation(spec.default, validated);
-                if (err) throw new RangeError(`[Authoring] prop ${name} default: ${err}`);
-              }
-            } else if (spec.type === 'number-list') {
-              const validated = validateNumberListConstraintsSpec(
-                spec.constraints,
-                `prop ${name}.constraints`
-              );
-              normalizedSpec = { ...spec, constraints: validated };
-              if ('default' in spec && spec.default !== undefined) {
-                const err = numberListConstraintViolation(spec.default, validated);
-                if (err) throw new RangeError(`[Authoring] prop ${name} default: ${err}`);
-              }
-            } else {
+            if (spec.type !== 'number' && spec.type !== 'number-list') {
               throw new TypeError(
                 `[Authoring] prop ${name}: constraints are only supported on number and number-list props`
               );
             }
+            const isList = spec.type === 'number-list';
+            const validated = isList
+              ? validateNumberListConstraintsSpec(spec.constraints, `prop ${name}.constraints`)
+              : validateNumberConstraintsSpec(spec.constraints, `prop ${name}.constraints`);
+            normalizedSpec = { ...spec, constraints: validated } as Field;
+            if ('default' in spec && spec.default !== undefined) {
+              const err = isList
+                ? numberListConstraintViolation(spec.default, validated)
+                : numberConstraintViolation(spec.default, validated as NumberConstraints);
+              if (err) throw new RangeError(`[Authoring] prop ${name} default: ${err}`);
+            }
           } else if (
             spec.type === 'number-list' &&
             'default' in spec &&
-            spec.default !== undefined
+            spec.default !== undefined &&
+            !isNumberArray(spec.default)
           ) {
-            if (
-              !Array.isArray(spec.default) ||
-              spec.default.some((item) => typeof item !== 'number')
-            ) {
-              throw new TypeError(`[Authoring] prop ${name} default must be a number list`);
-            }
+            throw new TypeError(`[Authoring] prop ${name} default must be a number list`);
           } else if (
             spec.type === 'string-list' &&
             'default' in spec &&
-            spec.default !== undefined
+            spec.default !== undefined &&
+            !isStringArray(spec.default)
           ) {
-            if (
-              !Array.isArray(spec.default) ||
-              spec.default.some((item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item))
-            ) {
-              throw new TypeError(`[Authoring] prop ${name} default must be a string list`);
-            }
+            throw new TypeError(`[Authoring] prop ${name} default must be a string list`);
           }
           if ('empty' in spec && spec.empty !== undefined) {
             const rawSpec = spec as {
@@ -2749,26 +2729,7 @@ function createAuthoringOwner(
               );
             }
             const d = rawSpec.default;
-            if (
-              !rawSpec.optional &&
-              (rawSpec.type === 'enum'
-                ? typeof d !== 'string' ||
-                  /[\uD800-\uDFFF]/u.test(d) ||
-                  !rawSpec.options?.includes(d)
-                : rawSpec.type === 'string'
-                  ? typeof d !== 'string' || /[\uD800-\uDFFF]/u.test(d)
-                  : rawSpec.type === 'number'
-                    ? typeof d !== 'number' || !Number.isFinite(d)
-                    : rawSpec.type === 'boolean'
-                      ? typeof d !== 'boolean'
-                      : rawSpec.type === 'string-list'
-                        ? !Array.isArray(d) ||
-                          d.some(
-                            (item) => typeof item !== 'string' || /[\uD800-\uDFFF]/u.test(item)
-                          )
-                        : !Array.isArray(d) ||
-                          d.some((item) => typeof item !== 'number' || !Number.isFinite(item)))
-            ) {
+            if (!rawSpec.optional && !defaultMatchesFieldType(rawSpec.type, d, rawSpec.options)) {
               throw new TypeError(
                 `[Authoring] prop ${name} default is invalid for empty: 'fallback'`
               );
@@ -2785,23 +2746,20 @@ function createAuthoringOwner(
             normalizedSpec.optional && normalizedSpec.empty === undefined
               ? { omitUndefined: true }
               : {};
-          if (normalizedSpec.type === 'enum') {
-            def.props.define({
-              [name]: {
-                type: 'enum',
-                options: normalizedSpec.options,
-                ...defaults,
-                ...empty,
-                ...omission,
-              },
-            });
-          } else {
-            const type =
-              normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
-                ? 'any'
-                : normalizedSpec.type;
-            def.props.define({ [name]: { type, ...defaults, ...empty, ...omission } });
-          }
+          const type =
+            normalizedSpec.type === 'string-list' || normalizedSpec.type === 'number-list'
+              ? 'any'
+              : normalizedSpec.type;
+          const descriptor = {
+            type,
+            ...(normalizedSpec.type === 'enum' ? { options: normalizedSpec.options } : {}),
+            ...defaults,
+            ...empty,
+            ...omission,
+          };
+          def.props.define({
+            [name]: descriptor,
+          } as Parameters<typeof def.props.define>[0]);
         }
         return Object.freeze(fields) as Props<S>;
       },
@@ -2835,22 +2793,7 @@ function createAuthoringOwner(
           const coreState = createCoreState(name, key);
           if (coreState) {
             bridgedStates.set(key, coreState);
-            if (typeof statePort.watch === 'function') {
-              disposers.push(
-                statePort.watch(coreState, (_ctx, ev) => {
-                  if (ev.type === 'next' && alive && !unchanged(cells.get(key), ev.next)) {
-                    if (!unchanged(coreStateValue(coreState), ev.next)) return;
-                    observeDelivery(
-                      dispatch(() => publish(new Map([[key, snapshot(ev.next)]]), []))
-                    );
-                  }
-                })
-              );
-            }
-            addSync(
-              (read) => snapshot(read.get(key)),
-              (next) => setCoreState(coreState, next)
-            );
+            linkBridgedState(key, coreState, true);
           }
         }
         return key;
@@ -2869,30 +2812,10 @@ function createAuthoringOwner(
         providers.push({ key, compute });
       },
       consume<T>(key: ContextKey<T>) {
-        ensureSetup('context.consume');
-        assertContextKey(key, 'context.consume');
-        const field = make<ConsumedContext<T>>();
-        consumed.set(field, { key, optional: false });
-        const off = def.context.trySubscribeAncestor(key, (run) => {
-          if (!alive) return;
-          const next = consumeRequired(key, run);
-          observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
-        });
-        if (typeof off === 'function') disposers.push(off);
-        return field;
+        return consumeContext(key, false, 'context.consume');
       },
       consumeOptional<T>(key: ContextKey<T>) {
-        ensureSetup('context.consumeOptional');
-        assertContextKey(key, 'context.consumeOptional');
-        const field = make<ConsumedContext<Option<T>>>();
-        consumed.set(field, { key, optional: true });
-        const off = def.context.trySubscribeAncestor(key, (run) => {
-          if (!alive) return;
-          const next = consumeOptionalValue(key, run);
-          observeDelivery(dispatch(() => publish(new Map([[field, next]]), [])));
-        });
-        if (typeof off === 'function') disposers.push(off);
-        return field;
+        return consumeContext(key, true, 'context.consumeOptional') as ConsumedContext<Option<T>>;
       },
     },
     action<A extends readonly unknown[], R>(
@@ -2952,22 +2875,7 @@ function createAuthoringOwner(
           const coreState = createCoreState(name, handle);
           if (coreState) {
             def.expose.state(name, coreState as never);
-            if (initializers.has(handle) && typeof statePort.watch === 'function') {
-              disposers.push(
-                statePort.watch(coreState, (_ctx, ev) => {
-                  if (ev.type === 'next' && alive && !unchanged(cells.get(handle), ev.next)) {
-                    if (!unchanged(coreStateValue(coreState), ev.next)) return;
-                    observeDelivery(
-                      dispatch(() => publish(new Map([[handle, snapshot(ev.next)]]), []))
-                    );
-                  }
-                })
-              );
-            }
-            addSync(
-              (read) => snapshot(read.get(handle)),
-              (next) => setCoreState(coreState, next)
-            );
+            linkBridgedState(handle, coreState, initializers.has(handle));
             return;
           }
         }
