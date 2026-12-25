@@ -15,7 +15,7 @@ criteria:
       en: "A part declares its root motion once, in setup. A prototype in the older form declares it with def.feedback.motion.declareRoot and hands over new values itself; everything else is the same. The host owner of this motion is the only writer of the painted size. The element's own transform, positioning and translation stay in effect, and the centre of the box keeps its place."
   - id: C-FEEDBACK-ROOT-MOTION-0001-SIZE
     text:
-      en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow.'
+      en: 'The size is either scale, a factor, or grow, a growth of the longer layout side in CSS px with the other side in proportion. Exactly one of them is given; both or neither is an authoring error. The host reads the layout size when an input changes, never per frame. A root without a size does not grow. growAcross, only given with grow, is the growth of the other side in CSS px and takes the place of the proportion; both sides then follow the one spring, and corner radii keep their painted shape as with any other size. A part that uses grow as a cue of touch or travel sets both growths to 0 under reduced motion.'
   - id: C-FEEDBACK-ROOT-MOTION-0001-OPACITY
     text:
       en: 'opacity, from 0 to 1, follows the spring of the size, painted within that range. Below 1 it takes the place of an opacity that the author wrote; at 1 the host gives the property back. Reduced or unknown motion keeps the fade, while the size changes at once. The motion has come to rest when its springs have, or when the root has faded out; a presence that ends with the motion waits for that.'
@@ -62,6 +62,9 @@ verifies:
   tests:
     - T-FEEDBACK-ROOT-MOTION-0001
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Add growAcross, a growth of the shorter side of its own.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Add the opacity of the root and say when the motion has come to rest.

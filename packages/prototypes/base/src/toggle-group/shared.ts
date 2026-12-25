@@ -12,6 +12,7 @@ export type ToggleGroupContext = {
   value: string[];
   disabled: boolean;
   readOnly: boolean;
+  orientation: ToggleGroupOrientation;
   /** Tagged roving item id; `{ kind: 'none' }` replaces the empty-string sentinel. */
   current: Option<string>;
 };
@@ -34,12 +35,18 @@ export const TOGGLE_GROUP_FAMILY = createAnatomyFamily('base-toggle-group', {
       },
       focusSelf: true,
     },
+    /** Marks the one selected item. Where it is, the items leave that to it. */
+    indicator: {},
   },
   cardinality: {
     root: { min: 1, max: 1 },
     item: { min: 0, max: '*' },
+    indicator: { min: 0, max: 1 },
   },
-  relations: [{ kind: 'contains', parent: 'root', child: 'item' }],
+  relations: [
+    { kind: 'contains', parent: 'root', child: 'item' },
+    { kind: 'contains', parent: 'root', child: 'indicator' },
+  ],
 });
 
 export type ToggleGroupFamily =

@@ -32,6 +32,9 @@ criteria:
   - id: P-BASE-TOGGLE-GROUP-NOTIFICATION-ORDER
     text:
       en: "Reentrant requestToggle calls entered during Context or valueChange delivery do not reenter the active Root action; expose.action returns a queued Dispatch ({ status: 'queued', completion }) and queues the action for FIFO drain after the outer commit finishes. The outer valueChange publishes before queued requests commit their own atomic values and valueChange notifications in FIFO order. This is a local per-owner queue rule, not a global Context order, latest-value-only policy or guarantee for author-created infinite reentry."
+  - id: P-BASE-TOGGLE-GROUP-INDICATOR
+    text:
+      en: 'The optional Indicator is a part of the group that says where its one selected item is. offset and extent are percentages of the group along its orientation, in document order, for items of equal size; the family recipe lays the items out that way. placed is false while no item or more than one is selected. A change of the selection while it is placed is a way from one item to another; its first place, and a new place after items came or went, are not. It is hidden from accessibility, takes no input, owns no value and never measures the page.'
 openQuestions:
   - id: P-BASE-TOGGLE-GROUP-Q-ADMISSION
     question:
@@ -39,6 +42,7 @@ openQuestions:
     blocks:
       - activation:P-BASE-TOGGLE-GROUP
 sources:
+  - path: packages/prototypes/base/src/toggle-group/indicator.proto.ts
   - path: packages/prototypes/base/src/toggle-group/root.proto.ts
   - path: packages/prototypes/base/src/toggle-group/types.ts
   - path: packages/prototypes/shadcn/src/toggle-group/root.proto.ts
@@ -60,7 +64,12 @@ verifies:
   tests:
     - T-TOGGLE-GROUP-ORIENTATION-0001
     - T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001
+    - id: T-TOGGLE-GROUP-INDICATOR-0001
+      since: 0.4.0-alpha.0
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Add the Indicator, which says where the one selected item is.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Admit bounded independent Label target participation without a new naming Prop or activation owner.

@@ -1,6 +1,6 @@
 ---
 title: 'Toggle Group'
-description: '采用单层浮空玻璃容器、同心圆角与高对比回退策略的 Liquid Glass 切换按钮组。'
+description: '分段控件：标记在按住时以及移向其他选项的途中变为 Liquid Glass。'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toggle Group 将光学玻璃材质仅声明在浮空 `Root` 容器上，内部 `Item` 以无边框分段胶囊呈现，避免玻璃叠玻璃，并在水平与垂直布局中保持同心圆角几何。
+Liquid Glass Toggle Group 是带有等宽选项的平面轨道。`Indicator` 标记已选项：它以玻璃透镜的形态滑向新的选择，并在标签下方落定为不透明形状。
 
 ## 预览
 
@@ -36,15 +36,15 @@ Liquid Glass Toggle Group 将光学玻璃材质仅声明在浮空 `Root` 容器�
 
 ### 材质层次与无障碍
 
-- **单层玻璃原则**：仅 `Root` 声明 v2 `liquid-glass` 材质与高光边缘；内部 `Item` 为无边框分段，避免在玻璃容器内再次叠加玻璃材质。
-- **同心圆角**：水平排列时容器与分段均使用胶囊圆角（`rounded-full`）；垂直排列时容器为 `rounded-2xl`（16px）配 `p-1.5`（6px）内边距，内部项自动切换为同心 `rounded-[10px]`（16px − 6px）。
-- **回退与减弱动效**：设置 `material="opaque"` 或系统开启减少透明度、强制颜色模式时，保持清晰高对比的不透明表面；禁用态采用无透明衰减的高可读样式；开启减弱动态效果时自动关闭颜色过渡。
+- **仅在运动时呈现玻璃**：轨道与静止的标记为不透明或浅色填充。按住已选项时，以及标记移向新选项的途中，`Indicator` 变为玻璃透镜。
+- **尺寸**：默认轨道高 32px，标记高 28px。使用指针控件（macOS）时轨道高 24px、圆角 6px，标记为强调色的平面形状。
+- **回退与减弱动效**：`material="opaque"` 保留运动但不使用玻璃。开启减弱动态效果时，标记直接出现在新位置。轨道本身不使用材质，因此减少透明度与强制颜色模式下仍清晰可读。
 
 ## 示例
 
 ### 常规与强调层级（Regular & Prominent）
 
-使用 `variant="regular"`（默认）呈现常规浮空分段控件，或用 `variant="prominent"` 突出主操作层级。
+使用 `variant="regular"`（默认）呈现白色标记，或用 `variant="prominent"` 呈现强调色的平面标记。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toggle-group-single"
@@ -115,6 +115,10 @@ Liquid Glass Toggle Group 将光学玻璃材质仅声明在浮空 `Root` 容器�
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: '继承 Root' },
   ]}
 />
+
+### Indicator
+
+没有属性。将其放在 `Root` 中、各选项之前。没有它，或同时选中多项时，每个已选项自行绘制选中外观。
 
 ## 参考
 

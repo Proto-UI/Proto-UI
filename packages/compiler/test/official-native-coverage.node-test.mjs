@@ -159,6 +159,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     compiles: gpui,
     rejects: {
@@ -193,6 +194,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     rejects: {
       'host-lowering': [
@@ -229,6 +231,7 @@ const targets = {
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
+      'base/toggle-group/indicator',
     ],
   },
   flutter: {
@@ -264,6 +267,7 @@ const targets = {
         `${library}/toggle-group/item`,
         `${library}/toolbar/button`,
       ]),
+      'base/toggle-group/indicator',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
         `${library}/scroll-area/thumb`,
@@ -344,7 +348,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 396;
+const partCount = 398;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

@@ -289,11 +289,16 @@ describe('visible in-app canvas backdrop lease', () => {
     expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
     scope.append(host);
     const other = document.createElement('img');
-    scope.append(other);
+    host.before(other);
     vi.spyOn(other, 'getBoundingClientRect').mockReturnValue(rect(70, 30, 40, 40));
     expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
       reason: 'source-overlapping-content',
     });
+    // Only a layer proves that it is painted over the glass.
+    host.after(other);
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
+    other.style.position = 'relative';
+    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
     other.remove();
     Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 });
     expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({

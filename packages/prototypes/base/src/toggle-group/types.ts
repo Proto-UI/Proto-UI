@@ -77,3 +77,21 @@ export type ToggleGroupItemAsHookContract = {
     focusVisible: ObservedStateHandle<boolean, ToggleGroupItemProps>;
   };
 };
+
+export type ToggleGroupIndicatorProps = Record<string, never>;
+
+/** Where the selected item is, in percent of the group. */
+export type ToggleGroupIndicatorExposes = {
+  offset: ExposeState<number>;
+  extent: ExposeState<number>;
+  placed: ExposeState<boolean>;
+};
+
+export interface ToggleGroupIndicatorHookResult {
+  readonly offset: StateHandle<number>;
+  /** Exactly one item is selected, so there is something to mark. */
+  readonly placed: StateHandle<boolean>;
+  /** The last change was a choice, so the mark goes there instead of appearing there. */
+  readonly moved: StateHandle<boolean>;
+  readonly orientation: StateHandle<ToggleGroupOrientation>;
+}

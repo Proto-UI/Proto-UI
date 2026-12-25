@@ -3,6 +3,8 @@ import type {
   ToggleGroupRootExposes,
   ToggleGroupItemProps,
   ToggleGroupItemExposes,
+  ToggleGroupIndicatorProps,
+  ToggleGroupIndicatorExposes,
 } from '@proto.ui/prototypes-base/toggle-group';
 
 export type LiquidGlassToggleGroupVariant = 'regular' | 'prominent';
@@ -10,10 +12,10 @@ export type LiquidGlassToggleGroupSize = 'default' | 'sm' | 'lg';
 export type LiquidGlassToggleGroupMaterial = 'auto' | 'opaque';
 
 export interface LiquidGlassToggleGroupRootProps extends ToggleGroupRootProps {
-  /** Regular floating glass container or tinted prominent prominence level. */
+  /** `prominent` marks the selected item with the accent colour. */
   variant?: LiquidGlassToggleGroupVariant;
   size?: LiquidGlassToggleGroupSize;
-  /** Auto enhances when host backdrop support and user preferences permit. */
+  /** `opaque` keeps the mark of the selected item filled while it moves. */
   material?: LiquidGlassToggleGroupMaterial;
 }
 
@@ -25,3 +27,6 @@ export interface LiquidGlassToggleGroupItemProps extends ToggleGroupItemProps {
 }
 
 export type LiquidGlassToggleGroupItemExposes = ToggleGroupItemExposes;
+
+export type LiquidGlassToggleGroupIndicatorProps = ToggleGroupIndicatorProps;
+export type LiquidGlassToggleGroupIndicatorExposes = ToggleGroupIndicatorExposes;
