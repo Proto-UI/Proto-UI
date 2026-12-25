@@ -6,6 +6,13 @@ import 'dart:ui' show Brightness, PointerDeviceKind;
 
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, listEquals, setEquals;
+import 'package:flutter/gestures.dart'
+    show
+        PointerCancelEvent,
+        PointerDownEvent,
+        PointerMoveEvent,
+        PointerUpEvent,
+        kPrimaryButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart'
     show
@@ -427,6 +434,10 @@ final class ProtoParts<T extends Object> {
     scheduleMicrotask(() => _afterFrame = null);
     return _afterFrame = ordered;
   }
+
+  /// The context of the only mounted part of this role, or null unless exactly one is mounted.
+  BuildContext? onlyContext() =>
+      _members.length == 1 ? _members.values.first.at : null;
 
   /// The semantics identifier of the part with [key].
   String? idOf(String key) => key.isEmpty ? null : 'proto-$_id-$key';
@@ -1556,6 +1567,703 @@ Color? protoSvgColor(BuildContext context, String text, [Color? inherited]) {
     'Flutter does not support the SVG color "$text".',
   );
   return inherited;
+}
+
+/// How an axis contact starts. `directional` waits until the contact moves along the axis.
+enum ProtoAxisActivation { immediate, directional }
+
+/// Whether a moving thumb resizing the travel range cancels an active contact.
+enum ProtoAxisContactBasis { preserveStart, cancelOnExtentChange }
+
+/// Press suppression shared between one component's axis widget and its press handlers.
+final class ProtoAxisController {
+  bool _pressSuppressed = false;
+
+  /// Whether the current contact moved as an axis gesture, so a tap must not commit.
+  bool get pressSuppressed => _pressSuppressed;
+}
+
+/// One captured sample in root coordinates, mirroring the portable `AxisSample` record.
+final class ProtoAxisSample {
+  const ProtoAxisSample({
+    required this.generation,
+    required this.revision,
+    required this.phase,
+    required this.reason,
+    required this.ratioX,
+    required this.ratioY,
+    required this.deltaX,
+    required this.deltaY,
+    required this.totalX,
+    required this.totalY,
+  });
+
+  final double generation;
+  final double revision;
+  final String phase;
+  final String reason;
+  final double ratioX;
+  final double ratioY;
+  final double deltaX;
+  final double deltaY;
+  final double totalX;
+  final double totalY;
+}
+
+/// Captured pointer axis gesture over its root bounds and optional travel handle.
+final class ProtoAxis extends StatefulWidget {
+  const ProtoAxis({
+    super.key,
+    required this.controller,
+    required this.mode,
+    this.modeValue,
+    this.reverse,
+    this.disabled,
+    this.readOnly,
+    this.direction,
+    this.epoch,
+    this.activation = ProtoAxisActivation.immediate,
+    this.contactBasis = ProtoAxisContactBasis.preserveStart,
+    this.travel,
+    required this.onSample,
+    required this.child,
+  });
+
+  final ProtoAxisController controller;
+
+  /// The fixed mode: `horizontal`, `vertical`, or `both`.
+  final String mode;
+
+  /// The live mode when the axis follows an input: `horizontal` or `vertical`.
+  final String Function()? modeValue;
+  final bool Function()? reverse;
+  final bool Function()? disabled;
+  final bool Function()? readOnly;
+  final String Function()? direction;
+  final double Function()? epoch;
+  final ProtoAxisActivation activation;
+  final ProtoAxisContactBasis contactBasis;
+
+  /// The single travel handle's context, when the axis measures one.
+  final BuildContext? Function()? travel;
+  final void Function(ProtoAxisSample sample) onSample;
+  final Widget child;
+
+  @override
+  State<ProtoAxis> createState() => _ProtoAxisState();
+}
+
+enum _AxisDirection { pending, accept, yield, invalid }
+
+final class _ProtoAxisPolicy {
+  const _ProtoAxisPolicy(this.mode, this.flipX, this.flipY, this.epoch);
+
+  final String mode;
+  final bool flipX;
+  final bool flipY;
+  final double? epoch;
+
+  bool sameAs(_ProtoAxisPolicy other) =>
+      mode == other.mode &&
+      flipX == other.flipX &&
+      flipY == other.flipY &&
+      _sameAxisEpoch(epoch, other.epoch);
+}
+
+final class _ProtoAxisConfig {
+  const _ProtoAxisConfig({required this.disabled, required this.policy});
+
+  final bool disabled;
+  final _ProtoAxisPolicy policy;
+}
+
+final class _ProtoAxisMeasure {
+  const _ProtoAxisMeasure({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.basisSpan,
+    required this.travel,
+  });
+
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+  final double basisSpan;
+  final BuildContext? travel;
+}
+
+final class _ProtoAxisPending {
+  _ProtoAxisPending({
+    required this.pointer,
+    required this.downX,
+    required this.downY,
+    required this.policy,
+    required this.measure,
+    required this.horizontal,
+  });
+
+  final int pointer;
+  final double downX;
+  final double downY;
+  final _ProtoAxisPolicy policy;
+  final _ProtoAxisMeasure measure;
+  final bool horizontal;
+  _AxisDirection verdict = _AxisDirection.pending;
+  bool invalidated = false;
+}
+
+final class _ProtoAxisContact {
+  _ProtoAxisContact({
+    required this.pointer,
+    required this.policy,
+    required this.measure,
+    required this.firstX,
+    required this.firstY,
+    required this.x,
+    required this.y,
+    required this.last,
+  });
+
+  final int pointer;
+  final _ProtoAxisPolicy policy;
+  final _ProtoAxisMeasure measure;
+  final double firstX;
+  final double firstY;
+  double x;
+  double y;
+  ProtoAxisSample last;
+}
+
+bool _sameAxisEpoch(double? a, double? b) {
+  if (a == null || b == null) return a == b;
+  if (a.isNaN && b.isNaN) return true;
+  if (a == 0 && b == 0) return a.isNegative == b.isNegative;
+  return a == b;
+}
+
+double _axisMax(double a, double b) => a > b ? a : b;
+
+bool _sameAxisExtent(double a, double b) =>
+    (a - b).abs() <=
+    2.220446049250313e-16 * _axisMax(1.0, _axisMax(a.abs(), b.abs())) * 16.0;
+
+double _axisSigned(double value) => value == 0 ? 0.0 : value;
+
+/// A render box's axis-aligned global rectangle, or null when unattached, unsized, or rotated.
+({double left, double top, double width, double height})? _protoAxisBox(
+  RenderBox box,
+) {
+  if (!box.attached || !box.hasSize) return null;
+  final origin = box.localToGlobal(Offset.zero);
+  final alongX = box.localToGlobal(Offset(box.size.width, 0)) - origin;
+  final alongY = box.localToGlobal(Offset(0, box.size.height)) - origin;
+  final originX = origin.dx;
+  final originY = origin.dy;
+  final width = alongX.dx;
+  final height = alongY.dy;
+  if (!originX.isFinite ||
+      !originY.isFinite ||
+      !alongX.dx.isFinite ||
+      !alongX.dy.isFinite ||
+      !alongY.dx.isFinite ||
+      !alongY.dy.isFinite ||
+      !width.isFinite ||
+      !height.isFinite) {
+    return null;
+  }
+  if (alongX.dx <= 0 || alongY.dy <= 0) return null;
+  if (alongX.dy.abs() > 1e-6 || alongY.dx.abs() > 1e-6) return null;
+  return (left: originX, top: originY, width: width, height: height);
+}
+
+_AxisDirection _recognizeAxisDirection(bool horizontal, double dx, double dy) {
+  final main = (horizontal ? dx : dy).abs();
+  final cross = (horizontal ? dy : dx).abs();
+  if (!main.isFinite || !cross.isFinite) return _AxisDirection.invalid;
+  if (cross >= 4 && cross >= main) return _AxisDirection.yield;
+  if (main >= 4 && main > cross) return _AxisDirection.accept;
+  return _AxisDirection.pending;
+}
+
+class _ProtoAxisState extends State<ProtoAxis> with WidgetsBindingObserver {
+  final GlobalKey _rootKey = GlobalKey();
+  _ProtoAxisPending? _pending;
+  _ProtoAxisContact? _contact;
+  bool _checkScheduled = false;
+  bool _disposed = false;
+
+  static const double _generation = 1;
+  static const double _revision = 0;
+
+  bool get _cancelsOnBasisChange =>
+      widget.contactBasis == ProtoAxisContactBasis.cancelOnExtentChange;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    WidgetsBinding.instance.removeObserver(this);
+    _pending = null;
+    _contact = null;
+    widget.controller._pressSuppressed = false;
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed || _disposed) return;
+    _pending = null;
+    final held = _contact;
+    if (held == null) return;
+    _contact = null;
+    _emit(_cancelSample(held.last, 'blur'));
+  }
+
+  String _mode() {
+    final value = widget.modeValue?.call() ?? widget.mode;
+    return value == 'vertical'
+        ? 'vertical'
+        : value == 'both'
+        ? 'both'
+        : 'horizontal';
+  }
+
+  _ProtoAxisConfig _config(String mode) {
+    final reverse = widget.reverse?.call() ?? false;
+    final disabled =
+        (widget.disabled?.call() ?? false) ||
+        (widget.readOnly?.call() ?? false);
+    final rtl = (widget.direction?.call() ?? '') == 'rtl';
+    final flipX = reverse != (mode != 'vertical' && rtl);
+    return _ProtoAxisConfig(
+      disabled: disabled,
+      policy: _ProtoAxisPolicy(mode, flipX, reverse, widget.epoch?.call()),
+    );
+  }
+
+  _ProtoAxisMeasure? _measure(String mode) {
+    final rootContext = _rootKey.currentContext;
+    if (rootContext == null) return null;
+    final rootObject = rootContext.findRenderObject();
+    if (rootObject is! RenderBox) return null;
+    final rootBox = _protoAxisBox(rootObject);
+    if (rootBox == null) return null;
+    final horizontal = mode != 'vertical';
+    final vertical = mode != 'horizontal';
+    if (horizontal && !(rootBox.width > 0)) return null;
+    if (vertical && !(rootBox.height > 0)) return null;
+    final travel = widget.travel;
+    if (travel != null) {
+      if (mode == 'both') return null;
+      final travelContext = travel();
+      if (travelContext == null || !travelContext.mounted) return null;
+      final travelObject = travelContext.findRenderObject();
+      if (travelObject is! RenderBox) return null;
+      final travelBox = _protoAxisBox(travelObject);
+      if (travelBox == null) return null;
+      final handle = horizontal ? travelBox.width : travelBox.height;
+      if (!handle.isFinite || handle <= 0) return null;
+      final rootExtent = horizontal ? rootBox.width : rootBox.height;
+      final span = rootExtent - handle;
+      if (!span.isFinite || span <= 0) return null;
+      final basisRoot = horizontal
+          ? rootObject.size.width
+          : rootObject.size.height;
+      final basisTravel = horizontal
+          ? travelObject.size.width
+          : travelObject.size.height;
+      final basisSpan = basisRoot - basisTravel;
+      if (!basisSpan.isFinite || basisSpan <= 0) return null;
+      return _ProtoAxisMeasure(
+        left: horizontal ? rootBox.left + handle / 2 : rootBox.left,
+        top: vertical ? rootBox.top + handle / 2 : rootBox.top,
+        width: horizontal ? span : rootBox.width,
+        height: vertical ? span : rootBox.height,
+        basisSpan: basisSpan,
+        travel: travelContext,
+      );
+    }
+    final basisSpan = horizontal
+        ? rootObject.size.width
+        : rootObject.size.height;
+    if (!basisSpan.isFinite || basisSpan <= 0) return null;
+    return _ProtoAxisMeasure(
+      left: rootBox.left,
+      top: rootBox.top,
+      width: rootBox.width,
+      height: rootBox.height,
+      basisSpan: basisSpan,
+      travel: null,
+    );
+  }
+
+  ProtoAxisSample _sample({
+    required _ProtoAxisPolicy policy,
+    required _ProtoAxisMeasure measure,
+    required String phase,
+    required String reason,
+    required double firstX,
+    required double firstY,
+    required double previousX,
+    required double previousY,
+    required double x,
+    required double y,
+  }) {
+    final horizontal = policy.mode != 'vertical';
+    final vertical = policy.mode != 'horizontal';
+    double ratio(double value, bool flip) {
+      final clamped = value < 0
+          ? 0.0
+          : value > 1
+          ? 1.0
+          : value;
+      return flip ? 1 - clamped : clamped;
+    }
+
+    final signX = policy.flipX ? -1.0 : 1.0;
+    final signY = policy.flipY ? -1.0 : 1.0;
+    return ProtoAxisSample(
+      generation: _generation,
+      revision: _revision,
+      phase: phase,
+      reason: reason,
+      ratioX: horizontal
+          ? ratio((x - measure.left) / measure.width, policy.flipX)
+          : 0.0,
+      ratioY: vertical
+          ? ratio((y - measure.top) / measure.height, policy.flipY)
+          : 0.0,
+      deltaX: horizontal
+          ? _axisSigned(signX * (x - previousX) / measure.width)
+          : 0.0,
+      deltaY: vertical
+          ? _axisSigned(signY * (y - previousY) / measure.height)
+          : 0.0,
+      totalX: horizontal
+          ? _axisSigned(signX * (x - firstX) / measure.width)
+          : 0.0,
+      totalY: vertical
+          ? _axisSigned(signY * (y - firstY) / measure.height)
+          : 0.0,
+    );
+  }
+
+  ProtoAxisSample _cancelSample(ProtoAxisSample last, String reason) =>
+      ProtoAxisSample(
+        generation: last.generation,
+        revision: last.revision,
+        phase: 'cancel',
+        reason: reason,
+        ratioX: last.ratioX,
+        ratioY: last.ratioY,
+        deltaX: 0,
+        deltaY: 0,
+        totalX: last.totalX,
+        totalY: last.totalY,
+      );
+
+  void _emit(ProtoAxisSample sample) {
+    if (_disposed) return;
+    widget.onSample(sample);
+  }
+
+  _ProtoAxisContact _openContact(
+    int pointer,
+    _ProtoAxisPolicy policy,
+    _ProtoAxisMeasure measure,
+    double x,
+    double y,
+  ) {
+    final start = _sample(
+      policy: policy,
+      measure: measure,
+      phase: 'start',
+      reason: '',
+      firstX: x,
+      firstY: y,
+      previousX: x,
+      previousY: y,
+      x: x,
+      y: y,
+    );
+    return _ProtoAxisContact(
+      pointer: pointer,
+      policy: policy,
+      measure: measure,
+      firstX: x,
+      firstY: y,
+      x: x,
+      y: y,
+      last: start,
+    );
+  }
+
+  bool _openPending(_ProtoAxisPending pending) {
+    if (pending.invalidated) return false;
+    final mode = _mode();
+    final config = _config(mode);
+    if (config.disabled || !pending.policy.sameAs(config.policy)) return false;
+    final now = _measure(pending.policy.mode);
+    if (now == null) return false;
+    if (!identical(now.travel, pending.measure.travel)) return false;
+    if (_cancelsOnBasisChange &&
+        !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan)) {
+      return false;
+    }
+    final contact = _openContact(
+      pending.pointer,
+      pending.policy,
+      pending.measure,
+      pending.downX,
+      pending.downY,
+    );
+    _contact = contact;
+    _emit(contact.last);
+    _scheduleCheck();
+    return true;
+  }
+
+  String? _invalidation(_ProtoAxisContact held) {
+    final config = _config(_mode());
+    if (config.disabled) return 'disabled';
+    if (!held.policy.sameAs(config.policy)) return 'configuration-changed';
+    final now = _measure(held.policy.mode);
+    if (now == null) return 'invalid-geometry';
+    if (!identical(now.travel, held.measure.travel)) return 'target-replaced';
+    if (_cancelsOnBasisChange &&
+        !_sameAxisExtent(now.basisSpan, held.measure.basisSpan)) {
+      return 'basis-changed';
+    }
+    return null;
+  }
+
+  void _cancel(String reason) {
+    final held = _contact;
+    if (held == null) return;
+    _contact = null;
+    _emit(_cancelSample(held.last, reason));
+  }
+
+  void _move(_ProtoAxisContact held, Offset position) {
+    final reason = _invalidation(held);
+    if (reason != null) {
+      _cancel(reason);
+      return;
+    }
+    final x = position.dx;
+    final y = position.dy;
+    final sample = _sample(
+      policy: held.policy,
+      measure: held.measure,
+      phase: 'move',
+      reason: '',
+      firstX: held.firstX,
+      firstY: held.firstY,
+      previousX: held.x,
+      previousY: held.y,
+      x: x,
+      y: y,
+    );
+    held.x = x;
+    held.y = y;
+    held.last = sample;
+    _emit(sample);
+  }
+
+  void _end(_ProtoAxisContact held, Offset position) {
+    final reason = _invalidation(held);
+    if (reason != null) {
+      _cancel(reason);
+      return;
+    }
+    final x = position.dx;
+    final y = position.dy;
+    final sample = _sample(
+      policy: held.policy,
+      measure: held.measure,
+      phase: 'end',
+      reason: '',
+      firstX: held.firstX,
+      firstY: held.firstY,
+      previousX: held.x,
+      previousY: held.y,
+      x: x,
+      y: y,
+    );
+    held.x = x;
+    held.y = y;
+    held.last = sample;
+    _contact = null;
+    _emit(sample);
+  }
+
+  void _decidePending(_ProtoAxisPending pending, Offset position) {
+    if (pending.verdict != _AxisDirection.pending) return;
+    pending.verdict = _recognizeAxisDirection(
+      pending.horizontal,
+      position.dx - pending.downX,
+      position.dy - pending.downY,
+    );
+  }
+
+  void _acceptPending(
+    _ProtoAxisPending pending,
+    Offset position, {
+    required bool finish,
+  }) {
+    final verdict = pending.verdict;
+    if (verdict == _AxisDirection.accept || verdict == _AxisDirection.yield) {
+      widget.controller._pressSuppressed = true;
+    }
+    if (verdict == _AxisDirection.accept) {
+      final opened = _openPending(pending);
+      _pending = null;
+      if (opened) {
+        final held = _contact;
+        if (held != null) {
+          if (finish) {
+            _end(held, position);
+          } else {
+            _move(held, position);
+          }
+        }
+      }
+      return;
+    }
+    _pending = null;
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_disposed || !mounted) return;
+    if (_pending != null || _contact != null) return;
+    if (event.kind == PointerDeviceKind.mouse &&
+        (event.buttons & kPrimaryButton) == 0) {
+      return;
+    }
+    widget.controller._pressSuppressed = false;
+    final mode = _mode();
+    final config = _config(mode);
+    if (config.disabled) return;
+    final measure = _measure(mode);
+    if (measure == null) return;
+    final x = event.position.dx;
+    final y = event.position.dy;
+    if (!x.isFinite || !y.isFinite) return;
+    if (widget.activation == ProtoAxisActivation.directional) {
+      _pending = _ProtoAxisPending(
+        pointer: event.pointer,
+        downX: x,
+        downY: y,
+        policy: config.policy,
+        measure: measure,
+        horizontal: mode != 'vertical',
+      );
+      _scheduleCheck();
+      return;
+    }
+    final contact = _openContact(event.pointer, config.policy, measure, x, y);
+    _contact = contact;
+    _emit(contact.last);
+    _scheduleCheck();
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    final pending = _pending;
+    if (pending != null && pending.pointer == event.pointer) {
+      _decidePending(pending, event.position);
+      if (pending.verdict != _AxisDirection.pending) {
+        _acceptPending(pending, event.position, finish: false);
+      }
+      return;
+    }
+    final held = _contact;
+    if (held != null && held.pointer == event.pointer) {
+      _move(held, event.position);
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    final pending = _pending;
+    if (pending != null && pending.pointer == event.pointer) {
+      _decidePending(pending, event.position);
+      _acceptPending(pending, event.position, finish: true);
+      return;
+    }
+    final held = _contact;
+    if (held != null && held.pointer == event.pointer) {
+      _end(held, event.position);
+    }
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    final pending = _pending;
+    if (pending != null && pending.pointer == event.pointer) {
+      _pending = null;
+      widget.controller._pressSuppressed = false;
+      return;
+    }
+    final held = _contact;
+    if (held != null && held.pointer == event.pointer) {
+      _contact = null;
+      widget.controller._pressSuppressed = false;
+      _emit(_cancelSample(held.last, 'pointercancel'));
+    }
+  }
+
+  void _checkActive() {
+    final pending = _pending;
+    if (pending != null && !pending.invalidated) {
+      final mode = _mode();
+      final config = _config(mode);
+      if (config.disabled || !pending.policy.sameAs(config.policy)) {
+        pending.invalidated = true;
+      } else {
+        final now = _measure(pending.policy.mode);
+        if (now == null ||
+            !identical(now.travel, pending.measure.travel) ||
+            (_cancelsOnBasisChange &&
+                !_sameAxisExtent(now.basisSpan, pending.measure.basisSpan))) {
+          pending.invalidated = true;
+        }
+      }
+    }
+    final held = _contact;
+    if (held == null) return;
+    final reason = _invalidation(held);
+    if (reason != null) _cancel(reason);
+  }
+
+  void _scheduleCheck() {
+    if (_checkScheduled || _disposed || !mounted) return;
+    _checkScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkScheduled = false;
+      if (_disposed || !mounted) return;
+      _checkActive();
+      if (_contact != null || (_pending != null && !_pending!.invalidated)) {
+        _scheduleCheck();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    key: _rootKey,
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: _handlePointerDown,
+    onPointerMove: _handlePointerMove,
+    onPointerUp: _handlePointerUp,
+    onPointerCancel: _handlePointerCancel,
+    child: widget.child,
+  );
 }
 
 const _namedColors = <String, int>{

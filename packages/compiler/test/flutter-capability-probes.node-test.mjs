@@ -499,3 +499,202 @@ test('Flutter refuses non-in-app sources and unsupported material candidates at 
     );
   }
 });
+
+const axisSource = ({
+  axis = `mode: props.axisMode, disabled: props.disabled, readOnly: props.readOnly, reverse: props.reverse, direction: props.direction, epoch`,
+  setup = '',
+  callback = `def.action<[AxisSample], void>('onAxis', (run, sample) => {
+      run.set(log, sample.phase + sample.reason);
+    })`,
+} = {}) => `import { asAccessible, createAnatomyFamily, definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+const family = createAnatomyFamily('axis-probe', { roles: { root: {}, thumb: {} } });
+export default definePrototype({
+  name: 'axis-probe',
+  setup(def) {
+    const props = def.props.define({
+      axisMode: { type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' },
+      disabled: { type: 'boolean', default: false },
+      readOnly: { type: 'boolean', default: false },
+      reverse: { type: 'boolean', default: false },
+      direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
+      checked: { type: 'boolean', default: false },
+    });
+    const log = def.state.define<string>('log', { initialize: () => '' });
+    const epoch = def.state.define<number>('epoch', { initialize: () => 0 });
+    ${setup}
+    def.view.axis({ ${axis}, onSample: ${callback} });
+    return (view) => view.el('div', {}, [view.get(log)]);
+  },
+});
+`;
+
+test('Flutter lowers axis options and the AxisSample callback record natively', (t) => {
+  const dart = emitFlutter(produce(t, axisSource()));
+  assert.match(dart, /import 'proto_support\.dart';/);
+  assert.match(dart, /final ProtoAxisController _\w+ = ProtoAxisController\(\);/);
+  assert.match(dart, /ProtoAxis\(/);
+  assert.match(dart, /controller: _\w+/);
+  assert.match(dart, /mode: 'horizontal'/);
+  assert.match(dart, /modeValue: \(\) => widget\.axisMode/);
+  assert.match(dart, /reverse: \(\) => widget\.reverse/);
+  assert.match(dart, /disabled: \(\) => widget\.disabled/);
+  assert.match(dart, /readOnly: \(\) => widget\.readOnly/);
+  assert.match(dart, /direction: \(\) => widget\.direction/);
+  assert.match(dart, /epoch: \(\) => _/);
+  assert.match(dart, /activation: ProtoAxisActivation\.immediate/);
+  assert.match(dart, /contactBasis: ProtoAxisContactBasis\.preserveStart/);
+  assert.match(
+    dart,
+    /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(\s*deltaX: sample\.deltaX,\s*deltaY: sample\.deltaY,\s*generation: sample\.generation,\s*phase: sample\.phase,\s*ratioX: sample\.ratioX,\s*ratioY: sample\.ratioY,\s*reason: sample\.reason,\s*revision: sample\.revision,\s*totalX: sample\.totalX,\s*totalY: sample\.totalY,?\s*\),?\s*\);?\s*\}/
+  );
+});
+
+test('Flutter directional axis suppresses pointer press, honors travel, and leaves accessible activation alone', (t) => {
+  const dart = emitFlutter(
+    produce(
+      t,
+      axisSource({
+        axis: `mode: props.axisMode, activation: 'directional', contactBasis: 'cancel-on-extent-change', family, inputRole: 'root', geometryRole: 'root', travelRole: 'thumb', disabled: props.disabled, reverse: false, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });
+    const toggle = def.action('toggle', (run) => { run.set(log, run.get(log) + ' press'); });
+    const activate = def.action('activate', (run) => { run.set(log, run.get(log) + ' activate'); });
+    def.event.on('press.commit', toggle);
+    const a = asAccessible();
+    a.role('switch');
+    a.state('checked', props.checked);
+    a.action('activate', activate);`,
+        callback: `def.action<[AxisSample], void>('onAxis', (run, sample) => { run.set(log, sample.phase); })`,
+      })
+    )
+  );
+  assert.match(dart, /activation: ProtoAxisActivation\.directional/);
+  assert.match(dart, /contactBasis: ProtoAxisContactBasis\.cancelOnExtentChange/);
+  assert.match(dart, /travel: \(\) => [^\n]*\.onlyContext\(\)/);
+  assert.match(dart, /onSample: \(ProtoAxisSample sample\) \{\s*\w+\(\s*\w+Data\d+\(/);
+  assert.match(dart, /if \(!_axis\.pressSuppressed\)/);
+  const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
+  assert.match(semantics, /toggled:/);
+  assert.match(semantics, /onTap:/);
+  assert.doesNotMatch(semantics, /pressSuppressed/);
+});
+
+test('Flutter refuses axis configurations it cannot express without losing behavior', (t) => {
+  const directional = `mode: props.axisMode, activation: 'directional', contactBasis: 'cancel-on-extent-change', family, inputRole: 'root', geometryRole: 'root', travelRole: 'thumb', disabled: props.disabled, reverse: false, epoch`;
+  for (const [label, source, message] of [
+    [
+      'directional both',
+      axisSource({
+        axis: `mode: 'both', activation: 'directional', disabled: props.disabled, epoch`,
+      }),
+      /an axis policy for one axis on both/,
+    ],
+    [
+      'cancel basis both',
+      axisSource({
+        axis: `mode: 'both', contactBasis: 'cancel-on-extent-change', disabled: props.disabled, epoch`,
+      }),
+      /an axis policy for one axis on both/,
+    ],
+    [
+      'travel both',
+      axisSource({
+        axis: `mode: 'both', family, inputRole: 'root', geometryRole: 'root', travelRole: 'thumb', disabled: props.disabled, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });`,
+      }),
+      /an axis policy for one axis on both/,
+    ],
+    [
+      'input role',
+      axisSource({
+        axis: `mode: props.axisMode, family, inputRole: 'thumb', geometryRole: 'root', disabled: props.disabled, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });`,
+      }),
+      /an axis that listens to or measures another part/,
+    ],
+    [
+      'geometry role',
+      axisSource({
+        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'thumb', disabled: props.disabled, epoch`,
+        setup: `def.anatomy.claim(family, { role: 'root' });`,
+      }),
+      /an axis that listens to or measures another part/,
+    ],
+    [
+      'missing family claim',
+      axisSource({
+        axis: `mode: props.axisMode, family, inputRole: 'root', geometryRole: 'root', disabled: props.disabled, epoch`,
+      }),
+      /axis regions require a family the root joins/,
+    ],
+  ])
+    assert.throws(
+      () => emitFlutter(produce(t, source)),
+      (error) =>
+        error?.code === 'host-lowering' &&
+        error?.category === 'backend-missing' &&
+        message.test(error.message) &&
+        Boolean(error.source?.file),
+      `emitFlutter should refuse ${label}`
+    );
+
+  const directionalSetup = `def.anatomy.claim(family, { role: 'root' });
+    const toggle = def.action('toggle', (run) => { run.set(log, run.get(log) + ' press'); });`;
+  const track = (mutate) => {
+    const ir = produce(
+      t,
+      axisSource({
+        axis: directional,
+        setup: directionalSetup,
+      })
+    );
+    mutate(
+      ir,
+      ir.capabilities.find((cap) => cap.kind === 'axis')
+    );
+    return ir;
+  };
+  for (const [label, mutate, message] of [
+    [
+      'two callback parameters',
+      (ir, cap) => {
+        const cb = ir.behaviors.find((fn) => fn.binding.id === cap.callback);
+        cb.params.push(
+          { id: 'first', name: 'first', type: 'number', source: span },
+          { id: 'second', name: 'second', type: 'number', source: span }
+        );
+      },
+      /accepts at most one AxisSample parameter/,
+    ],
+    [
+      'non-sample callback payload',
+      (ir, cap) => {
+        cap.callback = 'zeroArg';
+        ir.behaviors.push({
+          binding: { id: 'zeroArg', name: 'zeroArg', type: 'unit', source: span },
+          phase: 'action',
+          params: [{ id: 'sample', name: 'sample', type: 'text', source: span }],
+          dependencies: [],
+          body: [{ kind: 'return', source: span }],
+        });
+      },
+      /parameter must be an AxisSample record/,
+    ],
+    [
+      'directional root activation',
+      (ir) => {
+        const toggle = ir.behaviors.find((fn) => fn.binding.name === 'toggle');
+        ir.view.activate = toggle.binding.id;
+      },
+      /directional axis with its own element activation/,
+    ],
+  ])
+    assert.throws(
+      () => emitFlutter(track(mutate)),
+      (error) =>
+        error?.code === 'host-lowering' &&
+        error?.category === 'backend-missing' &&
+        message.test(error.message) &&
+        Boolean(error.source?.file),
+      `emitFlutter should refuse ${label}`
+    );
+});

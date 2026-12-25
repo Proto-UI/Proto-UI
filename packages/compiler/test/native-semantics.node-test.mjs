@@ -208,13 +208,12 @@ test('GPUI carry bindings do not shadow the continuation parameters they read', 
   // The native captured_pair test executes both await resumptions and checks left/right.
 });
 
-test('Flutter probe declines placeholder capabilities', () => {
+test('Flutter probe declines capabilities without native lowering', () => {
   const component = localComponent();
   component.capabilities = [
     {
-      kind: 'axis',
+      kind: 'positioning',
       inputs: [],
-      mode: 'horizontal',
       callback: 'noop',
       source: component.source,
     },

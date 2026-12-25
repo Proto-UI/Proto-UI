@@ -329,6 +329,7 @@ export function appendCapabilityFields(
   const {
     focusCap,
     overlayCtrl,
+    axisCtrl,
     textCtrl,
     focusNode,
     roving,
@@ -345,6 +346,14 @@ export function appendCapabilityFields(
       type: { name: fw('OverlayPortalController') },
       name: overlayCtrl,
       init: call(name(fw('OverlayPortalController'))),
+    });
+  if (axisCtrl)
+    stateMembers.push({
+      kind: 'field',
+      mods: 'final',
+      type: { name: host.support('ProtoAxisController') },
+      name: axisCtrl,
+      init: call(name(host.support('ProtoAxisController'))),
     });
   if (textCtrl)
     stateMembers.push({

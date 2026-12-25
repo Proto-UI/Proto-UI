@@ -1,5 +1,5 @@
 /** Flutter capability wrappers, root tree finishing, and build() method assembly. */
-import type { CapabilityUse, ComponentBody, ViewNode } from '../../ir.ts';
+import { lookupDataType, type CapabilityUse, type ComponentBody, type ViewNode } from '../../ir.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
@@ -170,7 +170,12 @@ function wrapAccessibleCapability(
   }
   if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
   if (cap.callback)
-    args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
+    args.push(
+      named('onTap', {
+        kind: 'arrow',
+        value: call(lowered.entry(cap.callback)),
+      })
+    );
   if (args.length || !hidden)
     state.tree = call(name(fw('Semantics')), [...args, named('child', state.tree)]);
   if (hidden)
@@ -178,6 +183,82 @@ function wrapAccessibleCapability(
       named('excluding', hidden),
       named('child', state.tree),
     ]);
+}
+
+function wrapAxisCapability(
+  ctx: FlutterBodyContext,
+  cap: CapabilityUse<'axis'>,
+  state: FlutterWrapState
+): void {
+  const { body, lowered, host, axisCtrl } = ctx;
+  if (!axisCtrl || !cap.callback) return;
+  const args: Arg[] = [
+    named('controller', name(axisCtrl)),
+    named('mode', { kind: 'string', value: cap.mode ?? 'horizontal' }),
+  ];
+  const modeValue = capInputExpr(lowered, cap, 'mode');
+  if (modeValue) args.push(named('modeValue', { kind: 'arrow', value: modeValue }));
+  for (const key of ['reverse', 'disabled', 'readOnly', 'direction', 'epoch'] as const) {
+    const value = capInputExpr(lowered, cap, key);
+    if (value) args.push(named(key, { kind: 'arrow', value }));
+  }
+  args.push(
+    named(
+      'activation',
+      member(
+        name(host.support('ProtoAxisActivation')),
+        cap.policies?.activation === 'directional' ? 'directional' : 'immediate'
+      )
+    ),
+    named(
+      'contactBasis',
+      member(
+        name(host.support('ProtoAxisContactBasis')),
+        cap.policies?.contactBasis === 'cancel-on-extent-change'
+          ? 'cancelOnExtentChange'
+          : 'preserveStart'
+      )
+    )
+  );
+  const regions = cap.meta?.regions;
+  if (regions?.travelRole)
+    args.push(
+      named('travel', {
+        kind: 'arrow',
+        value: call(member(ctx.roleParts(regions.family, regions.travelRole), 'onlyContext')),
+      })
+    );
+  const cb = body.behaviors.find((behavior) => behavior.binding.id === cap.callback);
+  if (!cb) throw new Error(`Flutter internal error: missing axis callback ${cap.callback}.`);
+  const sampleType = { name: host.support('ProtoAxisSample') };
+  if (cb.params.length === 0) {
+    args.push(
+      named('onSample', {
+        kind: 'closure',
+        params: [{ name: '_', type: sampleType }],
+        body: [{ kind: 'expr', expr: call(lowered.entry(cb.binding.id)) }],
+      })
+    );
+  } else {
+    const paramType = cb.params[0]!.type;
+    const record = lookupDataType(ctx.lib.unit.ir.types, paramType);
+    if (!record || record.kind !== 'record')
+      throw new Error('Flutter internal error: axis callback parameter is not a record.');
+    const payload = lowered.type(paramType);
+    const value = call(
+      name(payload.name),
+      record.fields.map((field) => named(field.name, member(name('sample'), field.name)))
+    );
+    args.push(
+      named('onSample', {
+        kind: 'closure',
+        params: [{ name: 'sample', type: sampleType }],
+        body: [{ kind: 'expr', expr: call(lowered.entry(cb.binding.id), [value]) }],
+      })
+    );
+  }
+  args.push(named('child', state.tree));
+  state.tree = call(name(host.support('ProtoAxis')), args);
 }
 
 function applyFlutterCapabilityWrapper(
@@ -218,6 +299,9 @@ function applyFlutterCapabilityWrapper(
       break;
     case 'accessible':
       wrapAccessibleCapability(ctx, cap, state);
+      break;
+    case 'axis':
+      wrapAxisCapability(ctx, cap, state);
       break;
     case 'focusRoving':
       state.tree = call(name(host.support('ProtoFocus')), [

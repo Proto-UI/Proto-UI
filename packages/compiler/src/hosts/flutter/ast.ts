@@ -117,6 +117,7 @@ export interface FlutterBodyContext {
   readonly textCap: CapabilityUse<'text-control'> | undefined;
   readonly focusCap: CapabilityUse<'focus'> | undefined;
   readonly overlayCap: CapabilityUse<'overlay'> | undefined;
+  readonly axisCap: CapabilityUse<'axis'> | undefined;
   readonly focusCommand: string | undefined;
   readonly blurCommand: string | undefined;
   readonly focusPublish: string | undefined;
@@ -153,6 +154,7 @@ export interface FlutterBodyContext {
   readonly globalAttached: string;
   readonly detachInputs: string;
   readonly overlayCtrl: string;
+  readonly axisCtrl: string;
   readonly textCtrl: string;
   readonly focusNode: string;
   readonly roving: string;
@@ -193,6 +195,35 @@ export function liveCapInputs(
     const value = capInputExpr(lowered, cap, key);
     return value ? [named(key, { kind: 'arrow', value })] : [];
   });
+}
+
+/** Skip a press whose contact a directional axis recognized as a movement. */
+export function axisPressGuard(ctx: FlutterBodyContext, handler: Expr): Expr {
+  if (!ctx.axisCtrl || ctx.axisCap?.policies?.activation !== 'directional') return handler;
+  let then: Stmt[];
+  if (handler.kind === 'closure' && !handler.params?.length) {
+    then = Array.isArray(handler.body) ? handler.body : [{ kind: 'return', value: handler.body }];
+  } else if (handler.kind === 'arrow') {
+    then = [{ kind: 'expr', expr: handler.value }];
+  } else if (handler.kind === 'closure') {
+    then = [{ kind: 'expr', expr: call(handler) }];
+  } else {
+    then = [{ kind: 'expr', expr: call(handler) }];
+  }
+  return {
+    kind: 'closure',
+    body: [
+      {
+        kind: 'if',
+        cond: {
+          kind: 'unary',
+          op: '!',
+          expr: member(name(ctx.axisCtrl), 'pressSuppressed'),
+        },
+        then,
+      },
+    ],
+  };
 }
 
 export function gateExpr(lowered: DartBody, disabled: string | undefined, tap: Expr): Expr {

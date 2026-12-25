@@ -718,3 +718,252 @@ void main() {
     );
   }
 });
+
+test('Flutter axis gestures lower to ProtoAxis and run in the SDK', (t) => {
+  const immediateFile = '/virtual/axis_immediate.proto.ts';
+  const directionalFile = '/virtual/axis_directional.proto.ts';
+  const files = compile(
+    [
+      ['AxisImmediate', immediateFile, 'default'],
+      ['AxisDirectional', directionalFile, 'default'],
+    ],
+    {
+      sources: {
+        [immediateFile]: `
+import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'axis-immediate',
+  setup(def) {
+    const props = def.props.define({
+      direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
+      reverse: { type: 'boolean', default: false },
+    });
+    const phase = def.expose.event<string>('phase');
+    const reason = def.expose.event<string>('reason');
+    const ratioX = def.expose.event<number>('ratioX');
+    const ratioY = def.expose.event<number>('ratioY');
+    const deltaX = def.expose.event<number>('deltaX');
+    const deltaY = def.expose.event<number>('deltaY');
+    const totalX = def.expose.event<number>('totalX');
+    const totalY = def.expose.event<number>('totalY');
+    def.view.axis({
+      mode: 'both',
+      direction: props.direction,
+      reverse: props.reverse,
+      onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+        run.emit(phase, sample.phase);
+        run.emit(reason, sample.reason);
+        run.emit(ratioX, sample.ratioX);
+        run.emit(ratioY, sample.ratioY);
+        run.emit(deltaX, sample.deltaX);
+        run.emit(deltaY, sample.deltaY);
+        run.emit(totalX, sample.totalX);
+        run.emit(totalY, sample.totalY);
+      }),
+    });
+    return (view) => view.el('div', {}, []);
+  },
+});
+`,
+        [directionalFile]: `
+import { definePrototype, type AxisSample } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'axis-directional',
+  setup(def) {
+    const props = def.props.define({
+      disabled: { type: 'boolean', default: false },
+      direction: { type: 'enum', options: ['ltr', 'rtl'], default: 'ltr' },
+    });
+    const log = def.expose.event<string>('log');
+    def.event.on('press.commit', def.action('toggle', (run) => { run.emit(log, 'press'); }));
+    def.view.axis({
+      mode: 'horizontal',
+      activation: 'directional',
+      contactBasis: 'cancel-on-extent-change',
+      disabled: props.disabled,
+      direction: props.direction,
+      onSample: def.action<[AxisSample], void>('onAxis', (run, sample) => {
+        run.emit(log, sample.phase);
+      }),
+    });
+    return (view) => view.el('div', {}, []);
+  },
+});
+`,
+      },
+    }
+  );
+  project(
+    t,
+    'axis',
+    files,
+    `
+import 'package:ledger_probe/proto_support.dart';
+
+void main() {
+  Widget app(Widget child) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Center(child: child),
+  );
+
+  testWidgets('immediate both-axis samples preserve root coordinates and RTL flips', (tester) async {
+    final phases = <String>[];
+    final reasons = <String>[];
+    final ratioX = <double>[];
+    final ratioY = <double>[];
+    final deltaX = <double>[];
+    final deltaY = <double>[];
+    final totalX = <double>[];
+    final totalY = <double>[];
+    Widget probe({String direction = 'ltr'}) => app(SizedBox(
+      width: 200,
+      height: 50,
+      child: AxisImmediate(
+        direction: direction,
+        onPhase: phases.add,
+        onReason: reasons.add,
+        onRatioX: ratioX.add,
+        onRatioY: ratioY.add,
+        onDeltaX: deltaX.add,
+        onDeltaY: deltaY.add,
+        onTotalX: totalX.add,
+        onTotalY: totalY.add,
+      ),
+    ));
+    await tester.pumpWidget(probe());
+    await tester.pump();
+    final rect = tester.getRect(find.byType(AxisImmediate));
+    final gesture = await tester.startGesture(rect.topLeft + const Offset(20, 10));
+    await tester.pump();
+    await gesture.moveBy(const Offset(60, 20));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump();
+    expect(phases, ['start', 'move', 'end']);
+    expect(reasons, ['', '', '']);
+    expect(ratioX.map((value) => value.toStringAsFixed(2)), ['0.10', '0.40', '0.40']);
+    expect(ratioY.map((value) => value.toStringAsFixed(2)), ['0.20', '0.60', '0.60']);
+    expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '0.30', '0.00']);
+    expect(deltaY.map((value) => value.toStringAsFixed(2)), ['0.00', '0.40', '0.00']);
+    expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '0.30', '0.30']);
+    expect(totalY.map((value) => value.toStringAsFixed(2)), ['0.00', '0.40', '0.40']);
+
+    for (final list in [phases, reasons, ratioX, ratioY, deltaX, deltaY, totalX, totalY]) {
+      list.clear();
+    }
+    await tester.pumpWidget(probe(direction: 'rtl'));
+    await tester.pump();
+    final rtl = tester.getRect(find.byType(AxisImmediate));
+    final flipped = await tester.startGesture(rtl.topLeft + const Offset(20, 10));
+    await tester.pump();
+    await flipped.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await flipped.up();
+    await tester.pump();
+    expect(phases, ['start', 'move', 'end']);
+    expect(ratioX.map((value) => value.toStringAsFixed(2)), ['0.90', '0.60', '0.60']);
+    expect(ratioY.map((value) => value.toStringAsFixed(2)), ['0.20', '0.20', '0.20']);
+    expect(deltaX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '0.00']);
+    expect(totalX.map((value) => value.toStringAsFixed(2)), ['0.00', '-0.30', '-0.30']);
+  });
+
+  testWidgets('directional axis rejects cross-axis drags, drags along its axis and leaves press alone', (tester) async {
+    final log = <String>[];
+    Widget box({bool disabled = false}) => app(SizedBox(
+      width: 200,
+      height: 50,
+      child: AxisDirectional(onLog: log.add, disabled: disabled),
+    ));
+    await tester.pumpWidget(box());
+    await tester.pump();
+    final rect = tester.getRect(find.byType(AxisDirectional));
+
+    // A short cross-axis move yields before Flutter's tap slop, so only axis
+    // press suppression keeps this release from committing a press.
+    final yieldGesture = await tester.startGesture(rect.topLeft + const Offset(20, 20));
+    await yieldGesture.moveBy(const Offset(1, 5));
+    await yieldGesture.up();
+    await tester.pump();
+    expect(log, isEmpty);
+
+    await tester.tap(find.byType(AxisDirectional));
+    await tester.pump();
+    expect(log, ['press']);
+    log.clear();
+
+    final drag = await tester.startGesture(rect.topLeft + const Offset(20, 20));
+    await drag.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await drag.up();
+    await tester.pump();
+    expect(log, ['start', 'move', 'end']);
+    log.clear();
+
+    await tester.tap(find.byType(AxisDirectional));
+    await tester.pump();
+    expect(log, ['press']);
+    log.clear();
+
+    await tester.pumpWidget(box(disabled: true));
+    await tester.pump();
+    await tester.tap(find.byType(AxisDirectional));
+    await tester.pump();
+    expect(log, ['press']);
+    log.clear();
+    final disabledRect = tester.getRect(find.byType(AxisDirectional));
+    final disabledDrag = await tester.startGesture(disabledRect.topLeft + const Offset(20, 20));
+    await disabledDrag.moveBy(const Offset(60, 0));
+    await disabledDrag.up();
+    await tester.pump();
+    expect(log, isEmpty);
+  });
+
+  testWidgets('ProtoAxis travel follows the handle and cancels when its extent changes', (tester) async {
+    final controller = ProtoAxisController();
+    final samples = <String>[];
+    final thumbKey = GlobalKey();
+    var thumbWidth = 20.0;
+    late StateSetter setOuter;
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: StatefulBuilder(builder: (_, setState) {
+          setOuter = setState;
+          return ProtoAxis(
+            controller: controller,
+            mode: 'horizontal',
+            activation: ProtoAxisActivation.directional,
+            contactBasis: ProtoAxisContactBasis.cancelOnExtentChange,
+            travel: () => thumbKey.currentContext,
+            onSample: (sample) => samples.add(
+              '\${sample.phase}:\${sample.totalX.toStringAsFixed(2)}:\${sample.reason}',
+            ),
+            child: SizedBox(
+              width: 100,
+              height: 20,
+              child: Stack(children: [
+                SizedBox(key: thumbKey, width: thumbWidth, height: 20),
+              ]),
+            ),
+          );
+        }),
+      ),
+    ));
+    final rect = tester.getRect(find.byType(ProtoAxis));
+    final gesture = await tester.startGesture(rect.topLeft + const Offset(10, 10));
+    await gesture.moveBy(const Offset(40, 0));
+    await tester.pump();
+    expect(samples, ['start:0.00:', 'move:0.50:']);
+    expect(controller.pressSuppressed, isTrue);
+    setOuter(() => thumbWidth = 40);
+    await tester.pump();
+    expect(samples.last, 'cancel:0.50:basis-changed');
+    expect(samples, hasLength(3));
+    await gesture.up();
+    await tester.pump();
+    expect(samples, hasLength(3));
+  });
+}
+`
+  );
+});

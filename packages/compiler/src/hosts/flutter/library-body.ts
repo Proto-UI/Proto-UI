@@ -34,6 +34,7 @@ interface BodyFeatures {
   readonly textCap: FlutterBodyContext['textCap'];
   readonly focusCap: FlutterBodyContext['focusCap'];
   readonly overlayCap: FlutterBodyContext['overlayCap'];
+  readonly axisCap: FlutterBodyContext['axisCap'];
   readonly focusCommand: string | undefined;
   readonly blurCommand: string | undefined;
   readonly focusPublish: string | undefined;
@@ -76,6 +77,7 @@ interface BodyPrivates {
   readonly globalAttached: FlutterBodyContext['globalAttached'];
   readonly detachInputs: FlutterBodyContext['detachInputs'];
   readonly overlayCtrl: FlutterBodyContext['overlayCtrl'];
+  readonly axisCtrl: FlutterBodyContext['axisCtrl'];
   readonly textCtrl: FlutterBodyContext['textCtrl'];
   readonly focusNode: FlutterBodyContext['focusNode'];
   readonly roving: FlutterBodyContext['roving'];
@@ -107,6 +109,7 @@ function collectBodyFeatures(
   const textCap = capOf('text-control');
   const focusCap = capOf('focus');
   const overlayCap = capOf('overlay');
+  const axisCap = capOf('axis');
   const prefCap = capOf('preferences');
   const focusCommand =
     typeof focusCap?.meta?.command === 'string' ? focusCap.meta.command : undefined;
@@ -189,6 +192,7 @@ function collectBodyFeatures(
     textCap,
     focusCap,
     overlayCap,
+    axisCap,
     focusCommand,
     blurCommand,
     focusPublish,
@@ -225,6 +229,7 @@ function allocateBodyPrivates(
     textCap,
     focusCap,
     overlayCap,
+    axisCap,
     focusPublish,
     globalConnections,
     pointerGlobals,
@@ -260,6 +265,7 @@ function allocateBodyPrivates(
   const globalAttached = globalConnections.length ? takePriv('inputsAttached') : '';
   const detachInputs = globalConnections.length ? takePriv('detachInputs') : '';
   const overlayCtrl = overlayCap ? takePriv('overlayCtrl') : '';
+  const axisCtrl = features.axisCap ? takePriv('axis') : '';
   const textCtrl = textCap ? takePriv('textCtrl') : '';
   const focusNode = focusCap ? takePriv('focusNode') : '';
   const roving = capOf('focusRoving') ? takePriv('roving') : '';
@@ -332,6 +338,7 @@ function allocateBodyPrivates(
     globalAttached,
     detachInputs,
     overlayCtrl,
+    axisCtrl,
     textCtrl,
     focusNode,
     roving,
@@ -516,6 +523,7 @@ function buildBodyContext(
     globalAttached,
     detachInputs,
     overlayCtrl,
+    axisCtrl,
     textCtrl,
     focusNode,
     roving,
@@ -539,6 +547,7 @@ function buildBodyContext(
     textCap,
     focusCap,
     overlayCap,
+    axisCap,
     focusCommand,
     blurCommand,
     focusPublish,
@@ -580,6 +589,7 @@ function buildBodyContext(
     textCap,
     focusCap,
     overlayCap,
+    axisCap,
     focusCommand,
     blurCommand,
     focusPublish,
@@ -616,6 +626,7 @@ function buildBodyContext(
     globalAttached,
     detachInputs,
     overlayCtrl,
+    axisCtrl,
     textCtrl,
     focusNode,
     roving,

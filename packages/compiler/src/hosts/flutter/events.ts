@@ -2,6 +2,7 @@
 import type { EventConnection, ValueType, ViewNode } from '../../ir.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
 import {
+  axisPressGuard,
   bin,
   call,
   capInputExpr,
@@ -232,7 +233,9 @@ export function wrapLocalEvents(
       gestureArgs.push(
         named(
           group.prop,
-          group.event === 'press.commit' ? gateExpr(lowered, root?.disabled, handler) : handler
+          group.event === 'press.commit'
+            ? gateExpr(lowered, root?.disabled, axisPressGuard(ctx, handler))
+            : handler
         )
       );
     }
