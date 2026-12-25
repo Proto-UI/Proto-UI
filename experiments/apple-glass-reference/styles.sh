@@ -6,6 +6,8 @@ all="fields focus error disabled pickers dates wheel buttons search alert-1 aler
 pages=${PAGES:-$all}
 
 build Styles ui.proto.apple-glass-styles
+# Without this the keyboard starts with an introduction instead of its keys.
+xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 for page in $pages; do
   # Pages that need a finger are in StylesTouch.swift.
   if [ "$page" = touch ]; then continue; fi
