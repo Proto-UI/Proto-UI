@@ -562,6 +562,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
           getOverlay: () => ({
             configure: () => undefined,
             updatePosition: () => undefined,
+            setPortal: () => undefined,
             requestDismiss: (request: (reason: DismissReason) => void) => {
               requestDismiss = request;
             },

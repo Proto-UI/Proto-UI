@@ -266,6 +266,8 @@ class FocusModuleImpl extends ModuleBase {
       deactivate: (options?: FocusRequestOptions) => this.deactivateScope(options),
       isActive: () => this.isScopeActive(),
       configure: (patch: FocusScopeConfigPatch) => this.configureScope(patch),
+      setTrap: (trap: boolean) => this.updateScope({ trap }),
+      setLoop: (loop: boolean) => this.updateScope({ loop }),
       getRoving: () => this.getRoving(),
     };
 
@@ -1004,6 +1006,10 @@ class FocusModuleImpl extends ModuleBase {
       ...patch,
       meta: mergeMeta(this.scopeConfig.meta, patch.meta),
     });
+  }
+
+  private updateScope(patch: { trap: boolean } | { loop: boolean }): void {
+    this.scopeConfig = Object.freeze({ ...this.scopeConfig, ...patch });
   }
 
   configureRoving(patch: FocusRovingConfigPatch): void {

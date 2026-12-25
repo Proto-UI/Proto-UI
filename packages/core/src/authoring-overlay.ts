@@ -41,17 +41,7 @@ export type OverlayHost = {
   sampled(options: Options<'presence'>, sample: PresenceSample): void;
 };
 
-/** Inputs that a module takes once, during setup. */
-function constant<T extends string | number | boolean>(
-  host: OverlayHost,
-  name: string,
-  input: InputVal<T> | undefined
-): T | undefined {
-  if (host.isHandle(input))
-    throw new TypeError(`[Authoring] ${name} must be a constant in the runtime`);
-  return input as T | undefined;
-}
-const given = <T extends object>(patch: T): T =>
+const defined = <T extends object>(patch: T): T =>
   Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as T;
 
 /**
@@ -70,6 +60,15 @@ export function createOverlaySurface(host: OverlayHost) {
   let scopeOptions: FocusScopeOptions | undefined;
   let presence: ReturnType<typeof createPresence> | undefined;
 
+  /** What a module takes in setup as it is, or else through `apply` whenever the handle changes. */
+  const given = (input: InputVal<boolean> | undefined, apply: (value: boolean) => void) => {
+    if (input === undefined || !host.isHandle(input)) return input as boolean | undefined;
+    host.sync(
+      (read) => Boolean(host.resolve(read, input)),
+      (next) => apply(next as boolean)
+    );
+    return undefined;
+  };
   const show = (shown: boolean) => {
     if (layered) {
       port?.setViewActive(shown);
@@ -92,7 +91,8 @@ export function createOverlaySurface(host: OverlayHost) {
     scope = host.focus.scope();
     if (scopeOptions.entry === 'manual' || scopeOptions.entry === 'container') return;
     // `first` is the first control inside, or the layer itself when it has none.
-    scope.configure({ entryFallback: 'entry' });
+    // A layer with only plain controls inside still holds the focus.
+    scope.configure({ entryFallback: 'entry', emptyPolicy: 'container' });
     entry = host.focus.entry();
     entry.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
   };
@@ -116,7 +116,7 @@ export function createOverlaySurface(host: OverlayHost) {
   return {
     overlay(options: Options<'overlay'>) {
       layered = true;
-      const portal = constant(host, 'view.overlay portal', options.portal) ?? true;
+      const portal = given(options.portal, (next) => overlay?.setPortal(next)) ?? true;
       overlay?.configure({ portal, restore: 'none', entry: 'manual' });
       const { family } = options;
       const role = options.anchor ?? options.trigger;
@@ -191,11 +191,11 @@ export function createOverlaySurface(host: OverlayHost) {
     focusScope(options: FocusScopeOptions) {
       scopeOptions = options;
       host.focus?.scope().configure(
-        given({
+        defined({
           entry: options.entry,
           restore: options.restore,
-          trap: constant(host, 'view.focusScope trap', options.trap),
-          loop: constant(host, 'view.focusScope loop', options.loop),
+          trap: given(options.trap, (trap) => host.focus?.scope().setTrap(trap)),
+          loop: given(options.loop, (loop) => host.focus?.scope().setLoop(loop)),
         })
       );
       joinScope();
