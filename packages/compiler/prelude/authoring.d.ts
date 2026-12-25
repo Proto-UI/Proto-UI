@@ -138,6 +138,10 @@ export interface OrderedParts<R extends PartRole> {
     state: K,
     value: PropValues[RoleStates<R>[K]]
   ): OrderedParts<R>;
+  whereIn<K extends RoleStateKeysOf<R, 'string'>>(
+    state: K,
+    values: readonly PropValues[RoleStates<R>[K]][]
+  ): OrderedParts<R>;
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
     value: PropValues[RoleStates<R>[K]]

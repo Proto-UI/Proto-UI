@@ -35,7 +35,7 @@ Liquid Glass Slider 按 Apple iOS 26 的滑块实现：轨道高 6 px，白色�
 />
 
 - **材质**：旋钮静止时为白色，仅在按住时请求 `liquid-glass`。设置 `material="opaque"` 可让它始终保持白色，例如放在玻璃工具栏中时，因为目前玻璃还不能叠在其他玻璃之上。禁用状态与“降低透明度”下同样保持白色。
-- **动效**：旋钮按从 Apple 滑块实测的两组弹簧参数放大与缩小，白色则按各自的弹簧淡出与淡入。系统开启“减弱动态效果”时，尺寸直接切换。
+- **动效**：旋钮按从 Apple 滑块实测的两组弹簧参数放大与缩小，白色则按各自的弹簧淡出与淡入。系统开启“减弱动态效果”时，按住的旋钮保持原尺寸，并直接变为玻璃。
 - **拖拽与键盘**：`Track` 响应指针与触摸拖动；`Thumb` 支持方向键（水平 RTL 自动反向）、`Shift` 十倍步进、`PageUp` / `PageDown` 与 `Home` / `End`。
 - **表单集成**：在 [Field](/zh-cn/ui-libraries/liquid-glass/field/) 或 [Form](/zh-cn/ui-libraries/liquid-glass/form/) 中使用 `FieldThumb` 替代 `Thumb`，或直接使用多值 `Values Root` 汇报 `number[]`。
 

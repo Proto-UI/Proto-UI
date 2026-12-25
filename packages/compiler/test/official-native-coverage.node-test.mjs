@@ -76,6 +76,9 @@ const both = [
   ...['brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/surface/root`),
   'shadcn/card/root',
   'shadcn/input-shell/root',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/select/value`
+  ),
 ];
 const gpui = [
   ...both,
@@ -262,25 +265,20 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 349;
+const partCount = 354;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
-  'base/select/value',
   'base/toggle-group/root',
   'brutalist/dropdown/trigger',
-  'brutalist/select/value',
   'brutalist/toggle-group/root',
-  'duostrap/select/value',
   'duostrap/toggle-group/root',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
-  'liquid-glass/select/value',
   'liquid-glass/surface/root',
   'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
   'shadcn/dropdown/trigger',
-  'shadcn/select/value',
   'shadcn/toggle-group/root',
 ];
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
