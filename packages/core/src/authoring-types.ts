@@ -66,6 +66,8 @@ export type PreferenceValues = Readonly<{
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
+  /** Whether this host can blur what is behind a surface. */
+  'styleSupport.backdropBlur4px': 'supported' | 'unsupported' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',

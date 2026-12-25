@@ -53,7 +53,8 @@ export type PreferenceKey =
   | 'preference.reducedTransparency'
   | 'preference.contrast'
   | 'preference.forcedColors'
-  | 'preference.colorScheme';
+  | 'preference.colorScheme'
+  | 'styleSupport.backdropBlur4px';
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
 export type PreferenceValues = Ro<{
   'preference.reducedMotion': MotionPref;
@@ -61,6 +62,7 @@ export type PreferenceValues = Ro<{
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
+  'styleSupport.backdropBlur4px': 'supported' | 'unsupported' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
