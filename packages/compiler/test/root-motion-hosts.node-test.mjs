@@ -123,7 +123,7 @@ async function trace({ target, name }) {
     const marked = root.hasAttribute('data-touch-light');
     return { before, pressed, pulled, after: light(), own: root.style.cssText === own, marked };
   }
-  if (name === 'finger') {
+  if (name === 'finger' || name === 'glow') {
     // A real touch drags the root to the left, with and without room to scroll around it.
     root.style.cssText = 'width: 80px; height: 50px';
     const scroller = document.body.insertBefore(
@@ -147,10 +147,11 @@ async function trace({ target, name }) {
       const drawn = root.getBoundingClientRect();
       const scrolled = scroller.scrollLeft > 20;
       const pulled = drawn.x + drawn.width / 2 - box.x - 40 + scroller.scrollLeft;
+      const lit = root.hasAttribute('data-touch-light');
       await window.finger('touchEnd', []);
       await panel.release();
       await wait(900);
-      return { scrolled, pulled: pulled < -1 };
+      return { scrolled, pulled: pulled < -1, lit };
     };
     return { room: await drag('900px'), none: await drag('10px') };
   }
@@ -203,6 +204,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         pixels: emitters[target](component(BY_PIXELS)),
         touch: emitters[target](component(BY_TOUCH)),
         finger: emitters[target](component(BY_TOUCH)),
+        glow: emitters[target](component(BY_TOUCH.replace(/pull: .*\n/, ''))),
       };
       const seen = await inputTraces(touchable, target, 'Panel', modules, trace);
       const springs = {
@@ -228,8 +230,13 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         pixels: springs,
         touch,
         finger: {
-          room: { scrolled: true, pulled: false },
-          none: { scrolled: false, pulled: true },
+          room: { scrolled: true, pulled: false, lit: false },
+          none: { scrolled: false, pulled: true, lit: true },
+        },
+        // A part that is only lit keeps the finger too.
+        glow: {
+          room: { scrolled: true, pulled: false, lit: false },
+          none: { scrolled: false, pulled: false, lit: true },
         },
       });
     });

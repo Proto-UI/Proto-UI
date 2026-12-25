@@ -7,6 +7,7 @@ import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 interface Base_selectParts {
@@ -37,6 +38,7 @@ type LiquidGlassSelectSurfaceView = {
     readonly bind: (root: Element | null) => void;
     readonly rebindAnatomy: () => void;
     readonly retire: () => void;
+    readonly publishView: () => void;
 };
 class LiquidGlassSelectSurface extends HTMLElement {
     constructor() {
@@ -52,6 +54,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     set preferenceSource(value: WebPreferenceSource | undefined) {
         this.#in_preferenceSource = value;
         this.#sync?.();
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_materialProvider: MaterialHostProvider | undefined;
@@ -61,6 +64,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
     set materialProvider(value: MaterialHostProvider | undefined) {
         this.#in_materialProvider = value;
         this.#sync?.();
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -72,6 +76,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
         else if (this.#in_preferenceSource !== undefined) {
             this.#in_preferenceSource = undefined;
             this.#sync?.();
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "materialProvider"))
@@ -79,6 +84,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
         else if (this.#in_materialProvider !== undefined) {
             this.#in_materialProvider = undefined;
             this.#sync?.();
+            this.#view?.publishView();
             this.#invalidate?.();
         }
     }
@@ -114,6 +120,10 @@ class LiquidGlassSelectSurface extends HTMLElement {
             $prevDeps = $nextDeps;
             $syncEffect();
         };
+        const $motion = new RootMotion();
+        function $publishMotion(): void {
+            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+        }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
         const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
@@ -139,6 +149,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = value1))
                     $invalidate();
+                $publishMotion();
                 return committed;
             };
             if (deferAction)
@@ -153,6 +164,8 @@ class LiquidGlassSelectSurface extends HTMLElement {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
                 observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
             }, $owner.read().preferenceSource);
+            $motion.attach(_root_2, $signal);
+            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $part_fam_0.attach(_root_2, $signal, {});
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
@@ -183,6 +196,7 @@ class LiquidGlassSelectSurface extends HTMLElement {
             $geometry.land();
             this.#hostRoot.classes(["box-border rounded-[32px] shadow-xl bg-secondary text-secondary-foreground z-50 relative flex flex-col min-w-0 w-[max(var(--proto-ui-anchor-width),250px)] max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-hidden outline-none", preference_contrast === "more" || preference_forcedColors === "active" ? "border border-muted-foreground" : ""].filter(Boolean).join(" "));
             $geometry.commitRender($rendered);
+            $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
         return this.#view = {
             root: this,
@@ -205,6 +219,11 @@ class LiquidGlassSelectSurface extends HTMLElement {
                 $owner.release();
                 $part_fam_0.bind(undefined);
                 this.#hostRoot.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $motion.sync(1, 0.38, 1, undefined, undefined, preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             }
         };
     }
@@ -214,7 +233,12 @@ class LiquidGlassSelectSurface extends HTMLElement {
         if (!this.isConnected)
             return;
         const $epoch_2 = ++this.#epoch;
-        if (!this.#ctx0.subscribe(this, SELECT_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, () => this.#invalidate?.(), () => {
+        if (!this.#ctx0.subscribe(this, SELECT_AUTHORING_CONTEXT, () => $epoch_2 === this.#epoch, () => {
+            this.#view?.publishView();
+            if ($epoch_2 !== this.#epoch)
+                return;
+            this.#invalidate?.();
+        }, () => {
         }))
             return;
         let view = this.#view;

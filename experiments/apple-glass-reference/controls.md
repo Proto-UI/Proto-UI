@@ -263,7 +263,7 @@ An open menu keeps its size while a row is held. The menu of the recording is 25
 | --- | --- | --- |
 | Light, diameter / strength | 160 / 0.50 | 160 / 0.30, from the table for long shapes |
 | Pull, 80 pt to the right | 2.66 at its middle, top edge stays | none: the host places the menu with the same CSS property |
-| Labels | all paler, the red one too | all but the red one |
+| Labels | all paler, the red one too | all but red and grey ones |
 
 **Not built: hold to open.** Apple's menu button opens its menu after 0.5 s of holding. The finger can then slide to a row and let go to choose it. Ours opens when the finger lets go of the button, and a row needs a press of its own.
 
