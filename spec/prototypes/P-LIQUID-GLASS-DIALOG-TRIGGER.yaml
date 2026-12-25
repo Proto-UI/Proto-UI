@@ -40,6 +40,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Trigger Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The trigger is the large glass capsule. Its outline appears only with increased contrast or forced colours.
 tags:
   - prototype
   - liquid-glass

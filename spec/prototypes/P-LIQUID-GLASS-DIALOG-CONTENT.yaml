@@ -42,6 +42,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Content Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel takes the width and corners of the iOS 26 alert and loses its border.
 tags:
   - prototype
   - liquid-glass

@@ -284,6 +284,7 @@ function expectOpaqueFallback(unit: Unit, minimum = 4.5) {
 function expectFlatCommand(unit: Unit, minimum = 4.5) {
   expectOrdinary(unit);
   const tokens = unit.frame().style.tokens;
+  expect(tokens).toContain('font-medium');
   const role = (prefix: string) =>
     tokens
       .map((token) => token.slice(prefix.length))

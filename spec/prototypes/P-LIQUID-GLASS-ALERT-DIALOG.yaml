@@ -42,6 +42,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Alert Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The alert takes the size, corners and type of the iOS 26 alert. Its commands are flat and the mask is lighter.
 tags:
   - prototype
   - liquid-glass

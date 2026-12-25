@@ -40,6 +40,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Description Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The text takes the size and inset of an iOS 26 alert message.
 tags:
   - prototype
   - liquid-glass
