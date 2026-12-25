@@ -120,7 +120,10 @@ export function setupPopoverContent(
   accessible.relation('describedBy', {
     target: { kind: 'part', family: POPOVER_FAMILY, role: 'description', key: 'description' },
   });
-  def.rule({ when: (read) => !read.get(presence.isPresent), style: tw('hidden') });
+  def.rule({
+    when: (read) => !read.get(open) && !read.get(presence.isPresent),
+    style: tw('hidden'),
+  });
   const side = def.derive<'top' | 'right' | 'bottom' | 'left'>('side', (read) =>
     read.get(props.side)
   );

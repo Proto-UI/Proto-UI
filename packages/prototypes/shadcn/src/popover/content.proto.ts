@@ -27,6 +27,7 @@ const popoverContent = definePrototype({
     const reducedMotion = def.meta.preference('preference.reducedMotion');
     const reducedTransparency = def.meta.preference('preference.reducedTransparency');
     const forcedColors = def.meta.preference('preference.forcedColors');
+    const blur = def.meta.preference('styleSupport.backdropBlur4px');
     const panel = def.derive<boolean>(
       'panel',
       (read) => read.get(props.presentation) === 'default'
@@ -55,7 +56,8 @@ const popoverContent = definePrototype({
       when: (read) =>
         !read.get(panel) &&
         read.get(reducedTransparency) === 'no-preference' &&
-        read.get(forcedColors) === 'none',
+        read.get(forcedColors) === 'none' &&
+        read.get(blur) === 'supported',
       style: tw(POPOVER_NAVIGATION_TRANSLUCENCY),
     });
     setupPopupPanelMotion(def, popup, panel);
