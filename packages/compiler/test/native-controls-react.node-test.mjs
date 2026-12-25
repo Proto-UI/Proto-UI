@@ -338,11 +338,8 @@ test('native React file-picker and text-control lowering', async (t) => {
       (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
       'text-control on gpui'
     );
-    assert.throws(
-      () => analyzeComponent(singleEditorIr, 'flutter'),
-      (error) => error.code === 'host-lowering' && error.category === 'backend-missing',
-      'text-control callback/name on flutter'
-    );
+    for (const ir of [stateEditorIr, singleEditorIr])
+      assert.doesNotThrow(() => analyzeComponent(ir, 'flutter'));
 
     const pickerUnit = analyzeComponent(pickerIr, 'react');
     const pictureUnit = analyzeComponent(pictureIr, 'react');
