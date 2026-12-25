@@ -254,7 +254,9 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
               ? 'GPUI gives no part the pixels behind it to blur, and glass is no substitute.'
               : candidate?.fade
                 ? 'glass and the fill of the style cannot fade into each other yet.'
-                : undefined;
+                : candidate?.variant === 'lens'
+                  ? 'the lens of a held control is not drawn yet.'
+                  : undefined;
       if (reason) reject('host-lowering', cap.source, `GPUI: ${reason}`, [body.id]);
     }
     const role = accessible?.inputs.find((input) => input.name === 'role');

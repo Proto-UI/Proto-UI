@@ -3,6 +3,7 @@ import { LIQUID_GLASS_SHADER } from './liquid-glass-shader.generated';
 import type { CanvasBackdropFrame } from './source';
 
 /** One shape over one revision of the source. Lengths are CSS pixels. */
+type GlassVariant = 'regular' | 'clear' | 'lens';
 export type GlassFrame = Readonly<{
   source: Pick<CanvasBackdropFrame, 'width' | 'height' | 'pixels'> & { canvas?: HTMLCanvasElement };
   /** Left, top, width and height of the shape, as shares of the source. */
@@ -11,14 +12,17 @@ export type GlassFrame = Readonly<{
   height: number;
   radius: number;
   dpr: number;
-  variant: 'regular' | 'clear';
+  variant: GlassVariant;
+  /** How much larger the shape is shown than its element is laid out. A shadow grows with it. */
+  zoom?: number;
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
 }>;
 /** How far around a part its glass reads the backdrop, in px. The lens reads towards the middle. */
-export function glassReach(width: number, height: number, variant: 'regular' | 'clear'): number {
+export function glassReach(width: number, height: number, variant: GlassVariant): number {
+  if (variant === 'lens') return Math.ceil(3 * K.blurLens) + 1;
   const side = Math.min(width, height);
   const small = side < K.turnSide;
   const rim = small ? K.rimOutsideSmall * side : K.rimOutsideLarge;
@@ -27,7 +31,11 @@ export function glassReach(width: number, height: number, variant: 'regular' | '
 }
 export type GlassPaint = Readonly<{
   image: string;
-  shadow: string | null;
+  shadow: Readonly<{
+    shape: string;
+    color: readonly [number, number, number];
+    alpha: number;
+  }> | null;
   /** The mean colour of the picture, for a browser that shows the box before the picture. */
   color: string;
 }>;
@@ -65,6 +73,7 @@ void main() {
 const GLASS = `#version 300 es
 precision highp float;
 ${LIQUID_GLASS_SHADER}
+uniform sampler2D sharp;
 uniform sampler2D blurred;
 uniform sampler2D wideAverage;
 uniform vec2 pixels;
@@ -76,6 +85,7 @@ uniform float dpr;
 uniform float average;
 uniform bool dark;
 uniform bool clear;
+uniform bool lens;
 uniform bool tinted;
 uniform vec3 tint;
 out vec4 color;
@@ -85,21 +95,68 @@ float between(float value, float low, float high) {
   return clamp((value - low) / (high - low), 0.0, 1.0);
 }
 
+/** The depth below the edge, and the unit direction inward from there. */
+float edge(vec2 place, out vec2 inward) {
+  vec2 corner = abs(place) - (size * 0.5 - radius);
+  vec2 toward = vec2(place.x < 0.0 ? 1.0 : -1.0, place.y < 0.0 ? 1.0 : -1.0);
+  if (corner.x > 0.0 && corner.y > 0.0) {
+    inward = toward * normalize(corner);
+    return radius - length(corner);
+  }
+  inward = corner.x > corner.y ? vec2(toward.x, 0.0) : vec2(0.0, toward.y);
+  return radius - max(corner.x, corner.y);
+}
+
+/** Where red (1), green (0) and blue (-1) read the backdrop of the lens. */
+vec2 lensFrom(vec2 place, float inside, float side, float part) {
+  float zone = GLASS_LENS_ZONE_LENS * side;
+  float share = part * GLASS_LENS_SPLIT * pow(clamp(1.0 - inside / zone, 0.0, 1.0), GLASS_LENS_SPLIT_FALL);
+  vec2 at = place + share * place.yx * size / size.yx;
+  vec2 inward;
+  float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
+  float way = GLASS_LENS_REACH_LENS * side * (1.0 - sqrt(1.0 - near * near));
+  return (origin + size * 0.5 + at * GLASS_LENS_ZOOM + inward * way) / scene;
+}
+
+vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
+  float inside = max(depth, 0.0);
+  float softness = clamp(GLASS_LENS_SOFT * (1.0 - inside / (GLASS_LENS_SOFT_ZONE * side)), 0.0, 1.0);
+  vec3 local;
+  for (int channel = 0; channel < 3; channel++) {
+    vec2 from = lensFrom(place, inside, side, 1.0 - float(channel));
+    local[channel] = mix(textureLod(sharp, from, 0.0)[channel], texture(blurred, from)[channel], softness);
+  }
+  // The box under the inner shade is blurred by a formula: a soft step over the depth, moved where it is round.
+  float sigma = GLASS_LENS_INNER_BLUR * side;
+  vec2 corner = max(abs(place - vec2(0.0, GLASS_LENS_INNER_DOWN * side)) - (size * 0.5 - radius), 0.0);
+  float away = length(corner);
+  float under = radius - away - (corner.x > 0.0 ? sigma * sigma / (2.0 * max(away, sigma)) : 0.0);
+  float dim = 1.0 - GLASS_LENS_INNER * (1.0 - 1.0 / (1.0 + exp(-1.7 * under / sigma)));
+  float near = dot(local, LUMA);
+  vec3 glass = dim * clamp(GLASS_LENS_LIFT + GLASS_LENS_LUMA * near + GLASS_LENS_CHROMA * (local - near), 0.0, 1.0);
+
+  vec3 behind = texture(blurred, lensFrom(place, inside, side, 0.0)).rgb;
+  float tone = dot(behind, LUMA);
+  float facing = -dot(inward, vec2(cos(radians(GLASS_RIM_ANGLE)), sin(radians(GLASS_RIM_ANGLE))));
+  float dark = clamp(-facing, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_DARK_WIDTH, 0.0, 1.0);
+  glass = mix(glass, GLASS_LENS_RIM_DARK_LIFT + GLASS_LENS_RIM_DARK_LUMA * tone + GLASS_LENS_RIM_DARK_GAIN * behind,
+              clamp(GLASS_LENS_RIM_DARK * dark, 0.0, 1.0));
+  float light = clamp(facing + GLASS_LENS_RIM_SHIFT, 0.0, 1.0) * clamp(1.0 - inside / GLASS_LENS_RIM_LIGHT_WIDTH, 0.0, 1.0);
+  glass = mix(glass, clamp(GLASS_LENS_RIM_LIGHT_LIFT + GLASS_LENS_RIM_LIGHT_LUMA * tone + GLASS_LENS_RIM_LIGHT_GAIN * behind, 0.0, 1.0),
+              clamp(GLASS_LENS_RIM_LIGHT * light, 0.0, 1.0));
+  return clamp(glass, 0.0, 1.0);
+}
+
 void main() {
   vec2 point = vec2(gl_FragCoord.x, pixels.y - gl_FragCoord.y) / pixels * size;
   vec2 place = point - size * 0.5;
   float side = min(size.x, size.y);
-
-  vec2 corner = abs(place) - (size * 0.5 - radius);
-  vec2 toward = vec2(place.x < 0.0 ? 1.0 : -1.0, place.y < 0.0 ? 1.0 : -1.0);
-  float depth;
   vec2 inward;
-  if (corner.x > 0.0 && corner.y > 0.0) {
-    depth = radius - length(corner);
-    inward = toward * normalize(corner);
-  } else {
-    depth = radius - max(corner.x, corner.y);
-    inward = corner.x > corner.y ? vec2(toward.x, 0.0) : vec2(0.0, toward.y);
+  float depth = edge(place, inward);
+  float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
+  if (lens) {
+    color = vec4(lensColour(place, depth, inward, side) * covered, covered);
+    return;
   }
 
   float zone = min(GLASS_LENS_ZONE_MAX, (clear ? GLASS_LENS_ZONE_CLEAR : GLASS_LENS_ZONE_REGULAR) * side);
@@ -160,7 +217,6 @@ void main() {
     }
     glass = clamp(mix(glass, light, strength), 0.0, 1.0);
   }
-  float covered = clamp(depth * dpr + 0.5, 0.0, 1.0);
   color = vec4(glass * covered, covered);
 }`;
 
@@ -375,30 +431,43 @@ function createRenderer(canvas: HTMLCanvasElement) {
         source = picture(frame.source.width, frame.source.height, frame.source.pixels);
       }
       const side = Math.min(width, height);
-      const clearGlass = variant === 'clear';
+      const [clearGlass, lens] = [variant === 'clear', variant === 'lens'];
+      const plain = clearGlass || lens;
       const local = blur(
         dpr *
           (clearGlass
             ? K.blurClear
-            : mix(
-                K.blurRegularSmall,
-                K.blurRegularLarge,
-                between(side, K.blurSideSmall, K.blurSideLarge)
-              ))
+            : lens
+              ? K.blurLens
+              : mix(
+                  K.blurRegularSmall,
+                  K.blurRegularLarge,
+                  between(side, K.blurSideSmall, K.blurSideLarge)
+                ))
       );
       const small = side < K.turnSide;
-      const wide = clearGlass || small ? local : blur(dpr * K.wideBlur * side);
-      const shades = Boolean(frame.tint) && !clearGlass && scheme === 'light';
-      const average = (small && !clearGlass) || shades ? meanLuma(frame) : 0;
+      const wide = plain || small ? local : blur(dpr * K.wideBlur * side);
+      const shades = Boolean(frame.tint) && !plain && scheme === 'light';
+      const average = (small && !plain) || shades ? meanLuma(frame) : 0;
       const fill = shades ? shadeTint(frame.tint!, small, average) : frame.tint;
       const sceneWidth = width / bounds[2];
       const sceneHeight = height / bounds[3];
 
-      let shadow: string | null = null;
-      if (!clearGlass) {
+      let shadow: GlassPaint['shadow'] = null;
+      if (lens) {
+        // Shares of the side, so that the shadow of a growing part grows with it.
+        const own = side / (frame.zoom ?? 1);
+        const [down, blurred] = [K.lensShadowDown * own, 2 * K.lensShadowBlur * own];
+        const grey = 255 * K.lensShadowGrey;
+        shadow = {
+          shape: `0 ${down.toFixed(2)}px ${blurred.toFixed(2)}px`,
+          color: [grey, grey, grey],
+          alpha: K.lensShadow,
+        };
+      } else if (!clearGlass) {
         // The blur of a box shadow is twice a sigma, and its spread grows the radius as well.
         const shape = `0 ${K.shadowDown}px ${2 * K.shadowBlur}px ${K.shadowGrow}px`;
-        if (small) shadow = `${shape} rgba(0, 0, 0, ${smallShadow(scheme, average).toFixed(4)})`;
+        if (small) shadow = { shape, color: [0, 0, 0], alpha: smallShadow(scheme, average) };
         else {
           const [cover, share] =
             scheme === 'light'
@@ -406,10 +475,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
               : [K.shadowCoverDark, K.shadowWideDark];
           // `backdrop * (1 - cover) + share * wide` is a colour laid over the backdrop. The colour
           // is the wide average at the centre of the shape.
-          const over = readCentre(wide, bounds).map((channel) =>
-            ((channel * share) / cover).toFixed(1)
-          );
-          shadow = `${shape} rgba(${over.join(', ')}, ${cover})`;
+          const [red, green, blue] = readCentre(wide, bounds);
+          const over = share / cover;
+          shadow = { shape, color: [red! * over, green! * over, blue! * over], alpha: cover };
         }
       }
 
@@ -422,6 +490,9 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.bindTexture(gl.TEXTURE_2D, local.texture);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, wide.texture);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, source!.texture);
+      gl.uniform1i(glassing.at('sharp'), 2);
       gl.uniform1i(glassing.at('blurred'), 0);
       gl.uniform1i(glassing.at('wideAverage'), 1);
       gl.uniform2f(glassing.at('pixels'), canvas.width, canvas.height);
@@ -435,6 +506,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform3f(glassing.at('tint'), ...(fill ?? ([0, 0, 0] as const)));
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
+      gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.

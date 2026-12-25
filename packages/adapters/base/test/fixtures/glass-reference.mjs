@@ -2,6 +2,8 @@
 import {
   colour,
   direction,
+  edge as edgeOf,
+  lens,
   measures,
   optics,
   outsideShift,
@@ -59,18 +61,7 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
       return top * (1 - (row - r)) + low * (row - r);
     });
   };
-  const edge = (left, top) => {
-    const cornerX = Math.abs(left) - (width / 2 - radius);
-    const cornerY = Math.abs(top) - (height / 2 - radius);
-    const [toX, toY] = [left < 0 ? 1 : -1, top < 0 ? 1 : -1];
-    if (cornerX > 0 && cornerY > 0) {
-      const length = Math.hypot(cornerX, cornerY);
-      return { depth: radius - length, x: (toX * cornerX) / length, y: (toY * cornerY) / length };
-    }
-    return cornerX > cornerY
-      ? { depth: radius - cornerX, x: toX, y: 0 }
-      : { depth: radius - cornerY, x: 0, y: toY };
-  };
+  const edge = (left, top) => edgeOf({ width, height, radius }, { x: left, y: top });
 
   const margin = optics.constants['small-margin'][0] * side;
   let [total, count] = [0, 0];
@@ -96,6 +87,13 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
   if (variant === 'regular' && !tint && held !== average)
     throw new Error('This backdrop would turn it');
 
+  const sharp = scene.pixels;
+  const raw =
+    variant === 'lens' &&
+    Float32Array.from(
+      { length: 3 * scene.width * scene.height },
+      (_, i) => sharp[4 * Math.floor(i / 3) + (i % 3)] / 255
+    );
   const fill =
     tint && variant === 'regular' ? tintFill({ scheme, side, average }, tint) : (tint ?? null);
 
@@ -108,6 +106,13 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
       const [left, top] = [(column + 0.5) / scale, (row + 0.5) / scale];
       const place = { x: left - width / 2, y: top - height / 2 };
       const { depth, ...inward } = edge(place.x, place.y);
+      depths[row * columns + column] = depth;
+      if (variant === 'lens') {
+        const at = (image) => (dx, dy) => sample(image, x + width / 2 + dx, y + height / 2 + dy);
+        const seen = lens({ width, height, radius }, place, at(raw), at(local));
+        colours.set(seen, 3 * (row * columns + column));
+        continue;
+      }
       const inside = Math.max(0, depth);
       const to = direction(variant, inward, place, { width, height });
       const length = shift(sizes, inside);
@@ -125,7 +130,6 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
         withRim({ variant: kind, look }, glass, seen, strength),
         3 * (row * columns + column)
       );
-      depths[row * columns + column] = depth;
     }
   return {
     columns,

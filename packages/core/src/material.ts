@@ -4,7 +4,8 @@ import type { Spring } from './spring';
 export type MaterialCandidate =
   | Readonly<{
       intent: 'liquid-glass';
-      variant?: 'regular' | 'clear';
+      /** `lens` is the glass of a control under a finger: sharp inside, bent at its edge. */
+      variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */
       fade?: Readonly<{ in: Spring; out: Spring }>;
@@ -75,7 +76,7 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
   const result = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint', 'fade']);
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', [], 'liquid-glass material intent');
-    choice(result, 'variant', ['regular', 'clear'], 'liquid-glass variant');
+    choice(result, 'variant', ['regular', 'clear', 'lens'], 'liquid-glass variant');
     choice(result, 'tint', ['style-fill'], 'liquid-glass tint');
     if (Object.hasOwn(result, 'deformation')) {
       const press = record(result.deformation, ['kind', 'phase'], ['contact']);

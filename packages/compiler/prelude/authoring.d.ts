@@ -455,7 +455,7 @@ export type MaterialSourceRequest = Ro<
 export type MaterialCandidate =
   | {
       intent: 'liquid-glass';
-      variant?: 'regular' | 'clear';
+      variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };

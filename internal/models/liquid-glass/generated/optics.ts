@@ -17,6 +17,64 @@ export const LIQUID_GLASS_OPTICS = {
   lensContinuousCorner: 1.528,
   /** large regular glass only: weight of the direction to the centre beside the inward direction */
   lensPull: 0.9,
+  /** of the shorter side */
+  lensZoneLens: 0.195,
+  /** of the shorter side */
+  lensReachLens: 0.4855,
+  /** pt, sigma of the blurred backdrop near the edge */
+  blurLens: 0.9286,
+  /** how far from the middle the backdrop is read, of the place itself */
+  lensZoom: 1.0047,
+  /** red and blue read beside the pixel by this share of the place turned a quarter */
+  lensSplit: 0.0423,
+  /** power of the fall of lens-split over the zone */
+  lensSplitFall: 0.5,
+  /** of the shorter side: where the blurred backdrop begins */
+  lensSoftZone: 0.2664,
+  /** its share at the edge; above 1 it is all of it before the edge */
+  lensSoft: 1.6545,
+  /** level */
+  lensLift: 0.098,
+  /** gain of the local luma */
+  lensLuma: 0.87,
+  /** gain of the local chroma */
+  lensChroma: 0.98,
+  /** share of the light lost inside the edge */
+  lensInner: 0.113,
+  /** sigma, of the shorter side */
+  lensInnerBlur: 0.0808,
+  /** of the shorter side */
+  lensInnerDown: 0.202,
+  /** added to the facing of the light side, which so reaches round the shape */
+  lensRimShift: 0.3663,
+  /** pt */
+  lensRimLightWidth: 0.9725,
+  /** strength at the edge */
+  lensRimLight: 1.3121,
+  /** level */
+  lensRimLightLift: 0.4245,
+  /** per channel of the blurred backdrop */
+  lensRimLightGain: 0.6782,
+  /** gain of its luma */
+  lensRimLightLuma: -0.1188,
+  /** pt */
+  lensRimDarkWidth: 1.047,
+  /** strength at the edge */
+  lensRimDark: 1.8815,
+  /** level */
+  lensRimDarkLift: -0.3497,
+  /** per channel of the blurred backdrop */
+  lensRimDarkGain: 1.5872,
+  /** gain of its luma */
+  lensRimDarkLuma: -1.1966,
+  /** strength of the grey under the lens */
+  lensShadow: 0.2078,
+  /** level */
+  lensShadowGrey: 0.4154,
+  /** sigma, of the shorter side */
+  lensShadowBlur: 0.1572,
+  /** of the shorter side */
+  lensShadowDown: 0.1879,
   /** pt, sigma */
   blurClear: 1.4,
   /** pt, sigma up to blur-side-small */

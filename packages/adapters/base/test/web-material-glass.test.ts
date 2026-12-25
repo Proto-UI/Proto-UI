@@ -120,7 +120,7 @@ beforeEach(() => {
   let picture = 0;
   program.render.mockReset().mockImplementation(() => ({
     image: `data:image/png;base64,${++picture}`,
-    shadow: '0 8px 24px 10px rgba(0, 0, 0, 0.08)',
+    shadow: { shape: '0 8px 24px 10px', color: [0, 0, 0] as const, alpha: 0.08 },
     color: 'rgb(200, 210, 220)',
   }));
   Object.defineProperty(HTMLImageElement.prototype, 'decode', {
