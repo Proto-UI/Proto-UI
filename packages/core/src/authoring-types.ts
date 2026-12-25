@@ -841,6 +841,7 @@ export type PressCommitFacts = Readonly<{
 type PointerInput = `pointer.${'down' | 'move' | 'up' | 'cancel' | 'enter' | 'leave'}`;
 type KeyInput = 'key.down' | 'key.up';
 type PressInput = `press.${'start' | 'end' | 'cancel' | 'commit'}`;
+type HostInput = 'host:dblclick';
 export type InputEvent = PointerInput | KeyInput | PressInput;
 type FactArgs<E extends InputEvent> = E extends PointerInput
   ? [facts: PointerFacts]
@@ -859,6 +860,7 @@ export interface InputResponse<E extends InputEvent> {
 }
 
 export interface EventDefinition {
+  on(event: HostInput, action: ActionHandle<[], void>): void;
   on<E extends InputEvent, Args extends [] | FactArgs<E>>(
     event: E,
     action: ActionHandle<Args, void>,
@@ -866,7 +868,7 @@ export interface EventDefinition {
   ): void;
   on<const E extends string, Args extends readonly unknown[], Out>(
     event: E,
-    action: E extends InputEvent ? never : ActionHandle<Args, Out>
+    action: E extends InputEvent | HostInput ? never : ActionHandle<Args, Out>
   ): void;
   onGlobal<E extends PointerInput | KeyInput, Args extends [] | FactArgs<E>>(
     event: E,
