@@ -4,7 +4,8 @@ import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared
 import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
-import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
+import { composeFlatBackdrop } from './flat-boxes';
+import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
 import {
   releaseWebMaterialPaintFootprint,
   updateWebMaterialPaintReservation,
@@ -116,6 +117,8 @@ type Admission =
       kind: 'glass';
       fill: OpaqueRgba;
       frame: GlassFrame;
+      place: Extract<ReturnType<typeof inspectCanvasBackdrop>, { valid: true }>;
+      revision: number;
       /** The part and its look. A picture of another revision of the source may stay until the next one. */
       look: string;
       /** The authored colours that the picture stands for. */
@@ -302,10 +305,13 @@ function bindDocument(
           )
         : null;
     const source: CanvasBackdropFrame | null = options.source.current();
-    const place = inspectCanvasBackdrop(host, source);
-    const fresh =
+    const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
+    const place = inspectCanvasBackdrop(host, source, glassReach(rect.width, rect.height, variant));
+    const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
-    if (fresh) revisions.source = source.revision;
+    if (newest) revisions.source = source.revision;
+    // A box that covers the part needs no scene.
+    const fresh = newest || (place.valid && place.covered);
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
     const radius = round
@@ -323,12 +329,15 @@ function bindDocument(
       finalStyle: resolved,
       geometry: { width: rect.width, height: rect.height, radius, dpr, axisAligned: round },
       preferences: prefs,
-      source: source && {
-        kind: 'in-app-backdrop',
-        current: fresh && place.valid,
-        sameScope: place.valid,
-        excludesOwnOutput: place.valid,
-      },
+      source:
+        source || place.valid
+          ? {
+              kind: 'in-app-backdrop',
+              current: fresh && place.valid,
+              sameScope: place.valid,
+              excludesOwnOutput: place.valid,
+            }
+          : null,
       provider: {
         backend: 'self-optical',
         profile: PROFILE,
@@ -348,7 +357,7 @@ function bindDocument(
     report('materialMotion', policy.effectiveMotion ?? undefined);
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
     const colors = JSON.stringify([fill, foreground]);
-    if (policy.decision !== 'eligible' || !source || !place.valid || !glass || !palette.scheme)
+    if (policy.decision !== 'eligible' || !place.valid || !glass || !palette.scheme)
       return {
         kind: 'fallback',
         fill,
@@ -364,26 +373,33 @@ function bindDocument(
           (!frame.material.candidates.length && painted?.colors === colors),
       };
     const optical: GlassFrame = {
-      source,
+      source: source!,
       bounds: place.bounds,
       width: rect.width,
       height: rect.height,
       radius,
       dpr,
-      variant: glass.variant ?? 'regular',
+      variant,
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
     // Lets a picture outlive a move, a resize or a new source, but not a change of its appearance.
-    const { variant, scheme, tint } = optical;
+    const { scheme, tint } = optical;
     const look = JSON.stringify([frame.view, variant, scheme, tint]);
     return {
       kind: 'glass',
       fill,
       frame: optical,
+      place,
+      revision: place.covered ? 0 : source!.revision,
       look,
       colors,
-      key: JSON.stringify([look, source.revision, { ...optical, source: null }]),
+      key: JSON.stringify([
+        look,
+        place.covered ? place.reason : source!.revision,
+        place.signature,
+        { ...optical, source: null },
+      ]),
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
@@ -456,9 +472,28 @@ function bindDocument(
     report('materialNotes', admission.notes.join(' ') || undefined);
     report('materialBackend', 'self-optical');
     report('materialProfile', PROFILE);
-    report('materialSource', 'visible-app-canvas');
-    report('materialSourceRevision', String(admission.frame.source.revision));
+    report('materialSource', admission.place.reason);
+    report('materialSourceRevision', String(admission.revision));
     report('materialFrame', String(++paints));
+  }
+
+  /** Draws what lies between the scene and the part into the picture that the glass reads. */
+  function withFlatBoxes({ frame, place }: Extract<Admission, { kind: 'glass' }>): GlassFrame {
+    if (!place.covered && !place.boxes.length) return frame;
+    const { target, limit, area, boxes, covered } = place;
+    const scene = covered ? null : frame.source.canvas!;
+    const drawn = composeFlatBackdrop(document, scene, limit, area, boxes, frame.dpr);
+    const [across, down] = [frame.dpr / drawn.width, frame.dpr / drawn.height];
+    return {
+      ...frame,
+      source: drawn,
+      bounds: [
+        (target.left - drawn.left) * across,
+        (target.top - drawn.top) * down,
+        target.width * across,
+        target.height * down,
+      ],
+    };
   }
 
   function show(frame: VisualFeedbackFrame) {
@@ -487,7 +522,7 @@ function bindDocument(
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
-      paint = program.render(admission.frame);
+      paint = program.render(withFlatBoxes(admission));
     } catch (error) {
       pending = null;
       return refuse(error instanceof Error ? error.message : 'optical-render-failed');

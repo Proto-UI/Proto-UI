@@ -51,6 +51,9 @@ jobs:
           node --test scripts/ci/test/cycle-job-inventory.test.mjs scripts/ci/test/cycle-report.test.mjs scripts/ci/test/check-pr-base-and-reverts.test.mjs scripts/ci/test/collect-cycle-history.test.mjs scripts/test/run-production-browser-shard.test.mjs
           node scripts/ci/check-ci-schedule.mjs
 
+      - name: Test Vercel deployment cleanup planner
+        run: node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs
+
   # Lightweight PR compile/lint checks run on pull_request so internal PRs can
   # merge linearly without waiting on multi-hour suites; heavy integration,
   # full Astro/browser, Rust, and release suites run on the scheduled
