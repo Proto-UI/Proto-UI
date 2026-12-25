@@ -1,0 +1,45 @@
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { createElement, useInsertionEffect, useLayoutEffect, useState } from "react";
+export interface MotionProbeProps {
+    readonly scale?: number;
+    readonly opacity?: number;
+    readonly response?: number;
+    readonly damping?: number;
+    readonly pull?: number;
+    readonly light?: number;
+}
+function MotionProbe(props: MotionProbeProps) {
+    const [$bindView] = useState(() => bindViewEpoch((_root, $signal) => {
+        $motion.attach(_root, $signal);
+        {
+            const $inputs = $owner.read();
+            $motion.sync($inputs.scale, $inputs.response, $inputs.damping, undefined, $inputs.pull, $inputs.light, $inputs.opacity);
+        }
+    }));
+    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    const scale = Object.hasOwn(props, "scale") ? readNumber(props.scale, "MotionProbe.scale") : 1;
+    const opacity = Object.hasOwn(props, "opacity") ? readNumber(props.opacity, "MotionProbe.opacity") : 1;
+    const response = Object.hasOwn(props, "response") ? readNumber(props.response, "MotionProbe.response") : 0.4;
+    const damping = Object.hasOwn(props, "damping") ? readNumber(props.damping, "MotionProbe.damping") : 1;
+    const pull = Object.hasOwn(props, "pull") ? readNumber(props.pull, "MotionProbe.pull") : 0;
+    const light = Object.hasOwn(props, "light") ? readNumber(props.light, "MotionProbe.light") : 0;
+    const $owner = useRetainedInputs({
+        scale: scale,
+        opacity: opacity,
+        response: response,
+        damping: damping,
+        pull: pull,
+        light: light
+    });
+    const [$motion] = useState(() => new RootMotion());
+    useLayoutEffect(() => {
+        $motion.sync(scale, response, damping, undefined, pull, light, opacity);
+    });
+    return createElement("div", {
+        ref: $bindView
+    }, "content");
+}
+export { MotionProbe };

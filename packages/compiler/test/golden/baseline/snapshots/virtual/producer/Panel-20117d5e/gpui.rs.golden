@@ -12,7 +12,7 @@
 )]
 mod __pui_generated {
     use ::gpui as g;
-    use ::proto_ui_gpui_support::ActionOutcome;
+    use ::proto_ui_gpui_support::{self as p, ActionOutcome};
 
     type Cx<'a, T> = g::Context<'a, T>;
     type Str = g::SharedString;
@@ -43,6 +43,7 @@ mod __pui_generated {
         style_projection: Option<Box<dyn Fn(&PanelProjection, &mut Sty)>>,
         field_0: String,
         field_1: f64,
+        preferences: (&'static str,),
     }
 
     impl Panel {
@@ -54,6 +55,7 @@ mod __pui_generated {
                 style_projection: None,
                 field_0,
                 field_1,
+                preferences: ("unknown",),
             }
         }
 
@@ -74,6 +76,11 @@ mod __pui_generated {
             ActionOutcome::Committed
         }
 
+        fn __pui_action_5(&mut self, cx: &mut Cx<Self>, arg_0: String) -> ActionOutcome {
+            self.field_0 = arg_0;
+            ActionOutcome::Committed
+        }
+
         fn __pui_fn_1(arg_0: f64) -> f64 {
             if arg_0 <= 0.0 {
                 return 0.0;
@@ -84,12 +91,25 @@ mod __pui_generated {
     }
 
     impl g::Render for Panel {
-        fn render(&mut self, _window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
             use g::InteractiveElement as _;
             use g::IntoElement as _;
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
+            let preferences = (p::contrast(cx),);
+            if self.preferences != preferences {
+                self.preferences = preferences;
+                p::dispatch_action(
+                    true,
+                    self,
+                    cx,
+                    move |__pui_v, __pui_c| {
+                        __pui_v.__pui_action_5(__pui_c, String::from(preferences.0))
+                    },
+                    |_, _| {},
+                );
+            }
             let text_1 = Str::from(if Self::__pui_fn_1(3.0) > 2.0 {
                 String::from("deep")
             } else {

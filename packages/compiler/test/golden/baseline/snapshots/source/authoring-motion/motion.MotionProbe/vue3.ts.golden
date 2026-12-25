@@ -1,0 +1,84 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import { type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, shallowRef } from "vue";
+const MotionProbe = defineComponent({
+    name: "MotionProbe",
+    props: {
+        scale: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        },
+        opacity: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        },
+        response: {
+            type: Number as unknown as PropType<number>,
+            default: 0.4
+        },
+        damping: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        },
+        pull: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        light: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        }
+    },
+    setup(props) {
+        const $owner = new LiveInputs(() => ({
+            scale: props.scale as unknown === undefined ? 1 : readNumber(props.scale, "MotionProbe.scale"),
+            opacity: props.opacity as unknown === undefined ? 1 : readNumber(props.opacity, "MotionProbe.opacity"),
+            response: props.response as unknown === undefined ? 0.4 : readNumber(props.response, "MotionProbe.response"),
+            damping: props.damping as unknown === undefined ? 1 : readNumber(props.damping, "MotionProbe.damping"),
+            pull: props.pull as unknown === undefined ? 0 : readNumber(props.pull, "MotionProbe.pull"),
+            light: props.light as unknown === undefined ? 0 : readNumber(props.light, "MotionProbe.light")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $motion = new RootMotion();
+        const $commitView = () => {
+            $motion.sync($renderInputs.scale, $renderInputs.response, $renderInputs.damping, undefined, $renderInputs.pull, $renderInputs.light, $renderInputs.opacity);
+        };
+        $motion.sync($initialInputs.scale, $initialInputs.response, $initialInputs.damping, undefined, $initialInputs.pull, $initialInputs.light, $initialInputs.opacity);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $motion.attach(_root, $signal);
+            {
+                const $inputs = $owner.read();
+                $motion.sync($inputs.scale, $inputs.response, $inputs.damping, undefined, $inputs.pull, $inputs.light, $inputs.opacity);
+            }
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onUpdated(() => {
+            $commitView();
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+            $commitView();
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        return () => {
+            $renderInputs = $owner.read();
+            return h("div", {
+                ref: $bindView
+            }, ["content"]);
+        };
+    }
+});
+export { MotionProbe };

@@ -43,6 +43,7 @@ pub mod native_local_counter;
 pub mod native_panel;
 pub mod native_panel_b;
 pub mod native_styled_panel;
+pub mod motion_probes;
 pub mod observer_probe;
 pub mod observer_task;
 pub mod official;

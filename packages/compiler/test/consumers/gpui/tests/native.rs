@@ -17,6 +17,7 @@ mod host_bindings;
 mod keyed_task_source;
 mod list_detail_edit;
 mod literal_values;
+mod motion;
 mod observer_probe;
 mod official_button;
 mod official_checkbox;

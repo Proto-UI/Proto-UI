@@ -1,0 +1,130 @@
+#[allow(
+    non_snake_case,
+    non_camel_case_types,
+    non_upper_case_globals,
+    unused_variables,
+    unused_mut,
+    unused_imports,
+    unused_parens,
+    dead_code,
+    unreachable_code,
+    unreachable_patterns
+)]
+mod __pui_generated {
+    use ::gpui as g;
+    use ::proto_ui_gpui_support as p;
+
+    type Cx<'a, T> = g::Context<'a, T>;
+    type Str = g::SharedString;
+    type Sty = g::StyleRefinement;
+
+    #[derive(Clone, Debug)]
+    pub struct MotionProbeProps {
+        pub scale: f64,
+        pub opacity: f64,
+        pub response: f64,
+        pub damping: f64,
+        pub pull: f64,
+        pub light: f64,
+    }
+
+    impl MotionProbeProps {
+        pub fn new() -> Self {
+            Self {
+                scale: 1.0,
+                opacity: 1.0,
+                response: 0.4,
+                damping: 1.0,
+                pull: 0.0,
+                light: 0.0,
+            }
+        }
+    }
+
+    impl Default for MotionProbeProps {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    #[derive(Clone, Debug)]
+    pub struct MotionProbeProjection {}
+
+    impl MotionProbeProjection {}
+
+    pub struct MotionProbe {
+        props: MotionProbeProps,
+        style_projection: Option<Box<dyn Fn(&MotionProbeProjection, &mut Sty)>>,
+    }
+
+    impl MotionProbe {
+        pub fn new(props: MotionProbeProps) -> Self {
+            Self {
+                props,
+                style_projection: None,
+            }
+        }
+
+        pub fn with_style_projection(
+            mut self,
+            s: impl Fn(&MotionProbeProjection, &mut Sty) + 'static,
+        ) -> Self {
+            self.style_projection = Some(Box::new(s));
+            self
+        }
+
+        pub fn projection(&self) -> MotionProbeProjection {
+            MotionProbeProjection {}
+        }
+
+        pub fn set_props(&mut self, props: MotionProbeProps, cx: &mut Cx<Self>) {
+            let changed = p::diff_f64(self.props.scale, props.scale)
+                || p::diff_f64(self.props.opacity, props.opacity)
+                || p::diff_f64(self.props.response, props.response)
+                || p::diff_f64(self.props.damping, props.damping)
+                || p::diff_f64(self.props.pull, props.pull)
+                || p::diff_f64(self.props.light, props.light);
+            self.props = props;
+            if changed {
+                cx.notify();
+            }
+        }
+    }
+
+    impl g::Render for MotionProbe {
+        fn render(&mut self, window: &mut g::Window, cx: &mut Cx<Self>) -> impl g::IntoElement {
+            use g::InteractiveElement as _;
+            use g::IntoElement as _;
+            use g::ParentElement as _;
+            use g::StatefulInteractiveElement as _;
+            use g::Styled as _;
+            let text_1 = Str::from("content");
+            let mut node = g::div();
+            if let Some(a) = &self.style_projection {
+                a(&self.projection(), node.style());
+            }
+            node = node.child(g::Text::new(
+                ("MotionProbe/1", cx.entity_id()).into(),
+                text_1,
+            ));
+            p::motion::root_motion(
+                node,
+                ("MotionProbe", cx.entity_id()),
+                p::motion::Spec {
+                    scale: self.props.scale,
+                    response: self.props.response,
+                    damping: self.props.damping,
+                    grow: 0.0,
+                    pull: Some(self.props.pull),
+                    light: Some(self.props.light),
+                    opacity: self.props.opacity,
+                    grow_across: None,
+                },
+                window,
+                cx,
+            )
+        }
+    }
+}
+
+pub use self::__pui_generated::*;

@@ -1,0 +1,7 @@
+[
+  {
+    "code": "host-unexpressed",
+    "category": "host-limit",
+    "message": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt:1288-1543: flutter compiles this part without its motion. The size does not change."
+  }
+]

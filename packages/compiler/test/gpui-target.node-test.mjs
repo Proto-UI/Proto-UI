@@ -26,6 +26,7 @@ import {
   authoredBadgeSource,
   authoredBidiTextSource,
   authoredLiteral,
+  authoredMotionSource,
   authoredContextSource,
   authoredEqualsSource,
   authoredHostBinding,
@@ -1339,25 +1340,34 @@ test('external Rust consumer renders and interacts with generated views in headl
       ),
     });
   }
+  writeFileSync(
+    join(crate, 'src', 'motion_probes.rs'),
+    ['MotionProbe', 'GrowProbe', 'GrowAcrossProbe', 'PlainScaleProbe']
+      .map((name) => {
+        const produced = authoredMotionSource(name, name);
+        assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+        const module = name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase();
+        return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
+      })
+      .join('\n'),
+    { flag: 'wx' }
+  );
   const officialProgram = createProtoProgram({
     rootNames: parts.map((part) => part.fileName),
     project: fileURLToPath(new URL('tsconfig.json', repository)),
   });
   const warned = [];
-  writeFileSync(
-    join(crate, 'src', 'official.rs'),
-    parts
-      .map(({ module, ...source }) => {
-        const produced = produceComponentIR(officialProgram, source);
-        assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
-        const onWarning = ({ message }) =>
-          warned.push(`${module}: ${message.split('without ')[1]}`);
-        return `pub mod ${module} {\n${emitGpui(produced.component, { onWarning })}\n}\n`;
-      })
-      .join('\n'),
-    { flag: 'wx' }
-  );
-  assert.deepEqual(warned, ['glass_button: its motion. The size does not change.']);
+  const officialRust = parts
+    .map(({ module, ...source }) => {
+      const produced = produceComponentIR(officialProgram, source);
+      assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+      const onWarning = ({ message }) => warned.push(`${module}: ${message.split('without ')[1]}`);
+      return `pub mod ${module} {\n${emitGpui(produced.component, { onWarning })}\n}\n`;
+    })
+    .join('\n');
+  writeFileSync(join(crate, 'src', 'official.rs'), officialRust, { flag: 'wx' });
+  assert.deepEqual(warned, []);
+  assert.match(officialRust, /pub mod glass_button \{[\s\S]*p::motion::glass_root_motion/);
   // The native printer opens the module with a wrapped attribute; the old emitter cannot.
   assert.ok(emitGpui(pressProbe()).startsWith('#[allow(\n'), 'the press probe prints natively');
   for (const [module, program, bindings] of programs) {
@@ -1561,6 +1571,14 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test glass::glass_is_shown_by_default_when_preferences_are_unknown \.\.\. ok\r?$/m,
     /^test glass::an_official_button_shows_the_glass_that_its_rules_ask_for \.\.\. ok\r?$/m,
     /^test glass::tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback \.\.\. ok\r?$/m,
+    /^test motion::transitions_follow_the_spring_and_retarget_without_a_jump \.\.\. ok\r?$/m,
+    /^test motion::grow_and_grow_across_size_the_painted_root \.\.\. ok\r?$/m,
+    /^test motion::opacity_and_reduced_motion_follow_the_reference \.\.\. ok\r?$/m,
+    /^test motion::pull_and_light_follow_a_primary_pointer \.\.\. ok\r?$/m,
+    /^test motion::a_press_that_leaves_waits_for_the_pointer_to_rise \.\.\. ok\r?$/m,
+    /^test motion::the_light_paints_its_texture_rim_and_label \.\.\. ok\r?$/m,
+    /^test motion::glass_and_motion_move_and_light_the_same_root \.\.\. ok\r?$/m,
+    /^test motion::official_button_drops_the_light_when_contrast_or_forced_colors_ask \.\.\. ok\r?$/m,
     /^test glass::the_lens_draws_the_colours_and_shifts_measured_on_the_simulator \.\.\. ok\r?$/m,
     /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,

@@ -1,0 +1,345 @@
+{
+  "version": 6,
+  "id": "PlainScaleProbe",
+  "name": "PlainScaleProbe",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+    "start": 2382,
+    "end": 2956
+  },
+  "props": [
+    {
+      "id": "prop:scale",
+      "name": "scale",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+        "start": 2487,
+        "end": 2524
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3ff0000000000000"
+      }
+    },
+    {
+      "id": "prop:response",
+      "name": "response",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+        "start": 2532,
+        "end": 2574
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3fd999999999999a"
+      }
+    },
+    {
+      "id": "prop:damping",
+      "name": "damping",
+      "type": "number",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+        "start": 2582,
+        "end": 2621
+      },
+      "default": {
+        "kind": "number",
+        "bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "motion",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+        "start": 2635,
+        "end": 2893
+      },
+      "inputs": [
+        {
+          "name": "scale",
+          "fn": "motion_scale:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2659,
+            "end": 2724
+          }
+        },
+        {
+          "name": "response",
+          "fn": "motion_response:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2732,
+            "end": 2806
+          }
+        },
+        {
+          "name": "damping",
+          "fn": "motion_damping:6",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2814,
+            "end": 2885
+          }
+        }
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "drv_motionScale:1",
+        "name": "motionScale",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2692,
+          "end": 2723
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:scale"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2702,
+            "end": 2723
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:scale"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_motionResponse:2",
+        "name": "motionResponse",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2771,
+          "end": 2805
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:response"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2781,
+            "end": 2805
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:response"
+      ]
+    },
+    {
+      "binding": {
+        "id": "drv_motionDamping:3",
+        "name": "motionDamping",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2851,
+          "end": 2884
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:damping"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2861,
+            "end": 2884
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:damping"
+      ]
+    },
+    {
+      "binding": {
+        "id": "motion_scale:4",
+        "name": "motion_scale",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2666,
+          "end": 2724
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "drv_motionScale:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_motionScale:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2666,
+            "end": 2724
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "motion_response:5",
+        "name": "motion_response",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2742,
+          "end": 2806
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "drv_motionResponse:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_motionResponse:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2742,
+            "end": 2806
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "motion_damping:6",
+        "name": "motion_damping",
+        "type": "number",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2823,
+          "end": 2885
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "drv_motionDamping:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "derived",
+            "id": "drv_motionDamping:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2823,
+            "end": 2885
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:7",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2936,
+          "end": 2945
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "lit",
+            "value": {
+              "kind": "text",
+              "value": "content"
+            }
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+            "start": 2936,
+            "end": 2945
+          }
+        }
+      ],
+      "dependencies": []
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:7",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+          "start": 2936,
+          "end": 2945
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-motion/motion.proto.ts.txt",
+      "start": 2916,
+      "end": 2947
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

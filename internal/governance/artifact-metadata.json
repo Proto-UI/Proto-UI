@@ -555,6 +555,16 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-motion-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-motion/"],
+      "behavior": "Authored source program fixture (motion.proto.ts.txt) with TypeScript project config exercising root view motion fields and spring parameters, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-native-controls-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-native-controls/"],
       "behavior": "Authored source program fixture (controls.proto.ts.txt) with TypeScript project config exercising native control traits and observer publication, consumed by compiler node tests and enrolled in golden baseline coverage."

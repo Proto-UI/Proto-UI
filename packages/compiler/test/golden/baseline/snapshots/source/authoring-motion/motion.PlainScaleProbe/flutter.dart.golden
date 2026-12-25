@@ -1,0 +1,24 @@
+import 'package:flutter/widgets.dart';
+
+class PlainScaleProbe extends StatefulWidget {
+  const PlainScaleProbe({
+    super.key,
+    this.scale = 1.0,
+    this.response = 0.4,
+    this.damping = 1.0,
+  });
+
+  final double scale;
+  final double response;
+  final double damping;
+
+  @override
+  State<PlainScaleProbe> createState() => PlainScaleProbeState();
+}
+
+class PlainScaleProbeState extends State<PlainScaleProbe> {
+  @override
+  Widget build(BuildContext context) {
+    return Text('content');
+  }
+}

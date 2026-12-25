@@ -1,0 +1,106 @@
+import { LiveInputs } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
+import { readNumber } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+const GrowAcrossProbeKey = Symbol();
+const readGrowAcrossProbeOwner = (vm: object) => (vm as {
+    [GrowAcrossProbeKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly mounted: () => void;
+        readonly updated: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[GrowAcrossProbeKey];
+const GrowAcrossProbe = Vue.extend({
+    name: "GrowAcrossProbe",
+    props: {
+        grow: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        growAcross: {
+            type: Number as unknown as PropType<number>,
+            default: 0
+        },
+        response: {
+            type: Number as unknown as PropType<number>,
+            default: 0.4
+        },
+        damping: {
+            type: Number as unknown as PropType<number>,
+            default: 1
+        }
+    },
+    data() {
+        const $vm = this;
+        const $owner = new LiveInputs(() => ({
+            grow: $vm.grow as unknown === undefined ? 0 : readNumber($vm.grow, "GrowAcrossProbe.grow"),
+            growAcross: $vm.growAcross as unknown === undefined ? 0 : readNumber($vm.growAcross, "GrowAcrossProbe.growAcross"),
+            response: $vm.response as unknown === undefined ? 0.4 : readNumber($vm.response, "GrowAcrossProbe.response"),
+            damping: $vm.damping as unknown === undefined ? 1 : readNumber($vm.damping, "GrowAcrossProbe.damping")
+        }));
+        let $renderInputs = $owner.read();
+        const $initialInputs = $owner.read();
+        const $motion = new RootMotion();
+        const $commitView = () => {
+            $motion.sync(undefined, $renderInputs.response, $renderInputs.damping, $renderInputs.grow, undefined, undefined, undefined, $renderInputs.growAcross);
+        };
+        $motion.sync(undefined, $initialInputs.response, $initialInputs.damping, $initialInputs.grow, undefined, undefined, undefined, $initialInputs.growAcross);
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $motion.attach(_root, $signal);
+            {
+                const $inputs = $owner.read();
+                $motion.sync(undefined, $inputs.response, $inputs.damping, $inputs.grow, undefined, undefined, undefined, $inputs.growAcross);
+            }
+        });
+        Object.defineProperty($vm, GrowAcrossProbeKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    $renderInputs = $owner.read();
+                    return h("div", {}, ["content"]);
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                updated() {
+                    $commitView();
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                    $commitView();
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readGrowAcrossProbeOwner(this).render(h);
+    },
+    mounted() {
+        readGrowAcrossProbeOwner(this).mounted();
+    },
+    updated() {
+        readGrowAcrossProbeOwner(this).updated();
+    },
+    activated() {
+        readGrowAcrossProbeOwner(this).activated();
+    },
+    deactivated() {
+        readGrowAcrossProbeOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readGrowAcrossProbeOwner(this).beforeDestroy();
+    }
+});
+export { GrowAcrossProbe };

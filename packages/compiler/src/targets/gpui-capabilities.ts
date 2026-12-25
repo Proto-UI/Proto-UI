@@ -24,6 +24,7 @@ export const GPUI_CAPABILITIES: ReadonlySet<CapabilityKind> = new Set<Capability
   'anatomy',
   'material',
   'material-rule',
+  'motion',
 ]);
 
 /** Expression capability operations with a native GPUI Rust binding. */

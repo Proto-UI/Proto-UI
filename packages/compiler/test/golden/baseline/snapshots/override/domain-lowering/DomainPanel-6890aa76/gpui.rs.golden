@@ -177,7 +177,7 @@ mod __pui_generated {
             use g::ParentElement as _;
             use g::StatefulInteractiveElement as _;
             use g::Styled as _;
-            let preferences = ("unknown", p::reduced_motion(cx));
+            let preferences = (p::contrast(cx), p::reduced_motion(cx));
             if self.preferences != preferences {
                 self.preferences = preferences;
                 p::dispatch_action(

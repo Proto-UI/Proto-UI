@@ -1,4 +1,5 @@
 //! Portable values of the preferences that GPUI knows.
+use crate::glass::{Preference, Preferences};
 use gpui::*;
 
 /// The application sets this one. GPUI does not read it from the platform.
@@ -30,5 +31,29 @@ impl ColorScheme {
             WindowAppearance::Dark | WindowAppearance::VibrantDark => "dark",
             WindowAppearance::Light | WindowAppearance::VibrantLight => "light",
         }
+    }
+}
+
+/// Increased contrast. The application states it in [`Preferences`]; unstated stays unknown.
+pub fn contrast(cx: &App) -> &'static str {
+    match cx
+        .try_global::<Preferences>()
+        .map(|preferences| preferences.contrast)
+    {
+        Some(Preference::Restricted) => "more",
+        Some(Preference::NoPreference) => "no-preference",
+        _ => "unknown",
+    }
+}
+
+/// Forced colours. GPUI forces none unless the application states it in [`Preferences`].
+pub fn forced_colors(cx: &App) -> &'static str {
+    if cx
+        .try_global::<Preferences>()
+        .is_some_and(|preferences| preferences.forced_colors)
+    {
+        "active"
+    } else {
+        "none"
     }
 }

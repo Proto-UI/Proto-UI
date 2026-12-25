@@ -274,17 +274,24 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
     });
 });
 
-test('a native host without the spring compiles the part and says what is missing', () => {
-  for (const emit of [emitGpui, emitFlutter]) {
-    const warnings = [];
-    const code = emit(component(BY_FACTOR), { onWarning: (warning) => warnings.push(warning) });
-    assert.ok(code.length > 0);
-    assert.deepEqual(
-      warnings.map(({ code, category }) => [code, category]),
-      [['host-unexpressed', 'host-limit']]
-    );
-    assert.match(warnings[0].message, /without its motion/);
-  }
+test('GPUI lowers the root motion and Flutter says what is missing', () => {
+  const gpuiWarnings = [];
+  const gpui = emitGpui(component(BY_FACTOR), {
+    onWarning: (warning) => gpuiWarnings.push(warning),
+  });
+  assert.ok(gpui.length > 0);
+  assert.deepEqual(gpuiWarnings, []);
+  assert.match(gpui, /p::motion::root_motion/);
+  const flutterWarnings = [];
+  const flutter = emitFlutter(component(BY_FACTOR), {
+    onWarning: (warning) => flutterWarnings.push(warning),
+  });
+  assert.ok(flutter.length > 0);
+  assert.deepEqual(
+    flutterWarnings.map(({ code, category }) => [code, category]),
+    [['host-unexpressed', 'host-limit']]
+  );
+  assert.match(flutterWarnings[0].message, /without its motion/);
 });
 
 test('a leave until the motion settles needs a motion', () => {

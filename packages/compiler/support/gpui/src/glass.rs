@@ -221,6 +221,8 @@ pub struct Kept(Rc<RefCell<State>>);
 #[derive(Default)]
 struct State {
     picture: Option<(Input, Arc<RenderImage>, u32)>,
+    source: Option<RgbaImage>,
+    fade: Option<(u8, Arc<RenderImage>)>,
     refusal: Option<Refusal>,
     report: Option<Report>,
 }
@@ -240,7 +242,7 @@ pub fn glass<E: Element + Styled>(
     candidates: impl IntoIterator<Item = (bool, Candidate)>,
     kept: Kept,
     draw: Draw,
-) -> impl Element {
+) -> Glass<E> {
     let mut active = candidates
         .into_iter()
         .filter_map(|(active, candidate)| active.then_some(candidate));
@@ -257,7 +259,7 @@ pub fn glass<E: Element + Styled>(
         draw,
     }
 }
-struct Glass<E> {
+pub struct Glass<E> {
     element: E,
     slot: Slot,
     candidate: Result<Candidate, Refusal>,
@@ -315,8 +317,43 @@ impl<E: Element + Styled> Glass<E> {
             scene: scene.size.map(Pixels::as_f32),
         })
     }
+    /// The glass candidate when the last placement drew a picture.
+    pub(crate) fn active_candidate(&self) -> Option<Candidate> {
+        let state = self.kept.0.borrow();
+        (state.refusal.is_none() && state.picture.is_some())
+            .then_some(self.candidate.ok())
+            .flatten()
+    }
+    /// The mean colour of the glass picture that was last placed, as the Web host reads it
+    /// from its painted canvas.
+    pub(crate) fn active_fill(&self) -> Option<[f64; 3]> {
+        let state = self.kept.0.borrow();
+        let source = state.source.as_ref()?;
+        let (width, height) = source.dimensions();
+        if width == 0 || height == 0 {
+            return None;
+        }
+        let mut sum = [0.0; 3];
+        for fx in [0.3f64, 0.5, 0.7] {
+            let x = ((fx * f64::from(width)).floor() as u32).min(width - 1);
+            for fy in [0.3f64, 0.5, 0.7] {
+                let y = ((fy * f64::from(height)).floor() as u32).min(height - 1);
+                let pixel = source.get_pixel(x, y);
+                for channel in 0..3 {
+                    sum[channel] += f64::from(pixel[channel]) / 9.0;
+                }
+            }
+        }
+        Some([sum[0].round(), sum[1].round(), sum[2].round()])
+    }
+    pub(crate) fn inner_mut(&mut self) -> &mut E {
+        &mut self.element
+    }
+    pub(crate) fn style(&mut self) -> &mut StyleRefinement {
+        self.element.style()
+    }
     /// Brings the kept picture up to date.
-    fn place(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
+    pub(crate) fn place(&mut self, bounds: B, window: &mut Window, cx: &mut App) {
         let input = self.input(bounds, window, cx);
         let mut state = self.kept.0.borrow_mut();
         state.refusal = input.as_ref().err().copied();
@@ -335,44 +372,125 @@ impl<E: Element + Styled> Glass<E> {
             .filter(|input| input.size.width > 0. && input.size.height > 0.);
         let next = next.map(|input| {
             let Picture { rgba, outset } = (self.draw)(&input);
-            (input, painted(rgba), outset)
+            let image = painted(rgba.clone());
+            (input, rgba, image, outset)
         });
-        if let Some((_, old, _)) = std::mem::replace(&mut state.picture, next) {
+        let mut old_picture = None;
+        let mut old_fade = None;
+        match next {
+            Some((input, source, image, outset)) => {
+                if let Some((_, old, _)) = state.picture.replace((input, image, outset)) {
+                    old_picture = Some(old);
+                }
+                state.source = Some(source);
+                if let Some((_, old)) = state.fade.take() {
+                    old_fade = Some(old);
+                }
+            }
+            None => {
+                if let Some((_, old, _)) = state.picture.take() {
+                    old_picture = Some(old);
+                }
+                state.source = None;
+                if let Some((_, old)) = state.fade.take() {
+                    old_fade = Some(old);
+                }
+            }
+        }
+        if let Some(old) = old_picture {
             // GPUI drops it after the last frame that shows it.
             let _ = window.drop_image(old);
         }
+        if let Some(old) = old_fade {
+            let _ = window.drop_image(old);
+        }
+    }
+    /// Paints the kept picture at `opacity`, scaled by `scale` about its box, and withdraws the
+    /// background that it replaces. Returns whether the glass picture was used.
+    pub(crate) fn show_at(
+        &mut self,
+        bounds: B,
+        opacity: f32,
+        scale: f32,
+        window: &mut Window,
+        cx: &App,
+    ) -> bool {
+        let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
+        let opaque = opacity.clamp(0., 1.);
+        let outcome = {
+            let mut state = self.kept.0.borrow_mut();
+            let refusal = state.refusal;
+            let picture = state
+                .picture
+                .as_ref()
+                .map(|(input, image, outset)| (input.clone(), image.clone(), *outset));
+            let outcome = match (refusal, picture) {
+                (Some(refusal), _) => Err(refusal),
+                (None, None) => {
+                    state.report = None;
+                    return false;
+                }
+                (None, Some((input, image, outset))) => {
+                    let area =
+                        bounds.dilate(px(outset as f32 * scale.max(0.) / input.scale.max(1e-6)));
+                    let shown = if opaque <= 0. {
+                        true
+                    } else if opaque >= 1. {
+                        paint(area, &image, window)
+                    } else {
+                        let level = (opaque * 255.).round() as u8;
+                        if level == 0 {
+                            true
+                        } else {
+                            if state.fade.as_ref().is_none_or(|(kept, _)| *kept != level) {
+                                let mut faded = state
+                                    .source
+                                    .as_ref()
+                                    .expect("a picture has its source")
+                                    .clone();
+                                for pixel in faded.pixels_mut() {
+                                    pixel.0[3] =
+                                        ((u32::from(pixel.0[3]) * u32::from(level) + 127) / 255)
+                                            as u8;
+                                }
+                                let next = painted(faded);
+                                if let Some((_, old)) = state.fade.replace((level, next)) {
+                                    let _ = window.drop_image(old);
+                                }
+                            }
+                            let faded = state.fade.as_ref().expect("faded picture").1.clone();
+                            paint(area, &faded, window)
+                        }
+                    };
+                    if shown {
+                        Ok(Shown {
+                            source: Scope::OwnedScene,
+                            appearance_held: self.slot.follows_glass
+                                && input.variant == Variant::Regular,
+                            press_held: self.candidate.is_ok_and(|candidate| candidate.press),
+                            transparency_unknown: preferences.transparency == Preference::Unknown,
+                            contrast_unknown: preferences.contrast == Preference::Unknown,
+                        })
+                    } else {
+                        Err(Refusal::EngineUnsupported)
+                    }
+                }
+            };
+            state.report = Some(Report {
+                requested: self.slot.source,
+                outcome,
+            });
+            outcome.is_ok()
+        };
+        if outcome {
+            self.element.style().background = None;
+        }
+        outcome
     }
     /// Paints the kept picture and withdraws the background that it replaces.
     fn show(&mut self, bounds: B, window: &mut Window, cx: &App) {
-        let preferences = cx.try_global::<Preferences>().copied().unwrap_or_default();
-        let mut state = self.kept.0.borrow_mut();
-        let outcome = match (state.refusal, &state.picture) {
-            (Some(refusal), _) => Err(refusal),
-            (None, None) => {
-                state.report = None;
-                return;
-            }
-            (None, Some((input, image, outset))) => {
-                let area = bounds.dilate(px(*outset as f32 / input.scale));
-                if paint(area, image, window) {
-                    self.element.style().background = None;
-                    Ok(Shown {
-                        source: Scope::OwnedScene,
-                        appearance_held: self.slot.follows_glass
-                            && input.variant == Variant::Regular,
-                        press_held: self.candidate.is_ok_and(|candidate| candidate.press),
-                        transparency_unknown: preferences.transparency == Preference::Unknown,
-                        contrast_unknown: preferences.contrast == Preference::Unknown,
-                    })
-                } else {
-                    Err(Refusal::EngineUnsupported)
-                }
-            }
-        };
-        state.report = Some(Report {
-            requested: self.slot.source,
-            outcome,
-        });
+        let opacity = self.element.style().opacity.unwrap_or(1.);
+        self.show_at(bounds, opacity, 1., window, cx);
     }
 }
 

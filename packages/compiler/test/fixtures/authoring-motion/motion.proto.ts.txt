@@ -1,0 +1,77 @@
+import { definePrototype } from '@proto.ui/core/authoring';
+
+export const MotionProbe = definePrototype({
+  name: 'motion-probe',
+  setup(def) {
+    const props = def.props.define({
+      scale: { type: 'number', default: 1 },
+      opacity: { type: 'number', default: 1 },
+      response: { type: 'number', default: 0.4 },
+      damping: { type: 'number', default: 1 },
+      pull: { type: 'number', default: 0 },
+      light: { type: 'number', default: 0 },
+    });
+    def.view.motion({
+      scale: def.derive('motionScale', (read) => read.get(props.scale)),
+      opacity: def.derive('motionOpacity', (read) => read.get(props.opacity)),
+      response: def.derive('motionResponse', (read) => read.get(props.response)),
+      damping: def.derive('motionDamping', (read) => read.get(props.damping)),
+      pull: def.derive('motionPull', (read) => read.get(props.pull)),
+      light: def.derive('motionLight', (read) => read.get(props.light)),
+    });
+    return (view) => view.el('div', {}, ['content']);
+  },
+});
+
+export const GrowProbe = definePrototype({
+  name: 'grow-probe',
+  setup(def) {
+    const props = def.props.define({
+      grow: { type: 'number', default: 0 },
+      response: { type: 'number', default: 0.4 },
+      damping: { type: 'number', default: 1 },
+    });
+    def.view.motion({
+      grow: def.derive('motionGrow', (read) => read.get(props.grow)),
+      response: def.derive('motionResponse', (read) => read.get(props.response)),
+      damping: def.derive('motionDamping', (read) => read.get(props.damping)),
+    });
+    return (view) => view.el('div', {}, ['content']);
+  },
+});
+
+export const GrowAcrossProbe = definePrototype({
+  name: 'grow-across-probe',
+  setup(def) {
+    const props = def.props.define({
+      grow: { type: 'number', default: 0 },
+      growAcross: { type: 'number', default: 0 },
+      response: { type: 'number', default: 0.4 },
+      damping: { type: 'number', default: 1 },
+    });
+    def.view.motion({
+      grow: def.derive('motionGrow', (read) => read.get(props.grow)),
+      growAcross: def.derive('motionGrowAcross', (read) => read.get(props.growAcross)),
+      response: def.derive('motionResponse', (read) => read.get(props.response)),
+      damping: def.derive('motionDamping', (read) => read.get(props.damping)),
+    });
+    return (view) => view.el('div', {}, ['content']);
+  },
+});
+
+export const PlainScaleProbe = definePrototype({
+  name: 'plain-scale-probe',
+  setup(def) {
+    const props = def.props.define({
+      scale: { type: 'number', default: 1 },
+      response: { type: 'number', default: 0.4 },
+      damping: { type: 'number', default: 1 },
+    });
+    def.view.motion({
+      scale: def.derive('motionScale', (read) => read.get(props.scale)),
+      response: def.derive('motionResponse', (read) => read.get(props.response)),
+      damping: def.derive('motionDamping', (read) => read.get(props.damping)),
+    });
+    return (view) => view.el('div', {}, ['content']);
+  },
+});

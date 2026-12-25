@@ -149,7 +149,14 @@ function supportsRustConnection(
 }
 
 /** Capabilities a root mounted without the scoped lifecycle can carry. */
-const ROOTED_CAPABILITIES = new Set(['geometry', 'axis', 'accessible', 'control-label', 'anatomy']);
+const ROOTED_CAPABILITIES = new Set([
+  'geometry',
+  'axis',
+  'accessible',
+  'control-label',
+  'anatomy',
+  'motion',
+]);
 
 /**
  * How the unit's views are constructed. `plain` takes its props and host closures directly.
