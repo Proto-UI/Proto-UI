@@ -34,8 +34,16 @@ export const DEFAULT_REQUEST_DELAY_MS = 150;
 export const PAGE_SIZE = 100;
 export const DELETABLE_STATES = new Set(['READY', 'ERROR', 'CANCELED']);
 export const STORAGE_METRICS = Object.freeze([
-  { key: 'deployment_storage_size', label: 'Deployment Storage' },
-  { key: 'deployment_lambda_storage_size', label: 'Functions Storage' },
+  {
+    key: 'deployment_storage_size',
+    label: 'Deployment Storage',
+    pattern: /deployment[\s_-]*storage/iu,
+  },
+  {
+    key: 'deployment_lambda_storage_size',
+    label: 'Functions Storage',
+    pattern: /functions?[\s_-]*storage/iu,
+  },
 ]);
 const STORAGE_UNIT_BYTES = Object.freeze({
   byte: 1,
@@ -257,7 +265,10 @@ export function selectCandidateDeployments(
       skipped.softDeleted += 1;
       continue;
     }
-    if (deployment.readySubstate === 'ROLLING' || deployment.readySubstate === 'STAGED') {
+    if (
+      deployment.target === 'production' &&
+      (deployment.readySubstate === 'ROLLING' || deployment.readySubstate === 'STAGED')
+    ) {
       skipped.rollbackSubstate += 1;
       continue;
     }
@@ -484,25 +495,146 @@ export async function listDeploymentAliases({
   return Array.isArray(body?.aliases) ? body.aliases : [];
 }
 
-export async function fetchStorageUsage({
+function quantitySeries(row, metricBySlug, times) {
+  const rowMetrics = Array.isArray(row?.metrics) ? row.metrics : [];
+  const quantityColumn = rowMetrics.findIndex((slug) => slug !== 'gross_cost');
+  const column = quantityColumn >= 0 ? quantityColumn : rowMetrics.length > 1 ? 1 : -1;
+  if (column === -1) return null;
+  const unit = metricBySlug.get(rowMetrics[column])?.unit ?? null;
+  const values = Array.isArray(row?.values) ? row.values : [];
+  const length = Math.max(values.length, times.length);
+  if (length === 0) return null;
+  return Array.from({ length }, (_, sampleIndex) => ({
+    time: times[sampleIndex] ?? null,
+    bytes: toStorageBytes(values[sampleIndex]?.[column] ?? 0, unit),
+  }));
+}
+
+function mergeSeries(rows, metricBySlug, times) {
+  const merged = Array.from({ length: times.length }, (_, index) => ({
+    time: times[index] ?? null,
+    bytes: 0,
+  }));
+  let found = false;
+  for (const row of rows) {
+    const series = quantitySeries(row, metricBySlug, times);
+    if (!series) continue;
+    found = true;
+    for (let index = 0; index < merged.length; index += 1) {
+      merged[index].bytes += series[index]?.bytes ?? 0;
+    }
+  }
+  return found && merged.length > 0 ? merged : null;
+}
+
+function summarizeSeries(series) {
+  if (!series || series.length === 0) return null;
+  const nonZero = series.filter((entry) => entry.bytes > 0);
+  if (nonZero.length === 0) {
+    return { latestBytes: 0, latestDate: null, peakBytes: 0 };
+  }
+  const latest = nonZero[nonZero.length - 1];
+  const peak = nonZero.reduce(
+    (best, entry) => (entry.bytes > best.bytes ? entry : best),
+    nonZero[0]
+  );
+  return {
+    latestBytes: latest.bytes,
+    latestDate: latest.time,
+    peakBytes: peak.bytes,
+  };
+}
+
+async function fetchStorageUsageFromBillingCosts({
   config,
-  fetchImpl = fetch,
-  sleepImpl = defaultSleep,
-  retryOptions = {},
-  now = Date.now(),
+  fetchImpl,
+  sleepImpl,
+  retryOptions,
+  now,
 }) {
-  const windows = [
-    { window: 'today', label: 'current billing day', from: pacificDayStart(now), to: now },
-    {
-      window: 'window30d',
-      label: 'last 30 days',
-      from: now - 30 * 24 * 60 * 60 * 1000,
-      to: now,
+  const to = new Date(now);
+  const from = new Date(now - 30 * 24 * 60 * 60 * 1000);
+  const url = buildUrl(config.apiBaseUrl, '/v2/billing/costs', { teamId: config.teamId });
+  const response = await requestJson({
+    url,
+    token: config.token,
+    method: 'POST',
+    body: {
+      from: from.toISOString(),
+      to: to.toISOString(),
+      metrics: ['gross_cost', 'quantity'],
+      format: 'timeseries',
+      scope: 'team',
+      views: {
+        byProduct: { groupBy: ['product'] },
+        byProductRegionProject: { groupBy: ['product', 'region', 'project'] },
+      },
+      userAgent: 'proto-ui-vercel-deployment-cleanup',
     },
+    fetchImpl,
+    sleepImpl,
+    retryOptions,
+  });
+  const times = Array.isArray(response?.results?.times) ? response.results.times : [];
+  const productMeta = response?.results?.dimensionsMeta?.product?.values ?? {};
+  const metricBySlug = new Map(
+    (Array.isArray(response?.metrics) ? response.metrics : []).map((metric) => [
+      metric.slug,
+      metric,
+    ])
+  );
+  const productName = (row) => {
+    const product = row?.dimensionValues?.product;
+    return productMeta?.[product]?.title ?? product ?? '';
+  };
+  const summaryRows = Array.isArray(response?.results?.views?.byProduct?.results)
+    ? response.results.views.byProduct.results
+    : [];
+  const detailRows = Array.isArray(response?.results?.views?.byProductRegionProject?.results)
+    ? response.results.views.byProductRegionProject.results
+    : [];
+  const productTitles = [...new Set(summaryRows.map(productName).filter(Boolean))].sort();
+
+  return {
+    source: 'billing-costs',
+    range: 'last 30 days',
+    productTitles,
+    metrics: STORAGE_METRICS.map((metric) => {
+      const matches = (row) => metric.pattern.test(productName(row));
+      const teamSeries = mergeSeries(
+        summaryRows.filter((row) => matches(row)),
+        metricBySlug,
+        times
+      );
+      const projectSeries = mergeSeries(
+        detailRows.filter(
+          (row) => matches(row) && row?.dimensionValues?.project === config.projectId
+        ),
+        metricBySlug,
+        times
+      );
+      const team = summarizeSeries(teamSeries);
+      const project = summarizeSeries(projectSeries);
+      return {
+        key: metric.key,
+        label: metric.label,
+        available: Boolean(team || project),
+        team,
+        project,
+      };
+    }),
+  };
+}
+
+async function fetchStorageUsageFromMetrics({ config, fetchImpl, sleepImpl, retryOptions, now }) {
+  const windows = [
+    { key: 'today', from: pacificDayStart(now), to: now },
+    { key: 'window30d', from: now - 30 * 24 * 60 * 60 * 1000, to: now },
   ];
-  const results = [];
+  const metrics = [];
 
   for (const metric of STORAGE_METRICS) {
+    const windowResults = {};
     for (const range of windows) {
       try {
         const url = buildUrl(config.apiBaseUrl, '/v1/usage-metrics/query', {
@@ -519,7 +651,7 @@ export async function fetchStorageUsage({
             format: 'scalar',
             views: {
               total: { groupBy: [] },
-              summary: { groupBy: ['resourceId'] },
+              byGroup: { groupBy: ['resourceId'] },
             },
           },
           fetchImpl,
@@ -527,9 +659,10 @@ export async function fetchStorageUsage({
           retryOptions,
         });
         const unit = response?.metric?.unit ?? null;
-        const rows = Array.isArray(response?.results?.views?.summary?.results)
-          ? response.results.views.summary.results
-          : [];
+        const rows =
+          response?.results?.views?.byGroup?.results ??
+          response?.results?.views?.summary?.results ??
+          [];
         const projectRow = rows.find(
           (row) => row?.dimensionValues?.resourceId === config.projectId
         );
@@ -538,27 +671,98 @@ export async function fetchStorageUsage({
           (sum, row) => sum + toStorageBytes(row?.totalValue ?? 0, unit),
           0
         );
-        results.push({
-          ...metric,
-          ...range,
+        windowResults[range.key] = {
           available: true,
-          unit,
           projectBytes: toStorageBytes(projectRow?.totalValue ?? 0, unit),
           teamBytes:
             Number.isFinite(rawTeam) && rawTeam > 0 ? toStorageBytes(rawTeam, unit) : rowSum,
-        });
+        };
       } catch (error) {
-        results.push({
-          ...metric,
-          ...range,
-          available: false,
-          error: formatError(error),
-        });
+        windowResults[range.key] = { available: false, error: formatError(error) };
       }
     }
+    const today = windowResults.today;
+    const month = windowResults.window30d;
+    const available = Boolean(today?.available || month?.available);
+    metrics.push({
+      key: metric.key,
+      label: metric.label,
+      available,
+      team:
+        available && month?.available
+          ? {
+              latestBytes: today?.available ? today.teamBytes : month.teamBytes,
+              latestDate: null,
+              peakBytes: month.teamBytes,
+            }
+          : null,
+      project:
+        available && month?.available
+          ? {
+              latestBytes: today?.available ? today.projectBytes : month.projectBytes,
+              latestDate: null,
+              peakBytes: month.projectBytes,
+            }
+          : null,
+      error: !available ? (today?.error ?? month?.error) : undefined,
+    });
   }
 
-  return results;
+  return {
+    source: 'usage-metrics',
+    range: 'current billing day / last 30 days',
+    metrics,
+  };
+}
+
+export async function fetchStorageUsage({
+  config,
+  fetchImpl = fetch,
+  sleepImpl = defaultSleep,
+  retryOptions = {},
+  now = Date.now(),
+}) {
+  let costsError;
+  try {
+    const costs = await fetchStorageUsageFromBillingCosts({
+      config,
+      fetchImpl,
+      sleepImpl,
+      retryOptions,
+      now,
+    });
+    if (costs.metrics.some((metric) => metric.available)) return costs;
+    costsError = costs.productTitles.length
+      ? `billing costs had no matching storage products (${costs.productTitles.join(', ')})`
+      : 'billing costs returned no storage products';
+  } catch (error) {
+    costsError = formatError(error);
+  }
+
+  try {
+    const metrics = await fetchStorageUsageFromMetrics({
+      config,
+      fetchImpl,
+      sleepImpl,
+      retryOptions,
+      now,
+    });
+    if (metrics.metrics.some((metric) => metric.available)) {
+      return { ...metrics, error: costsError };
+    }
+    return {
+      ...metrics,
+      source: 'unavailable',
+      error: costsError ?? metrics.metrics[0]?.error ?? 'usage unavailable',
+    };
+  } catch (error) {
+    return {
+      source: 'unavailable',
+      range: null,
+      metrics: [],
+      error: [costsError, formatError(error)].filter(Boolean).join('; '),
+    };
+  }
 }
 
 export async function deleteDeployment({
@@ -636,7 +840,7 @@ export async function runCleanup({
     sleepImpl,
     retryOptions,
   });
-  let usage = [];
+  let usage = { source: 'unavailable', metrics: [], error: null };
   try {
     usage = await fetchStorageUsage({ config, fetchImpl, sleepImpl, retryOptions, now });
   } catch (error) {
@@ -817,25 +1021,34 @@ export function buildSummaryMarkdown(result) {
     }
   }
 
-  if (Array.isArray(result.usage) && result.usage.length > 0) {
+  if (result.usage && Array.isArray(result.usage.metrics) && result.usage.metrics.length > 0) {
     lines.push('', '### Vercel storage usage');
-    for (const metric of STORAGE_METRICS) {
-      const find = (windowKey) =>
-        result.usage.find((entry) => entry.key === metric.key && entry.window === windowKey);
-      const describe = (entry) => {
-        if (!entry) return 'not queried';
-        if (!entry.available) return `unavailable (${entry.error})`;
-        return `${formatBytes(entry.projectBytes)} project / ${formatBytes(entry.teamBytes)} team`;
+    lines.push(
+      `- Source: ${result.usage.source}${result.usage.range ? ` (${result.usage.range})` : ''}`
+    );
+    for (const metric of result.usage.metrics) {
+      if (!metric.available) {
+        lines.push(`- ${metric.label}: unavailable${metric.error ? ` (${metric.error})` : ''}`);
+        continue;
+      }
+      const describe = (point) => {
+        if (!point) return 'n/a';
+        const date = point.latestDate ? ` at ${String(point.latestDate).slice(0, 10)}` : '';
+        return `${formatBytes(point.latestBytes)} latest${date} / ${formatBytes(point.peakBytes)} peak`;
       };
       lines.push(
-        `- ${metric.label}: current billing day ${describe(find('today'))}; ` +
-          `last 30 days ${describe(find('window30d'))}`
+        `- ${metric.label}: project ${describe(metric.project)}; team ${describe(metric.team)}`
       );
+    }
+    if (result.usage.productTitles?.length) {
+      lines.push('', `_Billing products observed: ${result.usage.productTitles.join(', ')}_`);
     }
     lines.push(
       '',
-      '_Usage values come from the Vercel dashboard usage API and may lag behind deletions._'
+      '_Usage values come from Vercel billing/usage APIs and may lag behind deletions._'
     );
+  } else if (result.usage?.error) {
+    lines.push('', '### Vercel storage usage', '', `Unavailable: ${result.usage.error}`);
   }
 
   if (result.failures.length > 0) {

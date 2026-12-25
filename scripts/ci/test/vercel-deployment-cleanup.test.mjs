@@ -67,6 +67,7 @@ function createMockVercel({
   aliasesById = {},
   deleteStatusById = {},
   storageMetrics = {},
+  billingCosts = null,
 }) {
   const requests = [];
   const fetchImpl = async (url, init = {}) => {
@@ -79,8 +80,21 @@ function createMockVercel({
       searchParams: parsed.searchParams,
       body,
     });
+    if (method === 'POST' && parsed.pathname === '/v2/billing/costs') {
+      if (billingCosts) return jsonResponse(billingCosts);
+      return jsonResponse(
+        { error: { code: 'not_found', message: 'costs_not_found' } },
+        { status: 404 }
+      );
+    }
     if (method === 'POST' && parsed.pathname === '/v1/usage-metrics/query') {
       const metric = storageMetrics[body?.metric] ?? { total: 0, project: 0 };
+      const rows = [
+        {
+          dimensionValues: { resourceId: project.id },
+          totalValue: metric.project,
+        },
+      ];
       return jsonResponse({
         metric: {
           slug: body?.metric,
@@ -92,15 +106,8 @@ function createMockVercel({
           totalValue: metric.total,
           views: {
             total: { groupBy: [], results: [] },
-            summary: {
-              groupBy: ['resourceId'],
-              results: [
-                {
-                  dimensionValues: { resourceId: project.id },
-                  totalValue: metric.project,
-                },
-              ],
-            },
+            byGroup: { groupBy: ['resourceId'], results: rows },
+            summary: { groupBy: ['resourceId'], results: rows },
           },
         },
       });
@@ -167,6 +174,30 @@ test('selectCandidateDeployments applies retention counts, age, state, and prote
   assert.equal(result.skipped.projectProtected, 1);
   assert.equal(result.skipped.nonTerminal, 1);
   assert.equal(result.skipped.softDeleted, 1);
+  assert.equal(result.skipped.rollbackSubstate, 1);
+});
+
+test('preview STAGED deployments remain deletable while production rollback substates are protected', () => {
+  const result = selectCandidateDeployments(
+    [
+      deployment('dpl_prod_rolling', {
+        target: 'production',
+        hoursAgo: 30,
+        readySubstate: 'ROLLING',
+      }),
+      deployment('dpl_preview_staged', {
+        target: null,
+        hoursAgo: 20,
+        readySubstate: 'STAGED',
+      }),
+    ],
+    { keepPreview: 0, keepProduction: 0, minAgeHours: 0, now: NOW }
+  );
+
+  assert.deepEqual(
+    result.candidates.map((item) => item.uid),
+    ['dpl_preview_staged']
+  );
   assert.equal(result.skipped.rollbackSubstate, 1);
 });
 
@@ -340,7 +371,155 @@ test('runCleanup dry run reports planned deletions without calling DELETE', asyn
   assert.match(buildSummaryMarkdown(result), /dry run/);
 });
 
-test('fetchStorageUsage reports project and team byte totals for storage metrics', async () => {
+test('fetchStorageUsage prefers billing costs and aggregates project and team storage series', async () => {
+  const project = { id: 'prj_test' };
+  const billingCosts = {
+    metrics: [
+      { slug: 'gross_cost', title: 'Gross Cost', unit: { kind: 'currency', singular: 'USD' } },
+      {
+        slug: 'quantity',
+        title: 'Quantity',
+        unit: { kind: 'digitalStorage', name: 'gigabyte' },
+      },
+    ],
+    results: {
+      granularity: { unit: 'day', step: 1 },
+      times: ['2026-12-24', '2026-12-25'],
+      dimensionsMeta: {
+        product: {
+          values: {
+            'deployment-storage': { title: 'Deployment Storage' },
+            'functions-storage': { title: 'Functions Storage' },
+          },
+        },
+        project: { values: { prj_test: { title: 'proto-ui' } } },
+        region: {
+          values: {
+            iad1: { title: 'Washington, D.C.' },
+            sfo1: { title: 'San Francisco' },
+          },
+        },
+      },
+      views: {
+        byProduct: {
+          groupBy: ['product'],
+          results: [
+            {
+              dimensionValues: { product: 'deployment-storage' },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [1, 30],
+                [2, 25],
+              ],
+              totalValue: [3, 55],
+            },
+            {
+              dimensionValues: { product: 'functions-storage' },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [0.5, 2],
+                [0.5, 3],
+              ],
+              totalValue: [1, 5],
+            },
+          ],
+        },
+        byProductRegionProject: {
+          groupBy: ['product', 'region', 'project'],
+          results: [
+            {
+              dimensionValues: {
+                product: 'deployment-storage',
+                region: 'iad1',
+                project: 'prj_test',
+              },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [1, 30],
+                [2, 20],
+              ],
+              totalValue: [3, 50],
+            },
+            {
+              dimensionValues: {
+                product: 'deployment-storage',
+                region: 'sfo1',
+                project: 'prj_test',
+              },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [0, 0],
+                [0, 5],
+              ],
+              totalValue: [0, 5],
+            },
+            {
+              dimensionValues: {
+                product: 'deployment-storage',
+                region: 'iad1',
+                project: 'prj_other',
+              },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [0, 0],
+                [0, 0],
+              ],
+              totalValue: [0, 0],
+            },
+            {
+              dimensionValues: {
+                product: 'functions-storage',
+                region: 'iad1',
+                project: 'prj_test',
+              },
+              metrics: ['gross_cost', 'quantity'],
+              values: [
+                [0.5, 2],
+                [0.5, 3],
+              ],
+              totalValue: [1, 5],
+            },
+          ],
+        },
+      },
+    },
+  };
+  const mock = createMockVercel({ deployments: [], project, billingCosts });
+
+  const result = await fetchStorageUsage({
+    config: config(),
+    fetchImpl: mock.fetchImpl,
+    sleepImpl: async () => {},
+    now: NOW,
+  });
+
+  assert.equal(result.source, 'billing-costs');
+  assert.deepEqual(result.productTitles, ['Deployment Storage', 'Functions Storage']);
+  const deployment = result.metrics.find((entry) => entry.key === 'deployment_storage_size');
+  assert.equal(deployment.available, true);
+  assert.equal(deployment.project.latestBytes, 25_000_000_000);
+  assert.equal(deployment.project.peakBytes, 30_000_000_000);
+  assert.equal(deployment.team.latestBytes, 25_000_000_000);
+  assert.equal(deployment.team.peakBytes, 30_000_000_000);
+  assert.equal(formatBytes(deployment.project.peakBytes), '30.00 GB');
+
+  const functions = result.metrics.find((entry) => entry.key === 'deployment_lambda_storage_size');
+  assert.equal(functions.project.latestBytes, 3_000_000_000);
+  assert.equal(functions.team.latestBytes, 3_000_000_000);
+
+  const costRequest = mock.requests.find(
+    (request) => request.method === 'POST' && request.pathname === '/v2/billing/costs'
+  );
+  assert.equal(costRequest.searchParams.get('teamId'), 'team_test');
+  assert.equal(costRequest.body.format, 'timeseries');
+  assert.deepEqual(costRequest.body.views.byProductRegionProject.groupBy, [
+    'product',
+    'region',
+    'project',
+  ]);
+});
+
+test('fetchStorageUsage falls back to usage metrics when billing costs are unavailable', async () => {
   const project = { id: 'prj_test' };
   const mock = createMockVercel({
     deployments: [],
@@ -351,33 +530,30 @@ test('fetchStorageUsage reports project and team byte totals for storage metrics
     },
   });
 
-  const results = await fetchStorageUsage({
+  const result = await fetchStorageUsage({
     config: config(),
     fetchImpl: mock.fetchImpl,
     sleepImpl: async () => {},
     now: NOW,
   });
 
-  const deploymentToday = results.find(
-    (entry) => entry.key === 'deployment_storage_size' && entry.window === 'today'
-  );
-  assert.equal(deploymentToday.available, true);
-  assert.equal(deploymentToday.projectBytes, 25_170_000_000);
-  assert.equal(deploymentToday.teamBytes, 25_170_000_000);
-  assert.equal(formatBytes(deploymentToday.projectBytes), '25.17 GB');
+  assert.equal(result.source, 'usage-metrics');
+  const deployment = result.metrics.find((entry) => entry.key === 'deployment_storage_size');
+  assert.equal(deployment.available, true);
+  assert.equal(deployment.project.latestBytes, 25_170_000_000);
+  assert.equal(deployment.project.peakBytes, 25_170_000_000);
+  assert.equal(deployment.team.latestBytes, 25_170_000_000);
 
-  const functionsToday = results.find(
-    (entry) => entry.key === 'deployment_lambda_storage_size' && entry.window === 'today'
-  );
-  assert.equal(functionsToday.projectBytes, 2_000_000_000);
-  assert.equal(functionsToday.teamBytes, 3_000_000_000);
+  const functions = result.metrics.find((entry) => entry.key === 'deployment_lambda_storage_size');
+  assert.equal(functions.project.peakBytes, 2_000_000_000);
+  assert.equal(functions.team.peakBytes, 3_000_000_000);
 
-  const post = mock.requests.find(
+  const metricRequest = mock.requests.find(
     (request) => request.method === 'POST' && request.pathname === '/v1/usage-metrics/query'
   );
-  assert.equal(post.searchParams.get('teamId'), 'team_test');
-  assert.equal(post.body.format, 'scalar');
-  assert.deepEqual(post.body.views.summary.groupBy, ['resourceId']);
+  assert.equal(metricRequest.searchParams.get('teamId'), 'team_test');
+  assert.equal(metricRequest.body.format, 'scalar');
+  assert.deepEqual(metricRequest.body.views.byGroup.groupBy, ['resourceId']);
 });
 
 test('pacificDayStart and toStorageBytes normalize usage values', () => {
