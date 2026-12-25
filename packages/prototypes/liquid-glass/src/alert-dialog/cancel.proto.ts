@@ -1,10 +1,12 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_PRESSED,
+  FLAT_COMMAND,
+} from '../overlay-surface';
 import {
   asAlertDialogCancel,
   type AlertDialogCancelProps,
@@ -19,26 +21,21 @@ export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>
   setup(def) {
     const behavior = asAlertDialogCancel();
     const state = behavior.getState!;
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border border-border px-5 py-2 text-sm font-medium select-none cursor-pointer shadow-sm min-w-0 max-w-full whitespace-normal wrap-anywhere outline-none'
-      )
-    );
-    def.feedback.style.use(tw('bg-secondary text-secondary-foreground'));
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state('hovered')!).eq(true),
-          w.state(state('pressed')!).eq(false),
-          w.state(state('focusVisible')!).eq(false),
-          w.state(state('disabled')!).eq(false)
-        ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
-    });
+    def.feedback.style.use(tw(FLAT_COMMAND));
+    def.feedback.style.use(tw(FILL_FLAT));
     def.rule({
       when: (w) =>
         w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
@@ -46,7 +43,7 @@ export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>
     });
     def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
     });
     return behavior.render;
   },

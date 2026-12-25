@@ -14,7 +14,7 @@ criteria:
       en: Invoke asDialogContent() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-DIALOG-CONTENT-VISUAL
     text:
-      en: 'Floating Content is the governed functional material owner: it declares the shared version-2 liquid-glass candidate with complete opaque fallback only while open. Focus, dismissal and relationship semantics stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Floating Content is the governed functional material owner: it declares the shared version-2 liquid-glass candidate with complete opaque fallback only while open. The panel has the 34px corners of an Apple alert and no border of its own; the glass draws the edge, and a line returns only for increased contrast or forced colors. Focus, dismissal and relationship semantics stay Base-owned. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DIALOG-CONTENT-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -42,6 +42,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Dialog Content Dialog projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: The panel takes the corners of the iOS 26 alert and loses its border. It keeps its own maximum width of 512px, because it also holds forms.
 tags:
   - prototype
   - liquid-glass

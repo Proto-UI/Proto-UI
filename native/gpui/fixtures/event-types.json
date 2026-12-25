@@ -37,6 +37,7 @@
     "repeat"
   ],
   "comparedKeys": [
+    "",
     " ",
     "ArrowDown",
     "ArrowLeft",
@@ -83,6 +84,6 @@
     "optional": 13,
     "accepted": 15,
     "rejected": 5,
-    "comparedKeys": 16
+    "comparedKeys": 17
   }
 }

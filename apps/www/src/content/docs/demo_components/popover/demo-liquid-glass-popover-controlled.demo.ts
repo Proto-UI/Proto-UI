@@ -27,7 +27,7 @@ export default {
             children: [
               {
                 kind: 'box',
-                className: 'grid gap-1',
+                className: 'grid gap-1.5',
                 children: [
                   {
                     kind: 'proto',
@@ -43,7 +43,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex justify-end',
+                className: 'grid',
                 children: [
                   {
                     kind: 'proto',
