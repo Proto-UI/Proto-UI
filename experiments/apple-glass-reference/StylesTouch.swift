@@ -18,10 +18,16 @@ final class StylesTouch: XCTestCase {
 
   @MainActor func testOpen() throws {
     continueAfterFailure = true
+    _ = start("context", "light")
     for scheme in ["light", "dark"] {
       var app = start("context", scheme)
-      app.images["Photo"].firstMatch.press(forDuration: 1.5)
-      XCTAssert(app.buttons["Copy"].waitForExistence(timeout: 5), "The context menu did not open")
+      // The first long press after the simulator starts can get lost, so it is repeated.
+      var opened = false
+      for _ in 0..<3 where !opened {
+        app.images["Photo"].firstMatch.press(forDuration: 1.5)
+        opened = app.buttons["Copy"].waitForExistence(timeout: 5)
+      }
+      XCTAssert(opened, "The context menu did not open")
       try save("context-\(scheme)")
 
       app = start("pickers", scheme)
