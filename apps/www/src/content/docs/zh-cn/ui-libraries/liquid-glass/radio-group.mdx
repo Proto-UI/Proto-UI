@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Radio Group'
-description: '结合层次透光材质、同心圆点比例与常规/强调层级的 Liquid Glass 单选框组组件。'
+description: 'macOS 样式的单选按钮：16 宽的圆，没有描边和玻璃。'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Radio Group 以通透的玻璃材质边界、柔和的高光边缘和同心圆点比例（`size-2` 圆点位于 `size-5` 圆形控件内）呈现单选交互，支持 `regular` 与 `prominent` 视觉层级以及 `material="opaque"` 显式退让，并由 Base Radio Group 统一管理单选语义与漫游焦点。
+Liquid Glass Radio Group 按 macOS 的单选按钮绘制：圆形 16 宽，没有描边；未选是浅灰底，选中是蓝底加 6 宽的白点。Apple 的单选按钮不用玻璃，因此这里也没有。单选语义与漫游焦点由 Base Radio Group 管理。
 
 ## 预览
 
@@ -37,17 +37,16 @@ Liquid Glass Radio Group 当前以 Proto UI 工作区源码提供，可从 `@pro
   label="Liquid Glass Radio Group 用法示例"
 />
 
-### 材质层次与无障碍
+### 无障碍
 
-- **避免玻璃叠加玻璃**：只有单个 `Item` 声明 Liquid Glass 材质，`Root` 容器与 `Indicator` 圆点均不叠加玻璃层。若单选框组放置在已使用玻璃材质的面板或卡片中，请为 `Item` 设置 `material="opaque"`，改用高对比度实心回退表面。
-- **层级区分**：日常选项使用默认 `variant="regular"`；需要突出关键选项时使用 `variant="prominent"`，配合主题主色边界与染色。
-- **自适应回退**：当系统开启减少透明度、减弱动态效果、增强对比度或强制颜色模式，或宿主缺少可用背景源时，控件自动回退至可读的不透明色彩配对；禁用态不使用低透明度淡出（`opacity-50`），确保选中标记与文字在实心表面上依然清晰可辨。
+- **增强对比度**：空圆显示描边，选中时改用更深的蓝色。
+- **点击范围**：圆很小，请像示例那样用 `Label` 关联文字，让整行都能点。
 
 ## 示例
 
 ### 带说明文字
 
-在多彩层次背景上配合说明文案展示常规选项的透光层次与清晰对比度。
+选项下方配一行说明。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-description"
@@ -55,9 +54,9 @@ Liquid Glass Radio Group 当前以 Proto UI 工作区源码提供，可从 `@pro
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 选择卡片（同心圆角与避免叠层）
+### 选择卡片
 
-外层容器与内层卡片采用同心圆角（`rounded-2xl` + `p-1` → `rounded-xl`），卡片内单选项通过 `material="opaque"` 避免玻璃叠加玻璃。
+每个选项是一张卡片，单选按钮在末尾。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-choice-card"
@@ -65,19 +64,9 @@ Liquid Glass Radio Group 当前以 Proto UI 工作区源码提供，可从 `@pro
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### 材质层级与不透明退让
-
-对比 `variant="regular"`、`variant="prominent"` 以及 `material="opaque"` 在相同背景下的视觉层级。
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-radio-group-prominence"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
 ### 禁用态
 
-禁用态自动撤回材质候选并保持完整不透明前景色与选中圆点，避免弱对比度洗白。
+禁用时整个控件连同圆点一起变淡，与 macOS 相同。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-disabled"
@@ -87,7 +76,7 @@ Liquid Glass Radio Group 当前以 Proto UI 工作区源码提供，可从 `@pro
 
 ### 校验错误
 
-结合 `FieldRoot` 与 `FieldError` 在层次背景中清晰呈现单选校验错误。
+结合 `FieldRoot` 与 `FieldError` 显示单选校验错误。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-invalid"
@@ -117,8 +106,6 @@ Liquid Glass Radio Group 当前以 Proto UI 工作区源码提供，可从 `@pro
   rows={[
     { name: 'value', type: 'string（必填）', default: "''" },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'variant', type: "'regular' | 'prominent'", default: "'regular'" },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
   ]}
 />
 

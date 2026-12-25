@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Checkbox Group composes `Root`, `Item`, and `All` as compact content-layer 20×20 rounded checkboxes with clear non-color check/dash indicators, keeping form rows neutral (never stacking glass-on-glass) with readable muted disabled states.
+Liquid Glass Checkbox Group composes `Root`, `Item`, and `All` as rows with the checkbox of macOS: 16 wide, without outline or glass, with a tick or a dash.
 
 ## Preview
 
@@ -37,9 +37,9 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 ### Anatomy and surface hierarchy
 
 - **Root**: Coordinates the selected `string[]` value (`value` / `defaultValue`), `orientation`, `disabled`, `readOnly`, and `ariaLabel`.
-- **Item**: Compact content-list option with a 20×20 rounded checkbox indicator, focus feedback, its own `Tab` stop, and `Space` activation (`Enter` does not toggle).
+- **Item**: Compact content-list option with the box of 16, focus feedback, its own `Tab` stop, and `Space` activation (`Enter` does not toggle).
 - **All**: Derives checked, mixed (`aria-checked="mixed"`), or unchecked state across enabled items and toggles only enabled items while preserving disabled selections.
-- **Content-layer contrast and forms**: Rows stay neutral without glass-on-glass card slabs and use semantic muted colors rather than host opacity when disabled. Inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/), `Root` integrates with label activation, required validation, serialization, and reset.
+- **Content-layer contrast and forms**: Rows have no fill of their own. A disabled row fades its box and greys its text. Inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/), `Root` integrates with label activation, required validation, serialization, and reset.
 
 ## Examples
 

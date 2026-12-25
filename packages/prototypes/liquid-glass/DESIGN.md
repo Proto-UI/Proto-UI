@@ -34,6 +34,15 @@ Apple uses one language of shapes on both systems and changes the density.
 | Checkbox and radio | do not exist: a switch or a tick at the end of a row | 16, grey fill, no border |
 | Tooltip | does not exist | 18 high, small text, no glass |
 
+### Aligned to the eye
+
+**Rule**: align what is seen, not the boxes around it.
+
+- **A mark beside text**: its middle is at the middle of a capital letter of the first line. In five rows of macOS 26.7 the two differ by at most 0.7. Ours differ by at most 0.5.
+- **Text of several lines**: the mark stays with the first line.
+- **Gap**: macOS leaves 5.5 between a box of 16 and text of 13. We use 6 with text of 14 and 8 with text of 17.
+- **A mark in a box**: the middle of its ink is within half a point of the middle of the box.
+
 ### Two profiles
 
 **Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox and radio, which follow macOS because iOS has none. So far Button, Alert Dialog, Select and all menus have both forms.
@@ -60,13 +69,13 @@ Apple uses one language of shapes on both systems and changes the density.
 | Part | Follows | What is missing |
 | --- | --- | --- |
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
-| Alert Dialog, Dialog, Popover | yes | popover arrow; the fields inside a popover |
+| Alert Dialog, Dialog, Popover | yes | popover arrow |
 | Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
-| Input, Textarea, Number Field, Input OTP | alone: yes | plain rows inside a card; focus shows a ring, Apple only the caret |
-| Field, Fieldset, Form | partly | the card is right, its rows are not |
+| Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field |
+| Field, Fieldset, Form | yes | switches, choices and codes as rows |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
 | Accordion, Tree, Collapsible | no | nested boxes become rows with a chevron |
-| Checkbox and Radio Group | partly | rows in a card |
+| Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
 | Toolbar, Tabs, Toggle, Toggle Group | partly | outlines; selected part |
 | Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |

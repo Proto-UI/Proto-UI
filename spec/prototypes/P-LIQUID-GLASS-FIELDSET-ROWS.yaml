@@ -1,0 +1,38 @@
+id: P-LIQUID-GLASS-FIELDSET-ROWS
+type: prototype
+title: liquid-glass Fieldset rows
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  zh-CN: 只绘制外观的 draft 部件。跨 Adapter 与原生的精确 head 验收仍未完成。
+  en: Draft part that only draws. Exact-head acceptance across Adapters and on native targets is still open.
+summary: The card that holds the fields of a group as rows.
+statement: &a1
+  zh-CN: 绘制分组的卡片，并通过 context 告诉其中的字段按行排列。不拥有值、校验、焦点、禁用策略或无障碍角色。
+  en: Draw the card of a group and tell the fields inside through context that they are rows. Own no value, validation, focus, disabled policy or accessibility role.
+criteria:
+  - id: P-LIQUID-GLASS-FIELDSET-ROWS-CONTEXT
+    text: *a1
+  - id: P-LIQUID-GLASS-FIELDSET-ROWS-PRESENTATION
+    text:
+      zh-CN: 圆角 26px 的不透明卡片，没有描边，裁掉溢出内容，因此第一行上方的细线不可见；增强对比度时显示描边。不声明 material slot、candidate 或隐式材质。
+      en: An opaque card with a 26px radius and no outline. It clips its content, so the hairline above the first row is not visible. With increased contrast it shows an outline. It declares no material slot, candidate or implicit material.
+dependsOn:
+  contracts:
+    - C-FEEDBACK-STYLE-0003
+verifies:
+  tests:
+    - T-LIQUID-GLASS-CONTENT-SOURCE-0001
+sources:
+  - path: packages/prototypes/liquid-glass/src/fieldset/rows.proto.ts
+  - path: packages/prototypes/liquid-glass/src/fieldset/rows-context.ts
+  - path: packages/prototypes/liquid-glass/src/fieldset/index.ts
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Added the card of a group as its own part, so that header and footer can stand outside it as on iOS.
+tags:
+  - prototype
+  - liquid-glass
+  - fieldset
+  - draft

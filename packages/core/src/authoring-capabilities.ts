@@ -390,6 +390,13 @@ export function wrapOrderedParts<R extends PartRole>(
           entries.filter((_entry, idx) => eq(views[idx]!.get(state as never), value))
         );
       },
+      whereIn(state: string, values: readonly string[]) {
+        check();
+        const wanted = new Set(values);
+        return makeList(
+          entries.filter((_entry, idx) => wanted.has(views[idx]!.get(state as never) as string))
+        );
+      },
       indexOfState(state: string, value: unknown) {
         check();
         return views.findIndex((view) => eq(view.get(state as never), value));

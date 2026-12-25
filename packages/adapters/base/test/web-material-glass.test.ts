@@ -8,7 +8,10 @@ import type { CanvasBackdropFrame, CanvasBackdropLease } from '../src/material/s
 import type { MaterialPaletteSnapshot } from '../src/material/style';
 
 const program = vi.hoisted(() => ({ ready: true, render: vi.fn(), release: vi.fn() }));
-vi.mock('../src/material/glass-program', () => ({ acquireGlassProgram: () => program }));
+vi.mock('../src/material/glass-program', () => ({
+  acquireGlassProgram: () => program,
+  glassReach: () => 0,
+}));
 
 const rect = (x: number, y: number, width: number, height: number) =>
   ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height }) as DOMRect;
@@ -77,7 +80,7 @@ function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }
   let revision = 0;
   return {
     host,
-    commit(tokens: string[], extra: Partial<MaterialCandidate> = {}) {
+    commit(tokens: string[], extra: Partial<MaterialCandidate> | null = {}) {
       const frame: VisualFeedbackFrame = {
         view: 1,
         revision: ++revision,
@@ -89,7 +92,7 @@ function part({ scheme }: Partial<MaterialPaletteSnapshot> = { scheme: 'light' }
             source: { kind: 'in-app-backdrop' },
             fallback: { fill: 'style', foreground: 'style' },
           },
-          candidates: [{ intent: 'liquid-glass', ...extra } as MaterialCandidate],
+          candidates: extra ? [{ intent: 'liquid-glass', ...extra } as MaterialCandidate] : [],
         },
       };
       sink.commit(frame);
@@ -184,6 +187,41 @@ it('keeps the last glass while the part moves, is pressed or gets a new backdrop
   const drawn = program.render.mock.calls.length;
   commit(plain);
   expect(program.render).toHaveBeenCalledTimes(drawn);
+});
+
+it('fades the fill away from decoded glass and back over glass that nobody asks for', async () => {
+  let now = 0;
+  let frame: FrameRequestCallback | null = null;
+  vi.spyOn(window.performance, 'now').mockImplementation(() => now);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => {
+    frame = run;
+    return 1;
+  });
+  const run = (ms: number) => {
+    now += ms;
+    const next = frame;
+    frame = null;
+    next?.(now);
+  };
+  const { host, commit } = part();
+  const cover = () => Number(host.style.getPropertyValue('--pui-glass-cover'));
+  const fade = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
+  commit(plain, { fade });
+  expect([cover(), frame]).toEqual([1, null]);
+  await decode();
+  run(40);
+  const first = cover();
+  expect(first).toBeGreaterThan(0.3);
+  expect(first).toBeLessThan(0.9);
+  // Let go at once: it turns round from where it is, and stays glass until the fill is back.
+  commit(plain, null);
+  run(1);
+  expect(Math.abs(cover() - first)).toBeLessThan(0.05);
+  expect(host.dataset.materialQuality).toBe('self-optical');
+  for (let i = 0; i < 60; i++) run(16);
+  expect(host.dataset.materialReason).toBe('no-active-material-candidate');
+  expect(host.style.getPropertyValue('--pui-glass-cover')).toBe('');
+  expect(frame).toBe(null);
 });
 
 it('gives tinted glass its fill, and asks less contrast of it and nothing of an inactive label', async () => {

@@ -121,16 +121,31 @@ const toggleGroupItem = definePrototype({
 
     const applyVisual = (run: ActionContext) => {
       const consumed = run.get(visual);
-      const ctx = consumed.kind === 'some' ? consumed.value : undefined;
-      run.set(axis, ctx?.orientation ?? 'horizontal');
+      run.set(axis, consumed.kind === 'some' ? consumed.value.orientation : 'horizontal');
       const ownVariant = run.get(props.variant);
       run.set(
         resolvedVariant,
-        ownVariant.kind === 'present' ? ownVariant.value : (ctx?.variant ?? 'default')
+        ownVariant.kind === 'present'
+          ? ownVariant.value
+          : consumed.kind === 'some'
+            ? consumed.value.variant
+            : 'default'
       );
       const ownSize = run.get(props.size);
-      run.set(resolvedSize, ownSize.kind === 'present' ? ownSize.value : (ctx?.size ?? 'default'));
-      const spacing = ctx?.spacing ?? (run.get(style) === 'new-york-v4' ? 0 : 2);
+      run.set(
+        resolvedSize,
+        ownSize.kind === 'present'
+          ? ownSize.value
+          : consumed.kind === 'some'
+            ? consumed.value.size
+            : 'default'
+      );
+      const spacing =
+        consumed.kind === 'some'
+          ? consumed.value.spacing
+          : run.get(style) === 'new-york-v4'
+            ? 0
+            : 2;
       run.set(joined, spacing === 0);
     };
 

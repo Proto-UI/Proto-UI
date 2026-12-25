@@ -1,6 +1,8 @@
 import { runAllSteps } from '../host/synchronous-steps';
 type HostWatcher = {
+  host: HTMLElement;
   notify: () => void;
+  scene: () => Element | null;
   ownStyle: () => string | null;
   ownTokens?: () => string | null;
 };
@@ -25,13 +27,13 @@ function reach(animation: Animation) {
   }
   return known;
 }
-function holds(outer: Element, inner: Element) {
-  for (let node: Element | null = inner; node; ) {
+function holds(outer: Node, inner: Node) {
+  for (let node: Node | null = inner; node; ) {
     if (node === outer) return true;
     const root = node.getRootNode();
     node =
-      node.assignedSlot ??
-      node.parentElement ??
+      (node as Partial<Element>).assignedSlot ??
+      node.parentNode ??
       ('host' in root ? (root as ShadowRoot).host : null);
   }
   return false;
@@ -43,7 +45,7 @@ function holds(outer: Element, inner: Element) {
 const observers = new WeakMap<
   Document,
   {
-    listeners: Set<() => void>;
+    listeners: Set<HostWatcher>;
     hostWatchers: Map<HTMLElement, Set<HostWatcher>>;
     resize: ResizeObserver | null;
     readonly revision: number;
@@ -55,39 +57,69 @@ export function observeMaterialGeometry(
   host: HTMLElement,
   changed: (externalRevision: number) => void,
   ownStyle: () => string | null,
-  ownTokenSnapshot?: () => string | null
+  ownTokenSnapshot?: () => string | null,
+  /** The element whose content is the backdrop of the host. Without one every change counts. */
+  scene: () => Element | null = () => null
 ) {
   const doc = host.ownerDocument,
     win = doc.defaultView!;
   let shared = observers.get(doc);
   if (!shared) {
-    const listeners = new Set<() => void>(),
+    const listeners = new Set<HostWatcher>(),
       hostWatchers = new Map<HTMLElement, Set<HostWatcher>>();
     let frame: number | null = null;
     let revision = 0;
-    const schedule = () => {
-      if (!listeners.size || frame !== null) return;
+    /** What has changed since the last frame. */
+    let dirty = new Set<Node>();
+    /**
+     * A backdrop is made of its own scene and of what holds the scene. Anything else on the page
+     * neither shows in it nor styles it, unless it is a style sheet. A host outside its scene, such
+     * as a popup in a portal, can have another box as its backdrop, so there every change counts.
+     */
+    const touched = (host: HTMLElement, scene: Element | null, changed: ReadonlySet<Node>) =>
+      !scene ||
+      !holds(scene, host) ||
+      [...changed].some(
+        (node) =>
+          holds(node, scene) ||
+          holds(scene, node) ||
+          holds(node, host) ||
+          (node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest(
+            'head, style, link'
+          )
+      );
+    const schedule = (changed: Iterable<Node> = [doc]) => {
+      if (!listeners.size) return;
+      for (const node of changed) dirty.add(node);
+      if (frame !== null) return;
       frame = win.requestAnimationFrame(() => {
         frame = null;
+        const seen = dirty;
+        dirty = new Set();
+        const due = [...listeners].filter(({ host, scene }) => touched(host, scene(), seen));
         runAllSteps(
-          [...listeners].map((fn) => () => {
-            if (listeners.has(fn)) fn();
+          due.map((watcher) => () => {
+            if (listeners.has(watcher)) watcher.notify();
           })
         );
         // Follows a running animation frame by frame, and stops with it.
-        if (moving()) schedule();
+        const next = moving();
+        if (next.length) schedule(next);
       });
     };
+    const everything = () => schedule();
+    const onEvent = (event: Event) => schedule([(event.target as Node | null) ?? doc]);
+    /** The elements that a running animation moves together with a part, or whose layout it changes. */
     const moving = () =>
-      [doc, ...roots.keys()].some((root) =>
-        root.getAnimations?.().some((animation) => {
+      [doc, ...roots.keys()].flatMap((root) =>
+        (root.getAnimations?.() ?? []).flatMap((animation) => {
           const target = (animation.effect as KeyframeEffect | null)?.target;
-          if (animation.playState !== 'running' || !target) return false;
+          if (animation.playState !== 'running' || !target) return [];
           const what = reach(animation);
-          return (
-            what === 'layout' ||
+          return what === 'layout' ||
             (what === 'inside' && [...hostWatchers.keys()].some((host) => holds(target, host)))
-          );
+            ? [target]
+            : [];
         })
       );
     const matchesOwnAttribute = (
@@ -124,15 +156,14 @@ export function observeMaterialGeometry(
             }
           }
         }
-      if (
-        records.some(
-          (record) =>
-            !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
-            !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
-        )
-      ) {
+      const foreign = records.filter(
+        (record) =>
+          !matchesOwnAttribute(record, 'data-pui-style', (w) => w.ownTokens) &&
+          !matchesOwnAttribute(record, 'style', (w) => w.ownStyle)
+      );
+      if (foreign.length) {
         revision++;
-        schedule();
+        schedule(foreign.map(({ target }) => target));
       }
       // One provider's cleanup failure cannot strand other migrated hosts or
       // suppress still-live geometry work. Preserve the original error after.
@@ -162,10 +193,12 @@ export function observeMaterialGeometry(
     const mutation = new win.MutationObserver(onMutation);
     mutation.observe(doc.documentElement, mutationOptions);
     const roots = new Map<ShadowRoot, { users: number; stop(): void }>();
-    const resize = win.ResizeObserver ? new win.ResizeObserver(schedule) : null;
-    win.addEventListener('resize', schedule);
-    win.addEventListener('scroll', schedule, true);
-    for (const event of ANIMATION) doc.addEventListener(event, schedule, true);
+    const resize = win.ResizeObserver
+      ? new win.ResizeObserver((entries) => schedule(entries.map(({ target }) => target)))
+      : null;
+    win.addEventListener('resize', everything);
+    win.addEventListener('scroll', onEvent, true);
+    for (const event of ANIMATION) doc.addEventListener(event, onEvent, true);
     shared = {
       listeners,
       hostWatchers,
@@ -179,13 +212,13 @@ export function observeMaterialGeometry(
           const observer = new win.MutationObserver(onMutation);
           observer.observe(root, mutationOptions);
           for (const event of ['scroll', 'slotchange', ...ANIMATION])
-            root.addEventListener(event, schedule, true);
+            root.addEventListener(event, onEvent, true);
           record = {
             users: 0,
             stop() {
               observer.disconnect();
               for (const event of ['scroll', 'slotchange', ...ANIMATION])
-                root.removeEventListener(event, schedule, true);
+                root.removeEventListener(event, onEvent, true);
             },
           };
           roots.set(root, record);
@@ -205,9 +238,9 @@ export function observeMaterialGeometry(
         for (const root of roots.values()) root.stop();
         roots.clear();
         resize?.disconnect();
-        win.removeEventListener('resize', schedule);
-        win.removeEventListener('scroll', schedule, true);
-        for (const event of ANIMATION) doc.removeEventListener(event, schedule, true);
+        win.removeEventListener('resize', everything);
+        win.removeEventListener('scroll', onEvent, true);
+        for (const event of ANIMATION) doc.removeEventListener(event, onEvent, true);
       },
     };
     observers.set(doc, shared);
@@ -237,9 +270,9 @@ export function observeMaterialGeometry(
     if (host.ownerDocument === doc) refreshRoots();
     changed(entry.revision);
   };
-  const watcher: HostWatcher = { notify, ownStyle, ownTokens: ownTokenSnapshot };
+  const watcher: HostWatcher = { host, notify, scene, ownStyle, ownTokens: ownTokenSnapshot };
   refreshRoots();
-  entry.listeners.add(notify);
+  entry.listeners.add(watcher);
   let set = entry.hostWatchers.get(host);
   if (!set) {
     set = new Set();
@@ -250,7 +283,7 @@ export function observeMaterialGeometry(
   return () => {
     if (retired) return;
     retired = true;
-    entry.listeners.delete(notify);
+    entry.listeners.delete(watcher);
     const currentSet = entry.hostWatchers.get(host);
     if (currentSet) {
       currentSet.delete(watcher);

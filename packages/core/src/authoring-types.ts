@@ -49,6 +49,14 @@ export interface TextOperations {
   contains(value: string, query: string): boolean;
   fromNumber(value: number): string;
 }
+export interface ListOperations {
+  copy(values: readonly string[]): string[];
+  contains(values: readonly string[], item: string): boolean;
+  unique(values: readonly string[]): string[];
+  without(values: readonly string[], item: string): string[];
+  append(values: readonly string[], item: string): string[];
+  take(values: readonly string[], count: number): string[];
+}
 
 export type PreferenceKey = AuthoringPreferenceKey;
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
@@ -143,6 +151,10 @@ export interface OrderedParts<R extends PartRole> {
   where<K extends keyof RoleStates<R> & string>(
     state: K,
     value: Scalar[RoleStates<R>[K]]
+  ): OrderedParts<R>;
+  whereIn<K extends RoleStateKeysOf<R, 'string'>>(
+    state: K,
+    values: readonly Scalar[RoleStates<R>[K]][]
   ): OrderedParts<R>;
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,

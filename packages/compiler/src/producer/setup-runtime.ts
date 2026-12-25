@@ -322,6 +322,42 @@ export function makeAuthoringLib(host: ProducerHost): object {
       contains: host.run.fn((v: unknown, q: unknown) => textOf(host, v).includes(textOf(host, q))),
       fromNumber: host.run.fn((v: unknown) => String(numberOf(host, v))),
     }),
+    list: host.run.obj({
+      copy: host.run.fn((values: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return [...values];
+      }),
+      contains: host.run.fn((values: unknown, item: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return values.includes(item);
+      }),
+      unique: host.run.fn((values: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        const out: unknown[] = [];
+        for (const value of values) if (!out.includes(value)) out.push(value);
+        return out;
+      }),
+      without: host.run.fn((values: unknown, item: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return values.filter((value) => value !== item);
+      }),
+      append: host.run.fn((values: unknown, item: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        return [...values, item];
+      }),
+      take: host.run.fn((values: unknown, count: unknown) => {
+        if (!Array.isArray(values))
+          fail('producer/setup', host.run.site ?? host.entryFile, 'List operations take a list.');
+        if (typeof count !== 'number')
+          fail('producer/setup', host.run.site ?? host.entryFile, 'list.take takes a number.');
+        return Number.isNaN(count) || count <= 0 ? [] : values.slice(0, Math.trunc(count));
+      }),
+    }),
     equals: host.run.fn((x: unknown, y: unknown) =>
       equalValues(x, y, (a, b) =>
         [a, b].every((v) => isData(host, v) && !Object.getOwnPropertySymbols(v).length)

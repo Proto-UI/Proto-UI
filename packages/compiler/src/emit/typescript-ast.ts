@@ -347,6 +347,72 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
     return call(member(stripped, 'toLowerCase'));
   },
   'text.fromNumber': ([value]) => call(identifier('String'), [value!]),
+  'list.contains': ([values, item]) => call(member(values!, 'includes'), [item!]),
+  'list.copy': ([values]) => f.createArrayLiteralExpression([f.createSpreadElement(values!)]),
+  'list.unique': ([values]) =>
+    call(member(identifier('Array'), 'from'), [
+      f.createNewExpression(identifier('Set'), undefined, [values!]),
+    ]),
+  'list.without': ([values, item]) =>
+    call(
+      f.createParenthesizedExpression(
+        f.createArrowFunction(
+          undefined,
+          undefined,
+          [
+            f.createParameterDeclaration(
+              undefined,
+              undefined,
+              f.createIdentifier('__values'),
+              undefined,
+              readonlyArray(scalarType('text'))
+            ),
+            f.createParameterDeclaration(
+              undefined,
+              undefined,
+              f.createIdentifier('__item'),
+              undefined,
+              scalarType('text')
+            ),
+          ],
+          undefined,
+          f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+          call(member(identifier('__values'), 'filter'), [
+            f.createArrowFunction(
+              undefined,
+              undefined,
+              [
+                f.createParameterDeclaration(
+                  undefined,
+                  undefined,
+                  f.createIdentifier('entry'),
+                  undefined,
+                  undefined
+                ),
+              ],
+              undefined,
+              f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+              f.createBinaryExpression(
+                f.createIdentifier('entry'),
+                ts.SyntaxKind.ExclamationEqualsEqualsToken,
+                identifier('__item')
+              )
+            ),
+          ])
+        )
+      ),
+      [values!, item!]
+    ),
+  'list.append': ([values, item]) =>
+    f.createArrayLiteralExpression([f.createSpreadElement(values!), item!]),
+  'list.take': ([values, count]) =>
+    call(member(values!, 'slice'), [
+      f.createNumericLiteral(0),
+      call(member(identifier('Math'), 'max'), [
+        f.createNumericLiteral(0),
+        call(member(identifier('Math'), 'trunc'), [count!]),
+      ]),
+    ]),
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

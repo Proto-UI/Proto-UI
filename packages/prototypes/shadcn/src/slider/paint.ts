@@ -19,7 +19,7 @@ import {
 type SliderThumbState = {
   disabled: BorrowedStateHandle<boolean, SliderPartProps>;
   hovered: BorrowedStateHandle<boolean, SliderPartProps>;
-  pressed: BorrowedStateHandle<boolean, SliderPartProps>;
+  pressed: ObservedStateHandle<boolean, SliderPartProps>;
   focusVisible: ObservedStateHandle<boolean, SliderPartProps>;
   orientation: BorrowedStateHandle<string, SliderPartProps>;
 };

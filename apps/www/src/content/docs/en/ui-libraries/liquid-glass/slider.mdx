@@ -1,6 +1,6 @@
 ---
 title: 'Slider'
-description: 'A Liquid Glass slider supporting single-value and multi-thumb selection, transient glass material, and Field/Form integration.'
+description: 'A Liquid Glass slider for single values and ranges with a knob that turns to glass while it is held, measured from the iOS 26 slider, with Field/Form integration.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Slider pairs a slim continuous track with an elevated capsule thumb for single-value and multi-thumb range selection, offering transient Liquid Glass refraction during active drag plus `Field` / `Form` integration.
+Liquid Glass Slider follows Apple's iOS 26 slider: a rail 6 px high and a white 37 × 24 px knob that never leaves the rail. While a pointer holds it, the knob is clear glass, 1.55 times as large, and bends the rail under it. It supports single values, ranges and `Field` / `Form`.
 
 ## Preview
 
@@ -34,7 +34,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Slider usage example"
 />
 
-- **Material layering**: Scalar `Thumb` and `FieldThumb` stay crisp opaque capsules at rest and request transient `liquid-glass` material only during active press/drag. Set `material="opaque"` when embedding a slider inside an already-glass toolbar or sheet to avoid stacking glass on glass, and disabled or reduced-transparency states keep a readable opaque fallback.
+- **Material**: The knob is white at rest and `liquid-glass` only while it is held. Set `material="opaque"` to keep it white, for example inside a glass toolbar, because glass does not lie over other glass yet. Disabled sliders and reduced transparency stay white too.
+- **Motion**: The knob grows and shrinks with the two springs measured from Apple's slider, and the white fades with springs of its own. With reduced motion the held knob keeps its size and turns to glass at once.
 - **Pointer and keyboard**: `Track` handles mouse and touch dragging; `Thumb` supports arrow keys (mirrored in horizontal RTL), `Shift` ×10 stepping, `PageUp`/`PageDown`, and `Home`/`End`.
 - **Field and Form integration**: Replace `Thumb` with `FieldThumb` inside [Field](/en/ui-libraries/liquid-glass/field/) or [Form](/en/ui-libraries/liquid-glass/form/), or mount a grouped `Values Root` reporting `number[]`.
 

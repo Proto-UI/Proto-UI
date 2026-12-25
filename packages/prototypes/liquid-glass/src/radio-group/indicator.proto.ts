@@ -1,8 +1,7 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asRadioGroupIndicator } from '@proto.ui/prototypes-base/radio-group/indicator/proto';
 
-// Passive indicator: paints the Item-published checked fact as a concentric
-// 8px dot inside the 20px circular Item control (~40% Apple HIG ratio).
+// Passive indicator: a dot of 6 in the circle of 16 when the Item is checked.
 // No value, focus, event, input or material owner.
 const radioGroupIndicator = definePrototype({
   name: 'liquid-glass-radio-group-indicator',
@@ -12,7 +11,7 @@ const radioGroupIndicator = definePrototype({
     // while filled), so the dot stays readable in every governed state pair.
     def.rule({
       when: () => true,
-      style: tw('flex size-2 shrink-0 items-center justify-center'),
+      style: tw('flex size-1.5 shrink-0 items-center justify-center'),
     });
     def.rule({ when: (read) => !read.get(checked), style: tw('opacity-0') });
     def.rule({ when: (read) => read.get(checked), style: tw('opacity-100') });

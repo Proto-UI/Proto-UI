@@ -28735,7 +28735,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'inline-flex items-center gap-1.5',
+                'className': 'inline-flex max-w-full items-center gap-1.5',
                 'children': [
                   {
                     'kind': 'element',
@@ -37394,7 +37394,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'inline-flex items-center gap-1.5',
+                'className': 'inline-flex max-w-full items-center gap-1.5',
                 'children': [
                   {
                     'kind': 'element',
@@ -45970,7 +45970,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'flex flex-wrap-reverse items-center justify-end gap-2.5 pt-1',
+                    'className': 'grid grid-cols-2 gap-2',
                     'children': [
                       {
                         'kind': 'element',
@@ -45990,7 +45990,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'tag': '',
                         'isProto': true,
                         'itemIdx': 6,
-                        'props': {},
+                        'props': {
+                          'variant': 'regular',
+                        },
                         'children': [
                           {
                             'kind': 'text',
@@ -47418,7 +47420,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47428,6 +47430,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultChecked': false,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47470,7 +47473,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47480,6 +47483,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultChecked': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47536,7 +47540,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47546,6 +47550,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'defaultIndeterminate': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -47602,7 +47607,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex min-w-0 items-start gap-3',
+                'className': 'flex min-w-0 items-start gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -47613,6 +47618,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       'defaultChecked': true,
                       'disabled': true,
                     },
+                    'className': 'mt-[3px]',
                     'children': [
                       {
                         'kind': 'element',
@@ -50035,7 +50041,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex min-w-0 items-start',
+        'className': 'flex min-w-0 items-center justify-center',
         'children': [
           {
             'kind': 'element',
@@ -50117,7 +50123,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'grid gap-3',
+                    'className':
+                      'grid rounded-[18px] bg-foreground/10 px-3.5 text-[1.0625rem] leading-[1.375rem]',
                     'children': [
                       {
                         'kind': 'element',
@@ -50125,8 +50132,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className':
-                          'rounded-xl border border-border bg-background/60 px-3.5 py-2.5 grid gap-0.5',
+                        'className': 'flex items-center justify-between gap-4 py-3',
                         'children': [
                           {
                             'kind': 'element',
@@ -50134,7 +50140,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'isProto': false,
                             'itemIdx': -1,
                             'props': {},
-                            'className': 'text-xs font-medium text-muted-foreground',
                             'children': [
                               {
                                 'kind': 'text',
@@ -50148,7 +50153,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'isProto': false,
                             'itemIdx': -1,
                             'props': {},
-                            'className': 'text-sm font-medium',
+                            'className': 'text-muted-foreground',
                             'children': [
                               {
                                 'kind': 'text',
@@ -50164,8 +50169,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className':
-                          'rounded-xl border border-border bg-background/60 px-3.5 py-2.5 grid gap-0.5',
+                        'className': 'flex items-center justify-between gap-4 py-3',
                         'children': [
                           {
                             'kind': 'element',
@@ -50173,7 +50177,6 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'isProto': false,
                             'itemIdx': -1,
                             'props': {},
-                            'className': 'text-xs font-medium text-muted-foreground',
                             'children': [
                               {
                                 'kind': 'text',
@@ -50187,7 +50190,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'isProto': false,
                             'itemIdx': -1,
                             'props': {},
-                            'className': 'text-sm font-medium',
+                            'className': 'text-muted-foreground',
                             'children': [
                               {
                                 'kind': 'text',
@@ -50205,7 +50208,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'flex flex-wrap items-center justify-end gap-2 pt-1',
+                    'className': 'grid grid-cols-2 gap-2',
                     'children': [
                       {
                         'kind': 'element',
@@ -50233,7 +50236,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'children': [
                           {
                             'kind': 'text',
-                            'text': 'Save changes',
+                            'text': 'Save',
                           },
                         ],
                       },
@@ -51366,7 +51369,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'props': {
                       'aria-live': 'polite',
                     },
-                    'className': 'text-xs text-muted-foreground',
+                    'className': 'px-1 text-[0.8125rem] leading-[1.125rem] text-muted-foreground',
                     'children': [
                       {
                         'kind': 'text',
@@ -51843,11 +51846,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                   },
                   {
                     'kind': 'element',
-                    'tag': 'div',
+                    'tag': 'span',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'grid w-full min-w-0 gap-4',
                     'children': [
                       {
                         'kind': 'element',
@@ -51873,11 +51875,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                       },
                       {
                         'kind': 'element',
-                        'tag': 'div',
+                        'tag': 'span',
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'grid grid-cols-2 gap-4',
                         'children': [
                           {
                             'kind': 'element',
@@ -51887,20 +51888,20 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'element',
-                                'tag': 'span',
-                                'isProto': false,
-                                'itemIdx': -1,
-                                'props': {},
-                                'children': [
-                                  {
-                                    'kind': 'text',
-                                    'text': 'City',
-                                  },
-                                ],
+                                'kind': 'text',
+                                'text': 'City',
                               },
                             ],
                           },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': 'span',
+                        'isProto': false,
+                        'itemIdx': -1,
+                        'props': {},
+                        'children': [
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -51909,17 +51910,8 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'element',
-                                'tag': 'span',
-                                'isProto': false,
-                                'itemIdx': -1,
-                                'props': {},
-                                'children': [
-                                  {
-                                    'kind': 'text',
-                                    'text': 'Postal Code',
-                                  },
-                                ],
+                                'kind': 'text',
+                                'text': 'Postal Code',
                               },
                             ],
                           },
@@ -52013,176 +52005,53 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
             'isProto': false,
             'itemIdx': -1,
             'props': {},
-            'className':
-              'min-w-0 rounded-[26px] bg-white text-foreground dark:bg-[#1c1c1e] grid gap-4 p-4',
+            'className': 'grid w-full max-w-md min-w-0 gap-4',
             'children': [
               {
                 'kind': 'element',
-                'tag': 'div',
-                'isProto': false,
-                'itemIdx': -1,
-                'props': {},
-                'className': 'grid w-full max-w-md min-w-0 gap-4',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 0,
+                'props': {
+                  'ariaLabel': 'Account preferences form',
+                },
                 'children': [
                   {
                     'kind': 'element',
-                    'tag': '',
-                    'isProto': true,
-                    'itemIdx': 0,
-                    'props': {
-                      'ariaLabel': 'Account preferences form',
-                    },
+                    'tag': 'span',
+                    'isProto': false,
+                    'itemIdx': -1,
+                    'props': {},
                     'children': [
                       {
                         'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'name': 'displayName',
-                          'required': true,
-                        },
-                        'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': 'Display name',
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'name': 'quantity',
-                        },
-                        'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': 'Team seats',
-                              },
-                            ],
-                          },
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'children': [
-                              {
-                                'kind': 'element',
-                                'tag': 'span',
-                                'isProto': false,
-                                'itemIdx': -1,
-                                'props': {},
-                                'children': [
-                                  {
-                                    'kind': 'text',
-                                    'text': '−',
-                                  },
-                                ],
-                              },
-                              {
-                                'kind': 'element',
-                                'tag': 'span',
-                                'isProto': false,
-                                'itemIdx': -1,
-                                'props': {},
-                                'children': [
-                                  {
-                                    'kind': 'text',
-                                    'text': '+',
-                                  },
-                                ],
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'name': 'code',
-                        },
-                        'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': 'Verification code',
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
-                        'itemIdx': 1,
-                        'props': {
-                          'name': 'level',
-                        },
-                        'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {},
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': 'Alert threshold',
-                              },
-                            ],
-                          },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'div',
+                        'tag': 'span',
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'flex flex-wrap items-center gap-2 pt-1',
                         'children': [
                           {
                             'kind': 'element',
                             'tag': '',
                             'isProto': true,
-                            'itemIdx': 2,
-                            'props': {},
+                            'itemIdx': 1,
+                            'props': {
+                              'name': 'displayName',
+                              'required': true,
+                            },
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': 'Save changes',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Display name',
+                                  },
+                                ],
                               },
                             ],
                           },
@@ -52190,12 +52059,106 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'kind': 'element',
                             'tag': '',
                             'isProto': true,
-                            'itemIdx': 3,
-                            'props': {},
+                            'itemIdx': 1,
+                            'props': {
+                              'name': 'quantity',
+                            },
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': 'Reset',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Team seats',
+                                  },
+                                ],
+                              },
+                              {
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'element',
+                                    'tag': 'span',
+                                    'isProto': false,
+                                    'itemIdx': -1,
+                                    'props': {},
+                                    'children': [
+                                      {
+                                        'kind': 'text',
+                                        'text': '−',
+                                      },
+                                    ],
+                                  },
+                                  {
+                                    'kind': 'element',
+                                    'tag': 'span',
+                                    'isProto': false,
+                                    'itemIdx': -1,
+                                    'props': {},
+                                    'children': [
+                                      {
+                                        'kind': 'text',
+                                        'text': '+',
+                                      },
+                                    ],
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                          {
+                            'kind': 'element',
+                            'tag': '',
+                            'isProto': true,
+                            'itemIdx': 1,
+                            'props': {
+                              'name': 'code',
+                            },
+                            'children': [
+                              {
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Verification code',
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                          {
+                            'kind': 'element',
+                            'tag': '',
+                            'isProto': true,
+                            'itemIdx': 1,
+                            'props': {
+                              'name': 'level',
+                            },
+                            'children': [
+                              {
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Alert threshold',
+                                  },
+                                ],
                               },
                             ],
                           },
@@ -52209,14 +52172,50 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-xs text-muted-foreground',
+                    'className': 'flex flex-wrap items-center gap-2 pt-1',
                     'children': [
                       {
-                        'kind': 'text',
-                        'text':
-                          'Fill in the required fields and submit to inspect the serialized payload.',
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 2,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Save changes',
+                          },
+                        ],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
+                        'itemIdx': 3,
+                        'props': {},
+                        'children': [
+                          {
+                            'kind': 'text',
+                            'text': 'Reset',
+                          },
+                        ],
                       },
                     ],
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': 'div',
+                'isProto': false,
+                'itemIdx': -1,
+                'props': {},
+                'className': 'text-xs text-muted-foreground',
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text':
+                      'Fill in the required fields and submit to inspect the serialized payload.',
                   },
                 ],
               },
@@ -52814,7 +52813,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'inline-flex items-center gap-1.5',
+                    'className': 'inline-flex max-w-full items-center gap-1.5',
                     'children': [
                       {
                         'kind': 'element',
@@ -55172,24 +55171,17 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'kind': 'element',
                         'tag': '',
                         'isProto': true,
+                        'itemIdx': 2,
+                        'props': {},
+                        'children': [],
+                      },
+                      {
+                        'kind': 'element',
+                        'tag': '',
+                        'isProto': true,
                         'itemIdx': 4,
                         'props': {},
                         'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {
-                              'aria-hidden': 'true',
-                            },
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': '−',
-                              },
-                            ],
-                          },
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -55210,32 +55202,9 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                         'kind': 'element',
                         'tag': '',
                         'isProto': true,
-                        'itemIdx': 2,
-                        'props': {},
-                        'children': [],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': '',
-                        'isProto': true,
                         'itemIdx': 3,
                         'props': {},
                         'children': [
-                          {
-                            'kind': 'element',
-                            'tag': 'span',
-                            'isProto': false,
-                            'itemIdx': -1,
-                            'props': {
-                              'aria-hidden': 'true',
-                            },
-                            'children': [
-                              {
-                                'kind': 'text',
-                                'text': '+',
-                              },
-                            ],
-                          },
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -55392,7 +55361,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'grid gap-1',
+                    'className': 'grid gap-1.5',
                     'children': [
                       {
                         'kind': 'element',
@@ -55424,19 +55393,17 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                   },
                   {
                     'kind': 'element',
-                    'tag': 'div',
+                    'tag': 'span',
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'grid gap-2',
                     'children': [
                       {
                         'kind': 'element',
-                        'tag': 'div',
+                        'tag': 'span',
                         'isProto': false,
                         'itemIdx': -1,
                         'props': {},
-                        'className': 'grid grid-cols-3 items-center gap-3',
                         'children': [
                           {
                             'kind': 'element',
@@ -55446,21 +55413,20 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': 'Width',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Width',
+                                  },
+                                ],
                               },
                             ],
                           },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'div',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'className': 'grid grid-cols-3 items-center gap-3',
-                        'children': [
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -55469,21 +55435,20 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': 'Max. width',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Max. width',
+                                  },
+                                ],
                               },
                             ],
                           },
-                        ],
-                      },
-                      {
-                        'kind': 'element',
-                        'tag': 'div',
-                        'isProto': false,
-                        'itemIdx': -1,
-                        'props': {},
-                        'className': 'grid grid-cols-3 items-center gap-3',
-                        'children': [
                           {
                             'kind': 'element',
                             'tag': 'span',
@@ -55492,8 +55457,17 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                             'props': {},
                             'children': [
                               {
-                                'kind': 'text',
-                                'text': 'Height',
+                                'kind': 'element',
+                                'tag': 'span',
+                                'isProto': false,
+                                'itemIdx': -1,
+                                'props': {},
+                                'children': [
+                                  {
+                                    'kind': 'text',
+                                    'text': 'Height',
+                                  },
+                                ],
                               },
                             ],
                           },
@@ -55507,7 +55481,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'flex items-center justify-end gap-2 pt-1',
+                    'className': 'grid',
                     'children': [
                       {
                         'kind': 'element',
@@ -55752,7 +55726,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55779,7 +55753,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',
@@ -55795,7 +55769,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55822,7 +55796,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',
@@ -55838,7 +55812,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                 'isProto': false,
                 'itemIdx': -1,
                 'props': {},
-                'className': 'flex items-center gap-3',
+                'className': 'flex items-center gap-2',
                 'children': [
                   {
                     'kind': 'element',
@@ -55865,7 +55839,7 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
                     'isProto': false,
                     'itemIdx': -1,
                     'props': {},
-                    'className': 'text-sm font-medium leading-none',
+                    'className': 'text-sm font-medium',
                     'children': [
                       {
                         'kind': 'text',

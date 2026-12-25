@@ -18,6 +18,7 @@ import * as otp from '../src/input-otp';
 import * as number from '../src/number-field';
 import * as form from '../src/form';
 import * as field from '../src/field';
+import * as fieldset from '../src/fieldset';
 import * as slider from '../src/slider';
 import * as toolbar from '../src/toolbar';
 import * as toggleGroup from '../src/toggle-group';
@@ -808,7 +809,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(all.querySelector('svg path')?.getAttribute('d')).toBe('M6 8h4');
-    expect(a.querySelector('svg path')?.getAttribute('d')).toBe('M4.5 8 7 11 11.5 5');
+    expect(a.querySelector('svg path')?.getAttribute('d')).toBe('M3.8 8.7 6.7 11.9 12 4.6');
     expect(b.querySelector('svg path')).toBeNull();
     const proposals: unknown[] = [];
     root.addEventListener('valueChange', (event) => proposals.push((event as CustomEvent).detail));
@@ -819,7 +820,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     setElementProps(root, { value: ['a', 'b'] });
     await flush();
     expect(all.getAttribute('aria-checked')).toBe('true');
-    expect(b.querySelector('svg path')?.getAttribute('d')).toBe('M4.5 8 7 11 11.5 5');
+    expect(b.querySelector('svg path')?.getAttribute('d')).toBe('M3.8 8.7 6.7 11.9 12 4.6');
     expect(b.textContent).toBe('Messages');
     expectNeutral(root, all, a, b);
   });
@@ -930,7 +931,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.hasAttribute('data-disabled')).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['data-[disabled]:bg-field-disabled', 'text-foreground'])
+      expect.arrayContaining(['bg-field-disabled', 'text-foreground'])
     );
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     setElementProps(root, {});
@@ -943,6 +944,162 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.hasAttribute('data-disabled')).toBe(false);
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     expectNeutral(root, label, control);
+  });
+
+  it('draws a Field as a row only inside Fieldset Rows', async () => {
+    const parts = () => {
+      const root = make(field.fieldRoot);
+      const control = make(field.fieldControl);
+      root.append(control);
+      return { root, control };
+    };
+    const [inside, outside] = [parts(), parts()];
+    const rows = make(fieldset.fieldsetRows);
+    rows.append(inside.root);
+    document.body.append(rows, outside.root);
+    await flush();
+    expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
+    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+    expect(latest(outside.root).style.tokens).not.toContain('min-h-[52px]');
+    expect(latest(outside.control).style.tokens).not.toContain('bg-transparent');
+  });
+
+  it('paints NumberField Input as transparent row text only inside Fieldset Rows', async () => {
+    const parts = () => {
+      const owner = make(form.formField, { name: 'quantity' });
+      const label = make(field.fieldLabel);
+      label.textContent = 'Quantity';
+      const root = make(number.numberFieldRoot, { defaultValue: 3 });
+      const input = make(number.numberFieldInput);
+      root.append(input);
+      owner.append(label, root);
+      return { owner, label, root, input };
+    };
+    const inside = parts();
+    const outside = parts();
+    const rows = make(fieldset.fieldsetRows);
+    rows.append(inside.owner);
+    document.body.append(rows, outside.owner);
+    await flush();
+
+    const insideTokens = latest(inside.input).style.tokens;
+    expect(insideTokens).toContain('bg-transparent');
+    expect(insideTokens).toContain('h-[50px]');
+    expect(insideTokens).toContain('rounded-[10px]');
+    expect(insideTokens).not.toContain('bg-field');
+    expect(insideTokens).not.toContain('rounded-[24px]');
+
+    const outsideTokens = latest(outside.input).style.tokens;
+    expect(outsideTokens).toContain('bg-field');
+    expect(outsideTokens).toContain('rounded-[24px]');
+    expect(outsideTokens).not.toContain('bg-transparent');
+    expect(outsideTokens).not.toContain('h-[50px]');
+  });
+
+  it('resyncs row membership when a Field is reparented into and out of Rows', async () => {
+    const makeParts = () => {
+      const root = make(field.fieldRoot);
+      const control = make(field.fieldControl);
+      root.append(control);
+      return { root, control };
+    };
+    const rowsA = make(fieldset.fieldsetRows);
+    const rowsB = make(fieldset.fieldsetRows);
+    const outside = document.createElement('div');
+    const inside = makeParts();
+    rowsA.append(inside.root);
+    document.body.append(rowsA, rowsB, outside);
+    await flush();
+    expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
+    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+
+    // DOM reparent outside Rows, then drive a prop update for onUpdated to resync.
+    outside.append(inside.root);
+    setElementProps(inside.root, { orientation: 'horizontal' });
+    setElementProps(inside.control, {});
+    await flush();
+    expect(latest(inside.root).style.tokens).not.toContain('min-h-[52px]');
+    expect(latest(inside.root).style.tokens).not.toContain('gap-0');
+    expect(latest(inside.root).style.tokens).toContain('gap-3');
+    expect(latest(inside.control).style.tokens).toContain('bg-field');
+    expect(latest(inside.control).style.tokens).not.toContain('bg-transparent');
+
+    // Reparent into another Rows card (same context value) and update again.
+    rowsB.append(inside.root);
+    setElementProps(inside.root, { orientation: 'vertical' });
+    setElementProps(inside.control, {});
+    await flush();
+    expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
+    expect(latest(inside.root).style.tokens).toContain('gap-0');
+    expect(latest(inside.root).style.tokens).not.toContain('gap-2');
+    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+    expect(latest(inside.control).style.tokens).not.toContain('bg-field');
+
+    outside.append(inside.root);
+    setElementProps(inside.root, { orientation: 'vertical' });
+    setElementProps(inside.control, {});
+    await flush();
+    expect(latest(inside.root).style.tokens).not.toContain('min-h-[52px]');
+    expect(latest(inside.root).style.tokens).not.toContain('gap-0');
+    expect(latest(inside.root).style.tokens).toContain('gap-2');
+    expect(latest(inside.control).style.tokens).toContain('bg-field');
+    expect(latest(inside.control).style.tokens).not.toContain('bg-transparent');
+  });
+
+  it('emits only gap-0 for Field and Form Field rows without gap-2 or gap-3 conflicts', async () => {
+    const makeField = (props: Record<string, unknown>) => {
+      const root = make(field.fieldRoot, props);
+      const control = make(field.fieldControl);
+      root.append(control);
+      return root;
+    };
+    const makeFormField = (name: string) => {
+      const owner = make(form.formField, { name });
+      const label = make(field.fieldLabel);
+      label.textContent = name;
+      owner.append(label);
+      return owner;
+    };
+    const inVertical = makeField({ orientation: 'vertical' });
+    const inHorizontal = makeField({ orientation: 'horizontal' });
+    const inForm = makeFormField('inForm');
+    const outVertical = makeField({ orientation: 'vertical' });
+    const outHorizontal = makeField({ orientation: 'horizontal' });
+    const outForm = makeFormField('outForm');
+
+    const rows = make(fieldset.fieldsetRows);
+    rows.append(inVertical, inHorizontal, inForm);
+    document.body.append(rows, outVertical, outHorizontal, outForm);
+    await flush();
+
+    for (const element of [inVertical, inHorizontal, inForm]) {
+      const tokens = latest(element).style.tokens;
+      expect(tokens).toContain('gap-0');
+      expect(tokens).not.toContain('gap-2');
+      expect(tokens).not.toContain('gap-3');
+    }
+    expect(latest(inHorizontal).style.tokens).not.toContain('flex-row');
+
+    const outsideGaps = [
+      [outVertical, 'gap-2'],
+      [outHorizontal, 'gap-3'],
+      [outForm, 'gap-2'],
+    ] as const;
+    for (const [element, gap] of outsideGaps) {
+      const tokens = latest(element).style.tokens;
+      expect(tokens).toContain(gap);
+      expect(tokens).not.toContain('gap-0');
+    }
+    expect(latest(outHorizontal).style.tokens).toContain('flex-row');
+    expect(latest(outHorizontal).style.tokens).toContain('justify-between');
+
+    setElementProps(inHorizontal, { orientation: 'vertical' });
+    setElementProps(outVertical, { orientation: 'horizontal' });
+    await flush();
+    expect(latest(inHorizontal).style.tokens).toContain('gap-0');
+    expect(latest(inHorizontal).style.tokens).not.toContain('gap-2');
+    expect(latest(outVertical).style.tokens).toContain('gap-3');
+    expect(latest(outVertical).style.tokens).not.toContain('gap-0');
   });
 
   it('preserves Toolbar Separator empty rendering and cross-axis withdrawal without another control', async () => {
@@ -1051,17 +1208,11 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       await flush();
       track.getBoundingClientRect = () => new DOMRect(10, 0, 200, 12);
       thumb.getBoundingClientRect = () => new DOMRect(46, -8, 28, 28);
-      const candidate = [
-        {
-          intent: 'liquid-glass',
-          variant: 'regular',
-          deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-        },
-      ];
+      const candidate = [expect.objectContaining({ intent: 'liquid-glass', variant: 'clear' })];
       expectNeutral(root, track);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       thumb.dispatchEvent(pointer('pointerdown'));
       await flush();
@@ -1073,7 +1224,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       expect(thumb.getExposes().pressed.get()).toBe(true);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       setElementProps(thumb, {});
       await flush();
@@ -1087,7 +1238,7 @@ describe('Liquid scalar Slider: transient material never owns value or capture',
       expect(thumb.getExposes().pressed.get()).toBe(false);
       expect(latest(thumb).material.candidates).toEqual([]);
       expect(latest(thumb).style.tokens).toEqual(
-        expect.arrayContaining(['bg-secondary', 'text-secondary-foreground'])
+        expect.arrayContaining(['bg-white', 'text-black'])
       );
       setElementProps(root, { value: 25 });
       await flush();

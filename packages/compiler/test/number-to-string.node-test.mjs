@@ -6,7 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { Window } from 'happy-dom';
+import { list } from '../../core/src/authoring.ts';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
+import { call, identifier, lowerExpression, printExpression } from '../src/emit/typescript-ast.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
@@ -739,4 +741,216 @@ test('GPUI Rust format_number matches ECMAScript String(value) on exact tie-brea
       `mismatch at vector ${i} (0x${vectors[i].toString(16).padStart(16, '0')})`
     );
   }
+});
+
+const LIST_OPERATIONS_SOURCE = `import { definePrototype, list } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'list-operations-probe',
+  setup(def) {
+    const props = def.props.define({
+      values: { type: 'string-list', default: ['', 'a', 'b', 'a'], empty: 'fallback' },
+      item: { type: 'string', default: 'b', empty: 'fallback' },
+    });
+    const copied = def.derive('copied', read => list.copy(read.get(props.values)));
+    const unique = def.derive('unique', read => list.unique(read.get(props.values)));
+    const without = def.derive('without', read => list.without(read.get(props.values), ''));
+    const appended = def.derive('appended', read => list.append(read.get(props.values), read.get(props.item)));
+    const taken = def.derive('taken', read => list.take(read.get(props.values), 2));
+    const hasItem = def.derive('hasItem', read => list.contains(read.get(props.values), read.get(props.item)));
+    def.expose.state('copied', copied);
+    def.expose.state('unique', unique);
+    def.expose.state('without', without);
+    def.expose.state('appended', appended);
+    def.expose.state('taken', taken);
+    def.expose.state('hasItem', hasItem);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`;
+
+const ANATOMY_WHERE_IN_SOURCE = `import { definePrototype, createAnatomyFamily } from '@proto.ui/core/authoring';
+const family = createAnatomyFamily('where-in-probe-family', {
+  roles: {
+    root: {},
+    item: { states: { label: 'string' } },
+  },
+});
+const Item = definePrototype({
+  name: 'where-in-probe-item',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'item' });
+    const label = def.state.define('label', { initialize: () => 'a' });
+    def.expose.state('label', label);
+    return (view) => view.el('div');
+  },
+});
+export default definePrototype({
+  name: 'where-in-probe',
+  setup(def) {
+    def.anatomy.claim(family, { role: 'root' });
+    const count = def.state.define('count', { initialize: () => 0 });
+    const mark = def.action('mark', (run): void => {
+      const matched = run.anatomy.order
+        .partsOf(family, 'item')
+        .whereIn('label', ['a', 'b']);
+      run.set(count, matched.length);
+    });
+    def.expose.state('count', count);
+    def.expose.action('mark', mark);
+    return (view) =>
+      view.el('div', {}, [view.child(Item, { key: 'item', props: {} })]);
+  },
+});
+`;
+
+test('list operations lower to typed capOps and compile cleanly across all 6 formal targets', () => {
+  const ir = produce(LIST_OPERATIONS_SOURCE, 'PortableListOps');
+  assert.doesNotThrow(() => validateComponent(ir));
+  const serialized = JSON.stringify(ir);
+  for (const op of ['copy', 'contains', 'unique', 'without', 'append', 'take']) {
+    assert.match(serialized, new RegExp(`"kind":"capOp","cap":"list","op":"${op}"`));
+  }
+  for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
+    const code = emit(ir);
+    assert.ok(code.length > 0, `${target} emitted non-empty output`);
+    if (target in WEB_EMITTERS) {
+      typecheckNativeModule(code, target);
+      assert.match(code, /\.\.\./, `${target} emits list.copy`);
+      assert.match(code, /\.includes\(/, `${target} emits list.contains`);
+      assert.match(code, /Array\.from\(new Set\(/, `${target} emits list.unique`);
+      assert.match(code, /\.filter\(/, `${target} emits list.without`);
+      assert.match(code, /\.\.\./, `${target} emits list.append`);
+      assert.match(code, /\.slice\(/, `${target} emits list.take`);
+      assert.match(code, /Math\.trunc\(/, `${target} list.take truncates positive counts`);
+    } else if (target === 'flutter') {
+      assert.match(code, /protoListCopy/, 'flutter emits protoListCopy');
+      assert.match(code, /protoListUnique/, 'flutter emits protoListUnique');
+      assert.match(code, /protoListWithout/, 'flutter emits protoListWithout');
+      assert.match(code, /protoListAppend/, 'flutter emits protoListAppend');
+      assert.match(code, /protoListTake/, 'flutter emits protoListTake');
+    } else if (target === 'gpui') {
+      assert.match(code, /p::list_copy/, 'gpui emits p::list_copy');
+      assert.match(code, /p::list_contains/, 'gpui emits p::list_contains');
+      assert.match(code, /p::list_unique/, 'gpui emits p::list_unique');
+      assert.match(code, /p::list_without/, 'gpui emits p::list_without');
+      assert.match(code, /p::list_append/, 'gpui emits p::list_append');
+      assert.match(code, /p::list_take/, 'gpui emits p::list_take');
+    }
+  }
+});
+
+test('anatomy whereIn lowers to typed capOps across all 6 formal targets', () => {
+  const ir = produce(ANATOMY_WHERE_IN_SOURCE, 'PortableWhereIn');
+  assert.doesNotThrow(() => validateComponent(ir));
+  assert.match(JSON.stringify(ir), /"kind":"capOp","cap":"anatomy","op":"whereIn"/);
+  for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
+    const code = emit(ir);
+    assert.ok(code.length > 0, `${target} emitted non-empty output`);
+    if (target in WEB_EMITTERS) {
+      typecheckNativeModule(code, target);
+      assert.match(code, /filterPartsInState/, `${target} emits filterPartsInState`);
+    } else if (target === 'flutter') {
+      assert.match(code, /protoPartsWhereIn/, 'flutter emits protoPartsWhereIn');
+    } else if (target === 'gpui') {
+      assert.match(code, /p::list_contains/, 'gpui emits p::list_contains for whereIn');
+      assert.match(code, /an::matching/, 'gpui emits an::matching for whereIn');
+    }
+  }
+});
+
+test('Web list.take, list.without, and list.append match portable list semantics and evaluate operands once', () => {
+  const unused = () => {
+    throw new Error('unused lowering operation');
+  };
+  const loweringOps = {
+    reference: (expr) => identifier(expr.id),
+    invoke: (fn, args) => call(identifier(fn), args),
+    equal: unused,
+    tagged: unused,
+  };
+  const probeCall = (fn) => ({ kind: 'call', fn, args: [] });
+  const compileRunner = (op, args) => {
+    const expression = printExpression(
+      lowerExpression({ kind: 'capOp', cap: 'list', op, args }, loweringOps)
+    );
+    return loadGenerated(
+      `export function run(probeValues: () => readonly string[], probeCount: () => number, probeItem: () => string) { return ${expression}; }`
+    ).run;
+  };
+
+  const takeRun = compileRunner('take', [probeCall('probeValues'), probeCall('probeCount')]);
+  const values = ['', 'a', 'b', 'a', 'c'];
+  const counts = [-1, 0, 2.7, NaN, Infinity];
+  const expectedByCount = [[], [], ['', 'a'], [], values];
+  counts.forEach((count, index) => {
+    let valuesCalls = 0;
+    let countCalls = 0;
+    const result = takeRun(
+      () => {
+        valuesCalls += 1;
+        return values;
+      },
+      () => {
+        countCalls += 1;
+        return count;
+      },
+      () => ''
+    );
+    assert.deepEqual(
+      result,
+      list.take(values, count),
+      `take(${String(count)}) matches core list.take`
+    );
+    assert.deepEqual(result, expectedByCount[index], `take(${String(count)}) expected prefix`);
+    assert.equal(valuesCalls, 1, `take(${String(count)}) evaluates values once`);
+    assert.equal(countCalls, 1, `take(${String(count)}) evaluates count once`);
+  });
+
+  const withoutRun = compileRunner('without', [probeCall('probeValues'), probeCall('probeItem')]);
+  const order = [];
+  let itemCalls = 0;
+  const withoutResult = withoutRun(
+    () => {
+      order.push('values');
+      return values;
+    },
+    () => 0,
+    () => {
+      order.push('item');
+      itemCalls += 1;
+      return 'a';
+    }
+  );
+  assert.deepEqual(withoutResult, list.without(values, 'a'));
+  assert.deepEqual(withoutResult, ['', 'b', 'c']);
+  assert.equal(itemCalls, 1, 'list.without evaluates the item operand exactly once');
+  assert.deepEqual(
+    order,
+    ['values', 'item'],
+    'list.without evaluates values then item left-to-right'
+  );
+
+  const appendRun = compileRunner('append', [probeCall('probeValues'), probeCall('probeItem')]);
+  const appendOrder = [];
+  let appendItemCalls = 0;
+  const appendResult = appendRun(
+    () => {
+      appendOrder.push('values');
+      return values;
+    },
+    () => 0,
+    () => {
+      appendOrder.push('item');
+      appendItemCalls += 1;
+      return 'a';
+    }
+  );
+  assert.deepEqual(appendResult, list.append(values, 'a'));
+  assert.deepEqual(appendResult, ['', 'a', 'b', 'a', 'c', 'a']);
+  assert.equal(appendItemCalls, 1, 'list.append evaluates the item operand exactly once');
+  assert.deepEqual(
+    appendOrder,
+    ['values', 'item'],
+    'list.append evaluates values then item left-to-right'
+  );
 });

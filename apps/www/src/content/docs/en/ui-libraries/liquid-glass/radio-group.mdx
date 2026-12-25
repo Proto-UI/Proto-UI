@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Radio Group'
-description: 'A layered translucent radio group with concentric circular proportions, regular vs. prominent hierarchy, and opaque fallbacks over Base Radio Group.'
+description: 'The radio button of macOS: a circle of 16 without outline or glass.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Radio Group pairs translucent material boundaries, crisp edge elevation, and concentric circular dot proportions (`size-2` indicator inside a `size-5` item) with `regular` / `prominent` hierarchy and explicit `material="opaque"` opt-out, while Base Radio Group owns all selection and roving focus semantics.
+Liquid Glass Radio Group follows the radio button of macOS: a circle of 16 without an outline, light grey when empty, blue with a white dot of 6 when chosen. Apple draws it without glass, so it has none here. Base Radio Group owns selection and roving focus.
 
 ## Preview
 
@@ -37,17 +37,16 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Radio Group usage example"
 />
 
-### Material Hierarchy & Accessibility
+### Accessibility
 
-- **Never stack glass on glass**: Only individual `Item` controls declare Liquid Glass material; `Root` and `Indicator` remain passive without material layers. When placing radio options inside an elevated glass sheet or card, pass `material="opaque"` on `Item` to keep surface layering legible.
-- **Prominence hierarchy**: Use `variant="regular"` for standard choices and `variant="prominent"` to accentuate primary options with tinted styling.
-- **Adaptive fallbacks**: Reduced transparency, reduced motion, increased contrast, forced colors, or missing backdrop providers automatically fall back to high-contrast opaque fills and foregrounds. Disabled items withdraw optical material without dimming via `opacity-50`, preserving crisp readability.
+- **Increased contrast**: an empty circle gets an outline, a chosen one takes a stronger blue.
+- **Target size**: the circle is small. Connect the text with `Label`, as the examples do, so that the whole row can be pressed.
 
 ## Examples
 
 ### Description
 
-Pair translucent radio controls with descriptions over a layered color backdrop.
+Each option with a line of text below it.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-description"
@@ -57,7 +56,7 @@ Pair translucent radio controls with descriptions over a layered color backdrop.
 
 ### Choice Card
 
-Uses concentric corner radii (`rounded-2xl` + `p-1` outer shell wrapping `rounded-xl` cards) and `material="opaque"` on card items to avoid stacking glass on glass.
+Each option is a card with the radio button at its end.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-choice-card"
@@ -65,19 +64,9 @@ Uses concentric corner radii (`rounded-2xl` + `p-1` outer shell wrapping `rounde
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
 
-### Prominence & Material
-
-Compare `variant="regular"`, `variant="prominent"`, and `material="opaque"` side by side on a shared gradient backdrop.
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-radio-group-prominence"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
 ### Disabled
 
-Disabled controls withdraw material candidates while keeping opaque contrast intact for both selected and unselected options.
+A disabled radio button fades as a whole, dot included, as on macOS.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-disabled"
@@ -87,7 +76,7 @@ Disabled controls withdraw material candidates while keeping opaque contrast int
 
 ### Invalid
 
-Combine `FieldRoot` and `FieldError` to present validation messages clearly over a layered backdrop.
+Combine `FieldRoot` and `FieldError` to present validation messages.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-radio-group-invalid"
@@ -117,8 +106,6 @@ Combine `FieldRoot` and `FieldError` to present validation messages clearly over
   rows={[
     { name: 'value', type: 'string (required)', default: "''" },
     { name: 'disabled', type: 'boolean', default: 'false' },
-    { name: 'variant', type: "'regular' | 'prominent'", default: "'regular'" },
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
   ]}
 />
 

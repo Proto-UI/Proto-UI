@@ -15,12 +15,13 @@ export default {
         children: [
           {
             kind: 'box',
-            className: 'flex items-start gap-3',
+            className: 'flex items-start gap-2',
             children: [
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-checkbox-root',
                 ref: 'lgDescCheck',
+                className: 'mt-[3px]',
                 props: { defaultChecked: true },
                 associations: { controlLabel: descKey },
                 children: [
@@ -54,12 +55,13 @@ export default {
           },
           {
             kind: 'box',
-            className: 'flex items-start gap-3',
+            className: 'flex items-start gap-2',
             children: [
               {
                 kind: 'proto',
                 prototypeId: 'liquid-glass-checkbox-root',
                 ref: 'lgCardCheck',
+                className: 'mt-[3px]',
                 props: { defaultChecked: false },
                 associations: { controlLabel: cardKey },
                 children: [

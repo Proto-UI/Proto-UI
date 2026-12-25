@@ -8,6 +8,7 @@ pub mod glass;
 pub mod input_boundary;
 mod key;
 pub mod lens;
+mod list_support;
 mod number_format;
 /// Every constant of the model, also those that this executor does not need.
 #[allow(dead_code)]
@@ -24,6 +25,7 @@ pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;
+pub use list_support::{list_append, list_contains, list_copy, list_take, list_unique, list_without};
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use press::{press_commit_facts, PressCommitFacts};

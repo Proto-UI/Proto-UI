@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createQueue, deliver } from '../src/authoring-publication';
 import { InputRejection, inputValue } from '../src/authoring-input';
-import { createContextKey, equals, text } from '@proto.ui/core/authoring';
+import { createContextKey, equals, list, text } from '@proto.ui/core/authoring';
 
 describe('authoring input and publication boundaries', () => {
   it('rejects explicit undefined, invalid text, and mode swaps without changing the accepted value', () => {
@@ -90,6 +90,25 @@ describe('authoring input and publication boundaries', () => {
     expect(text.fromNumber(Infinity)).toBe('Infinity');
     expect(text.fromNumber(-Infinity)).toBe('-Infinity');
     expect(() => text.fromNumber('50' as unknown as number)).toThrow(TypeError);
+  });
+
+  it('keeps portable list operations ordered, deduplicated, and bounded', () => {
+    const values = ['', 'a', 'b', 'a'];
+    const copied = list.copy(values);
+    expect(copied).toEqual(values);
+    expect(copied).not.toBe(values);
+    copied.push('mutated');
+    expect(values).toEqual(['', 'a', 'b', 'a']);
+    expect(list.contains(values, 'b')).toBe(true);
+    expect(list.contains(values, 'z')).toBe(false);
+    expect(list.unique(values)).toEqual(['', 'a', 'b']);
+    expect(list.without(values, '')).toEqual(['a', 'b', 'a']);
+    expect(list.append(values, 'c')).toEqual(['', 'a', 'b', 'a', 'c']);
+    expect(list.take(values, 2)).toEqual(['', 'a']);
+    expect(list.take(values, 0)).toEqual([]);
+    expect(list.take(values, -1)).toEqual([]);
+    expect(list.take(values, Number.NaN)).toEqual([]);
+    expect(list.take(values, Infinity)).toEqual(values);
   });
 
   it('reports the original falsy listener error, retains the return and defers reentry in FIFO order', async () => {

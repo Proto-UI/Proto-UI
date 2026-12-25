@@ -1,10 +1,12 @@
-import type { EffectsPort } from '@proto.ui/core';
+import { advanceSpring } from '@proto.ui/core';
+import type { EffectsPort, MaterialCandidate, Spring, SpringState } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
 import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
 import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
-import { acquireGlassProgram, type GlassFrame, type GlassPaint } from './glass-program';
+import { composeFlatBackdrop } from './flat-boxes';
+import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
 import {
   releaseWebMaterialPaintFootprint,
   updateWebMaterialPaintReservation,
@@ -30,6 +32,10 @@ export type WebMaterialOptions = {
 };
 
 const PROFILE = 'liquid-glass-scene';
+type LiquidGlass = Extract<MaterialCandidate, { intent: 'liquid-glass' }>;
+const COVER = '--pui-glass-cover';
+/** Less than one step of an 8 bit colour. */
+const COVERED = 0.003;
 /** How long the last picture outlives the glass, in ms. A reason that is still there then lasts. */
 const HOLD = 250;
 /** What the policy says while a part or its scene is being moved, resized, redrawn or closed. */
@@ -116,6 +122,8 @@ type Admission =
       kind: 'glass';
       fill: OpaqueRgba;
       frame: GlassFrame;
+      place: Extract<ReturnType<typeof inspectCanvasBackdrop>, { valid: true }>;
+      revision: number;
       /** The part and its look. A picture of another revision of the source may stay until the next one. */
       look: string;
       /** The authored colours that the picture stands for. */
@@ -123,6 +131,8 @@ type Admission =
       /** Everything that decides the pixels. */
       key: string;
       hairline: boolean;
+      /** The style fill, if it fades over the glass. */
+      veil: OpaqueRgba | null;
       notes: readonly string[];
     }>;
 
@@ -149,6 +159,13 @@ function bindDocument(
   type Ticket = { look: string; colors: string; key: string; image: HTMLImageElement };
   let painted: Ticket | null = null;
   let pending: Ticket | null = null;
+  /** Whether the backdrop, or what makes it unavailable, can lie outside the scene. */
+  let elsewhere = false;
+  /** How much of the style fill lies over the glass. */
+  let cover: SpringState = { position: 0, velocity: 0 };
+  let fading: { to: 0 | 1; spring: Spring; since: number; frame: number } | null = null;
+  /** The glass that nobody asks for any more, until the fill covers it. */
+  let leaving: LiquidGlass | null = null;
   /** Since when the picture stays although the part could not be drawn now. */
   let held: number | null = null;
   let holding: number | undefined;
@@ -174,6 +191,9 @@ function bindDocument(
   }
   function restore() {
     painted = null;
+    leaving = null;
+    if (fading) window!.cancelAnimationFrame(fading.frame);
+    fading = null;
     setGlassFill(host, null);
     for (const [name, value] of owned)
       if (!same(inline(name), value.applied)) foreignPaint.add(name);
@@ -234,7 +254,9 @@ function bindDocument(
     revisions.palette = palette.revision;
     if (painterChanged()) return { kind: 'ordinary', reason: 'external-paint-conflict' };
     const { tokens } = frame.style;
-    const candidate = frame.material.candidates.length === 1 ? frame.material.candidates[0]! : null;
+    const candidates =
+      leaving && !frame.material.candidates.length ? [leaving] : frame.material.candidates;
+    const candidate = candidates.length === 1 ? candidates[0]! : null;
     const tinted = candidate?.intent === 'liquid-glass' && candidate.tint === 'style-fill';
     // WCAG asks nothing of the label of an inactive control. The fill of tinted glass is its
     // opaque fallback, at most a little darker, so refusing it would not help the label.
@@ -301,11 +323,26 @@ function bindDocument(
             }
           )
         : null;
+    const colors = JSON.stringify([fill, foreground]);
+    // Nobody asks for glass now, so what lies behind the part does not matter.
+    if (!candidates.length) {
+      report('materialIntent', undefined);
+      report('materialMotion', undefined);
+      const reason = 'no-active-material-candidate';
+      // A part that closes withdraws its glass before it is gone, and keeps its colours.
+      // Once the fill covers the glass there is nothing left to keep.
+      const passing = painted?.colors === colors && cover.position !== 1;
+      return { kind: 'fallback', fill, reason, passing };
+    }
     const source: CanvasBackdropFrame | null = options.source.current();
-    const place = inspectCanvasBackdrop(host, source);
-    const fresh =
+    const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
+    const place = inspectCanvasBackdrop(host, source, glassReach(rect.width, rect.height, variant));
+    elsewhere = !place.valid || place.covered;
+    const newest =
       !!source && Number.isSafeInteger(source.revision) && source.revision >= revisions.source;
-    if (fresh) revisions.source = source.revision;
+    if (newest) revisions.source = source.revision;
+    // A box that covers the part needs no scene.
+    const fresh = newest || (place.valid && place.covered);
     // The box is measured as it is shown; its corners are read as they were laid out.
     const larger = place.valid ? Math.min(...place.scale) : 1;
     const radius = round
@@ -319,16 +356,19 @@ function bindDocument(
     const policy = resolveMaterialPolicy({
       paintReservation: reservation?.status,
       slot: frame.material.slot,
-      candidates: frame.material.candidates,
+      candidates,
       finalStyle: resolved,
       geometry: { width: rect.width, height: rect.height, radius, dpr, axisAligned: round },
       preferences: prefs,
-      source: source && {
-        kind: 'in-app-backdrop',
-        current: fresh && place.valid,
-        sameScope: place.valid,
-        excludesOwnOutput: place.valid,
-      },
+      source:
+        source || place.valid
+          ? {
+              kind: 'in-app-backdrop',
+              current: fresh && place.valid,
+              sameScope: place.valid,
+              excludesOwnOutput: place.valid,
+            }
+          : null,
       provider: {
         backend: 'self-optical',
         profile: PROFILE,
@@ -338,6 +378,7 @@ function bindDocument(
         staticSupported: true,
         // Pressed glass has not been measured yet.
         pressDeformationSupported: false,
+        fadeSupported: true,
         variants: ['regular', 'clear'],
         styleTintVariants: ['regular'],
         tones: [],
@@ -350,8 +391,7 @@ function bindDocument(
     if (level === 'off' && policy.requestedIntent)
       return { kind: 'fallback', fill, reason: 'glass-level-off', passing: false };
     const glass = candidate?.intent === 'liquid-glass' ? candidate : null;
-    const colors = JSON.stringify([fill, foreground]);
-    if (policy.decision !== 'eligible' || !source || !place.valid || !glass || !palette.scheme)
+    if (policy.decision !== 'eligible' || !place.valid || !glass || !palette.scheme)
       return {
         kind: 'fallback',
         fill,
@@ -361,35 +401,40 @@ function bindDocument(
               reservation?.status === 'unavailable'
             ? reservation.reason
             : (policy.diagnostics[0] ?? 'material-unavailable'),
-        // A part that closes withdraws its glass before it is gone, and keeps its colours.
-        passing:
-          PASSING.has(policy.diagnostics[0]!) ||
-          (!frame.material.candidates.length && painted?.colors === colors),
+        passing: PASSING.has(policy.diagnostics[0]!),
       };
     const optical: GlassFrame = {
-      source,
+      source: source!,
       bounds: place.bounds,
       width: rect.width,
       height: rect.height,
       radius,
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
-      variant: glass.variant ?? 'regular',
+      variant,
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
     // Lets a picture outlive a move, a resize or a new source, but not a change of its appearance.
-    const { variant, scheme, tint } = optical;
+    const { scheme, tint } = optical;
     const look = JSON.stringify([frame.view, variant, scheme, tint]);
     return {
       kind: 'glass',
       fill,
       frame: optical,
+      place,
+      revision: place.covered ? 0 : source!.revision,
       look,
       colors,
-      key: JSON.stringify([look, source.revision, { ...optical, source: null }]),
+      key: JSON.stringify([
+        look,
+        place.covered ? place.reason : source!.revision,
+        place.signature,
+        { ...optical, source: null },
+      ]),
       // The rim takes the place of the neutral hairline that separates the opaque fallback.
       hairline: tokens.includes('border-border'),
       notes: policy.diagnostics,
+      veil: glass.fade ? fill : null,
     };
   }
 
@@ -446,7 +491,14 @@ function bindDocument(
     under: string
   ) {
     setGlassFill(host, { color: paint.color, tinted: !!admission.frame.tint });
-    own('background-image', `url("${paint.image}")`);
+    const { veil } = admission;
+    if (veil) own(COVER, String(cover.position));
+    const [r, g, b] = (veil ?? []).map((part) => Math.round(part * 255));
+    own(
+      'background-image',
+      (veil ? `linear-gradient(rgb(${r} ${g} ${b} / var(${COVER})) 0 0), ` : '') +
+        `url("${paint.image}")`
+    );
     own('background-color', under);
     own('background-origin', 'border-box');
     own('background-clip', 'border-box');
@@ -459,15 +511,73 @@ function bindDocument(
     report('materialNotes', admission.notes.join(' ') || undefined);
     report('materialBackend', 'self-optical');
     report('materialProfile', PROFILE);
-    report('materialSource', 'visible-app-canvas');
-    report('materialSourceRevision', String(admission.frame.source.revision));
+    report('materialSource', admission.place.reason);
+    report('materialSourceRevision', String(admission.revision));
     report('materialFrame', String(++paints));
   }
 
-  function show(frame: VisualFeedbackFrame) {
-    style(frame.style.tokens);
+  /** Lets the style fill fade away from the glass that is asked for, or over the one that is not. */
+  function fade() {
+    const glass = leaving ?? last?.material.candidates[0];
+    if (glass?.intent !== 'liquid-glass' || !glass.fade || !painted) return;
+    // The fill hides a first picture until that is decoded.
+    if (!leaving && pending === painted) return;
+    const to = leaving ? 1 : 0;
+    if (fading ? fading.to === to : cover.position === to) return;
+    if (fading) window!.cancelAnimationFrame(fading.frame);
+    fading = {
+      to,
+      spring: glass.fade[leaving ? 'out' : 'in'],
+      since: window!.performance.now(),
+      frame: window!.requestAnimationFrame(step),
+    };
+  }
+  function step() {
+    if (!current() || !fading) return;
+    const now = window!.performance.now();
+    const { to, spring, since } = fading;
+    const next = advanceSpring(cover, to, spring, Math.max(0, now - since) / 1000);
+    const there =
+      preferences.current().reducedMotion !== 'no-preference' ||
+      (to ? next.position >= 1 - COVERED : next.position <= COVERED);
+    cover = there ? { position: to, velocity: 0 } : next;
+    // A change that someone else has made to the style must still be noticed.
+    const mine = host.getAttribute('style') === ownStyle;
+    own(COVER, String(cover.position));
+    if (mine) remember();
+    if (!there) {
+      fading = { to, spring, since: now, frame: window!.requestAnimationFrame(step) };
+      return;
+    }
+    fading = null;
+    if (!leaving) return;
+    leaving = null;
+    refresh();
+  }
+
+  /** Draws what lies between the scene and the part into the picture that the glass reads. */
+  function withFlatBoxes({ frame, place }: Extract<Admission, { kind: 'glass' }>): GlassFrame {
+    if (!place.covered && !place.boxes.length) return frame;
+    const { target, limit, area, boxes, covered } = place;
+    const scene = covered ? null : frame.source.canvas!;
+    const drawn = composeFlatBackdrop(document, scene, limit, area, boxes, frame.dpr);
+    const [across, down] = [frame.dpr / drawn.width, frame.dpr / drawn.height];
+    return {
+      ...frame,
+      source: drawn,
+      bounds: [
+        (target.left - drawn.left) * across,
+        (target.top - drawn.top) * down,
+        target.width * across,
+        target.height * down,
+      ],
+    };
+  }
+
+  function show(frame: VisualFeedbackFrame, known?: Admission) {
+    if (!known) style(frame.style.tokens);
     if (!current() || last !== frame) return;
-    const admission = admit(frame);
+    const admission = known ?? admit(frame);
     if (!current() || last !== frame) return;
     if (admission.kind !== 'glass') {
       const reason = admission.reason;
@@ -490,7 +600,7 @@ function bindDocument(
     if (pending?.look === admission.look) return;
     let paint: GlassPaint;
     try {
-      paint = program.render(admission.frame);
+      paint = program.render(withFlatBoxes(admission));
     } catch (error) {
       pending = null;
       return refuse(error instanceof Error ? error.message : 'optical-render-failed');
@@ -505,6 +615,7 @@ function bindDocument(
     // The first one has none before it, and one of another look has the wrong colours for the label:
     // such a picture is set at once, over the colour of the glass.
     if (painted?.look !== look) {
+      if (!painted) cover = { position: admission.veil ? 1 : 0, velocity: 0 };
       painted = ticket;
       install(admission, paint, paint.color);
     }
@@ -517,8 +628,9 @@ function bindDocument(
           painted = ticket;
           install(now, paint, 'transparent');
           remember();
+          fade();
         }
-        if (now.kind !== 'glass' || now.key !== ticket.key) refresh();
+        if (now.kind !== 'glass' || now.key !== ticket.key) refresh(now);
       },
       () => {
         if (pending !== ticket) return;
@@ -533,7 +645,8 @@ function bindDocument(
     ownStyle = host.getAttribute('style');
     ownTokens = host.getAttribute('data-pui-style');
   }
-  function refresh() {
+  /** `known` is what `admit` has just said, so that it is not asked twice. */
+  function refresh(known?: Admission) {
     if (!current() || !last) return;
     if (painting) {
       again = true;
@@ -543,7 +656,8 @@ function bindDocument(
     try {
       do {
         again = false;
-        show(last);
+        show(last, known);
+        known = undefined;
       } while (again && current() && last);
     } catch (error) {
       ordinary(error instanceof Error ? error.message : 'material-frame-failed');
@@ -560,7 +674,8 @@ function bindDocument(
         host,
         () => refresh(),
         () => ownStyle,
-        () => ownTokens
+        () => ownTokens,
+        () => (elsewhere ? null : (options.source.current()?.scope ?? null))
       )
     );
     disposers.push(options.source.subscribe(() => refresh()));
@@ -581,7 +696,11 @@ function bindDocument(
   return {
     commit(frame) {
       if (!current()) return;
+      const [before] = last?.material.candidates ?? [];
+      if (frame.material.candidates.length) leaving = null;
+      else if (painted && before?.intent === 'liquid-glass' && before.fade) leaving = before;
       last = frame;
+      fade();
       refresh();
     },
     release(view) {

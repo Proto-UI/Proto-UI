@@ -66,15 +66,6 @@ implementations:
     consumesCases: [T-DRAWER-STRUCTURE-0001-CASE-INTERIOR]
     notes:
       - This existing mapping covers authored Header/Footer/body composition only, not the repaired source-owner four-side paint assertions or native layout, clipping and typography inheritance.
-  - id: drawer-structure-native
-    kind: runtime-test
-    status: planned
-    path: apps/www/test/docs/drawer-intrinsic.browser.test.ts
-    required: true
-    consumesCases: [T-DRAWER-STRUCTURE-0001-CASE-DIRECTION, T-DRAWER-STRUCTURE-0001-CASE-INTERIOR]
-    notes:
-      - Official exact-head Actions only; no new native execution or screenshots are claimed.
-      - Existing vertical extent oracle remains unchanged and does not certify upstream extent migration.
 verifies:
   contracts: [C-DRAWER-STRUCTURE-0001]
   prototypes:
@@ -101,4 +92,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: clarified
     summary: Add direction authority, retained reparent cleanup, source closure, actual demo composition and planned native structure evidence.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Removed the planned native structure run, which never became evidence. The logical direction suite and the demo composition suite cover its cases.
 tags: [drawer, anatomy, composition]

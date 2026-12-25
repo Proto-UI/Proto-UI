@@ -286,6 +286,21 @@ describe('feedback.semantic-merge.v0', () => {
   });
 });
 
+it('keeps one offset for each side, whatever its sign or unit, and leaves inset alone', () => {
+  expect(
+    mergeTwTokensV0([
+      'inset-0',
+      'left-[-18.5px]',
+      'right-0',
+      'top-1/2',
+      '-left-2',
+      'data-[open]:left-4',
+      'left-0',
+      'top-auto',
+    ]).tokens
+  ).toEqual(['inset-0', 'left-0', 'right-0', 'top-auto', 'data-[open]:left-4']);
+});
+
 describe('resident translate-axis groups', () => {
   it('same-axis positive negative and affine targets replace without erasing the other axis', () => {
     expect(

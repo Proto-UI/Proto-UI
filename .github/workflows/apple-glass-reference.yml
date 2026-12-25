@@ -20,12 +20,19 @@ on:
             trial,
             behaviour,
             matrix,
+            styles,
+            panels,
+            droplets,
           ]
         default: rest
       parts:
         description: Parts of the matrix, as a JSON list; part 0 is a short trial
         type: string
         default: '[0]'
+      pages:
+        description: Pages of the set styles, separated by spaces; empty takes all of them
+        type: string
+        default: ''
       runner:
         description: Image for the matrix; its frames count only after a pixel comparison, see matrix.md
         type: choice
@@ -37,7 +44,7 @@ permissions:
 
 jobs:
   capture:
-    if: inputs.set != 'matrix'
+    if: inputs.set != 'matrix' && inputs.set != 'styles'
     runs-on: macos-26
     timeout-minutes: 110
     steps:
@@ -52,6 +59,34 @@ jobs:
         if: always()
         with:
           name: apple-glass-reference-${{ inputs.set }}
+          path: ${{ runner.temp }}/frames
+
+  styles:
+    if: inputs.set == 'styles'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ios, macos]
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      PAGES: ${{ inputs.pages }}
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Capture the parts as apps use them
+        run: |
+          if [ "$SYSTEM" = ios ]; then
+            experiments/apple-glass-reference/capture.sh "$RUNNER_TEMP/frames" styles
+          else
+            experiments/apple-glass-reference/styles-mac.sh "$RUNNER_TEMP/frames"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-styles-${{ matrix.system }}
           path: ${{ runner.temp }}/frames
 
   matrix:
