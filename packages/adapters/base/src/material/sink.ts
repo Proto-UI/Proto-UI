@@ -50,6 +50,9 @@ const RINGS = ['--pui-ring-offset-shadow', '--pui-ring-shadow'].map(
   (name) => `var(${name}, 0 0 #0000)`
 );
 
+/** The colours in the value of a shadow. */
+const COLOUR = /#[\da-f]+|[a-z]+\([^()]*\)/gi;
+
 /**
  * Paints the glass of one part over the visible canvas of its scene. The picture is the background
  * of the part itself, so no node, event or layout is added. Everything else stays with the ordinary
@@ -379,7 +382,7 @@ function bindDocument(
         // Pressed glass has not been measured yet.
         pressDeformationSupported: false,
         fadeSupported: true,
-        variants: ['regular', 'clear'],
+        variants: ['regular', 'clear', 'lens'],
         styleTintVariants: ['regular'],
         tones: [],
         maxSurfacePixels: 2048 * 2048,
@@ -408,6 +411,7 @@ function bindDocument(
       radius,
       dpr,
       variant,
+      zoom: larger,
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };
@@ -501,7 +505,24 @@ function bindDocument(
     own('background-clip', 'border-box');
     own('background-size', '100% 100%');
     own('background-repeat', 'no-repeat');
-    own('box-shadow', [...RINGS, ...(paint.shadow ? [paint.shadow] : [])].join(', '));
+    const shadows = [...RINGS];
+    if (paint.shadow) {
+      const { shape, color, alpha } = paint.shadow;
+      const share = alpha.toFixed(4);
+      shadows.push(
+        `${shape} rgb(${color.map((part) => part.toFixed(1)).join(' ')} / ` +
+          `${veil ? `calc(${share} * (1 - var(${COVER})))` : share})`
+      );
+    }
+    // The shadow of the style goes and comes back with its fill.
+    if (veil)
+      shadows.push(
+        window!
+          .getComputedStyle(host)
+          .getPropertyValue('--pui-shadow')
+          .replace(COLOUR, `color-mix(in srgb, $& calc(100% * var(${COVER})), transparent)`)
+      );
+    own('box-shadow', shadows.filter(Boolean).join(', '));
     if (admission.hairline) own('border-color', 'transparent');
     report('materialQuality', 'self-optical');
     report('materialReason', 'rendered');
