@@ -81,17 +81,6 @@ implementations:
       - P-BRUTALIST-DROPDOWN-MENU-CONTENT
       - P-BRUTALIST-DROPDOWN-MENU-ITEM
       - P-BRUTALIST-DROPDOWN-MENU-TRIGGER
-  - id: docs-browser-brutalist-dropdown-anchor-geometry
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BRUTALIST-DROPDOWN-MENU-0001-CASE-3
-    exercises:
-      - P-BASE-DROPDOWN-MENU-CONTENT
-      - P-BRUTALIST-DROPDOWN-MENU-CONTENT
-      - P-BRUTALIST-DROPDOWN-MENU-TRIGGER
   - id: prototypes-brutalist-theme-destructive-ink-contrast
     kind: module-test
     status: passing

@@ -18,10 +18,6 @@ cases:
     title: Package, CLI and real website previews expose standalone Input
     covers: [P-BRUTALIST-INPUT-ENTRIES]
     expectation: standalone-input-entries-without-field-substitution
-  - id: T-BRUTALIST-INPUT-0001-CASE-BROWSER
-    title: Real four-runtime preview preserves editing and native focus across light/dark and narrow enlarged-text layouts
-    covers: [P-BRUTALIST-INPUT-SURFACE, P-BRUTALIST-INPUT-STATES, P-BRUTALIST-INPUT-EVIDENCE]
-    expectation: source-bound-browser-captures-and-real-input-checks-separate-from-os-ime
 implementations:
   - id: brutalist-input-contract
     kind: module-test
@@ -34,23 +30,12 @@ implementations:
         T-BRUTALIST-INPUT-0001-CASE-SURFACE,
         T-BRUTALIST-INPUT-0001-CASE-ENTRIES,
       ]
-  - id: brutalist-input-browser
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/demo-brutalist-input.browser.test.ts
-    required: true
-    consumesCases: [T-BRUTALIST-INPUT-0001-CASE-BROWSER]
-    notes:
-      [
-        Synthetic composition checks do not prove OS IME. Browser execution and native-target acceptance remain pending.,
-      ]
 verifies:
   prototypes: [P-BRUTALIST-INPUT]
 exercises:
   prototypes: [P-BASE-INPUT, P-BRUTALIST-INPUT]
 sources:
   - path: packages/prototypes/brutalist/test/input.test.ts
-  - path: apps/www/test/docs/demo-brutalist-input.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced

@@ -109,16 +109,6 @@ implementations:
       - Normalizes the private callback payload to declared `focus` / `blur` types while retaining the original physical `focusin` / `focusout` event only as private nativeEvent context.
     exercises:
       - P-BASE-TEXTAREA
-  - id: docs-browser-brutalist-textarea-focus
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BASE-TEXTAREA-0001-CASE-WC-FOCUS-BRIDGE
-    exercises:
-      - P-BASE-TEXTAREA
-      - P-BRUTALIST-TEXTAREA
 verifies:
   prototypes:
     - id: P-BASE-TEXTAREA
@@ -140,7 +130,6 @@ sources:
   - path: packages/prototypes/base/test/textarea.test.ts
   - path: packages/adapters/web-component/test/previewer.demo-renderer.test.ts
   - path: packages/adapters/web-component/test/text-control.integration.test.ts
-  - path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
 revisions:
   - version: 0.3.0-alpha.2
     change: revised

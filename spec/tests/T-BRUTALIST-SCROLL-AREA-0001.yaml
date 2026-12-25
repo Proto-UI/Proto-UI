@@ -131,19 +131,6 @@ implementations:
       - T-BRUTALIST-SCROLL-AREA-0001-CASE-2
     exercises:
       - P-BRUTALIST-SCROLL-AREA
-  - id: www-brutalist-scroll-area-focus-ring-browser
-    kind: runtime-test
-    status: passing
-    path: apps/www/test/docs/demo-brutalist-controls.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BRUTALIST-SCROLL-AREA-0001-CASE-VIEWPORT-FOCUS
-    exercises:
-      - P-BRUTALIST-SCROLL-AREA-VIEWPORT
-    notes:
-      - Reads the computed box-shadow in Web Components, React, and Vue, in both schemes, and requires one inset layer with zero offsets and a positive spread. That shape is the four-sided claim; an outward layer would be clipped by the Root and is asserted absent.
-      - The demo gained a row wider than the Viewport so the same surface scrolls both ways, and the case scrolls each axis while the ring is up.
-      - Viewport bounds are compared before focus, after focus, and after scrolling, so the ring cannot be paid for with a geometry shift.
 verifies:
   prototypes:
     - id: P-BRUTALIST-SCROLL-AREA

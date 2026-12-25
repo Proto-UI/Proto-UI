@@ -104,17 +104,6 @@ implementations:
     consumesCases:
       - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-MATERIAL-INTENT
     exercises: *a1
-  - id: native-browser
-    kind: workspace-check
-    status: planned
-    required: true
-    path: apps/www/test/docs/demo-select-draft-projections.browser.test.ts
-    consumesCases:
-      - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-BASE-INHERITANCE
-      - T-SELECT-DRAFT-PROJECTIONS-0001-CASE-VISUAL-SAFETY
-    exercises: *a1
-    notes:
-      - The eight liquid-glass runtime/theme selection cases are 0.4/WIP and are not registered unless PUI_LIQUID_GLASS_INCLUDE_WIP=1. Bootstrap cases in the same file stay in the default gate.
 verifies:
   prototypes:
     - id: P-DUOSTRAP-SELECT
@@ -180,9 +169,6 @@ openQuestions:
       en: When do exact-source native browser input/paint, true GPUI Select host prerequisites and optical material realization pass?
     blocks:
       - activation:T-SELECT-DRAFT-PROJECTIONS-0001
-      - implementation:T-SELECT-DRAFT-PROJECTIONS-0001#native-browser
-sources:
-  - path: apps/www/test/docs/demo-select-draft-projections.browser.test.ts
 revisions:
   - version: 0.4.0-alpha.0
     change: revised

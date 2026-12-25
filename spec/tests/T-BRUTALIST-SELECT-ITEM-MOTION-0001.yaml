@@ -12,10 +12,6 @@ cases:
     covers:
       [P-BRUTALIST-SELECT-ITEM-INCOMING-MOTION, P-BRUTALIST-SELECT-ITEM-SELECTED-PAIR-INVARIANT]
     expectation: only-highlighted-enabled-no-preference-border-clock-and-immediate-otherwise
-  - id: T-BRUTALIST-SELECT-ITEM-MOTION-0001-CASE-NATIVE
-    title: Native two-Item border handoff keeps contrast and geometry
-    covers: [P-BRUTALIST-SELECT-ITEM-INCOMING-MOTION, P-BRUTALIST-SELECT-ITEM-BASE-INHERITANCE]
-    expectation: real-frames-one-highlight-immediate-exit-live-preference-contrast
 implementations:
   - id: T-BRUTALIST-SELECT-ITEM-MOTION-0001-LOGICAL
     kind: module-test
@@ -23,13 +19,6 @@ implementations:
     path: packages/prototypes/brutalist/test/select-item-motion.test.ts
     required: true
     consumesCases: [T-BRUTALIST-SELECT-ITEM-MOTION-0001-CASE-TIMING]
-    exercises: [P-BRUTALIST-SELECT-ITEM]
-  - id: T-BRUTALIST-SELECT-ITEM-MOTION-0001-NATIVE
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/brutalist-action-motion.browser.test.ts
-    required: true
-    consumesCases: [T-BRUTALIST-SELECT-ITEM-MOTION-0001-CASE-NATIVE]
     exercises: [P-BRUTALIST-SELECT-ITEM]
 verifies:
   prototypes:

@@ -28,10 +28,6 @@ const REVIEWED_SINGLE_HOST_DEMONSTRATIONS = new Map([
 const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // Private full-Card producer; normal Library roots must not reach its material entry.
   'apps/www/src/components/LibraryLiquidCandidatePage.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/new-projection-families.astro?astro&type=script&index=0&lang.ts',
-  // The #808 route renders its actual eight Base-derived parts through the
-  // reviewed demo-renderer and keeps React/Vue/Vue2 in dynamic runtime edges.
-  'apps/www/src/pages/en/test/bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts',
   // Sprint 6 compares the eight Liquid parts through the same route-owned
   // renderer. This exact entry retains the existing lazy-framework gate.
   'apps/www/src/pages/en/test/liquid-glass-state-controls.astro?astro&type=script&index=0&lang.ts',
@@ -44,10 +40,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // projection across hosts.
   'apps/www/src/pages/en/test/style-isolation.astro?astro&type=script&index=0&lang.ts',
   // Exact native test entries retain the existing lazy renderer owner.
-  'apps/www/src/pages/en/test/button-boundaries/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/button-ghost/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/shadcn-card-compat/[runtime].astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/command-no-addon.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/command-width.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
@@ -85,7 +77,6 @@ const OPTIONAL_DEMONSTRATION_ENTRY_FACADES = new Set([
   // Kept for retained callers; current homepage is owned by HomepageRuntime.
   'apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/site-typography.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/bootstrap-state-controls.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-state-controls.astro?astro&type=script&index=0&lang.ts',
   // Older graph fixtures and builds without this documentation page retain
   // their scope. Whenever emitted, the exact entry/client profile is required.

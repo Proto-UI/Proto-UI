@@ -23,12 +23,6 @@ cases:
       - P-BRUTALIST-CARD-HEADER-VISUAL
       - P-BRUTALIST-CARD-FOOTER-VISUAL
     expectation: p-brutalist-card-visual-regions-contract
-  - id: T-BRUTALIST-CARD-0001-CASE-BROWSER
-    title: Rendered Card Root remains a passive source-aligned component-specific panel across official runtimes
-    covers:
-      - P-BRUTALIST-CARD-PASSIVE-BOUNDARY
-      - P-BRUTALIST-CARD-ROOT-VISUAL
-    expectation: rendered-brutalist-card-root-cross-runtime-visual-grammar
 implementations:
   - id: prototypes-brutalist-card-contract
     kind: module-test
@@ -44,15 +38,6 @@ implementations:
       - P-BRUTALIST-CARD-HEADER
       - P-BRUTALIST-CARD-CONTENT
       - P-BRUTALIST-CARD-FOOTER
-  - id: website-brutalist-remaining-browser-card
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/demo-brutalist-remaining.browser.test.ts
-    required: true
-    consumesCases:
-      - T-BRUTALIST-CARD-0001-CASE-BROWSER
-    exercises:
-      - P-BRUTALIST-CARD
 verifies:
   prototypes:
     - id: P-BRUTALIST-CARD

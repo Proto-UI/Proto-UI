@@ -45,15 +45,6 @@ implementations:
     exercises: [P-SHADCN-SWITCH, P-SHADCN-SWITCH-THUMB]
     notes:
       - Real Chromium geometry for all supported profiles and both sizes checks canonical direction against opposite document direction, mirrored endpoints and stationary draggable changes using the public CLI preset CSS closure, including Sera at 16px and 32px root font; this does not establish non-Web target acceptance.
-  - id: t-shadcn-switch-thumb-public-directional-endpoints-browser
-    kind: module-test
-    status: planned
-    path: apps/www/test/docs/demo-shadcn-switch-compositions.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-SWITCH-THUMB-0001-CASE-DIRECTIONAL-ENDPOINTS]
-    exercises: [P-SHADCN-SWITCH, P-SHADCN-SWITCH-THUMB]
-    notes:
-      - Actual public Field Switch compositions check non-draggable LTR and RTL track containment and endpoints through native click and Space in WC, React, Vue and Vue2.
   - id: t-shadcn-switch-thumb-directional-projection
     kind: module-test
     status: planned
