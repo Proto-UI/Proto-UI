@@ -10,11 +10,10 @@ const selectValue = definePrototype({
       style: tw('flex flex-1 items-center gap-2 text-start'),
     });
     // P-BRUTALIST-SELECT-VALUE-BASE-INHERITANCE: inherit Base Select Value displayValue state once.
-    // P-BRUTALIST-SELECT-VALUE-DISPLAY-RENDER: render displayValue as content, or null when empty.
-    return (r) => {
-      const text = r.get(displayValue);
-      return text !== '' ? r.el('div', {}, [text]) : null;
-    };
+    // P-BRUTALIST-SELECT-VALUE-DISPLAY-RENDER: render displayValue as content, or hide when empty.
+    const present = def.derive('present', (read) => read.get(displayValue) !== '');
+    def.view.presence({ present, mode: 'immediate' });
+    return (r) => r.el('div', {}, [r.get(displayValue)]);
   },
 });
 
