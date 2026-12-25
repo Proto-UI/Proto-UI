@@ -34,7 +34,7 @@ function slotGroup(
   const isShadcn = family === 'shadcn';
   return {
     kind: 'box',
-    className: isShadcn ? 'inline-flex items-center' : 'inline-flex items-center gap-1.5',
+    className: isShadcn ? 'inline-flex items-center' : 'inline-flex max-w-full items-center gap-1.5',
     children: indices.map((index, pos) =>
       part(family, 'slot', {
         index,
