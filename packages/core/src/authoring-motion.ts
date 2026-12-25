@@ -19,7 +19,7 @@ export type HitParticipationRuntimeFacade = {
 export type TextControlRuntimeFacade = {
   declare<P extends PropsBaseType = PropsBaseType>(): TextControlHandle<P>;
 };
-type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
+export type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
   Record<'response' | 'damping', number>;
 type MotionRuntimeFacade = {
   motion?: { declareRoot(): (values: MotionValues) => void };

@@ -54,11 +54,7 @@ The following prefixes define semantic groups:
 - `bg-`
 - `text-` color values, excluding the independent size and alignment utilities
 
-Text size (`text-sm`, `text-lg`, etc.) and text alignment (`text-left`,
-`text-right`, `text-center`, `text-justify`, `text-start`, `text-end`) are
-separate semantic groups. Setting alignment must not remove a theme foreground
-or font size. The same distinction holds inside the allowlisted static
-`selection:` scope and during runtime patch/suppress operations.
+Text size (`text-sm`, `text-lg`, etc.) and text alignment (`text-left`, `text-right`, `text-center`, `text-justify`, `text-start`, `text-end`) are separate semantic groups. Setting alignment must not remove a theme foreground or font size. The same distinction holds inside the allowlisted static `selection:` scope and during runtime patch/suppress operations.
 
 #### Spacing
 
@@ -85,6 +81,12 @@ or font size. The same distinction holds inside the allowlisted static
 - `rounded`
 
 The bounded [C-CONTENT-SELECTION-AFFORDANCE-0001](../../../spec/contracts/C-CONTENT-SELECTION-AFFORDANCE-0001.yaml) revision adds one exact group containing `select-auto`, `select-text`, and `select-none`. It deliberately replaces fallback grouping for those three tokens only; `selection:*` paint stays independent. This versioned exception does not broaden prefix matching for other `select-*` tokens.
+
+#### Position
+
+- `left-`, `right-`, `top-`, `bottom-`, each with its negative form, such as `-left-2`
+
+These four groups were added later. Before, both offsets of one side stayed, and the order of the style sheet chose between them. `inset-*` sets several sides and belongs to none of the four groups.
 
 This list is intentionally conservative.
 

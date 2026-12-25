@@ -48,12 +48,11 @@ export const asSelectValue: AsHook<SelectValueHookResult> = defineAsHook<SelectV
 
 const selectValue = definePrototype({
   name: 'base-select-value',
-  setup() {
+  setup(def) {
     const { displayValue } = asSelectValue();
-    return (r) => {
-      const text = r.get(displayValue);
-      return text !== '' ? r.el('div', {}, [text]) : null;
-    };
+    const present = def.derive('present', (read) => read.get(displayValue) !== '');
+    def.view.presence({ present, mode: 'immediate' });
+    return (r) => r.el('div', {}, [r.get(displayValue)]);
   },
 });
 

@@ -16,7 +16,7 @@ criteria:
       en: Follow the checkbox of macOS 26.7 as measured in experiments/apple-glass-reference/controls.md. The box is 16 by 16 with a radius of 5, a grey fill and a clear border. Checked and mixed take the primary fill with the mark in primary-foreground and differ by the mark. With increased contrast an empty box shows a foreground border, and a checked or mixed one takes primary-strong with strong-foreground. Disabled fades the whole control to 40 %. Focus shows the family ring. It declares no material slot or candidate and has no material prop.
   - id: P-LIQUID-GLASS-CHECKBOX-CLOSURE
     text:
-      en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation. The part declares no material; no website-only CSS, private Apple asset or Adapter component-name dispatch may add one or supply default paint.
   - id: P-LIQUID-GLASS-CHECKBOX-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.

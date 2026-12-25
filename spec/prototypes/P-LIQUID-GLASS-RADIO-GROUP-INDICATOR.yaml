@@ -16,7 +16,7 @@ criteria:
       en: Passive dot of 6 in currentColor in the middle of the Item, shown while the Item is checked.
   - id: P-LIQUID-GLASS-RADIO-GROUP-INDICATOR-CLOSURE
     text:
-      en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
+      en: All family appearance is authored through feedback tokens and Rules with explicit finite physical translation. The part declares no material; no website-only CSS, private Apple asset or Adapter component-name dispatch may add one or supply default paint.
   - id: P-LIQUID-GLASS-RADIO-GROUP-INDICATOR-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.

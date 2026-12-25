@@ -18,7 +18,7 @@ export const asSliderFieldThumb = defineAsHook<
       direction: State<string>;
       focusVisible: ObservedStateHandle<boolean, SliderPartProps>;
       hovered: State<boolean>;
-      pressed: State<boolean>;
+      pressed: ObservedStateHandle<boolean, SliderPartProps>;
     };
     asHooks: { 'as-field-control': import('../field').FieldControlBindingHandles };
   }

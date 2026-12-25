@@ -114,7 +114,7 @@ export type SliderValuesThumbAsHookContract = {
   state: SliderValuesPartStates & {
     focusVisible: ObservedStateHandle<boolean, SliderValuesPartProps>;
     focused: ObservedStateHandle<boolean, SliderValuesPartProps>;
-    dragging: State<boolean>;
+    dragging: ObservedStateHandle<boolean, SliderValuesPartProps>;
     hovered: State<boolean>;
   };
 };
