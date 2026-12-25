@@ -92,6 +92,16 @@ Captures `styles`, runs 51716890056 and 51721189441: stock parts of SwiftUI, UIK
 | Main | fill `#0088ff`, dark `#0091ff`, white label | fill `#007aff`, white label |
 | Delete | the quiet fill with a red label | the quiet fill with a black label; only in alerts pale red, see below |
 
+A Toggle in the form of a button (iOS set `styles`, page `toggles`) has the sizes of a button and no check. Only its fill says that it is on:
+
+| Style | Off | On | Disabled off, on |
+| --- | --- | --- | --- |
+| Plain | no fill, blue label | `#d1eaff`, dark `#001a2e`, blue label | not captured |
+| Quiet | `#e9e9eb`, dark `#262629`, blue label | `#d1eaff`, dark `#001a2e`, blue label | both `#e9e9eb`, gray label |
+| Glass | clear glass, black label | `#0088ff` glass, white label | clear glass and `#ececed`, gray label |
+| In a toolbar | black symbol on the shared glass | blue circle of 36 in it, white symbol, black in the dark | not captured |
+| macOS | `#ececec`, black label | `#007aff`, white label | not captured |
+
 ### Layers above the page
 
 | Part | iOS | macOS |

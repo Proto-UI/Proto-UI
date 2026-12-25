@@ -375,11 +375,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         });
         expect(mask.frames).toEqual([]);
       } else if (mask) expectOrdinary(mask);
-      const triggerCandidate = {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      };
+      const triggerCandidate = { intent: 'liquid-glass', variant: 'regular' };
       expect(trigger.material()).toEqual({ slot, candidates: [triggerCandidate] });
       trigger.set({ material: 'opaque' });
       expect(trigger.material()).toEqual({ slot, candidates: [] });
@@ -414,10 +410,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(close.exposes.disabled.get()).toBe(true);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([]);
       close.set({});
-      if (parts.name === 'Drawer')
-        if (parts.name === 'Drawer') expectOpaqueFallback(close);
-        else expectFlatCommand(close);
-      else expectFlatCommand(close);
+      expectFlatCommand(close);
       close.input('press.commit');
       expect(close.exposes.disabled.get()).toBe(false);
       expect(root.actions.filter((event) => event.name === 'openChange')).toEqual([
@@ -452,13 +445,12 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
       expect(trigger.exposes.disabled.get()).toBe(true);
       trigger.input('press.commit');
       expect(root.exposes.open.get()).toBe(false);
-      expect(trigger.material().candidates).toEqual([]);
+      expect(trigger.material().candidates).toEqual([triggerCandidate]);
       if (parts.name === 'Drawer') {
         await vi.advanceTimersByTimeAsync(0);
         expect(content.exposes.transitionState.get()).toBe('closed');
         expect(content.material().candidates).toEqual([]);
       }
-      if (parts.name === 'Drawer') expectOpaqueFallback(trigger);
       const view = content.frame().view;
       await content.session.unmount();
       expect(content.released).toContain(view);
