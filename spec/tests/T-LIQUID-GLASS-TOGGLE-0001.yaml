@@ -11,7 +11,7 @@ cases:
     covers: [P-LIQUID-GLASS-TOGGLE-BASE, P-LIQUID-GLASS-TOGGLE-VISUAL]
     expectation: base-owned-selection-with-noncolor-fixed-geometry
   - id: T-LIQUID-GLASS-TOGGLE-0001-CASE-MATERIAL
-    title: One slot and candidate, active glass retention, raw removal and no-provider fallback
+    title: Controlled value and the tinted candidate while on; the shared command suite covers press, focus, disabled and raw removal
     covers: [P-LIQUID-GLASS-TOGGLE-MATERIAL, P-LIQUID-GLASS-TOGGLE-GATES]
     expectation: complete-regular-material-or-readable-opaque-fallback
   - id: T-LIQUID-GLASS-TOGGLE-0001-CASE-DELIVERY
@@ -64,6 +64,9 @@ exercises:
 sources:
   - path: packages/prototypes/liquid-glass/test/toggle.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Drop the cases that repeated the shared command suite or asserted the old press candidates.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Withdraw the browser suite of the old optical kernel; the semantic and portable cases are unchanged.

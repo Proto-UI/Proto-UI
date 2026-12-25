@@ -151,6 +151,11 @@ export function setupGlassCommand(
         }),
     });
 
+  // Only a key that the part asks for is live. Otherwise the answer at the press is `unknown`.
+  def.meta?.subscribe(
+    ['preference.reducedMotion', 'preference.contrast', 'preference.forcedColors'],
+    () => {}
+  );
   const move = def.feedback.motion.declareRoot();
   const rest = { grow: 0, ...RELEASE, pull: 0, light: 0 };
   move(rest);

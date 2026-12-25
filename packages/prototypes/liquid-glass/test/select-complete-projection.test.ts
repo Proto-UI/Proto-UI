@@ -51,11 +51,7 @@ const MATERIAL_SLOT = {
   source: { kind: 'in-app-backdrop' },
   fallback: { fill: 'style', foreground: 'style' },
 };
-const GLASS = { intent: 'liquid-glass' };
-const pressCandidate = (phase: 'rest' | 'pressed') => ({
-  intent: 'liquid-glass',
-  deformation: { kind: 'press', phase, contact: 'pointer' },
-});
+const GLASS = { intent: 'liquid-glass', variant: 'regular' };
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -247,7 +243,7 @@ describe('Liquid Select complete structural composition (intent only)', () => {
         value: 'v1',
       });
       expect(c.surface.frames.at(-1)?.material.slot).toEqual(MATERIAL_SLOT);
-      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([GLASS]);
+      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       // The portal frame is not an inactive material owner with a competing fallback.
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
       expect(c.content.frames.at(-1)?.style.tokens).not.toContain('bg-secondary');
@@ -378,7 +374,7 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       expect(c.surface.frames.at(-1)!.view).toBeGreaterThan(oldView);
       expect(c.surface.frames.at(-1)?.material.candidates).toEqual([]);
       c.root.session.invokeInCallbackScope(() => c.root.exposes.openDropdown('test'));
-      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([GLASS]);
+      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(c.surface.frames.every((frame) => frame.material.candidates.length <= 1)).toBe(true);
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
     } finally {
@@ -409,7 +405,7 @@ describe('Liquid Field Select Trigger (intent only)', () => {
       await trigger.mount();
       await value.mount();
       expect(trigger.frames.at(-1)?.material.slot).toEqual(MATERIAL_SLOT);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([pressCandidate('rest')]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([GLASS]);
       expect(trigger.exposes.invalid.get()).toBe(false);
       expect(trigger.exposes.placeholder.get()).toBe(false);
       field.set({ invalid: true, errors: ['Required'] });
@@ -424,16 +420,15 @@ describe('Liquid Field Select Trigger (intent only)', () => {
       expect(trigger.frames.at(-1)?.style.tokens).toEqual(
         expect.arrayContaining(['border-2', 'border-destructive'])
       );
-      // Disabled through Field suppresses the press candidates.
       field.set({ invalid: true, errors: ['Required'], disabled: true });
       expect(trigger.exposes.disabled.get()).toBe(true);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([GLASS]);
       field.set({ invalid: false });
       expect(trigger.exposes.invalid.get()).toBe(false);
       expect(trigger.frames.at(-1)?.style.tokens).not.toContain('border-destructive');
       expect(trigger.frames.at(-1)?.style.tokens).not.toContain('border-2');
       expect(trigger.target.hasAttribute('aria-errormessage')).toBe(false);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([pressCandidate('rest')]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([GLASS]);
       expect(root.exposes.value.get()).toBe('v0');
     } finally {
       await f.disposeAll();
@@ -451,9 +446,7 @@ describe('Liquid Field Select Trigger (intent only)', () => {
       expect(trigger.exposes.placeholder.get()).toBe(false);
       for (const relation of ['aria-labelledby', 'aria-describedby', 'aria-errormessage'])
         expect(trigger.target.hasAttribute(relation)).toBe(false);
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([pressCandidate('rest')]);
-      trigger.input('pointer.down');
-      expect(trigger.frames.at(-1)?.material.candidates).toEqual([pressCandidate('pressed')]);
+      expect(trigger.frames.at(-1)?.material.candidates).toEqual([GLASS]);
     } finally {
       await f.disposeAll();
     }

@@ -1,6 +1,14 @@
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { moveAsButton } from '../held-button';
+import {
+  EDGE,
+  FILL_DISABLED,
+  FILL_DISABLED_GLASS,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+} from '../overlay-surface';
+import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
 import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
 
 export type LiquidGlassToggleSize = 'sm' | 'default' | 'lg';
@@ -18,13 +26,12 @@ const TOGGLE_SIZES = ['sm', 'default', 'lg'] as const;
 const MATERIAL_MODES = ['auto', 'opaque'] as const;
 
 const SIZE_TOKENS: Record<LiquidGlassToggleSize, string> = {
-  sm: 'px-2 py-1.5 text-xs',
-  default: 'px-2 py-2 text-sm',
-  lg: 'px-3 py-2.5 text-base',
+  sm: `px-2.5 py-1 ${TYPE_SUBHEAD}`,
+  default: `px-3 py-1.5 ${TYPE_BODY}`,
+  lg: `px-5 py-3.5 ${TYPE_BODY}`,
 };
 
-// Proto design-language extension, not an Apple component or shader equivalence.
-// Active selection and transient pressing remain separate Base-owned facts.
+// A Button that stays on. Its sizes and its answer to the finger are those of Button.
 const toggle = definePrototype({
   name: 'liquid-glass-toggle',
   setup(def) {
@@ -48,7 +55,7 @@ const toggle = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-medium whitespace-nowrap select-none cursor-pointer shadow-sm bg-secondary text-secondary-foreground'
+        'inline-flex box-border shrink-0 items-center justify-center gap-2 rounded-full font-sans font-normal whitespace-nowrap select-none cursor-pointer bg-secondary text-secondary-foreground'
       ),
     });
 
@@ -60,15 +67,21 @@ const toggle = definePrototype({
       });
     }
 
-    // Selection never changes border width or material geometry. A reserved
-    // decorative glyph below distinguishes selection without color or text decoration.
+    // The glass draws its own edge. Without it the shape needs a line.
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
     def.rule({
-      when: (read) => !read.get(active),
-      style: tw('border-border'),
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw(EDGE),
     });
+    // The tick below says that it is on, without relying on color.
     def.rule({
       when: (read) => read.get(active),
-      style: tw('bg-primary text-primary-foreground border-ring'),
+      style: tw(FILL_PROMINENT),
+    });
+    def.rule({
+      when: (read) => read.get(active) && read.get(contrast) === 'more',
+      style: tw(FILL_PROMINENT_STRONG),
     });
     moveAsButton(
       def,
@@ -83,54 +96,13 @@ const toggle = definePrototype({
     // tint requests host realization; unsupported hosts keep the same state's
     // readable opaque pair instead of silently rendering neutral glass.
     def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        !read.get(disabled) &&
-        !read.get(active) &&
-        !read.get(pressed),
-      material: {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
+      when: (read) => read.get(props.material) === 'auto' && !read.get(active),
+      material: { intent: 'liquid-glass', variant: 'regular' },
     });
     def.rule({
       when: (read) =>
-        read.get(props.material) === 'auto' &&
-        !read.get(disabled) &&
-        !read.get(active) &&
-        read.get(pressed),
-      material: {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-      },
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        !read.get(disabled) &&
-        read.get(active) &&
-        !read.get(pressed),
-      material: {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        tint: 'style-fill',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
-    });
-    def.rule({
-      when: (read) =>
-        read.get(props.material) === 'auto' &&
-        !read.get(disabled) &&
-        read.get(active) &&
-        read.get(pressed),
-      material: {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        tint: 'style-fill',
-        deformation: { kind: 'press', phase: 'pressed', contact: 'pointer' },
-      },
+        read.get(props.material) === 'auto' && read.get(active) && !read.get(disabled),
+      material: { intent: 'liquid-glass', variant: 'regular', tint: 'style-fill' },
     });
 
     def.rule({
@@ -139,9 +111,12 @@ const toggle = definePrototype({
     });
     def.rule({
       when: (read) => read.get(disabled),
-      // Keep the declared fallback opaque. Whole-host opacity would make its
-      // fill/foreground depend on the backdrop and fail shared-provider admission.
-      style: tw(COMMAND_DISABLED),
+      style: tw(COMMAND_DISABLED, FILL_DISABLED),
+    });
+    // Off and disabled, it keeps its glass and grays only its label.
+    def.rule({
+      when: (read) => read.get(disabled) && !read.get(active),
+      style: tw(FILL_DISABLED_GLASS),
     });
 
     // Equal noninteractive reserves center the slotted content itself, not the
