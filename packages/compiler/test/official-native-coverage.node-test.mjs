@@ -177,6 +177,7 @@ const targets = {
         `${library}/progress/root`,
         `${library}/toolbar/separator`,
       ]),
+      'liquid-glass/fieldset/rows',
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
     ],
   },
