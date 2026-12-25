@@ -10,7 +10,7 @@ import type {
   CheckboxGroupItemProps,
   CheckboxGroupItemExposes,
 } from '@proto.ui/prototypes-base/checkbox-group';
-import { renderCheckboxGlyph } from '../checkbox/indicator-paint';
+import { CHECK_MARK, CHECKBOX, CHOICE_DISABLED, CHOICE_ON, MIXED_MARK } from '../choice-paint';
 import { COMMAND_FOCUS } from '../interactive-surface';
 
 // The Group owns these row state reads and its box paint.
@@ -45,17 +45,32 @@ export function checkboxGroupGlyph(
   return (r: RendererHandle<any>) => {
     const mixed = state.indeterminate.get();
     const checked = state.checked.get();
-    const isDisabled = state.disabled.get();
-    const fillTokens = isDisabled
-      ? 'border-border bg-muted text-muted-foreground shadow-none'
-      : checked || mixed
-        ? 'border-primary bg-primary text-primary-foreground'
-        : 'border-border bg-background text-foreground';
-    const boxStyle = tw(
-      'pointer-events-none inline-flex size-5 shrink-0 items-center justify-center rounded-[6px] border shadow-sm transition-shadow',
-      fillTokens,
+    const style = tw(
+      'pointer-events-none',
+      CHECKBOX,
+      checked || mixed ? CHOICE_ON : '',
+      state.disabled.get() ? CHOICE_DISABLED : '',
       state.focusVisible.get() ? COMMAND_FOCUS : ''
     );
-    return r.el('span', { style: boxStyle }, renderCheckboxGlyph(r, checked, mixed));
+    const mark = mixed ? MIXED_MARK : checked ? CHECK_MARK : null;
+    return r.el(
+      'span',
+      { style },
+      mark &&
+        r.svg.root(
+          {
+            viewBox: '0 0 16 16',
+            width: 16,
+            height: 16,
+            'aria-hidden': 'true',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 2,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          },
+          r.svg.path({ d: mark })
+        )
+    );
   };
 }

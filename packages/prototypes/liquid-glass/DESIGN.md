@@ -34,6 +34,15 @@ Apple uses one language of shapes on both systems and changes the density.
 | Checkbox and radio | do not exist: a switch or a tick at the end of a row | 16, grey fill, no border |
 | Tooltip | does not exist | 18 high, small text, no glass |
 
+### Aligned to the eye
+
+**Rule**: align what is seen, not the boxes around it.
+
+- **A mark beside text**: its middle is at the middle of a capital letter of the first line. In five rows of macOS 26.7 the two differ by at most 0.7. Ours differ by at most 0.5.
+- **Text of several lines**: the mark stays with the first line.
+- **Gap**: macOS leaves 5.5 between a box of 16 and text of 13. We use 6 with text of 14 and 8 with text of 17.
+- **A mark in a box**: the middle of its ink is within half a point of the middle of the box.
+
 ### Two profiles
 
 **Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. Status: decided, not built. Until then all parts use the iOS form, except checkbox and radio, which follow macOS because iOS has none.
@@ -64,7 +73,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Field, Fieldset, Form | partly | the card is right, its rows are not |
 | Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
 | Accordion, Tree, Collapsible | no | nested boxes become rows with a chevron |
-| Checkbox and Radio Group | partly | rows in a card |
+| Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
 | Toolbar, Tabs, Toggle, Toggle Group | partly | outlines; selected part |
 | Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |

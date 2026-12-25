@@ -12,7 +12,7 @@ export default definePrototype<CheckboxGroupItemProps, CheckboxGroupItemExposes>
     // Content-layer checkbox rows stay compact and neutral (no glass-on-glass card slabs).
     def.feedback.style.use(
       tw(
-        'inline-flex min-h-6 min-w-0 items-center gap-2.5 text-sm font-medium leading-5 text-foreground select-none cursor-pointer outline-none'
+        'inline-flex min-h-6 min-w-0 items-center gap-1.5 text-sm font-medium leading-5 text-foreground select-none cursor-pointer outline-none'
       )
     );
     const state = inherited.stateHandles!;
