@@ -183,6 +183,7 @@ export const liquidGlassPrototypeModules: Record<string, PrototypeModuleLoader> 
   ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/toggle-group'), {
     'liquid-glass-toggle-group-root': 'toggleGroupRoot',
     'liquid-glass-toggle-group-item': 'toggleGroupItem',
+    'liquid-glass-toggle-group-indicator': 'toggleGroupIndicator',
   }),
   ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/toolbar'), {
     'liquid-glass-toolbar-root': 'toolbarRoot',

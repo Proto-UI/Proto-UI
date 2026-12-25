@@ -126,7 +126,8 @@ export const THEME = {
     'switch-off': 'rgb(229 229 239 / 0.31)',
     'switch-on-disabled': '#18692c',
     'segmented': 'rgb(118 118 131 / 0.24)',
-    'segmented-selected': 'rgb(193 193 204 / 0.47)',
+    // Apple's 47 % of #c1c1cc over its track on black. A lens needs an opaque fill.
+    'segmented-selected': '#6a6a70',
   },
 } as const;
 

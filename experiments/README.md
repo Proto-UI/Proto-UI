@@ -6,7 +6,6 @@ This directory holds executable probes, comparison scenes and their source/prove
 | --- | --- |
 | [`effect-graph/`](effect-graph/README.md) | Static modeling of pinned effect pipelines, resources and bindings. |
 | [`glass-flutter/`](glass-flutter/README.md) | What a fragment shader sees behind a Flutter widget, with Impeller and with Skia. |
-| [`material-specializer/`](material-specializer/README.md) | Source-specialized material programs and source/emitted consumer experiments. |
 
 ## Run and extend a fixture
 

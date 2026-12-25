@@ -1,25 +1,36 @@
-import { definePrototype, tw, type ActionContext } from '@proto.ui/core/authoring';
-import { asToggleGroupItem } from '@proto.ui/prototypes-base/toggle-group/item/proto';
-import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import {
+  asToggleGroupItem,
+  TOGGLE_GROUP_FAMILY,
+} from '@proto.ui/prototypes-base/toggle-group/item/proto';
+import { COMMAND_DISABLED, COMMAND_FOCUS_INSET } from '../interactive-surface';
+import { TYPE_FINE_BODY, TYPE_FINE_SMALL, TYPE_FOOTNOTE, TYPE_SUBHEAD } from '../type-scale';
 import type {
   LiquidGlassToggleGroupItemExposes,
   LiquidGlassToggleGroupItemProps,
   LiquidGlassToggleGroupSize,
 } from './types';
-import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
+import { SEGMENTS_FAMILY, TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
+export type { LiquidGlassToggleGroupItemExposes, LiquidGlassToggleGroupItemProps };
 
 const VARIANTS = ['regular', 'prominent'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
-
+// Segments 24, 28 and 36 high in a track that adds 4.
 const SIZE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
-  sm: 'px-2.5 py-1 text-xs',
-  default: 'px-3.5 py-1.5 text-sm',
-  lg: 'px-4 py-2 text-sm',
+  sm: `min-h-6 px-2.5 py-[3px] ${TYPE_FOOTNOTE}`,
+  default: `min-h-7 px-3.5 py-[5px] ${TYPE_FOOTNOTE}`,
+  lg: `min-h-9 px-4 py-2 ${TYPE_SUBHEAD}`,
+};
+// 20, 24 and 28 in a window of macOS 26, where the track adds nothing.
+const FINE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
+  sm: `min-h-5 px-2.5 py-[3px] ${TYPE_FINE_SMALL}`,
+  default: `min-h-6 px-3 py-1 ${TYPE_FINE_BODY}`,
+  lg: `min-h-7 px-3.5 py-1.5 ${TYPE_FINE_BODY}`,
 };
 
-/** Borderless glass segments inside Root: never declares a second glass surface.
- * Horizontal capsules use `rounded-full`; vertical segments use concentric
- * `rounded-xl` (12px) inside the Root's `rounded-2xl` (16px) + `p-1` (4px) frame.
+/**
+ * One segment. The indicator marks the selected one and lies under the labels. Without an indicator,
+ * or with more than one selected item, each selected item paints itself.
  */
 export default definePrototype({
   name: 'liquid-glass-toggle-group-item',
@@ -29,128 +40,102 @@ export default definePrototype({
       size: { type: 'enum', options: SIZES, optional: true },
     });
     const { active, disabled, focusVisible } = asToggleGroupItem();
+    def.anatomy.claim(SEGMENTS_FAMILY, { role: 'item' });
     const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
-    const hovered = def.state.define<boolean>('liquidGlassToggleGroupHovered', {
-      initialize: () => false,
-    });
-    const axis = def.state.define<string>('liquidGlassToggleGroupAxis', {
-      initialize: () => 'horizontal',
-    });
-    const resolvedVariant = def.state.define<string>('liquidGlassToggleGroupVariant', {
-      initialize: () => 'regular',
-    });
-    const resolvedSize = def.state.define<string>('liquidGlassToggleGroupSize', {
-      initialize: () => 'default',
-    });
+    const profile = def.meta.preference('preference.controlProfile');
+    const contrast = def.meta.preference('preference.contrast');
 
-    const applyVisual = (run: ActionContext) => {
-      const consumed = run.get(visual);
-      run.set(axis, consumed.kind === 'some' ? consumed.value.orientation : 'horizontal');
-      const ownVariant = run.get(props.variant);
+    const hasIndicator = def.state.define<boolean>('hasIndicator', { initialize: () => false });
+    const seek = def.action('seekIndicator', (run) =>
       run.set(
-        resolvedVariant,
-        ownVariant.kind === 'present'
-          ? ownVariant.value
-          : consumed.kind === 'some'
-            ? consumed.value.variant
-            : 'regular'
-      );
-      const ownSize = run.get(props.size);
-      run.set(
-        resolvedSize,
-        ownSize.kind === 'present'
-          ? ownSize.value
-          : consumed.kind === 'some'
-            ? consumed.value.size
-            : 'default'
-      );
-    };
-    const syncVisual = def.action('syncVisual', (run) => applyVisual(run));
-    const clearPointer = def.action('clearPointer', (run) => {
-      run.set(hovered, false);
+        hasIndicator,
+        run.get(visual).kind === 'some' &&
+          run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'indicator').length > 0
+      )
+    );
+    def.lifecycle.onCreated(seek);
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'indicator', (run, marks) =>
+      run.set(hasIndicator, marks.length > 0)
+    );
+    const marked = def.derive('marked', (read) => {
+      const group = read.get(visual);
+      return read.get(hasIndicator) && group.kind === 'some' && group.value.single;
     });
-    const clearDisabledPointer = def.action('clearDisabledPointer', (run) => {
-      if (run.get(disabled)) run.set(hovered, false);
+    const vertical = def.derive('vertical', (read) => {
+      const group = read.get(visual);
+      return group.kind === 'some' && group.value.orientation === 'vertical';
     });
-
-    def.observe([visual, props.variant, props.size], syncVisual);
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onUnmounted(clearPointer);
-
+    const prominent = def.derive('prominent', (read) => {
+      const own = read.get(props.variant);
+      const group = read.get(visual);
+      if (read.get(profile) === 'fine') return true;
+      if (own.kind === 'present') return own.value === 'prominent';
+      return group.kind === 'some' && group.value.variant === 'prominent';
+    });
+    const size = def.derive('size', (read): LiquidGlassToggleGroupSize => {
+      const own = read.get(props.size);
+      const group = read.get(visual);
+      if (own.kind === 'present') return own.value;
+      return group.kind === 'some' ? group.value.size : 'default';
+    });
+    // The mark leaves the track only under a hand on the selected segment, not on another one.
     def.event.on(
-      'pointer.enter',
-      def.action('onPointerEnter', (run) => {
-        if (!run.get(disabled)) run.set(hovered, true);
+      'pointer.down',
+      def.action('holdMark', (run) => {
+        if (!run.get(active) || run.get(disabled) || !run.get(marked)) return;
+        const marks = run.anatomy.order.partsOf(SEGMENTS_FAMILY, 'indicator');
+        if (marks.length > 0) marks.at(0).call('hold');
       })
     );
-    def.event.on('pointer.leave', clearPointer);
-    def.event.on('pointer.cancel', clearPointer);
-    def.observe(disabled, clearDisabledPointer);
 
     def.rule({
       when: () => true,
       style: tw(
-        'border border-transparent inline-flex min-w-0 items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none cursor-pointer outline-none bg-transparent text-secondary-foreground transition-colors duration-150'
+        'relative z-10 inline-flex box-border min-w-0 items-center justify-center gap-1.5 rounded-full bg-transparent font-medium text-foreground whitespace-nowrap select-none cursor-pointer outline-none'
       ),
     });
-    def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('transition-none'),
-    });
-    def.rule({
-      when: (read) => read.get(axis) === 'horizontal',
-      style: tw('rounded-full'),
-    });
-    def.rule({
-      when: (read) => read.get(axis) === 'vertical',
-      style: tw('rounded-xl'),
-    });
+    def.rule({ when: (read) => read.get(vertical), style: tw('rounded-[14px]') });
     for (let i = 0; i < SIZES.length; i++) {
-      const size = SIZES[i]!;
+      const option = SIZES[i]!;
+      def.rule({ when: (read) => read.get(size) === option, style: tw(SIZE_TOKENS[option]) });
+    }
+    for (let i = 0; i < SIZES.length; i++) {
+      const option = SIZES[i]!;
       def.rule({
-        when: (read) => read.get(resolvedSize) === size,
-        style: tw(SIZE_TOKENS[size]),
+        when: (read) => read.get(profile) === 'fine' && read.get(size) === option,
+        style: tw(FINE_TOKENS[option], 'rounded-[6px]'),
       });
     }
+    def.rule({ when: (read) => read.get(active), style: tw('font-semibold') });
     def.rule({
-      when: (read) => read.get(hovered) && !read.get(active) && !read.get(disabled),
-      style: tw('bg-muted/80 text-foreground'),
+      when: (read) => read.get(active) && !read.get(marked) && !read.get(prominent),
+      style: tw('bg-segmented-selected'),
     });
     def.rule({
-      when: (read) =>
-        read.get(active) && !read.get(disabled) && read.get(resolvedVariant) === 'regular',
-      style: tw('bg-primary text-primary-foreground shadow-sm'),
+      when: (read) => read.get(active) && !read.get(marked) && read.get(prominent),
+      style: tw('bg-primary'),
     });
     def.rule({
-      when: (read) =>
-        read.get(active) &&
-        !read.get(disabled) &&
-        !read.get(focusVisible) &&
-        read.get(resolvedVariant) === 'regular',
-      style: tw('ring-1 ring-inset ring-foreground/15'),
+      when: (read) => read.get(active) && read.get(prominent),
+      style: tw('text-primary-foreground'),
     });
     def.rule({
-      when: (read) =>
-        read.get(active) && !read.get(disabled) && read.get(resolvedVariant) === 'prominent',
-      style: tw('bg-primary text-primary-foreground shadow-md'),
+      when: (read) => read.get(active) && read.get(contrast) === 'more',
+      style: tw('ring-1 ring-inset ring-foreground'),
     });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS_INSET) });
+    def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_DISABLED) });
+    // On the blue mark of the indicator the label stays light.
     def.rule({
       when: (read) =>
-        read.get(active) &&
-        !read.get(disabled) &&
-        !read.get(focusVisible) &&
-        read.get(resolvedVariant) === 'prominent',
-      style: tw('ring-1 ring-inset ring-foreground/20'),
+        read.get(disabled) && !(read.get(active) && read.get(marked) && read.get(prominent)),
+      style: tw('text-muted-foreground'),
     });
     def.rule({
-      when: (read) => read.get(focusVisible),
-      style: tw(COMMAND_FOCUS),
+      when: (read) => read.get(disabled) && read.get(active) && !read.get(marked),
+      style: tw('bg-muted'),
     });
-    def.rule({
-      when: (read) => read.get(disabled),
-      style: tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground'),
-    });
+
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

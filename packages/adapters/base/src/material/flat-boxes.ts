@@ -231,6 +231,32 @@ function hasTextIn(element: Element, area: Area): boolean {
   });
 }
 
+/** What makes a layer besides position, level, opacity, scale and place, with its initial value. */
+const ORDER_EFFECTS = [
+  ['filter', 'none'],
+  ['backdropFilter', 'none'],
+  ['mixBlendMode', 'normal'],
+  ['clipPath', 'none'],
+  ['maskImage', 'none'],
+  ['rotate', 'none'],
+  ['perspective', 'none'],
+  ['offsetPath', 'none'],
+  ['transformStyle', 'flat'],
+  ['contain', 'none'],
+  ['containerType', 'normal'],
+  ['contentVisibility', 'visible'],
+  ['viewTransitionName', 'none'],
+] as const;
+const TOP_LAYER = [':popover-open', ':modal', ':fullscreen'];
+const matches = (element: Element, state: string) => {
+  try {
+    return element.matches(state);
+  } catch {
+    // A browser without the state has no such layer.
+    return false;
+  }
+};
+
 /** A part that is glass, or that asks for it and shows its fallback now. */
 const isGlass = ({ dataset }: HTMLElement) =>
   dataset?.materialQuality === 'self-optical' || !!dataset?.materialIntent;
@@ -318,6 +344,34 @@ export function createFlatBoxes(
     return inOrder(a, b);
   }
 
+  /** Whether the way from the shared ancestor down may hold a layer that `layers` does not know. */
+  const unclear = (nodes: Element[]) =>
+    nodes.some((node) => {
+      const css = style(node) as unknown as Record<string, string | undefined>;
+      return (
+        !!node.shadowRoot ||
+        ORDER_EFFECTS.some(([key, initial]) => set(css[key], initial)) ||
+        /matrix3d/.test(css.transform ?? '') ||
+        TOP_LAYER.some((state) => matches(node, state))
+      );
+    });
+  /**
+   * Whether the element is certainly painted after the glass. Only a layer proves it: inside one
+   * layer, blocks, floats and lines are painted in turns, whatever their order in the document.
+   */
+  function isOver(element: Element): boolean {
+    if (compare(element, host) <= 0) return false;
+    const [mine, own] = [layers(element), layers(host)];
+    if (mine.length === own.length && mine.every(({ node }, i) => node === own[i]!.node))
+      return false;
+    const glass = chain(host);
+    return (
+      glass.at(-1)?.parentElement === root &&
+      !unclear(chain(element).filter((node) => !node.contains(host))) &&
+      !unclear(glass.filter((node) => !node.contains(element)))
+    );
+  }
+
   /** The insides of the ancestors that hide what sticks out of them. */
   function clips(element: Element): Shape[] {
     const found: Shape[] = [];
@@ -362,8 +416,8 @@ export function createFlatBoxes(
       return true;
     },
     /**
-     * Adds an element that does not hold the glass. Says no when it lies at the place of the glass
-     * and is more than an earlier flat box. Beside the glass, only flat boxes count.
+     * Adds an element that does not hold the glass. Says no when it lies under the glass and is
+     * more than a flat box. Beside the glass, only flat boxes count.
      */
     addBeside(element: Element, target: Area, area: Area): boolean {
       const box = element.getBoundingClientRect();
@@ -371,6 +425,8 @@ export function createFlatBoxes(
       const css = style(element);
       const by = shadowReach(css);
       if (!under && !overlaps(area, grown(box, by))) return true;
+      // What is painted over the glass, such as a label on it, is not behind it.
+      if (isOver(element)) return true;
       const paint = paintOf(element, box);
       if (
         !paint ||

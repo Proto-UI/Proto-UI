@@ -11,14 +11,28 @@ statement:
 criteria:
   - id: P-LIQUID-GLASS-TOGGLE-GROUP-ORIENTATION
     text:
-      en: Read Base orientation without calling set or setDefault. Project vertical as a column; withdraw that contribution when horizontal is restored. Keep selection, collection, focus and prop normalization in Base. No DOM-derived orientation or independent keyboard owner is allowed. Full upstream appearance and unsupported hosts are not admitted by this slice.
+      en: Read Base orientation without calling set or setDefault. Project vertical as a column of rows of equal height, horizontal as columns of equal width; withdraw that contribution when horizontal is restored. Keep selection, collection, focus and prop normalization in Base. No DOM-derived orientation or independent keyboard owner is allowed. Full upstream appearance and unsupported hosts are not admitted by this slice.
+  - id: P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR
+    text:
+      en: "The group is a flat track, as Apple's segmented control is. With the Indicator and one selected item, the Indicator is the mark under the labels: it turns to lens glass and grows while a hand is on the selected item, and on its way to a newly selected one, and lands with the opaque fill of its theme. A press on another item leaves it where it is until the choice is made. Without an Indicator, or with more than one selected item, each selected item paints itself. The prominent variant, and every variant with controls for a pointer, stays flat in the accent colour. material opaque keeps the way and the growth without glass, and reduced motion places the mark at once and does not grow it."
 inherits:
   prototypes: [P-BASE-TOGGLE-GROUP]
 dependsOn:
-  contracts: [C-AS-HOOK-0007, C-RULE-INTENT-FEEDBACK-STYLE-0001]
+  contracts:
+    - C-AS-HOOK-0007
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+    - id: C-FEEDBACK-MATERIAL-0001
+      since: 0.4.0-alpha.0
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
 verifies:
-  tests: [T-TOGGLE-GROUP-ORIENTATION-0001]
+  tests:
+    - T-TOGGLE-GROUP-ORIENTATION-0001
+    - id: T-TOGGLE-GROUP-INDICATOR-0001
+      since: 0.4.0-alpha.0
 sources:
+  - path: packages/prototypes/liquid-glass/src/toggle-group/indicator.proto.ts
+  - path: packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts
   - path: packages/prototypes/liquid-glass/src/toggle-group/root.proto.ts
 openQuestions:
   - id: P-LIQUID-GLASS-TOGGLE-GROUP-Q-ADMISSION
@@ -26,6 +40,9 @@ openQuestions:
       en: When are the remaining Root definition, family recipes, exact-source native layout and native and Compiler evidence ready for independent admission?
     blocks: [activation:P-LIQUID-GLASS-TOGGLE-GROUP]
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Make the group a flat track with a mark that slides as lens glass.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Catalog only the existing root's bounded orientation projection and preserve remaining admission gates.

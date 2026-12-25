@@ -397,7 +397,7 @@
         "--pui-switch-off": "rgb(229 229 239 / 0.31)",
         "--pui-switch-on-disabled": "#18692c",
         "--pui-segmented": "rgb(118 118 131 / 0.24)",
-        "--pui-segmented-selected": "rgb(193 193 204 / 0.47)"
+        "--pui-segmented-selected": "#6a6a70"
       }
     }
   }

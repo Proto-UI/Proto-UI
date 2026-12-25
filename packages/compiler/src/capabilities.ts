@@ -193,6 +193,7 @@ const CAPABILITY_ROWS = {
       pull: 'number',
       light: 'number',
       opacity: 'number',
+      growAcross: 'number',
     },
     required: ['response', 'damping'],
   },

@@ -1141,11 +1141,11 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     await flush();
     expect(requests).toHaveLength(1);
     expect(b.getExposes().active.get()).toBe(false);
-    expect(latest(root).style.tokens).toContain('flex-col');
+    expect(latest(root).style.tokens).toContain('grid-flow-row');
     setElementProps(root, { value: ['b'] });
     await flush();
     expect(b.getExposes().active.get()).toBe(true);
-    expect(latest(root).style.tokens).not.toContain('flex-col');
+    expect(latest(root).style.tokens).not.toContain('grid-flow-row');
     expectNeutral(a, b);
   });
 
