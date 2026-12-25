@@ -100,6 +100,7 @@ impl Shape {
 /// The colour inside the shape before the rim, from the blurred source and the wide average.
 enum Colour {
     Clear,
+    Tinted(Rgb),
     Small {
         tone: f32,
         luma: f32,
@@ -171,6 +172,7 @@ impl Colour {
         let near = luma(local);
         match *self {
             Self::Clear => local.map(|v| GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * v),
+            Self::Tinted(fill) => fill,
             Self::Small {
                 tone,
                 luma,
@@ -385,6 +387,47 @@ fn small_shadow(dark: bool, average: f32) -> f32 {
     }
 }
 
+/// Opaque fill of tinted regular glass at rest: `tintFill` in `optics.mjs`. The dark look is the
+/// tint itself; the light look shades it by its saturation and the mean luma of the backdrop.
+fn tint_fill(scheme: Scheme, side: f32, average: f32, tint: Rgb) -> Rgb {
+    if scheme == Scheme::Dark {
+        return tint;
+    }
+    let most = tint[0].max(tint[1]).max(tint[2]);
+    let least = tint[0].min(tint[1]).min(tint[2]);
+    let saturation = if most != 0. { 1. - least / most } else { 0. };
+    let shade = GLASS_TINT_SHADE_LIGHT * (GLASS_TINT_SHADE_CHROMA * saturation).clamp(0., 1.);
+    let fade = if side < GLASS_TURN_SIDE {
+        between(
+            average,
+            GLASS_TINT_SHADE_SMALL_FROM,
+            GLASS_TINT_SHADE_SMALL_TO,
+        )
+    } else {
+        1.
+    };
+    tint.map(|channel| channel * (1. - shade * fade * (1. - average)))
+}
+
+/// Light over an opaque fill: the tint-dark rule in the dark look, the clear rule in the light one.
+fn tint_rim_light(dark: bool, fill: Rgb) -> Rgb {
+    let (lift, luma_gain, gain) = if dark {
+        (
+            GLASS_RIM_TINT_DARK_LIFT,
+            GLASS_RIM_TINT_DARK_LUMA,
+            GLASS_RIM_TINT_DARK_GAIN,
+        )
+    } else {
+        (
+            GLASS_RIM_CLEAR_LIFT,
+            GLASS_RIM_CLEAR_LUMA,
+            GLASS_RIM_CLEAR_GAIN,
+        )
+    };
+    let tone = lift + luma_gain * luma(fill);
+    std::array::from_fn(|n| (tone + gain * fill[n]).min(1.))
+}
+
 /// Draws the glass of the provisional constants.
 pub fn lens(input: &Input) -> Picture {
     let regular = input.variant == Variant::Regular;
@@ -398,7 +441,24 @@ pub fn lens(input: &Input) -> Picture {
     });
     let plan = &*plan;
     // The most that the shadow takes away, and what it adds of the wide average.
-    let (colour, most, added) = if !regular {
+    let mean = || average(input, plan.side);
+    let (colour, most, added) = if let Some(tint) = input.tint {
+        let average = mean();
+        let (most, wide_share) = if plan.side >= GLASS_TURN_SIDE {
+            if dark {
+                (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK)
+            } else {
+                (GLASS_SHADOW_COVER_LIGHT, GLASS_SHADOW_WIDE_LIGHT)
+            }
+        } else {
+            (small_shadow(dark, average), 0.)
+        };
+        (
+            Colour::Tinted(tint_fill(input.scheme, plan.side, average, tint)),
+            most,
+            wide_share / most,
+        )
+    } else if !regular {
         (Colour::Clear, 0., 0.)
     } else if plan.side >= GLASS_TURN_SIDE {
         let (most, added) = if dark {
@@ -408,7 +468,7 @@ pub fn lens(input: &Input) -> Picture {
         };
         (Colour::large(input.scheme, plan.side), most, added / most)
     } else {
-        let average = average(input, plan.side);
+        let average = mean();
         let colour = Colour::small(input.scheme, average);
         (colour, small_shadow(dark, average), 0.)
     };
@@ -431,10 +491,13 @@ pub fn lens(input: &Input) -> Picture {
     let wide = regular.then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
 
     // Glass keeps the appearance of its scheme, so the rim does too.
+    let tint_light = input.tint.map(|fill| tint_rim_light(dark, fill));
     let rim = |glass: Rgb, local: Rgb, outside: Rgb, strength: f32| {
         let (near, far) = (luma(glass), luma(outside));
         std::array::from_fn(|n| {
-            let light = if !regular {
+            let light = if let Some(light) = &tint_light {
+                light[n]
+            } else if !regular {
                 GLASS_RIM_CLEAR_LIFT
                     + GLASS_RIM_CLEAR_LUMA * luma(local)
                     + GLASS_RIM_CLEAR_GAIN * local[n]

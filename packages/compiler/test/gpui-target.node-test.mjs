@@ -1550,6 +1550,7 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test glass::a_part_that_cannot_be_glass_keeps_its_background_and_says_why \.\.\. ok\r?$/m,
     /^test glass::glass_is_shown_by_default_when_preferences_are_unknown \.\.\. ok\r?$/m,
     /^test glass::an_official_button_shows_the_glass_that_its_rules_ask_for \.\.\. ok\r?$/m,
+    /^test glass::tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback \.\.\. ok\r?$/m,
     /^test glass::the_lens_draws_the_colours_and_shifts_measured_on_the_simulator \.\.\. ok\r?$/m,
     /^test svg_geometry::gpui_paints_svg_shapes_with_their_transform_stroke_and_fill_rule \.\.\. ok\r?$/m,
     /^test svg_geometry::generated_static_and_dynamic_svg_components_render_in_headless_gpui \.\.\. ok\r?$/m,

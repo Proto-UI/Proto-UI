@@ -36,7 +36,7 @@ pub enum Refusal {
     SchemeMissing,
     /// This preference asks for no glass.
     Preference(&'static str),
-    /// The model has no measured tint.
+    /// Only regular glass has a measured tint.
     TintUnavailable,
     /// GPUI had no room for the picture.
     EngineUnsupported,
@@ -137,6 +137,8 @@ pub struct Input {
     pub scale: f32,
     pub variant: Variant,
     pub scheme: Scheme,
+    /// The opaque style fill of tinted glass, channels from 0 to 1. `None` draws untinted glass.
+    pub tint: Option<Rgb>,
     pub source: Arc<Source>,
     /// The top left of the part in the scene.
     pub origin: Point<f32>,
@@ -154,7 +156,7 @@ impl Input {
     fn same(&self, other: &Self) -> bool {
         let rest = |i: &Self| {
             (
-                (i.size, i.radius, i.scale, i.origin, i.scene),
+                (i.size, i.radius, i.scale, i.origin, i.scene, i.tint),
                 (i.variant, i.scheme),
             )
         };
@@ -274,7 +276,7 @@ impl<E: Element + Styled> Glass<E> {
             .filter(|(_, scene)| scene.size.width > px(0.) && scene.size.height > px(0.))
             .ok_or(Refusal::SourceUnavailable)?;
         let style = self.element.style();
-        style
+        let fill = style
             .background
             .as_ref()
             .and_then(|fill| fill.color()?.as_solid())
@@ -291,9 +293,15 @@ impl<E: Element + Styled> Glass<E> {
         if others.iter().any(|other| *other != radius) {
             return Err(Refusal::CornersUnequal);
         }
-        if candidate.tint {
-            return Err(Refusal::TintUnavailable);
-        }
+        let tint = if candidate.tint {
+            if candidate.variant != Variant::Regular {
+                return Err(Refusal::TintUnavailable);
+            }
+            let fill = fill.to_rgb();
+            Some([fill.r, fill.g, fill.b])
+        } else {
+            None
+        };
         let size = bounds.size.map(Pixels::as_f32);
         Ok(Input {
             size,
@@ -301,6 +309,7 @@ impl<E: Element + Styled> Glass<E> {
             scale: window.scale_factor(),
             variant: candidate.variant,
             scheme,
+            tint,
             source,
             origin: (bounds.origin - scene.origin).map(Pixels::as_f32),
             scene: scene.size.map(Pixels::as_f32),
@@ -490,5 +499,141 @@ impl<E: Element + Styled> Element for Glass<E> {
         self.show(bounds, window, cx);
         self.element
             .paint(id, inspector, bounds, layout, state, window, cx);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::{Input, Picture, Preference, Preferences, Refusal, Rgb, Scheme, Source, Variant};
+    use crate::lens::lens;
+    use gpui::{point, size};
+
+    fn draw(scheme: Scheme, side: f32, backdrop: Rgb, tint: Option<Rgb>) -> Picture {
+        lens(&Input {
+            size: size(2. * side, side),
+            radius: 12.,
+            scale: 1.,
+            variant: Variant::Regular,
+            scheme,
+            tint,
+            source: Source::color(backdrop),
+            origin: point(0., 0.),
+            scene: size(2. * side, side),
+        })
+    }
+
+    fn center(picture: &Picture) -> [u8; 4] {
+        picture
+            .rgba
+            .get_pixel(picture.rgba.width() / 2, picture.rgba.height() / 2)
+            .0
+    }
+
+    #[test]
+    fn tinted_glass_draws_its_style_fill_with_its_rim_and_no_glow() {
+        let blue = [13. / 255., 141. / 255., 253. / 255.];
+        let tinted = draw(Scheme::Dark, 100., [0.5; 3], Some(blue));
+        let untinted = draw(Scheme::Dark, 100., [0.5; 3], None);
+        let fill = center(&tinted);
+        assert_eq!(fill[3], 255);
+        for (channel, want) in [13, 141, 253].into_iter().enumerate() {
+            let got = i32::from(fill[channel]);
+            assert!((got - want).abs() <= 1, "fill {fill:?}");
+        }
+        // Untinted glass of the same shape is neutral and far from the blue fill.
+        let plain = center(&untinted);
+        assert!(
+            fill[2].abs_diff(plain[2]) > 80,
+            "tinted {fill:?} vs plain {plain:?}"
+        );
+
+        // Another fill draws another colour: a red fill stays red at its centre.
+        let red = center(&draw(
+            Scheme::Dark,
+            100.,
+            [0.5; 3],
+            Some([1., 52. / 255., 56. / 255.]),
+        ));
+        assert!(i32::from(red[0]) - i32::from(red[1]) > 150, "red {red:?}");
+
+        // The rim lights the edge from the fill itself, without bleeding outside the shape.
+        let rim = tinted
+            .rgba
+            .get_pixel(tinted.rgba.width() / 2, tinted.outset)
+            .0;
+        assert_eq!(rim[3], 255);
+        assert_ne!(rim, fill, "rim {rim:?} vs fill {fill:?}");
+        assert_eq!(
+            tinted.rgba.get_pixel(0, tinted.rgba.height() / 2)[3],
+            0,
+            "no glow outside tinted glass"
+        );
+    }
+
+    #[test]
+    fn tinted_light_fill_is_shaded_by_the_backdrop_average() {
+        // Exact tintFill values of the model for these backdrops (optics.test.mjs).
+        for (side, level, tint, want) in [
+            (56., 126., [0., 136., 255.], [0, 125, 234]),
+            (74., 115., [47., 206., 39.], [43, 188, 36]),
+            (100., 202., [255., 204., 0.], [247, 197, 0]),
+        ] {
+            let tint = tint.map(|c| c / 255.);
+            let backdrop = [level / 255.; 3];
+            let pixel = center(&draw(Scheme::Light, side, backdrop, Some(tint)));
+            assert_eq!(pixel[3], 255);
+            for channel in 0..3 {
+                assert!(
+                    i32::from(pixel[channel]).abs_diff(want[channel]) <= 2,
+                    "side {side} level {level}: {pixel:?} != {want:?}"
+                );
+            }
+        }
+
+        // As the backdrop darkens smoothly, a small light fill fades without a step.
+        let mut last: Option<u8> = None;
+        for step in 0..8 {
+            let level = (16 + 5 * step) as f32 / 255.;
+            let blue = center(&draw(
+                Scheme::Light,
+                56.,
+                [level; 3],
+                Some([0., 136. / 255., 1.]),
+            ))[2];
+            if let Some(previous) = last {
+                assert!(
+                    blue <= previous && previous - blue <= 8,
+                    "smooth fade {previous} -> {blue}"
+                );
+            }
+            last = Some(blue);
+        }
+    }
+
+    #[test]
+    fn preferences_admit_still_refuses_glass_for_restricted_or_forced_colours() {
+        assert_eq!(Preferences::default().admit(), Ok(()));
+        let cases: [(fn(&mut Preferences), &str); 3] = [
+            (
+                |p: &mut Preferences| p.transparency = Preference::Restricted,
+                "reduced-transparency",
+            ),
+            (
+                |p: &mut Preferences| p.contrast = Preference::Restricted,
+                "contrast",
+            ),
+            (
+                |p: &mut Preferences| p.forced_colors = true,
+                "forced-colors",
+            ),
+        ];
+        for (change, expected) in cases {
+            let mut preferences = Preferences::default();
+            change(&mut preferences);
+            assert_eq!(
+                preferences.admit(),
+                Err(Refusal::Preference(expected)),
+                "{expected}"
+            );
+        }
     }
 }

@@ -12,6 +12,8 @@ use proto_ui_gpui_support::{glass::*, lens::lens};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 const PLATE: u32 = 0x336699;
+const PRIMARY: u32 = 0x0a8dfd;
+const DESTRUCTIVE: u32 = 0xff3438;
 
 thread_local! {
     /// What the model was asked to draw.
@@ -287,7 +289,14 @@ fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
             |page| page.flat = true,
             Refusal::SourceUnavailable,
         ),
-        (allowed(), |page| page.tint = true, Refusal::TintUnavailable),
+        (
+            allowed(),
+            |page| {
+                page.tint = true;
+                page.variant = Variant::Clear;
+            },
+            Refusal::TintUnavailable,
+        ),
         (allowed(), |page| page.asks = 0, Refusal::NoCandidate),
         (allowed(), |page| page.asks = 2, Refusal::CandidateConflict),
         (
@@ -383,6 +392,7 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
             scale: 1.,
             variant,
             scheme,
+            tint: None,
             source,
             origin: point(0., 0.),
             scene: size(240., side),
@@ -434,6 +444,7 @@ fn the_lens_draws_the_colours_and_shifts_measured_on_the_simulator() {
             scale: 2.,
             variant,
             scheme: Light,
+            tint: None,
             source: ramp.clone(),
             origin: point(100., 0.),
             scene: size(240., 56.),
@@ -470,9 +481,9 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
     );
     cx.update(|cx| allowed().unwrap().state(cx));
     let tokens = |token: &str, style: &mut StyleRefinement| match token {
-        "bg-secondary" | "bg-primary" | "bg-destructive" => {
-            style.background = Some(rgb(PLATE).into())
-        }
+        "bg-secondary" => style.background = Some(rgb(PLATE).into()),
+        "bg-primary" => style.background = Some(rgb(PRIMARY).into()),
+        "bg-destructive" => style.background = Some(rgb(DESTRUCTIVE).into()),
         "rounded-full" => {
             let round = Some(px(9999.).into());
             style.corner_radii.top_left = round;
@@ -511,12 +522,12 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
         transparency_unknown: false,
         contrast_unknown: false,
     });
-    for (variant, material, outcome) in [
-        (None, None, glass),
-        (None, Some("opaque"), Err(Refusal::NoCandidate)),
-        (Some("prominent"), None, Err(Refusal::TintUnavailable)),
-        (Some("destructive"), None, Err(Refusal::TintUnavailable)),
-        (Some("regular"), None, glass),
+    for (variant, material, fill, outcome) in [
+        (None, None, PLATE, glass),
+        (None, Some("opaque"), PLATE, Err(Refusal::NoCandidate)),
+        (Some("prominent"), None, PRIMARY, glass),
+        (Some("destructive"), None, DESTRUCTIVE, glass),
+        (Some("regular"), None, PLATE, glass),
     ] {
         button.update(&mut cx, |view, cx| {
             view.set_props(props(variant, material), cx);
@@ -529,8 +540,8 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
         assert_eq!(report.requested, Scope::InAppBackdrop);
         assert_eq!(report.outcome, outcome);
         assert_eq!(painted.images.borrow().len(), usize::from(outcome.is_ok()));
-        let plate = painted.fills.borrow().contains(&Some(rgb(PLATE).into()));
-        assert_eq!(plate, outcome.is_err(), "{variant:?} {material:?}");
+        let kept_fill = painted.fills.borrow().contains(&Some(rgb(fill).into()));
+        assert_eq!(kept_fill, outcome.is_err(), "{variant:?} {material:?}");
     }
 
     // Without a statement on transparency and contrast the official button shows glass too.
@@ -557,4 +568,103 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
     );
     assert_eq!(painted.images.borrow().len(), 1);
     assert!(!painted.fills.borrow().contains(&Some(rgb(PLATE).into())));
+}
+
+#[test]
+fn tinted_glass_paints_its_style_fill_and_keeps_its_opaque_fallback() {
+    const TINT_FILL: u32 = 0x0a8dfd;
+    let stage_for = |preferences: Option<Preferences>| {
+        Stage::new(preferences, |page| {
+            page.tint = true;
+            page.style = |part| part.bg(rgb(TINT_FILL));
+        })
+    };
+    let mut stage = stage_for(allowed());
+    assert_eq!(stage.outcome(), shown(true));
+    assert!(!stage.has_plate());
+    assert!(
+        !stage
+            .painted
+            .fills
+            .borrow()
+            .contains(&Some(rgb(TINT_FILL).into())),
+        "glass replaces its background"
+    );
+    assert_eq!(stage.painted.images.borrow().len(), 1);
+    let [input] = &DRAWN.take()[..] else {
+        panic!("expected one picture")
+    };
+    let expected = rgb(TINT_FILL);
+    let tint = input.tint.expect("tinted input");
+    assert!((tint[0] - expected.r).abs() < 0.01, "{tint:?}");
+    assert!((tint[1] - expected.g).abs() < 0.01, "{tint:?}");
+    assert!((tint[2] - expected.b).abs() < 0.01, "{tint:?}");
+    // The input draws a real blue-tinted lens fill, visibly unlike untinted glass.
+    let model_input = Input {
+        size: size(200., 100.),
+        radius: 24.,
+        scale: 1.,
+        variant: Variant::Regular,
+        scheme: Scheme::Dark,
+        tint: input.tint,
+        source: Source::color([0.5; 3]),
+        origin: point(0., 0.),
+        scene: size(200., 100.),
+    };
+    let untinted_input = Input {
+        tint: None,
+        ..model_input.clone()
+    };
+    let tinted_rgba = lens(&model_input).rgba;
+    let untinted_rgba = lens(&untinted_input).rgba;
+    let mid = |img: &RgbaImage| img.get_pixel(img.width() / 2, img.height() / 2).0;
+    let (tinted_mid, untinted_mid) = (mid(&tinted_rgba), mid(&untinted_rgba));
+    assert_eq!(tinted_mid[3], 255);
+    assert!(
+        tinted_mid[2].abs_diff(untinted_mid[2]) > 80,
+        "tinted {tinted_mid:?} vs untinted {untinted_mid:?}"
+    );
+
+    // Changing the style fill changes the picture of the glass.
+    stage.show(|page| page.style = |part| part.bg(rgb(DESTRUCTIVE)));
+    let [recoloured] = &DRAWN.take()[..] else {
+        panic!("a new fill must draw a new picture")
+    };
+    assert_ne!(recoloured.tint, Some(tint));
+
+    // Every restricted or forced-colour preference falls back to the opaque style fill.
+    let restrictions: [(fn(&mut Preferences), &str); 3] = [
+        (
+            |p: &mut Preferences| p.transparency = Preference::Restricted,
+            "reduced-transparency",
+        ),
+        (
+            |p: &mut Preferences| p.contrast = Preference::Restricted,
+            "contrast",
+        ),
+        (
+            |p: &mut Preferences| p.forced_colors = true,
+            "forced-colors",
+        ),
+    ];
+    for (index, (restrict, name)) in restrictions.into_iter().enumerate() {
+        let mut stated = allowed().unwrap();
+        restrict(&mut stated);
+        let mut fallback_stage = stage_for(Some(stated));
+        assert_eq!(
+            fallback_stage.outcome(),
+            Err(Refusal::Preference(name)),
+            "{name}"
+        );
+        assert!(
+            fallback_stage
+                .painted
+                .fills
+                .borrow()
+                .contains(&Some(rgb(TINT_FILL).into())),
+            "{name}: opaque style fill stays visible"
+        );
+        assert!(fallback_stage.painted.images.borrow().is_empty(), "{index}");
+        assert_eq!(DRAWN.take().len(), 0, "{name}: no glass drawn");
+    }
 }
