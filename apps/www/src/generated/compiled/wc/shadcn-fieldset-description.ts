@@ -5,6 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -201,8 +202,18 @@ class ShadcnFieldsetDescription extends HTMLElement {
         const $render = () => {
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, context_shadcn_style_scope_04());
+            const $t: string[] = [];
+            $t.push(..."block break-words font-normal leading-normal text-muted-foreground".split(" "));
+            if ($s === "mira")
+                $t.push("text-xs", "leading-relaxed");
+            else if ($s === "lyra")
+                $t.push("text-xs");
+            else if ($s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "sera" || $s === "rhea" || $s === "new-york-v4")
+                $t.push("text-sm");
+            if (disabled)
+                $t.push("opacity-50");
             this.#sync?.();
-            this.#hostRoot.classes(["block break-words font-normal leading-normal text-muted-foreground", $s === "mira" ? "text-xs leading-relaxed" : $s === "lyra" ? "text-xs" : $s === "vega" || $s === "nova" || $s === "maia" || $s === "luma" || $s === "sera" || $s === "rhea" || $s === "new-york-v4" ? "text-sm" : "", disabled ? "opacity-50" : ""].filter(Boolean).join(" "));
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "ShadcnFieldsetDescription.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));
