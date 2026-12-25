@@ -90,6 +90,25 @@ it('shows a held knob as glass on the page and in a card, and as a plain knob ov
       return { seen: [...seen], pictures: pictures.size, covers };
     };
 
+    // Knob and rail have one middle, also when the slider stands.
+    const upright = page.locator('[role=slider][aria-orientation=vertical]').first();
+    await upright.scrollIntoViewIfNeeded();
+    for (const [part, across] of [
+      [knob, 'y'],
+      [upright, 'x'],
+    ] as const) {
+      const [middle, rail] = await part.evaluate((element, axis) => {
+        const [own, track] = [element, element.parentElement!].map((node) =>
+          node.getBoundingClientRect()
+        );
+        const middle = (box: DOMRect) =>
+          axis === 'x' ? box.left + box.width / 2 : box.top + box.height / 2;
+        return [middle(own!), middle(track!)];
+      }, across);
+      expect(middle).toBeCloseTo(rail!, 1);
+    }
+    await knob.scrollIntoViewIfNeeded();
+
     const plain = await drag('');
     expect(plain.seen).toEqual(['self-optical rendered']);
     // The fill of the rail ends under the knob, so the glass over it changes as the knob moves.

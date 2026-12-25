@@ -56,6 +56,9 @@ export function getSemanticGroupKeyV0(token: string): string {
   if (token.startsWith('selection:')) return `selection:${getSemanticGroupKeyV0(token.slice(10))}`;
   const translateAxis = token.match(/^-?translate-([xy])-/);
   if (translateAxis) return `translate-${translateAxis[1]}-`;
+  // `inset-*` sets several sides, so it is not in the group of any one of them.
+  const side = token.match(/^-?(left|right|top|bottom)-/);
+  if (side) return `${side[1]}-`;
   const directionalBorderWidth = token.match(/^border-([trblxy])(?:-(0|2|4|8))?$/);
   if (directionalBorderWidth) {
     return `border-${directionalBorderWidth[1]}-width`;
