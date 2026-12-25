@@ -257,6 +257,16 @@ A bar answers as one body, whichever of its parts is held. The numbers are from 
 
 The toolbar and the tab bar of the demos have other sizes, 158 x 48 and 366 x 44, so they do not grow by the same height. A held icon of the group fades to 0.14 at once. The icon of a held tab does not fade: the selected part becomes clear glass, grows from 94 x 54 to 115 x 74.5 and follows the finger. Ours does not do that yet.
 
+An open menu keeps its size while a row is held. The menu of the recording is 250 x 146. All its labels go paler and the held row turns grey. The table compares it with ours:
+
+| Open menu, held | Apple | Ours |
+| --- | --- | --- |
+| Light, diameter / strength | 160 / 0.50 | 160 / 0.30, from the table for long shapes |
+| Pull, 80 pt to the right | 2.66 at its middle, top edge stays | none: the host places the menu with the same CSS property |
+| Labels | all paler, the red one too | all but the red one |
+
+**Not built: hold to open.** Apple's menu button opens its menu after 0.5 s of holding. The finger can then slide to a row and let go to choose it. Ours opens when the finger lets go of the button, and a row needs a press of its own.
+
 Controls may also move towards a mouse that only hovers, on macOS and on iPadOS. That is an assumption. The two platforms are recorded separately, and nothing is built before the recordings show it.
 
 ### A menu that changes side
