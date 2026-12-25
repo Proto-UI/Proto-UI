@@ -231,6 +231,12 @@
       "@proto.ui/prototypes-base/alert-dialog/description/proto": [
         "packages/prototypes/base/src/alert-dialog/description.proto.ts"
       ],
+      "@proto.ui/prototypes-base/popover/trigger/proto": [
+        "packages/prototypes/base/src/popover/trigger.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/popover/close/proto": [
+        "packages/prototypes/base/src/popover/close.proto.ts"
+      ],
       "@proto.ui/prototypes-base/popover/title/proto": [
         "packages/prototypes/base/src/popover/title.proto.ts"
       ],
