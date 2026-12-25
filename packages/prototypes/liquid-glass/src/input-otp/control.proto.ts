@@ -21,7 +21,7 @@ export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
     const state = inherited.stateHandles!;
     const binding = inherited.getAsHookHandle?.('as-field-control');
     def.feedback.style.use(
-      tw('block min-h-[34px] w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
+      tw('block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums', FIELD)
     );
     def.rule({
       when: (w) => w.meta('preference.contrast').eq('more'),

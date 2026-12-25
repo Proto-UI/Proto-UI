@@ -11,6 +11,7 @@ Release identity comes from the applicable `V-*` entity and immutable release ev
 | CI | `.github/workflows/ci.yml` | Lightweight PR compile (`pr-typecheck`) and lint/planning checks; full heavy regression on Nightly/scheduled cycles or explicit dispatch |
 | Release Packages | `.github/workflows/release-packages.yml` | Manual release scan, stage rehearsal, or full-set publication |
 | Release Cadence | `.github/workflows/release-cadence.yml` | Periodic reminder based on the latest `v*` release tag |
+| Vercel deployment cleanup | `.github/workflows/vercel-deployment-cleanup.yml` | Scheduled/manual old-deployment cleanup; requires `VERCEL_TOKEN` |
 | Intranet preview build | `.github/workflows/intranet-preview-build.yml` | Secret-free exact-PR-head documentation artifact build |
 | Intranet preview checks | `.github/workflows/intranet-preview-checks.yml` | Focused artifact admission, publication and static-serving checks |
 
@@ -98,6 +99,7 @@ Every workflow's event triggers were audited under the no-push policy. Retained 
 | `slim-budget.yml` | `pull_request` (+ paths), `workflow_dispatch` | Lightweight platform-check allowlist: zero-dependency `node --test` compiler size budget with no workspace install; main-head coverage stays in the daily `test:compiler-analysis` cycle |
 | `ci-production-suites.yml` | `workflow_dispatch`, `workflow_call` | Included by `ci.yml` on full cycles; `cycle-report` records terminal outcomes |
 | `release-cadence.yml` | `schedule` (`7 10 * * 4`), `workflow_dispatch` | Weekly release reminder only |
+| `vercel-deployment-cleanup.yml` | `schedule` (`17 */2 * * *`), `workflow_dispatch` | Deletes old non-aliased deployments beyond retention counts; main-only and token-gated |
 | `release-packages.yml` | `workflow_dispatch` | Manual-only release scan, rehearsal, and publication |
 | `intranet-preview-build.yml` | `workflow_dispatch` (+ required `pr_number`/`expected_head_sha` inputs), `workflow_call` | Explicit inputs bind the build to an open PR head without automatic PR triggers |
 | Production browser lanes | `workflow_dispatch`, `workflow_call` | Called via `ci-production-suites.yml` on full cycles and manually dispatchable for diagnosis |
@@ -123,6 +125,7 @@ Config-parse verification (runs in the `ci-config-audit` job on every CI lane):
 - `node scripts/ci/check-ci-schedule.mjs` audits every workflow file: no `push`/`merge_group`/`pull_request_target` triggers, exactly one regression-schedule owner with the three slots, no duplicate schedules, guarded `pull_request` context under non-PR events, declared permissions, trusted job names present in `ci.yml`, and reusable lanes intact.
 - `ci.yml` has no workflow-level token grant. The history-reading `cycle-plan` and `cycle-report` jobs carry explicit `contents: read` and `actions: read`. No cycle job receives a write grant.
 - `node --test scripts/ci/test/ci-scheduling-policy.test.mjs` covers the same rules against positive and negative fixture inventories plus the live tree.
+- `node --test scripts/ci/test/vercel-deployment-cleanup.test.mjs` covers cleanup selection, dry-run, retries, and delete outcomes.
 
 Obsolete source-text tests that pin per-PR evidence triggers, unconditional aggregate execution or cancelling shared evidence are removed, not re-pinned to new YAML strings. The scheduling audit exercises the replacement policy with positive and negative workflow inventories; the surviving contrast, homepage, startup, Dropdown, Code Scroll and Quickstart behavior checks and native evidence suites retain their existing assertions. Code Scroll executes its actual observer through syntax-bound extraction rather than whitespace-sensitive source delimiters; the native wheel oracle is unchanged.
 

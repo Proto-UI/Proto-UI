@@ -58,7 +58,7 @@ export function observeMaterialGeometry(
   changed: (externalRevision: number) => void,
   ownStyle: () => string | null,
   ownTokenSnapshot?: () => string | null,
-  /** The element whose content is the backdrop of the host, if there is one now. */
+  /** The element whose content is the backdrop of the host. Without one every change counts. */
   scene: () => Element | null = () => null
 ) {
   const doc = host.ownerDocument,
@@ -73,10 +73,12 @@ export function observeMaterialGeometry(
     let dirty = new Set<Node>();
     /**
      * A backdrop is made of its own scene and of what holds the scene. Anything else on the page
-     * neither shows in it nor styles it, unless it is a style sheet.
+     * neither shows in it nor styles it, unless it is a style sheet. A host outside its scene, such
+     * as a popup in a portal, can have another box as its backdrop, so there every change counts.
      */
     const touched = (host: HTMLElement, scene: Element | null, changed: ReadonlySet<Node>) =>
       !scene ||
+      !holds(scene, host) ||
       [...changed].some(
         (node) =>
           holds(node, scene) ||

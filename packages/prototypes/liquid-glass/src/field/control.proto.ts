@@ -18,7 +18,7 @@ export default definePrototype<FieldControlProps, FieldControlExposes>({
   modules: asFieldTextControl.modules,
   setup(def) {
     const inherited = asFieldTextControl();
-    def.feedback.style.use(tw('h-[34px] w-full min-w-0', FIELD));
+    def.feedback.style.use(tw('h-12 w-full min-w-0', FIELD));
     def.rule({
       when: (w) => w.meta('preference.contrast').eq('more'),
       intent: (i) => i.feedback.style.use(tw(FIELD_STRONG)),

@@ -46,8 +46,9 @@ export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes
     const { active } = inherited.stateHandles!;
     def.feedback.style.use(
       tw(
-        'relative inline-flex size-11 shrink-0 items-center justify-center font-sans tabular-nums',
-        FIELD
+        'relative inline-flex min-w-0 items-center justify-center font-sans tabular-nums',
+        FIELD,
+        'h-12 w-10 px-0 rounded-[12px]'
       )
     );
     def.rule({

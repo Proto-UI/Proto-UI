@@ -3,7 +3,8 @@
 // publishes: https://developer.apple.com/design/human-interface-guidelines/color
 // Label inks, the disabled pairs, fill, dim and the slider, switch and
 // segmented colours were measured on Apple's own
-// controls in the iOS 26.2 simulator, and so were the field and stepper colours. White on primary or destructive is about
+// controls in the iOS 26.2 simulator, and so were the stepper colours. A field has
+// Apple's fill for shapes of that size. White on primary or destructive is about
 // 3.5:1: that is how Apple draws the label of a tinted control, and it is below
 // WCAG AA for text of that size. The strong pairs are Apple's published colours
 // for increased contrast; their labels reach 4.5:1.
@@ -62,10 +63,9 @@ export const THEME = {
     'slider-track': 'rgb(21 21 21 / 0.11)',
     'switch-on': '#34c759',
     'switch-on-strong': '#008932',
-    'placeholder': '#737377',
-    'field': '#ffffff',
-    'field-border': '#cccccc',
-    'field-disabled': '#fafafa',
+    'placeholder': '#646468',
+    'field': 'rgb(118 118 128 / 0.12)',
+    'field-disabled': 'rgb(118 118 128 / 0.06)',
     'stepper': 'rgb(118 118 128 / 0.12)',
     'stepper-divider': 'rgb(60 60 67 / 0.3)',
     'switch-off': 'rgb(87 87 93 / 0.35)',
@@ -113,10 +113,9 @@ export const THEME = {
     'slider-track': 'rgb(255 255 255 / 0.1)',
     'switch-on': '#30d158',
     'switch-on-strong': '#4ad968',
-    'placeholder': '#7c7c80',
-    'field': '#000000',
-    'field-border': '#333333',
-    'field-disabled': '#050505',
+    'placeholder': '#9a9a9f',
+    'field': 'rgb(118 118 128 / 0.24)',
+    'field-disabled': 'rgb(118 118 128 / 0.12)',
     'stepper': 'rgb(255 255 255 / 0.07)',
     'stepper-divider': 'rgb(235 235 245 / 0.3)',
     'switch-off': 'rgb(229 229 239 / 0.31)',

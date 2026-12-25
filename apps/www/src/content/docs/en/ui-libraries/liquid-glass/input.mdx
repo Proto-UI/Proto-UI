@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Input is built on [Base Input](../../base/input/). Apple keeps Liquid Glass for controls that float above the content, so a text field is a plain box with a hairline border and no glass.
+Liquid Glass Input is built on [Base Input](../../base/input/). Apple keeps Liquid Glass for controls that float above the content, so a text field is a flat grey capsule without glass or an outline.
 
 ## Preview
 
@@ -38,7 +38,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Input usage example"
 />
 
-- **Paint**: 34px high, 17px body text 7px from the edge, a hairline border and a 5px radius, as measured on the iOS 26 text field. Keyboard focus adds a 2px accent ring.
+- **Paint**: 48px high, 17px body text 15px from the edge, a grey fill and no outline: the field of an iOS 26 alert. With increased contrast it gets an outline. Keyboard focus adds a 2px accent ring.
 - **State**: `disabled` keeps the fill and uses secondary ink. `readOnly` looks like an editable field; say in the label or the help text that the value is fixed.
 - **Composition**: Put fields on a card with `Label`, `Field` or `Fieldset`.
 

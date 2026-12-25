@@ -1,0 +1,79 @@
+name: Vercel deployment cleanup
+
+on:
+  # Bound Vercel deployment storage without colliding with the on-the-hour
+  # regression cycle schedule. GitHub cron is best-effort and may run late.
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report planned deletions without deleting anything'
+        required: false
+        type: boolean
+        default: false
+      keep_preview:
+        description: 'Newest preview deployments to always retain'
+        required: false
+        type: string
+        default: '20'
+      keep_production:
+        description: 'Newest production deployments to always retain'
+        required: false
+        type: string
+        default: '10'
+      min_age_hours:
+        description: 'Never delete deployments younger than this many hours'
+        required: false
+        type: string
+        default: '1'
+      max_delete:
+        description: 'Maximum deployments to delete in this run'
+        required: false
+        type: string
+        default: '100'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-deployment-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    # Deletion is destructive and uses the team token; only reviewed
+    # default-branch code may run it.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Require Vercel token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${VERCEL_TOKEN}" ]]; then
+            echo "::error::VERCEL_TOKEN repository secret is missing. Add a Vercel access token for the proto-ui team with deployment read/delete access."
+            exit 1
+          fi
+
+      - name: Prune old Vercel deployments
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID || 'prj_uB6R0KAYvH4xekEp4LhjHfY43v5q' }}
+          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID || 'team_87R5z9wYdaQZSRjvGaLsTXWB' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          KEEP_PREVIEW: ${{ inputs.keep_preview || '20' }}
+          KEEP_PRODUCTION: ${{ inputs.keep_production || '10' }}
+          MIN_AGE_HOURS: ${{ inputs.min_age_hours || '1' }}
+          MAX_DELETE: ${{ inputs.max_delete || '100' }}
+        run: node scripts/ci/vercel-deployment-cleanup.mjs
