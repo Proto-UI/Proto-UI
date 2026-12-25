@@ -283,7 +283,7 @@ describe('Liquid Select complete structural composition (intent only)', () => {
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
       c.root.session.invokeInCallbackScope(() => c.root.exposes.openDropdown('test'));
       expect(c.root.exposes.open.get()).toBe(true);
-      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([GLASS]);
+      expect(c.surface.frames.at(-1)?.material.candidates).toEqual([{ intent: 'liquid-glass' }]);
       expect(c.content.feedback.exportMaterialFrame?.()).toEqual({ slot: null, candidates: [] });
     } finally {
       await f.disposeAll();

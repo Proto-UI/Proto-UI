@@ -16,21 +16,7 @@ import {
   VISUAL_FEEDBACK_SINK_CAP,
   type VisualFeedbackFrame,
 } from '@proto.ui/module-feedback';
-import { collectProtoStyleTokens } from '../../../cli/src/services/prototype-style-tokens';
-import {
-  renderProtoStyleTokenCss,
-  renderProtoShadowStyleTokenCss,
-} from '../../../cli/src/services/proto-style-css';
-import path from 'node:path';
 import toggle from '../src/toggle';
-import { THEME } from '../src/theme';
-import {
-  colorContrast,
-  resolvePaletteColor,
-  resolveMaterialStyle,
-} from '../../../adapters/base/src/material/style';
-import { createWebMaterialSink } from '../../../adapters/base/src/material/sink';
-import { renderThemeCss } from '../src/theme';
 
 async function fixture(
   initial: Record<string, unknown> = {},
@@ -136,13 +122,6 @@ async function fixture(
     },
   };
 }
-const candidate = (phase: 'rest' | 'pressed', active = false) => ({
-  intent: 'liquid-glass',
-  variant: 'regular',
-  ...(active ? { tint: 'style-fill' } : {}),
-  deformation: { kind: 'press', phase, contact: 'pointer' },
-});
-
 describe('Liquid Toggle shared semantic and material projection', () => {
   it.each(['text', 'icon-only'] as const)(
     'renders a stable decorative check for %s content without changing its name or Base semantics',
