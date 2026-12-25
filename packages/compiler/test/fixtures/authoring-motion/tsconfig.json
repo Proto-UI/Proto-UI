@@ -1,8 +1,0 @@
-{
-  "compilerOptions": {
-    "paths": {
-      "@proto.ui/core/authoring": ["../../../prelude/authoring.d.ts"]
-    }
-  },
-  "files": ["motion.proto.ts.txt"]
-}

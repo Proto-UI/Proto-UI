@@ -151,10 +151,7 @@ const gpui = {
     metadata: ['material'],
     callback: 'none',
   },
-  motion: {
-    ...translated('Scale the painted root with a spring and keep its speed between targets.'),
-    roots: ['element'],
-  },
+  motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': missing('There is no native editor binding.'),
   'image-view': missing('There is no owned image request binding.'),

@@ -95,8 +95,6 @@ const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
   ['preference.reducedMotion', rCall('p::reduced_motion', [gpuiCx])],
   // GPUI runs on desktop systems only.
   ['preference.controlProfile', rStr('fine')],
-  ['preference.contrast', rCall('p::contrast', [gpuiCx])],
-  ['preference.forcedColors', rCall('p::forced_colors', [gpuiCx])],
   [
     'preference.colorScheme',
     rMethod(rField(rPath('self'), 'color_scheme'), 'read', [rPath('window'), gpuiCx]),
@@ -292,18 +290,6 @@ interface GpuiCapabilities {
         readonly rules: readonly { readonly when: string; readonly candidate: LiquidGlass }[];
       }
     | undefined;
-  readonly motion:
-    | {
-        readonly scale: string | undefined;
-        readonly response: string | undefined;
-        readonly damping: string | undefined;
-        readonly grow: string | undefined;
-        readonly pull: string | undefined;
-        readonly light: string | undefined;
-        readonly opacity: string | undefined;
-        readonly growAcross: string | undefined;
-      }
-    | undefined;
   readonly positioning: { readonly x?: string; readonly y?: string } | undefined;
   readonly overlay: { readonly open?: string; readonly portal?: string } | undefined;
   /** Whether the root draws its content. */
@@ -370,7 +356,6 @@ export function resolveGpuiCapabilities(
   const overlay = capabilityOf(body.capabilities, 'overlay');
   const boundary = capabilityOf(body.capabilities, 'boundary');
   const geometry = capabilityOf(body.capabilities, 'geometry');
-  const motion = capabilityOf(body.capabilities, 'motion');
   const geometryRevision = capInput(geometry, 'revision');
   const axis = capabilityOf(body.capabilities, 'axis');
   const styleRules = body.capabilities.flatMap((cap) => {
@@ -446,18 +431,6 @@ export function resolveGpuiCapabilities(
     styleRules,
     percentageWidthFn: styleVariables.find(admitGpuiStyleVariable)?.fn,
     material: slot && { slot: slot.meta?.material ?? {}, rules: materialRules },
-    motion: motion
-      ? {
-          scale: capInput(motion, 'scale'),
-          response: capInput(motion, 'response'),
-          damping: capInput(motion, 'damping'),
-          grow: capInput(motion, 'grow'),
-          pull: capInput(motion, 'pull'),
-          light: capInput(motion, 'light'),
-          opacity: capInput(motion, 'opacity'),
-          growAcross: capInput(motion, 'growAcross'),
-        }
-      : undefined,
     positioning: positioning
       ? { x: capInput(positioning, 'x'), y: capInput(positioning, 'y') }
       : undefined,
@@ -1706,28 +1679,6 @@ function glassElement(b: RustBody, { slot, rules }: NonNullable<GpuiCapabilities
   ]);
 }
 
-/** The root motion inputs of one render, with their declared defaults. */
-function gpuiMotionSpecExpr(b: RustBody, caps: NonNullable<GpuiCapabilities['motion']>): Expr {
-  const number = (input: string | undefined, fallback: number): Expr =>
-    input ? b.value(input, 'self').e : { kind: 'float', value: fallback };
-  const optional = (input: string | undefined): Expr =>
-    input ? rCall('Some', [b.value(input, 'self').e]) : rPath('None');
-  return {
-    kind: 'struct',
-    path: path('p::motion::Spec'),
-    fields: [
-      { name: 'scale', value: number(caps.scale, 1) },
-      { name: 'response', value: number(caps.response, 0) },
-      { name: 'damping', value: number(caps.damping, 0) },
-      { name: 'grow', value: number(caps.grow, 0) },
-      { name: 'pull', value: optional(caps.pull) },
-      { name: 'light', value: optional(caps.light) },
-      { name: 'opacity', value: number(caps.opacity, 1) },
-      { name: 'grow_across', value: optional(caps.growAcross) },
-    ],
-  };
-}
-
 /** Wrap the element with busy and disabled state. One that takes presses forgets its own. */
 export function wrapGpuiElement(
   b: RustBody,
@@ -1735,20 +1686,9 @@ export function wrapGpuiElement(
   disabledFn: string | undefined,
   pressable: boolean,
   caps: GpuiCapabilities,
-  id: string,
   present: (available: Expr) => Expr = (available) => available
 ): Expr {
   let announced: Expr = root && caps.material ? glassElement(b, caps.material) : node;
-  if (root && caps.motion) {
-    const call = caps.material ? 'p::motion::glass_root_motion' : 'p::motion::root_motion';
-    announced = rCall(call, [
-      announced,
-      { kind: 'tuple', items: [rStr(id), rMethod(gpuiCx, 'entity_id')] },
-      gpuiMotionSpecExpr(b, caps.motion),
-      rPath('window'),
-      gpuiCx,
-    ]);
-  }
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)

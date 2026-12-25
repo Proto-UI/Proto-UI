@@ -163,7 +163,16 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: [],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/list motion',
+      'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
+      'liquid-glass/toolbar/root motion',
+    ],
     compiles: gpui,
     rejects: {
       'host-lowering': [
@@ -200,7 +209,16 @@ const targets = {
           )
         ),
       }),
-    warns: [],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/dropdown/trigger motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/list motion',
+      'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
+      'liquid-glass/toolbar/root motion',
+    ],
     rejects: {
       'host-lowering': [
         ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(

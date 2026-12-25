@@ -8,7 +8,6 @@ pub mod glass;
 pub mod input_boundary;
 mod key;
 pub mod lens;
-pub mod motion;
 mod list_support;
 mod number_format;
 /// Every constant of the model, also those that this executor does not need.
@@ -31,7 +30,7 @@ pub use list_support::{
     list_append, list_contains, list_copy, list_take, list_unique, list_without,
 };
 pub use number_format::format_number;
-pub use preferences::{contrast, forced_colors, reduced_motion, ColorScheme};
+pub use preferences::{reduced_motion, ColorScheme};
 pub use press::{press_commit_facts, PressCommitFacts};
 pub use roving::{
     roving_focus_first, roving_focus_last, roving_focus_next, roving_focus_prev,

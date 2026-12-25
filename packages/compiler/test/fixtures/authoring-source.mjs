@@ -222,14 +222,6 @@ export function authoredParts(name) {
   );
 }
 
-export function authoredMotionSource(publicName, exportName) {
-  return compileSource(
-    new URL('./authoring-motion/motion.proto.ts.txt', import.meta.url),
-    publicName,
-    exportName
-  );
-}
-
 export function authoredLiteral() {
   return compileSource(
     new URL('./authoring-literal/tone.proto.ts.txt', import.meta.url),

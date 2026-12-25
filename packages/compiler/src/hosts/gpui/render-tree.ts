@@ -595,15 +595,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         stmt({ kind: 'if', cond: b.value(caps.present, 'self').e, then: { stmts: drawn } })
       );
     else lines.push(...drawn);
-    const plain = wrapGpuiElement(
-      b,
-      root,
-      disabledFn,
-      clicks.length > 0,
-      caps,
-      id,
-      association?.wrap
-    );
+    const plain = wrapGpuiElement(b, root, disabledFn, clicks.length > 0, caps, association?.wrap);
     let tail = plain;
     /** A window listener on the view, which stops listening while it is unavailable. */
     const windowListener = (event: string, eventType: Type, run: Stmt[] | Expr): Expr => {
@@ -846,8 +838,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               hostStmts.length ||
               anatomy.drawn.length ||
               gpuiHasTransition(body, caps) ||
-              rovingWrapped ||
-              Boolean(caps.motion)
+              rovingWrapped
               ? 'window'
               : '_window',
             {
