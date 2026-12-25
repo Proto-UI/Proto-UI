@@ -100,7 +100,11 @@ function defBehavior(
     });
   if (derived)
     return host.handle({ kind: 'derived', id, type: rt, ...host.literalsOf(site, fn.decl) });
-  return host.handle({ kind: task ? 'task' : 'action', id });
+  return host.handle({
+    kind: task ? 'task' : 'action',
+    id,
+    ...(argTypes ? { payload: argTypes } : {}),
+  });
 }
 
 function defObserve(
@@ -538,7 +542,10 @@ function defEvent(
     resp = a[2];
   if (
     ev.startsWith('host:') &&
-    (method === 'onGlobal' || actionBeh.params.length || resp !== undefined)
+    (method === 'onGlobal' ||
+      actionBeh.params.length ||
+      (act.payload && act.payload.length > 0) ||
+      resp !== undefined)
   )
     fail(
       'producer/event',

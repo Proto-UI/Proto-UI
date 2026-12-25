@@ -87,3 +87,47 @@ export default definePrototype({
     JSON.stringify(bad.diagnostics)
   );
 });
+
+test('host:dblclick rejects declared payload tuples regardless of callback arity', () => {
+  for (const [label, cb] of [
+    ['no callback params', '() => {}'],
+    ['only run param', '(run) => {}'],
+  ]) {
+    const bad = compile(`import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'host-dblclick-bad-tuple',
+  setup(def) {
+    const onDblclick = def.action<[number], void>('onDblclick', ${cb});
+    def.event.on('host:dblclick', onDblclick);
+    return (render) => render.el('div', {}, [render.slot()]);
+  },
+});
+`);
+    assert.notEqual(bad.status, 'produced', label);
+    assert.ok(
+      bad.diagnostics.some((d) =>
+        /Host event host:dblclick is local, payload-free/.test(d.message)
+      ),
+      label + ': ' + JSON.stringify(bad.diagnostics)
+    );
+  }
+
+  for (const typeArgs of ['[]', undefined]) {
+    const generic = typeArgs ? `<${typeArgs}, void>` : '';
+    const good = compile(`import { definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'host-dblclick-good-arity',
+  setup(def) {
+    const count = def.state.define<number>('count', { initialize: () => 0 });
+    const onDblclick = def.action${generic}('onDblclick', (run) => {
+      run.set(count, run.get(count) + 1);
+    });
+    def.event.on('host:dblclick', onDblclick);
+    def.expose.state('count', count);
+    return (render) => render.el('div', {}, [render.slot()]);
+  },
+});
+`);
+    assert.equal(good.status, 'produced', typeArgs + ': ' + JSON.stringify(good.diagnostics));
+  }
+});
