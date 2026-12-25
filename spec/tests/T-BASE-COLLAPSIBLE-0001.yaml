@@ -5,8 +5,8 @@ status: draft
 since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 十一项 cases 描述 Issue 388 接受的完整 Collapsible slice；Base 与四种真实 Web framework owner 的 focused tests 已在 synthetic DOM 执行通过，浏览器只检查按键开合，没有对应 mapping。保留 draft，等待完整宿主证据、精确 revision 与独立稳定准入审查；passing mapping 不是 native fidelity 或稳定保证。
-  en: Eleven cases describe the complete accepted Issue 388 Collapsible slice. Focused Base and four real Web framework-owner tests passed under a synthetic DOM; the implemented and registered browser mapping is unexecuted. This entity remains draft pending complete host evidence, exact revision binding and independent stable-admission review. A passing mapping is not native fidelity or a stable guarantee.
-summary: Executed synthetic-DOM Base and four Web Adapter evidence with a separately unexecuted public-browser mapping.
+  en: Eleven cases describe the complete accepted Issue 388 Collapsible slice. Focused Base and four real Web framework-owner tests passed under a synthetic DOM; a browser only checks opening and closing by key. This entity remains draft pending complete host evidence, exact revision binding and independent stable-admission review. A passing mapping is not native fidelity or a stable guarantee.
+summary: Executed synthetic-DOM Base and four Web Adapter evidence.
 statement:
   zh-CN: 五个 focused implementation 覆盖 Base 与四种 Web Adapter；第六个 public-browser mapping 单独承担实际输入与可见 surface 的证据，当前尚未执行。各 mapping 的 notes 限定已检查的子范围；passing 标记不是新鲜运行、native browser 或独立 approval，运行结果仍须由 provenance 绑定实际源 revision。稳定准入与实现完成是分开的决定。
   en: Five focused implementations cover Base and four Web Adapters; a sixth public-browser mapping separately exercises actual input and visible surfaces and is unexecuted. Each mapping’s notes bound its checked subsets. A passing label is neither a fresh run, native browser evidence nor independent approval; execution results still require provenance bound to the actual source revision. Stable admission and implementation completion remain separate decisions.
