@@ -14,7 +14,8 @@ export default definePrototype<CommandRootProps, CommandRootExposes>({
       legacy: true,
     });
     def.context.provide(COMMAND_INPUT_PAINT_04, {
-      value: { command: false, presentation: 'default' },
+      command: false,
+      presentation: 'default',
     });
     setupCommandPartPaint(def, 'root', true);
     def.feedback.style.use(

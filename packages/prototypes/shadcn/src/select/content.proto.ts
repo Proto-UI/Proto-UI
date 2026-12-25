@@ -32,7 +32,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
       position: 'item-aligned',
     };
     def.context.provide(SELECT_VISUAL, initialVisual);
-    def.context.provide(SELECT_VISUAL_04, { value: initialVisual });
+    def.context.provide(SELECT_VISUAL_04, initialVisual);
     const syncVisual = (run: import('@proto.ui/core').RunHandle<ShadcnSelectContentProps>) => {
       const props = run.props.get();
       const nextVisual = {
@@ -41,7 +41,7 @@ const selectContent = definePrototype<ShadcnSelectContentProps, ShadcnSelectCont
         position: props.position ?? 'item-aligned',
       };
       run.context.update(SELECT_VISUAL, nextVisual);
-      run.context.update(SELECT_VISUAL_04, { value: nextVisual });
+      run.context.update(SELECT_VISUAL_04, nextVisual);
     };
     transitionState.watch((run, event) => {
       if (event.type === 'next') syncVisual(run);

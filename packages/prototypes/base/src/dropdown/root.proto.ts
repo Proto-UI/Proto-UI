@@ -67,9 +67,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   };
   // P-BASE-DROPDOWN-MENU-CONTEXT
   def.context.provide(DROPDOWN_CONTEXT, initialContext);
-  def.context.provide(DROPDOWN_AUTHORING_CONTEXT, {
-    value: triggerFacts(initialContext),
-  });
+  def.context.provide(DROPDOWN_AUTHORING_CONTEXT, triggerFacts(initialContext));
 
   // P-BASE-DROPDOWN-MENU-REQUESTS
   let submitRequest = (_run: any, _request: DropdownOpenRequest): boolean => false;
@@ -103,7 +101,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
     )
       return;
     facts = next;
-    run.context.update(DROPDOWN_AUTHORING_CONTEXT, { value: next });
+    run.context.update(DROPDOWN_AUTHORING_CONTEXT, next);
   };
 
   const syncContext = (run: any) => {

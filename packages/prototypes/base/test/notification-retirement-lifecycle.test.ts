@@ -1350,9 +1350,8 @@ it.each(['normal', 'cancel', 'reset', 'dispose', 'newer'] as const)(
   }
 );
 
-// 0.4 context.provide wraps the snapshot as `{ ...next, value: next }` for host subscribers.
-const toggleGroupSnapshot = (next: unknown): ToggleGroupContext =>
-  (next as { value: ToggleGroupContext }).value;
+// 0.4 record contexts publish the record itself to 0.3 host subscribers.
+const toggleGroupSnapshot = (next: unknown): ToggleGroupContext => next as ToggleGroupContext;
 
 it.each(['normal', 'unmount', 'dispose', 'nested', 'remount'] as const)(
   'Toggle Group publishes Context snapshots and handles lifecycle %s under the atomic action contract',

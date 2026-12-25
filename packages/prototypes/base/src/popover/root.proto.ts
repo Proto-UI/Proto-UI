@@ -71,12 +71,12 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
   };
   def.context.provide(POPOVER_CONTEXT, initialContext);
   let facts = commandFacts(initialContext);
-  def.context.provide(POPOVER_COMMAND_CONTEXT, { value: facts });
+  def.context.provide(POPOVER_COMMAND_CONTEXT, facts);
   const publishFacts = (run: any, popover: PopoverContextValue) => {
     const next = commandFacts(popover);
     if (facts.open === next.open && facts.disabled === next.disabled) return;
     facts = next;
-    run.context.update(POPOVER_COMMAND_CONTEXT, { value: next });
+    run.context.update(POPOVER_COMMAND_CONTEXT, next);
   };
 
   const openState = useOpenState({
