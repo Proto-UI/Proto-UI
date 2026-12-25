@@ -1,9 +1,11 @@
 import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
 import { asAccessible, asFocusRoving, asOverlay } from '@proto.ui/hooks';
 import {
+  TOAST_DEFAULT_GAP,
   TOAST_POSITIONS,
   TOAST_SWIPE_DIRECTIONS,
   TOAST_VIEWPORT_CONTEXT,
+  resolveToastGap,
   type ToastViewportContextValue,
 } from './shared';
 import type {
@@ -44,6 +46,7 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     visibleToasts: { type: 'number', empty: 'fallback' },
     duration: { type: 'number', empty: 'fallback' },
     swipeDirection: { type: 'enum', empty: 'fallback', options: [...TOAST_SWIPE_DIRECTIONS] },
+    gap: { type: 'number', empty: 'fallback' },
   });
   def.props.setDefaults({
     a11yLabel: 'Notifications',
@@ -52,6 +55,7 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     expand: false,
     visibleToasts: 3,
     swipeDirection: 'right',
+    gap: TOAST_DEFAULT_GAP,
   });
 
   const label = def.state.string('label', 'Notifications');
@@ -61,6 +65,16 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
   const expanded = def.state.bool('expanded', false);
   const paused = def.state.bool('paused', false);
   const hasOpen = def.state.bool('hasOpen', false);
+  const frontHeight = def.state.numberRange('frontHeight', 0, {
+    min: 0,
+    max: 1_000_000,
+    clamp: true,
+  });
+  const stackHeight = def.state.numberRange('stackHeight', 0, {
+    min: 0,
+    max: 1_000_000,
+    clamp: true,
+  });
 
   const overlay = asOverlay<ToastViewportProps>();
   overlay.configure({
@@ -94,59 +108,155 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     dismissEpoch: 0,
     dismissReason: 'viewport-dismiss',
     openIds: [],
+    heights: {},
+    gap: TOAST_DEFAULT_GAP,
+    hoveredIds: [],
   };
   def.context.provide(TOAST_VIEWPORT_CONTEXT, initialContext);
 
   let currentRun: RunHandle<ToastViewportProps> | null = null;
   let hovered = false;
+  let manualExpanded: boolean | null = null;
   let manualPause = false;
   let dismissEpoch = 0;
   let dismissReason = 'viewport-dismiss';
+  let publishing = false;
+  let previousHoveredIds: string[] = [];
 
-  const publish = (run: RunHandle<ToastViewportProps> | null) => {
-    if (!run) return;
+  const sameStringList = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length && a.every((value, index) => value === b[index]);
+
+  const sameHeights = (a: Record<string, number>, b: Record<string, number>) => {
+    const aKeys = Object.keys(a);
+    const bKeys = Object.keys(b);
+    if (aKeys.length !== bKeys.length) return false;
+    return aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key]);
+  };
+
+  const sameContext = (prev: ToastViewportContextValue, next: ToastViewportContextValue) =>
+    prev.position === next.position &&
+    prev.expanded === next.expanded &&
+    prev.paused === next.paused &&
+    prev.visibleToasts === next.visibleToasts &&
+    prev.duration === next.duration &&
+    prev.swipeDirection === next.swipeDirection &&
+    prev.dismissEpoch === next.dismissEpoch &&
+    prev.dismissReason === next.dismissReason &&
+    sameStringList(prev.openIds ?? [], next.openIds ?? []) &&
+    sameHeights(prev.heights ?? {}, next.heights ?? {}) &&
+    prev.gap === next.gap &&
+    sameStringList(prev.hoveredIds ?? [], next.hoveredIds ?? []);
+
+  const derive = (run: RunHandle<ToastViewportProps>, ctx: ToastViewportContextValue) => {
     const p = run.props.get();
-    const currentOpenIds = run.context.read(TOAST_VIEWPORT_CONTEXT).openIds;
-    const nextHasOpen = currentOpenIds.length > 0;
-    if (!nextHasOpen && hovered) hovered = false;
+    const openIds = ctx.openIds ?? [];
+    const hasOpenNow = openIds.length > 0;
+    if (!hasOpenNow) {
+      hovered = false;
+      manualExpanded = null;
+    }
+    const heights = ctx.heights ?? {};
+    const gap = resolveToastGap(p.gap);
+    const visibleToasts = resolveVisibleToasts(p.visibleToasts);
     const nextPosition = resolvePosition(p.position);
-    const nextExpanded = !!p.expand || hovered;
-    const nextPaused = manualPause || hovered;
-    label.set(p.a11yLabel ?? 'Notifications', 'reason: toast viewport name');
-    position.set(nextPosition, 'reason: toast viewport position');
-    expanded.set(nextExpanded, 'reason: toast viewport expand');
-    paused.set(nextPaused, 'reason: toast viewport pause');
-    hasOpen.set(nextHasOpen, 'reason: toast viewport open stack presence');
-    run.context.update(TOAST_VIEWPORT_CONTEXT, (prev) => ({
+    const cleanHoveredIds = hasOpenNow
+      ? (ctx.hoveredIds ?? []).filter((item) => openIds.includes(item))
+      : [];
+    const nextExpanded =
+      Boolean(p.expand) ||
+      manualExpanded === true ||
+      (manualExpanded === null && (hovered || cleanHoveredIds.length > 0));
+    const nextPaused = manualPause || hovered || cleanHoveredIds.length > 0;
+    const visibleIds = openIds.slice(0, visibleToasts);
+    let visibleSum = 0;
+    for (const visibleId of visibleIds) visibleSum += heights[visibleId] ?? 0;
+    const nextFrontHeight = visibleIds.length > 0 ? (heights[visibleIds[0]] ?? 0) : 0;
+    const nextStackHeight =
+      visibleIds.length === 0
+        ? 0
+        : (nextExpanded ? visibleSum : nextFrontHeight) + Math.max(0, visibleIds.length - 1) * gap;
+    const nextContext: ToastViewportContextValue = {
       position: nextPosition,
       expanded: nextExpanded,
       paused: nextPaused,
-      visibleToasts: resolveVisibleToasts(p.visibleToasts),
+      visibleToasts,
       duration: resolveViewportDuration(p.duration, run.props.isProvided('duration')),
       swipeDirection: resolveSwipeDirection(p.swipeDirection),
       dismissEpoch,
       dismissReason,
-      openIds: prev.openIds,
-    }));
+      openIds,
+      heights,
+      gap,
+      hoveredIds: cleanHoveredIds,
+    };
+    return {
+      label: p.a11yLabel ?? 'Notifications',
+      position: nextPosition,
+      expanded: nextExpanded,
+      paused: nextPaused,
+      hasOpen: hasOpenNow,
+      frontHeight: nextFrontHeight,
+      stackHeight: nextStackHeight,
+      context: nextContext,
+    };
+  };
+
+  const publish = (run: RunHandle<ToastViewportProps> | null) => {
+    if (!run) return;
+    const ctx = run.context.read(TOAST_VIEWPORT_CONTEXT);
+    const next = derive(run, ctx);
+    previousHoveredIds = next.context.hoveredIds;
+    label.set(next.label, 'reason: toast viewport name');
+    position.set(next.position, 'reason: toast viewport position');
+    expanded.set(next.expanded, 'reason: toast viewport expand');
+    paused.set(next.paused, 'reason: toast viewport pause');
+    hasOpen.set(next.hasOpen, 'reason: toast viewport open stack presence');
+    frontHeight.set(next.frontHeight, 'reason: toast viewport front height');
+    stackHeight.set(next.stackHeight, 'reason: toast viewport stack height');
+    if (sameContext(ctx, next.context)) return;
+    publishing = true;
+    try {
+      run.context.update(TOAST_VIEWPORT_CONTEXT, () => next.context);
+    } finally {
+      publishing = false;
+    }
   };
 
   def.context.subscribe(TOAST_VIEWPORT_CONTEXT, (run, next) => {
     currentRun = run;
+    if (publishing) return;
+    const nextHovered = (next.hoveredIds ?? []).filter((item) =>
+      (next.openIds ?? []).includes(item)
+    );
+    const gainedHover = nextHovered.some((item) => !previousHoveredIds.includes(item));
+    previousHoveredIds = nextHovered;
+    // A fresh pointer enter on a Toast expands again even after an explicit
+    // collapse; mere height/context refreshes do not undo setExpanded(false).
+    if (gainedHover && manualExpanded === false) manualExpanded = null;
     const nextHasOpen = next.openIds.length > 0;
     if (hasOpen.get() !== nextHasOpen) {
       hasOpen.set(nextHasOpen, 'reason: toast viewport open stack presence');
     }
-    if (!nextHasOpen && hovered) {
-      hovered = false;
-      publish(run);
-    }
+    publish(run);
   });
 
   def.expose.state('position', position);
   def.expose.state('expanded', expanded);
   def.expose.state('paused', paused);
   def.expose.state('hasOpen', hasOpen);
+  def.expose.state('frontHeight', frontHeight);
+  def.expose.state('stackHeight', stackHeight);
   def.expose.method('focusFirst', () => focus.focusFirst());
+  def.expose.method('setExpanded', (next: boolean) => {
+    manualExpanded = next === true;
+    publish(currentRun);
+  });
+  def.expose.method('toggleExpanded', () => {
+    const next = !expanded.get();
+    manualExpanded = next;
+    if (!next) hovered = false;
+    publish(currentRun);
+  });
   def.expose.method('pauseAll', () => {
     manualPause = true;
     publish(currentRun);
@@ -169,13 +279,21 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
   def.lifecycle.onMounted(sync);
   def.lifecycle.onUnmounted(() => {
     hovered = false;
-    publish(currentRun);
+    manualExpanded = null;
+    const run = currentRun;
+    if (run && (run.context.read(TOAST_VIEWPORT_CONTEXT).hoveredIds ?? []).length > 0) {
+      run.context.update(TOAST_VIEWPORT_CONTEXT, (prev) => ({
+        ...prev,
+        hoveredIds: [],
+      }));
+    }
+    publish(run);
   });
   def.lifecycle.onBeforeDispose(() => {
     currentRun = null;
   });
   def.props.watch(
-    ['a11yLabel', 'position', 'expand', 'visibleToasts', 'duration', 'swipeDirection'],
+    ['a11yLabel', 'position', 'expand', 'visibleToasts', 'duration', 'swipeDirection', 'gap'],
     sync
   );
 
@@ -183,18 +301,22 @@ function setup(def: DefHandle<ToastViewportProps, ToastViewportExposes>) {
     currentRun = run;
     if (run.context.read(TOAST_VIEWPORT_CONTEXT).openIds.length === 0) return;
     hovered = true;
+    if (manualExpanded === false) manualExpanded = null;
     publish(run);
   });
-  def.event.on('pointer.leave', (run) => {
+  const releaseHover = (run: RunHandle<ToastViewportProps>) => {
     currentRun = run;
     hovered = false;
+    const ctx = run.context.read(TOAST_VIEWPORT_CONTEXT);
+    if ((ctx.hoveredIds ?? []).length > 0) {
+      run.context.update(TOAST_VIEWPORT_CONTEXT, (prev) =>
+        (prev.hoveredIds ?? []).length === 0 ? prev : { ...prev, hoveredIds: [] }
+      );
+    }
     publish(run);
-  });
-  def.event.on('pointer.cancel', (run) => {
-    currentRun = run;
-    hovered = false;
-    publish(run);
-  });
+  };
+  def.event.on('pointer.leave', releaseHover);
+  def.event.on('pointer.cancel', releaseHover);
   def.event.onGlobal('key.down', (run, event) => {
     if (event.key !== run.props.get().hotkey) return;
     event.control.requestDefaultActionPrevention({

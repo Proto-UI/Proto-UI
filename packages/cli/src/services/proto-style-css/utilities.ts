@@ -60,6 +60,9 @@ export function renderUtility(utility: string): string[] | null {
   const roundedRule = renderRoundedUtility(utility);
   if (roundedRule) return roundedRule;
 
+  const opacityRule = renderOpacityUtility(utility);
+  if (opacityRule) return opacityRule;
+
   const transformRule = renderTransformUtility(utility);
   if (transformRule) return transformRule;
 
@@ -231,14 +234,28 @@ export function renderTransformUtility(utility: string): string[] | null {
   }
 
   const scaleMatch = utility.match(/^scale-\[(.+)\]$/);
-  if (scaleMatch)
-    return [
-      `--pui-scale-x: ${scaleMatch[1]};`,
-      `--pui-scale-y: ${scaleMatch[1]};`,
-      transformValue(),
-    ];
+  if (scaleMatch) {
+    const value = spacingValue(`[${scaleMatch[1]}]`);
+    if (value) return [`--pui-scale-x: ${value};`, `--pui-scale-y: ${value};`, transformValue()];
+  }
 
   return null;
+}
+
+/**
+ * One controlled arbitrary opacity expression for stack depth fading.
+ * Accepts only `calc(1 - var(--pui-stack-index) * <nonnegative number>)`.
+ */
+export function renderOpacityUtility(utility: string): string[] | null {
+  if (!utility.startsWith('opacity-[') || !utility.endsWith(']')) return null;
+  const raw = utility.slice('opacity-['.length, -1);
+  if (!raw || raw.includes('[') || raw.includes(']')) return null;
+  const normalized = raw.replaceAll('_', ' ').trim();
+  const match = /^calc\(\s*1\s*-\s*var\(--pui-stack-index\)\s*\*\s*(\d*\.?\d+)\s*\)$/.exec(
+    normalized
+  );
+  if (!match || !Number.isFinite(Number(match[1]))) return null;
+  return [`opacity: calc(1 - var(--pui-stack-index)*${match[1]});`];
 }
 
 function spacingValue(raw: string): string | null {

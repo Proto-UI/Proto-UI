@@ -153,6 +153,126 @@ describe('Toast stack style delivery', () => {
   }
 });
 
+describe('Toast stacking physics CSS variable closure', () => {
+  const transformDeclaration =
+    'transform: translate(var(--pui-translate-x, 0), var(--pui-translate-y, 0)) scale(var(--pui-scale-x, 1), var(--pui-scale-y, 1));';
+
+  it('compiles transform, height, and opacity physics tokens in every CSS lane', () => {
+    const tokens = [
+      'translate-y-[calc(var(--pui-stack-index)*-14px)]',
+      'translate-y-[calc(var(--pui-stack-index)*14px)]',
+      'translate-y-[calc(var(--pui-stack-offset)*-1px)]',
+      'translate-y-[calc(var(--pui-stack-offset)*1px)]',
+      'translate-x-[calc(var(--pui-swipe-offset)*1px)]',
+      'translate-y-[calc(var(--pui-swipe-offset)*1px)]',
+      'translate-y-[calc(var(--pui-stack-offset)*1px_+_var(--pui-swipe-offset)*1px)]',
+      'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+      'scale-[calc(1_-_var(--pui-stack-index)*0.06)]',
+      'h-[calc(var(--pui-front-height)*1px)]',
+      'h-[calc(var(--pui-stack-height)*1px)]',
+      'min-h-[calc(var(--pui-front-height)*1px)]',
+      'max-h-[calc(var(--pui-front-height)*1px)]',
+      'opacity-[calc(1_-_var(--pui-stack-index)*0.15)]',
+    ];
+    for (const { target, render } of STYLE_CSS_LANES) {
+      const css = render(tokens);
+      expect(css, target).not.toContain('Unsupported Proto UI style tokens');
+      expect(css, target).toContain('--pui-translate-y: calc(var(--pui-stack-index)*-14px);');
+      expect(css, target).toContain('--pui-translate-y: calc(var(--pui-stack-index)*14px);');
+      expect(css, target).toContain('--pui-translate-y: calc(var(--pui-stack-offset)*-1px);');
+      expect(css, target).toContain('--pui-translate-y: calc(var(--pui-stack-offset)*1px);');
+      expect(css, target).toContain('--pui-translate-x: calc(var(--pui-swipe-offset)*1px);');
+      expect(css, target).toContain('--pui-translate-y: calc(var(--pui-swipe-offset)*1px);');
+      expect(css, target).toContain(
+        '--pui-translate-y: calc(var(--pui-stack-offset)*1px + var(--pui-swipe-offset)*1px);'
+      );
+      expect(css, target).toContain('--pui-scale-x: calc(1 - var(--pui-stack-index)*0.05);');
+      expect(css, target).toContain('--pui-scale-y: calc(1 - var(--pui-stack-index)*0.06);');
+      expect(css, target).toContain('height: calc(var(--pui-front-height)*1px);');
+      expect(css, target).toContain('height: calc(var(--pui-stack-height)*1px);');
+      expect(css, target).toContain('min-height: calc(var(--pui-front-height)*1px);');
+      expect(css, target).toContain('max-height: calc(var(--pui-front-height)*1px);');
+      expect(css, target).toContain('opacity: calc(1 - var(--pui-stack-index)*0.15);');
+    }
+  });
+
+  it('composes translate and scale through independent transform variables without clobbering', () => {
+    const tokens = [
+      'translate-x-[calc(var(--pui-swipe-offset)*1px)]',
+      'translate-y-[calc(var(--pui-stack-offset)*-1px)]',
+      'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+    ];
+    for (const { target, render } of STYLE_CSS_LANES) {
+      const css = render(tokens);
+      expectExactStyleUtility(css, target, tokens[0], [
+        '--pui-translate-x: calc(var(--pui-swipe-offset)*1px);',
+        transformDeclaration,
+      ]);
+      expectExactStyleUtility(css, target, tokens[1], [
+        '--pui-translate-y: calc(var(--pui-stack-offset)*-1px);',
+        transformDeclaration,
+      ]);
+      expectExactStyleUtility(css, target, tokens[2], [
+        '--pui-scale-x: calc(1 - var(--pui-stack-index)*0.05);',
+        '--pui-scale-y: calc(1 - var(--pui-stack-index)*0.05);',
+        transformDeclaration,
+      ]);
+    }
+  });
+
+  it('forwards geometry, transform, and transform variables to the split host while keeping opacity on the surface', () => {
+    const tokens = [
+      'translate-x-[calc(var(--pui-swipe-offset)*1px)]',
+      'translate-y-[calc(var(--pui-stack-offset)*-1px)]',
+      'scale-[calc(1_-_var(--pui-stack-index)*0.05)]',
+      'h-[calc(var(--pui-front-height)*1px)]',
+      'min-h-[calc(var(--pui-front-height)*1px)]',
+      'max-h-[calc(var(--pui-front-height)*1px)]',
+      'opacity-[calc(1_-_var(--pui-stack-index)*0.15)]',
+    ];
+    const css = renderProtoShadowSplitStyleArtifact(tokens).cssText;
+    expect(css).not.toContain('Unsupported Proto UI style tokens');
+    expect(css).toContain('--pui-translate-x: calc(var(--pui-swipe-offset)*1px);');
+    expect(css).toContain('--pui-translate-y: calc(var(--pui-stack-offset)*-1px);');
+    expect(css).toContain('--pui-scale-x: calc(1 - var(--pui-stack-index)*0.05);');
+    expect(css).toContain('--pui-scale-y: calc(1 - var(--pui-stack-index)*0.05);');
+    expect(css).toContain(
+      `--pui-split-rest-transform: ${transformDeclaration.slice('transform: '.length)}`
+    );
+    expect(css).toContain(
+      ':host([data-pui-split-root-style~="h-[calc(var(--pui-front-height)*1px)]"])'
+    );
+    expect(css).toContain('height: calc(var(--pui-front-height)*1px);');
+    expect(css).toContain('min-height: calc(var(--pui-front-height)*1px);');
+    expect(css).toContain('max-height: calc(var(--pui-front-height)*1px);');
+    const opacityToken = 'opacity-[calc(1_-_var(--pui-stack-index)*0.15)]';
+    const opacitySnip = css
+      .split('}')
+      .find((block) => block.includes(`[data-pui-style~="${opacityToken}"]`));
+    expect(opacitySnip).toContain('opacity: calc(1 - var(--pui-stack-index)*0.15);');
+  });
+
+  it('rejects unlisted or injected opacity expressions and keeps discrete opacity-94 unsupported', () => {
+    for (const render of [
+      renderProtoStyleTokenCss,
+      renderProtoShadowStyleTokenCss,
+      (tokens: string[]) => renderProtoShadowSplitStyleArtifact(tokens).cssText,
+    ]) {
+      for (const token of [
+        'opacity-[calc(1_-_var(--pui-stack-index)*0.15);color:red]',
+        'opacity-[calc(1_-_var(--private)*0.15)]',
+        'opacity-[calc(var(--pui-stack-index)*0.15)]',
+        'opacity-[calc(1_+_var(--pui-stack-index)*0.15)]',
+        'opacity-94',
+      ]) {
+        const css = render([token]);
+        expect(css, token).toContain('Unsupported Proto UI style tokens');
+        expect(css, token).not.toMatch(/(?:^|\n)\s*opacity:\s*calc/);
+      }
+    }
+  });
+});
+
 describe('Bootstrap light-control error ink closure', () => {
   for (const { target, render } of STYLE_CSS_LANES) {
     it(`${target} translates the finite dark error ink and its invalid variant`, () => {

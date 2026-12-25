@@ -17,7 +17,10 @@ import {
   TOAST_TYPES,
   TOAST_VIEWPORT_CONTEXT,
   createToastId,
+  resolveToastGap,
+  type ToastViewportContextValue,
 } from './shared';
+import { measureToastElement } from './measure';
 import type {
   ToastPosition,
   ToastStackTier,
@@ -69,9 +72,10 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     type: { type: 'enum', empty: 'fallback', options: [...TOAST_TYPES] },
     dismissible: { type: 'boolean', empty: 'fallback' },
     position: { type: 'enum', empty: 'fallback', options: [...TOAST_POSITIONS] },
+    hideOverflow: { type: 'boolean', empty: 'fallback' },
   });
   def.props.watch(
-    ['open', 'duration', 'paused', 'politeness', 'type', 'dismissible', 'position'],
+    ['open', 'duration', 'paused', 'politeness', 'type', 'dismissible', 'position', 'hideOverflow'],
     (run, next, prev) => onPropsChange(run, next, prev)
   );
   const transition = asTransition();
@@ -81,6 +85,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     paused: false,
     type: 'default',
     dismissible: true,
+    hideOverflow: true,
   });
 
   const open = def.state.bool('open', true),
@@ -93,6 +98,27 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     expanded = def.state.bool('expanded', false),
     stackTier = def.state.enum('stackTier', 'front', { options: TOAST_STACK_TIERS }),
     stackIndex = def.state.numberDiscrete('stackIndex', 0),
+    stackOffset = def.state.numberRange('stackOffset', 0, {
+      min: 0,
+      max: 1_000_000,
+      clamp: true,
+    }),
+    frontHeight = def.state.numberRange('frontHeight', 0, {
+      min: 0,
+      max: 1_000_000,
+      clamp: true,
+    }),
+    cardHeight = def.state.numberRange('cardHeight', 0, {
+      min: 0,
+      max: 1_000_000,
+      clamp: true,
+    }),
+    swipeOffset = def.state.numberRange('swipeOffset', 0, {
+      min: -1_000_000,
+      max: 1_000_000,
+      clamp: true,
+    }),
+    swipingState = def.state.bool('swiping', false),
     limited = def.state.bool('limited', false),
     role = def.state.string('role', 'status'),
     live = def.state.string('live', 'polite'),
@@ -126,6 +152,11 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   def.expose.state('expanded', expanded);
   def.expose.state('stackTier', stackTier);
   def.expose.state('stackIndex', stackIndex);
+  def.expose.state('stackOffset', stackOffset);
+  def.expose.state('frontHeight', frontHeight);
+  def.expose.state('cardHeight', cardHeight);
+  def.expose.state('swipeOffset', swipeOffset);
+  def.expose.state('swiping', swipingState);
   def.expose.state('limited', limited);
   def.expose.event('openChange', { payload: 'json' });
 
@@ -144,6 +175,12 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     expired = false;
   let epoch = 0;
   let viewEpoch = 0;
+  let measuredWidth = 0;
+  let measuredHeight = 0;
+  let observedHost: Element | null = null;
+  let resizeObserver: ResizeObserver | null = null;
+  let measurementRetryScheduled = false;
+  let measurementRetries = 0;
   const focusedItems = new Set<string>();
 
   const duration = () => {
@@ -176,13 +213,17 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     epoch++;
   };
 
-  const request = (next: boolean, reason: string) => {
+  const request = (
+    next: boolean,
+    reason: string,
+    options: { preserveSwipeOffset?: boolean } = {}
+  ) => {
     const run = currentRun;
     if (!run || open.get() === next) return;
     if (!next && !dismissible.get() && (USER_DISMISS_REASONS as readonly string[]).includes(reason))
       return;
     const view = viewEpoch;
-    if (!run.props.isProvided('open')) apply(next);
+    if (!run.props.isProvided('open')) apply(next, options);
     if (currentRun !== run || viewEpoch !== view) return;
     run.expose.emit('openChange', { open: next, reason });
   };
@@ -213,15 +254,196 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
       );
       return;
     }
-    if (!vp.openIds.includes(id)) return;
-    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) =>
-      prev.openIds.includes(id)
-        ? { ...prev, openIds: prev.openIds.filter((item) => item !== id) }
-        : prev
-    );
+    const inOpen = vp.openIds.includes(id);
+    const hasHeight = Object.prototype.hasOwnProperty.call(vp.heights, id);
+    const hasHover = vp.hoveredIds.includes(id);
+    if (!inOpen && !hasHeight && !hasHover) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
+      const nextInOpen = prev.openIds.includes(id);
+      const nextHasHeight = Object.prototype.hasOwnProperty.call(prev.heights, id);
+      const nextHasHover = prev.hoveredIds.includes(id);
+      if (!nextInOpen && !nextHasHeight && !nextHasHover) return prev;
+      let heights = prev.heights;
+      if (nextHasHeight) {
+        heights = { ...prev.heights };
+        delete heights[id];
+      }
+      return {
+        ...prev,
+        openIds: nextInOpen ? prev.openIds.filter((item) => item !== id) : prev.openIds,
+        heights,
+        hoveredIds: nextHasHover ? prev.hoveredIds.filter((item) => item !== id) : prev.hoveredIds,
+      };
+    });
   };
 
-  const apply = (next: boolean) => {
+  const applyStackMetrics = (vp: ToastViewportContextValue | null, idxOverride?: number) => {
+    const openNow = open.get();
+    const openIds = vp?.openIds ?? [];
+    const heights = vp?.heights ?? {};
+    const gap = resolveToastGap(vp?.gap);
+    const idx = typeof idxOverride === 'number' ? idxOverride : vp ? openIds.indexOf(id) : 0;
+    const ownHeight = openNow ? (vp ? (heights[id] ?? measuredHeight) : measuredHeight) : 0;
+    const front = vp
+      ? openIds.length > 0
+        ? (heights[openIds[0]] ?? 0)
+        : 0
+      : openNow
+        ? measuredHeight
+        : 0;
+    cardHeight.set(ownHeight, 'reason: toast measured card height');
+    frontHeight.set(front, 'reason: toast measured front height');
+    let offset = 0;
+    if (vp && openNow && idx > 0) {
+      for (let index = 0; index < idx; index++) {
+        offset += (heights[openIds[index]] ?? 0) + gap;
+      }
+    }
+    stackOffset.set(offset, 'reason: toast cumulative stack offset');
+  };
+
+  const unregisterHeight = (run: RunHandle<ToastRootProps> | null) => {
+    if (!run) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
+      const prevHeights = prev.heights ?? {};
+      if (!Object.prototype.hasOwnProperty.call(prevHeights, id)) return prev;
+      const heights = { ...prevHeights };
+      delete heights[id];
+      return { ...prev, heights };
+    });
+  };
+
+  const registerHeight = (run: RunHandle<ToastRootProps> | null, height: number) => {
+    if (!run) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
+      const prevHeights = prev.heights ?? {};
+      if (prevHeights[id] === height) return prev;
+      return { ...prev, heights: { ...prevHeights, [id]: height } };
+    });
+  };
+
+  const syncHoveredRegistration = (run: RunHandle<ToastRootProps> | null, present: boolean) => {
+    if (!run) return;
+    run.context.tryUpdate(TOAST_VIEWPORT_CONTEXT, (prev) => {
+      const prevHovered = prev.hoveredIds ?? [];
+      const has = prevHovered.includes(id);
+      if (present === has) return prev;
+      return present
+        ? { ...prev, hoveredIds: [...prevHovered, id] }
+        : { ...prev, hoveredIds: prevHovered.filter((item) => item !== id) };
+    });
+  };
+
+  const readHostElement = (run: RunHandle<ToastRootProps> | null): Element | null => {
+    if (!run) return null;
+    let raw: unknown;
+    try {
+      raw = run.host?.get?.();
+    } catch {
+      return null;
+    }
+    if (!raw || typeof raw !== 'object') return null;
+    if (typeof (raw as Element).getBoundingClientRect !== 'function') return null;
+    return raw as Element;
+  };
+
+  const detachMeasurement = () => {
+    try {
+      resizeObserver?.disconnect?.();
+    } catch {
+      /* observer may already be torn down by its owner */
+    }
+    resizeObserver = null;
+    observedHost = null;
+  };
+
+  const requestMeasurement = (run: RunHandle<ToastRootProps> | null) => {
+    // ResizeObserver and microtask callbacks run outside an owner update phase.
+    // Re-entering through run.update() lets onUpdated publish measurements in a
+    // legal state/context phase instead of mutating from an external callback.
+    if (!mounted || !run) return;
+    try {
+      run.update();
+    } catch {
+      /* the owner may already be retiring */
+    }
+  };
+
+  const ensureSizeObserver = (host: Element) => {
+    if (observedHost === host) return;
+    detachMeasurement();
+    observedHost = host;
+    const view = host.ownerDocument?.defaultView as
+      | (Window & { ResizeObserver?: typeof ResizeObserver })
+      | null
+      | undefined;
+    const Observer = typeof ResizeObserver !== 'undefined' ? ResizeObserver : view?.ResizeObserver;
+    if (typeof Observer !== 'function') return;
+    try {
+      const observer = new Observer(() => {
+        requestMeasurement(currentRun);
+      });
+      observer.observe(host);
+      resizeObserver = observer;
+    } catch {
+      resizeObserver = null;
+    }
+  };
+
+  const measureNow = (run: RunHandle<ToastRootProps> | null) => {
+    if (!mounted || !run) return;
+    const host = readHostElement(run);
+    if (!host) return;
+    ensureSizeObserver(host);
+    const size = measureToastElement(host);
+    measuredWidth = size.width;
+    // Collapsed back cards may be height-clamped to the front card by styled
+    // libraries. Keep the previously measured natural height so expanded
+    // offsets and viewport extents still reflect the real card.
+    const canMeasureHeight = expanded.get() || stackIndex.get() === 0 || measuredHeight === 0;
+    if (canMeasureHeight) {
+      measuredHeight = size.height;
+      if (open.get()) registerHeight(run, measuredHeight);
+    }
+    applyStackMetrics(run.context.tryRead(TOAST_VIEWPORT_CONTEXT));
+  };
+
+  const retryAttachMeasurement = (run: RunHandle<ToastRootProps> | null) => {
+    if (!mounted || !run) return;
+    if (readHostElement(run)) {
+      measurementRetries = 0;
+      measureNow(run);
+      return;
+    }
+    if (measurementRetryScheduled || measurementRetries >= 2) return;
+    measurementRetries++;
+    measurementRetryScheduled = true;
+    queueMicrotask(() => {
+      measurementRetryScheduled = false;
+      if (!mounted) return;
+      const active = currentRun ?? run;
+      if (!active) return;
+      if (readHostElement(active)) {
+        measurementRetries = 0;
+        requestMeasurement(active);
+      } else {
+        retryAttachMeasurement(active);
+      }
+    });
+  };
+
+  const setSwiping = (next: boolean) => {
+    swiping = next;
+    swipingState.set(next, 'reason: toast swipe active');
+  };
+
+  transition.transitionState.watch((_run, event) => {
+    if (event.type === 'next' && event.next === 'closed') {
+      swipeOffset.set(0, 'reason: toast swipe offset');
+    }
+  });
+
+  const apply = (next: boolean, options: { preserveSwipeOffset?: boolean } = {}) => {
     const run = currentRun,
       view = viewEpoch;
     const changed = open.get() !== next;
@@ -237,6 +459,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncViewportMembership(currentRun, next);
     if (currentRun !== run || viewEpoch !== view) return;
     if (next) {
+      swipeOffset.set(0, 'reason: toast swipe offset');
       if (changed) {
         remaining = duration();
         expired = false;
@@ -245,14 +468,23 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
       if (changed && currentRun === run && viewEpoch === view) {
         schedule();
       }
+      retryAttachMeasurement(currentRun);
     } else {
       cancel();
       hovered = false;
-      swiping = false;
+      setSwiping(false);
+      if (!options.preserveSwipeOffset) {
+        swipeOffset.set(0, 'reason: toast swipe offset');
+      }
+      syncHoveredRegistration(currentRun, false);
+      unregisterHeight(currentRun);
       focusedItems.clear();
       syncPaused();
       if (currentRun !== run || viewEpoch !== view) return;
       transition.controls.leave();
+    }
+    if (run && currentRun === run && viewEpoch === view) {
+      applyStackMetrics(run.context.tryRead(TOAST_VIEWPORT_CONTEXT));
     }
     syncSwipeInput();
   };
@@ -313,6 +545,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
               ? 'third'
               : 'back';
     stackTier.set(nextTier, 'reason: toast stack tier');
+    applyStackMetrics(vp, idx);
     viewportPaused = !!vp?.paused;
     viewportDuration = vp?.duration ?? null;
     const nextDuration = duration();
@@ -370,14 +603,31 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     syncViewport(run);
     syncPaused();
     schedule();
+    retryAttachMeasurement(run);
+  });
+
+  def.lifecycle.onUpdated((run) => {
+    currentRun = run;
+    if (mounted && open.get()) measureNow(run);
   });
 
   def.lifecycle.onUnmounted((run) => {
     syncViewportMembership(run, false);
+    unregisterHeight(run);
+    syncHoveredRegistration(run, false);
+    detachMeasurement();
+    measuredWidth = 0;
+    measuredHeight = 0;
+    measurementRetries = 0;
+    measurementRetryScheduled = false;
     viewEpoch++;
     mounted = false;
     hovered = false;
-    swiping = false;
+    setSwiping(false);
+    swipeOffset.set(0, 'reason: toast swipe offset');
+    cardHeight.set(0, 'reason: toast measured card height');
+    frontHeight.set(0, 'reason: toast measured front height');
+    stackOffset.set(0, 'reason: toast cumulative stack offset');
     viewportPaused = false;
     focusedItems.clear();
     syncSwipeInput();
@@ -386,6 +636,7 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
   });
 
   def.lifecycle.onBeforeDispose(() => {
+    detachMeasurement();
     currentRun = null;
   });
 
@@ -433,27 +684,38 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     currentRun = run;
     if (!mounted || !open.get()) return;
     if (sample.phase === 'start') {
-      swiping = true;
+      setSwiping(true);
+      swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
       return;
     }
     if (sample.phase === 'cancel') {
-      swiping = false;
+      setSwiping(false);
+      swipeOffset.set(0, 'reason: toast swipe offset');
       syncPaused();
+      return;
+    }
+    if (sample.phase === 'move') {
+      setSwiping(true);
+      const directionSign = swipeDirection === 'left' || swipeDirection === 'up' ? -1 : 1;
+      const horizontal = swipeDirection === 'left' || swipeDirection === 'right';
+      const extent = horizontal ? measuredWidth : measuredHeight;
+      const delta = sample.totalDelta;
+      const offset = extent > 0 && Number.isFinite(delta) ? delta * extent * directionSign : 0;
+      swipeOffset.set(Object.is(offset, -0) ? 0 : offset, 'reason: toast swipe offset');
       return;
     }
     if (sample.phase === 'end') {
       const active = swiping;
-      swiping = false;
-      syncPaused();
-      if (
+      const dismiss =
         active &&
         currentRun === run &&
         Number.isFinite(sample.totalDelta) &&
-        sample.totalDelta >= 0.3
-      ) {
-        request(false, 'swipe');
-      }
+        sample.totalDelta >= 0.3;
+      setSwiping(false);
+      if (!dismiss) swipeOffset.set(0, 'reason: toast swipe offset');
+      syncPaused();
+      if (dismiss) request(false, 'swipe', { preserveSwipeOffset: true });
     }
   });
 
@@ -461,14 +723,17 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     if (!open.get()) return;
     hovered = true;
     syncPaused();
+    syncHoveredRegistration(currentRun, true);
   });
   def.event.on('pointer.leave', () => {
     hovered = false;
     syncPaused();
+    syncHoveredRegistration(currentRun, false);
   });
   def.event.on('pointer.cancel', () => {
     hovered = false;
     syncPaused();
+    syncHoveredRegistration(currentRun, false);
   });
   def.event.onGlobal('key.down', (_run, event) => {
     if (event.key === 'Escape' && (focusedItems.size > 0 || hovered) && open.get()) {
@@ -476,7 +741,11 @@ function setup(def: DefHandle<ToastRootProps, ToastRootExposes>) {
     }
   });
   def.rule({
-    when: (w) => w.any(w.state(transition.isPresent).eq(false), w.state(limited).eq(true)),
+    when: (w) => w.state(transition.isPresent).eq(false),
+    intent: (i) => i.feedback.style.use(tw('hidden')),
+  });
+  def.rule({
+    when: (w) => w.all(w.state(limited).eq(true), w.prop('hideOverflow').eq(true)),
     intent: (i) => i.feedback.style.use(tw('hidden')),
   });
 }
