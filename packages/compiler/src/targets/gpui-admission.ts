@@ -36,16 +36,17 @@ import { admitNativeControlLabel } from './native-control-label.ts';
 import { refuseStyleVariables, type StyleVariable } from '../style-variables.ts';
 import { reject } from './validate.ts';
 
-/** A width utility whose whole value is the percentage of the element's own width. */
-const PERCENTAGE_WIDTH_TOKEN = /^w-\[calc\(_*var\(--pui-percentage\)_*\*_*1%_*\)\]$/;
+/** The width utility whose whole value is the percentage of the element's own width. */
+export const GPUI_PERCENTAGE_WIDTH_TOKEN = 'w-[calc(var(--pui-percentage)*1%)]';
 
 /** Whether the token sets width to `var(--pui-percentage)` percent and nothing else. */
 export const isGpuiPercentageWidthToken = (token: string): boolean =>
-  PERCENTAGE_WIDTH_TOKEN.test(token);
+  token === GPUI_PERCENTAGE_WIDTH_TOKEN;
 
-/** Whether GPUI paints the variable directly as a root width fraction instead of a token. */
+/** Whether GPUI paints a part's own variable reads directly as width instead of a token. */
 export const admitGpuiStyleVariable = (variable: StyleVariable): boolean =>
   variable.name === '--pui-percentage' &&
+  !variable.inherited &&
   variable.tokens.length > 0 &&
   variable.tokens.every(isGpuiPercentageWidthToken);
 

@@ -20,6 +20,7 @@ import {
 } from '../ir.ts';
 import type { BodyAnalysis, ControlLabelFact } from '../middle.ts';
 import {
+  GPUI_PERCENTAGE_WIDTH_TOKEN,
   admitGpuiStyleVariable,
   gpuiNamedByDescendants,
   gpuiRole,
@@ -904,24 +905,38 @@ function applyGpuiTokens(
       ...width,
     ];
   }
-  const resolve = (resolver: Expr): Stmt[] => [
-    { kind: 'let', pat: rIdent('tokens'), init: tokens },
-    gpuiStmt({
-      kind: 'for',
-      pat: rIdent('t'),
-      iter: rMethod(rPath('tokens'), 'iter'),
-      body: {
-        stmts: [
-          ...(timed
-            ? [gpuiStmt(rMethod(rPath('timing'), 'read', [rMethod(rPath('t'), 'as_str')]))]
-            : []),
-          gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
-        ],
-      },
-    }),
-  ];
-  const width = percentageWidthFn ? [applyPercentageWidth(b, percentageWidthFn)] : [];
-  if (!scoped) return [...resolve(rField(rPath('self'), 'resolve_token')), ...width];
+  const resolve = (resolver: Expr): Stmt[] => {
+    const one = (): Expr =>
+      percentageWidthFn
+        ? {
+            kind: 'if',
+            cond: rBin('==', rMethod(rPath('t'), 'as_str'), rStr(GPUI_PERCENTAGE_WIDTH_TOKEN)),
+            then: { stmts: [applyPercentageWidth(b, percentageWidthFn)] },
+            else: {
+              stmts: [
+                gpuiStmt(rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')])),
+              ],
+            },
+          }
+        : rCall(resolver, [rMethod(rPath('t'), 'as_str'), rMethod(node, 'style')]);
+    return [
+      { kind: 'let', pat: rIdent('tokens'), init: tokens },
+      gpuiStmt({
+        kind: 'for',
+        pat: rIdent('t'),
+        iter: rMethod(rPath('tokens'), 'iter'),
+        body: {
+          stmts: [
+            ...(timed
+              ? [gpuiStmt(rMethod(rPath('timing'), 'read', [rMethod(rPath('t'), 'as_str')]))]
+              : []),
+            gpuiStmt(one()),
+          ],
+        },
+      }),
+    ];
+  };
+  if (!scoped) return resolve(rField(rPath('self'), 'resolve_token'));
   return [
     gpuiStmt({
       kind: 'if',
@@ -932,7 +947,6 @@ function applyGpuiTokens(
       },
       then: { stmts: resolve(rPath('r')) },
     }),
-    ...width,
   ];
 }
 

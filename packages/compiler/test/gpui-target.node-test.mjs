@@ -722,6 +722,70 @@ test('GPUI paints pure --pui-percentage width tokens as a width fraction and ref
       return true;
     }
   );
+
+  // An inherited read from a surrounding supplier never paints on the supplier's root.
+  const inner = JSON.parse(JSON.stringify(indicator.component));
+  inner.id = 'pct-inner';
+  inner.name = 'PctInner';
+  inner.projections = inner.projections.filter((p) => p.name !== 'percentage');
+  inner.components = [];
+  const outer = JSON.parse(JSON.stringify(indicator.component));
+  outer.capabilities = outer.capabilities.map((cap) =>
+    cap.kind === 'anatomy' ? { ...cap, meta: { ...cap.meta, role: 'root' } } : cap
+  );
+  const inherited = { ...outer, id: 'pct-owner', name: 'PctOwner', components: [inner] };
+  assert.throws(
+    () => emitGpui(inherited),
+    (error) => {
+      assert.equal(error.code, 'host-lowering');
+      assert.match(error.message, /--pui-percentage/);
+      return true;
+    }
+  );
+
+  // A non-literal style expression matches the width token inside its token loop only.
+  const rootDir = fileURLToPath(new URL('../../../', import.meta.url));
+  const entry = resolve(rootDir, 'dynamic-percentage-width.proto.ts');
+  const source = `
+    import { definePrototype, tw } from '@proto.ui/core/authoring';
+    export default definePrototype({
+      name: 'dynamic-percentage-width',
+      setup(def) {
+        const value = def.state.define<number>('value', { initialize: () => 40 });
+        const alt = def.state.define<boolean>('alt', { initialize: () => false });
+        def.expose.state('percentage', value);
+        def.expose.state('alt', alt);
+        return (r) =>
+          r.el(
+            'div',
+            {
+              style: r.get(alt)
+                ? tw('w-[calc(var(--pui-percentage)*1%)]')
+                : tw('block w-[calc(var(--pui-percentage)*1%)]'),
+            },
+            []
+          );
+      },
+    });
+  `;
+  const program = createProtoProgram({
+    rootNames: [entry],
+    currentDirectory: rootDir,
+    compilerOptions: { paths: { '@proto.ui/core/authoring': [AUTHORING_DECLARATIONS] } },
+    sourceOverrides: { [entry]: source },
+  });
+  const produced = produceComponentIR(program, {
+    fileName: entry,
+    publicName: 'DynamicPercentageWidth',
+    exportName: 'default',
+  });
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  const dynamicRust = emitGpui(produced.component);
+  assert.match(
+    dynamicRust,
+    /for t in tokens\.iter\(\)\s*\{[^}]*if t\.as_str\(\) == "w-\[calc\(var\(--pui-percentage\)\*1%\)\]"/
+  );
+  assert.doesNotMatch(dynamicRust, /resolve_token\("w-\[calc\(var\(--pui-percentage\)\*1%\)\]"/);
 });
 
 // Node 24: node --test packages/compiler/test/gpui-target.node-test.mjs

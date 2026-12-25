@@ -24,8 +24,10 @@ export interface StyleVariable {
   readonly fn: string;
   /** A style that reads it. */
   readonly source: SourceSpan;
-  /** The token or text strings in the reader that reference it. */
+  /** The token or text strings in the readers that reference it. */
   readonly tokens: readonly string[];
+  /** Whether a body other than the supplier reads the variable from it. */
+  readonly inherited?: boolean;
 }
 
 const walkValues = (body: readonly Stmt[], visit: (expr: Expr, stmt: Stmt) => void) =>
@@ -130,13 +132,18 @@ export function styleVariables(ir: ComponentIR): Map<string, readonly StyleVaria
       const suppliers = supplier(body, name)
         ? [body]
         : outer.filter((item) => supplier(item, name));
-      for (const item of suppliers)
-        published.get(item.id)!.set(name, {
+      for (const item of suppliers) {
+        const variables = published.get(item.id)!;
+        const previous = variables.get(name);
+        const inherited = item.id !== body.id || previous?.inherited === true;
+        variables.set(name, {
           name,
           fn: supplier(item, name)!.fn,
-          source,
-          tokens: [...tokens],
+          source: previous?.source ?? source,
+          tokens: [...new Set([...(previous?.tokens ?? []), ...tokens])],
+          ...(inherited ? { inherited: true } : {}),
         });
+      }
       if (suppliers.length) continue;
       const states = [
         ...[body, ...outer].flatMap((item) => [
