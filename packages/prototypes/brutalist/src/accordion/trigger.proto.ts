@@ -1,6 +1,23 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
 import { asAccordionTrigger } from '@proto.ui/prototypes-base/accordion';
 import { BRUTALIST_FLAT_MOTION_TOKENS } from '../style';
+
+function arrow(renderer: Renderer) {
+  return renderer.svg.root(
+    {
+      viewBox: '0 0 24 24',
+      width: 20,
+      height: 20,
+      'aria-hidden': 'true',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    },
+    [renderer.svg.path({ d: 'm6 9 6 6 6-6' })]
+  );
+}
 
 export default definePrototype({
   name: 'brutalist-accordion-trigger',
@@ -38,31 +55,31 @@ export default definePrototype({
     return (r) =>
       r.el('div', {}, [
         r.slot(),
-        r.el(
-          'span',
-          {
-            style: tw(
-              'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
-              r.get(expanded) ? 'rotate-180' : 'rotate-0'
-            ),
-          },
-          [
-            r.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                width: 20,
-                height: 20,
-                'aria-hidden': 'true',
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              },
-              [r.svg.path({ d: 'm6 9 6 6 6-6' })]
-            ),
-          ]
-        ),
+        r.get(expanded)
+          ? [
+              r.el(
+                'span',
+                {
+                  style: tw(
+                    'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
+                    'rotate-180'
+                  ),
+                },
+                [arrow(r)]
+              ),
+            ]
+          : [
+              r.el(
+                'span',
+                {
+                  style: tw(
+                    'pointer-events-none ms-auto flex shrink-0 items-center transition-transform duration-200 ease-out motion-reduce:transition-none',
+                    'rotate-0'
+                  ),
+                },
+                [arrow(r)]
+              ),
+            ],
       ]);
   },
 });

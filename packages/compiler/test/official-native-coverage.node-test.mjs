@@ -48,6 +48,7 @@ const both = [
   'shadcn/card/content',
   'shadcn/card/footer',
   'shadcn/card/header',
+  'shadcn/command/input-wrapper',
   'shadcn/style-scope/scope04',
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/select/item-text`,
@@ -120,6 +121,7 @@ const gpui = [
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
   'liquid-glass/tabs/indicator',
+  'liquid-glass/surface/root',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
@@ -144,6 +146,7 @@ const gpui = [
     `${library}/toast/title`,
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
+  'duostrap/drawer/header',
 ];
 const targets = {
   gpui: {
@@ -156,9 +159,21 @@ const targets = {
     ],
     compiles: gpui,
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/accordion/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+          `${library}/accordion/item`,
+          `${library}/accordion/trigger`,
+        ]),
+        ...['content', 'heading', 'item', 'trigger'].map(
+          (part) => `liquid-glass/accordion/${part}`
+        ),
+      ],
     },
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -179,9 +194,21 @@ const targets = {
       'liquid-glass/toggle/toggle motion',
     ],
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/accordion/root`
+        ),
+        ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+          `${library}/accordion/item`,
+          `${library}/accordion/trigger`,
+        ]),
+        ...['content', 'heading', 'item', 'trigger'].map(
+          (part) => `liquid-glass/accordion/${part}`
+        ),
+      ],
     },
     compiles: [
       ...gpui,
@@ -202,22 +229,41 @@ const targets = {
         `${library}/toolbar/separator`,
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
+      'duostrap/collapsible/content',
     ],
   },
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        'liquid-glass/surface/root',
+        ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
+        'liquid-glass/accordion/content',
+      ],
     },
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/accordion/item`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/root`
+      ),
+      ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/accordion/trigger`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/heading`
+      ),
+      'liquid-glass/accordion/item',
       'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/root`,
         `${library}/scroll-area/root`,
         `${library}/scroll-area/scrollbar`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/toggle-group/item`,
+        `${library}/toolbar/button`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
@@ -273,6 +319,8 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
       ),
+      'duostrap/collapsible/content',
+      'duostrap/drawer/header',
     ],
     warns: [
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -289,31 +337,31 @@ const webTargets = {
   react: { emit: emitReact, ...web },
   vue3: { emit: emitVue3, ...web },
   vue2: { emit: emitVue2, ...web },
-  'web-components': { emit: emitWebComponents, ...web },
+  'web-components': {
+    emit: emitWebComponents,
+    rejects: {
+      'host-lowering': [
+        'base/selectable-row/root',
+        'brutalist/accordion/trigger',
+        'liquid-glass/accordion/trigger',
+        'shadcn/accordion/trigger',
+      ],
+    },
+  },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 375;
-/** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
+const partCount = 398;
+/** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
-  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
-    `${library}/accordion/item`,
-    `${library}/accordion/root`,
-    `${library}/accordion/trigger`,
-  ]),
   'base/button/focus-retained-visibility',
-  'brutalist/dropdown/trigger',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
-  'liquid-glass/surface/root',
-  'shadcn/command/input-wrapper',
-  'shadcn/dropdown/trigger',
+  'shadcn/style-scope/root',
 ].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
   'base/src/accordion/item.proto.ts',
-  'base/src/accordion/root.proto.ts',
   'base/src/accordion/shared.ts',
-  'base/src/accordion/trigger.proto.ts',
   'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
   'base/src/fieldset/index.ts',
@@ -321,6 +369,7 @@ const withUnresolvedNames = [
   'base/src/surface/index.ts',
   'base/src/text/index.ts',
   'base/src/transition/types.ts',
+  'shadcn/src/style-scope/context.ts',
 ];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {

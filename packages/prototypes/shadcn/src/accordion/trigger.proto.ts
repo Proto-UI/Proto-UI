@@ -1,4 +1,4 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
 import { asAccordionTrigger } from '@proto.ui/prototypes-base/accordion';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 
@@ -26,6 +26,23 @@ const FOCUS_RECIPES = [
   ['luma', 'border-ring ring-3 ring-inset ring-ring/30 forced-colors-focus-outline'],
   ['rhea', 'border-ring ring-3 ring-inset ring-ring/30 forced-colors-focus-outline'],
 ] as const;
+
+function chevron(renderer: Renderer, expanded: boolean) {
+  return renderer.svg.root(
+    {
+      viewBox: '0 0 24 24',
+      width: '100%',
+      height: '100%',
+      'aria-hidden': 'true',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: 2,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    },
+    [renderer.svg.path({ d: expanded ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })]
+  );
+}
 
 export default definePrototype({
   name: 'shadcn-accordion-trigger',
@@ -64,31 +81,31 @@ export default definePrototype({
     return (r) =>
       r.el('div', {}, [
         r.slot(),
-        r.el(
-          'span',
-          {
-            style: tw(
-              'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
-              r.get(style) === 'sera' ? 'size-3.5' : 'size-4'
-            ),
-          },
-          [
-            r.svg.root(
-              {
-                viewBox: '0 0 24 24',
-                width: '100%',
-                height: '100%',
-                'aria-hidden': 'true',
-                fill: 'none',
-                stroke: 'currentColor',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              },
-              [r.svg.path({ d: r.get(expanded) ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' })]
-            ),
-          ]
-        ),
+        r.get(style) === 'sera'
+          ? [
+              r.el(
+                'span',
+                {
+                  style: tw(
+                    'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
+                    'size-3.5'
+                  ),
+                },
+                [chevron(r, r.get(expanded))]
+              ),
+            ]
+          : [
+              r.el(
+                'span',
+                {
+                  style: tw(
+                    'pointer-events-none ms-auto translate-y-0.5 flex shrink-0 items-center text-muted-foreground',
+                    'size-4'
+                  ),
+                },
+                [chevron(r, r.get(expanded))]
+              ),
+            ],
       ]);
   },
 });

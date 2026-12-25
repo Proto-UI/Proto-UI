@@ -99,6 +99,23 @@ export function bindSlot(state: WcHostState, attributes?: Attributes): ts.Identi
   return handle;
 }
 
+export function bindViewChoice(
+  state: WcHostState,
+  condition: ts.Expression,
+  whenTrue: readonly ts.Expression[],
+  whenFalse: readonly ts.Expression[]
+): ts.Expression {
+  const expression = f.createConditionalExpression(
+    condition,
+    undefined,
+    f.createArrayLiteralExpression(whenTrue),
+    undefined,
+    f.createArrayLiteralExpression(whenFalse)
+  );
+  state.viewChoices.add(expression);
+  return expression;
+}
+
 export function bindWindowRenderItem(state: WcHostState): ts.Expression {
   return registerInput(state, {
     name: 'renderItem',

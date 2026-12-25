@@ -28,6 +28,7 @@ import {
   bindStorage,
   bindStyleProjection,
   bindSync,
+  bindViewChoice,
   bindWindowRenderItem,
   bindWindowTrack,
   createPublicOwner,
@@ -73,6 +74,8 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     contextProvide: (key, _rendered, read, meta) => bindContextProvide(state, key, read, meta),
     styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
     slot: (attributes) => bindSlot(state, attributes),
+    viewChoice: (condition, whenTrue, whenFalse) =>
+      bindViewChoice(state, condition, whenTrue, whenFalse),
     windowRenderItem: () => bindWindowRenderItem(state),
     windowTrack: (window, renderer) => bindWindowTrack(state, window, renderer),
     anatomy: createAnatomyHost(state),

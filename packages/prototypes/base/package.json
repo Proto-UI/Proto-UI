@@ -492,6 +492,12 @@
       "import": "./dist/drawer/footer.proto.js",
       "default": "./dist/drawer/footer.proto.js"
     },
+    "./drawer/header/proto": {
+      "proto": "./src/drawer/header.proto.ts",
+      "types": "./dist/drawer/header.proto.d.ts",
+      "import": "./dist/drawer/header.proto.js",
+      "default": "./dist/drawer/header.proto.js"
+    },
     "./popover": {
       "proto": "./src/popover/index.ts",
       "types": "./dist/popover/index.d.ts",
@@ -886,7 +892,9 @@
     "src/async-region/types.ts",
     "src/autocomplete/index.ts",
     "src/behaviors/command-substrate.ts",
+    "src/behaviors/disclosure-content.ts",
     "src/behaviors/index.ts",
+    "src/behaviors/overlay-command.ts",
     "src/behaviors/use-typeahead-navigation.ts",
     "src/button/button.proto.ts",
     "src/button/focus-retained-visibility.proto.ts",
@@ -1089,7 +1097,6 @@
     "src/number-field/types.ts",
     "src/popover/authoring.ts",
     "src/popover/close.proto.ts",
-    "src/popover/command.ts",
     "src/popover/content.proto.ts",
     "src/popover/description.proto.ts",
     "src/popover/index.ts",

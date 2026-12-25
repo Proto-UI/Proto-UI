@@ -243,32 +243,95 @@ export function lowerElView(
     ka = expr.arguments[2] && unwrap(expr.arguments[2]);
   host.checkOptions(opts, ['style', 'disabled', 'tabIndex'], 'el');
   const kids =
-    !ka || host.absent(evalRenderArg(ctx, ka, rEnv))
-      ? []
-      : ts.isArrayLiteralExpression(ka)
-        ? ka.elements
-        : fail('producer/view', ka, 'The compiler cannot read these children.');
-  const children: IR.ViewNode[] = kids.map((k) => {
-    const ke = unwrap(k as ts.Expression),
-      ex = ts.isCallExpression(ke) ? lowerInlineShape(ctx, ke, rEnv) : {};
-    return (
-      ex.svgNodes?.[0] ??
-      ex.viewNode ?? {
-        kind: 'text',
-        value: readRenderValue(ctx, 'text', ke, 'text', rEnv),
-        source: host.spanOf(ke),
-      }
-    );
-  });
+    !ka || host.absent(evalRenderArg(ctx, ka, rEnv)) ? [] : lowerViewChildren(ctx, ka, rEnv);
   return {
     kind: 'element',
     tag,
-    children,
+    children: kids,
     source: host.spanOf(expr),
     style: readOptionalRenderOption(ctx, opts, 'style', 'tokens', rEnv),
     disabled: readOptionalRenderOption(ctx, opts, 'disabled', 'bool', rEnv),
     tabIndex: readOptionalRenderOption(ctx, opts, 'tabIndex', 'number', rEnv),
   };
+}
+
+function lowerViewChildren(
+  ctx: ViewLoweringContext,
+  raw: ts.Expression,
+  rEnv: StaticEnv
+): IR.ViewNode[] {
+  const { host } = ctx;
+  const expr = unwrap(raw);
+  if (expr.kind === ts.SyntaxKind.NullKeyword) return [];
+  if (ts.isConditionalExpression(expr) && isViewChildrenExpression(expr))
+    return [lowerViewChoice(ctx, expr, rEnv)];
+  if (!ts.isArrayLiteralExpression(expr))
+    fail('producer/view', expr, 'The compiler cannot read these children.');
+  return expr.elements.flatMap((item) => lowerChildItems(ctx, item as ts.Expression, rEnv));
+}
+
+function isViewChildrenExpression(expr: ts.Expression): boolean {
+  const e = unwrap(expr);
+  if (e.kind === ts.SyntaxKind.NullKeyword || ts.isArrayLiteralExpression(e)) return true;
+  return (
+    ts.isConditionalExpression(e) &&
+    isViewChildrenExpression(e.whenTrue) &&
+    isViewChildrenExpression(e.whenFalse)
+  );
+}
+
+function lowerChildItems(
+  ctx: ViewLoweringContext,
+  raw: ts.Expression,
+  rEnv: StaticEnv
+): IR.ViewNode[] {
+  const expr = unwrap(raw);
+  if (expr.kind === ts.SyntaxKind.NullKeyword) return [];
+  if (ts.isConditionalExpression(expr) && isViewChildrenExpression(expr))
+    return [lowerViewChoice(ctx, expr, rEnv)];
+  if (ts.isArrayLiteralExpression(expr)) return lowerViewChildren(ctx, expr, rEnv);
+  return [lowerChildNode(ctx, expr, rEnv)];
+}
+
+function lowerViewChoice(
+  ctx: ViewLoweringContext,
+  expr: ts.ConditionalExpression,
+  rEnv: StaticEnv
+): IR.ViewChoice {
+  const { host } = ctx;
+  const base = ctx.state.slotCount;
+  ctx.state.slotCount = base;
+  const whenTrue = lowerViewChildren(ctx, expr.whenTrue, rEnv);
+  const trueCount = ctx.state.slotCount;
+  ctx.state.slotCount = base;
+  const whenFalse = lowerViewChildren(ctx, expr.whenFalse, rEnv);
+  const falseCount = ctx.state.slotCount;
+  ctx.state.slotCount = base + Math.max(trueCount - base, falseCount - base);
+  return {
+    kind: 'view-choice',
+    selector: readRenderValue(ctx, 'view_cond', expr.condition, 'bool', rEnv),
+    whenTrue,
+    whenFalse,
+    source: host.spanOf(expr),
+  };
+}
+
+function lowerChildNode(
+  ctx: ViewLoweringContext,
+  raw: ts.Expression,
+  rEnv: StaticEnv
+): IR.ViewNode {
+  const { host } = ctx;
+  const ke = unwrap(raw),
+    ex = ts.isCallExpression(ke) ? lowerInlineShape(ctx, ke, rEnv) : {};
+  return (
+    ex.svgNodes?.[0] ??
+    ex.viewNode ?? {
+      kind: 'text',
+      value: readRenderValue(ctx, 'text', ke, 'text', rEnv),
+      source: host.spanOf(ke),
+    }
+  );
 }
 
 export function lowerView(

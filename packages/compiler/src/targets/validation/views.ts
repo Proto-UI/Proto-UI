@@ -22,10 +22,46 @@ export function validateBodyViewNodes(
   const { body, bodySource, fail, pureRef, actionRef } = ctx;
   if (!['element', 'svg', 'slot'].includes(body.view.kind))
     fail('ir-shape', body.view.source ?? bodySource, 'Invalid root view kind.');
-  let slots = 0;
+  const duplicateSlot = (
+    node: ViewNode,
+    active: number
+  ): { count: number; duplicate?: ViewNode } => {
+    if (node.kind === 'slot')
+      return active >= 1 ? { count: active + 1, duplicate: node } : { count: 1 };
+    if (node.kind === 'element' || node.kind === 'svg') {
+      let count = active;
+      for (const child of node.children) {
+        const next = duplicateSlot(child, count);
+        if (next.duplicate) return next;
+        count = next.count;
+      }
+      return { count };
+    }
+    if (node.kind === 'view-choice') {
+      let count = active;
+      for (const branch of [node.whenTrue, node.whenFalse]) {
+        let branchCount = active;
+        for (const child of branch) {
+          const next = duplicateSlot(child, branchCount);
+          if (next.duplicate) return next;
+          branchCount = next.count;
+        }
+        count = Math.max(count, branchCount);
+      }
+      return { count };
+    }
+    return { count: active };
+  };
+  const duplicate = duplicateSlot(body.view, 0).duplicate;
+  if (duplicate)
+    fail('ir-shape', duplicate.source ?? body.view.source ?? bodySource, 'Duplicate slot node.');
   for (const node of nodes) {
     const nodeSource = node.source ?? bodySource;
-    if (!['element', 'text', 'slot', 'child', 'svg', 'geometry-choice'].includes(node.kind))
+    if (
+      !['element', 'text', 'slot', 'child', 'svg', 'geometry-choice', 'view-choice'].includes(
+        node.kind
+      )
+    )
       fail('ir-shape', nodeSource, `Unknown view node ${displayKind(node.kind)}.`);
     if (node.kind === 'element') {
       if (!HTML_TAGS.includes(node.tag))
@@ -66,7 +102,6 @@ export function validateBodyViewNodes(
         }
       }
     }
-    if (node.kind === 'slot' && ++slots > 1) fail('ir-shape', nodeSource, 'Duplicate slot node.');
     if (node.kind === 'svg') {
       if (!isSvgTag(node.tag)) fail('ir-shape', nodeSource, `Invalid SVG tag ${node.tag}.`);
       if (node.tag !== 'svg' && node.tag !== 'g' && node.children.length > 0)
@@ -101,6 +136,7 @@ export function validateBodyViewNodes(
         fail('ir-shape', nodeSource, 'Geometry choice cases do not match selector values.');
       }
     }
+    if (node.kind === 'view-choice') pureRef(node.selector, nodeSource, 'bool');
   }
 }
 

@@ -30,7 +30,6 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
         openItems: {
           type: 'string-list',
           optional: true,
-          controlMode: 'dynamic',
           empty: 'fallback',
         },
         defaultOpenItems: { type: 'string-list', default: [], empty: 'fallback' },
@@ -61,9 +60,10 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
       });
       // Open keys whose Item has been here. A key that no Item ever had waits for its Item.
       const registered = def.state.define<string[]>('registered', { initialize: () => [] });
-      const openCount = def.derive('openCount', (read) => read.get(openItems).length);
+      const openCount = def.derive('openCount', (read) => list.length(read.get(openItems)));
       def.context.provide(ACCORDION_CONTEXT, (read) => ({
         openItems: list.copy(read.get(openItems)),
+        openCount: read.get(openCount),
         disabled: read.get(props.disabled),
         allowEmpty: read.get(props.allowEmpty),
         orientation: read.get(props.orientation),
@@ -75,31 +75,31 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
         rejectDuplicateItems(run);
         const items = run.anatomy.order.partsOf(ACCORDION_FAMILY, 'item');
         const controlled = run.get(props.openItems);
-        let next = normalizeItems(
+        const baseNext = normalizeItems(
           controlled.kind === 'present' ? controlled.value : run.get(openItems),
           run.get(props.mode) === 'multiple'
         );
-        if (controlled.kind === 'omitted') {
-          for (const value of run.get(registered))
-            if (items.indexOfState('value', value) < 0) next = list.without(next, value);
-          if (!run.get(props.disabled) && !run.get(props.allowEmpty) && next.length === 0) {
-            const enabled = items.where('itemDisabled', false);
-            if (enabled.length > 0) next = normalizeItems([enabled.at(0).get('value')], false);
-          }
-        }
         const known = run.get(registered);
-        let present: string[] = [];
-        for (const value of next)
-          if (list.contains(known, value) || items.indexOfState('value', value) >= 0)
-            present = list.append(present, value);
+        const itemValues = items.values('value');
+        const filtered = list.withoutAll(baseNext, list.withoutAll(known, itemValues));
+        const enabled = items.where('itemDisabled', false);
+        const fallback =
+          enabled.length > 0 ? normalizeItems([enabled.at(0).get('value')], false) : filtered;
+        const next =
+          controlled.kind === 'omitted'
+            ? !run.get(props.disabled) && !run.get(props.allowEmpty) && list.length(filtered) === 0
+              ? fallback
+              : filtered
+            : baseNext;
+        const present = list.retain(next, list.concat(known, itemValues));
         run.set(registered, present);
         run.set(openItems, next);
       });
 
       const openChange = def.expose.event<AccordionOpenRequest>('openChange');
-      const requestOpen = def.action<[string, boolean, string?], boolean>(
+      const requestOpen = def.action<[string, boolean, string], boolean>(
         'requestOpen',
-        (run, value, open, reason) => {
+        (run, value, open, reason: string) => {
           const target = run.anatomy.order
             .partsOf(ACCORDION_FAMILY, 'item')
             .where('value', value)
@@ -112,7 +112,7 @@ export const asAccordionRoot: AsHook<AccordionRootHookResult> =
             : run.get(props.mode) === 'multiple'
               ? list.append(current, value)
               : [value];
-          if (!run.get(props.allowEmpty) && next.length === 0) return false;
+          if (!run.get(props.allowEmpty) && list.length(next) === 0) return false;
           if (run.get(props.openItems).kind === 'omitted') {
             run.set(registered, next);
             run.set(openItems, next);

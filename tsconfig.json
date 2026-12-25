@@ -216,6 +216,9 @@
       "@proto.ui/prototypes-base/drawer/footer/proto": [
         "packages/prototypes/base/src/drawer/footer.proto.ts"
       ],
+      "@proto.ui/prototypes-base/drawer/header/proto": [
+        "packages/prototypes/base/src/drawer/header.proto.ts"
+      ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
       ],

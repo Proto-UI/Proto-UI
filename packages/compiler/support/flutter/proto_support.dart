@@ -141,6 +141,48 @@ List<T> protoPartsWhereIn<T>(
 
 List<T> protoListAppend<T>(List<T> values, T item) => [...values, item];
 
+List<T> protoListConcat<T>(List<T> left, List<T> right) => [...left, ...right];
+
+List<T> protoListRetain<T>(List<T> values, List<T> allowed) {
+  final keep = allowed.toSet();
+  return values.where((value) => keep.contains(value)).toList();
+}
+
+List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
+  final drop = blocked.toSet();
+  return values.where((value) => !drop.contains(value)).toList();
+}
+
+List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
+    parts.map(read).toList();
+
+bool _isWholeNumber(double value) =>
+    !value.isNaN && !value.isInfinite && value == value.truncateToDouble();
+
+/// The ordered-part index `delta` away from [fromIndex], matching the JavaScript helper.
+double protoPartsStep<T>(
+  List<T> parts,
+  double fromIndex,
+  double delta,
+  bool wrap,
+) {
+  if (!_isWholeNumber(fromIndex) || !_isWholeNumber(delta)) {
+    throw RangeError(
+      '[Authoring] OrderedParts.step requires integer fromIndex and delta',
+    );
+  }
+  final length = parts.length;
+  if (length <= 0) return -1.0;
+  if (fromIndex < 0 || fromIndex >= length) {
+    return delta >= 0 ? 0.0 : (length - 1).toDouble();
+  }
+  final from = fromIndex.toInt();
+  final step = delta.toInt();
+  if (wrap) return ((((from + step) % length) + length) % length).toDouble();
+  final next = from + step;
+  return (next < 0 ? 0 : (next >= length ? length - 1 : next)).toDouble();
+}
+
 List<T> protoListTake<T>(List<T> values, double count) {
   if (count.isNaN || count <= 0) return <T>[];
   if (count.isInfinite) return List<T>.of(values);
@@ -263,6 +305,9 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
       !identical(old.token, token) || !spec.same(old.snapshot, snapshot);
 }
 
+final Expando<String> _partIds = Expando<String>('proto.partId');
+int _partSerial = 0;
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -275,6 +320,16 @@ final class ProtoParts<T extends Object> {
   void join(BuildContext at, T part, {String? Function()? key}) =>
       _members[part] = (at: at, key: key);
   void leave(T part) => _members.remove(part);
+
+  /// The stable identity of a joined [part], or empty when it is not mounted here.
+  String idOfSelf(T part) {
+    if (!_members.containsKey(part)) return '';
+    final known = _partIds[part];
+    if (known != null) return known;
+    final id = 'pui-part-${++_partSerial}';
+    _partIds[part] = id;
+    return id;
+  }
 
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
   /// building has moved the widgets, and not yet the elements.

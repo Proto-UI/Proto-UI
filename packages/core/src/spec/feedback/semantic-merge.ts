@@ -1,7 +1,7 @@
 import { isPlaceholderColorTokenV0 } from './placeholder.ts';
 
 const PREFIXES_V0 =
-  /* @__PURE__ */ 'bg- p- px- py- pt- pr- pb- pl- m- mx- my- mt- mr- mb- ml- w- h- min-w- min-h- max-w- max-h- justify- items- content- cursor- opacity- shadow- tracking- transition- duration- ease- rounded'.split(
+  /* @__PURE__ */ 'bg- p- px- py- pt- pr- pb- pl- ps- pe- gap-x- gap-y- gap- leading- m- mx- my- mt- mr- mb- ml- w- h- min-w- min-h- max-w- max-h- justify- items- content- cursor- opacity- shadow- tracking- transition- duration- ease- rounded'.split(
     ' '
   );
 

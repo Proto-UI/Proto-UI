@@ -978,8 +978,9 @@ mod __pui_generated {
                 false
             };
             let changed = if let Some(props) = pr {
+                let c = self.props.name != props.name;
                 self.props = props;
-                moved
+                moved || c
             } else {
                 sc.is_none() || moved
             };

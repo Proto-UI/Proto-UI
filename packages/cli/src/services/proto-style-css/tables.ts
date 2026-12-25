@@ -146,6 +146,8 @@ export function createStaticUtilities({
     'ease-linear': ['transition-timing-function: linear;'],
     'ease-out': ['transition-timing-function: cubic-bezier(0, 0, 0.2, 1);'],
     'rotate-0': ['rotate: 0deg;'],
+    'rotate-90': ['rotate: 90deg;'],
+    '-rotate-90': ['rotate: -90deg;'],
     'rotate-180': ['rotate: 180deg;'],
     'list-none': ['list-style-type: none;'],
     'opacity-80': ['opacity: 0.8;'],

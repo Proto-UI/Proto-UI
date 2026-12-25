@@ -332,6 +332,16 @@ export const list: ListOperations = Object.freeze({
   append: (values: readonly string[], item: string) => [...values, item],
   take: (values: readonly string[], count: number) =>
     Number.isNaN(count) || count <= 0 ? [] : values.slice(0, Math.trunc(count)),
+  length: (values: readonly string[]) => values.length,
+  concat: (left: readonly string[], right: readonly string[]) => [...left, ...right],
+  retain: (values: readonly string[], allowed: readonly string[]) => {
+    const keep = new Set(allowed);
+    return values.filter((value) => keep.has(value));
+  },
+  withoutAll: (values: readonly string[], blocked: readonly string[]) => {
+    const drop = new Set(blocked);
+    return values.filter((value) => !drop.has(value));
+  },
 });
 
 const OPTION_NONE = Object.freeze({ kind: 'none' as const });

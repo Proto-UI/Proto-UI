@@ -101,7 +101,7 @@ test('every recorded Flutter rejection is decided before the Dart printer', () =
 
 test('unrecorded Flutter admission classes decline before the Dart printer with exact codes', () => {
   const localResponse = flutterLocalCounter();
-  localResponse.connections[0].event = 'key.down';
+  localResponse.connections[0].event = 'pointer.down';
   localResponse.behaviors.push({
     binding: { id: 'prevent', name: 'prevent', type: 'bool', source: localResponse.source },
     phase: 'pure',
@@ -207,7 +207,7 @@ test('unrecorded Flutter admission classes decline before the Dart printer with 
   duplicateHandle.actions[0].name = 'toString';
 
   const cases = [
-    [localResponse, undefined, 'host-lowering', /default of a global key event only/],
+    [localResponse, undefined, 'host-lowering', /default of a key event only/],
     [
       nestedPresence,
       undefined,

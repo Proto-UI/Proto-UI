@@ -25,12 +25,17 @@ function wrapAccessibleCapability(
   const disabled = capInputExpr(lowered, cap, 'disabled');
   const checkedInput = cap.inputs.find((input) => input.name === 'checked');
   const checked = capInputExpr(lowered, cap, 'checked');
+  const level = capInputExpr(lowered, cap, 'level');
   const readOnly = capInputExpr(lowered, cap, 'readOnly');
   const required = capInputExpr(lowered, cap, 'required');
   const expanded = capInputExpr(lowered, cap, 'expanded');
   const selected = capInputExpr(lowered, cap, 'selected');
   const valueText = capInputExpr(lowered, cap, 'valueText');
   if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
+  if (cap.meta?.role === 'heading') {
+    if (level) args.push(named('headingLevel', call(member(level, 'toInt'))));
+    else args.push(named('header', { kind: 'bool', value: true }));
+  }
   if (cap.meta?.role === 'group')
     args.push(
       named('container', { kind: 'bool', value: true }),

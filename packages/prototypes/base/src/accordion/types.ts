@@ -45,7 +45,7 @@ export interface AccordionRootHookResult {
   readonly openCount: DerivedHandle<number>;
   readonly orientation: PropHandle<'vertical' | 'horizontal'>;
   readonly direction: PropHandle<'ltr' | 'rtl'>;
-  readonly requestOpen: ActionHandle<[string, boolean, string?], boolean>;
+  readonly requestOpen: ActionHandle<[string, boolean, string], boolean>;
   readonly openChange: EventHandle<AccordionOpenRequest>;
 }
 export interface AccordionItemProps {
@@ -78,6 +78,8 @@ export interface AccordionTriggerHookResult {
   readonly expanded: DerivedHandle<boolean>;
   readonly disabled: StateHandle<boolean>;
   readonly collapseBlocked: DerivedHandle<boolean>;
+  /** The Root reads from right to left. */
+  readonly rtl: StateHandle<boolean>;
   readonly hovered: StateHandle<boolean>;
   readonly pressed: StateHandle<boolean>;
   readonly focused: Focusable['focused'];

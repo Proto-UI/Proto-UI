@@ -334,6 +334,54 @@ const operators: Record<Exclude<BinOp, 'eq' | 'neq'>, ts.BinaryOperator> = {
   concat: ts.SyntaxKind.PlusToken,
 };
 
+const filterTextList =
+  (keep: boolean) =>
+  ([values, other]: readonly ts.Expression[]) => {
+    const parameter = (name: string) =>
+      f.createParameterDeclaration(
+        undefined,
+        undefined,
+        f.createIdentifier(name),
+        undefined,
+        readonlyArray(scalarType('text'))
+      );
+    const includes = call(member(identifier('__other'), 'includes'), [f.createIdentifier('entry')]);
+    const test = keep
+      ? includes
+      : f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, includes);
+    const body = call(member(identifier('__values'), 'filter'), [
+      f.createArrowFunction(
+        undefined,
+        undefined,
+        [
+          f.createParameterDeclaration(
+            undefined,
+            undefined,
+            f.createIdentifier('entry'),
+            undefined,
+            undefined
+          ),
+        ],
+        undefined,
+        f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+        test
+      ),
+    ]);
+    return call(
+      f.createParenthesizedExpression(
+        f.createArrowFunction(
+          undefined,
+          undefined,
+          [parameter('__values'), parameter('__other')],
+          undefined,
+          f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+          body
+        )
+      ),
+      [values!, other!]
+    );
+  };
+
 // All Web targets have these operations. Each operand occurs once, in source order.
 const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Expression> = {
   'clock.now': () => call(member(identifier('performance'), 'now')),
@@ -413,6 +461,11 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
         call(member(identifier('Math'), 'trunc'), [count!]),
       ]),
     ]),
+  'list.length': ([values]) => member(values!, 'length'),
+  'list.concat': ([left, right]) =>
+    f.createArrayLiteralExpression([f.createSpreadElement(left!), f.createSpreadElement(right!)]),
+  'list.retain': filterTextList(true),
+  'list.withoutAll': filterTextList(false),
 };
 export const hasTsOperation = (operation: string) => Object.hasOwn(expressions, operation);
 

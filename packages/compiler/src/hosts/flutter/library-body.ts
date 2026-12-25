@@ -457,6 +457,16 @@ function buildBodyDartHost(
       return role === undefined ? own.role.member : own.family.roles.get(role)!.member;
     },
     self: partSelf,
+    idOfSelf: (id) => {
+      const own = familyOf(id);
+      const parts = member(
+        own.root ? name(own.at) : member(name(own.at), 'maybeParts'),
+        own.role.member,
+        !own.root
+      );
+      const ownId = call(member(parts, 'idOfSelf', !own.root), [partSelf()]);
+      return own.root ? ownId : bin('??', ownId, { kind: 'string', value: '' });
+    },
     roving: () => name(roving),
     support: useSupport,
     alive: () => name('mounted'),

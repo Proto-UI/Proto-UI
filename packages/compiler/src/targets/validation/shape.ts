@@ -348,6 +348,11 @@ export function validateViewShape(
               validateViewTraversal(child, at);
           });
         }
+      } else if (kind === 'view-choice') {
+        viewText(node, 'selector', source, 'View choice requires a selector id.');
+        for (const key of ['whenTrue', 'whenFalse'] as const)
+          for (const child of viewItems(node, key, source, `Invalid view-choice ${key} children`))
+            validateViewTraversal(child, source);
       }
     });
   };

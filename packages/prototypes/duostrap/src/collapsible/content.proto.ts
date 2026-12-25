@@ -1,52 +1,31 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asCollapsibleContent } from '@proto.ui/prototypes-base/collapsible';
-import { asTransition } from '@proto.ui/prototypes-base/transition';
-import type {
-  DuostrapCollapsibleContentProps,
-  DuostrapCollapsibleContentExposes,
-} from './types';
 
 // P-DUOSTRAP-COLLAPSIBLE-CONTENT-BASE-INHERITANCE: Base is the only semantic owner.
-const collapsibleContent = definePrototype<
-  DuostrapCollapsibleContentProps,
-  DuostrapCollapsibleContentExposes
->({
+const collapsibleContent = definePrototype({
   name: 'duostrap-collapsible-content',
-  modules: asCollapsibleContent.modules,
   setup(def) {
-    const transition = asTransition();
-    const inherited = asCollapsibleContent();
-    inherited.bindPresence(transition);
-    transition.configure({
-      enterDuration: 350,
-      leaveDuration: 350,
-      interrupt: 'reverse',
-      completion: { kind: 'presentation', timeoutMs: 1000 },
-    });
-    def.feedback.style.presence({
-      owner: transition.presentationOwner,
-      closed: { blockSize: 0 },
-      entered: { blockSize: 'intrinsic' },
-      easing: [0.25, 0.1, 0.25, 1],
-    });
+    asCollapsibleContent();
+    const colorScheme = def.meta.preference('preference.colorScheme');
     // P-DUOSTRAP-COLLAPSIBLE-CONTENT-VISUAL-SAFETY: no fixed width/height or clipped long label.
-    def.feedback.style.use(
-      tw(
-        'block min-w-0 max-w-full text-foreground wrap-anywhere text-[14px] leading-[20px] border-[#e5e5e5]'
-      )
-    );
     def.rule({
-      when: (w) => w.meta('colorScheme').eq('dark'),
-      intent: (i) => i.feedback.style.use(tw('border-border')),
+      when: () => true,
+      style: tw(
+        'block min-w-0 max-w-full text-foreground wrap-anywhere text-[14px] leading-[20px] border-[#e5e5e5]'
+      ),
     });
-    return (renderer) =>
-      renderer.el(
+    def.rule({
+      when: (read) => read.get(colorScheme) === 'dark',
+      style: tw('border-border'),
+    });
+    return (r) =>
+      r.el(
         'div',
         {
-          // Only color inherits; the animated host keeps zero border width and padding.
+          // Only color inherits; the presence host keeps zero border width and padding.
           style: tw('border-t border-inherit px-[15px] py-[9px]'),
         },
-        renderer.slot()
+        [r.slot()]
       );
   },
 });

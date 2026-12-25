@@ -40,6 +40,7 @@ export const ACCORDION_ITEM_FAMILY = createAnatomyFamily('base-accordion-item', 
 
 export type AccordionContext = {
   openItems: string[];
+  openCount: number;
   disabled: boolean;
   allowEmpty: boolean;
   orientation: 'vertical' | 'horizontal';
@@ -59,27 +60,35 @@ export function normalizeItems(values: readonly string[], multiple: boolean): st
   return list.take(list.without(list.unique(values), ''), multiple ? 1000000000 : 1);
 }
 
-export function asReason(reason: string | undefined): AccordionReason {
+export function asReason(reason: string): AccordionReason {
   return reason === 'pointer' || reason === 'keyboard' ? reason : 'programmatic';
 }
 
 export function rejectDuplicateItems(run: ActionContext): void {
-  const items = run.anatomy.order.partsOf(ACCORDION_FAMILY, 'item');
-  for (let i = 0; i < items.length; i++) {
-    const value = items.at(i).get('value');
-    if (value === '' || items.where('value', value).length === 1) continue;
+  const values = run.anatomy.order.partsOf(ACCORDION_FAMILY, 'item').values('value');
+  if (list.contains(values, '') || list.length(list.unique(values)) !== list.length(values))
     throw Object.assign(new Error('Accordion Item values must be unique within a Root.'), {
       code: 'ACCORDION_DUPLICATE_VALUE',
     });
-  }
 }
 
-export function rejectDuplicateParts(
-  run: ActionContext,
-  role: 'heading' | 'trigger' | 'content'
-): void {
-  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, role).length <= 1) return;
-  throw Object.assign(new Error(`Accordion Item permits one ${role}.`), {
+export function rejectDuplicateHeading(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'heading').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one heading.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateTrigger(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'trigger').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one trigger.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateContent(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'content').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one content.'), {
     code: 'ACCORDION_DUPLICATE_PART',
   });
 }

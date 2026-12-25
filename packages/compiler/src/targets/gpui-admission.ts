@@ -415,6 +415,15 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
         [body.id]
       );
     for (const node of viewNodes(body.view)) {
+      if (
+        node.kind === 'view-choice' &&
+        [...node.whenTrue, ...node.whenFalse].some((branch) =>
+          [...viewNodes(branch)].some((inner) => inner.kind === 'text')
+        )
+      )
+        reject('host-lowering', node.source, 'GPUI: conditional text children are not supported.', [
+          body.id,
+        ]);
       if (node.kind === 'element' && node.tag === 'native-control')
         reject(
           'host-lowering',

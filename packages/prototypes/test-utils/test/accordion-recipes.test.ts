@@ -111,7 +111,7 @@ describe('Accordion component-specific recipe source closure', () => {
         expect(glyph).toBeNull();
       } else {
         expect(glyph!.getAttribute('width')).toBe(
-          family === 'brutalist' ? '20' : family === 'shadcn' ? '100%' : '16'
+          family === 'brutalist' ? '20' : family === 'shadcn' ? '100%' : '10'
         );
         expect(glyph!.getAttribute('aria-hidden')).toBe('true');
         const frame = glyph!.parentElement!;

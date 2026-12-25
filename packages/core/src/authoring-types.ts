@@ -56,6 +56,10 @@ export interface ListOperations {
   without(values: readonly string[], item: string): string[];
   append(values: readonly string[], item: string): string[];
   take(values: readonly string[], count: number): string[];
+  length(values: readonly string[]): number;
+  concat(left: readonly string[], right: readonly string[]): string[];
+  retain(values: readonly string[], allowed: readonly string[]): string[];
+  withoutAll(values: readonly string[], blocked: readonly string[]): string[];
 }
 
 export type PreferenceKey = AuthoringPreferenceKey;
@@ -156,6 +160,7 @@ export interface OrderedParts<R extends PartRole> {
     state: K,
     values: readonly Scalar[RoleStates<R>[K]][]
   ): OrderedParts<R>;
+  values<K extends RoleStateKeysOf<R, 'string'>>(state: K): readonly string[];
   indexOfState<K extends keyof RoleStates<R> & string>(
     state: K,
     value: Scalar[RoleStates<R>[K]]
@@ -954,6 +959,11 @@ export interface Definition {
 
 export type AuthoringTemplateNode = CoreTemplateNode | SvgTemplateNode;
 export type SvgNode = SvgTemplateNode;
+type AuthoringTemplateChildInput =
+  | string
+  | AuthoringTemplateNode
+  | null
+  | readonly AuthoringTemplateChildInput[];
 
 export interface Renderer extends ReadContext {
   nativeControl(): AuthoringTemplateNode;
@@ -962,7 +972,7 @@ export interface Renderer extends ReadContext {
   el(
     tag: string,
     options?: { tabIndex?: number; style?: ReadValue<StyleTokens>; disabled?: boolean },
-    children?: readonly (string | AuthoringTemplateNode)[]
+    children?: readonly AuthoringTemplateChildInput[]
   ): AuthoringTemplateNode;
   child<const P extends object & { [K in keyof P]: Scalar[PartScalar] | readonly string[] }>(
     proto: Prototype,
