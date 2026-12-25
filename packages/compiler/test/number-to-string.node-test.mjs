@@ -753,10 +753,12 @@ export default definePrototype({
     });
     const unique = def.derive('unique', read => list.unique(read.get(props.values)));
     const without = def.derive('without', read => list.without(read.get(props.values), ''));
+    const appended = def.derive('appended', read => list.append(read.get(props.values), read.get(props.item)));
     const taken = def.derive('taken', read => list.take(read.get(props.values), 2));
     const hasItem = def.derive('hasItem', read => list.contains(read.get(props.values), read.get(props.item)));
     def.expose.state('unique', unique);
     def.expose.state('without', without);
+    def.expose.state('appended', appended);
     def.expose.state('taken', taken);
     def.expose.state('hasItem', hasItem);
     return (r) => r.el('div', {}, [r.slot()]);
@@ -768,7 +770,7 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
   const ir = produce(LIST_OPERATIONS_SOURCE, 'PortableListOps');
   assert.doesNotThrow(() => validateComponent(ir));
   const serialized = JSON.stringify(ir);
-  for (const op of ['contains', 'unique', 'without', 'take']) {
+  for (const op of ['contains', 'unique', 'without', 'append', 'take']) {
     assert.match(serialized, new RegExp(`"kind":"capOp","cap":"list","op":"${op}"`));
   }
   for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
@@ -779,22 +781,25 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /\.includes\(/, `${target} emits list.contains`);
       assert.match(code, /Array\.from\(new Set\(/, `${target} emits list.unique`);
       assert.match(code, /\.filter\(/, `${target} emits list.without`);
+      assert.match(code, /\.\.\./, `${target} emits list.append`);
       assert.match(code, /\.slice\(/, `${target} emits list.take`);
       assert.match(code, /Math\.trunc\(/, `${target} list.take truncates positive counts`);
     } else if (target === 'flutter') {
       assert.match(code, /protoListUnique/, 'flutter emits protoListUnique');
       assert.match(code, /protoListWithout/, 'flutter emits protoListWithout');
+      assert.match(code, /protoListAppend/, 'flutter emits protoListAppend');
       assert.match(code, /protoListTake/, 'flutter emits protoListTake');
     } else if (target === 'gpui') {
       assert.match(code, /p::list_contains/, 'gpui emits p::list_contains');
       assert.match(code, /p::list_unique/, 'gpui emits p::list_unique');
       assert.match(code, /p::list_without/, 'gpui emits p::list_without');
+      assert.match(code, /p::list_append/, 'gpui emits p::list_append');
       assert.match(code, /p::list_take/, 'gpui emits p::list_take');
     }
   }
 });
 
-test('Web list.take and list.without match portable list semantics and evaluate operands once', () => {
+test('Web list.take, list.without, and list.append match portable list semantics and evaluate operands once', () => {
   const unused = () => {
     throw new Error('unused lowering operation');
   };
@@ -864,5 +869,29 @@ test('Web list.take and list.without match portable list semantics and evaluate 
     order,
     ['values', 'item'],
     'list.without evaluates values then item left-to-right'
+  );
+
+  const appendRun = compileRunner('append', [probeCall('probeValues'), probeCall('probeItem')]);
+  const appendOrder = [];
+  let appendItemCalls = 0;
+  const appendResult = appendRun(
+    () => {
+      appendOrder.push('values');
+      return values;
+    },
+    () => 0,
+    () => {
+      appendOrder.push('item');
+      appendItemCalls += 1;
+      return 'a';
+    }
+  );
+  assert.deepEqual(appendResult, list.append(values, 'a'));
+  assert.deepEqual(appendResult, ['', 'a', 'b', 'a', 'c', 'a']);
+  assert.equal(appendItemCalls, 1, 'list.append evaluates the item operand exactly once');
+  assert.deepEqual(
+    appendOrder,
+    ['values', 'item'],
+    'list.append evaluates values then item left-to-right'
   );
 });

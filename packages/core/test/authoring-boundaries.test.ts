@@ -98,6 +98,7 @@ describe('authoring input and publication boundaries', () => {
     expect(list.contains(values, 'z')).toBe(false);
     expect(list.unique(values)).toEqual(['', 'a', 'b']);
     expect(list.without(values, '')).toEqual(['a', 'b', 'a']);
+    expect(list.append(values, 'c')).toEqual(['', 'a', 'b', 'a', 'c']);
     expect(list.take(values, 2)).toEqual(['', 'a']);
     expect(list.take(values, 0)).toEqual([]);
     expect(list.take(values, -1)).toEqual([]);

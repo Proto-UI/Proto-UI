@@ -115,6 +115,8 @@ export function lowerCapOpExpr(
     if (e.op === 'unique') return call(name(ctx.host.support('protoListUnique')), [values]);
     if (e.op === 'without')
       return call(name(ctx.host.support('protoListWithout')), [values, sub(e.args[1]!)]);
+    if (e.op === 'append')
+      return call(name(ctx.host.support('protoListAppend')), [values, sub(e.args[1]!)]);
     if (e.op === 'take')
       return call(name(ctx.host.support('protoListTake')), [values, sub(e.args[1]!)]);
   }
