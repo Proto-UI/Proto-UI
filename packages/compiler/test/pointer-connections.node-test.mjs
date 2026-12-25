@@ -479,6 +479,23 @@ test('bindPress resolves blur and outside release listeners from the current own
   signal.abort();
 });
 
+test('a touch press focuses its element before it commits, unless pointerdown was prevented', () => {
+  for (const defaultPrevented of [false, true]) {
+    const realm = makeRealm();
+    const element = makePressTarget();
+    element.ownerDocument = realm;
+    element.focus = () => (realm.activeElement = element);
+    const signal = new AbortController();
+    let focused;
+    bindPress(element, signal.signal, { commit: [() => (focused = realm.activeElement)] });
+    const touch = { ...pointerEvent(7, [element]), pointerType: 'touch', defaultPrevented };
+    emitPress(element, 'pointerdown', touch);
+    emitPress(element, 'pointerup', { ...touch, defaultPrevented: false });
+    assert.equal(focused, defaultPrevented ? undefined : element);
+    signal.abort();
+  }
+});
+
 test('bindPress pins keyboard confirmation points, repeat policy, ok() gating and click fallback', () => {
   const target = makePressTarget();
   const element = {
