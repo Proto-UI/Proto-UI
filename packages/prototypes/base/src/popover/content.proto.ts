@@ -15,6 +15,7 @@ import {
 } from '../behaviors/overlay-presence';
 import { POPOVER_CONTEXT, POPOVER_FAMILY, type PopoverOpenFocusReason } from './authoring';
 
+export type { OverlayPresence };
 export type PopoverContent = OverlayPresence & {
   open: DerivedHandle<boolean>;
   side: DerivedHandle<'top' | 'right' | 'bottom' | 'left'>;

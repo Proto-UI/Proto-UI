@@ -72,6 +72,8 @@ describe('module-positioning: Floating UI host', () => {
     expect(floating.style.getPropertyValue('--proto-ui-anchor-height')).toBe('20px');
     expect(floating.style.getPropertyValue('--proto-ui-available-width')).toMatch(/px$/);
     expect(floating.style.getPropertyValue('--proto-ui-available-height')).toMatch(/px$/);
+    // The middle of the anchor, on the edge next to it.
+    expect(floating.style.getPropertyValue('--proto-ui-transform-origin')).toBe('25px 0%');
     expect(snapshots.at(-1)).toEqual({ side: 'bottom', align: 'start', strategy: 'fixed' });
 
     lease.update({

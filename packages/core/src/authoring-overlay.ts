@@ -19,6 +19,8 @@ type Def = DefHandle<PropsBaseType>;
 type Run = RunHandle<PropsBaseType>;
 type OverlayPort = {
   setViewActive(active: boolean): void;
+  /** The host keeps the closed view in its place, out of sight, instead of taking it away. */
+  markPresenceBound(): void;
   reconcileViewResourcesAfterCallback(): void;
 };
 type Options<K extends 'overlay' | 'positioning' | 'boundary' | 'presence'> = Parameters<
@@ -118,6 +120,7 @@ export function createOverlaySurface(host: OverlayHost) {
       layered = true;
       const portal = given(options.portal, (next) => overlay?.setPortal(next)) ?? true;
       overlay?.configure({ portal, restore: 'none', entry: 'manual' });
+      if (presence) port?.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
       if (role !== undefined) {
@@ -207,6 +210,7 @@ export function createOverlaySurface(host: OverlayHost) {
         (phase) => host.sampled(options, { generation: 0, revision: 0, phase }),
         options.until === 'motion' ? host.motionSettled : undefined
       ));
+      if (layered) port?.markPresenceBound();
       def.lifecycle.onMounted?.(() => current.mounted(true));
       def.lifecycle.onUnmounted(() => current.mounted(false));
       host.sync(

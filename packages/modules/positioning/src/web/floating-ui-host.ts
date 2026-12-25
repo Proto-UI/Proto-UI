@@ -265,6 +265,21 @@ function middlewareFor(
       },
     })
   );
+  middleware.push({
+    name: 'growthOrigin',
+    fn({ x, y, placement, rects: { reference, floating } }) {
+      if (!isCurrent()) return {};
+      const { side } = fromPlacement(placement);
+      const along = (start: number, size: number, own: number, room: number) =>
+        `${Math.min(room, Math.max(0, start + size / 2 - own))}px`;
+      const origin =
+        side === 'top' || side === 'bottom'
+          ? `${along(reference.x, reference.width, x, floating.width)} ${side === 'top' ? '100%' : '0%'}`
+          : `${side === 'left' ? '100%' : '0%'} ${along(reference.y, reference.height, y, floating.height)}`;
+      projected.write('--proto-ui-transform-origin', origin);
+      return {};
+    },
+  });
   return middleware;
 }
 

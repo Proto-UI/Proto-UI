@@ -1,15 +1,16 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { setupPopoverContent } from '@proto.ui/prototypes-base/popover/content/proto';
+import { setupAnchoredPanelMotion } from '../panel-motion';
 
 const datePickerContent = definePrototype({
   name: 'liquid-glass-date-picker-content',
   setup(def) {
-    const { open, transitionState } = setupPopoverContent(def, {
+    const panel = setupPopoverContent(def, {
       side: 'bottom',
       sideOffset: 4,
-      enterDuration: 150,
-      leaveDuration: 150,
+      until: 'motion',
     });
+    setupAnchoredPanelMotion(def, panel);
     const props = def.props.define({
       material: {
         type: 'enum',
@@ -18,7 +19,6 @@ const datePickerContent = definePrototype({
         empty: 'fallback',
       },
     });
-    const reducedMotion = def.meta.preference('preference.reducedMotion');
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     // Floating layer with concentric corners and a quiet inner rim.
     def.rule({
@@ -28,25 +28,7 @@ const datePickerContent = definePrototype({
       ),
     });
     def.rule({
-      when: (read) =>
-        read.get(open) &&
-        read.get(transitionState) === 'entering' &&
-        read.get(reducedMotion) === 'no-preference',
-      style: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
-    });
-    def.rule({
-      when: (read) =>
-        !read.get(open) &&
-        read.get(transitionState) === 'leaving' &&
-        read.get(reducedMotion) === 'no-preference',
-      style: tw('animate-out fade-out-0 zoom-out-95 duration-150'),
-    });
-    def.rule({
-      when: (read) => read.get(reducedMotion) === 'reduce',
-      style: tw('animate-none transition-none'),
-    });
-    def.rule({
-      when: (read) => read.get(open) && read.get(props.material) === 'auto',
+      when: (read) => read.get(panel.isPresent) && read.get(props.material) === 'auto',
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
     return (r) => r.el('div', {}, [r.slot()]);

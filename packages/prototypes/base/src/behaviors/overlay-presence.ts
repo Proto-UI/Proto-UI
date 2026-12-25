@@ -1,8 +1,8 @@
 import type { Definition, DerivedHandle, PresenceSample } from '@proto.ui/core/authoring';
 import type { TransitionState } from '../transition/types';
 
-/** How a layer enters and leaves, in milliseconds. */
-export type OverlayTiming = { enterDuration: number; leaveDuration: number };
+/** How long a layer enters and leaves, in milliseconds, or as long as its `def.view.motion`. */
+export type OverlayTiming = { enterDuration: number; leaveDuration: number } | { until: 'motion' };
 
 export type OverlayPresence = {
   transitionState: DerivedHandle<TransitionState>;
@@ -25,8 +25,6 @@ export function setupOverlayPresence(
 ): OverlayPresence {
   const props = def.props.define({
     appear: { type: 'boolean', default: false, empty: 'fallback' },
-    enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
-    leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
   });
   const events = {
     beforeEnter: def.expose.event<void>('beforeEnter'),
@@ -40,10 +38,6 @@ export function setupOverlayPresence(
   });
   const state = def.state.define<TransitionState>('phase', {
     initialize: (read) => (read.get(open) && !read.get(props.appear) ? 'entered' : 'closed'),
-  });
-  const duration = def.derive<number>('phaseDuration', (read) => {
-    if (read.get(still)) return 0;
-    return read.get(open) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
   });
   const sample = def.action<[PresenceSample], void>('phaseChanged', (run, { phase }) => {
     if (run.get(still) && phase !== 'unmounting') {
@@ -59,7 +53,19 @@ export function setupOverlayPresence(
     if (phase === 'unmounting') run.emit(events.beforeLeave, undefined);
     if (phase === 'absent') run.emit(events.afterLeave, undefined);
   });
-  def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
+  if ('until' in timing) {
+    def.view.presence({ present: open, mode: 'transition', until: 'motion', onSample: sample });
+  } else {
+    const lengths = def.props.define({
+      enterDuration: { type: 'number', default: timing.enterDuration, empty: 'fallback' },
+      leaveDuration: { type: 'number', default: timing.leaveDuration, empty: 'fallback' },
+    });
+    const duration = def.derive<number>('phaseDuration', (read) => {
+      if (read.get(still)) return 0;
+      return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
+    });
+    def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
+  }
   const transitionState = def.derive<TransitionState>('transitionState', (read) => read.get(state));
   const isPresent = def.derive<boolean>('isPresent', (read) => read.get(state) !== 'closed');
   def.expose.state('transitionState', transitionState);
