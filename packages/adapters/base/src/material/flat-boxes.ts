@@ -259,8 +259,12 @@ export function createFlatBoxes(
   }
 
   /** The stacking contexts and positioned boxes that hold the element, from the outside. */
+  const layered = new Map<Element, Array<{ level: number; node: Element }>>();
   function layers(element: Element) {
+    const known = layered.get(element);
+    if (known) return known;
     const key: Array<{ level: number; node: Element }> = [];
+    layered.set(element, key);
     let context = 0;
     for (const node of chain(element).reverse()) {
       const css = style(node);

@@ -7,6 +7,7 @@ export const READY_ROUTES = Object.freeze([
   '/en/test/style-isolation/',
   '/en/test/liquid-glass-state-controls/',
   '/en/test/liquid-glass-portal/',
+  '/en/ui-libraries/liquid-glass/slider/',
   '/en/ui-libraries/shadcn/select/',
   '/en/ui-libraries/brutalist/components/button/',
   '/en/ui-libraries/brutalist/components/dialog/',
@@ -73,6 +74,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
+  'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
   'packages/adapters/web-component/test/shadow-focus-eligibility.browser.test.ts',
@@ -230,6 +232,7 @@ export function assertBrowserInventory(
 export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
+  'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts': 40,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts': 47,
