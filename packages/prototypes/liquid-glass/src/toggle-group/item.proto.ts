@@ -1,5 +1,5 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import { asToggleGroupItem } from '@proto.ui/prototypes-base/toggle-group';
+import { definePrototype, tw, type ActionContext } from '@proto.ui/core/authoring';
+import { asToggleGroupItem } from '@proto.ui/prototypes-base/toggle-group/item/proto';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import type {
   LiquidGlassToggleGroupItemExposes,
@@ -7,6 +7,9 @@ import type {
   LiquidGlassToggleGroupSize,
 } from './types';
 import { TOGGLE_GROUP_VISUAL_CONTEXT } from './visual';
+
+const VARIANTS = ['regular', 'prominent'] as const;
+const SIZES = ['default', 'sm', 'lg'] as const;
 
 const SIZE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
   sm: 'px-2.5 py-1 text-xs',
@@ -18,128 +21,126 @@ const SIZE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
  * Horizontal capsules use `rounded-full`; vertical segments use concentric
  * `rounded-xl` (12px) inside the Root's `rounded-2xl` (16px) + `p-1` (4px) frame.
  */
-export default definePrototype<LiquidGlassToggleGroupItemProps, LiquidGlassToggleGroupItemExposes>({
+export default definePrototype({
   name: 'liquid-glass-toggle-group-item',
-  modules: asToggleGroupItem.modules,
   setup(def) {
-    def.props.define({
-      variant: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
-      size: { type: 'enum', options: ['default', 'sm', 'lg'], empty: 'fallback' },
+    const props = def.props.define({
+      variant: { type: 'enum', options: VARIANTS, optional: true },
+      size: { type: 'enum', options: SIZES, optional: true },
     });
-    const behavior = asToggleGroupItem();
-    const state = behavior.stateHandles;
-    if (!state) throw new Error('[liquid-glass-toggle-group] Item state unavailable.');
-    const { active, disabled, focusVisible } = state;
-    const hovered = def.state.bool('liquidGlassToggleGroupHovered', false);
-    const axis = def.state.string('liquidGlassToggleGroupAxis', 'horizontal');
-    const resolvedVariant = def.state.string('liquidGlassToggleGroupVariant', 'regular');
-    const resolvedSize = def.state.string('liquidGlassToggleGroupSize', 'default');
+    const { active, disabled, focusVisible } = asToggleGroupItem();
+    const visual = def.context.consumeOptional(TOGGLE_GROUP_VISUAL_CONTEXT);
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const hovered = def.state.define<boolean>('liquidGlassToggleGroupHovered', {
+      initialize: () => false,
+    });
+    const axis = def.state.define<string>('liquidGlassToggleGroupAxis', {
+      initialize: () => 'horizontal',
+    });
+    const resolvedVariant = def.state.define<string>('liquidGlassToggleGroupVariant', {
+      initialize: () => 'regular',
+    });
+    const resolvedSize = def.state.define<string>('liquidGlassToggleGroupSize', {
+      initialize: () => 'default',
+    });
 
-    const clearHover = () => hovered.set(false, 'liquid glass toggle group item hover reset');
-    def.event.on('pointer.enter', () => {
-      if (!disabled.get()) hovered.set(true, 'liquid glass toggle group item hover enter');
+    const applyVisual = (run: ActionContext) => {
+      const consumed = run.get(visual);
+      const ctx = consumed.kind === 'some' ? consumed.value : undefined;
+      run.set(axis, ctx?.orientation ?? 'horizontal');
+      const ownVariant = run.get(props.variant);
+      run.set(
+        resolvedVariant,
+        ownVariant.kind === 'present' ? ownVariant.value : (ctx?.variant ?? 'regular')
+      );
+      const ownSize = run.get(props.size);
+      run.set(resolvedSize, ownSize.kind === 'present' ? ownSize.value : (ctx?.size ?? 'default'));
+    };
+    const syncVisual = def.action('syncVisual', (run) => applyVisual(run));
+    const clearPointer = def.action('clearPointer', (run) => {
+      run.set(hovered, false);
     });
-    def.event.on('pointer.leave', clearHover);
-    def.event.on('pointer.cancel', clearHover);
-    def.lifecycle.onUnmounted(clearHover);
-    if ('watch' in disabled) {
-      disabled.watch((_run, event) => {
-        if (event.type === 'next' && event.next) clearHover();
+    const clearDisabledPointer = def.action('clearDisabledPointer', (run) => {
+      if (run.get(disabled)) run.set(hovered, false);
+    });
+
+    def.observe([visual, props.variant, props.size], syncVisual);
+    def.lifecycle.onCreated(syncVisual);
+    def.lifecycle.onUnmounted(clearPointer);
+
+    def.event.on(
+      'pointer.enter',
+      def.action('onPointerEnter', (run) => {
+        if (!run.get(disabled)) run.set(hovered, true);
+      })
+    );
+    def.event.on('pointer.leave', clearPointer);
+    def.event.on('pointer.cancel', clearPointer);
+    def.observe(disabled, clearDisabledPointer);
+
+    def.rule({
+      when: () => true,
+      style: tw(
+        'border border-transparent inline-flex min-w-0 items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none cursor-pointer outline-none bg-transparent text-secondary-foreground transition-colors duration-150'
+      ),
+    });
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('transition-none'),
+    });
+    def.rule({
+      when: (read) => read.get(axis) === 'horizontal',
+      style: tw('rounded-full'),
+    });
+    def.rule({
+      when: (read) => read.get(axis) === 'vertical',
+      style: tw('rounded-xl'),
+    });
+    for (let i = 0; i < SIZES.length; i++) {
+      const size = SIZES[i]!;
+      def.rule({
+        when: (read) => read.get(resolvedSize) === size,
+        style: tw(SIZE_TOKENS[size]),
       });
     }
-
-    const syncVisual = (run: RunHandle<LiquidGlassToggleGroupItemProps>) => {
-      const ctx = run.context.tryRead(TOGGLE_GROUP_VISUAL_CONTEXT);
-      const props = run.props.get();
-      axis.set(ctx?.orientation ?? 'horizontal', 'liquid glass toggle group observed axis');
-      resolvedVariant.set(
-        props.variant ?? ctx?.variant ?? 'regular',
-        'liquid glass toggle group observed variant'
-      );
-      resolvedSize.set(
-        props.size ?? ctx?.size ?? 'default',
-        'liquid glass toggle group observed size'
-      );
-    };
-    def.context.trySubscribe(TOGGLE_GROUP_VISUAL_CONTEXT, syncVisual);
-    def.props.watch(['variant', 'size'], syncVisual);
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-
-    def.feedback.style.use(
-      tw(
-        'border border-transparent inline-flex min-w-0 items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none cursor-pointer outline-none bg-transparent text-secondary-foreground transition-colors duration-150'
-      )
-    );
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(hovered) && !read.get(active) && !read.get(disabled),
+      style: tw('bg-muted/80 text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(axis).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('rounded-full')),
+      when: (read) =>
+        read.get(active) && !read.get(disabled) && read.get(resolvedVariant) === 'regular',
+      style: tw('bg-primary text-primary-foreground shadow-sm'),
     });
     def.rule({
-      when: (w) => w.state(axis).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('rounded-xl')),
-    });
-    (Object.keys(SIZE_TOKENS) as LiquidGlassToggleGroupSize[]).forEach((size) => {
-      def.rule({
-        when: (w) => w.state(resolvedSize).eq(size),
-        intent: (i) => i.feedback.style.use(tw(SIZE_TOKENS[size])),
-      });
+      when: (read) =>
+        read.get(active) &&
+        !read.get(disabled) &&
+        !read.get(focusVisible) &&
+        read.get(resolvedVariant) === 'regular',
+      style: tw('ring-1 ring-inset ring-foreground/15'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(hovered).eq(true), w.state(active).eq(false), w.state(disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-muted/80 text-foreground')),
+      when: (read) =>
+        read.get(active) && !read.get(disabled) && read.get(resolvedVariant) === 'prominent',
+      style: tw('bg-primary text-primary-foreground shadow-md'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(active).eq(true),
-          w.state(disabled).eq(false),
-          w.state(resolvedVariant).eq('regular')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground shadow-sm')),
+      when: (read) =>
+        read.get(active) &&
+        !read.get(disabled) &&
+        !read.get(focusVisible) &&
+        read.get(resolvedVariant) === 'prominent',
+      style: tw('ring-1 ring-inset ring-foreground/20'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(active).eq(true),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false),
-          w.state(resolvedVariant).eq('regular')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/15')),
+      when: (read) => read.get(focusVisible),
+      style: tw(COMMAND_FOCUS),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(active).eq(true),
-          w.state(disabled).eq(false),
-          w.state(resolvedVariant).eq('prominent')
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-primary text-primary-foreground shadow-md')),
+      when: (read) => read.get(disabled),
+      style: tw(COMMAND_DISABLED, 'bg-muted text-muted-foreground'),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(active).eq(true),
-          w.state(disabled).eq(false),
-          w.state(focusVisible).eq(false),
-          w.state(resolvedVariant).eq('prominent')
-        ),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-inset ring-foreground/20')),
-    });
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} bg-muted text-muted-foreground`)),
-    });
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

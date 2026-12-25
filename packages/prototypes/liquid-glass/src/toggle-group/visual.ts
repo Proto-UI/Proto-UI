@@ -1,4 +1,4 @@
-import { createContextKey } from '@proto.ui/core';
+import { createContextKey } from '@proto.ui/core/authoring';
 import type { LiquidGlassToggleGroupSize, LiquidGlassToggleGroupVariant } from './types';
 
 export type LiquidGlassToggleGroupVisualContext = {
