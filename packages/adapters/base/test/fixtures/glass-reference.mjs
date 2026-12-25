@@ -41,7 +41,19 @@ export function blur({ width, height, pixels }, sigma) {
   return down.map((value) => value / 255);
 }
 
-export function reference({ scene, x, y, width, height, radius, scale, scheme, variant, tint }) {
+export function reference({
+  scene,
+  x,
+  y,
+  width,
+  height,
+  radius,
+  scale,
+  scheme,
+  variant,
+  tint,
+  view,
+}) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
   const local = blur(scene, sizes.blur * scale);
@@ -109,7 +121,7 @@ export function reference({ scene, x, y, width, height, radius, scale, scheme, v
       depths[row * columns + column] = depth;
       if (variant === 'lens') {
         const at = (image) => (dx, dy) => sample(image, x + width / 2 + dx, y + height / 2 + dy);
-        const seen = lens({ width, height, radius }, place, at(raw), at(local));
+        const seen = lens({ width, height, radius }, place, at(raw), at(local), view);
         colours.set(seen, 3 * (row * columns + column));
         continue;
       }

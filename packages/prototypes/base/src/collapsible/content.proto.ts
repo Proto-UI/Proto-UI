@@ -16,7 +16,12 @@ export const asCollapsibleContent: AsHook<CollapsibleContentHandles> =
         def.action('rejectDuplicateContent', (run) => rejectDuplicateCollapsibleContent(run))
       );
       asAccessible().part(COLLAPSIBLE_FAMILY, { key: 'content' });
-      return setupDisclosureContent(def, COLLAPSIBLE_CONTEXT);
+      const owner = def.context.consumeOptional(COLLAPSIBLE_CONTEXT);
+      const owned = def.derive('ownerOpen', (read) => {
+        const next = read.get(owner);
+        return next.kind === 'some' && next.value.open;
+      });
+      return setupDisclosureContent(def, owned, COLLAPSIBLE_CONTEXT);
     },
     projectHandle: projectDisclosureContent,
   });

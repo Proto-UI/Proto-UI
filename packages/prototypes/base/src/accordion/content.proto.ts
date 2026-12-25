@@ -17,7 +17,12 @@ export const asAccordionContent: AsHook<AccordionContentHandles> =
       accessible.relation('labelledBy', {
         target: { kind: 'part', family: ACCORDION_ITEM_FAMILY, role: 'trigger', key: 'panel' },
       });
-      return setupDisclosureContent(def, ACCORDION_ITEM_CONTEXT);
+      const owner = def.context.consumeOptional(ACCORDION_ITEM_CONTEXT);
+      const owned = def.derive('ownerOpen', (read) => {
+        const next = read.get(owner);
+        return next.kind === 'some' && next.value.open;
+      });
+      return setupDisclosureContent(def, owned, ACCORDION_ITEM_CONTEXT);
     },
     projectHandle: projectDisclosureContent,
   });

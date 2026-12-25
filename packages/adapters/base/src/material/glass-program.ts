@@ -15,14 +15,24 @@ export type GlassFrame = Readonly<{
   variant: GlassVariant;
   /** How much larger the shape is shown than its element is laid out. A shadow grows with it. */
   zoom?: number;
+  /** The lens reads this many times as far from its middle, so that what it shows looks smaller. */
+  view?: readonly [number, number];
   /** The appearance that is painted. Small glass keeps it and does not turn. */
   scheme: 'light' | 'dark';
   /** Tinted glass is an opaque fill of this colour, channels from 0 to 1. A dark backdrop shades it in the light look. */
   tint?: readonly [number, number, number];
 }>;
-/** How far around a part its glass reads the backdrop, in px. The lens reads towards the middle. */
-export function glassReach(width: number, height: number, variant: GlassVariant): number {
-  if (variant === 'lens') return Math.ceil(3 * K.blurLens) + 1;
+/** How far around a part its glass reads the backdrop, in px. The lens bends towards the middle. */
+export function glassReach(
+  width: number,
+  height: number,
+  variant: GlassVariant,
+  view: readonly [number, number] = [1, 1]
+): number {
+  if (variant === 'lens') {
+    const beyond = Math.max(((view[0] - 1) * width) / 2, ((view[1] - 1) * height) / 2);
+    return Math.ceil(3 * K.blurLens + beyond) + 1;
+  }
   const side = Math.min(width, height);
   const small = side < K.turnSide;
   const rim = small ? K.rimOutsideSmall * side : K.rimOutsideLarge;
@@ -86,6 +96,7 @@ uniform float average;
 uniform bool dark;
 uniform bool clear;
 uniform bool lens;
+uniform vec2 view;
 uniform bool tinted;
 uniform vec3 tint;
 out vec4 color;
@@ -115,7 +126,7 @@ vec2 lensFrom(vec2 place, float inside, float side, float part) {
   vec2 inward;
   float near = clamp(1.0 - max(edge(at, inward), 0.0) / zone, 0.0, 1.0);
   float way = GLASS_LENS_REACH_LENS * side * (1.0 - sqrt(1.0 - near * near));
-  return (origin + size * 0.5 + at * GLASS_LENS_ZOOM + inward * way) / scene;
+  return (origin + size * 0.5 + (at * GLASS_LENS_ZOOM + inward * way) * view) / scene;
 }
 
 vec3 lensColour(vec2 place, float depth, vec2 inward, float side) {
@@ -507,6 +518,7 @@ function createRenderer(canvas: HTMLCanvasElement) {
       gl.uniform1i(glassing.at('dark'), scheme === 'dark' ? 1 : 0);
       gl.uniform1i(glassing.at('clear'), clearGlass ? 1 : 0);
       gl.uniform1i(glassing.at('lens'), lens ? 1 : 0);
+      gl.uniform2f(glassing.at('view'), ...(frame.view ?? ([1, 1] as const)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       counts.paints++;
       // In the same task as the draw, while the drawing buffer still holds it.
