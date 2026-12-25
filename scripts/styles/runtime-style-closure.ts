@@ -24,7 +24,6 @@ import {
   type ExposeStateWebPort,
 } from '@proto.ui/module-expose-state-web';
 import {
-  MATERIAL_PAINT_RESERVATION_CAP,
   OWNED_DECORATION_CAP,
   type FeedbackFacade,
   type FeedbackPort,
@@ -241,10 +240,7 @@ export async function collectFamilyRuntimeStyleClosure(
             [CONTEXT_INSTANCE_TOKEN_CAP, token],
             [CONTEXT_PARENT_CAP, (t: object) => parentOf.get(t) ?? null],
           ]);
-          wiring.attach('feedback', [
-            [OWNED_DECORATION_CAP, true],
-            [MATERIAL_PAINT_RESERVATION_CAP, true],
-          ]);
+          wiring.attach('feedback', [[OWNED_DECORATION_CAP, true]]);
           wiring.attach('native-link', [
             [
               NATIVE_LINK_HOST_CAP,

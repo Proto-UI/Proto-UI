@@ -335,7 +335,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
       ].includes(rootTag);
     const Component = runtime.forwardRef((props: ReactAdapterProps<Props>, ref: any) => {
       const rootRef = runtime.useRef<HTMLElement | null>(null);
-      const paintRefsRef = runtime.useRef(new Map<object, (el: HTMLElement | null) => void>());
       const warnedHostPropsRef = runtime.useRef(new Set<string>());
       // React reconciles native defaults and an input's submission name. Keep
       // both aligned with the Text Control patch that owns the physical editor.
@@ -761,7 +760,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
             renderTemplateToReact({ createElement: () => null }, children, {
               authoredChild,
               decoration,
-              paintRefs: null,
               nativeControl: hasNativeControl,
             });
             if (
@@ -926,7 +924,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
           }
           if (viewGenerationRef.current === viewGeneration) {
             viewGenerationRef.current += 1;
-            paintRefsRef.current.clear();
             pendingCommitRef.current = null;
             clearReadiness();
           }
@@ -1304,7 +1301,6 @@ export function createReactAdapter(runtimeInput: ReactRuntimeInput) {
         authoredChild,
         slot: props.children,
         decoration: renderCommit.decoration,
-        paintRefs: paintRefsRef.current,
         nativeControl: hasNativeControl,
       });
       // Template roots are a static child list. Passing that list as one array

@@ -1,6 +1,5 @@
 import {
   collectWebOwnedDecorationTargets,
-  createWebMaterialPaintReservationRef,
   type WebOwnedDecorationStage,
 } from '@proto.ui/adapter-base';
 import {
@@ -26,7 +25,6 @@ export type RenderTemplateOptions = {
   authoredChild?: (prototype: Prototype) => unknown;
   slot?: any;
   decoration?: WebOwnedDecorationStage;
-  paintRefs?: Map<object, (el: HTMLElement | null) => void> | null;
   nativeControl?: boolean;
 };
 
@@ -123,25 +121,6 @@ function renderChild(
   }
 
   const t = child.type;
-  if (t && typeof t === 'object' && t.kind === 'paint-reservation') {
-    let ref: ((el: HTMLElement | null) => void) | undefined;
-    if (opt.paintRefs) {
-      ref = opt.paintRefs.get(t.target);
-      if (!ref) {
-        ref = createWebMaterialPaintReservationRef(t.target);
-        opt.paintRefs.set(t.target, ref);
-      }
-    } else if (opt.paintRefs === undefined) {
-      ref = createWebMaterialPaintReservationRef(t.target);
-    }
-    const prKids = toArray(child.children ?? null);
-    const kids = prKids.map((k) => renderChild(runtime, k, opt, ctx, depth + 1, prKids.length));
-    return runtime.h(
-      'div',
-      { key: getTargetKey('__pui_pr_', t.target), ref, 'data-pui-material-reservation': '' },
-      kids
-    );
-  }
   if (t && typeof t === 'object' && t.kind === 'decoration') {
     if (!opt.decoration) throw new Error('[Template] owned-decoration unsupported');
     const ref = opt.decoration.ref(t.target);

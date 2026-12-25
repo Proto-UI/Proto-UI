@@ -1,10 +1,6 @@
 import { runAllSteps as completeFeedbackCleanup } from '@proto.ui/core/internal';
 import { createPresenceController } from './presence/controller';
 import type { AnatomyPort } from '@proto.ui/module-anatomy';
-import {
-  MATERIAL_PAINT_RESERVATION_CAP,
-  MaterialPaintReservationRegistry,
-} from './material/paint-reservation';
 import { OwnedDecorationRegistryModel } from './style/owned-decoration-registry';
 import { OWNED_DECORATION_CAP, type OwnedDecorationBinding } from './style/owned-decoration-cap';
 import type { OwnedDecorationTarget, DecorationStyleFrame } from '@proto.ui/core';
@@ -127,17 +123,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
         else impl.flushIfPossible();
       };
       class Impl extends ModuleBase {
-        readonly paintReservations = new MaterialPaintReservationRegistry(
-          () => deps.tryPort<AnatomyPort>('anatomy') ?? null
-        );
-        reserveMaterial(declaration: import('@proto.ui/core').MaterialPaintReservationDeclaration) {
-          this.ensureSetup('def.feedback.material.reserve');
-          if (!this.caps.has(MATERIAL_PAINT_RESERVATION_CAP))
-            throw new Error(
-              '[feedback.material] paint-reservation template unsupported by this target'
-            );
-          return this.paintReservations.declare(declaration);
-        }
         hasDecorationTargets(): boolean {
           return decorationRules.size > 0;
         }
@@ -599,10 +584,7 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
             decorationTerminal = true;
             decorationLease = null;
             decorationBound = false;
-            completeFeedbackCleanup([
-              () => this.paintReservations.dispose(),
-              () => decoration.dispose(),
-            ]);
+            completeFeedbackCleanup([() => decoration.dispose()]);
           }
         }
 
@@ -631,7 +613,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           if (phase === 'unmounting' || phase === 'detached' || epoch !== oldEpoch) {
             markDirty();
             completeFeedbackCleanup([
-              () => this.paintReservations.setActive(false),
               inTransition(releaseVisualSink),
               inTransition(releaseMotionSink),
               inTransition(() => this.releaseRootMotion()),
@@ -639,8 +620,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
               inTransition(releaseShaderSink),
             ]);
           }
-          if (transition !== feedbackTransition) return;
-          if (phase === 'mounting' || phase === 'mounted') this.paintReservations.setActive(true);
           if (transition !== feedbackTransition) return;
           if (phase === 'mounting') {
             this.ensureMaterialBinding();
@@ -854,7 +833,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
 
         afterRenderCommit(): void {
           if (!this.canProject()) return;
-          this.paintReservations.refresh();
           this.commitRootMotion();
           // A structural commit may replace the current materialized root.
           // Runtime ProtoPhase intentionally remains `setup` until the first
@@ -888,7 +866,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           decorationTerminal = true;
           decorationLease = null;
           completeFeedbackCleanup([
-            () => this.paintReservations.dispose(),
             () => decoration.dispose(),
             () => this.motionNumbers.dispose(),
             () => this.presence.dispose(),
@@ -961,10 +938,6 @@ export function createFeedbackModule(ctx: ModuleFactoryArgs): FeedbackModule {
           declareRoot: () => impl.declareRootMotion(),
         },
         material: {
-          reserve: (declaration) => impl.reserveMaterial(declaration),
-          hasReservations: () => impl.paintReservations.hasDeclarations,
-          validateReservationTemplate: (targets) =>
-            impl.paintReservations.validateTemplate(targets),
           shader: (declaration) => impl.declareShader(declaration),
           declare: (slot) => impl.declareMaterial(slot),
           use: (candidate) => impl.useMaterial(candidate),

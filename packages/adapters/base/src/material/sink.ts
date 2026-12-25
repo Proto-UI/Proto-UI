@@ -8,10 +8,6 @@ import { observeMaterialGeometry } from './geometry-watch';
 import { composeFlatBackdrop } from './flat-boxes';
 import { acquireGlassProgram, glassReach, type GlassFrame, type GlassPaint } from './glass-program';
 import { setPaintedGlass, watchPaintedGlass } from './painted-glass';
-import {
-  releaseWebMaterialPaintFootprint,
-  updateWebMaterialPaintReservation,
-} from './paint-reservation';
 import { resolveWebMaterialPreferences, type WebMaterialPreferences } from './preferences';
 import {
   inspectCanvasBackdrop,
@@ -43,7 +39,6 @@ const HOLD = 250;
 const PASSING = new Set([
   'source-lease-unavailable-or-mismatched',
   'geometry-or-provider-budget-unavailable',
-  'paint-reservation-unavailable',
   'webgl2-unavailable',
 ]);
 /** The rings of an authored style stay, such as the one that marks focus; only its shadow is replaced. */
@@ -318,18 +313,6 @@ function bindDocument(
     );
     const rect = host.getBoundingClientRect();
     const dpr = window!.devicePixelRatio;
-    const reservation =
-      frame.material.slot.paintReservation === 'required'
-        ? updateWebMaterialPaintReservation(
-            host,
-            candidate && {
-              view: frame.view,
-              revision: frame.revision,
-              profile: PROFILE,
-              edges: { top: 0, right: 0, bottom: 0, left: 0 },
-            }
-          )
-        : null;
     const colors = JSON.stringify([fill, foreground]);
     // Nobody asks for glass now, so what lies behind the part does not matter.
     if (!candidates.length) {
@@ -368,7 +351,6 @@ function bindDocument(
         ? undefined
         : 'scheme-missing';
     const policy = resolveMaterialPolicy({
-      paintReservation: reservation?.status,
       slot: frame.material.slot,
       candidates,
       finalStyle: resolved,
@@ -409,12 +391,7 @@ function bindDocument(
       return {
         kind: 'fallback',
         fill,
-        reason: !place.valid
-          ? place.reason
-          : policy.diagnostics[0] === 'paint-reservation-unavailable' &&
-              reservation?.status === 'unavailable'
-            ? reservation.reason
-            : (policy.diagnostics[0] ?? 'material-unavailable'),
+        reason: !place.valid ? place.reason : (policy.diagnostics[0] ?? 'material-unavailable'),
         passing: PASSING.has(policy.diagnostics[0]!),
       };
     const optical: GlassFrame = {
@@ -741,7 +718,6 @@ function bindDocument(
     },
     release(view) {
       if (retired || (last && view !== last.view)) return;
-      releaseWebMaterialPaintFootprint(host, view);
       retired = true;
       last = null;
       pending = null;

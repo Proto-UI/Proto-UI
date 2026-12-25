@@ -2279,7 +2279,6 @@ function createAuthoringOwner(
           source: options.source,
           fallback: { fill: 'style', foreground: 'style' },
           ...(options.content !== undefined ? { content: options.content } : {}),
-          ...(options.paintReservation ? { paintReservation: options.paintReservation } : {}),
         });
         def.feedback?.material?.declare?.(slot);
       },

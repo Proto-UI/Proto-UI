@@ -189,14 +189,6 @@ test('resolveMaterialPolicy enforces optical eligibility, backend matching, pref
   });
   assert.equal(competing.decision, 'unavailable');
 
-  // paintReservation: 'required' gates eligibility.
-  const needsReservation = resolveMaterialPolicy({
-    ...baseInput,
-    slot: { ...baseSlot, paintReservation: 'required' },
-  });
-  assert.equal(needsReservation.decision, 'opaque-fallback');
-  assert.deepEqual(needsReservation.diagnostics, ['paint-reservation-unavailable']);
-
   // Style tint checks reject non-supporting providers cleanly.
   const noTint = resolveMaterialPolicy({
     ...baseInput,
@@ -366,7 +358,7 @@ test('producer rejects invalid preference keys, material rules without slots, an
     for (const [opts, material, code] of [
       [`{ source: { kind: 'not-a-source' } }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
       [`{ content: 'held' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
-      [`{ paintReservation: 'maybe' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
+      [`{ content: 'maybe' }`, `{ intent: 'adaptive-blur' }`, 'PUI_MATERIAL_SLOT'],
       [
         `{}`,
         `{ intent: 'liquid-glass', variant: 'frosted', tint: 'red' }`,

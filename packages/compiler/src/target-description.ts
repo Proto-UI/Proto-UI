@@ -79,7 +79,7 @@ const web = {
   window: emulated('Materialize a bounded keyed range with revocable leases.'),
   presence: emulated('Keep content mounted through exit and reversal.'),
   material: {
-    ...translated('Coordinate preference gates and optical paint reservations.'),
+    ...translated('Coordinate preference gates and the glass of the host.'),
     reservedProps: ['preferenceSource', 'materialProvider'],
   },
   motion: translated('Scale the painted root with a spring and keep its speed between targets.'),
@@ -214,7 +214,7 @@ const flutter = {
     ...emulated('Retain the child while the exit transition runs.'),
     callback: 'none',
   },
-  material: missing('There is no optical paint reservation binding.'),
+  material: missing('There is no optical material binding.'),
   motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
