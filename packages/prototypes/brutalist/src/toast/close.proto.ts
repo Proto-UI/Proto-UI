@@ -1,44 +1,70 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastClose,
-  type ToastCloseProps,
-  type ToastCloseExposes,
-} from '@proto.ui/prototypes-base/toast';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastClose } from '@proto.ui/prototypes-base/toast/close/proto';
 import {
   BRUTALIST_DISABLED_TOKENS,
   BRUTALIST_FOCUS_TOKENS,
   BRUTALIST_PRESS_TOKENS,
   BRUTALIST_MOTION_HIT_TOKENS,
+  BRUTALIST_ACTION_MOTION_TOKENS,
 } from '../style';
-import { setupToastCommandPress } from './press-visual';
 
-export default definePrototype<ToastCloseProps, ToastCloseExposes>({
+const toastClose = definePrototype({
   name: 'brutalist-toast-close',
-  modules: asToastClose.modules,
   setup(def) {
-    const behavior = asToastClose();
-    const pressed = def.state.fromInteraction('pressed');
-    def.feedback.style.use(
-      tw(
-        'rounded-base border-2 border-black bg-secondary-background text-foreground shadow-[4px_4px_0_0_#000] font-sans font-bold text-xs leading-4 inline-flex min-w-0 shrink-0 items-center justify-center h-8 px-3 whitespace-nowrap select-none cursor-pointer outline-none'
-      )
+    const { disabled, focusVisible } = asToastClose();
+    const pressed = def.state.define<boolean>('toastPointerPressed', {
+      initialize: () => false,
+    });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
+    const clearPressed = def.action('clearToastPress', (run) => {
+      run.set(pressed, false);
+    });
+    def.event.on(
+      'pointer.down',
+      def.action('pressToastPointer', (run) => {
+        if (!run.get(disabled)) run.set(pressed, true);
+      })
     );
-    setupToastCommandPress(def, behavior.getState!('disabled')!);
+    def.event.on('pointer.up', clearPressed);
+    def.event.on('pointer.leave', clearPressed);
+    def.event.on('pointer.cancel', clearPressed);
+    def.lifecycle.onUnmounted(clearPressed);
+    def.observe(
+      disabled,
+      def.action('clearDisabledPress', (run) => {
+        if (run.get(disabled)) run.set(pressed, false);
+      })
+    );
+
     def.rule({
-      when: (w) =>
-        w.all(w.state(pressed).eq(true), w.state(behavior.getState!('disabled')!).eq(false)),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`)),
+      when: () => true,
+      style: tw(
+        'rounded-base border-2 border-black bg-secondary-background text-foreground shadow-[4px_4px_0_0_#000] font-sans font-bold text-xs leading-4 inline-flex min-w-0 shrink-0 items-center justify-center h-8 px-3 whitespace-nowrap select-none cursor-pointer outline-none'
+      ),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('disabled')!).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed shadow-none`)),
+      when: (read) => read.get(reducedMotion) === 'no-preference',
+      style: tw(BRUTALIST_ACTION_MOTION_TOKENS),
     });
     def.rule({
-      when: (w) => w.state(behavior.getState!('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(BRUTALIST_FOCUS_TOKENS)),
+      when: (read) => read.get(reducedMotion) !== 'no-preference',
+      style: tw('transition-none'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(pressed) && !read.get(disabled),
+      style: tw(`${BRUTALIST_PRESS_TOKENS} ${BRUTALIST_MOTION_HIT_TOKENS}`),
+    });
+    def.rule({
+      when: (read) => read.get(disabled),
+      style: tw(`${BRUTALIST_DISABLED_TOKENS} cursor-not-allowed shadow-none`),
+    });
+    def.rule({
+      when: (read) => read.get(focusVisible),
+      style: tw(BRUTALIST_FOCUS_TOKENS),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastClose;

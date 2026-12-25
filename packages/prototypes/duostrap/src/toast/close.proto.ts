@@ -1,44 +1,55 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asToastClose,
-  type ToastCloseProps,
-  type ToastCloseExposes,
-} from '@proto.ui/prototypes-base/toast';
-import { setupToastHover } from './visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastClose } from '@proto.ui/prototypes-base/toast/close/proto';
 
-export default definePrototype<ToastCloseProps, ToastCloseExposes>({
+const toastClose = definePrototype({
   name: 'duostrap-toast-close',
-  modules: asToastClose.modules,
   setup(def) {
-    const behavior = asToastClose();
-    const state = behavior.stateHandles!;
-    const hovered = setupToastHover(def, state.disabled);
+    const { disabled, focused, focusVisible } = asToastClose();
+    const hovered = def.state.define<boolean>('toastPointerPaint', {
+      initialize: () => false,
+    });
+
+    const clearHover = def.action('clearToastHover', (run) => {
+      run.set(hovered, false);
+    });
+    def.event.on(
+      'pointer.enter',
+      def.action('enterToastHover', (run) => {
+        if (!run.get(disabled)) run.set(hovered, true);
+      })
+    );
+    def.event.on('pointer.leave', clearHover);
+    def.event.on('pointer.cancel', clearHover);
+    def.lifecycle.onUnmounted(clearHover);
+    def.observe(
+      disabled,
+      def.action('clearDisabledToastHover', (run) => {
+        if (run.get(disabled)) run.set(hovered, false);
+      })
+    );
+
     // less/close.less plus .alert .close offsets; authored slots put this
     // command first with '×', as in upstream Duostrap alert markup.
-    def.feedback.style.use(
-      tw(
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative top-[-2px] right-[-21px] float-right text-[20px] font-bold leading-[20px] text-paint-[#000_0_1px_0_rgb(255_255_255/100%)] opacity-20 no-underline cursor-pointer outline-none'
-      )
-    );
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.disabled).eq(false),
-          w.any(w.state(hovered).eq(true), w.state(state.focused).eq(true))
-        ),
-      intent: (i) => i.feedback.style.use(tw('opacity-40')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('cursor-default pointer-events-none')),
+      when: (read) => !read.get(disabled) && (read.get(hovered) || read.get(focused)),
+      style: tw('opacity-40'),
     });
     def.rule({
-      when: (w) => w.state(state.focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('outline-none ring-2 ring-ring ring-offset-2 ring-offset-background')
-        ),
+      when: (read) => read.get(disabled),
+      style: tw('cursor-default pointer-events-none'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(focusVisible),
+      style: tw('outline-none ring-2 ring-ring ring-offset-2 ring-offset-background'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastClose;
