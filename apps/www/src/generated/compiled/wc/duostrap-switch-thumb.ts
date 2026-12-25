@@ -31,9 +31,10 @@ type Data0 = {
     readonly draggable: boolean;
     readonly dragging: boolean;
     readonly percentage: number;
+    readonly pressed: boolean;
 };
 function sameData0(a: Data0, b: Data0): boolean {
-    return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage);
+    return a.checked === b.checked && a.direction === b.direction && a.disabled === b.disabled && a.draggable === b.draggable && a.dragging === b.dragging && Object.is(a.percentage, b.percentage) && a.pressed === b.pressed;
 }
 export interface DuostrapSwitchThumbProjection {
     readonly checked: boolean;
@@ -123,6 +124,7 @@ class DuostrapSwitchThumb extends HTMLElement {
         let checked: boolean = false;
         let disabled: boolean = false;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "DuostrapSwitchThumb.percentage");
+        let pressed: boolean = false;
         let dragging: boolean = false;
         let draggable: boolean = false;
         let direction: string = "ltr";
@@ -169,6 +171,7 @@ class DuostrapSwitchThumb extends HTMLElement {
                 let checked_2: boolean = checked;
                 let disabled_2: boolean = disabled;
                 let percentage_2: number = percentage;
+                let pressed_2: boolean = pressed;
                 let dragging_2: boolean = dragging;
                 let draggable_2: boolean = draggable;
                 let direction_2: string = direction;
@@ -176,6 +179,7 @@ class DuostrapSwitchThumb extends HTMLElement {
                 checked_2 = next.checked;
                 disabled_2 = next.disabled;
                 percentage_2 = checkConstrainedNumber(next.percentage, { min: 0, max: 100 }, "DuostrapSwitchThumb.percentage");
+                pressed_2 = next.pressed;
                 dragging_2 = next.dragging;
                 draggable_2 = next.draggable;
                 direction_2 = next.direction;
@@ -184,6 +188,8 @@ class DuostrapSwitchThumb extends HTMLElement {
                 if (!Object.is(disabled, disabled = disabled_2))
                     $invalidate();
                 if (!Object.is(percentage, percentage = percentage_2))
+                    $invalidate();
+                if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
                 if (!Object.is(dragging, dragging = dragging_2))
                     $invalidate();

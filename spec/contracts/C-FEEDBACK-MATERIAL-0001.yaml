@@ -51,6 +51,10 @@ criteria:
     text:
       en: "Report requested intent, actual source scope, selected backend/profile, motion override, quality and diagnostic reasons separately. Pure policy eligibility is not enhanced paint. Committed self-optical, adaptive system-native, adaptive browser-compositor, opaque-fallback and unavailable outcomes require their respective evidence; native glass cannot certify explicit liquid-glass. Style tint eligibility still requires independent source-bound optical and foreground-readability evidence for the selected host profile; a declared tint capability or pure-policy pass is not that evidence. No finite model or successful code generation claims Apple-private parameters, cross-engine equivalence, perceived resemblance or full Prototype Compiler support. When a slot asks for content: 'follows-glass' and the glass keeps the appearance of the scheme instead, the result stays eligible and reports appearance-held. A provider that paints from a stated source shows that source only; other content between source and glass is not promised."
       zh-CN: "分别报告 requested intent、实际source scope、选定backend/profile、motion override、quality 与诊断。纯 policy eligible 不等于 enhanced paint。已提交 self-optical、adaptive system-native、adaptive browser-compositor、opaque-fallback、unavailable 分别需要实证；原生glass不能证明显式liquid-glass。style tint eligible 仍须有选定 host profile 的独立 source-bound 光学与 foreground 可读性证据，能力声明或纯 policy 通过不是此证据。有限model或代码生成成功均不代表Apple私有参数、跨引擎等价、感知相似或完整Prototype Compiler支持。 slot 请求 content: 'follows-glass' 而玻璃仍保持 scheme 外观时，结果保持 eligible 并报告 appearance-held。基于声明来源绘制的 provider 只呈现该来源，不承诺来源与玻璃之间的其他内容。"
+  - id: C-FEEDBACK-MATERIAL-0001-LEVEL
+    text:
+      en: 'A Web document can limit the work for glass with data-glass-level on its root element. full, also without the attribute, draws at the density of the screen. light draws with at most one pixel per CSS pixel. off draws the complete opaque fallback and reports glass-level-off. A change takes effect without a new Rule turn. The level is a choice of the page, not a user preference, and never turns glass on that another rule refuses.'
+      zh-CN: 'Web 文档可用根元素上的 data-glass-level 限制玻璃的开销。full（无该属性时亦然）按屏幕密度绘制；light 每个 CSS 像素最多绘制一个像素；off 绘制完整 opaque fallback 并报告 glass-level-off。变更无需新的 Rule 轮次即生效。该等级是页面的选择而非用户偏好，不会启用被其他规则拒绝的玻璃。'
   - id: C-FEEDBACK-MATERIAL-0001-LEGIBILITY
     text:
       en: 'Readability is a property of the final composite: the ink as painted against the pixels painted behind it, inside the content boxes of the part itself, at the least favourable point and over every backdrop the source can show. Each appearance the glass can take meets the bound with the ink of that appearance, also while the glass turns and after the backdrop is lost. Contrast between authored fill and foreground is no substitute. The bound carries no number here until the output range of the optical specification is accepted. That small regular glass turns with a plain backdrop is measured; the ink colours, the area that decides over an uneven backdrop, and the size at which turning stops are not, and no provider may claim them.'
@@ -112,6 +116,9 @@ sources:
   - path: packages/modules/feedback/src/create.ts
     label: Existing style-only module lifecycle; not material integration evidence
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the glass level, with which a Web document draws glass with fewer pixels or not at all.
   - version: 0.4.0-alpha.0
     change: refined
     summary: Let the lens of a held control lie over exactly one other glass and refract it.

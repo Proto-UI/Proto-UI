@@ -16,7 +16,7 @@ criteria:
       en: variant is regular | prominent | destructive (default regular), size is sm | default | lg | icon-sm | icon | icon-lg (default default), material is auto | opaque (default auto), and inherited disabled defaults false. Removing a visual prop restores its default.
   - id: P-LIQUID-GLASS-BUTTON-VISUAL
     text:
-      en: The regular functional surface uses a capsule 28, 34 or 50 px high with side padding 10, 12 or 20 px and a regular-weight 15, 17 or 17 px label; icon sizes are circles of those heights. These values and the light/dark colors were measured on Apple's controls in the iOS 26.2 simulator. White labels on the default tinted fills reach about 3.5:1; under increased contrast the strong pairs reach 4.5:1 and an outline is added. Auto requests explicit liquid-glass through the shared material slot; only an evidenced self-optical provider may enhance it. CSS blur and native adaptive blur are not substitutes. Enabled prominent auto requests the same regular optics with style-fill tint from the governed primary palette; prominence does not change control size. No Apple-private or cross-engine equivalence is promised.
+      en: The regular functional surface uses a capsule 28, 34 or 50 px high with side padding 10, 12 or 20 px and a regular-weight 15, 17 or 17 px label; icon sizes are circles of those heights. These values and the light/dark colors were measured on Apple's controls in the iOS 26.2 simulator. With the fine control profile the heights are 20, 24 and 28 px, the side padding 10, 12 and 14 px, the label 11, 13 and 13 px and the corners 5 px, 6 px and a capsule, after macOS 26.7. White labels on the default tinted fills reach about 3.5:1; under increased contrast the strong pairs reach 4.5:1 and an outline is added. Auto requests explicit liquid-glass through the shared material slot; only an evidenced self-optical provider may enhance it. CSS blur and native adaptive blur are not substitutes. Enabled prominent auto requests the same regular optics with style-fill tint from the governed primary palette; prominence does not change control size. No Apple-private or cross-engine equivalence is promised.
   - id: P-LIQUID-GLASS-BUTTON-CLOSURE
     text:
       en: Appearance is authored in feedback tokens and state/prop Rules; every token has an explicit physical translation. Standalone Web output must not depend on website component CSS or reset rules.
@@ -80,6 +80,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Replaced the stage-0 alpha/blur rule with explicit V2 optical intent; real provider admission and source-bound browser evidence remain draft obligations.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the macOS sizes, which the control profile selects.
 tags:
   - prototype
   - liquid-glass

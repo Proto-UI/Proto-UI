@@ -1,0 +1,113 @@
+---
+/**
+ * How the Liquid Glass demos are drawn: the control profile and the glass level.
+ * Both are attributes of the document (see ThemeProvider for the first paint), so every demo and
+ * every bar of the page follows one choice.
+ */
+const isZh = Astro.url.pathname.startsWith('/zh-cn/');
+const settings = [
+  {
+    key: 'controlProfile',
+    label: isZh ? '样式' : 'Style',
+    options: [
+      ['', isZh ? '自动' : 'Auto'],
+      ['coarse', 'iOS'],
+      ['fine', 'macOS'],
+    ],
+  },
+  {
+    key: 'glassLevel',
+    label: isZh ? '玻璃' : 'Glass',
+    options: [
+      ['', isZh ? '完整' : 'Full'],
+      ['light', isZh ? '省电' : 'Saver'],
+      ['off', isZh ? '关闭' : 'Off'],
+    ],
+  },
+];
+---
+
+<div class="preview-settings">
+  {
+    settings.map(({ key, label, options }) => (
+      <div class="preview-settings__group" role="group" aria-label={label}>
+        <span aria-hidden="true">{label}</span>
+        {options.map(([value, text]) => (
+          <button
+            type="button"
+            data-preview-setting={key}
+            value={value}
+            aria-pressed={value ? 'false' : 'true'}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .preview-settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: var(--sl-color-gray-2);
+    font-size: 0.8125rem;
+  }
+  .preview-settings__group {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .preview-settings button {
+    min-height: 1.75rem;
+    margin: 0;
+    padding: 0 0.625rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .preview-settings button[aria-pressed='true'] {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    font-weight: 500;
+  }
+  .preview-settings button:focus-visible {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 1px;
+  }
+  @media (pointer: coarse) {
+    .preview-settings button {
+      min-height: 2.75rem;
+    }
+  }
+</style>
+
+<script>
+  type Setting = 'controlProfile' | 'glassLevel';
+  const buttons = () => document.querySelectorAll<HTMLButtonElement>('[data-preview-setting]');
+  const sync = () => {
+    for (const button of buttons()) {
+      const now = document.documentElement.dataset[button.dataset.previewSetting as Setting] ?? '';
+      button.setAttribute('aria-pressed', String(button.value === now));
+    }
+  };
+  for (const button of buttons()) {
+    button.addEventListener('click', () => {
+      const setting = button.dataset.previewSetting as Setting;
+      if (button.value) document.documentElement.dataset[setting] = button.value;
+      else delete document.documentElement.dataset[setting];
+      try {
+        localStorage.setItem(`preview-${setting}`, button.value);
+      } catch {
+        // Storage is optional. The choice then lasts for this page.
+      }
+      sync();
+    });
+  }
+  sync();
+</script>

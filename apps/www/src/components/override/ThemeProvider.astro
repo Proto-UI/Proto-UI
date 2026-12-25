@@ -35,6 +35,17 @@
       document.documentElement.style.colorScheme = t;
     };
 
+    // The choices of the demo settings (PreviewSettings.astro), set before the first paint.
+    for (const [key, values] of [
+      ['controlProfile', ['coarse', 'fine']],
+      ['glassLevel', ['light', 'off']],
+    ]) {
+      try {
+        const value = localStorage.getItem('preview-' + key);
+        if (values.includes(value)) document.documentElement.dataset[key] = value;
+      } catch (e) {}
+    }
+
     // 初始化（若无存储，则跟随系统）
     const initial = load() || getSystem();
     apply(initial);

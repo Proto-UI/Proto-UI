@@ -53,7 +53,8 @@ export type PreferenceKey =
   | 'preference.reducedTransparency'
   | 'preference.contrast'
   | 'preference.forcedColors'
-  | 'preference.colorScheme';
+  | 'preference.colorScheme'
+  | 'preference.controlProfile';
 type MotionPref = 'no-preference' | 'reduce' | 'unknown';
 export type PreferenceValues = Ro<{
   'preference.reducedMotion': MotionPref;
@@ -61,6 +62,7 @@ export type PreferenceValues = Ro<{
   'preference.contrast': 'no-preference' | 'less' | 'more' | 'custom' | 'unknown';
   'preference.forcedColors': 'none' | 'active' | 'unknown';
   'preference.colorScheme': 'light' | 'dark' | 'unknown';
+  'preference.controlProfile': 'coarse' | 'fine' | 'unknown';
 }>;
 export interface PreferenceHandle<K extends PreferenceKey = PreferenceKey> extends TypedHandle<
   'preference-fact',
@@ -491,6 +493,8 @@ export type FocusScopeOptions = {
   restore?: 'trigger' | 'previous' | 'none';
   trap?: BoolIn;
   loop?: BoolIn;
+  /** What moves the focus in and, with `restore`, back. A pointer shows no focus ring. */
+  reason?: InputVal<'programmatic' | 'keyboard' | 'pointer'>;
 };
 export type FocusRovingOptions = {
   navigation?: 'none' | 'tab' | 'arrow' | 'tab+arrow';
@@ -520,8 +524,8 @@ export interface ViewDefinition {
     anchor?: keyof R & string;
   }): void;
   positioning(options: {
-    placement?: OverlayPlacement;
-    align?: OverlayAlign;
+    placement?: InputVal<OverlayPlacement>;
+    align?: InputVal<OverlayAlign>;
     strategy?: 'fixed' | 'absolute';
     sideOffset?: NumIn;
     alignOffset?: NumIn;

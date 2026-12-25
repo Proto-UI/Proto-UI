@@ -3,7 +3,15 @@ import { asSelectItem } from '@proto.ui/prototypes-base/select';
 import { COMMAND_DISABLED } from '../interactive-surface';
 import { renderMenuMark } from '../menu-mark';
 import type { LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes } from './types';
-import { MENU_INSET_TICK, MENU_ROW, MENU_ROW_ACTIVE } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import {
+  MENU_INSET_FINE,
+  MENU_INSET_TICK,
+  MENU_ROW,
+  MENU_ROW_ACTIVE,
+  MENU_ROW_ACTIVE_FINE,
+  MENU_ROW_FINE,
+} from '../overlay-surface';
 
 export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItemExposes>({
   name: 'liquid-glass-select-item',
@@ -13,6 +21,7 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
       throw new Error('[liquid-glass-select-item] Required Base state handles are missing.');
     const { active, hovered, pressed, selected, focusVisible, disabled } = state;
     def.feedback.style.use(tw(MENU_ROW, MENU_INSET_TICK));
+    pointerForm(def, `${MENU_ROW_FINE} ${MENU_INSET_FINE}`);
     // Opening moves focus to the first row. Like Apple, a row shows its fill only
     // under the pointer or once the keyboard is in use.
     def.rule({
@@ -26,6 +35,19 @@ export default definePrototype<LiquidGlassSelectItemProps, LiquidGlassSelectItem
           )
         ),
       intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE)),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(
+          w.state(disabled).eq(false),
+          w.any(
+            w.all(w.state(hovered).eq(true), w.state(active).eq(true)),
+            w.state(pressed).eq(true),
+            w.state(focusVisible).eq(true)
+          ),
+          w.meta('preference.controlProfile').eq('fine')
+        ),
+      intent: (i) => i.feedback.style.use(tw(MENU_ROW_ACTIVE_FINE)),
     });
     def.rule({
       when: (w) => w.state(focusVisible).eq(true),

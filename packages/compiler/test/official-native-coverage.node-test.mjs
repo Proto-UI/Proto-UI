@@ -151,6 +151,7 @@ const targets = {
     warns: [
       'liquid-glass/button/button motion',
       'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
     ],
     compiles: gpui,
@@ -174,6 +175,7 @@ const targets = {
     warns: [
       'liquid-glass/button/button motion',
       'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
     ],
     rejects: {

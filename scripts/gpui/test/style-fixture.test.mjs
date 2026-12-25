@@ -221,6 +221,8 @@ const requiredDraftVariables = {
     '--pui-destructive-ink',
     '--pui-destructive-strong',
     '--pui-dim',
+    '--pui-selection',
+    '--pui-selection-foreground',
     '--pui-disabled-fill',
     '--pui-disabled-fill-foreground',
     '--pui-disabled-foreground',
