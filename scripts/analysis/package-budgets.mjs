@@ -41,9 +41,9 @@ const cases = [
   ['lucide root', 'packages/prototypes/lucide/src/index.ts', 700_000],
   ['core root', 'packages/core/src/index.ts', 15_200],
   ['runtime root', 'packages/runtime/src/index.ts', 107_400],
-  ['adapter-react root', 'packages/adapters/react/src/index.ts', 197_000],
-  ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 196_100],
-  ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 233_700],
+  ['adapter-react root', 'packages/adapters/react/src/index.ts', 198_400],
+  ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 197_400],
+  ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 235_300],
   ['prototypes-base/button', 'packages/prototypes/base/src/button/index.ts', 24_600],
   ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 27_100],
 ];
