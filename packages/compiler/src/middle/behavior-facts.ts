@@ -338,7 +338,10 @@ export function collectObservationAndViewReads(
     if (node.kind === 'text') renderRoots.push(node.value);
     else if (node.kind === 'child') renderRoots.push(node.key, ...node.props.map((p) => p.fn));
     else if (node.kind === 'element')
-      for (const id of [node.style, node.disabled, node.tabIndex]) if (id) renderRoots.push(id);
+      for (const id of [node.style, node.disabled, node.tabIndex])
+        if (id) renderRoots.push(id);
+        else if (node.kind === 'view-choice') renderRoots.push(node.selector);
+        else if (node.kind === 'geometry-choice') renderRoots.push(node.selector);
   }
   const readsOf = (roots: readonly string[]) =>
     new Set(roots.flatMap((id) => [...(rawMap.get(id)?.reads ?? [])]));
