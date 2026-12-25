@@ -23,6 +23,11 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'text.fold': 1,
   'text.contains': 2,
   'text.fromNumber': 1,
+  'list.contains': 2,
+  'list.unique': 1,
+  'list.without': 2,
+  'list.append': 2,
+  'list.take': 2,
   'anatomy.partsOf': 2,
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
@@ -33,6 +38,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.step': 4,
   'anatomy.matchPrefix': 4,
   'anatomy.where': 3,
+  'anatomy.whereIn': 3,
   'anatomy.indexOfState': 3,
   'anatomy.partId': 1,
   'anatomy.get': 2,
@@ -85,6 +91,16 @@ export function checkCapOpExpr(
     if (isComputesPhase(state))
       state.fail('illegal-effect', source, 'Clock access is not allowed in pure/init phase.');
     return 'number';
+  }
+  if (e.cap === 'list') {
+    const listType = args[0]!;
+    const dt = dataTypeOf(state, listType);
+    if (dt?.kind !== 'text-list')
+      return state.fail('type-mismatch', source, `${op} requires a text list.`);
+    const item = 'text';
+    if (e.op === 'contains' || e.op === 'without' || e.op === 'append') takes(1, item);
+    if (e.op === 'take') takes(1, 'number');
+    return e.op === 'contains' ? 'bool' : listType;
   }
   if (e.cap === 'text') {
     if (e.op === 'fromNumber') {
@@ -169,6 +185,12 @@ export function checkCapOpExpr(
       takes(2, stateType());
       if (e.op === 'where') return args[0]!;
       break;
+    case 'whereIn': {
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      if (dataTypeOf(state, args[2]!)?.kind !== 'text-list')
+        return state.fail('type-mismatch', source, `${op} requires a text list.`);
+      return args[0]!;
+    }
     case 'length':
       break;
     default:

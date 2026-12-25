@@ -244,6 +244,7 @@ export const liquidGlassPrototypeModules: Record<string, PrototypeModuleLoader> 
   ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/fieldset'), {
     'liquid-glass-fieldset-root': 'fieldsetRoot',
     'liquid-glass-fieldset-legend': 'fieldsetLegend',
+    'liquid-glass-fieldset-rows': 'fieldsetRows',
     'liquid-glass-fieldset-description': 'fieldsetDescription',
   }),
   ...modulePartLoaders(() => import('@proto.ui/prototypes-liquid-glass/form'), {

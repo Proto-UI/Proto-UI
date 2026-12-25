@@ -18,7 +18,7 @@ export type AuthoringPreferenceKey = (typeof AUTHORING_PREFERENCE_KEYS)[number];
  * Key names match `packages/modules/a11y/src/web-attributes.ts` and `C-TABLE-STRUCTURE-0001`
  * (`columnCount`, `columnIndex`, `columnSpan` project to `aria-colcount`, `aria-colindex`, `aria-colspan`).
  */
-export const AUTHORING_ACCESSIBLE_STATE_SPECS = Object.freeze({
+export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   pressed: { kind: 'boolean', aria: 'aria-pressed' },
   disabled: { kind: 'boolean', aria: 'aria-disabled' },
   checked: {
@@ -67,7 +67,7 @@ export type AuthoringAccessibleStateKey = keyof typeof AUTHORING_ACCESSIBLE_STAT
 export type AuthoringAccessibleStateSpec =
   (typeof AUTHORING_ACCESSIBLE_STATE_SPECS)[AuthoringAccessibleStateKey];
 
-export const AUTHORING_ACCESSIBLE_STATE_KEYS = Object.freeze(
+export const AUTHORING_ACCESSIBLE_STATE_KEYS = /* @__PURE__ */ Object.freeze(
   Object.keys(AUTHORING_ACCESSIBLE_STATE_SPECS) as AuthoringAccessibleStateKey[]
 );
 
@@ -76,7 +76,7 @@ export const AUTHORING_ACCESSIBLE_STATE_KEYS = Object.freeze(
  * Dynamic reactive roles may additionally emit `''` to withdraw the role attribute
  * (for example decorative separators).
  */
-export const AUTHORING_ACCESSIBLE_ROLES = Object.freeze([
+export const AUTHORING_ACCESSIBLE_ROLES = /* @__PURE__ */ Object.freeze([
   'alert',
   'alertdialog',
   'application',
@@ -222,7 +222,7 @@ export const AUTHORING_DEF_NAMESPACES = [
 
 export const AUTHORING_DEF_METHODS = ['rule', 'observe', 'derive', 'action', 'task'] as const;
 
-export const AUTHORING_NAMESPACE_MEMBERS = Object.freeze({
+export const AUTHORING_NAMESPACE_MEMBERS = /* @__PURE__ */ Object.freeze({
   view: [
     'overlay',
     'positioning',
@@ -262,6 +262,7 @@ export const AUTHORING_PORTABLE_VALUE_EXPORTS = [
   'tw',
   'equals',
   'text',
+  'list',
   'createContextKey',
   'createAnatomyFamily',
   'declareExtern',
@@ -290,6 +291,7 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Result',
   'StyleTokens',
   'TextOperations',
+  'ListOperations',
   'PropHandle',
   'DerivedHandle',
   'ConsumedContext',
@@ -379,65 +381,78 @@ export const AUTHORING_PORTABLE_TYPE_EXPORTS = [
   'Renderer',
 ] as const;
 
-export const AUTHORING_INTERFACE_MEMBERS = Object.freeze({
-  Definition: [...AUTHORING_DEF_NAMESPACES, ...AUTHORING_DEF_METHODS],
-  ViewDefinition: AUTHORING_NAMESPACE_MEMBERS.view,
-  NativeDefinition: AUTHORING_NAMESPACE_MEMBERS.native,
-  AnatomyDefinition: AUTHORING_NAMESPACE_MEMBERS.anatomy,
-  PropsDefinition: AUTHORING_NAMESPACE_MEMBERS.props,
-  StateDefinition: AUTHORING_NAMESPACE_MEMBERS.state,
-  ExposeDefinition: AUTHORING_NAMESPACE_MEMBERS.expose,
-  EventDefinition: AUTHORING_NAMESPACE_MEMBERS.event,
-  LifecycleDefinition: AUTHORING_NAMESPACE_MEMBERS.lifecycle,
-  ContextDefinition: AUTHORING_NAMESPACE_MEMBERS.context,
-  MetaDefinition: AUTHORING_NAMESPACE_MEMBERS.meta,
-  AnatomyOrder: ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'] as const,
-  OrderedParts: [
-    'length',
-    'at',
-    'where',
-    'indexOfState',
-    'indexOfId',
-    'step',
-    'matchPrefix',
-  ] as const,
-  PartView: ['id', 'get', 'call', 'focusSelf'] as const,
-  ReadContext: ['get'] as const,
-  ActionContext: ['get', 'now', 'anatomy', 'set', 'emit', 'focusSelf', 'start', 'cancel'] as const,
-  TaskContext: ['get', 'now', 'set', 'await'] as const,
-  InputReadContext: ['get'] as const,
-  InputResponse: ['preventDefault'] as const,
-  Focusable: ['focused', 'focusVisible', 'focusSelf', 'blurSelf', 'configure', 'roving'] as const,
-  FocusRoving: [
-    'focusFirst',
-    'focusLast',
-    'focusNext',
-    'focusPrev',
-    'focusSelected',
-    'configure',
-  ] as const,
-  Accessible: [
-    'role',
-    'nameFromContent',
-    'name',
-    'part',
-    'state',
-    'relation',
-    'tree',
-    'action',
-  ] as const,
-  ControlLabel: ['label', 'target'] as const,
-  TextOperations: ['fold', 'contains', 'fromNumber'] as const,
-  Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
-  SvgFactories: [
-    'root',
-    'g',
-    'path',
-    'circle',
-    'rect',
-    'line',
-    'polyline',
-    'ellipse',
-    'polygon',
-  ] as const,
-});
+// A bundle of an app drops this table. Only checks of the compiler read it.
+export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
+  Object.freeze({
+    Definition: [...AUTHORING_DEF_NAMESPACES, ...AUTHORING_DEF_METHODS],
+    ViewDefinition: AUTHORING_NAMESPACE_MEMBERS.view,
+    NativeDefinition: AUTHORING_NAMESPACE_MEMBERS.native,
+    AnatomyDefinition: AUTHORING_NAMESPACE_MEMBERS.anatomy,
+    PropsDefinition: AUTHORING_NAMESPACE_MEMBERS.props,
+    StateDefinition: AUTHORING_NAMESPACE_MEMBERS.state,
+    ExposeDefinition: AUTHORING_NAMESPACE_MEMBERS.expose,
+    EventDefinition: AUTHORING_NAMESPACE_MEMBERS.event,
+    LifecycleDefinition: AUTHORING_NAMESPACE_MEMBERS.lifecycle,
+    ContextDefinition: AUTHORING_NAMESPACE_MEMBERS.context,
+    MetaDefinition: AUTHORING_NAMESPACE_MEMBERS.meta,
+    AnatomyOrder: ['partsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'] as const,
+    OrderedParts: [
+      'length',
+      'at',
+      'where',
+      'whereIn',
+      'indexOfState',
+      'indexOfId',
+      'step',
+      'matchPrefix',
+    ] as const,
+    PartView: ['id', 'get', 'call', 'focusSelf'] as const,
+    ReadContext: ['get'] as const,
+    ActionContext: [
+      'get',
+      'now',
+      'anatomy',
+      'set',
+      'emit',
+      'focusSelf',
+      'start',
+      'cancel',
+    ] as const,
+    TaskContext: ['get', 'now', 'set', 'await'] as const,
+    InputReadContext: ['get'] as const,
+    InputResponse: ['preventDefault'] as const,
+    Focusable: ['focused', 'focusVisible', 'focusSelf', 'blurSelf', 'configure', 'roving'] as const,
+    FocusRoving: [
+      'focusFirst',
+      'focusLast',
+      'focusNext',
+      'focusPrev',
+      'focusSelected',
+      'configure',
+    ] as const,
+    Accessible: [
+      'role',
+      'nameFromContent',
+      'name',
+      'part',
+      'state',
+      'relation',
+      'tree',
+      'action',
+    ] as const,
+    ControlLabel: ['label', 'target'] as const,
+    TextOperations: ['fold', 'contains', 'fromNumber'] as const,
+    ListOperations: ['contains', 'unique', 'without', 'append', 'take'] as const,
+    Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
+    SvgFactories: [
+      'root',
+      'g',
+      'path',
+      'circle',
+      'rect',
+      'line',
+      'polyline',
+      'ellipse',
+      'polygon',
+    ] as const,
+  }))();

@@ -40,7 +40,6 @@ const APPROVED_DEMONSTRATION_ENTRY_FACADES = new Set([
   // projection across hosts.
   'apps/www/src/pages/en/test/style-isolation.astro?astro&type=script&index=0&lang.ts',
   // Exact native test entries retain the existing lazy renderer owner.
-  'apps/www/src/pages/en/test/command-width.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-portal.astro?astro&type=script&index=0&lang.ts',
   ...REVIEWED_SINGLE_HOST_DEMONSTRATIONS.keys(),
 ]);
@@ -76,7 +75,6 @@ const REVIEWED_RENDERER_MODULE = 'apps/www/src/components/PrototypePreviewer/dem
 const OPTIONAL_DEMONSTRATION_ENTRY_FACADES = new Set([
   // Kept for retained callers; current homepage is owned by HomepageRuntime.
   'apps/www/src/components/PrototypePreviewer/HomeDemoPreviewer.astro?astro&type=script&index=0&lang.ts',
-  'apps/www/src/pages/en/test/site-typography.astro?astro&type=script&index=0&lang.ts',
   'apps/www/src/pages/en/test/liquid-glass-state-controls.astro?astro&type=script&index=0&lang.ts',
   // Older graph fixtures and builds without this documentation page retain
   // their scope. Whenever emitted, the exact entry/client profile is required.

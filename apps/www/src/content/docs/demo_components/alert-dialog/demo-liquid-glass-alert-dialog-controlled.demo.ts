@@ -48,7 +48,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap-reverse items-center justify-end gap-2.5 pt-1',
+                className: 'grid grid-cols-2 gap-2',
                 children: [
                   {
                     kind: 'proto',
@@ -59,6 +59,7 @@ export default {
                     kind: 'proto',
                     prototypeId: 'liquid-glass-alert-dialog-action',
                     ref: 'action',
+                    props: { variant: 'regular' },
                     children: ['Archive'],
                   },
                 ],
@@ -71,7 +72,7 @@ export default {
         kind: 'box',
         tag: 'span',
         ref: 'status',
-        className: 'text-xs font-medium text-foreground',
+        className: 'text-[0.9375rem] leading-5 text-foreground',
         attrs: { role: 'status', 'aria-live': 'polite' },
         children: ['Status: Active'],
       },
@@ -80,6 +81,7 @@ export default {
   setup({ refs, api }) {
     let archived = false;
     api.setProps('action', {
+      variant: 'regular',
       onAction: () => {
         archived = true;
         refs.status.textContent = 'Status: Archived';

@@ -7,7 +7,10 @@ import type { CanvasBackdropFrame, CanvasBackdropLease } from '../src/material/s
 import type { MaterialPaletteSnapshot } from '../src/material/style';
 
 const program = vi.hoisted(() => ({ ready: true, render: vi.fn(), release: vi.fn() }));
-vi.mock('../src/material/glass-program', () => ({ acquireGlassProgram: () => program }));
+vi.mock('../src/material/glass-program', () => ({
+  acquireGlassProgram: () => program,
+  glassReach: () => 0,
+}));
 
 const rect = (x: number, y: number, width: number, height: number) =>
   ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height }) as DOMRect;

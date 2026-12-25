@@ -126,6 +126,7 @@ const PLACEMENT_PREFIXES = [
   'aspect-',
   'basis-',
   'bottom-',
+  'col-span-',
   'end-',
   'grow-',
   'h-',

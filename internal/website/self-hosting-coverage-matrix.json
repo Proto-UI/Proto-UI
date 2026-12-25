@@ -1289,7 +1289,7 @@
       "Difficulty": "F2",
       "Milestone": "M0 / S14",
       "state": "native/static",
-      "Evidence": "Issue #579; merged PR #580; reviewed implementation head `2a6d5f3208d91e5c9862a67408a39ff208d43306`; merged ancestry commit `9841c86a10940267fb30ee25b63c9a5a39f76fe6`; routes `/en/ui-libraries/shadcn/select/`, `/zh-cn/ui-libraries/shadcn/select/`, `/en/start-here/quick-start/`, `/zh-cn/start-here/quick-start/`; `apps/www/src/components/override/MarkdownContent.astro`; `apps/www/src/styles/markdown.css`; `apps/www/test/docs/docs-content-flow.browser.test.ts`; `docs/evidence/579-docs-content-flow`",
+      "Evidence": "Issue #579; merged PR #580; reviewed implementation head `2a6d5f3208d91e5c9862a67408a39ff208d43306`; merged ancestry commit `9841c86a10940267fb30ee25b63c9a5a39f76fe6`; routes `/en/ui-libraries/shadcn/select/`, `/zh-cn/ui-libraries/shadcn/select/`, `/en/start-here/quick-start/`, `/zh-cn/start-here/quick-start/`; `apps/www/src/components/override/MarkdownContent.astro`; `apps/www/src/styles/markdown.css`; `docs/evidence/579-docs-content-flow`",
       "Escape or exemption": "Reason: Native document flow and Starlight presentation are the intended semantic end state; limit: static HTML/CSS flow only",
       "Re-review or removal issue": "Re-review in [#1323](https://github.com/Proto-UI/Proto-UI/issues/1323) when the MarkdownContent override, docs-flow selectors, Starlight reset behavior, or relevant MarkdownContent/Starlight dependency changes"
     },
@@ -1374,7 +1374,7 @@
       "Difficulty": "F4",
       "Milestone": "M0 / S13",
       "state": "blocked",
-      "Evidence": "Current runtime-preview-surface and passive-shell-composition use public Surface and content leases; `apps/www/test/docs/runtime-preview-surface.browser.test.ts` is fixture evidence only when actually run",
+      "Evidence": "Current runtime-preview-surface and passive-shell-composition use public Surface and content leases; `apps/www/test/docs/site-journeys.browser.test.ts` opens a component in every runtime",
       "Escape or exemption": "—",
       "Re-review or removal issue": "[#1323](https://github.com/Proto-UI/Proto-UI/issues/1323) requires single-surface paint, focus/selection/node identity, family/runtime changes and disposal evidence"
     },

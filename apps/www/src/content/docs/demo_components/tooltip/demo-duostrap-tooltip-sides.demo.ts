@@ -41,7 +41,6 @@ const demo: DemoSpec = {
                   kind: 'proto' as const,
                   prototypeId: 'duostrap-tooltip-content',
                   ref: `bsSideContent-${side}`,
-                  previewTheme: 'portal',
                   props: { side, align: 'center' },
                   children: ['Tooltip on ' + side],
                 },

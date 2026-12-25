@@ -18,7 +18,7 @@ export const asSliderThumb = defineAsHook<
       direction: State<string>;
       focusVisible: ObservedStateHandle<boolean, SliderPartProps>;
       hovered: State<boolean>;
-      pressed: State<boolean>;
+      pressed: ObservedStateHandle<boolean, SliderPartProps>;
     };
   }
 >({ name: 'as-slider-thumb', setup });

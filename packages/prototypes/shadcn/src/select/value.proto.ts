@@ -22,10 +22,9 @@ const selectValue = definePrototype({
     // P-SHADCN-SELECT-VALUE-BASE-INHERITANCE,
     // P-SHADCN-SELECT-VALUE-CURRENT-BASE-DEVIATIONS,
     // P-SHADCN-SELECT-VALUE-DISPLAY-RENDER
-    return (r) => {
-      const text = r.get(displayValue);
-      return text !== '' ? r.el('div', {}, [text]) : null;
-    };
+    const present = def.derive('present', (read) => read.get(displayValue) !== '');
+    def.view.presence({ present, mode: 'immediate' });
+    return (r) => r.el('div', {}, [r.get(displayValue)]);
   },
 });
 

@@ -5,7 +5,6 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
 interface Base_fieldsetParts {
     readonly root: {};
@@ -179,16 +178,8 @@ class LiquidGlassFieldsetLegend extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             $renderInputs = $owner.read();
-            const $t: string[] = [];
-            $t.push("text-foreground");
-            if ($renderInputs.variant === "legend")
-                $t.push("text-[1.0625rem]", "leading-[1.375rem]", "font-semibold");
-            else if ($renderInputs.variant === "label")
-                $t.push("text-[0.9375rem]", "leading-[1.25rem]", "font-semibold");
-            if (disabled)
-                $t.push("text-muted-foreground");
             this.#sync?.();
-            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
+            this.#hostRoot.classes(["px-4 text-muted-foreground", $renderInputs.variant === "legend" ? "text-[1.0625rem] leading-[1.375rem] font-semibold" : $renderInputs.variant === "label" ? "text-[0.9375rem] leading-[1.25rem] font-semibold" : ""].filter(Boolean).join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassFieldsetLegend.styleProjection")?.(Object.freeze({
                 disabled: disabled
             })));

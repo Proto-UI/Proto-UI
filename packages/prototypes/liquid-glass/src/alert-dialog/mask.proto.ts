@@ -11,7 +11,7 @@ export default definePrototype<AlertDialogMaskProps, AlertDialogMaskExposes>({
   setup(def) {
     const behavior = asAlertDialogMask();
     const { open } = behavior.stateHandles;
-    def.feedback.style.use(tw('fixed inset-0 z-40 bg-black/40'));
+    def.feedback.style.use(tw('fixed inset-0 z-40 bg-dim'));
     def.rule({
       when: (w) =>
         w.all(w.state(open).eq(true), w.meta('preference.reducedMotion').eq('no-preference')),

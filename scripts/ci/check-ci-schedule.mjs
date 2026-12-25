@@ -4,8 +4,8 @@
 //   - no workflow may declare a `push` trigger;
 //   - `.github/workflows/ci.yml` is the single regression-cycle owner, with
 //     exactly the three daily slots 0:00/8:00/16:00 UTC;
-//   - no other workflow may carry a regression-cycle schedule; existing
-//     non-regression schedules are allowlisted;
+//   - no other workflow may carry a regression-cycle schedule; non-regression
+//     schedules must be explicitly allowlisted;
 //   - every workflow that can run without a pull-request event must not read
 //     pull_request context without a fallback on the same expression;
 //   - reusable/dispatchable lanes keep their declared triggers and
@@ -24,10 +24,12 @@ const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 export const WORKFLOW_DIR = '.github/workflows';
 export const REGRESSION_OWNER = '.github/workflows/ci.yml';
 export const REGRESSION_CRONS = Object.freeze(['0 0 * * *', '0 8 * * *', '0 16 * * *']);
-// Scheduled lanes that existed before this policy and serve non-regression
-// duties; a regression-cycle schedule must never be added to them.
-export const LEGACY_SCHEDULE_OWNERS = Object.freeze({
+// Scheduled lanes outside the regression cycle serve non-regression duties
+// only; a regression-cycle schedule must never be added to them.
+export const NON_REGRESSION_SCHEDULE_OWNERS = Object.freeze({
   '.github/workflows/release-cadence.yml': 'weekly release reminder lane',
+  '.github/workflows/vercel-deployment-cleanup.yml':
+    'scheduled Vercel deployment storage cleanup lane',
 });
 // The only workflows allowed to trigger automatically on pull_request. They
 // are genuinely lightweight platform checks: no browser, no docs/packages
@@ -98,11 +100,15 @@ export function collectViolations(dir = path.join(repoRoot, WORKFLOW_DIR), sourc
     const crons = scheduleList
       .map((entry) => entry?.cron)
       .filter((cron) => typeof cron === 'string');
-    if (file !== REGRESSION_OWNER && crons.length > 0 && !(file in LEGACY_SCHEDULE_OWNERS)) {
+    if (
+      file !== REGRESSION_OWNER &&
+      crons.length > 0 &&
+      !(file in NON_REGRESSION_SCHEDULE_OWNERS)
+    ) {
       violations.push({
         file,
         rule: 'duplicate-schedule',
-        detail: `non-owner workflow declares schedule crons ${JSON.stringify(crons)}`,
+        detail: `non-allowlisted workflow declares schedule crons ${JSON.stringify(crons)}`,
       });
     }
 

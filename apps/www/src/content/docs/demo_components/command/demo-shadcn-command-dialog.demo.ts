@@ -21,7 +21,6 @@ export default withShadcnRheaDemo({
             kind: 'proto',
             prototypeId: 'shadcn-command-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
             props: {
               enterDuration: 100,
               leaveDuration: 100,
@@ -31,7 +30,6 @@ export default withShadcnRheaDemo({
             kind: 'proto',
             prototypeId: 'shadcn-command-dialog-content',
             ref: 'dialogContent',
-            previewTheme: 'portal',
             props: {
               enterDuration: 100,
               leaveDuration: 100,

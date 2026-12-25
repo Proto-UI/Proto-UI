@@ -4,12 +4,13 @@ import {
   type SliderValuesPartProps,
   type SliderValuesPartExposes,
 } from '@proto.ui/prototypes-base/slider';
+import { VALUE } from './knob';
 
 export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
   name: 'liquid-glass-slider-values-value',
   setup(def) {
     const inherited = asSliderValuesValue();
-    def.feedback.style.use(tw('text-sm tabular-nums text-muted-foreground'));
+    def.feedback.style.use(tw(VALUE));
     return inherited.render;
   },
 });

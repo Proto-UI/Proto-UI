@@ -29,7 +29,7 @@ export default {
             children: [
               {
                 kind: 'box',
-                className: 'grid gap-1.5 text-center',
+                className: 'grid gap-1.5',
                 children: [
                   {
                     kind: 'proto',
@@ -45,7 +45,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap-reverse items-center justify-center gap-2.5 pt-1',
+                className: 'grid grid-cols-2 gap-2',
                 children: [
                   {
                     kind: 'proto',
@@ -55,6 +55,7 @@ export default {
                   {
                     kind: 'proto',
                     prototypeId: 'liquid-glass-alert-dialog-action',
+                    props: { variant: 'regular' },
                     children: ['Allow'],
                   },
                 ],

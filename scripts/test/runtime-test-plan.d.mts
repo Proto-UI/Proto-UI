@@ -2,7 +2,6 @@
 export const READY_ROUTES: readonly string[];
 export const BROWSER_SUITES: readonly string[];
 export const PRODUCTION_BROWSER_SUITES: readonly string[];
-export const PRODUCTION_BUILT_NAVIGATION_SUITES: readonly string[];
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS: Readonly<Record<string, string>>;
 export const PRODUCTION_BROWSER_OWNERS: Readonly<Record<string, string>>;
 export const BROWSER_SHARD_COUNT: number;

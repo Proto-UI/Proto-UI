@@ -5,6 +5,7 @@ import {
   asTrigger,
   defineAsHook,
   definePrototype,
+  list,
   type ActionContext,
   type AsHook,
   type KeyFacts,
@@ -46,22 +47,15 @@ export const asToggleGroupItem: AsHook<ToggleGroupItemHookResult> =
           run.get(props.disabled) || (consumed.kind === 'some' && consumed.value.disabled);
         run.set(disabled, off);
         const itemValue = run.get(props.value);
-        let isActive = false;
-        if (consumed.kind === 'some') {
-          const selected = consumed.value.value;
-          for (let index = 0; index < selected.length; index++) {
-            if (selected[index] === itemValue) {
-              isActive = true;
-              break;
-            }
-          }
-        }
-        run.set(active, isActive);
-        let ownId = run.get(ownIdState);
-        if (ownId === '' && consumed.kind === 'some') {
-          ownId = run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY);
-          if (ownId !== '') run.set(ownIdState, ownId);
-        }
+        const selected = consumed.kind === 'some' ? consumed.value.value : [];
+        run.set(active, list.contains(selected, itemValue));
+        const storedOwnId = run.get(ownIdState);
+        const ownId =
+          storedOwnId === '' && consumed.kind === 'some'
+            ? run.anatomy.order.idOfSelf(TOGGLE_GROUP_FAMILY)
+            : storedOwnId;
+        if (storedOwnId === '' && consumed.kind === 'some' && ownId !== '')
+          run.set(ownIdState, ownId);
         const isCurrent =
           consumed.kind === 'some' &&
           ownId !== '' &&

@@ -6,8 +6,8 @@ import test from 'node:test';
 import ts from 'typescript';
 import { createProtoProgram, PROTO_TARGETS } from '@proto.ui/compiler/frontend';
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
+import { affectedObservers } from '../src/middle/body-facts.ts';
 import {
-  affectedObservers,
   analyzeComponent,
   expandActionHelpers,
   lowerControlledInputs,

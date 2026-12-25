@@ -8,7 +8,7 @@ export type ToggleGroupVisualContext = {
   variant: ShadcnToggleVariant;
   size: ShadcnToggleSize;
   /** Effective spacing token (`0` = joined, `1` = gap-1, `2` = gap-2). */
-  spacing: 0 | 1 | 2;
+  spacing: number;
 };
 
 /** Read-only transport of Base's axis and Root visual choices for presentation only. */

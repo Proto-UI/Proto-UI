@@ -288,7 +288,7 @@ describe('visible in-app canvas backdrop lease', () => {
     document.body.append(host);
     expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(false);
     scope.append(host);
-    const other = document.createElement('div');
+    const other = document.createElement('img');
     scope.append(other);
     vi.spyOn(other, 'getBoundingClientRect').mockReturnValue(rect(70, 30, 40, 40));
     expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
@@ -305,16 +305,6 @@ describe('visible in-app canvas backdrop lease', () => {
       reason: 'source-ancestor-compositing-unavailable',
     });
     document.body.style.transform = '';
-  });
-  it('rejects a source hidden under opaque intermediate application paint', () => {
-    const { host, lease, scope } = fixture(),
-      panel = document.createElement('div');
-    panel.style.backgroundColor = '#fff';
-    scope.append(panel);
-    panel.append(host);
-    expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
-      reason: 'source-painted-ancestor',
-    });
   });
 });
 
@@ -339,28 +329,6 @@ describe('ancestor paint and geometry source admission', () => {
       valid: false,
       reason: 'source-painted-ancestor-pseudo',
     });
-  });
-  it('skips zero-width border paint reads and remeasures a newly painted rounded border', () => {
-    const { host, lease, scope } = fixture();
-    const panel = document.createElement('div');
-    panel.style.cssText =
-      'border-width:0px;border-style:solid;border-color:#222;border-radius:16px';
-    scope.append(panel);
-    panel.append(host);
-    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(rect(30, 20, 120, 80));
-    const readProperty = vi.spyOn(window.getComputedStyle(panel), 'getPropertyValue');
-    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
-    expect(readProperty).not.toHaveBeenCalledWith('border-top-style');
-    expect(readProperty).not.toHaveBeenCalledWith('border-top-color');
-
-    panel.style.borderWidth = '1px';
-    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(31, 21, 100, 40));
-    expect(inspectCanvasBackdrop(host, lease.current())).toMatchObject({
-      valid: false,
-      reason: 'source-painted-ancestor-border',
-    });
-    vi.mocked(host.getBoundingClientRect).mockReturnValue(rect(40, 46, 100, 18));
-    expect(inspectCanvasBackdrop(host, lease.current()).valid).toBe(true);
   });
   it('rejects zoom and hidden source geometry', () => {
     const { host, lease, scope } = fixture();

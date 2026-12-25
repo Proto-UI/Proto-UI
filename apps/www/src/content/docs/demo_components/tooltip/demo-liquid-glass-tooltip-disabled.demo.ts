@@ -32,7 +32,6 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'liquid-glass-tooltip-content',
             ref: 'lgDisabledContent',
-            previewTheme: 'portal',
             props: { side: 'top', align: 'center' },
             children: ['This feature is currently unavailable'],
           },

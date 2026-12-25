@@ -81,7 +81,6 @@ export default withShadcnRheaDemo({
         kind: 'proto',
         prototypeId: 'shadcn-toast-viewport',
         ref: 'viewport',
-        previewTheme: 'portal',
         props: { a11yLabel: 'Notifications', position: 'bottom-right' },
         children: [
           {

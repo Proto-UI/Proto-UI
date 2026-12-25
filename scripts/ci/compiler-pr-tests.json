@@ -139,6 +139,11 @@
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
     },
     {
+      "file": "packages/compiler/test/host-event-dblclick.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: host:dblclick lowers to a root DOM dblclick listener on Web targets, rejects native targets, and rejects payload actions."
+    },
+    {
       "file": "packages/compiler/test/adapter-as-hook-bridge.node-test.mjs",
       "required": true,
       "reason": "Adapter behavior that compiled parts rely on, and asHooks inside 0.3 prototypes."
