@@ -7,7 +7,7 @@ import type {
   ReadHandle,
   ViewDefinition,
 } from './authoring-types.ts';
-import { delay, type DelayTask } from './delay';
+import { delay, type DelayTask } from './delay.ts';
 import type { FocusEntryHandle, FocusRequestOptions, FocusScopeHandle } from './focus';
 import type { DefHandle, RunHandle } from './handles';
 import type { OverlayModuleHandle, OverlayPositionPatch } from './overlay';
