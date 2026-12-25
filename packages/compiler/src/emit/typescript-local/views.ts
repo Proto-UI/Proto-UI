@@ -171,6 +171,22 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         [readBehavior(ctx, node.selector)]
       );
     }
+    if (node.kind === 'view-choice') {
+      const condition = readBehavior(ctx, node.selector);
+      if (host.viewChoice)
+        return host.viewChoice(
+          condition,
+          renderChildren(node.whenTrue),
+          renderChildren(node.whenFalse)
+        );
+      return f.createConditionalExpression(
+        condition,
+        undefined,
+        f.createArrayLiteralExpression(renderChildren(node.whenTrue)),
+        undefined,
+        f.createArrayLiteralExpression(renderChildren(node.whenFalse))
+      );
+    }
     const attributes: [string, ts.Expression][] = [];
     if (node === ir.view && lifecycle?.bind) {
       const epoch = id(lifecycle.bind.name);
@@ -306,11 +322,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
         attributes.push(['onClick', arrow(block(steps))]);
       }
     }
-    let children = node.children.map((child) =>
-      child.kind === 'geometry-choice' || (child.kind === 'slot' && host.flattenSlots)
-        ? f.createSpreadElement(view(child))
-        : view(child)
-    );
+    let children = renderChildren(node.children);
     if (
       node === ir.view &&
       windowCap &&
@@ -399,6 +411,16 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
           : children
     );
   };
+
+  function renderChildren(nodes: readonly ViewNode[]): ts.Expression[] {
+    return nodes.map((child) =>
+      child.kind === 'geometry-choice' ||
+      child.kind === 'view-choice' ||
+      (child.kind === 'slot' && host.flattenSlots)
+        ? f.createSpreadElement(view(child))
+        : view(child)
+    );
+  }
 
   return view(ir.view);
 }

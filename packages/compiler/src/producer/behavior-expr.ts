@@ -395,6 +395,24 @@ function lowerPartsMethodCall(
       base.type
     );
   }
+  if (method === 'values') {
+    checkArguments(expr, 1);
+    const state = env.namedState(dt, expr);
+    if (state.type !== 'text')
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyState,
+        expr,
+        `OrderedParts.values requires a string state, got ${state.name}.`
+      );
+    return capExpr(
+      env,
+      expr,
+      'anatomy',
+      'values',
+      [base.expr, env.text(state.name)],
+      host.internTextList(host.spanOf(expr))
+    );
+  }
   if (method === 'at') {
     checkArguments(expr, 1);
     const idx = lowerExpr(env, expr.arguments[0]!, 'number');
@@ -528,12 +546,15 @@ function lowerCallExpr(
     }
     if (host.authName(recv) === 'list') {
       const arity =
-        method === 'unique' || method === 'copy'
+        method === 'unique' || method === 'copy' || method === 'length'
           ? 1
           : method === 'contains' ||
               method === 'without' ||
               method === 'append' ||
-              method === 'take'
+              method === 'take' ||
+              method === 'concat' ||
+              method === 'retain' ||
+              method === 'withoutAll'
             ? 2
             : 0;
       if (arity > 0) {
@@ -542,10 +563,16 @@ function lowerCallExpr(
         const dt = lookupDataType(host.types, values.type);
         if (dt?.kind !== 'text-list')
           fail('producer/type', expr, 'List operations require a text list.');
+        if (method === 'length') return capExpr(env, expr, 'list', method, [values.expr], 'number');
         const itemType = 'text';
         const args = [values.expr];
         if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
-        else if (arity === 2) args.push(lowerExpr(env, expr.arguments[1]!, itemType).expr);
+        else if (method === 'concat' || method === 'retain' || method === 'withoutAll') {
+          const other = lowerExpr(env, expr.arguments[1]!);
+          if (lookupDataType(host.types, other.type)?.kind !== 'text-list')
+            fail('producer/type', expr, `List operation ${method} requires a text list.`);
+          args.push(other.expr);
+        } else if (arity === 2) args.push(lowerExpr(env, expr.arguments[1]!, itemType).expr);
         return capExpr(
           env,
           expr,

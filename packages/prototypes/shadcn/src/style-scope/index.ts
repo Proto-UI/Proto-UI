@@ -1,4 +1,9 @@
-export { default as styleScope } from './root.proto';
+import type { Prototype } from '@proto.ui/core';
+import styleScopeProto from './root.proto';
+import type { ShadcnStyleProps } from './context';
+
+export const styleScope: Prototype<ShadcnStyleProps> =
+  styleScopeProto as unknown as Prototype<ShadcnStyleProps>;
 export { default as styleScope04 } from './scope04.proto';
 export { setupShadcnStyleScope, setupShadcnStyleSelection } from './selection';
 export {

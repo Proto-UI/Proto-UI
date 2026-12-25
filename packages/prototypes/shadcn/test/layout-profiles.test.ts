@@ -201,11 +201,11 @@ afterEach(async () => {
 
 describe('source-bound layout profiles preserve inherited owners', () => {
   it('withdraws Accordion recipes while controlled refusal, heading, relations and slots stay canonical', async () => {
-    const root = element(accordionRoot, { openItems: [] });
+    const root = element(accordionRoot, { openItems: [] }) as any;
     const item = element(accordionItem, { value: 'a' });
     const heading = element(accordionHeading, { level: 2 });
-    const trigger = element(accordionTrigger);
-    const content = element(accordionContent, { keepMounted: true, region: true });
+    const trigger = element(accordionTrigger) as any;
+    const content = element(accordionContent, { keepMounted: true, region: true }) as any;
     const label = document.createElement('span');
     const payload = document.createElement('button');
     label.textContent = 'A long authored disclosure label';
@@ -216,7 +216,9 @@ describe('source-bound layout profiles preserve inherited owners', () => {
     item.append(heading, content);
     root.append(item);
     const requests: unknown[] = [];
-    root.addEventListener('openChange', (event) => requests.push((event as CustomEvent).detail));
+    root.addEventListener('openChange', (event: Event) =>
+      requests.push((event as CustomEvent).detail)
+    );
     const scope = scoped(root);
     await settle();
     const openCount = root.getExposes().openCount;
@@ -254,12 +256,12 @@ describe('source-bound layout profiles preserve inherited owners', () => {
   });
 
   it('derives Accordion final-item borders from real logical order, including withdrawal', async () => {
-    const root = element(accordionRoot);
+    const root = element(accordionRoot) as any;
     const first = element(accordionItem, { value: 'first' });
     const second = element(accordionItem, { value: 'second' });
     for (const item of [first, second]) {
       const heading = element(accordionHeading);
-      const trigger = element(accordionTrigger);
+      const trigger = element(accordionTrigger) as any;
       trigger.textContent = 'Toggle';
       heading.append(trigger);
       item.append(heading, element(accordionContent));

@@ -21,8 +21,8 @@ criteria:
       en: Owns family tokens with min-width shrink safety, wrapping labels, normal content flow and overflow containment. Trigger focus and expanded visuals derive from Base. No fixed-height clipping or own activation callbacks.
   - id: P-LIQUID-GLASS-ACCORDION-ITEM-EVIDENCE
     text:
-      zh-CN: Item 保持透明结构与边框，不遮挡 Trigger 的显式材质背景；Trigger 保留自身不透明回退，Content 单独拥有普通不透明底色。显式LiquidGlass光学自实现与adaptive nativeblur是共享材质工作拥有的独立意图；真实材质和GPUI证据通过前本draft不完整。
-      en: Item retains transparent structure and border without obscuring the Trigger material backdrop. Trigger retains its own opaque fallback; Content owns its separate ordinary opaque fill. Explicit LiquidGlass optical self rendering and adaptive native blur are separate intents owned by shared material work; this draft is incomplete until real material and GPUI evidence pass.
+      zh-CN: Item 在行的上边画一条不占高度的分隔线，两端各缩进 16px；第一条被卡片裁掉。精确指针下没有分隔线。
+      en: Item draws a line above its row that takes no height and is inset by 16px; the card cuts off the first one. With a fine pointer there are no lines.
 inherits:
   prototypes:
     - P-BASE-ACCORDION-ITEM
@@ -37,6 +37,9 @@ sources:
   - path: packages/prototypes/liquid-glass/src/accordion/item.proto.ts
   - path: packages/prototypes/liquid-glass/src/accordion/index.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Draw Apple disclosure rows without glass in the 0.4 API; the earlier material criteria no longer apply.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the independent Base-consuming presentation, without claiming release or complete material/native parity.

@@ -61,7 +61,10 @@ function recipe(props: Record<string, unknown> = {}, keepMounted = false, family
           ? (family.prototypes as Record<string, any>)[partName]
           : null;
         const render = proto ? proto.setup(def) : (hooks[role](), null);
-        return (r) => [r.el('span', key), render ? render(r) : r.slot()];
+        return (r) => {
+          const content = render ? render(r) : r.slot();
+          return [r.el('span', key), ...(Array.isArray(content) ? content : [content])];
+        };
       },
     }),
   });

@@ -1,27 +1,17 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionRoot,
-  type AccordionRootProps,
-  type AccordionRootExposes,
-} from '@proto.ui/prototypes-base/accordion';
-export default definePrototype<AccordionRootProps, AccordionRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionRoot } from '@proto.ui/prototypes-base/accordion';
+
+export default definePrototype({
   name: 'brutalist-accordion-root',
-  modules: asAccordionRoot.modules,
   setup(def) {
-    const inherited = asAccordionRoot();
-    def.feedback.style.use(tw('flex w-full min-w-0 gap-3 text-foreground'));
+    const { orientation, direction } = asAccordionRoot();
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 gap-3 text-foreground') });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row flex-wrap'),
     });
-    def.rule({
-      when: (w) => w.not(w.prop('orientation').eq('horizontal')),
-      intent: (i) => i.feedback.style.use(tw('flex-col')),
-    });
-    def.rule({
-      when: (w) => w.prop('direction').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
-    });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(orientation) === 'vertical', style: tw('flex-col') });
+    def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

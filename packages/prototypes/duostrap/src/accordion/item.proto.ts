@@ -1,21 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionItem,
-  type AccordionItemProps,
-  type AccordionItemExposes,
-} from '@proto.ui/prototypes-base/accordion';
-export default definePrototype<AccordionItemProps, AccordionItemExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionItem } from '@proto.ui/prototypes-base/accordion';
+
+export default definePrototype({
   name: 'duostrap-accordion-item',
-  modules: asAccordionItem.modules,
   setup(def) {
-    const inherited = asAccordionItem();
-    def.feedback.style.use(
-      tw('block min-w-0 mb-[2px] rounded-[4px] border border-[#e5e5e5] bg-background')
-    );
+    asAccordionItem();
     def.rule({
-      when: (w) => w.meta('colorScheme').eq('dark'),
-      intent: (i) => i.feedback.style.use(tw('border-border')),
+      when: () => true,
+      style: tw('block min-w-0 mb-[2px] rounded-[4px] border border-[#e5e5e5] bg-background'),
     });
-    return inherited.render;
+    const scheme = def.meta.preference('preference.colorScheme');
+    def.rule({ when: (read) => read.get(scheme) === 'dark', style: tw('border-border') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -68,7 +68,11 @@ mod __pui_generated {
         }
 
         pub fn set_props(&mut self, props: DynamicProps, cx: &mut Cx<Self>) {
+            let changed = self.props.name != props.name;
             self.props = props;
+            if changed {
+                cx.notify();
+            }
         }
     }
 

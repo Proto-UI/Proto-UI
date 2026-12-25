@@ -74,7 +74,7 @@ The new selected visual contract retains the eleven public browser scenarios and
 
 ## Command hover foundation (draft)
 
-Button, Toggle and the Accordion, Collapsible, Select and Dropdown Triggers share a family-private static hover recipe over their existing Base handles. Hover adds restrained elevation and an inner edge, while press retains its own feedback and the existing optional pointer self-contact. Selection and keyboard focus remain independent. Disabled commands, and an Accordion Trigger that cannot collapse, withdraw optional material and transient emphasis without whole-control opacity. The declared same-state opaque fallback stays readable.
+Button, Toggle and the Collapsible, Select and Dropdown Triggers share a family-private static hover recipe over their existing Base handles. Hover adds restrained elevation and an inner edge, while press retains its own feedback and the existing optional pointer self-contact. Selection and keyboard focus remain independent. Disabled commands withdraw optional material and transient emphasis without whole-control opacity. The declared same-state opaque fallback stays readable.
 
 The design reference is [WWDC25 iPadOS 26 pointer interaction, 9:20–10:05](https://developer.apple.com/videos/play/wwdc2025/208/?time=560). Apple's pointer highlight is a moving refractive platter; the current Boolean-hover recipe is only a static Proto project treatment. It does not implement that moving optical layer, magnetic pointer motion, a universal hover scale or a touch-hover effect. [Apple's Motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion) distinguishes the strength appropriate to direct touch and indirect input.
 

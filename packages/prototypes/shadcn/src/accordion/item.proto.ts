@@ -1,50 +1,29 @@
-import { definePrototype, tw, type RunHandle } from '@proto.ui/core';
-import {
-  asAccordionItem,
-  ACCORDION_FAMILY,
-  type AccordionItemExposes,
-} from '@proto.ui/prototypes-base/accordion';
-import { setupAccordionStyle } from './visual';
-import type { ShadcnAccordionItemProps } from './types';
-export default definePrototype<ShadcnAccordionItemProps, AccordionItemExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionItem, ACCORDION_FAMILY } from '@proto.ui/prototypes-base/accordion';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+
+export default definePrototype({
   name: 'shadcn-accordion-item',
-  modules: asAccordionItem.modules,
   setup(def) {
-    const inherited = asAccordionItem();
-    const style = setupAccordionStyle(def);
-    const followed = def.state.bool('accordionHasFollowingItem', false);
-    const syncOrder = (run: RunHandle<ShadcnAccordionItemProps>) => {
-      followed.set(
-        run.anatomy.order.nextOfSelf(ACCORDION_FAMILY, 'item') !== null,
-        'accordion item order'
-      );
-    };
-    def.anatomy.subscribeParts(ACCORDION_FAMILY, 'item', (run, parts) => {
-      if (parts.length === 0) {
-        followed.set(false, 'accordion item domain withdrawn');
-        return;
-      }
-      syncOrder(run);
+    const { open } = asAccordionItem();
+    const style = setupShadcnStyleSelection04(def, 'nova');
+    const followed = def.state.define<boolean>('followed', { initialize: () => false });
+    def.anatomy.subscribeParts(ACCORDION_FAMILY, 'item', (run, items) => {
+      // An Item that left its Root has no place in the order.
+      const last = items.length - 1;
+      run.set(followed, last > 0 && run.anatomy.order.indexOfSelf(ACCORDION_FAMILY) < last);
     });
-    def.lifecycle.onMounted(syncOrder);
-    def.feedback.style.use(tw('block min-w-0 border-border'));
+    def.rule({ when: () => true, style: tw('block min-w-0 border-border') });
+    def.rule({ when: (read) => read.get(followed), style: tw('border-b') });
     def.rule({
-      when: (w) => w.state(followed).eq(true),
-      intent: (i) => i.feedback.style.use(tw('border-b')),
+      when: (read) =>
+        read.get(open) &&
+        (read.get(style) === 'maia' ||
+          read.get(style) === 'mira' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'rhea'),
+      style: tw('bg-muted/50'),
     });
-    def.rule({
-      when: (w) =>
-        w.all(
-          w.state(inherited.stateHandles!.open).eq(true),
-          w.any(
-            w.state(style).eq('maia'),
-            w.state(style).eq('mira'),
-            w.state(style).eq('luma'),
-            w.state(style).eq('rhea')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('bg-muted/50')),
-    });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

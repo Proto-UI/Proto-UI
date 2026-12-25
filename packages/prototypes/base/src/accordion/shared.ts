@@ -1,16 +1,22 @@
 import {
   createAnatomyFamily,
   createContextKey,
-  type AnatomyPartView,
-  type RunHandle,
-} from '@proto.ui/core';
+  list,
+  type ActionContext,
+} from '@proto.ui/core/authoring';
 import type { AccordionReason } from './types';
 
 export const ACCORDION_FAMILY = createAnatomyFamily('base-accordion', {
   roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    item: { cardinality: { min: 0, max: '*' } },
-    trigger: { cardinality: { min: 0, max: '*' } },
+    root: { actions: { requestOpen: ['string', 'boolean', 'string'], reconcile: [] } },
+    // `itemDisabled` is the author's own input. `disabled` also follows the Root.
+    item: { states: { value: 'string', itemDisabled: 'boolean' } },
+    trigger: { states: { disabled: 'boolean', focused: 'boolean' }, focusSelf: true },
+  },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    item: { min: 0, max: '*' },
+    trigger: { min: 0, max: '*' },
   },
   relations: [
     { kind: 'contains', parent: 'root', child: 'item' },
@@ -18,11 +24,12 @@ export const ACCORDION_FAMILY = createAnatomyFamily('base-accordion', {
   ],
 });
 export const ACCORDION_ITEM_FAMILY = createAnatomyFamily('base-accordion-item', {
-  roles: {
-    root: { cardinality: { min: 1, max: 1 } },
-    heading: { cardinality: { min: 1, max: 1 } },
-    trigger: { cardinality: { min: 1, max: 1 } },
-    content: { cardinality: { min: 1, max: 1 } },
+  roles: { root: {}, heading: {}, trigger: {}, content: {} },
+  cardinality: {
+    root: { min: 1, max: 1 },
+    heading: { min: 1, max: 1 },
+    trigger: { min: 1, max: 1 },
+    content: { min: 1, max: 1 },
   },
   relations: [
     { kind: 'contains', parent: 'root', child: 'heading' },
@@ -30,14 +37,15 @@ export const ACCORDION_ITEM_FAMILY = createAnatomyFamily('base-accordion-item', 
     { kind: 'contains', parent: 'root', child: 'content' },
   ],
 });
+
 export type AccordionContext = {
   openItems: string[];
+  openCount: number;
   disabled: boolean;
   allowEmpty: boolean;
   orientation: 'vertical' | 'horizontal';
   direction: 'ltr' | 'rtl';
   loop: boolean;
-  validationVersion: number;
 };
 export type AccordionItemContext = {
   value: string;
@@ -47,68 +55,40 @@ export type AccordionItemContext = {
 };
 export const ACCORDION_CONTEXT = createContextKey<AccordionContext>('base-accordion');
 export const ACCORDION_ITEM_CONTEXT = createContextKey<AccordionItemContext>('base-accordion-item');
-export function requestAccordionOpen(
-  run: RunHandle<any>,
-  value: string,
-  open: boolean,
-  reason: AccordionReason
-): boolean {
-  try {
-    const request = run.anatomy.partsOf(ACCORDION_FAMILY, 'root')[0]?.getExpose('requestOpen');
-    return typeof request === 'function' ? request(value, open, reason) : false;
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'ANATOMY_CLAIM_INVALID') return false;
-    throw error;
-  }
+
+export function normalizeItems(values: readonly string[], multiple: boolean): string[] {
+  return list.take(list.without(list.unique(values), ''), multiple ? 1000000000 : 1);
 }
-export function notifyAccordionItemsChanged(run: RunHandle<any>): void {
-  try {
-    run.context.update(ACCORDION_CONTEXT, (previous) => ({
-      ...previous,
-      validationVersion: previous.validationVersion + 1,
-    }));
-  } catch (error) {
-    if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-    throw error;
-  }
+
+export function asReason(reason: string): AccordionReason {
+  return reason === 'pointer' || reason === 'keyboard' ? reason : 'programmatic';
 }
-export function readAccordionState<T>(part: AnatomyPartView, key: string): T | undefined {
-  const state = part.getExpose(key) as { get?(): T } | null;
-  return state?.get?.();
-}
-export function accordionItems(run: RunHandle<any>) {
-  const items = run.anatomy.order
-    .partsOf(ACCORDION_FAMILY, 'item')
-    .map((part) => {
-      const readMeta = part.getExpose('__collectionItem');
-      const meta = typeof readMeta === 'function' ? readMeta() : null;
-      return {
-        value: readAccordionState<string>(part, 'value') ?? '',
-        // Collection metadata owns the local item policy. An old Root-disabled
-        // projection cannot veto the owner's same-callback re-enable request.
-        disabled:
-          typeof meta?.disabled === 'boolean'
-            ? meta.disabled
-            : (readAccordionState<boolean>(part, 'disabled') ?? false),
-      };
-    })
-    .filter((item) => !!item.value);
-  const values = new Set<string>();
-  for (const item of items) {
-    if (values.has(item.value))
-      throw Object.assign(new Error('Accordion Item values must be unique within a Root.'), {
-        code: 'ACCORDION_DUPLICATE_VALUE',
-      });
-    values.add(item.value);
-  }
-  return items;
-}
-export function rejectAccordionDuplicatePart(
-  run: RunHandle<any>,
-  role: 'heading' | 'trigger' | 'content'
-) {
-  if (run.anatomy.partsOf(ACCORDION_ITEM_FAMILY, role).length > 1)
-    throw Object.assign(new Error(`Accordion Item permits one ${role}.`), {
-      code: 'ACCORDION_DUPLICATE_PART',
+
+export function rejectDuplicateItems(run: ActionContext): void {
+  const values = run.anatomy.order.partsOf(ACCORDION_FAMILY, 'item').values('value');
+  if (list.contains(values, '') || list.length(list.unique(values)) !== list.length(values))
+    throw Object.assign(new Error('Accordion Item values must be unique within a Root.'), {
+      code: 'ACCORDION_DUPLICATE_VALUE',
     });
+}
+
+export function rejectDuplicateHeading(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'heading').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one heading.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateTrigger(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'trigger').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one trigger.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
+}
+
+export function rejectDuplicateContent(run: ActionContext): void {
+  if (run.anatomy.order.partsOf(ACCORDION_ITEM_FAMILY, 'content').length <= 1) return;
+  throw Object.assign(new Error('Accordion Item permits one content.'), {
+    code: 'ACCORDION_DUPLICATE_PART',
+  });
 }

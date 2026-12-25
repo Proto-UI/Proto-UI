@@ -25,6 +25,10 @@ const OPERATIONS = new Set([
   'list.without',
   'list.append',
   'list.take',
+  'list.length',
+  'list.concat',
+  'list.retain',
+  'list.withoutAll',
   'clock.now',
   'anatomy.partsOf',
   'anatomy.length',
@@ -34,6 +38,9 @@ const OPERATIONS = new Set([
   'anatomy.whereIn',
   'anatomy.indexOfState',
   'anatomy.indexOfSelf',
+  'anatomy.idOfSelf',
+  'anatomy.step',
+  'anatomy.values',
 ]);
 
 /** Capability operations a commit may deliver here. */
@@ -107,8 +114,7 @@ export function supportsDartModule(unit: LoweredUnit): boolean {
     const paramsOf = (id: string) => paramCountOf(id) > 0;
     const connectionAdmitted = (c: NonNullable<ComponentBody['connections']>[number]): boolean => {
       if (c.scope && !FLUTTER_GLOBAL_EVENTS.has(c.event)) return false;
-      if (KEY_EVENTS.has(c.event))
-        return (!c.response || Boolean(c.scope)) && paramCountOf(c.fn) <= (c.payload ? 1 : 0);
+      if (KEY_EVENTS.has(c.event)) return paramCountOf(c.fn) <= (c.payload ? 1 : 0);
       if (c.response) return false;
       return (
         (LOCAL_PRESS_EVENTS.has(c.event) || POINTER_EVENTS.has(c.event)) &&

@@ -1,8 +1,10 @@
 import type { Prototype } from '@proto.ui/core';
-import collapsibleContent from './content.proto';
+import collapsibleContentProto from './content.proto';
 import collapsibleRootProto from './root.proto';
 import collapsibleTriggerProto from './trigger.proto';
 import type {
+  DuostrapCollapsibleContentExposes,
+  DuostrapCollapsibleContentProps,
   DuostrapCollapsibleRootExposes,
   DuostrapCollapsibleRootProps,
   DuostrapCollapsibleTriggerExposes,
@@ -17,6 +19,13 @@ const collapsibleTrigger: Prototype<
 > = collapsibleTriggerProto as Prototype<
   DuostrapCollapsibleTriggerProps,
   DuostrapCollapsibleTriggerExposes
+>;
+const collapsibleContent: Prototype<
+  DuostrapCollapsibleContentProps,
+  DuostrapCollapsibleContentExposes
+> = collapsibleContentProto as Prototype<
+  DuostrapCollapsibleContentProps,
+  DuostrapCollapsibleContentExposes
 >;
 
 export type {

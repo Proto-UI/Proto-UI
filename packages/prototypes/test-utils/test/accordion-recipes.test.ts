@@ -51,9 +51,8 @@ describe('Accordion component-specific recipe source closure', () => {
         expect(content.hasAttribute('data-open')).toBe(true);
         expect(content.hasAttribute('data-hidden')).toBe(false);
         expect(content.hasAttribute('data-pui-view-detached')).toBe(false);
-        expect(tokens()).toContain('data-[open]:block');
-        expect(tokens()).toContain('data-[hidden]:hidden');
-        expect(tokens()).not.toContain('block');
+        expect(tokens()).toContain('block');
+        expect(tokens()).not.toContain('hidden');
       };
       assertOpen();
       // A request must not alter this controlled Root's canonical open state.
@@ -70,7 +69,7 @@ describe('Accordion component-specific recipe source closure', () => {
         expect(content.contains(payload)).toBe(true);
         expect(content.hasAttribute('data-hidden')).toBe(true);
         expect(content.hasAttribute('data-open')).toBe(false);
-        expect(tokens()).toContain('data-[hidden]:hidden');
+        expect(tokens()).toContain('hidden');
         expect(tokens()).not.toContain('block');
       }
       setElementProps(root, { openItems: ['one'] });
@@ -112,7 +111,7 @@ describe('Accordion component-specific recipe source closure', () => {
         expect(glyph).toBeNull();
       } else {
         expect(glyph!.getAttribute('width')).toBe(
-          family === 'brutalist' ? '20' : family === 'shadcn' ? '100%' : '16'
+          family === 'brutalist' ? '20' : family === 'shadcn' ? '100%' : '10'
         );
         expect(glyph!.getAttribute('aria-hidden')).toBe('true');
         const frame = glyph!.parentElement!;

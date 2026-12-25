@@ -63,6 +63,7 @@ export const AUTHORING_ACCESSIBLE_STATE_SPECS = /* @__PURE__ */ Object.freeze({
   columnIndex: { kind: 'positive-int', aria: 'aria-colindex' },
   rowSpan: { kind: 'positive-int', aria: 'aria-rowspan' },
   columnSpan: { kind: 'positive-int', aria: 'aria-colspan' },
+  level: { kind: 'positive-int', aria: 'aria-level' },
 } as const);
 
 export type AuthoringAccessibleStateKey = keyof typeof AUTHORING_ACCESSIBLE_STATE_SPECS;
@@ -404,6 +405,7 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
       'at',
       'where',
       'whereIn',
+      'values',
       'indexOfState',
       'indexOfId',
       'step',
@@ -445,7 +447,18 @@ export const AUTHORING_INTERFACE_MEMBERS = /* @__PURE__ */ (() =>
     ] as const,
     ControlLabel: ['label', 'target'] as const,
     TextOperations: ['fold', 'contains', 'fromNumber'] as const,
-    ListOperations: ['copy', 'contains', 'unique', 'without', 'append', 'take'] as const,
+    ListOperations: [
+      'copy',
+      'contains',
+      'unique',
+      'without',
+      'append',
+      'take',
+      'length',
+      'concat',
+      'retain',
+      'withoutAll',
+    ] as const,
     Renderer: ['get', 'nativeControl', 'svg', 'slot', 'el', 'child'] as const,
     SvgFactories: [
       'root',

@@ -8,7 +8,11 @@ export default definePrototype<CommandRootProps, CommandRootExposes>({
   modules: asCommandRoot.modules,
   setup(def) {
     asCommandRoot();
-    def.context.provide(COMMAND_INPUT_PAINT, { command: false });
+    def.context.provide(COMMAND_INPUT_PAINT, {
+      command: false,
+      presentation: 'default',
+      legacy: true,
+    });
     def.context.provide(COMMAND_INPUT_PAINT_04, {
       value: { command: false, presentation: 'default' },
     });

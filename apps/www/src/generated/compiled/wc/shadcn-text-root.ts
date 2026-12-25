@@ -2,6 +2,7 @@
 // Source: packages/prototypes/shadcn/src/text/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { HostRoot, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { fallbackInputs, prevProp, readFallbackEnum } from "@proto.ui/compiler/support/values";
 type ShadcnTextRootSize = ("xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl");
 type ShadcnTextRootTone = ("default" | "muted" | "inherit");
@@ -229,7 +230,57 @@ class ShadcnTextRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $admitInputs();
-            this.#hostRoot.classes([when($renderInputs.actionProfile) ? "leading-5" : "", when_2($renderInputs.actionProfile) ? "leading-4" : "", $renderInputs.actionProfile === "mira" ? "leading-relaxed" : $renderInputs.actionProfile === "sera" ? "uppercase tracking-widest" : "", $tw.get($renderInputs.size) ?? "", $renderInputs.tone === "default" ? "text-foreground" : $renderInputs.tone === "muted" ? "text-muted-foreground" : $renderInputs.tone === "inherit" ? "text-inherit" : "", $tw_2.get($renderInputs.weight) ?? "", $renderInputs.font === "body" ? "font-sans" : $renderInputs.font === "heading" ? "font-heading" : $renderInputs.font === "mono" ? "font-mono" : "", $renderInputs.actionProfile === "none" ? $tw_3.get($renderInputs.leading) ?? "" : "", $renderInputs.actionProfile !== "sera" ? $renderInputs.tracking === "normal" ? "tracking-normal" : $renderInputs.tracking === "tighter" ? "tracking-tighter" : $renderInputs.tracking === "tight" ? "tracking-tight" : "" : "", $renderInputs.emphasis === "normal" ? "not-italic" : $renderInputs.emphasis === "italic" ? "italic" : "", $renderInputs.decoration === "none" ? "no-underline" : $renderInputs.decoration === "underline" ? "underline" : $renderInputs.decoration === "line-through" ? "line-through" : ""].filter(Boolean).join(" "));
+            const $t: string[] = [];
+            if (when($renderInputs.actionProfile))
+                $t.push("leading-5");
+            if (when_2($renderInputs.actionProfile))
+                $t.push("leading-4");
+            if ($renderInputs.actionProfile === "mira")
+                $t.push("leading-relaxed");
+            else if ($renderInputs.actionProfile === "sera")
+                $t.push("uppercase", "tracking-widest");
+            const $m = $tw.get($renderInputs.size);
+            if ($m)
+                $t.push($m);
+            if ($renderInputs.tone === "default")
+                $t.push("text-foreground");
+            else if ($renderInputs.tone === "muted")
+                $t.push("text-muted-foreground");
+            else if ($renderInputs.tone === "inherit")
+                $t.push("text-inherit");
+            const $m_2 = $tw_2.get($renderInputs.weight);
+            if ($m_2)
+                $t.push($m_2);
+            if ($renderInputs.font === "body")
+                $t.push("font-sans");
+            else if ($renderInputs.font === "heading")
+                $t.push("font-heading");
+            else if ($renderInputs.font === "mono")
+                $t.push("font-mono");
+            if ($renderInputs.actionProfile === "none") {
+                const $m_3 = $tw_3.get($renderInputs.leading);
+                if ($m_3)
+                    $t.push($m_3);
+            }
+            if ($renderInputs.actionProfile !== "sera") {
+                if ($renderInputs.tracking === "normal")
+                    $t.push("tracking-normal");
+                else if ($renderInputs.tracking === "tighter")
+                    $t.push("tracking-tighter");
+                else if ($renderInputs.tracking === "tight")
+                    $t.push("tracking-tight");
+            }
+            if ($renderInputs.emphasis === "normal")
+                $t.push("not-italic");
+            else if ($renderInputs.emphasis === "italic")
+                $t.push("italic");
+            if ($renderInputs.decoration === "none")
+                $t.push("no-underline");
+            else if ($renderInputs.decoration === "underline")
+                $t.push("underline");
+            else if ($renderInputs.decoration === "line-through")
+                $t.push("line-through");
+            this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
         };
         this.#root = this;
         try {

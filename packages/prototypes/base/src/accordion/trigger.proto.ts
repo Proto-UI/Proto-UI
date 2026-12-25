@@ -1,147 +1,193 @@
-import { defineAsHook, definePrototype, type DefHandle, type RunHandle } from '@proto.ui/core';
-import { asAccessible, asFocusable, asTrigger } from '@proto.ui/hooks';
+import {
+  asAccessible,
+  asFocusable,
+  asTrigger,
+  defineAsHook,
+  definePrototype,
+  type ActionContext,
+  type AsHook,
+  type KeyFacts,
+  type PressCommitFacts,
+} from '@proto.ui/core/authoring';
 import {
   ACCORDION_CONTEXT,
   ACCORDION_FAMILY,
   ACCORDION_ITEM_CONTEXT,
   ACCORDION_ITEM_FAMILY,
-  requestAccordionOpen,
-  readAccordionState,
-  rejectAccordionDuplicatePart,
 } from './shared';
-import type {
-  AccordionTriggerProps,
-  AccordionTriggerExposes,
-  AccordionTriggerAsHookContract,
-} from './types';
-function setupAccordionTrigger(def: DefHandle<AccordionTriggerProps, AccordionTriggerExposes>) {
-  def.anatomy.claim(ACCORDION_FAMILY, { role: 'trigger' });
-  def.anatomy.claim(ACCORDION_ITEM_FAMILY, { role: 'trigger' });
-  asTrigger();
-  const focusable = asFocusable<AccordionTriggerProps>();
-  focusable.configure({ disabled: false });
-  const expanded = def.state.bool('expanded', false),
-    disabled = def.state.bool('disabled', false),
-    collapseBlocked = def.state.bool('collapseBlocked', false),
-    unavailable = def.state.bool('unavailable', false),
-    hovered = def.state.bool('hovered', false),
-    pressed = def.state.bool('pressed', false);
-  const { focused, focusVisible } = focusable;
-  def.expose.state('expanded', expanded);
-  def.expose.state('disabled', disabled);
-  def.expose.state('collapseBlocked', collapseBlocked);
-  def.expose.state('hovered', hovered);
-  def.expose.state('pressed', pressed);
-  def.expose.state('focused', focused);
-  def.expose.state('focusVisible', focusVisible);
-  def.expose.method('focusSelf', (options) => {
-    if (!disabled.get()) focusable.focusSelf(options);
-  });
-  const accessible = asAccessible();
-  accessible.part(ACCORDION_ITEM_FAMILY, { key: 'panel' });
-  accessible.role('button');
-  accessible.nameFromContent();
-  accessible.state('expanded', expanded);
-  accessible.state('disabled', unavailable);
-  accessible.action('activate', { event: 'click' });
-  accessible.relation('controls', {
-    target: { kind: 'part', family: ACCORDION_ITEM_FAMILY, role: 'content', key: 'panel' },
-  });
-  const clear = () => {
-    hovered.set(false, 'reason: accordion transient reset');
-    pressed.set(false, 'reason: accordion transient reset');
-  };
-  const sync = (run: RunHandle<AccordionTriggerProps>) => {
-    rejectAccordionDuplicatePart(run, 'trigger');
-    expanded.set(run.context.read(ACCORDION_ITEM_CONTEXT).open, 'reason: accordion expanded');
-    disabled.set(run.context.read(ACCORDION_ITEM_CONTEXT).disabled, 'reason: accordion disabled');
-    collapseBlocked.set(
-      run.context.read(ACCORDION_ITEM_CONTEXT).collapseBlocked,
-      'reason: accordion minimum open'
-    );
-    unavailable.set(disabled.get() || collapseBlocked.get(), 'reason: accordion aria disabled');
-    focusable.setDisabled(disabled.get());
-    if (disabled.get()) clear();
-  };
-  def.context.subscribe(ACCORDION_CONTEXT, () => {});
-  def.context.subscribe(ACCORDION_ITEM_CONTEXT, sync);
-  def.lifecycle.onCreated(sync);
-  def.lifecycle.onUpdated(sync);
-  def.lifecycle.onUnmounted(clear);
-  def.event.on('press.commit', (run, event) => {
-    if (
-      event?.repeat ||
-      (event?.key && (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey))
-    )
-      return;
-    pressed.set(false, 'reason: accordion press commit');
-    let item;
-    try {
-      item = run.context.read(ACCORDION_ITEM_CONTEXT);
-    } catch (error) {
-      if ((error as { code?: string })?.code === 'CONTEXT_DISCONNECTED') return;
-      throw error;
-    }
-    if (!item.disabled)
-      requestAccordionOpen(run, item.value, !item.open, event?.key ? 'keyboard' : 'pointer');
-  });
-  def.event.on('key.down', (run, event) => {
-    if (
-      disabled.get() ||
-      !focused.get() ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
-    if (event.key === ' ') {
-      event.control.requestDefaultActionPrevention({
-        reason: 'accordion.space-activation',
-        source: 'base-accordion-trigger',
-      });
-      return;
-    }
-    const group = run.context.read(ACCORDION_CONTEXT);
-    let command: 'first' | 'last' | number | undefined;
-    if (event.key === 'Home') command = 'first';
-    else if (event.key === 'End') command = 'last';
-    else if (group.orientation === 'vertical') {
-      if (event.key === 'ArrowDown') command = 1;
-      else if (event.key === 'ArrowUp') command = -1;
-    } else if (event.key === 'ArrowRight') command = group.direction === 'rtl' ? -1 : 1;
-    else if (event.key === 'ArrowLeft') command = group.direction === 'rtl' ? 1 : -1;
-    if (command === undefined) return;
-    const parts = run.anatomy.order
-      .partsOf(ACCORDION_FAMILY, 'trigger')
-      .filter((part) => !readAccordionState<boolean>(part, 'disabled'));
-    const index = parts.findIndex((part) => readAccordionState<boolean>(part, 'focused'));
-    if (index < 0) return;
-    let next = command === 'first' ? 0 : command === 'last' ? parts.length - 1 : index + command;
-    if (group.loop) next = (next + parts.length) % parts.length;
-    if (next < 0 || next >= parts.length) return;
-    const focus = parts[next]?.getExpose('focusSelf');
-    if (typeof focus !== 'function') return;
-    event.control.requestDefaultActionPrevention({
-      reason: 'accordion.header-navigation',
-      source: 'base-accordion-trigger',
-    });
-    focus({ reason: 'keyboard' });
-  });
-  def.event.on('pointer.enter', () => {
-    if (!disabled.get()) hovered.set(true, 'reason: accordion hover');
-  });
-  def.event.on('pointer.down', () => {
-    if (!disabled.get()) pressed.set(true, 'reason: accordion press');
-  });
-  def.event.on('pointer.up', () => pressed.set(false, 'reason: accordion release'));
-  def.event.on('pointer.leave', clear);
-  def.event.on('pointer.cancel', clear);
-  def.event.on('press.cancel', clear);
+import type { AccordionReason, AccordionTriggerHookResult } from './types';
+
+/** Where a key moves among the headers: 0 stays, 1 and -1 step, 2 and -2 jump to an end. */
+function headerMove(key: string, horizontal: boolean, rtl: boolean): number {
+  if (key === 'Home') return -2;
+  if (key === 'End') return 2;
+  if (!horizontal) return key === 'ArrowDown' ? 1 : key === 'ArrowUp' ? -1 : 0;
+  if (key === 'ArrowRight') return rtl ? -1 : 1;
+  if (key === 'ArrowLeft') return rtl ? 1 : -1;
+  return 0;
 }
-export const asAccordionTrigger = defineAsHook<
-  AccordionTriggerProps,
-  AccordionTriggerExposes,
-  AccordionTriggerAsHookContract
->({ name: 'as-accordion-trigger', setup: setupAccordionTrigger });
-export default definePrototype({ name: 'base-accordion-trigger', setup: setupAccordionTrigger });
+
+export const asAccordionTrigger: AsHook<AccordionTriggerHookResult> =
+  defineAsHook<AccordionTriggerHookResult>({
+    name: 'as-accordion-trigger',
+    setup(def) {
+      def.anatomy.claim(ACCORDION_FAMILY, { role: 'trigger' });
+      def.anatomy.claim(ACCORDION_ITEM_FAMILY, { role: 'trigger' });
+      asTrigger();
+      const group = def.context.consumeOptional(ACCORDION_CONTEXT);
+      const item = def.context.consumeOptional(ACCORDION_ITEM_CONTEXT);
+      const expanded = def.derive('expanded', (read) => {
+        const own = read.get(item);
+        return own.kind === 'some' && own.value.open;
+      });
+      const collapseBlocked = def.derive('collapseBlocked', (read) => {
+        const own = read.get(item);
+        return own.kind === 'some' && own.value.collapseBlocked;
+      });
+      const disabled = def.state.define<boolean>('disabled', { initialize: () => false });
+      const horizontal = def.state.define<boolean>('horizontal', { initialize: () => false });
+      const rtl = def.state.define<boolean>('rtl', { initialize: () => false });
+      const hovered = def.state.define<boolean>('hovered', { initialize: () => false });
+      const pressed = def.state.define<boolean>('pressed', { initialize: () => false });
+      // Enter that is held down repeats. Only its first press counts.
+      const repeating = def.state.define<boolean>('repeating', { initialize: () => false });
+      const focus = asFocusable();
+      focus.configure({ disabled });
+
+      const clear = def.action('clearTransient', (run) => {
+        run.set(hovered, false);
+        run.set(pressed, false);
+      });
+      const sync = def.action('syncContext', (run) => {
+        const root = run.get(group);
+        run.set(horizontal, root.kind === 'some' && root.value.orientation === 'horizontal');
+        run.set(rtl, root.kind === 'some' && root.value.direction === 'rtl');
+        const own = run.get(item);
+        run.set(disabled, own.kind === 'some' && own.value.disabled);
+        if (!run.get(disabled)) return;
+        run.set(hovered, false);
+        run.set(pressed, false);
+      });
+      def.observe([group, item], sync);
+      def.lifecycle.onCreated(sync);
+      def.lifecycle.onUnmounted(clear);
+
+      const request = (run: ActionContext, reason: AccordionReason) => {
+        const own = run.get(item);
+        if (own.kind === 'none' || run.get(group).kind === 'none') return;
+        run.anatomy.order
+          .partsOf(ACCORDION_FAMILY, 'root')
+          .at(0)
+          .call('requestOpen', own.value.value, !own.value.open, reason);
+      };
+      const commit = def.action<[PressCommitFacts], void>('commit', (run, event) => {
+        run.set(pressed, false);
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          (event.key === 'Enter' && run.get(repeating))
+        )
+          return;
+        request(run, event.key === '' ? 'pointer' : 'keyboard');
+      });
+      const activate = def.action('activate', (run) => request(run, 'programmatic'));
+      const move = def.action<[KeyFacts], void>('moveFocus', (run, event) => {
+        run.set(repeating, event.repeat);
+        const root = run.get(group);
+        const delta = headerMove(event.key, run.get(horizontal), run.get(rtl));
+        if (
+          delta === 0 ||
+          root.kind === 'none' ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey
+        )
+          return;
+        if (run.get(disabled) || !run.get(focus.focused)) return;
+        const headers = run.anatomy.order
+          .partsOf(ACCORDION_FAMILY, 'trigger')
+          .where('disabled', false);
+        const next =
+          delta === -2
+            ? 0
+            : delta === 2
+              ? headers.length - 1
+              : headers.step(headers.indexOfState('focused', true), delta, root.value.loop);
+        if (next >= 0) headers.at(next).focusSelf({ reason: 'keyboard' });
+      });
+
+      const accessible = asAccessible();
+      accessible.role('button');
+      accessible.nameFromContent();
+      accessible.part(ACCORDION_ITEM_FAMILY, { key: 'panel' });
+      accessible.relation('controls', {
+        target: { kind: 'part', family: ACCORDION_ITEM_FAMILY, role: 'content', key: 'panel' },
+      });
+      accessible.state('expanded', expanded);
+      accessible.state(
+        'disabled',
+        def.derive('unavailable', (read) => read.get(disabled) || read.get(collapseBlocked))
+      );
+      accessible.action('activate', activate);
+
+      def.event.on('press.commit', commit);
+      def.event.on('key.down', move, {
+        preventDefault: (read, event) =>
+          !read.get(disabled) &&
+          read.get(focus.focused) &&
+          !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) &&
+          (event.key === ' ' || headerMove(event.key, read.get(horizontal), read.get(rtl)) !== 0),
+      });
+      def.event.on(
+        'pointer.enter',
+        def.action('pointerEnter', (run) => {
+          if (!run.get(disabled)) run.set(hovered, true);
+        })
+      );
+      def.event.on(
+        'pointer.down',
+        def.action('pointerDown', (run) => {
+          if (!run.get(disabled)) run.set(pressed, true);
+        })
+      );
+      def.event.on(
+        'pointer.up',
+        def.action('pointerUp', (run) => run.set(pressed, false))
+      );
+      def.event.on('pointer.leave', clear);
+      def.event.on('pointer.cancel', clear);
+      def.event.on('press.cancel', clear);
+
+      def.expose.state('expanded', expanded);
+      def.expose.state('disabled', disabled);
+      def.expose.state('collapseBlocked', collapseBlocked);
+      def.expose.state('hovered', hovered);
+      def.expose.state('pressed', pressed);
+      def.expose.state('focused', focus.focused);
+      def.expose.state('focusVisible', focus.focusVisible);
+      def.expose.method('focusSelf', focus.focusSelf);
+      return {
+        expanded,
+        disabled,
+        collapseBlocked,
+        rtl,
+        hovered,
+        pressed,
+        focused: focus.focused,
+        focusVisible: focus.focusVisible,
+      };
+    },
+  });
+
+const accordionTrigger = definePrototype({
+  name: 'base-accordion-trigger',
+  setup() {
+    asAccordionTrigger();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default accordionTrigger;
