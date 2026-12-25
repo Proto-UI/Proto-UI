@@ -1,0 +1,17 @@
+import 'package:flutter/widgets.dart';
+
+class BusyPanel extends StatefulWidget {
+  const BusyPanel({super.key, this.loading = false});
+
+  final bool loading;
+
+  @override
+  State<BusyPanel> createState() => BusyPanelState();
+}
+
+class BusyPanelState extends State<BusyPanel> {
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(child: Text('Panel'));
+  }
+}
