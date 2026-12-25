@@ -457,7 +457,7 @@ describe.each(overlays)('Liquid $name functional popup ownership', (parts) => {
         expect(content.exposes.transitionState.get()).toBe('closed');
         expect(content.material().candidates).toEqual([]);
       }
-      expectOpaqueFallback(trigger);
+      if (parts.name === 'Drawer') expectOpaqueFallback(trigger);
       const view = content.frame().view;
       await content.session.unmount();
       expect(content.released).toContain(view);

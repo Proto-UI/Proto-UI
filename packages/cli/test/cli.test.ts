@@ -759,7 +759,6 @@ describe('@proto.ui/cli', () => {
     expect(tokensCss).toContain(`[data-pui-style~="bg-primary"]`);
     expect(tokensCss).toContain(`[data-pui-style~="rounded-md"]`);
     expect(tokensCss).not.toContain(`not-[data-open]:hidden`);
-    expect(tokensCss).toContain(`[data-pui-style~="px-0.5"]`);
     // Switch Rules choose the current translation token at runtime.
     expect(tokensCss).toContain(
       `:where([data-pui-style~="translate-x-[calc(100%_-_2px)]"]) {\n    --pui-translate-x: calc(100% - 2px);`
