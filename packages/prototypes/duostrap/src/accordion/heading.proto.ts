@@ -1,15 +1,11 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionHeading,
-  type AccordionHeadingProps,
-  type AccordionHeadingExposes,
-} from '@proto.ui/prototypes-base/accordion';
-export default definePrototype<AccordionHeadingProps, AccordionHeadingExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionHeading } from '@proto.ui/prototypes-base/accordion';
+
+export default definePrototype({
   name: 'duostrap-accordion-heading',
-  modules: asAccordionHeading.modules,
   setup(def) {
-    const inherited = asAccordionHeading();
-    def.feedback.style.use(tw('block m-0 min-w-0 border-b-0'));
-    return inherited.render;
+    asAccordionHeading();
+    def.rule({ when: () => true, style: tw('block m-0 min-w-0 border-b-0') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

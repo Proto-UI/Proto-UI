@@ -47,6 +47,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-ACCORDION-ITEM
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved the Item to the 0.4 authoring API without a change of its rules.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the bounded Accordion family independently; retained draft admission and explicit native evidence debt.

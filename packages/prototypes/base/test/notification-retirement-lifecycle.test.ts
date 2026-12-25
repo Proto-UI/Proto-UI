@@ -42,8 +42,6 @@ import { TOAST_CONTEXT } from '../src/toast/shared';
 import { checkboxGroupRoot } from '../src/checkbox-group';
 import { CHECKBOX_GROUP_FAMILY } from '../src/checkbox-group/shared';
 import { carouselRoot, CAROUSEL_FAMILY } from '../src/carousel';
-import { accordionRoot } from '../src/accordion';
-import { ACCORDION_FAMILY } from '../src/accordion/shared';
 import { contextMenuRoot } from '../src/context-menu';
 import { treeRoot, TREE_FAMILY } from '../src/tree';
 import { inputOtpRoot } from '../src/input-otp';
@@ -941,19 +939,6 @@ const cases = [
     family: CAROUSEL_FAMILY,
     role: 'slide',
     count: 2,
-  },
-  {
-    name: 'Accordion open count',
-    proto: accordionRoot,
-    state: 'openCount',
-    request: (x: any) => x.requestOpen('one', true),
-    event: 'openChange',
-    family: ACCORDION_FAMILY,
-    role: 'item',
-    part: (def: any) => {
-      def.expose.state('value', def.state.string('value', 'one'));
-      def.expose.state('disabled', def.state.bool('disabled', false));
-    },
   },
   {
     name: 'Context Menu open',

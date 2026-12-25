@@ -25,8 +25,8 @@ criteria:
       en: allowEmpty defaults true. When false, a request cannot close the last selected key; an uncontrolled initially empty or emptied known selection picks the first enabled registered Item. An empty group stays empty. Controlled empty input is not repaired against the owner.
   - id: P-BASE-ACCORDION-KEYS
     text:
-      zh-CN: 键必须为非空字符串。输入重复键去重；未知 owner/default 键保留待登记，兼容宿主逐步挂载。向缺失键发请求拒绝；非受控曾登记后移除的键退役，改名视为删除与新增。disabled 不改写选择。getOpenItems 返回副本，openCount 计 canonical 键，含休眠 owner 键。
-      en: Keys are non-empty strings. Supplied duplicates normalize once; unknown supplied/default keys remain dormant until an Item registers, accommodating progressive host mounting. Requests to absent keys are rejected. Uncontrolled keys previously registered then removed are retired; renaming is remove/add. Disabled selection is retained. getOpenItems returns a defensive copy and openCount counts canonical keys, including dormant owner keys.
+      zh-CN: 键必须为非空字符串。输入重复键去重，空键不指向任何 Item，故丢弃；带空洞的列表整体不被接纳；未知 owner/default 键保留待登记，兼容宿主逐步挂载。向缺失键发请求拒绝；非受控曾登记后移除的键退役，改名视为删除与新增。disabled 不改写选择。getOpenItems 返回副本，openCount 计 canonical 键，含休眠 owner 键。
+      en: Keys are non-empty strings. Supplied duplicates normalize once and an empty key is dropped, because it names no Item; a list with a hole is not admitted as a whole; unknown supplied/default keys remain dormant until an Item registers, accommodating progressive host mounting. Requests to absent keys are rejected. Uncontrolled keys previously registered then removed are retired; renaming is remove/add. Disabled selection is retained. getOpenItems returns a defensive copy and openCount counts canonical keys, including dormant owner keys.
   - id: P-BASE-ACCORDION-DISABLED
     text:
       zh-CN: Root 或 Item disabled 抑制该 Item 的激活、顺序聚焦及命令请求，不改写 canonical 展开也不移动焦点；owner 显式更新仍生效。
@@ -61,6 +61,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-ACCORDION
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved the Root to the 0.4 authoring API and said what happens to an empty key and to a list with a hole.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the bounded Accordion family independently; retained draft admission and explicit native evidence debt.

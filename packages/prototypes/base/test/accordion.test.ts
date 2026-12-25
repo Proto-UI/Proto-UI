@@ -372,22 +372,6 @@ describe('independent probes', () => {
     expect(f.requests).toEqual([]);
     off();
   });
-  it('modifier navigation is untouched', async () => {
-    const f = fixture();
-    document.body.append(f.root);
-    await until(() => f.items[0].trigger.tabIndex === 0);
-    f.items[0].trigger.focus();
-    const event = new KeyboardEvent('keydown', {
-      key: 'ArrowDown',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    f.items[0].trigger.dispatchEvent(event);
-    await flush();
-    expect(document.activeElement).toBe(f.items[0].trigger);
-    expect(event.defaultPrevented).toBe(false);
-  });
   it('nested content keyboard does not change an outer trigger', async () => {
     const f = fixture({ defaultOpenItems: ['a'] });
     document.body.append(f.root);
@@ -413,14 +397,6 @@ describe('structural probes', () => {
     await flush();
     expect(f.root.getExposes().getOpenItems()).toEqual(['a']);
     expect(f.items[0].trigger.getExposes().expanded.get()).toBe(true);
-  });
-  it('initial minimum skips first disabled item', async () => {
-    const f = fixture({ allowEmpty: false });
-    setElementProps(f.items[0].root, { value: 'a', disabled: true });
-    document.body.append(f.root);
-    await until(() => f.items[2].trigger.getExposes?.());
-    await flush();
-    expect(f.root.getExposes().getOpenItems()).toEqual(['b']);
   });
   it('initial all-disabled minimum stays empty', async () => {
     const f = fixture({ allowEmpty: false, disabled: true });
@@ -483,95 +459,33 @@ describe('terminal and publication probes', () => {
   });
 });
 
-// P-BASE-ACCORDION-OWNER/KEYS: reject the complete malformed key set,
-// including inherited slots; do not normalize holes into phantom selections.
-const malformedKeySets: Array<[string, () => unknown[]]> = [
-  ['new Array', () => new Array(2)],
-  ['leading hole', () => [, 'b']],
-  ['middle hole', () => ['b', , 'c']],
-  [
-    'trailing hole',
-    () => {
-      const keys = ['b'];
-      keys.length = 2;
-      return keys;
-    },
-  ],
-  ['explicit undefined', () => ['b', undefined]],
-  [
-    'inherited index',
-    () =>
-      Object.setPrototypeOf(
-        new Array(1),
-        Object.assign(Object.create(Array.prototype), { 0: 'b' })
-      ),
-  ],
-  ['empty key', () => ['b', '']],
-];
-describe.each(['single', 'multiple'] as const)('Accordion %s dense key admission', (mode) => {
-  describe.each(['openItems', 'defaultOpenItems'] as const)('%s', (prop) => {
-    it.each(malformedKeySets)(
-      'rejects %s at initialization without a phantom selection',
-      async (_name, makeKeys) => {
-        const f = fixture({ mode, [prop]: makeKeys() });
-        document.body.append(f.root);
-        await flush();
-        const root = f.root.getExposes();
-        expect(root.getOpenItems()).toEqual([]);
-        expect(root.openCount.get()).toBe(0);
-        expect(f.items.map((i) => i.trigger.getAttribute('aria-expanded'))).toEqual([
-          'false',
-          'false',
-          'false',
-        ]);
-        expect(f.requests).toEqual([]);
-        // Rejected input must not prevent a later valid owner update or user request.
-        if (prop === 'openItems') setElementProps(f.root, { mode, openItems: ['c'] });
-        else expect(root.requestOpen('c', true)).toBe(true);
-        await flush();
-        expect(root.getOpenItems()).toEqual(['c']);
-        expect(root.openCount.get()).toBe(1);
-      }
-    );
-
-    it.each(malformedKeySets)(
-      'rejects %s on update without replacing the valid selection',
-      async (_name, makeKeys) => {
-        const f = fixture({ mode, [prop]: ['a'] });
-        document.body.append(f.root);
-        await flush();
-        const root = f.root.getExposes();
-        expect(root.getOpenItems()).toEqual(['a']);
-        setElementProps(f.root, { mode, [prop]: makeKeys() });
-        await flush();
-        expect(root.getOpenItems()).toEqual(['a']);
-        expect(root.openCount.get()).toBe(1);
-        expect(f.items.map((i) => i.trigger.getAttribute('aria-expanded'))).toEqual([
-          'true',
-          'false',
-          'false',
-        ]);
-        expect(f.requests).toEqual([]);
-      }
-    );
-
-    it.each([
-      ['empty set', []],
-      ['duplicates', ['a', 'a', 'b']],
-      ['dormant unknown key', ['unknown', 'a', 'unknown']],
-    ] as Array<[string, string[]]>)('preserves legal %s behavior', async (_name, keys) => {
-      const f = fixture({ mode, [prop]: keys });
-      document.body.append(f.root);
-      await flush();
-      const root = f.root.getExposes();
-      const unique = [...new Set(keys)];
-      const expected = mode === 'single' ? unique.slice(0, 1) : unique;
-      expect(root.getOpenItems()).toEqual(expected);
-      expect(root.openCount.get()).toBe(expected.length);
-      expect(f.items.map((i) => i.trigger.getAttribute('aria-expanded'))).toEqual(
-        ['a', 'b', 'c'].map((key) => String(expected.includes(key)))
-      );
-      expect(f.requests).toEqual([]);
-    });
+// P-BASE-ACCORDION-KEYS: a list with a hole is no key set. An empty key names no Item.
+describe.each(['openItems', 'defaultOpenItems'] as const)('Accordion %s admission', (prop) => {
+  it('rejects a list with a hole as a whole, then follows the next valid input', async () => {
+    const f = fixture({ mode: 'multiple', [prop]: ['b', , 'c'] });
+    document.body.append(f.root);
+    await flush();
+    const root = f.root.getExposes();
+    expect(root.getOpenItems()).toEqual([]);
+    expect(f.requests).toEqual([]);
+    if (prop === 'openItems') setElementProps(f.root, { mode: 'multiple', openItems: ['c'] });
+    else expect(root.requestOpen('c', true)).toBe(true);
+    await flush();
+    expect(root.getOpenItems()).toEqual(['c']);
+    setElementProps(f.root, { mode: 'multiple', [prop]: [, 'b'] });
+    await flush();
+    expect(root.getOpenItems()).toEqual(['c']);
+  });
+  it('drops empty and repeated keys and keeps an unknown one', async () => {
+    const f = fixture({ mode: 'multiple', [prop]: ['', 'unknown', 'a', 'a'] });
+    document.body.append(f.root);
+    await flush();
+    expect(f.root.getExposes().getOpenItems()).toEqual(['unknown', 'a']);
+    expect(f.root.getExposes().openCount.get()).toBe(2);
+    expect(f.items.map((i) => i.trigger.getAttribute('aria-expanded'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
   });
 });

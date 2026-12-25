@@ -1,25 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionRoot,
-  type AccordionRootProps,
-  type AccordionRootExposes,
-} from '@proto.ui/prototypes-base/accordion';
-export default definePrototype<AccordionRootProps, AccordionRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionRoot } from '@proto.ui/prototypes-base/accordion';
+
+export default definePrototype({
   name: 'duostrap-accordion-root',
-  modules: asAccordionRoot.modules,
   setup(def) {
-    const inherited = asAccordionRoot();
-    def.feedback.style.use(
-      tw('block min-w-0 mb-[20px] text-foreground text-[14px] leading-[20px]')
-    );
+    const { orientation, direction } = asAccordionRoot();
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex flex-row flex-wrap gap-2')),
+      when: () => true,
+      style: tw('block min-w-0 mb-[20px] text-foreground text-[14px] leading-[20px]'),
     });
     def.rule({
-      when: (w) => w.prop('direction').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex flex-row flex-wrap gap-2'),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
