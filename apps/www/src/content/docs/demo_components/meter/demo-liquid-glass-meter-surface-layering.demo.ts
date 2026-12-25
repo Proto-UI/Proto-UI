@@ -63,7 +63,6 @@ const demo: DemoSpec = {
                   {
                     kind: 'proto',
                     prototypeId: 'liquid-glass-meter-track',
-                    props: { material: 'opaque' },
                     children: [{ kind: 'proto', prototypeId: 'liquid-glass-meter-indicator' }],
                   },
                 ],
@@ -97,7 +96,6 @@ const demo: DemoSpec = {
                   {
                     kind: 'proto',
                     prototypeId: 'liquid-glass-meter-track',
-                    props: { material: 'opaque' },
                     children: [{ kind: 'proto', prototypeId: 'liquid-glass-meter-indicator' }],
                   },
                 ],

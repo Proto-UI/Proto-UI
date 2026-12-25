@@ -11,9 +11,7 @@ import meterTrackProto from './track.proto';
 import meterIndicatorProto from './indicator.proto';
 import meterValueProto from './value.proto';
 
-export type LiquidGlassMeterTrackProps = MeterPartProps & {
-  material?: 'auto' | 'opaque';
-};
+export type LiquidGlassMeterTrackProps = MeterPartProps;
 
 const meterRoot: Prototype<MeterRootProps, MeterRootExposes> = meterRootProto as Prototype<
   MeterRootProps,

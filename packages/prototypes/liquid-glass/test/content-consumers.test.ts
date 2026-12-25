@@ -710,14 +710,11 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(latest(progressTrack).material.candidates).toEqual([
       { intent: 'liquid-glass', variant: 'regular' },
     ]);
-    expect(latest(meterTrack).material.candidates).toEqual([
-      { intent: 'liquid-glass', variant: 'regular' },
-    ]);
+    expect(latest(meterTrack).material).toEqual({ slot: null, candidates: [] });
     setElementProps(progressTrack, { material: 'opaque' });
-    setElementProps(meterTrack, { material: 'opaque' });
     await flush();
     expect(latest(progressTrack).material.candidates).toEqual([]);
-    expect(latest(meterTrack).material.candidates).toEqual([]);
+    expect(latest(meterTrack).material).toEqual({ slot: null, candidates: [] });
   });
 
   it('preserves Calendar computed days, heading and controlled refusal without a nested material owner', async () => {
@@ -751,12 +748,11 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(day.getAttribute('aria-selected')).toBe('true');
     expect(root.getExposes().direction.get()).toBe('ltr');
     expectNeutral(caption, heading, grid, row, day);
-    expect(latest(root).material.candidates).toEqual([
-      { intent: 'liquid-glass', variant: 'regular' },
-    ]);
-    setElementProps(root, { ...props, value: '2026-10-10', direction: 'ltr', material: 'opaque' });
+    expect(latest(root).material).toEqual({ slot: null, candidates: [] });
+    expect(latest(root).style.tokens).not.toContain('ring-inset');
+    setElementProps(root, { ...props, value: '2026-10-10', direction: 'ltr' });
     await flush();
-    expect(latest(root).material.candidates).toEqual([]);
+    expect(latest(root).material).toEqual({ slot: null, candidates: [] });
   });
 
   it('gives DatePicker Content the sole open-gated material while preserving inherited date/value renderers', async () => {

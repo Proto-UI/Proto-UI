@@ -41,6 +41,18 @@ const grown = ({ left, top, right, bottom }: Area, by: number): Area => ({
   bottom: bottom + by,
 });
 
+/** The part of the area that is not cut away by any ancestor clip, or nothing when all is cut. */
+function clipped({ left, top, right, bottom }: Area, cuts: readonly Shape[]): Area | null {
+  for (const cut of cuts) {
+    left = Math.max(left, cut.x);
+    top = Math.max(top, cut.y);
+    right = Math.min(right, cut.x + cut.width);
+    bottom = Math.min(bottom, cut.y + cut.height);
+    if (left >= right || top >= bottom) return null;
+  }
+  return { left, top, right, bottom };
+}
+
 /** The alpha of a computed colour. */
 export function alphaOf(color: string): number {
   if (!color || color === 'transparent') return 0;
@@ -222,12 +234,15 @@ function flatPaint(
 }
 
 /** Whether a line of the text that stands directly in the element lies in the area. */
-function hasTextIn(element: Element, area: Area): boolean {
+function hasTextIn(element: Element, area: Area, cuts: readonly Shape[] = []): boolean {
   return Array.from(element.childNodes).some((node) => {
     if (node.nodeType !== 3 || !node.textContent!.trim()) return false;
     const range = element.ownerDocument.createRange();
     range.selectNodeContents(node);
-    return Array.from(range.getClientRects()).some((line) => overlaps(line, area));
+    return Array.from(range.getClientRects()).some((line) => {
+      const visible = clipped(line, cuts);
+      return !!visible && overlaps(visible, area);
+    });
   });
 }
 
@@ -420,21 +435,28 @@ export function createFlatBoxes(
      * more than a flat box. Beside the glass, only flat boxes count.
      */
     addBeside(element: Element, target: Area, area: Area): boolean {
-      const box = element.getBoundingClientRect();
+      const raw = element.getBoundingClientRect();
+      const cuts = clips(element);
+      // A box cut away by an ancestor paints nothing where it is laid out.
+      const box = clipped(raw, cuts);
+      if (!box) return true;
       const under = overlaps(target, box);
       const css = style(element);
       const by = shadowReach(css);
-      if (!under && !overlaps(area, grown(box, by))) return true;
+      if (!under) {
+        const shadow = clipped(grown(box, by), cuts);
+        if (!shadow || !overlaps(area, shadow)) return true;
+      }
       // What is painted over the glass, such as a label on it, is not behind it.
       if (isOver(element)) return true;
-      const paint = paintOf(element, box);
+      const paint = paintOf(element, raw);
       if (
         !paint ||
         REPLACED.test(element.localName) ||
         element.shadowRoot ||
         (css.display === 'list-item' && set(css.listStyleType)) ||
         (paint.length > 0 && element.getClientRects().length > 1) ||
-        hasTextIn(element, target)
+        hasTextIn(element, target, cuts)
       )
         return !under;
       if (!paint.length) return true;
@@ -444,7 +466,6 @@ export function createFlatBoxes(
         if (node.contains(host)) break;
         opacity *= Number(style(node).opacity || '1');
       }
-      const cuts = clips(element);
       found.push({ element, boxes: paint.map((item) => ({ ...item, opacity, clips: cuts })) });
       return true;
     },

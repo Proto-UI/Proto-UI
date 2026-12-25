@@ -28,7 +28,7 @@ export default {
             kind: 'proto',
             prototypeId: 'liquid-glass-carousel-viewport',
             ref: 'viewport',
-            className: 'h-64',
+            className: 'h-72',
             children: cards.map((card, index) => ({
               kind: 'proto' as const,
               prototypeId: 'liquid-glass-carousel-slide',

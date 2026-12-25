@@ -39,6 +39,8 @@ export type {
   AutocompleteEmptyExposes,
   AutocompleteTriggerProps,
   AutocompleteTriggerExposes,
+  AutocompleteTextareaProps,
+  AutocompleteTextareaExposes,
   AutocompleteGroupProps,
   AutocompleteGroupExposes,
   AutocompleteLabelProps,
@@ -46,4 +48,3 @@ export type {
   AutocompleteSeparatorProps,
   AutocompleteSeparatorExposes,
 } from '@proto.ui/prototypes-base/autocomplete';
-export type { AutocompleteTextareaProps, AutocompleteTextareaExposes } from './textarea.proto';
