@@ -839,6 +839,16 @@ export class OverlayModuleImpl extends ModuleBase {
     if (this.viewActive) this.reconcileViewResourcesAfterCallback();
   }
 
+  setPortal(portal: boolean): void {
+    if (portal === this.config.portal) return;
+    this.config = Object.freeze({ ...this.config, portal });
+    if (!this.viewActive) return;
+    // The layer was attached for its old place.
+    this.clearLayer();
+    if (!portal) this.unmountGlobalIfNeeded();
+    this.reconcileViewResourcesAfterCallback();
+  }
+
   open(reason?: OverlayReason): void {
     this.setOpen(true, reason);
   }
@@ -1014,6 +1024,7 @@ export class OverlayModuleImpl extends ModuleBase {
       this.dismissRequest = request;
     },
     updatePosition: (patch: OverlayPositionPatch) => this.updatePosition(patch),
+    setPortal: (portal: boolean) => this.setPortal(portal),
     registerTrigger: (target: unknown) => this.registerTrigger(target),
     registerAnchor: (target: unknown) => this.registerAnchor(target),
     registerInputAnchor: (anchor) => this.registerInputAnchor(anchor),

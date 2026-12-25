@@ -40,6 +40,9 @@ const layer = definePrototype({
       open: { type: 'boolean', default: false },
       protect: { type: 'boolean', default: false },
       duration: { type: 'number', default: 0 },
+      portal: { type: 'boolean', default: true },
+      trap: { type: 'boolean', default: false },
+      loop: { type: 'boolean', default: false },
       side: { type: 'enum', options: ['top', 'bottom'], default: 'bottom' },
       by: { type: 'enum', options: ['keyboard', 'pointer'], default: 'keyboard' },
     });
@@ -54,7 +57,7 @@ const layer = definePrototype({
       run.set(phase, next.phase);
     });
     const outside = def.derive('outside', (read) => !read.get(props.protect));
-    def.view.overlay({ open: props.open, family: FAMILY, trigger: 'anchor' });
+    def.view.overlay({ open: props.open, family: FAMILY, trigger: 'anchor', portal: props.portal });
     def.view.positioning({ placement: props.side, align: 'start', sideOffset: 4 });
     def.view.boundary({
       closeOnEscape: true,
@@ -62,7 +65,13 @@ const layer = definePrototype({
       closeOnFocusOutside: outside,
       onDismiss: dismiss,
     });
-    def.view.focusScope({ entry: 'first', restore: 'none', reason: props.by });
+    def.view.focusScope({
+      entry: 'first',
+      restore: 'none',
+      reason: props.by,
+      trap: props.trap,
+      loop: props.loop,
+    });
     def.view.presence({
       present: props.open,
       mode: 'transition',
@@ -187,4 +196,37 @@ it('keeps the leaving view for its duration and turns back from there', async ()
     'unmounting',
     'absent',
   ]);
+});
+
+it('follows trap and loop while it is open', async () => {
+  const view = await fixture({ open: true });
+  const last = view.layer.appendChild(document.createElement('button'));
+  /** Whether Tab on the last control of the layer goes to its first one. */
+  const wraps = async (props: object) => {
+    await view.set({ open: true, ...props });
+    last.focus();
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    await flush();
+    return document.activeElement === view.inside;
+  };
+  expect(await wraps({ trap: false })).toBe(false);
+  expect(await wraps({ trap: true, loop: true })).toBe(true);
+  expect(await wraps({ trap: true, loop: false })).toBe(false);
+  expect(await wraps({ trap: false, loop: true })).toBe(false);
+});
+
+it('follows portal while it is open and keeps holding the focus', async () => {
+  const view = await fixture({ open: true, portal: false, trap: true, loop: true });
+  expect(view.layer.parentNode).toBe(view.root);
+  for (const portal of [true, false]) {
+    await view.set({ open: true, portal, trap: true, loop: true });
+    expect(view.layer.parentNode).toBe(portal ? document.body : view.root);
+    view.inside.focus();
+    const last = view.layer.appendChild(document.createElement('button'));
+    last.focus();
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    await flush();
+    expect(document.activeElement).toBe(view.inside);
+    last.remove();
+  }
 });
