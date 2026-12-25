@@ -33,6 +33,29 @@ pub fn list_append<T: Clone>(values: &[T], item: &T) -> Vec<T> {
         .collect()
 }
 
+pub fn list_concat<T: Clone>(left: &[T], right: &[T]) -> Vec<T> {
+    let mut out = Vec::with_capacity(left.len() + right.len());
+    out.extend_from_slice(left);
+    out.extend_from_slice(right);
+    out
+}
+
+pub fn list_retain<T: PartialEq + Clone>(values: &[T], allowed: &[T]) -> Vec<T> {
+    values
+        .iter()
+        .filter(|value| allowed.contains(value))
+        .cloned()
+        .collect()
+}
+
+pub fn list_without_all<T: PartialEq + Clone>(values: &[T], blocked: &[T]) -> Vec<T> {
+    values
+        .iter()
+        .filter(|value| !blocked.contains(value))
+        .cloned()
+        .collect()
+}
+
 pub fn list_take<T: Clone>(values: &[T], count: f64) -> Vec<T> {
     if count.is_nan() || count <= 0.0 {
         return Vec::new();

@@ -174,6 +174,13 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
       [/describedBy/],
     ],
     [
+      `const props = def.props.define({ label: { type: 'string', default: 'Group' }, nameId: { type: 'string', default: 'l-1' } });
+    const a = asAccessible(); a.role('group'); a.name(props.label); a.relation('labelledBy', { target: props.nameId });`,
+      [['accessible labelledBy', 'Flutter Semantics has no labelledBy relation.']],
+      [/container: true/, /label: widget\.label/],
+      [/labelledBy/],
+    ],
+    [
       `const props = def.props.define({ label: { type: 'string', default: 'Sep' }, orientation: { type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' } });
     const a = asAccessible(); a.role('separator'); a.name(props.label); a.state('orientation', props.orientation);`,
       [
@@ -202,11 +209,6 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
   }
 
   for (const [body, message] of [
-    [
-      `const props = def.props.define({ nameId: { type: 'string', default: 'l-1' } });
-    const a = asAccessible(); a.role('group'); a.relation('labelledBy', { target: props.nameId });`,
-      /Flutter Semantics has no labelledBy relation\./,
-    ],
     [
       `const props = def.props.define({ live: { type: 'enum', options: ['off', 'polite', 'assertive'], default: 'polite' } });
     asAccessible().state('live', props.live);`,

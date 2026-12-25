@@ -405,6 +405,11 @@ pub fn matching<P: Clone>(parts: &[P], keep: impl Fn(&P) -> bool) -> Rc<[P]> {
     parts.iter().filter(|part| keep(part)).cloned().collect()
 }
 
+/// One state of every part, in their order.
+pub fn values<P, T>(parts: &[P], value: impl Fn(&P) -> T) -> Vec<T> {
+    parts.iter().map(value).collect()
+}
+
 /// Keeps a part joined while GPUI keeps its rendered element.
 struct Lease<P: Clone + PartialEq + 'static> {
     mounts: Rc<Cell<usize>>,

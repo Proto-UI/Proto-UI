@@ -204,7 +204,13 @@ test('the native targets compile a form control or refuse it as not lowered', ()
       (error) => error instanceof ComponentIRDiagnostic && error.category === 'backend-missing',
       name
     );
-  for (const name of ['single', 'multiline', 'relation']) refuses(emitFlutter, name);
+  for (const name of ['single', 'multiline']) refuses(emitFlutter, name);
+  const relationWarnings = [];
+  assert.ok(emitFlutter(irs.relation, { onWarning: (warning) => relationWarnings.push(warning) }));
+  assert.deepEqual(relationWarnings.map(({ message }) => message.replace(/^\S+ /, '')).sort(), [
+    'flutter compiles this part without its accessible describedBy. Flutter Semantics has no describedBy relation.',
+    'flutter compiles this part without its accessible labelledBy. Flutter Semantics has no labelledBy relation.',
+  ]);
   for (const name of ['single', 'multiline']) refuses(emitGpui, name);
   assert.ok(emitFlutter(irs.list));
   // No key reaches a part that takes no focus. The modifiers are those held at the press.
