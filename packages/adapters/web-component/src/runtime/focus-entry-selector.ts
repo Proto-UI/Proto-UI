@@ -24,14 +24,6 @@ export function invalidatesEntryStyles(record: MutationRecord): boolean {
   );
 }
 
-// Sheet summaries never change on inline element style writes. Other DOM
-// mutations conservatively refresh cached summaries during a rebuild so host
-// CSSOM edits that bypass window setters (or shadow-local edits outside the
-// window watch) are still observed on the next rebuild.
-export function invalidatesEntrySheetCache(record: MutationRecord): boolean {
-  return record.type !== 'attributes' || record.attributeName !== 'style';
-}
-
 function isNamedRadioForEntry(node: Node, names: ReadonlySet<string>): boolean {
   if (node.nodeType !== 1) return false;
   const element = node as Element;
@@ -623,6 +615,17 @@ export function bumpEntryStyleEpoch(view: Window): void {
   entryStyleEpochs.set(view, (entryStyleEpochs.get(view) ?? 0) + 1);
 }
 
+// The stylesheet cache is only read or written while a live
+// watchEntryStyleInvalidation owns CSSOM prototype hooks and the document
+// stylesheet MutationObserver on this window. Without a live watch, CSSOM can
+// change unobserved, so callers scan uncached sheets directly.
+const activeEntryStyleWatches = new WeakSet<Window>();
+
+export function setEntryStyleWatchActive(view: Window, active: boolean): void {
+  if (active) activeEntryStyleWatches.add(view);
+  else activeEntryStyleWatches.delete(view);
+}
+
 type EntrySheetItem =
   | {
       kind: 'style';
@@ -773,6 +776,7 @@ export function collectEntryStyleDependencies(
         ...(root as HTMLElement | ShadowRoot).querySelectorAll('*'),
       ]),
     ]);
+  const cacheEnabled = activeEntryStyleWatches.has(view);
   const epoch = currentEntryStyleEpoch(view);
   const visitStyleRule = (item: Extract<EntrySheetItem, { kind: 'style' }>) => {
     const { syntax, rule } = item;
@@ -895,16 +899,16 @@ export function collectEntryStyleDependencies(
   const visitSheet = (sheet: CSSStyleSheet) => {
     if (visitedSheets.has(sheet)) return;
     visitedSheets.add(sheet);
-    let summary = entrySheetSummaries.get(sheet);
-    if (!summary || summary.epoch !== epoch) {
-      const next = buildEntrySheetSummary(sheet, epoch, ScopeRule);
-      if (next) {
-        entrySheetSummaries.set(sheet, next);
-        summary = next;
-      } else {
-        entrySheetSummaries.delete(sheet);
-        summary = undefined;
+    let summary: EntrySheetSummary | null | undefined;
+    if (cacheEnabled) {
+      summary = entrySheetSummaries.get(sheet);
+      if (!summary || summary.epoch !== epoch) {
+        summary = buildEntrySheetSummary(sheet, epoch, ScopeRule);
+        if (summary) entrySheetSummaries.set(sheet, summary);
+        else entrySheetSummaries.delete(sheet);
       }
+    } else {
+      summary = buildEntrySheetSummary(sheet, epoch, ScopeRule);
     }
     if (!summary) {
       // Cross-origin sheets remain opaque; their owner media still applies.

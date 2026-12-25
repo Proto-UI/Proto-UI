@@ -126,6 +126,122 @@ describe('WC focus entry stylesheet plan cache', () => {
     expect(reads).not.toHaveBeenCalled();
   });
 
+  it('re-reads 0 cssRules across live MutationObserver drag frames mutating style, aria-valuenow, data-* and class', async () => {
+    const sheet = new window.CSSStyleSheet();
+    sheet.replaceSync(
+      Array.from(
+        { length: 500 },
+        (_, i) => `.cache-live-util-${i} { background-color: rgb(${i % 255}, 0, 0); }`
+      ).join('\n') +
+        '\n.cache-live-entry:has(.cache-live-flag) .knob { outline-color: red; }' +
+        '\n@media (min-width: 10px) { .cache-live-util-1 { color: red; } }'
+    );
+    document.adoptedStyleSheets = [sheet];
+    const { knob, button } = entryFixture((target) => {
+      target.classList.add('cache-live-entry');
+      const knob = document.createElement('div');
+      knob.className = 'knob';
+      knob.setAttribute('role', 'slider');
+      return knob;
+    });
+    await settle();
+    // Happy DOM's own getComputedStyle cascade also reads sheet.cssRules; count
+    // only rule walks initiated from focus-entry-selector.
+    let current = sheet.cssRules;
+    const observerReads = vi.fn();
+    const computedStyleSpy = vi.spyOn(window, 'getComputedStyle');
+    Object.defineProperty(sheet, 'cssRules', {
+      configurable: true,
+      get() {
+        if ((new Error().stack ?? '').includes('focus-entry-selector')) observerReads();
+        return current;
+      },
+      set: (next: CSSRuleList) => {
+        current = next;
+      },
+    });
+    // Warm one live rebuild while cache is already populated.
+    knob.setAttribute('data-drag-frame', '-1');
+    await settle();
+    observerReads.mockClear();
+    computedStyleSpy.mockClear();
+
+    for (let frame = 0; frame < 20; frame += 1) {
+      knob.style.left = `${frame}px`;
+      knob.style.setProperty('--knob-progress', `${frame * 5}%`);
+      knob.setAttribute('aria-valuenow', String(frame));
+      knob.setAttribute('data-drag-frame', String(frame));
+      knob.className = `knob cache-drag-step-${frame % 3}`;
+      button.style.opacity = String(frame / 20);
+      await settle();
+    }
+    expect(computedStyleSpy).toHaveBeenCalled();
+    expect(observerReads).not.toHaveBeenCalled();
+
+    // Positive control: a real CSSOM rule insertion invalidates and forces the
+    // observer to walk sheet.cssRules again on the next live rebuild.
+    sheet.insertRule('.cache-live-forced { visibility: visible; }', 0);
+    await settle();
+    expect(observerReads.mock.calls.length).toBeGreaterThan(0);
+  });
+
+  it('never reads or writes the cache while unwatched and refreshes after remount across an unwatched CSSOM gap', () => {
+    const sheet = new window.CSSStyleSheet();
+    sheet.replaceSync('.cache-gap-base { color: black; }');
+    const target = document.createElement('div');
+    target.className = 'cache-gap-base';
+    const button = document.createElement('button');
+    target.append(button);
+    document.body.append(target);
+    const fakeRoot = { styleSheets: [sheet], adoptedStyleSheets: [] } as unknown as Document;
+    const scan = () =>
+      collectEntryStyleDependencies(window, [fakeRoot], target, [], false, new Set([target]), true);
+
+    const firstWatch = watchEntryStyleInvalidation(window, () => {});
+    const reads = countCssRulesReads(sheet);
+    expect(scan()[1]).toBe(0);
+    expect(reads).toHaveBeenCalledTimes(1);
+
+    // Last subscriber disposes: prototype patches and document observer detach.
+    firstWatch?.dispose();
+    reads.mockClear();
+    sheet.insertRule('body:has(.cache-gap-flag) .cache-gap-base button { visibility: hidden; }', 0);
+    sheet.insertRule('@media (min-width: 2727px) { .cache-gap-media { color: red; } }', 1);
+    const unwatchedReadsAfterMutations = reads.mock.calls.length;
+
+    // Unwatched scans read cssRules live on every call and never touch cache.
+    const duringGap = scan();
+    expect(reads.mock.calls.length).toBeGreaterThan(unwatchedReadsAfterMutations);
+    expect(duringGap[1]).toBeGreaterThan(0);
+    expect(duringGap[0].some((list) => list.media.includes('2727px'))).toBe(true);
+    reads.mockClear();
+    scan();
+    expect(reads).toHaveBeenCalled();
+
+    // Remount a new watch, then mutate while watched again: cache starts clean.
+    const secondWatch = watchEntryStyleInvalidation(window, () => {});
+    disposals.push(() => secondWatch?.dispose());
+    reads.mockClear();
+    const remounted = scan();
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(remounted[1]).toBeGreaterThan(0);
+    expect(remounted[0].some((list) => list.media.includes('2727px'))).toBe(true);
+
+    reads.mockClear();
+    scan();
+    expect(reads).not.toHaveBeenCalled();
+
+    // A second dispose/replaceSync/remount cycle also invalidates fresh.
+    secondWatch?.dispose();
+    sheet.replaceSync('.cache-gap-base { color: blue; }');
+    const thirdWatch = watchEntryStyleInvalidation(window, () => {});
+    disposals.push(() => thirdWatch?.dispose());
+    reads.mockClear();
+    const afterReplace = scan();
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(afterReplace[1]).toBe(0);
+  });
+
   it('serves repeat scans from cache and synchronously invalidates on CSSOM rule edits', () => {
     const watch = watchEntryStyleInvalidation(window, () => {});
     disposals.push(() => watch?.dispose());

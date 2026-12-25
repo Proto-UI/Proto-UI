@@ -4,6 +4,7 @@ import {
   invalidatesEntryStyles,
   isEntryStylesheetElement,
   listenToEntryEvents,
+  setEntryStyleWatchActive,
 } from './focus-entry-selector';
 
 // attachShadow() produces no MutationObserver record, so an open root that an
@@ -286,6 +287,10 @@ export function watchEntryStyleInvalidation(
       stopEvents,
     };
     entryStyleWatches.set(view as Window, watch);
+    // A fresh watch starts with no prior cache guarantee: stylesheets may have
+    // mutated while zero watches were subscribed on this window.
+    setEntryStyleWatchActive(view as Window, true);
+    bumpEntryStyleEpoch(view as Window);
   }
   watch.subscribers.add(onInvalidate);
   const current = watch;
@@ -296,6 +301,8 @@ export function watchEntryStyleInvalidation(
     current.stopEvents();
     for (const restore of current.restorePatches) restore();
     entryStyleWatches.delete(view as Window);
+    setEntryStyleWatchActive(view as Window, false);
+    bumpEntryStyleEpoch(view as Window);
   };
   return {
     observeInline(enabled) {

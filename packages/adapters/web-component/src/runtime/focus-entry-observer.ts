@@ -23,7 +23,6 @@ import {
   bumpEntryStyleEpoch,
   collectEntryStyleDependencies,
   invalidatesEntryRadioGroup,
-  invalidatesEntrySheetCache,
   invalidatesEntryStyles,
   isEntryStylesheetElement,
   listenToEntryEvents,
@@ -384,6 +383,7 @@ export function createWebComponentFocusEntryObserver() {
             // Rebuilding a narrowed subject graph takes priority over
             // sampling, even if an external record arrived first.
             if (inEntryTree && observeLocalSelectorInputs) {
+              if (records.some(invalidatesEntryStyles)) bumpEntryStyleEpoch(view!);
               scheduleEntrySample(true);
               return;
             }
@@ -396,7 +396,7 @@ export function createWebComponentFocusEntryObserver() {
             }
           }
           if (needsSample) {
-            if (records.some(invalidatesEntrySheetCache)) bumpEntryStyleEpoch(view!);
+            if (records.some(invalidatesEntryStyles)) bumpEntryStyleEpoch(view!);
             scheduleEntrySample(false);
           }
         });
@@ -932,7 +932,7 @@ export function createWebComponentFocusEntryObserver() {
           // a different value must be resampled and restored exactly once.
           // New native descendants can own open roots. A single DOM
           // subtree observation never crosses those boundaries.
-          if (records.some(invalidatesEntrySheetCache)) bumpEntryStyleEpoch(view!);
+          if (records.some(invalidatesEntryStyles)) bumpEntryStyleEpoch(view!);
           scheduleEntrySample(true);
         }
       });
