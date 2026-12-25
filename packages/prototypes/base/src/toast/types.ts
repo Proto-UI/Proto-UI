@@ -29,6 +29,8 @@ export interface ToastViewportProps {
   visibleToasts?: number;
   duration?: number;
   swipeDirection?: ToastSwipeDirection;
+  /** Inter-card stack gap in CSS pixels. Defaults to 14. */
+  gap?: number;
 }
 
 export type ToastViewportExposes = {
@@ -36,10 +38,16 @@ export type ToastViewportExposes = {
   pauseAll: ExposeMethod<() => void>;
   resumeAll: ExposeMethod<() => void>;
   dismissAll: ExposeMethod<(reason?: string) => void>;
+  setExpanded: ExposeMethod<(next: boolean) => void>;
+  toggleExpanded: ExposeMethod<() => void>;
   position: ExposeState<ToastPosition>;
   expanded: ExposeState<boolean>;
   paused: ExposeState<boolean>;
   hasOpen: ExposeState<boolean>;
+  /** Natural layout height in CSS pixels of the newest (front) visible toast. */
+  frontHeight: ExposeState<number>;
+  /** Stack extent in CSS pixels: expanded sums every visible card; collapsed exposes the front card plus gaps. */
+  stackHeight: ExposeState<number>;
 };
 
 export type ToastViewportAsHookContract = {
@@ -48,6 +56,8 @@ export type ToastViewportAsHookContract = {
     expanded: State<boolean>;
     paused: State<boolean>;
     hasOpen: State<boolean>;
+    frontHeight: State<number>;
+    stackHeight: State<number>;
   };
 };
 
@@ -58,6 +68,8 @@ export interface ToastRootProps extends TransitionProps {
   type?: ToastType;
   dismissible?: boolean;
   position?: ToastPosition;
+  /** When false, limited toasts stay in layout so styled roots can fade them. Defaults to true. */
+  hideOverflow?: boolean;
 }
 
 export type ToastRootExposes = TransitionExposes & {
@@ -71,6 +83,16 @@ export type ToastRootExposes = TransitionExposes & {
   stackTier: ExposeState<ToastStackTier>;
   /** Zero-based opening chronology, newest first; -1 while outside the open stack. */
   stackIndex: ExposeState<number>;
+  /** Accumulated pixel offset contributed by every earlier card and gap; 0 for the front card or closed. */
+  stackOffset: ExposeState<number>;
+  /** Natural layout height in CSS pixels of the front open toast; 0 when empty. */
+  frontHeight: ExposeState<number>;
+  /** Natural layout height in CSS pixels of this toast; 0 while closed or unmeasured. */
+  cardHeight: ExposeState<number>;
+  /** Live signed swipe displacement in CSS pixels along the configured dismiss direction. */
+  swipeOffset: ExposeState<number>;
+  /** True for the active drag gesture from start/move until end/cancel. */
+  swiping: ExposeState<boolean>;
   /** Outside the configured visible window, without closing or restarting its timer. */
   limited: ExposeState<boolean>;
   openToast: ExposeMethod<() => void>;
@@ -90,6 +112,11 @@ export type ToastRootAsHookContract = {
     expanded: State<boolean>;
     stackTier: State<ToastStackTier>;
     stackIndex: State<number>;
+    stackOffset: State<number>;
+    frontHeight: State<number>;
+    cardHeight: State<number>;
+    swipeOffset: State<number>;
+    swiping: State<boolean>;
     limited: State<boolean>;
   };
 };
