@@ -20,13 +20,11 @@ export default {
             kind: 'proto',
             prototypeId: 'brutalist-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'brutalist-command-dialog-content',
             ref: 'dialogContent',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'proto',
@@ -60,7 +58,8 @@ export default {
                     children: [
                       {
                         kind: 'box',
-                        className: 'px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide text-muted-foreground',
+                        className:
+                          'px-3 py-1.5 text-xs font-heading font-bold uppercase tracking-wide text-muted-foreground',
                         attrs: { 'aria-hidden': 'true' },
                         children: ['Suggestions'],
                       },

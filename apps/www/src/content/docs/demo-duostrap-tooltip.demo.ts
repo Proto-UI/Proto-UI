@@ -20,7 +20,6 @@ function tooltip(ref: string, label: string, description: string): DemoNode {
         kind: 'proto',
         prototypeId: 'duostrap-tooltip-content',
         ref: `${ref}Content`,
-        previewTheme: 'portal',
         props: { side: 'top', align: 'center' },
         children: [description],
       },

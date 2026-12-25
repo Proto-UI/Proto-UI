@@ -54,8 +54,8 @@ vi.mock('./runtimes/vue2-runtime', async (original) => {
 for (const [name, prototype] of Object.entries({
   root: Root,
   trigger: Trigger,
-  content: Content,
-  mask: Mask,
+  'dialog-content': Content,
+  'dialog-mask': Mask,
   action: Action,
   cancel: Cancel,
   description: Description,
@@ -81,12 +81,11 @@ function fixture(
       props: { a11yLabel: 'Theme fixture', ...(initiallyOpen ? { defaultOpen: true } : {}) },
       children: [
         { kind: 'proto', prototypeId: 'portal-theme-trigger', ref: 'trigger', children: ['Open'] },
-        { kind: 'proto', prototypeId: 'portal-theme-mask', ref: 'mask', previewTheme: 'portal' },
+        { kind: 'proto', prototypeId: 'portal-theme-dialog-mask', ref: 'mask' },
         {
           kind: 'proto',
-          prototypeId: 'portal-theme-content',
+          prototypeId: 'portal-theme-dialog-content',
           ref: 'content',
-          previewTheme: 'portal',
           surfaceStyle: [
             'padding: 23px; --pui-radius: 6px;',
             { maxWidth: '410px', '--pui-radius': '7px' },
@@ -900,28 +899,42 @@ describe('generic preview owned portal theme', () => {
       }
     });
   }
-  it('rejects missing/duplicate ownership refs and important declarations before parsing', () => {
+  it('themes every popup and mask of a demo that names none of them', async () => {
+    const { default: demo } = await import('../../content/docs/demo-liquid-glass-drawer.demo');
+    const { root } = createRuntimePreviewSurface(demo, 'liquid-glass', {
+      '--pui-primary': '#112233',
+    }).demo;
+    const themed: string[] = [];
+    const visit = (node: DemoChild) => {
+      if (typeof node === 'string' || node.kind === 'text') return;
+      if (node.kind === 'proto' && node.surfaceStyle) {
+        expect(node.surfaceStyle).toMatchObject({ '--pui-primary': '#112233' });
+        expect(node.ref).toBeTruthy();
+        themed.push(node.prototypeId);
+      }
+      node.children?.forEach(visit);
+    };
+    visit(root);
+    expect(themed).toEqual(['liquid-glass-drawer-mask', 'liquid-glass-drawer-content']);
+  });
+  it('rejects duplicate ownership refs and important declarations before parsing', () => {
     for (const root of [
-      { kind: 'proto', prototypeId: 'portal-theme-content', previewTheme: 'portal' },
       {
         kind: 'proto',
-        prototypeId: 'portal-theme-content',
+        prototypeId: 'portal-theme-dialog-content',
         ref: 'content',
-        previewTheme: 'portal',
         surfaceStyle: 'padding: 10px !important;',
       },
       {
         kind: 'proto',
-        prototypeId: 'portal-theme-content',
+        prototypeId: 'portal-theme-dialog-content',
         ref: 'content',
-        previewTheme: 'portal',
         surfaceStyle: { maxWidth: '430px !IMPORTANT' },
       },
       {
         kind: 'proto',
-        prototypeId: 'portal-theme-content',
+        prototypeId: 'portal-theme-dialog-content',
         ref: 'content',
-        previewTheme: 'portal',
         surfaceStyle: 'max-width: 430px !/**/important;',
       },
     ]) {
@@ -936,40 +949,14 @@ describe('generic preview owned portal theme', () => {
         children: [
           {
             kind: 'proto',
-            prototypeId: 'portal-theme-content',
+            prototypeId: 'portal-theme-dialog-content',
             ref: 'same',
-            previewTheme: 'portal',
           },
           { kind: 'box', ref: 'same' },
         ],
       },
     };
     expect(() => createRuntimePreviewSurface(duplicate, 'brutalist')).toThrow(/unique/);
-  });
-  it('marks only the concrete AlertDialog Content and Mask in the authored recipe', async () => {
-    const { default: demo } = await import('../../content/docs/demo-brutalist-alert-dialog.demo');
-    assertDemoSpec(demo);
-    const owned: string[] = [];
-    const visit = (node: DemoChild) => {
-      if (typeof node === 'string' || node.kind === 'text') return;
-      if (node.kind === 'proto' && node.previewTheme === 'portal') owned.push(node.prototypeId);
-      node.children?.forEach(visit);
-    };
-    visit(demo.root);
-    expect(owned).toEqual(['brutalist-alert-dialog-mask', 'brutalist-alert-dialog-content']);
-  });
-  it('marks only the actual Neo Popover Content as a preview-owned portal surface', async () => {
-    const { default: demo } = await import('../../content/docs/demo-brutalist-popover.demo');
-    assertDemoSpec(demo);
-    const owned: Array<{ prototypeId: string; ref: string | undefined }> = [];
-    const visit = (node: DemoChild) => {
-      if (typeof node === 'string' || node.kind === 'text') return;
-      if (node.kind === 'proto' && node.previewTheme === 'portal')
-        owned.push({ prototypeId: node.prototypeId, ref: node.ref });
-      node.children?.forEach(visit);
-    };
-    visit(demo.root);
-    expect(owned).toEqual([{ prototypeId: 'brutalist-popover-content', ref: 'content' }]);
   });
 
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
@@ -1051,19 +1038,6 @@ describe('generic preview owned portal theme', () => {
       expect(cleanup).toHaveBeenCalledTimes(1);
     });
   }
-  it('marks only the actual Neo Drawer panel as a preview-owned portal surface', async () => {
-    const { default: demo } = await import('../../content/docs/demo-brutalist-drawer.demo');
-    assertDemoSpec(demo);
-    const owned: Array<{ prototypeId: string; ref: string | undefined }> = [];
-    const visit = (node: DemoChild) => {
-      if (typeof node === 'string' || node.kind === 'text') return;
-      if (node.kind === 'proto' && node.previewTheme === 'portal')
-        owned.push({ prototypeId: node.prototypeId, ref: node.ref });
-      node.children?.forEach(visit);
-    };
-    visit(demo.root);
-    expect(owned).toEqual([{ prototypeId: 'brutalist-drawer-content', ref: 'panel' }]);
-  });
   for (const runtime of ['wc', 'react', 'vue', 'vue2'] as const) {
     it(`${runtime}: the public Neo Drawer projects, updates and releases its own theme`, async () => {
       const { default: publicDemo } = await import('../../content/docs/demo-brutalist-drawer.demo');

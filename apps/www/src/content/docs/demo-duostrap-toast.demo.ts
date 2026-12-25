@@ -15,7 +15,6 @@ export default {
       {
         kind: 'proto',
         prototypeId: 'duostrap-toast-viewport',
-        previewTheme: 'portal',
         ref: 'viewport',
         props: {
           a11yLabel: 'Notifications',

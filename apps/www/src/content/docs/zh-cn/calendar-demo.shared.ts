@@ -247,13 +247,13 @@ export function createCalendarDemo(
         surfaceStyle: {
           'max-height': '224px',
           'min-width': field === 'month' ? '112px' : '80px',
-          ...(family === 'shadcn' ? {} : { 'overflow-y': 'auto' }),
+          ...(family === 'shadcn' || family === 'liquid-glass' ? {} : { 'overflow-y': 'auto' }),
         },
         ...(family === 'base'
           ? { className: 'z-50 rounded border bg-white p-1 text-slate-900 shadow-md' }
           : {}),
         children:
-          family === 'shadcn'
+          family === 'shadcn' || family === 'liquid-glass'
             ? [
                 {
                   kind: 'proto',

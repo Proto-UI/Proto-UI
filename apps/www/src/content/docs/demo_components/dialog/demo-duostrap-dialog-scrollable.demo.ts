@@ -31,13 +31,11 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-content',
             ref: 'content',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'proto',
@@ -54,13 +52,16 @@ const demo: DemoSpec = {
               },
               {
                 kind: 'box',
-                className: 'max-h-[45vh] overflow-y-auto px-[15px] py-[15px] grid gap-3 text-sm leading-relaxed',
+                className:
+                  'max-h-[45vh] overflow-y-auto px-[15px] py-[15px] grid gap-3 text-sm leading-relaxed',
                 children: [
                   {
                     kind: 'proto',
                     prototypeId: 'duostrap-dialog-description',
                     ref: 'description',
-                    children: ['Long body text scrolls cleanly inside the 560px classic modal frame.'],
+                    children: [
+                      'Long body text scrolls cleanly inside the 560px classic modal frame.',
+                    ],
                   },
                   ...PARAGRAPHS.map((text) => ({ kind: 'box' as const, children: [text] })),
                 ],

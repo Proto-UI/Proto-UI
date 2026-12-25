@@ -20,7 +20,6 @@ function tooltip(ref: string, label: string, description: string): DemoNode {
         kind: 'proto',
         prototypeId: 'liquid-glass-tooltip-content',
         ref: `${ref}Content`,
-        previewTheme: 'portal',
         props: { side: 'top', align: 'center' },
         children: [description],
       },

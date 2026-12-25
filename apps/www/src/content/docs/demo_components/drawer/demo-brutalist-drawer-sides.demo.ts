@@ -45,7 +45,6 @@ export default {
           kind: 'proto' as const,
           prototypeId: 'brutalist-drawer-content',
           ref: `${item.side}-content`,
-          previewTheme: 'portal',
           props: { side: item.side },
           children: [
             {
