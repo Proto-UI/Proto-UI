@@ -1335,6 +1335,7 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'min-h-16',
     'min-h-24',
     'min-h-40',
+    'min-h-5',
     'min-h-6',
     'min-h-7',
     'min-h-8',

@@ -17,15 +17,15 @@ const VARIANTS = ['regular', 'prominent'] as const;
 const SIZES = ['default', 'sm', 'lg'] as const;
 // Segments 24, 28 and 36 high in a track that adds 4.
 const SIZE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
-  sm: `px-2.5 py-[3px] ${TYPE_FOOTNOTE}`,
-  default: `px-3.5 py-[5px] ${TYPE_FOOTNOTE}`,
-  lg: `px-4 py-2 ${TYPE_SUBHEAD}`,
+  sm: `min-h-6 px-2.5 py-[3px] ${TYPE_FOOTNOTE}`,
+  default: `min-h-7 px-3.5 py-[5px] ${TYPE_FOOTNOTE}`,
+  lg: `min-h-9 px-4 py-2 ${TYPE_SUBHEAD}`,
 };
 // 20, 24 and 28 in a window of macOS 26, where the track adds nothing.
 const FINE_TOKENS: Record<LiquidGlassToggleGroupSize, string> = {
-  sm: `px-2.5 py-[3px] ${TYPE_FINE_SMALL}`,
-  default: `px-3 py-1 ${TYPE_FINE_BODY}`,
-  lg: `px-3.5 py-1.5 ${TYPE_FINE_BODY}`,
+  sm: `min-h-5 px-2.5 py-[3px] ${TYPE_FINE_SMALL}`,
+  default: `min-h-6 px-3 py-1 ${TYPE_FINE_BODY}`,
+  lg: `min-h-7 px-3.5 py-1.5 ${TYPE_FINE_BODY}`,
 };
 
 /**
@@ -54,7 +54,9 @@ export default definePrototype({
       )
     );
     def.lifecycle.onCreated(seek);
-    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'indicator', seek);
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'indicator', (run, marks) =>
+      run.set(hasIndicator, marks.length > 0)
+    );
     const marked = def.derive('marked', (read) => {
       const group = read.get(visual);
       return read.get(hasIndicator) && group.kind === 'some' && group.value.single;

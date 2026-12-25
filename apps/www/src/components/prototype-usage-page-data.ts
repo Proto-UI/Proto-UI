@@ -58887,6 +58887,10 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'fileName': 'item.proto.ts',
         'sourcePath': 'packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts',
       },
+      {
+        'fileName': 'indicator.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/toggle-group/indicator.proto.ts',
+      },
     ],
     'items': [
       {
@@ -58905,6 +58909,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'elementName': 'proto-ui-liquid-glass-toggle-group-item',
         'prototypeId': 'liquid-glass-toggle-group-item',
       },
+      {
+        'prototypeImport': 'toggleGroupIndicator',
+        'reactExport': 'LiquidGlassToggleGroupIndicator',
+        'vueExport': 'LiquidGlassToggleGroupIndicator',
+        'wcExport': 'LiquidGlassToggleGroupIndicatorElement',
+        'elementName': 'proto-ui-liquid-glass-toggle-group-indicator',
+        'prototypeId': 'liquid-glass-toggle-group-indicator',
+      },
     ],
     'demoId': 'demo-liquid-glass-toggle-group',
     'tree': [
@@ -58914,8 +58926,73 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
         'isProto': false,
         'itemIdx': -1,
         'props': {},
-        'className': 'flex items-center justify-center',
+        'className': 'flex flex-col items-center gap-4',
         'children': [
+          {
+            'kind': 'element',
+            'tag': '',
+            'isProto': true,
+            'itemIdx': 0,
+            'props': {
+              'defaultValue': ['week'],
+              'a11yLabel': 'Calendar range',
+            },
+            'children': [
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 2,
+                'props': {},
+                'children': [],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 1,
+                'props': {
+                  'value': 'day',
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Day',
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 1,
+                'props': {
+                  'value': 'week',
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Week',
+                  },
+                ],
+              },
+              {
+                'kind': 'element',
+                'tag': '',
+                'isProto': true,
+                'itemIdx': 1,
+                'props': {
+                  'value': 'month',
+                },
+                'children': [
+                  {
+                    'kind': 'text',
+                    'text': 'Month',
+                  },
+                ],
+              },
+            ],
+          },
           {
             'kind': 'element',
             'tag': '',
