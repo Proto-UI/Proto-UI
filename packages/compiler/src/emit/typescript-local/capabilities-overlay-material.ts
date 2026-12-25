@@ -44,8 +44,15 @@ export function setupOverlayAndComposite(
     root,
     signal,
   } = ctx;
-  const { helpers, compositeOverlay, presenceCap, positioningCap, focusScopeCap, boundaryCap } =
-    result;
+  const {
+    helpers,
+    compositeOverlay,
+    presenceCap,
+    presenceEnd,
+    positioningCap,
+    focusScopeCap,
+    boundaryCap,
+  } = result;
   const { controller, viewGeometry, reporter, followGeometry } = helpers;
   const owner = ctx.publicOwner!.expression;
   const readOwner = () => call(member(owner, 'read'));
@@ -243,6 +250,7 @@ export function setupOverlayAndComposite(
                 ),
                 refresh.trigger,
                 reporter(presenceCap.callback),
+                ...presenceEnd,
               ])
             ),
           ]

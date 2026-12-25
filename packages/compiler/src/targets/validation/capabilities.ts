@@ -89,6 +89,12 @@ export function validateBodyCapabilities(
         }
       }
     }
+    if (
+      cap.kind === 'presence' &&
+      cap.policies?.until === 'motion' &&
+      !body.capabilities.some((other) => other.kind === 'motion')
+    )
+      shapeFail("presence until 'motion' requires def.view.motion.");
     if (cap.policies)
       for (const [k, v] of Object.entries(cap.policies)) {
         if (!spec.policies?.[k]?.includes?.(v)) shapeFail(`Invalid ${cap.kind} policy ${k}=${v}.`);

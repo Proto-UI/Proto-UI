@@ -301,6 +301,8 @@ The glass itself is `lens` in the [optical model](../../internal/models/liquid-g
 - The system knows the track of the control as a layer of its own. Its blue lightens the dark side of the rim by about 30, 75 and 110 levels in red, green and blue over white, and still by 0, 37 and 74 over black. It also colours the shadow by up to 10 levels. Ours sees only the finished backdrop, so that side stays neutral.
 - While the white comes back after a release, the system also blurs what lies under it.
 
+The knob of a **switch** has the same glass, but shows everything behind it smaller about its own middle, the track as well as the page. Full, at 1.58 times its size, that is 0.77 in height and 0.88 in width. While it grows or shrinks, the share of the height is in proportion to the growth: 0.40 at 0.53 of the growth, 0.46 at 0.57, 0.64 at 0.83, 0.87 at 1.10. The width loses about half as much. The slider shows its backdrop at full size. At rest the knob of the switch has no shadow. Over the grid of the set `refraction`, the mean difference is 5.9 levels for a switch that is on and 10 to 11 for one that is off; without this rule it was 11.5 and 24.
+
 After the finger lifts, the slider knob does not stop at once:
 
 | Speed at the lift | Way after the lift | End against the finger |

@@ -35,13 +35,26 @@ const BY_TOUCH = `{
   light: ${touched('light')},
 }`;
 
-function produce(motion) {
-  const source = `import { definePrototype } from '@proto.ui/core/authoring';
+/** `held` says whether the content is there. It leaves when the motion has settled. */
+const LEAVES = `{
+  scale: def.derive('size', (read) => (read.get(gone) ? 0.5 : 1)),
+  opacity: def.derive('shown', (read) => (read.get(gone) ? 0 : 1)),
+  response: 0.3,
+  damping: 1,
+}`;
+const UNTIL_MOTION = `
+  const gone = def.state.define<boolean>('gone', { initialize: () => false });
+  const phase = def.action<[PresenceSample], void>('phase', (run, sample) =>
+    run.set(gone, sample.phase === 'absent' || sample.phase === 'unmounting'));
+  def.view.presence({ present: held, mode: 'transition', until: 'motion', onSample: phase });`;
+
+function produce(motion, held = 'false', more = '') {
+  const source = `import { definePrototype, type PresenceSample } from '@proto.ui/core/authoring';
     export const Panel = definePrototype({ name: 'panel', setup(def) {
-      const held = def.state.define<boolean>('held', { initialize: () => false });
+      const held = def.state.define<boolean>('held', { initialize: () => ${held} });${more}
       def.expose.action('press', def.action('press', run => run.set(held, true)));
       def.expose.action('release', def.action('release', run => run.set(held, false)));
-      def.view.motion(${motion});
+      ${motion ? `def.view.motion(${motion});` : ''}
       return view => view.el('div', {}, ['content']);
     } });`;
   return produceComponentIR(
@@ -53,8 +66,8 @@ function produce(motion) {
     { fileName: file, publicName: 'Panel', exportName: 'Panel' }
   );
 }
-function component(motion) {
-  const result = produce(motion);
+function component(...parts) {
+  const result = produce(...parts);
   assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
   return result.component;
 }
@@ -155,6 +168,23 @@ async function trace({ target, name }) {
     };
     return { room: await drag('900px'), none: await drag('10px') };
   }
+  if (name === 'leaves') {
+    const there = () => root.isConnected && root.textContent === 'content';
+    const shown = () => +getComputedStyle(root).opacity;
+    await wait(200);
+    await panel.release();
+    await wait(80);
+    const leaving = [there(), shown() > 0.05 && shown() < 1];
+    // It turns back on the way out and leaves again.
+    await panel.press();
+    await wait(900);
+    const back = [there(), shown(), root.style.getPropertyValue('opacity')];
+    await panel.release();
+    const start = performance.now();
+    while (there() && performance.now() - start < 3000) await frame();
+    const took = performance.now() - start;
+    return { leaving, back, over: took > 150 && took < 1500 };
+  }
   const layout = [root.offsetWidth, root.offsetHeight];
   const size = () => Number(getComputedStyle(root).scale.replace('none', '1').split(' ')[0]);
   const atRest = size();
@@ -205,6 +235,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
         touch: emitters[target](component(BY_TOUCH)),
         finger: emitters[target](component(BY_TOUCH)),
         glow: emitters[target](component(BY_TOUCH.replace(/pull: .*\n/, ''))),
+        leaves: emitters[target](component(LEAVES, 'true', UNTIL_MOTION)),
       };
       const seen = await inputTraces(touchable, target, 'Panel', modules, trace);
       const springs = {
@@ -238,6 +269,7 @@ test('every Web host grows a held part and lets it spring back', async (t) => {
           room: { scrolled: true, pulled: false, lit: false },
           none: { scrolled: false, pulled: false, lit: true },
         },
+        leaves: { leaving: [true, true], back: [true, 1, ''], over: true },
       });
     });
 });
@@ -253,6 +285,13 @@ test('a native host without the spring compiles the part and says what is missin
     );
     assert.match(warnings[0].message, /without its motion/);
   }
+});
+
+test('a leave until the motion settles needs a motion', () => {
+  assert.throws(
+    () => emitters.react(component(undefined, 'true', UNTIL_MOTION)),
+    /presence until 'motion' requires def\.view\.motion/
+  );
 });
 
 test('a constant that no spring can use is a compile error', () => {

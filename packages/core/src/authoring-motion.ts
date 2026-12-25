@@ -21,8 +21,8 @@ export type TextControlRuntimeFacade = {
 };
 export type MotionValues = Partial<Record<AuthoringMotionInput, number>> &
   Record<'response' | 'damping', number>;
-type MotionRuntimeFacade = {
-  motion?: { declareRoot(): (values: MotionValues) => void };
+export type MotionRuntimeFacade = {
+  motion?: { declareRoot(): (values: MotionValues) => void; settled(done: () => void): () => void };
 };
 
 /** Checks def.view.motion and gives the host its values whenever one of them changes. */
@@ -49,4 +49,14 @@ export function declareMotion(
       ),
     (values) => commit?.(values as MotionValues)
   );
+}
+
+/** Calls `done` when the root motion of this part is at rest. Returns how to stop waiting. */
+export function motionSettled(feedback: unknown, done: () => void): () => void {
+  const motion = (feedback as MotionRuntimeFacade | undefined)?.motion;
+  if (!motion) {
+    done();
+    return () => undefined;
+  }
+  return motion.settled(done);
 }

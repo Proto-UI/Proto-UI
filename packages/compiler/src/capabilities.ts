@@ -173,6 +173,7 @@ const CAPABILITY_ROWS = {
     inputs: { present: 'bool', duration: 'number' },
     required: ['present'],
     modes: ['transition', 'immediate'],
+    policies: { until: ['motion'] },
     callbackKey: 'onSample',
   },
   material: {
@@ -191,6 +192,7 @@ const CAPABILITY_ROWS = {
       grow: 'number',
       pull: 'number',
       light: 'number',
+      opacity: 'number',
     },
     required: ['response', 'damping'],
   },

@@ -465,6 +465,7 @@ export type MaterialCandidate =
       variant?: 'regular' | 'clear' | 'lens';
       tint?: 'style-fill';
       fade?: Record<'in' | 'out', { response: number; damping: number }>;
+      minify?: { x: number; y: number; rest: number };
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
@@ -587,6 +588,7 @@ export interface ViewDefinition {
     present: BoolIn;
     mode?: 'immediate' | 'transition';
     duration?: NumIn;
+    until?: 'motion';
     onSample?: Handler<PresenceSample>;
   }): void;
   material(options: {
@@ -597,7 +599,7 @@ export interface ViewDefinition {
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
   motion(
-    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn } & (
+    options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn; opacity?: NumIn } & (
       | { scale: NumIn; grow?: undefined }
       | { grow: NumIn; scale?: undefined }
     )
