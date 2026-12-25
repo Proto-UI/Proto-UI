@@ -188,8 +188,14 @@ it('fades the fill away from decoded glass and back over glass that nobody asks 
   const { host, commit } = part();
   const cover = () => Number(host.style.getPropertyValue('--pui-glass-cover'));
   const fade = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
+  host.style.setProperty('--pui-shadow', '0 1px 2px rgb(0 0 0 / 0.13)');
   commit(plain, { fade });
   expect([cover(), frame]).toEqual([1, null]);
+  // The shadow of the glass comes as that of the style goes.
+  expect(host.style.boxShadow).toContain('/ calc(0.0800 * (1 - var(--pui-glass-cover)))');
+  expect(host.style.boxShadow).toMatch(
+    /0 1px 2px color-mix\(in srgb, rgb\(0 0 0 \/ 0\.13\) calc\(100% \* var\(--pui-glass-cover\)\), transparent\)$/
+  );
   await decode();
   run(40);
   const first = cover();

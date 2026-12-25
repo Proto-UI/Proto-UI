@@ -21,6 +21,7 @@ on:
             behaviour,
             matrix,
             styles,
+            panels,
           ]
         default: rest
       parts:

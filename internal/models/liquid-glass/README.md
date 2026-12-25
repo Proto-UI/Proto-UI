@@ -48,6 +48,18 @@ Only the rim depends on it. Shadows point straight down in every frame. How the 
 
 There is no glow outside regular glass or tinted fills: next to them, a black page stays at 0 in all eight directions.
 
+## The lens of a held control
+
+`lens` is the glass of a knob under a finger. It is another formula, not another set of numbers, and it is the same in both schemes:
+
+- The backdrop stays **sharp** and nearly in place. Only the outer fifth of the shorter side bends it, by up to half of that side, and a blurred copy takes over there.
+- Red and blue read beside the pixel near the edge, by a share of the place turned a quarter, so the colours part along the shape.
+- A level is added and the contrast falls a little. Inside the edge, mostly at the top, some light is lost: the gap between the shape and a softly blurred copy of it further down.
+- The rim has a dark side, where the edge faces away from the light, and a bright side that reaches round most of the shape. `lens` includes both.
+- Below lies one soft grey shadow. All its lengths are shares of the shorter side, so it grows with the knob.
+
+Fitted to the held slider knob, 58 × 37, over smooth, coloured and cut backdrops ([`knob.py`](../../../experiments/apple-glass-reference/fit/knob.py)). Difference in levels of 255: 0.2 to 1.0 inside, 0.6 to 3.2 in the band near the edge, 11 to 25 in the outermost line. Over hard black and white edges it is 6 to 8 inside. Other sizes were not compared yet.
+
 ## Output range
 
 `LIQUID_GLASS_RANGES` holds the lowest and highest value for every backdrop, without the rim. It is calculated from the formulas in steps of 1/8, not measured.
