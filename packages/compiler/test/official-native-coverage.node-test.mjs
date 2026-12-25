@@ -258,6 +258,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/content`
       ),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/popover/close`),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].map((library) => `${library}/tabs/list`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
@@ -281,7 +282,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 359;
+const partCount = 367;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

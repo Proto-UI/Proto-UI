@@ -1,8 +1,13 @@
-import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authoring';
+import {
+  createAnatomyFamily,
+  createContextKey,
+  type AnatomyFamily,
+} from '@proto.ui/core/authoring';
 
 export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
   roles: {
-    root: {},
+    // Open, reason and focus reason of a request by a trigger or close part.
+    root: { actions: { requestFromCommand: ['boolean', 'string', 'string'] } },
     trigger: {},
     content: {},
     title: {},
@@ -33,3 +38,9 @@ export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
 });
 
 export type PopoverFamily = typeof POPOVER_FAMILY extends AnatomyFamily<infer R> ? R : never;
+
+/** What trigger and close read of the popover. */
+export type PopoverCommandFacts = { open: boolean; disabled: boolean; contentId: string };
+
+export const POPOVER_COMMAND_CONTEXT =
+  createContextKey<PopoverCommandFacts>('base-popover-command');
