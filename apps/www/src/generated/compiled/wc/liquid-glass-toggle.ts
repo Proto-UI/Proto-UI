@@ -647,6 +647,8 @@ class LiquidGlassToggle extends HTMLElement {
                 $t.push(..."px-3 py-1.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
             else if ($renderInputs.size === "lg")
                 $t.push(..."px-5 py-3.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
+            if ($renderInputs.material === "opaque")
+                $t.push("bg-fill", "text-foreground");
             if (preference_contrast === "more" || preference_forcedColors === "active")
                 $t.push("border", "border-muted-foreground");
             if (active) {
