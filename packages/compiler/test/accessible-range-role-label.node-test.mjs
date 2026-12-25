@@ -6,7 +6,6 @@ import { Window } from 'happy-dom';
 import { createControlLabelRef } from '@proto.ui/compiler/support/control-label';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
-import { analyzeComponent } from '../src/middle.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
@@ -830,23 +829,26 @@ test('non-web targets: Flutter and GPUI map value ranges natively and fail close
   assert.match(meterDart, /maxValue:/);
   assert.doesNotMatch(meterDart, /SemanticsRole/);
 
-  // Flutter fails closed cleanly on orientation and dynamic role.
-  for (const [label, ir] of [
-    ['orientation', irs.SliderRange],
-    ['dynamic role', irs.LiveRegionDynamicRole],
-  ]) {
-    const stripped = structuredClone(ir);
-    if (stripped.capabilities[0]?.kind === 'accessible') delete stripped.capabilities[0].meta;
-    assert.throws(
-      () => analyzeComponent(stripped, 'flutter'),
-      (error) =>
-        error instanceof ComponentIRDiagnostic &&
-        error.code === 'host-lowering' &&
-        error.category === 'backend-missing' &&
-        /flutter does not implement/.test(error.message),
-      `Flutter must fail closed on ${label}`
-    );
-  }
+  // Flutter Semantics has no orientation property: compile the range and warn on orientation.
+  const orientationWarnings = [];
+  const orientationStripped = structuredClone(irs.SliderRange);
+  delete orientationStripped.capabilities[0].meta;
+  const orientationDart = emitFlutter(orientationStripped, {
+    onWarning: (warning) => orientationWarnings.push(warning.message),
+  });
+  assert.ok(
+    orientationWarnings.some((message) => message.includes('without its accessible orientation'))
+  );
+  assert.match(orientationDart, /Semantics\(/);
+
+  // Supported dynamic Semantics roles (status, alert) lower natively; atomic only warns.
+  const liveWarnings = [];
+  const liveDart = emitFlutter(irs.LiveRegionDynamicRole, {
+    onWarning: (warning) => liveWarnings.push(warning.message),
+  });
+  assert.match(liveDart, /SemanticsRole\.status/);
+  assert.match(liveDart, /SemanticsRole\.alert/);
+  assert.ok(liveWarnings.some((message) => message.includes('without its accessible atomic')));
 
   assert.match(
     emitGpui(flutterValueTextIr),

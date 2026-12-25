@@ -273,7 +273,6 @@ const targets = {
           (library) => `${library}/toggle-group/root`
         ),
         ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
-        'liquid-glass/accordion/content',
       ],
     },
     compiles: [
@@ -288,6 +287,7 @@ const targets = {
         (library) => `${library}/accordion/root`
       ),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/accordion/trigger`),
+      ...['base', 'liquid-glass', 'shadcn'].map((library) => `${library}/accordion/content`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/accordion/heading`
       ),
@@ -380,7 +380,11 @@ const targets = {
         `${library}/toolbar/separator`,
         `${library}/meter/root`,
         `${library}/progress/root`,
+        `${library}/live-region/root`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
+        (library) => `${library}/dropdown/trigger`
+      ),
       ...[
         'button/button',
         'meter/track',
@@ -434,6 +438,12 @@ const targets = {
         'toggle-group/indicator',
         'toggle/toggle',
       ].map((part) => `liquid-glass/${part} motion`),
+      ...['base', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/content labelledBy`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/live-region/root atomic`
+      ),
     ],
   },
 };

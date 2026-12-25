@@ -1,5 +1,5 @@
 {
-  "code": "host-lowering",
-  "category": "backend-missing",
-  "message": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt:494-508: flutter does not implement accessible metadata role=region."
+  "code": "host-unexpressed",
+  "category": "host-limit",
+  "message": "packages/compiler/test/fixtures/authoring-host-bindings/bindings.proto.ts.txt:579-618: flutter compiles this part without its accessible busy. Flutter Semantics has no busy property."
 }

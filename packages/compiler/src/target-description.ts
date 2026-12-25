@@ -7,6 +7,7 @@ import type {
 } from './capabilities.ts';
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
+import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
 
 type Missing = {
   readonly role: 'unsupported';
@@ -266,6 +267,7 @@ const flutter = {
     ...native,
     inputs: [
       'name',
+      'role',
       'pressed',
       'disabled',
       'checked',
@@ -290,16 +292,9 @@ const flutter = {
       { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
       { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
       { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
-      { role: 'group', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
       { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
-      {
-        role: 'tabpanel',
-        relation: 'labelledBy',
-        reason: FLUTTER_NO_LABELLED_BY,
-      },
-      { role: 'progressbar', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
-      { role: 'meter', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
@@ -307,17 +302,7 @@ const flutter = {
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
-      role: [
-        'button',
-        'checkbox',
-        'group',
-        'heading',
-        'progressbar',
-        'switch',
-        'tab',
-        'tablist',
-        'tabpanel',
-      ],
+      role: FLUTTER_ROLES,
     },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),

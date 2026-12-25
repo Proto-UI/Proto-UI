@@ -5,6 +5,8 @@ import { CLASS_RESERVED, LOCAL_RESERVED } from '../../emit/dart-names.ts';
 import type { Arg, Expr, Member, Stmt } from '../../emit/dart-ast.ts';
 import { bin, call, capInputExpr, member, name, named, type FlutterBodyContext } from './ast.ts';
 import { wrapFocusAndKeys } from './events.ts';
+import { FLUTTER_SEMANTICS_ROLES } from '../../ir/flutter-roles.ts';
+import { textChoices } from '../../semantic/text-choices.ts';
 
 export interface FlutterWrapState {
   tree: Expr;
@@ -39,6 +41,8 @@ function wrapAccessibleCapability(
   const valueMin = capInputExpr(lowered, cap, 'valueMin');
   const valueMax = capInputExpr(lowered, cap, 'valueMax');
   const live = capInputExpr(lowered, cap, 'live');
+  const staticRole = cap.meta?.role;
+  const dynamicRole = capInputExpr(lowered, cap, 'role');
   if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
   if (cap.meta?.role === 'heading') {
     if (level) args.push(named('headingLevel', call(member(level, 'toInt'))));
@@ -49,13 +53,37 @@ function wrapAccessibleCapability(
       named('container', { kind: 'bool', value: true }),
       named('explicitChildNodes', { kind: 'bool', value: true })
     );
-  const semanticsRole = { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[
-    String(cap.meta?.role)
-  ];
+  const semanticsRole =
+    { tab: 'tab', tablist: 'tabBar', tabpanel: 'tabPanel' }[String(staticRole)] ??
+    (staticRole && Object.hasOwn(FLUTTER_SEMANTICS_ROLES, staticRole)
+      ? FLUTTER_SEMANTICS_ROLES[staticRole as keyof typeof FLUTTER_SEMANTICS_ROLES]
+      : undefined);
   if (semanticsRole) {
     flags.usesSemantics = true;
     args.push(named('role', member(name('SemanticsRole'), semanticsRole)));
   }
+  if (dynamicRole) {
+    const roleInput = cap.inputs.find((input) => input.name === 'role')!;
+    const choices = [...(textChoices(ctx.lib.unit.ir.types, body)(roleInput.fn) ?? [])].filter(
+      (value) => value !== ''
+    );
+    let roleExpr: Expr = { kind: 'null' };
+    for (const value of choices.toReversed()) {
+      const mapped = FLUTTER_SEMANTICS_ROLES[value as keyof typeof FLUTTER_SEMANTICS_ROLES];
+      if (!mapped) continue;
+      roleExpr = {
+        kind: 'cond',
+        test: bin('==', dynamicRole, { kind: 'string', value }),
+        then: member(name('SemanticsRole'), mapped),
+        else: roleExpr,
+      };
+    }
+    if (roleExpr.kind !== 'null') {
+      flags.usesSemantics = true;
+      args.push(named('role', roleExpr));
+    }
+  }
+  if (staticRole === 'textbox') args.push(named('textField', { kind: 'bool', value: true }));
   // Flutter's debug role check requires a finite value and min < max on a progressBar role.
   if (cap.meta?.role === 'progressbar') {
     flags.usesSemantics = true;
@@ -104,11 +132,13 @@ function wrapAccessibleCapability(
     args.push(named('controlsNodes', name(controlsField)));
     state.controlTargets = {
       kind: 'list',
-      items: controls.map(({ target }) =>
-        call(member(ctx.roleParts(target.family, target.role), 'controlled'), [
+      items: controls.map(({ target }) => {
+        if (typeof target === 'string') return { kind: 'string', value: target };
+        if ('fn' in target) return lowered.value(target.fn);
+        return call(member(ctx.roleParts(target.family, target.role), 'controlled'), [
           keyValue(target.key),
-        ])
-      ),
+        ]);
+      }),
     };
   }
   if (label) args.push(named('label', label));
@@ -146,7 +176,31 @@ function wrapAccessibleCapability(
   if (required) args.push(named('isRequired', required));
   if (expanded) args.push(named('expanded', expanded));
   if (selected) args.push(named('selected', selected));
-  if (live) args.push(named('liveRegion', bin('==', live, { kind: 'string', value: 'polite' })));
+  if (live) {
+    const liveRole =
+      staticRole === 'alert' || staticRole === 'status'
+        ? ({ kind: 'bool', value: false } as const)
+        : dynamicRole
+          ? {
+              kind: 'unary' as const,
+              op: '!' as const,
+              expr: bin(
+                '||',
+                bin('==', dynamicRole, { kind: 'string', value: 'alert' }),
+                bin('==', dynamicRole, { kind: 'string', value: 'status' })
+              ),
+            }
+          : undefined;
+    if (liveRole?.kind !== 'bool' || liveRole.value)
+      args.push(
+        named(
+          'liveRegion',
+          liveRole
+            ? bin('&&', bin('==', live, { kind: 'string', value: 'polite' }), liveRole)
+            : bin('==', live, { kind: 'string', value: 'polite' })
+        )
+      );
+  }
   if (valueMin) args.push(named('minValue', call(member(valueMin, 'toString'))));
   if (valueMax) args.push(named('maxValue', call(member(valueMax, 'toString'))));
   if (valueText || valueNow) {

@@ -517,7 +517,7 @@ void protoWatchControls(
 ) {
   Set<String>? seen;
   _afterEachFrame(owner, () {
-    final found = targets().nonNulls.toSet();
+    final found = targets().whereType<String>().where((id) => id.isNotEmpty).toSet();
     final ids = found.isEmpty ? null : found;
     if (!setEquals(seen, ids)) changed(seen = ids);
   });
