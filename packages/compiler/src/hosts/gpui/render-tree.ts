@@ -205,6 +205,14 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : slotCall
     ),
   ]);
+  type GpuiChildDraw =
+    | { multi: boolean; expr: Expr; text?: string }
+    | {
+        choice: true;
+        selector: string;
+        whenTrue: readonly GpuiChildDraw[];
+        whenFalse: readonly GpuiChildDraw[];
+      };
 
   const element = (view: ViewNode, root: boolean, inButton: boolean): Block => {
     const svgView = view.kind === 'svg' ? view : undefined;
@@ -239,47 +247,55 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     const labelRoot = presentsLabel(controlLabel, button);
     const singleText = namedByContent || inButton || labelRoot;
     const named = labels.length;
-    const children = geometryView
-      ? [{ multi: false, expr: svgElement(ctx, geometryView), text: undefined }]
-      : el.children.map((child): { multi: boolean; expr: Expr; text?: string } => {
-          if (child.kind === 'child') {
-            seq++;
-            const ci = childSeq++;
-            return {
-              multi: true,
-              expr: rMethod(rMethod(rField(selfPath, `child_${ci}`), 'as_ref'), 'map', [
-                {
-                  kind: 'closure',
-                  params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
-                  body: rMethod(rPath('c'), 'clone'),
-                },
-              ]),
-            };
-          }
-          if (child.kind === 'slot') return { multi: true, expr: content };
-          if (child.kind === 'text') {
-            const t = seq++;
-            const name = `text_${t}`;
-            texts.push({
-              kind: 'let',
-              pat: rIdent(name),
-              init: rCall('Str::from', [b.value(child.value, 'self').e]),
-            });
-            if (singleText) {
-              labels.push(name);
-              return { multi: false, expr: rPath(name), text: name };
-            }
-            return {
-              multi: false,
-              expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
-              text: name,
-            };
-          }
-          return {
-            multi: false,
-            expr: { kind: 'block', block: element(child, false, singleText) },
-          };
+    const buildChild = (child: ViewNode): GpuiChildDraw => {
+      if (child.kind === 'view-choice')
+        return {
+          choice: true,
+          selector: child.selector,
+          whenTrue: child.whenTrue.map(buildChild),
+          whenFalse: child.whenFalse.map(buildChild),
+        };
+      if (child.kind === 'child') {
+        seq++;
+        const ci = childSeq++;
+        return {
+          multi: true,
+          expr: rMethod(rMethod(rField(selfPath, `child_${ci}`), 'as_ref'), 'map', [
+            {
+              kind: 'closure',
+              params: [{ pat: tuplePat({ kind: 'wild' }, rIdent('c')) }],
+              body: rMethod(rPath('c'), 'clone'),
+            },
+          ]),
+        };
+      }
+      if (child.kind === 'slot') return { multi: true, expr: content };
+      if (child.kind === 'text') {
+        const t = seq++;
+        const name = `text_${t}`;
+        texts.push({
+          kind: 'let',
+          pat: rIdent(name),
+          init: rCall('Str::from', [b.value(child.value, 'self').e]),
         });
+        if (singleText) {
+          labels.push(name);
+          return { multi: false, expr: rPath(name), text: name };
+        }
+        return {
+          multi: false,
+          expr: rCall('g::Text::new', [elementId(x.text(`${body.name}/${t}`)), rPath(name)]),
+          text: name,
+        };
+      }
+      return {
+        multi: false,
+        expr: { kind: 'block', block: element(child, false, singleText) },
+      };
+    };
+    const children: GpuiChildDraw[] = geometryView
+      ? [{ multi: false, expr: svgElement(ctx, geometryView), text: undefined }]
+      : el.children.map(buildChild);
     const ownText = labels.slice(named);
     const label = namedByContent ? ownText : [];
     if (!inButton) labels.length = named;
@@ -482,12 +498,25 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           : []
       );
     if (association) lines.push(...association.stmts);
-    const drawn = children.flatMap((child) => [
-      ...(holdsText && child.text
-        ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
-        : []),
-      setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
-    ]);
+    const drawChildren = (draws: readonly GpuiChildDraw[]): Stmt[] =>
+      draws.flatMap((child) =>
+        'choice' in child
+          ? [
+              stmt({
+                kind: 'if',
+                cond: b.value(child.selector, 'self').e,
+                then: { stmts: drawChildren(child.whenTrue) },
+                else: { stmts: drawChildren(child.whenFalse) },
+              }),
+            ]
+          : [
+              ...(holdsText && child.text
+                ? [stmt(rMethod(partText, 'push_str', [rBorrow(rPath(child.text))]))]
+                : []),
+              setNode(rMethod(node, child.multi ? 'children' : 'child', [child.expr])),
+            ]
+      );
+    const drawn = drawChildren(children);
     if (root && caps.present)
       lines.push(
         stmt({ kind: 'if', cond: b.value(caps.present, 'self').e, then: { stmts: drawn } })

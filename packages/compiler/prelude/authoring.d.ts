@@ -998,6 +998,7 @@ export interface SvgFactories {
   ellipse(props: SvgPaint & { cx: number; cy: number; rx: number; ry: number }): SvgNode;
   polygon(props: SvgPaint & { points: string }): SvgNode;
 }
+type TemplateChildInput = TemplateNode | string | null | readonly TemplateChildInput[];
 export interface Renderer extends ReadContext {
   nativeControl(): TemplateNode;
   svg: SvgFactories;
@@ -1005,7 +1006,7 @@ export interface Renderer extends ReadContext {
   el(
     tag: string,
     options?: { tabIndex?: number; style?: StyleTokens; disabled?: boolean },
-    children?: readonly (TemplateNode | string)[]
+    children?: readonly TemplateChildInput[]
   ): TemplateNode;
   child<const P extends object & { [K in keyof P]: PropValues[PartScalar] | readonly string[] }>(
     proto: Prototype,

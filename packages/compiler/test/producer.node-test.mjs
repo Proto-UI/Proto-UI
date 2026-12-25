@@ -9,6 +9,8 @@ import { analyzeProtoFiles, createProtoProgram } from '@proto.ui/compiler/fronte
 import { AUTHORING_DECLARATIONS, produceComponentIR } from '@proto.ui/compiler/producer';
 import { analyzeComponent } from '@proto.ui/compiler/middle';
 import { emitReact } from '@proto.ui/compiler/targets/react';
+import { emitGpui } from '@proto.ui/compiler/targets/gpui';
+import { emitFlutter } from '@proto.ui/compiler/targets/flutter';
 import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { validateComponent } from '@proto.ui/compiler/targets/validate';
 import { lookupDataType, walkStmts } from '@proto.ui/compiler/ir';
@@ -1987,4 +1989,141 @@ test('authored view-lifetime tasks are represented in ComponentIR', async (t) =>
     result.component.tasks.map(({ policy, lifetime }) => ({ policy, lifetime })),
     [{ policy: 'latest', lifetime: 'view' }]
   );
+});
+
+test('conditional view children lower to view-choice with target diagnostics', async (t) => {
+  const p = await project(t);
+  const variantSource = (children) =>
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'conditional-children', setup(def) {
+      const props = def.props.define({
+        shown: { type: 'boolean', default: true, empty: 'fallback' },
+      });
+      return view => view.el('div', {}, [${children}]);
+    } });`;
+  await p.write(
+    'entry.ts',
+    variantSource(`
+      view.get(props.shown) ? [view.el('span', {}, [])] : null,
+      view.get(props.shown) ? [view.el('span', {}, [])] : [view.el('i', {}, [])],
+    `)
+  );
+  const produced = p.produce();
+  assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+  validateComponent(produced.component);
+  const [first, second] = produced.component.view.children;
+  assert.deepEqual(
+    [first.kind, first.whenTrue.map((node) => node.kind), first.whenFalse],
+    ['view-choice', ['element'], []]
+  );
+  assert.deepEqual(
+    [
+      second.kind,
+      second.whenTrue.map((node) => node.kind),
+      second.whenFalse.map((node) => node.kind),
+    ],
+    ['view-choice', ['element'], ['element']]
+  );
+  assert.ok(emitReact(produced.component).length > 0);
+  assert.ok(emitGpui(produced.component).length > 0);
+  assert.ok(emitFlutter(produced.component).length > 0);
+  assert.throws(
+    () => emitWebComponents(produced.component),
+    /Web Components cannot lower a conditional element child/
+  );
+
+  await p.write(
+    'entry.ts',
+    variantSource(`
+      view.get(props.shown) ? [view.slot()] : [view.slot()],
+    `)
+  );
+  const conditionalSlot = p.produce();
+  assert.equal(conditionalSlot.status, 'produced', JSON.stringify(conditionalSlot.diagnostics));
+  validateComponent(conditionalSlot.component);
+
+  await p.write(
+    'entry.ts',
+    variantSource(`
+      view.slot(),
+      view.get(props.shown) ? [view.slot()] : [],
+    `)
+  );
+  const duplicateSlot = p.produce();
+  assert.notEqual(duplicateSlot.status, 'produced');
+  assert.match(JSON.stringify(duplicateSlot.diagnostics), /PUI_SLOT_DUPLICATE|Duplicate slot/);
+
+  await p.write(
+    'entry.ts',
+    variantSource(`
+      view.get(props.shown) ? ['shown'] : [],
+    `)
+  );
+  const conditionalText = p.produce();
+  assert.equal(conditionalText.status, 'produced', JSON.stringify(conditionalText.diagnostics));
+  validateComponent(conditionalText.component);
+  assert.throws(
+    () => emitGpui(conditionalText.component),
+    /conditional text children are not supported/
+  );
+});
+
+test('view-choice selectors count toward renderReads and viewReads', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype } from '@proto.ui/core/authoring';
+    export default definePrototype({ name: 'choice-reads', setup(def) {
+      const props = def.props.define({ shown: { type: 'boolean', default: true } });
+      const open = def.state.define<boolean>('open', { initialize: () => false });
+      const toggle = def.action('toggle', run => { run.set(open, !run.get(open)); });
+      def.expose.action('toggle', toggle);
+      return view => view.el('div', {}, [
+        view.get(open) ? [view.el('span', {}, ['open'])] : [],
+        view.get(props.shown) ? [view.el('i', {}, [])] : [],
+      ]);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { component } = result;
+  const openField = component.fields.find(
+    (field) => field.kind === 'state' && field.binding.name === 'open'
+  );
+  const shownProp = component.props.find((prop) => prop.name === 'shown');
+  assert.ok(openField && shownProp);
+
+  for (const target of ['flutter', 'gpui']) {
+    const info = analyzeComponent(component, target).bodies.get(component.id);
+    for (const id of [openField.binding.id, shownProp.id]) {
+      assert.ok(info.renderReads.has(id), `${target} renderReads should contain ${id}`);
+      assert.ok(info.viewReads.has(id), `${target} viewReads should contain ${id}`);
+    }
+  }
+});
+
+test('geometry-choice selectors count toward renderReads and viewReads', async (t) => {
+  const p = await project(t);
+  await p.write(
+    'entry.ts',
+    `import { definePrototype, type Renderer } from '@proto.ui/core/authoring';
+    const shapes = {
+      first: (v: Renderer) => v.svg.circle({ cx: 0, cy: 0, r: 2 }),
+      second: (v: Renderer) => v.svg.path({ d: 'M0 0' }),
+    };
+    export default definePrototype({ name: 'geo-choice-reads', setup(def) {
+      const props = def.props.define({ kind: { type: 'enum', options: ['first', 'second'], default: 'first' } });
+      return view => view.el('div', {}, [shapes[view.get(props.kind)](view)]);
+    } });`
+  );
+  const result = p.produce();
+  assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+  const { component } = result;
+  assert.equal(component.view.children[0].kind, 'geometry-choice');
+  const kindProp = component.props.find((prop) => prop.name === 'kind');
+  assert.ok(kindProp);
+
+  const info = analyzeComponent(component, 'gpui').bodies.get(component.id);
+  assert.ok(info.renderReads.has(kindProp.id), 'gpui renderReads should contain geometry selector');
+  assert.ok(info.viewReads.has(kindProp.id), 'gpui viewReads should contain geometry selector');
 });

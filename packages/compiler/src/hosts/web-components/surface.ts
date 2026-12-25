@@ -1,6 +1,6 @@
 /** Web Components public surface validation, admission blocker, event types, and shared declarations. */
 import ts from 'typescript';
-import type { ComponentBody } from '../../ir.ts';
+import { viewNodes, type ComponentBody } from '../../ir.ts';
 import type { LoweredUnit } from '../../middle.ts';
 import { ownsPublicInstance } from '../../targets/typescript-admission.ts';
 import { reject, unsupportedHostName } from '../../targets/validate.ts';
@@ -57,6 +57,19 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
       ),
     true
   );
+  for (const node of viewNodes(body.view)) {
+    if (node.kind !== 'view-choice') continue;
+    const unsupported = [...node.whenTrue, ...node.whenFalse]
+      .flatMap((branch) => [...viewNodes(branch)])
+      .find((inner) => !['svg', 'geometry-choice', 'view-choice'].includes(inner.kind));
+    if (unsupported)
+      reject(
+        'host-lowering',
+        unsupported.source ?? node.source,
+        `Web Components cannot lower a conditional ${unsupported.kind} child.`,
+        [body.id]
+      );
+  }
   const sourceOf = (fn: string) =>
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
   const hostReserved = body.projections.length > 0 ? [...reserved, 'styleProjection'] : reserved;
