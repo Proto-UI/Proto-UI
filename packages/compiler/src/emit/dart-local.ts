@@ -13,7 +13,9 @@ import {
   type Stmt as IrStmt,
   type ValueType,
 } from '../ir.ts';
-import { affectedObservers, liveStorage, pureReturnExpr, type LoweredUnit } from '../middle.ts';
+import { affectedObservers, liveStorage } from '../middle/body-facts.ts';
+import { pureReturnExpr } from '../middle/style-rules.ts';
+import type { LoweredUnit } from '../middle.ts';
 import { NameAllocator } from './names.ts';
 import type { Expr, Member, Type } from './dart-ast.ts';
 import type { DartData } from './dart-data.ts';

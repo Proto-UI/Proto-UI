@@ -16,12 +16,8 @@ import {
   type SourceSpan,
   type ValueType,
 } from '../ir.ts';
-import {
-  affectedObservers,
-  type BodyAnalysis,
-  type ContextRequirement,
-  type LoweredUnit,
-} from '../middle.ts';
+import { affectedObservers } from '../middle/body-facts.ts';
+import type { BodyAnalysis, ContextRequirement, LoweredUnit } from '../middle.ts';
 import { withRustOrigin, type Expr, type Item, type Stmt, type Type } from './rust-ast.ts';
 import type { RustExprs, Val } from './rust-expr.ts';
 import { RustTypes } from './rust-data.ts';
