@@ -430,12 +430,26 @@ test('FR-1 non-web targets: GPUI and Flutter map supported semantics and fail cl
   assert.match(flutterDart, /expanded:/);
   assert.match(flutterDart, /selected:/);
 
+  // Flutter warns on hasPopup (no Semantics property) while keeping native expanded state.
+  const hasPopupIr = produce(ARCHETYPES.DialogTrigger, 'FlutterHasPopup');
+  delete hasPopupIr.capabilities[0].meta;
+  const hasPopupWarnings = [];
+  const hasPopupDart = emitFlutter(hasPopupIr, {
+    onWarning: (warning) => hasPopupWarnings.push(warning),
+  });
+  assert.deepEqual(
+    hasPopupWarnings.map(({ code, category }) => [code, category]),
+    [['host-unexpressed', 'host-limit']]
+  );
+  assert.match(hasPopupWarnings[0].message, /without its accessible hasPopup\./);
+  assert.match(hasPopupDart, /expanded:/);
+  assert.doesNotMatch(hasPopupDart, /hasPopup/);
+
   // Flutter fails closed cleanly on unsupported web-only states.
   for (const [label, irSource] of [
     ['live/busy/atomic', ARCHETYPES.FormLiveStatus],
     ['modal', ARCHETYPES.DialogContent],
     ['rowCount/columnCount', ARCHETYPES.DataTableRoot],
-    ['hasPopup', ARCHETYPES.DialogTrigger],
   ]) {
     const ir = produce(irSource, `FlutterReject_${label.replace(/\W+/g, '_')}`);
     delete ir.capabilities[0].meta;

@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAnatomyFamily, type OwnedDecorationTarget } from '@proto.ui/core';
 import { createWebOwnedDecorationStage } from '@proto.ui/adapter-base';
-import { MaterialPaintReservationRegistry } from '../../../modules/feedback/src/material/paint-reservation';
 import { renderTemplateToVue2 } from '../src/template';
 import { Vue2Any, flushVue2 } from './utils/vue2';
 
@@ -12,102 +11,7 @@ const settle = async (action: () => void) => {
   await flushVue2();
 };
 
-function makeReservationRegistry(targets: Record<string, HTMLElement>) {
-  const family = createAnatomyFamily('vue2-keyed-reservation', {
-    roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      ...Object.fromEntries(
-        Object.keys(targets).map((role) => [role, { cardinality: { min: 0, max: 1 } }])
-      ),
-    },
-    relations: Object.keys(targets).map((role) => ({
-      kind: 'contains' as const,
-      parent: 'root',
-      child: role,
-    })),
-  });
-  const self = {};
-  const partEntries = Object.entries(targets).map(([role, el]) => ({ role, el }));
-  const targetListeners: (() => void)[] = [];
-  const anatomy = {
-    resolveSelfInstance: () => self,
-    resolveSelfRole: () => 'root',
-    parts: () => partEntries,
-    isCurrentPart: () => true,
-    resolveAncestorInstance: () => self,
-    resolvePartTarget: (part: { el: HTMLElement }) => part.el,
-    subscribeOrder: () => () => {},
-    subscribeTargets: (_family: unknown, cb: () => void) => {
-      targetListeners.push(cb);
-      return () => {
-        const idx = targetListeners.indexOf(cb);
-        if (idx >= 0) targetListeners.splice(idx, 1);
-      };
-    },
-  };
-  const registry = new MaterialPaintReservationRegistry(() => anatomy as any);
-  return {
-    family,
-    registry,
-    notifyTargets: () => {
-      for (const cb of [...targetListeners]) cb();
-    },
-  };
-}
-
-describe('Vue2 template keyed paint-reservation and decoration targets', () => {
-  it('tears down paint-reservation binding and inline styles when replaced by an ordinary div', async () => {
-    const host = document.createElement('div');
-    const physicalTarget = document.createElement('div');
-    document.body.append(host, physicalTarget);
-
-    const { family, registry, notifyTargets } = makeReservationRegistry({ target: physicalTarget });
-    const res = registry.declare({ family, targetRole: 'target' });
-    registry.setActive(true);
-
-    const App = Vue2Any.extend({
-      data() {
-        return { reserved: true };
-      },
-      render(h: any) {
-        const tree = this.reserved
-          ? { type: { kind: 'paint-reservation', target: res }, children: ['inside'] }
-          : { type: 'div', children: ['plain'] };
-        return h('section', {}, [renderTemplateToVue2({ h }, tree as any)]);
-      },
-    });
-
-    const vm = new App().$mount();
-    host.append(vm.$el);
-    try {
-      await settle(() => {});
-      const firstDiv = host.querySelector('[data-pui-material-reservation]') as HTMLDivElement;
-      expect(firstDiv).not.toBeNull();
-      expect(firstDiv.style.boxSizing).toBe('content-box');
-
-      await settle(() => {
-        vm.reserved = false;
-      });
-      expect(host.querySelector('[data-pui-material-reservation]')).toBeNull();
-      const plainDiv = host.querySelector('section > div') as HTMLDivElement;
-      expect(plainDiv).not.toBeNull();
-      expect(plainDiv).not.toBe(firstDiv);
-      expect(plainDiv.style.boxSizing).toBe('');
-      expect(firstDiv.style.boxSizing).toBe('');
-
-      // Refreshing / target notifications after unmount must not revive styles on either element.
-      registry.refresh();
-      notifyTargets();
-      expect(firstDiv.style.boxSizing).toBe('');
-      expect(plainDiv.style.boxSizing).toBe('');
-    } finally {
-      await settle(() => vm.$destroy());
-      registry.dispose();
-      host.remove();
-      physicalTarget.remove();
-    }
-  });
-
+describe('Vue2 template keyed decoration targets', () => {
   it('does not hijack consumer span or leak data-pui-style when decoration unmounts alongside slot', async () => {
     const host = document.createElement('div');
     document.body.append(host);

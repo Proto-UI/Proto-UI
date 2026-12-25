@@ -15,6 +15,7 @@ export default {
           a11yLabel: 'Opaque surface fallback',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',
@@ -44,6 +45,7 @@ export default {
           a11yLabel: 'Disabled toggle group',
         },
         children: [
+          { kind: 'proto', prototypeId: 'liquid-glass-toggle-group-indicator' },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-toggle-group-item',

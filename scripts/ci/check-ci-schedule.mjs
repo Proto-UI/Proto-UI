@@ -50,7 +50,6 @@ export const PR_ALLOWED = Object.freeze(
 export const REUSABLE_LANES = Object.freeze([
   '.github/workflows/effect-graph-model.yml',
   '.github/workflows/intranet-preview-checks.yml',
-  '.github/workflows/material-source-specializer.yml',
   '.github/workflows/shadcn-style-source.yml',
 ]);
 // Core CI job names that must remain present in ci.yml.

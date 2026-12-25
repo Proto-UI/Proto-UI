@@ -1,0 +1,45 @@
+id: T-TOGGLE-GROUP-INDICATOR-0001
+type: test
+title: ToggleGroup Indicator follows the one selected item
+status: draft
+since: 0.4.0-alpha.0
+lifecycleRationale:
+  en: Emulated-host checks cover state and rules; the picture of the way is compared by hand with Apple's film.
+summary: Exercise the place of the Indicator and the glass it turns to.
+cases:
+  - id: T-TOGGLE-GROUP-INDICATOR-0001-CASE-PLACE
+    title: Place of the one selected item
+    covers: [P-BASE-TOGGLE-GROUP-INDICATOR]
+    expectation: The Indicator reports offset and extent of the one selected item, withdraws while several are selected, and follows when items leave the group.
+  - id: T-TOGGLE-GROUP-INDICATOR-0001-CASE-GLASS
+    title: Glass on the way
+    covers: [P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR]
+    expectation: A choice lifts the mark, which asks for lens glass and lands again; a press lifts it only on the selected item; the prominent and pointer forms never lift; the selected item paints itself only without the Indicator.
+implementations:
+  - id: emulated-place
+    kind: adapter-test
+    status: passing
+    required: true
+    path: packages/prototypes/base/test/toggle-group-orientation.test.ts
+    consumesCases: [T-TOGGLE-GROUP-INDICATOR-0001-CASE-PLACE]
+    exercises: [P-BASE-TOGGLE-GROUP]
+  - id: emulated-glass
+    kind: adapter-test
+    status: passing
+    required: true
+    path: packages/prototypes/liquid-glass/test/toggle-group-indicator.test.ts
+    consumesCases: [T-TOGGLE-GROUP-INDICATOR-0001-CASE-GLASS]
+    exercises: [P-LIQUID-GLASS-TOGGLE-GROUP]
+verifies:
+  prototypes:
+    - id: P-BASE-TOGGLE-GROUP
+      anchors: [P-BASE-TOGGLE-GROUP-INDICATOR]
+    - id: P-LIQUID-GLASS-TOGGLE-GROUP
+      anchors: [P-LIQUID-GLASS-TOGGLE-GROUP-INDICATOR]
+exercises:
+  prototypes: [P-BASE-TOGGLE-GROUP, P-LIQUID-GLASS-TOGGLE-GROUP]
+revisions:
+  - version: 0.4.0-alpha.0
+    change: introduced
+    summary: Check the place of the Indicator and when it turns to glass.
+tags: [test, toggle-group, indicator, liquid-glass]

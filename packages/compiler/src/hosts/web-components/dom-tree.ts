@@ -103,6 +103,7 @@ export function lowerDomView(
     patch: ts.Statement[] = [],
     ownerChildren: ts.Statement[] = [];
   let slotMarkers: readonly [string, string] | undefined;
+  let slotFragment: string | undefined;
 
   const make = (tag: string, svg: boolean) =>
     svg
@@ -124,23 +125,76 @@ export function lowerDomView(
       ])
     );
 
+  const containsSlot = (expression: ts.Expression): boolean => {
+    let found = false;
+    const walk = (node: ts.Node): void => {
+      if (found) return;
+      if (slotNodes.has(node as ts.Expression)) {
+        found = true;
+        return;
+      }
+      ts.forEachChild(node, walk);
+    };
+    walk(expression);
+    return found;
+  };
+
+  const ensureConditionalSlot = () => {
+    if (slotMarkers) refuseWc('multiple slots');
+    if (!hasOwner) refuseWc('a conditional slot without an owner');
+    const start = names.take('slotStart'),
+      end = names.take('slotEnd'),
+      factory = names.take('slotFragment'),
+      fragment = names.take('$fragment');
+    slotMarkers = [start, end];
+    slotFragment = factory;
+    build.push(
+      variable(start, call(member(document, 'createTextNode'), [f.createStringLiteral('')])),
+      variable(end, call(member(document, 'createTextNode'), [f.createStringLiteral('')])),
+      variable(
+        factory,
+        arrow([
+          variable(fragment, call(member(document, 'createDocumentFragment'), [])),
+          stmt(call(member(id(fragment), 'append'), [id(start), id(end)])),
+          f.createReturnStatement(id(fragment)),
+        ])
+      )
+    );
+  };
+
   // A geometry choice is rebuilt between two markers on every render, as before.
-  const construct = (expression: ts.Expression): ts.Expression =>
+  const construct = (expression: ts.Expression, allowHtml = false): ts.Expression =>
     ts.transform(expression, [
       (context) => {
         const visit = (node: ts.Node): ts.Node => {
+          if (slotNodes.has(node as ts.Expression)) {
+            const factory = slotFragment;
+            if (!factory) refuseWc('a conditional slot without its markers');
+            return call(id(factory!));
+          }
+          if (
+            ts.isArrayLiteralExpression(node) &&
+            node.elements.filter((element) => slotNodes.has(element as ts.Expression)).length > 1
+          )
+            refuseWc('multiple slots');
           const shape = elements.get(node as ts.Expression);
           if (!shape) return ts.visitEachChild(node, visit, context);
-          if (!shape.svg) refuseWc('an HTML element inside a geometry choice');
-          const local = names.take('g');
+          if (!shape.svg && !allowHtml) refuseWc('an HTML element inside a geometry choice');
+          const local = names.take(shape.svg ? 'g' : 'node');
           const origin = getOrigin(node);
           return call(
             arrow([
-              withOrigin(variable(local, make(shape.tag, true)), origin?.source, origin?.name),
+              withOrigin(variable(local, make(shape.tag, shape.svg)), origin?.source, origin?.name),
               ...shape.attributes.map(([key, value]) =>
-                key === 'ref'
-                  ? refuseWc('a reference inside SVG')
-                  : setAttribute(id(local), key, value)
+                shape.svg
+                  ? key === 'ref'
+                    ? refuseWc('a reference inside SVG')
+                    : setAttribute(id(local), key, value)
+                  : key === 'ref'
+                    ? refuseWc('a reference inside a conditional HTML element')
+                    : key === 'className'
+                      ? assign(member(id(local), 'className'), value)
+                      : refuseWc(`the ${key} attribute inside a conditional HTML element`)
               ),
               ...(shape.children.length
                 ? [
@@ -148,8 +202,18 @@ export function lowerDomView(
                       call(
                         member(id(local), 'append'),
                         shape.children.map((child) => {
-                          if (!elements.has(child) && !ts.isSpreadElement(child))
-                            refuseWc('text inside SVG');
+                          if (shape.svg && elements.has(child) && !elements.get(child)?.svg)
+                            refuseWc('an HTML element inside SVG');
+                          if (
+                            !elements.has(child) &&
+                            !slotNodes.has(child) &&
+                            !ts.isSpreadElement(child)
+                          )
+                            refuseWc(
+                              shape.svg
+                                ? 'text inside SVG'
+                                : 'text inside a conditional HTML element'
+                            );
                           return visit(child) as ts.Expression;
                         })
                       )
@@ -487,6 +551,8 @@ export function lowerDomView(
         const [start, end, shapes, range] = ['start', 'end', '$s', '$r'].map((hint) =>
           names.take(hint)
         ) as [string, string, string, string];
+        const withSlot = containsSlot(child.expression);
+        if (withSlot) ensureConditionalSlot();
         for (const marker of [start, end])
           build.push(
             variable(
@@ -496,9 +562,10 @@ export function lowerDomView(
               ])
             )
           );
+        if (withSlot) patch.push(stmt(memberIfSet(priv('#view'), 'unslot')));
         patch.push(
           block([
-            variable(shapes, construct(child.expression)),
+            variable(shapes, construct(child.expression, viewChoices.has(unwrapped))),
             variable(range, call(member(document, 'createRange'))),
             stmt(call(member(id(range), 'setStartAfter'), [id(start)])),
             stmt(call(member(id(range), 'setEndBefore'), [id(end)])),
@@ -506,6 +573,7 @@ export function lowerDomView(
             stmt(call(member(id(end), 'before'), [f.createSpreadElement(id(shapes))])),
           ])
         );
+        if (withSlot) patch.push(stmt(memberIfSet(priv('#view'), 'slot')));
       } else {
         const text = names.take('text');
         build.push(

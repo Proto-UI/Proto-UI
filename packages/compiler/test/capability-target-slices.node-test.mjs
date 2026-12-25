@@ -169,7 +169,13 @@ test('capability metadata and target-specific input slices use the same analysis
   selected(component({ kind: 'accessible', callback: 'onSample' }), 'gpui');
   const busy = component({ kind: 'accessible', inputs: [input('busy', 'enabled')] });
   selected(busy, 'gpui');
-  missing(busy, 'flutter', /input busy\. Flutter Semantics has no busy property/);
+  const busyWarnings = [];
+  const loweredBusy = analyzeComponent(busy, 'flutter', (warning) => busyWarnings.push(warning));
+  assert.deepEqual(
+    busyWarnings.map(({ code, category }) => [code, category]),
+    [['host-unexpressed', 'host-limit']]
+  );
+  assert.deepEqual(loweredBusy.ir.capabilities[0].inputs, []);
   const outside = component({
     kind: 'boundary',
     inputs: [input('closeOnOutsidePress', 'enabled')],

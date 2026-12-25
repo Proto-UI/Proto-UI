@@ -79,7 +79,7 @@ const SceneSurface = defineComponent({
             $geometry.attach(_root, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs(true, "surface-regular", $inputs.preferenceSource, $inputs.materialProvider);
-            $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" }, paintReservation: "required" }, () => {
+            $material.attach($geometry, _root, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "owned-scene", slot: "hero-bg" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $candidates: MaterialCandidate[] = [];
                 if (true) {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });

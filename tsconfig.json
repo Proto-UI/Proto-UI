@@ -138,6 +138,9 @@
       "@proto.ui/prototypes-base/toggle-group/item/proto": [
         "packages/prototypes/base/src/toggle-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-base/toggle-group/indicator/proto": [
+        "packages/prototypes/base/src/toggle-group/indicator.proto.ts"
+      ],
       "@proto.ui/prototypes-base/meter/root/proto": [
         "packages/prototypes/base/src/meter/root.proto.ts"
       ],

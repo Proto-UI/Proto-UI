@@ -180,6 +180,6 @@ describe('documentation shell composition contract', () => {
     expect(columns).not.toContain('padding-top: var(--sl-nav-height)');
     expect(frame).toContain('height: calc(100svh - var(--header-height) - 1px)');
     const plan = readFileSync('scripts/test/runtime-test-plan.mjs', 'utf8');
-    expect(plan.match(/site-docs-columns\.browser\.test\.ts/g)).toHaveLength(1);
+    expect(plan).toContain("'apps/www/test/docs/site-journeys.browser.test.ts'");
   });
 });

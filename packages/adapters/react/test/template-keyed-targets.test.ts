@@ -6,7 +6,6 @@ import { asPrototypeRef, createAnatomyFamily, definePrototype, tw } from '@proto
 import { definePrototype as defineAuthored } from '@proto.ui/core/authoring';
 import { asOverlay } from '@proto.ui/hooks';
 import { asTransition } from '../../../prototypes/base/src/tools';
-import { MaterialPaintReservationRegistry } from '../../../modules/feedback/src/material/paint-reservation';
 import { createReactAdapter } from '../src';
 import { renderTemplateToReact } from '../src/template';
 
@@ -17,49 +16,6 @@ const settle = async (action: () => void) =>
     action();
     await new Promise((r) => setTimeout(r, 0));
   });
-
-function makeReservationRegistry(targets: Record<string, HTMLElement>) {
-  const family = createAnatomyFamily('react-keyed-reservation', {
-    roles: {
-      root: { cardinality: { min: 1, max: 1 } },
-      ...Object.fromEntries(
-        Object.keys(targets).map((role) => [role, { cardinality: { min: 0, max: 1 } }])
-      ),
-    },
-    relations: Object.keys(targets).map((role) => ({
-      kind: 'contains' as const,
-      parent: 'root',
-      child: role,
-    })),
-  });
-  const self = {};
-  const partEntries = Object.entries(targets).map(([role, el]) => ({ role, el }));
-  const targetListeners: (() => void)[] = [];
-  const anatomy = {
-    resolveSelfInstance: () => self,
-    resolveSelfRole: () => 'root',
-    parts: () => partEntries,
-    isCurrentPart: () => true,
-    resolveAncestorInstance: () => self,
-    resolvePartTarget: (part: { el: HTMLElement }) => part.el,
-    subscribeOrder: () => () => {},
-    subscribeTargets: (_family: unknown, cb: () => void) => {
-      targetListeners.push(cb);
-      return () => {
-        const idx = targetListeners.indexOf(cb);
-        if (idx >= 0) targetListeners.splice(idx, 1);
-      };
-    },
-  };
-  const registry = new MaterialPaintReservationRegistry(() => anatomy as any);
-  return {
-    family,
-    registry,
-    notifyTargets: () => {
-      for (const cb of [...targetListeners]) cb();
-    },
-  };
-}
 
 describe('React authored children', () => {
   const counter = defineAuthored({
@@ -206,55 +162,7 @@ describe('React authored children', () => {
   });
 });
 
-describe('React template keyed paint-reservation and decoration targets', () => {
-  it('tears down paint-reservation binding and inline styles when replaced by an ordinary div', async () => {
-    const container = document.createElement('div');
-    const physicalTarget = document.createElement('div');
-    document.body.append(container, physicalTarget);
-    const root = createRoot(container);
-
-    const { family, registry, notifyTargets } = makeReservationRegistry({ target: physicalTarget });
-    const res = registry.declare({ family, targetRole: 'target' });
-    registry.setActive(true);
-
-    const paintRefs = new Map<object, (el: HTMLElement | null) => void>();
-    const renderApp = (reserved: boolean) => {
-      const tree = reserved
-        ? { type: { kind: 'paint-reservation', target: res }, children: ['inside'] }
-        : { type: 'div', children: ['plain'] };
-      return React.createElement(
-        'section',
-        {},
-        renderTemplateToReact(React, tree as any, { paintRefs })
-      );
-    };
-
-    try {
-      await settle(() => root.render(renderApp(true)));
-      const firstDiv = container.querySelector('[data-pui-material-reservation]') as HTMLDivElement;
-      expect(firstDiv).not.toBeNull();
-      expect(firstDiv.style.boxSizing).toBe('content-box');
-
-      await settle(() => root.render(renderApp(false)));
-      expect(container.querySelector('[data-pui-material-reservation]')).toBeNull();
-      const plainDiv = container.querySelector('section > div') as HTMLDivElement;
-      expect(plainDiv).not.toBeNull();
-      expect(plainDiv).not.toBe(firstDiv);
-      expect(plainDiv.style.boxSizing).toBe('');
-      expect(firstDiv.style.boxSizing).toBe('');
-
-      registry.refresh();
-      notifyTargets();
-      expect(firstDiv.style.boxSizing).toBe('');
-      expect(plainDiv.style.boxSizing).toBe('');
-    } finally {
-      await settle(() => root.unmount());
-      registry.dispose();
-      container.remove();
-      physicalTarget.remove();
-    }
-  });
-
+describe('React template keyed decoration targets', () => {
   it('does not hijack consumer span or leak inert/data-pui-style when decoration unmounts alongside slot', async () => {
     const proto = definePrototype({
       name: 'react-keyed-decoration-overlay',

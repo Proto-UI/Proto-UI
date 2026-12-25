@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
-import { toggleGroupRoot, toggleGroupItem } from '../src/toggle-group';
+import { toggleGroupRoot, toggleGroupItem, toggleGroupIndicator } from '../src/toggle-group';
 import shadcnRoot from '../../shadcn/src/toggle-group/root.proto';
 import brutalistRoot from '../../brutalist/src/toggle-group/root.proto';
 import bootstrapRoot from '../../duostrap/src/toggle-group/root.proto';
 import glassRoot from '../../liquid-glass/src/toggle-group/root.proto';
 
 const roots = [shadcnRoot, brutalistRoot, bootstrapRoot, glassRoot];
-for (const proto of [toggleGroupRoot, toggleGroupItem, ...roots]) AdaptToWebComponent(proto);
+for (const proto of [toggleGroupRoot, toggleGroupItem, toggleGroupIndicator, ...roots])
+  AdaptToWebComponent(proto);
 const owned: HTMLElement[] = [];
 function element(name: string, props: Record<string, unknown> = {}) {
   const node = document.createElement(name) as HTMLElement & {
@@ -27,8 +28,12 @@ afterEach(async () => {
 const tokens = (node: HTMLElement) => (node.getAttribute('data-pui-style') ?? '').split(' ');
 function expectAxis(node: HTMLElement, orientation: string) {
   expect(node.getAttribute('aria-orientation')).toBe(orientation);
-  expect(tokens(node)).toContain('flex');
-  expect(tokens(node).includes('flex-col')).toBe(orientation === 'vertical');
+  // Segments of equal size stand in a grid.
+  const [row, column] = tokens(node).includes('grid')
+    ? ['grid-flow-col', 'grid-flow-row']
+    : ['flex', 'flex-col'];
+  expect(tokens(node)).toContain(orientation === 'vertical' ? column : row);
+  expect(tokens(node).includes(column!)).toBe(orientation === 'vertical');
 }
 async function mount(name: string, props: Record<string, unknown> = {}) {
   const root = element(name, props);
@@ -106,3 +111,32 @@ for (const proto of roots)
       }
     });
   });
+
+it('says where the one selected item is, and nothing while there are none or several', async () => {
+  const root = element(toggleGroupRoot.name, { defaultValue: ['b'], multiple: true });
+  const mark = element(toggleGroupIndicator.name);
+  const items = ['a', 'b', 'c', 'd'].map((value) => element(toggleGroupItem.name, { value }));
+  root.append(mark, ...items);
+  document.body.append(root);
+  await flush();
+  const place = () => {
+    const { placed, offset, extent } = mark.getExposes() as unknown as Record<
+      'placed' | 'offset' | 'extent',
+      { get(): unknown }
+    >;
+    return placed.get() ? [offset.get(), extent.get()] : null;
+  };
+  expect(place()).toEqual([25, 25]);
+  expect(mark.getAttribute('aria-hidden')).toBe('true');
+  items[3]!.click();
+  await flush();
+  expect(place()).toBe(null);
+  items[1]!.click();
+  await flush();
+  expect(place()).toEqual([75, 25]);
+  items[0]!.remove();
+  items[2]!.remove();
+  await flush();
+  expect(place()).toEqual([50, 50]);
+  expect(root.getExposes().getValue()).toEqual(['d']);
+});

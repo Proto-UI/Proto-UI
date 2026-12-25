@@ -5,7 +5,7 @@
   "source": {
     "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
     "start": 5892,
-    "end": 6453
+    "end": 6417
   },
   "props": [],
   "consumes": [],
@@ -29,7 +29,7 @@
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
         "start": 6026,
-        "end": 6247
+        "end": 6211
       },
       "inputs": [],
       "callback": "act_recordScene:2",
@@ -38,8 +38,7 @@
           "source": {
             "kind": "owned-scene",
             "slot": "hero-bg"
-          },
-          "paintReservation": "required"
+          }
         }
       }
     },
@@ -47,8 +46,8 @@
       "kind": "material-rule",
       "source": {
         "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-        "start": 6253,
-        "end": 6358
+        "start": 6217,
+        "end": 6322
       },
       "inputs": [
         {
@@ -56,8 +55,8 @@
           "fn": "rule_when:3",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6262,
-            "end": 6357
+            "start": 6226,
+            "end": 6321
           }
         }
       ],
@@ -77,8 +76,8 @@
         "type": "unit",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6180,
-          "end": 6238
+          "start": 6144,
+          "end": 6202
         }
       },
       "phase": "action",
@@ -89,8 +88,8 @@
           "type": "data:4",
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6186,
-            "end": 6191
+            "start": 6150,
+            "end": 6155
           }
         }
       ],
@@ -104,8 +103,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6206,
-            "end": 6230
+            "start": 6170,
+            "end": 6194
           }
         }
       ],
@@ -118,8 +117,8 @@
         "type": "bool",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6276,
-          "end": 6286
+          "start": 6240,
+          "end": 6250
         }
       },
       "phase": "pure",
@@ -136,8 +135,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6282,
-            "end": 6286
+            "start": 6246,
+            "end": 6250
           }
         }
       ],
@@ -150,8 +149,8 @@
         "type": "text",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6435,
-          "end": 6442
+          "start": 6399,
+          "end": 6406
         }
       },
       "phase": "pure",
@@ -168,8 +167,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6435,
-            "end": 6442
+            "start": 6399,
+            "end": 6406
           }
         }
       ],
@@ -182,8 +181,8 @@
         "type": "tokens",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6409,
-          "end": 6430
+          "start": 6373,
+          "end": 6394
         }
       },
       "phase": "pure",
@@ -202,8 +201,8 @@
           },
           "source": {
             "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-            "start": 6409,
-            "end": 6430
+            "start": 6373,
+            "end": 6394
           }
         }
       ],
@@ -223,15 +222,15 @@
         "value": "text:4",
         "source": {
           "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-          "start": 6435,
-          "end": 6442
+          "start": 6399,
+          "end": 6406
         }
       }
     ],
     "source": {
       "file": "packages/compiler/test/fixtures/authoring-material/material.proto.ts.txt",
-      "start": 6381,
-      "end": 6444
+      "start": 6345,
+      "end": 6408
     },
     "style": "style:5"
   },

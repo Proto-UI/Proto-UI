@@ -181,7 +181,6 @@ type Vue2InternalState<Props extends PropsBaseType> = {
   invoke: ((fn: () => void) => void) | null;
   scopedExposesReader: ReturnType<typeof createScopedExposesReader>;
   renderDecoration?: WebOwnedDecorationStage;
-  paintRefs: Map<object, (el: HTMLElement | null) => void>;
   viewGeneration: number;
   decorationView?: {
     stage: WebOwnedDecorationStage;
@@ -404,7 +403,6 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
         exposes: {},
         invoke: null,
         scopedExposesReader: null as unknown as ReturnType<typeof createScopedExposesReader>,
-        paintRefs: new Map<object, (el: HTMLElement | null) => void>(),
         viewGeneration: 0,
         pendingCommit: false,
         pendingSignal: null,
@@ -712,7 +710,6 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
           // through errorCaptured / config.errorHandler, preserving the error.
           return state.owner.dispose();
         } finally {
-          state.paintRefs.clear();
           state.lastInitRoot = null;
         }
       },
@@ -747,7 +744,6 @@ export function createVue2Adapter(runtime: Vue2Runtime) {
                 authoredChild,
                 slot: slotNodes,
                 decoration: state.renderDecoration,
-                paintRefs: state.paintRefs,
                 nativeControl: hasNativeControl,
               })
             : slotNodes;
@@ -844,7 +840,6 @@ function setShouldExist(runtime: Vue2Runtime, vm: any, present: boolean) {
   } finally {
     // A callback can restore presence while the old view is being released.
     if (!vm.__puiShouldExist && !state.owner.hasView) {
-      state.paintRefs.clear();
       state.lastInitRoot = null;
       setVmField(vm, '__puiHostTokens', []);
       setViewReady(vm, false);
@@ -963,8 +958,7 @@ function initSession<Props extends PropsBaseType>(
     if (viewDisposed) return;
     viewDisposed = true;
     state.viewDisposed = true;
-    const retiredGeneration =
-      state.viewGeneration === physicalGeneration ? ++state.viewGeneration : null;
+    if (state.viewGeneration === physicalGeneration) state.viewGeneration += 1;
     if (state.decorationView?.generation === physicalGeneration) {
       state.decorationView.stage.retire();
       state.decorationView = undefined;
@@ -1001,15 +995,6 @@ function initSession<Props extends PropsBaseType>(
       // can synchronously call user-controlled focus and throw here.
       releaseNativeReadiness,
       () => {
-        // Vue can coalesce a detach/reopen into the same DOM node. Its next
-        // physical epoch must not inherit the retired initialization cache.
-        // A replacement epoch owns its own cache even on the same element.
-        if (
-          retiredGeneration !== null &&
-          state.viewGeneration === retiredGeneration &&
-          state.lastInitRoot === rootEl
-        )
-          state.paintRefs.clear();
         state.lastInitRoot = null;
       },
     ];
@@ -1333,7 +1318,6 @@ function stageVue2Decoration(
   renderTemplateToVue2({ h: () => null }, children, {
     authoredChild: state.initOptions.authoredChild,
     decoration: stage,
-    paintRefs: null,
     nativeControl: state.initOptions.nativeControl,
   });
   if (

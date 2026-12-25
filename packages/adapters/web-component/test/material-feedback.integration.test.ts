@@ -12,7 +12,7 @@ import { asFocusable } from '@proto.ui/hooks';
 import { AdaptToWebComponent, setElementProps } from '../src';
 import { installExperimentalVisualConsumer } from '../src/runtime/experimental-visual-consumer';
 import type { FinalStyleFrame } from '../../../modules/feedback/src/material/final-style-sink';
-import button from '../../../../experiments/material-specializer/button.proto';
+import button from './fixtures/owned-material-button.proto';
 import {
   createOpaqueMaterialVisualSink,
   createOwnedTextureVisualSink,

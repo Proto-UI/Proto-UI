@@ -8,7 +8,6 @@ import type {
   TemplateNode,
 } from './template';
 import type { OwnedDecorationTarget, TemplateStyleHandle } from './feedback/style';
-import type { MaterialPaintReservation } from '../material-paint-reservation';
 
 const svgKeys = [
   'viewBox',
@@ -153,19 +152,11 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
         record(source, ['kind']);
         return Object.freeze({ kind: 'native-control' as const });
       }
-      if (kind !== 'decoration' && kind !== 'paint-reservation')
-        return fail('unsupported template type');
+      if (kind !== 'decoration') return fail('unsupported template type');
       record(source, ['kind', 'target']);
       const target = captured.read('target');
-      if (!target || typeof target !== 'object')
-        fail(
-          kind === 'decoration' ? 'invalid decoration target' : 'invalid material paint reservation'
-        );
-      return Object.freeze<ReservedType>(
-        kind === 'decoration'
-          ? { kind, target: target as OwnedDecorationTarget }
-          : { kind, target: target as MaterialPaintReservation }
-      );
+      if (!target || typeof target !== 'object') fail('invalid decoration target');
+      return Object.freeze<ReservedType>({ kind, target: target as OwnedDecorationTarget });
     });
   };
   const props = (tag: SvgTemplateTag, value: unknown): object => {
@@ -241,21 +232,18 @@ export function snapshotOwnedTemplateBlueprint(input: unknown): TemplateChildren
       const rawTabIndex = captured.read('tabIndex');
       const rawChildren = captured.read('children');
       if (typeof nodeType === 'object') {
-        const paint = nodeType.kind === 'paint-reservation';
         if (
           rawStyle !== undefined ||
           rawDisabled !== undefined ||
           rawTabIndex !== undefined ||
-          (!paint && rawChildren !== null && rawChildren !== undefined)
+          (rawChildren !== null && rawChildren !== undefined)
         )
           fail(
-            paint
-              ? 'paint reservation is an unstyled owned part'
-              : nodeType.kind === 'native-control'
-                ? 'native-control must be an empty unstyled node'
-                : 'slot must be an empty unstyled node'
+            nodeType.kind === 'native-control'
+              ? 'native-control must be an empty unstyled node'
+              : 'slot must be an empty unstyled node'
           );
-        return Object.freeze({ type: nodeType, children: paint ? children(rawChildren) : null });
+        return Object.freeze({ type: nodeType, children: null });
       }
       const result: TemplateNode = { type: nodeType, children: children(rawChildren) };
       if (rawStyle !== undefined) result.style = style(rawStyle);
@@ -315,7 +303,7 @@ export function equalOwnedTemplateBlueprint(
     if (keys.length !== Object.keys(bb).length) return false;
     for (const key of keys) {
       if (!Object.hasOwn(bb, key)) return false;
-      if (key === 'target' && (aa.kind === 'decoration' || aa.kind === 'paint-reservation')) {
+      if (key === 'target' && aa.kind === 'decoration') {
         if (!Object.is(aa[key], bb[key])) return false;
       } else if (!equal(aa[key], bb[key])) return false;
     }

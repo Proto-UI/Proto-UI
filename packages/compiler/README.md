@@ -145,7 +145,7 @@ Style tokens keep their timing on native targets. On GPUI, an element whose toke
 
 GPUI cannot read what is painted below an element, so an application states the background that glass shows. Wrap the content in `glass::scene(source, element)` of the support crate: it paints a colour or an opaque image below `element`, and every part inside that asks for `liquid-glass` shows the [measured glass](../../internal/models/liquid-glass/README.md) of that source. Content between the scene and the part does not show in the glass, and a deferred overlay outside the scene has no source.
 
-The application also states what GPUI cannot report, with `glass::Preferences { .. }.state(cx)`: transparency, contrast, forced colours and the scheme of its theme. Without a statement about transparency and contrast, a part becomes glass only when that glass is proven legible. None is yet, so state both.
+The application also states what GPUI cannot report, with `glass::Preferences { .. }.state(cx)`: transparency, contrast, forced colours and the scheme of its theme. It must state the scheme. Transparency and contrast default to unknown, and because GPUI cannot report them, unknown ones do not refuse glass: the part shows glass and `glass_report()` sets `transparency_unknown` or `contrast_unknown`. Stated reduced transparency, more contrast or forced colours still keep the opaque background.
 
 A part that cannot be glass keeps its opaque background. `glass_report()` of the component names the reason, or the source that it shows and what it holds back:
 

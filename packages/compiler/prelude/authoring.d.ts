@@ -601,14 +601,14 @@ export interface ViewDefinition {
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';
-    paintReservation?: 'required';
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;
   motion(
     options: { response: NumIn; damping: NumIn; pull?: NumIn; light?: NumIn; opacity?: NumIn } & (
-      | { scale: NumIn; grow?: undefined }
-      | { grow: NumIn; scale?: undefined }
+      | { scale: NumIn; grow?: undefined; growAcross?: undefined }
+      /** `growAcross` is for the shorter side, which else grows in proportion. */
+      | { grow: NumIn; growAcross?: NumIn; scale?: undefined }
     )
   ): void;
 }

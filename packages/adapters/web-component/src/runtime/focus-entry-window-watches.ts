@@ -1,8 +1,10 @@
 import {
   ENTRY_STYLESHEET_ATTRS,
+  bumpEntryStyleEpoch,
   invalidatesEntryStyles,
   isEntryStylesheetElement,
   listenToEntryEvents,
+  setEntryStyleWatchActive,
 } from './focus-entry-selector';
 
 // attachShadow() produces no MutationObserver record, so an open root that an
@@ -108,6 +110,10 @@ export function watchEntryStyleInvalidation(
     const inlineSubscribers = new Set<(inlineOnly: boolean) => void>();
     let pendingInlineOnly: boolean | undefined;
     const schedule = (inlineOnly: boolean) => {
+      // Inline element declarations never alter stylesheet rules; every
+      // non-inline invalidation bumps the cached sheet plan epoch before any
+      // subscriber microtask runs, so even same-tick reads see fresh rules.
+      if (!inlineOnly) bumpEntryStyleEpoch(view);
       if (inlineOnly && !inlineSubscribers.size) return;
       if (pendingInlineOnly !== undefined) {
         pendingInlineOnly &&= inlineOnly;
@@ -281,6 +287,10 @@ export function watchEntryStyleInvalidation(
       stopEvents,
     };
     entryStyleWatches.set(view as Window, watch);
+    // A fresh watch starts with no prior cache guarantee: stylesheets may have
+    // mutated while zero watches were subscribed on this window.
+    setEntryStyleWatchActive(view as Window, true);
+    bumpEntryStyleEpoch(view as Window);
   }
   watch.subscribers.add(onInvalidate);
   const current = watch;
@@ -291,6 +301,8 @@ export function watchEntryStyleInvalidation(
     current.stopEvents();
     for (const restore of current.restorePatches) restore();
     entryStyleWatches.delete(view as Window);
+    setEntryStyleWatchActive(view as Window, false);
+    bumpEntryStyleEpoch(view as Window);
   };
   return {
     observeInline(enabled) {

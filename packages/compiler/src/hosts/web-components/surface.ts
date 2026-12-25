@@ -61,7 +61,17 @@ export function validateWebComponentsSurface(body: ComponentBody, reserved: read
     if (node.kind !== 'view-choice') continue;
     const unsupported = [...node.whenTrue, ...node.whenFalse]
       .flatMap((branch) => [...viewNodes(branch)])
-      .find((inner) => !['svg', 'geometry-choice', 'view-choice'].includes(inner.kind));
+      .find(
+        (inner) =>
+          !['svg', 'geometry-choice', 'view-choice', 'slot'].includes(inner.kind) &&
+          !(
+            inner.kind === 'element' &&
+            ['span', 'div', 'i', 'section'].includes(inner.tag) &&
+            !inner.disabled &&
+            inner.tabIndex === undefined &&
+            !inner.activate
+          )
+      );
     if (unsupported)
       reject(
         'host-lowering',

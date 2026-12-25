@@ -79,7 +79,7 @@ const web = {
   window: emulated('Materialize a bounded keyed range with revocable leases.'),
   presence: emulated('Keep content mounted through exit and reversal.'),
   material: {
-    ...translated('Coordinate preference gates and optical paint reservations.'),
+    ...translated('Coordinate preference gates and the glass of the host.'),
     reservedProps: ['preferenceSource', 'materialProvider'],
   },
   motion: translated('Scale the painted root with a spring and keep its speed between targets.'),
@@ -166,6 +166,7 @@ const gpui = {
       'pressed',
       'disabled',
       'checked',
+      'level',
       'readOnly',
       'required',
       'expanded',
@@ -214,7 +215,7 @@ const flutter = {
     ...emulated('Retain the child while the exit transition runs.'),
     callback: 'none',
   },
-  material: missing('There is no optical paint reservation binding.'),
+  material: missing('There is no optical material binding.'),
   motion: omitted('The size does not change.'),
   hitParticipation: missing('There is no declarative hit participation binding.'),
   'text-control': {
@@ -248,21 +249,24 @@ const flutter = {
       'treeHidden',
     ],
     hostLimits: {
-      busy: 'Flutter Semantics has no busy property.',
       orientation: FLUTTER_NO_ORIENTATION,
     },
     unexpressed: [
-      {
-        role: 'tablist',
-        input: 'orientation',
-        reason: FLUTTER_NO_ORIENTATION,
-      },
+      { input: 'busy', reason: 'Flutter Semantics has no busy property.' },
+      { input: 'hasPopup', reason: 'Flutter Semantics has no hasPopup property.' },
+      { input: 'atomic', reason: 'Flutter Semantics has no atomic property.' },
+      { relation: 'describedBy', reason: 'Flutter Semantics has no describedBy relation.' },
+      { role: 'tablist', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
+      { role: 'separator', input: 'orientation', reason: FLUTTER_NO_ORIENTATION },
       {
         role: 'tabpanel',
         relation: 'labelledBy',
         reason: 'Flutter Semantics has no labelledBy relation.',
       },
     ],
+    unexpressedRoles: {
+      separator: 'Flutter Semantics has no separator role.',
+    },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
       role: ['button', 'checkbox', 'group', 'heading', 'tab', 'tablist', 'tabpanel'],
@@ -358,6 +362,14 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     hostRoot: true,
     realizations: {
       ...webWithRenderer,
+      focus: {
+        ...webWithRenderer.focus,
+        roots: ['element', 'native-control', 'slot'],
+      },
+      trigger: {
+        ...webWithRenderer.trigger,
+        roots: ['element', 'native-control', 'slot'],
+      },
       // The custom element itself receives what a slot root declares.
       accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control', 'slot'] },
       'style-rule': {

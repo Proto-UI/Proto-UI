@@ -1,9 +1,10 @@
 id: T-MATERIAL-PAINT-FOOTPRINT-0001
 type: test
 title: Planned material footprint and explicit reservation conformance
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale: Definition and acceptance matrix only; no new executable implementation or native/GPU result is claimed.
+removedSince: 0.4.0-alpha.0
+lifecycleRationale: Defined first and never implemented. Glass paints only inside the border box of its part, so there is no footprint to announce or to reserve.
 summary: Preserves border-box semantics and source safety while testing footprint facts, explicit reservation and cancellation independently.
 cases:
   - id: T-MATERIAL-PAINT-FOOTPRINT-0001-CASE-FACT
@@ -61,4 +62,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added planned acceptance cases without claiming executable or optical completion.
+  - version: 0.4.0-alpha.0
+    change: removed
+    summary: Defined first and never implemented. Glass paints only inside the border box of its part, so there is no footprint to announce or to reserve.
 tags: [material, layout, test, lifecycle]

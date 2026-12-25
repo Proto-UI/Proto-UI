@@ -91,6 +91,9 @@ const gpui = [
     `${library}/live-region/root`,
     `${library}/radio-group/indicator`,
   ]),
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/accordion/heading`
+  ),
   'base/scroll-area/root',
   'base/scroll-area/scrollbar',
   'base/scroll-area/thumb',
@@ -156,6 +159,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     compiles: gpui,
     rejects: {
@@ -170,9 +174,7 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item', 'trigger'].map(
-          (part) => `liquid-glass/accordion/${part}`
-        ),
+        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
       ],
     },
   },
@@ -192,6 +194,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     rejects: {
       'host-lowering': [
@@ -205,9 +208,7 @@ const targets = {
           `${library}/accordion/item`,
           `${library}/accordion/trigger`,
         ]),
-        ...['content', 'heading', 'item', 'trigger'].map(
-          (part) => `liquid-glass/accordion/${part}`
-        ),
+        ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
       ],
     },
     compiles: [
@@ -230,6 +231,7 @@ const targets = {
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
       'duostrap/collapsible/content',
+      'base/toggle-group/indicator',
     ],
   },
   flutter: {
@@ -265,6 +267,7 @@ const targets = {
         `${library}/toggle-group/item`,
         `${library}/toolbar/button`,
       ]),
+      'base/toggle-group/indicator',
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
         `${library}/scroll-area/thumb`,
@@ -323,14 +326,27 @@ const targets = {
       ),
       'duostrap/collapsible/content',
       'duostrap/drawer/header',
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/async-region/root`,
+        `${library}/dropdown/separator`,
+        `${library}/toolbar/separator`,
+      ]),
     ],
     warns: [
-      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/tabs/content labelledBy`
-      ),
-      ...['base', 'brutalist', 'duostrap', 'shadcn'].map(
-        (library) => `${library}/tabs/list orientation`
-      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/tabs/content labelledBy`,
+        `${library}/async-region/root busy`,
+        `${library}/dropdown/separator orientation`,
+        `${library}/dropdown/separator separator`,
+        `${library}/toolbar/separator orientation`,
+        `${library}/toolbar/separator separator`,
+        `${library}/fieldset/root describedBy`,
+      ]),
+      ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+        `${library}/tabs/list orientation`,
+        `${library}/dropdown/trigger hasPopup`,
+        `${library}/popover/trigger hasPopup`,
+      ]),
     ],
   },
 };
@@ -355,7 +371,6 @@ const web = {
   },
 };
 const webTargets = {
-  react: {
     emit: emitReact,
     rejects: {
       'host-lowering': [
@@ -423,7 +438,6 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 411;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

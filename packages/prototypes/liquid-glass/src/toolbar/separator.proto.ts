@@ -5,18 +5,24 @@ const toolbarSeparator = definePrototype({
   name: 'liquid-glass-toolbar-separator',
   setup(def) {
     const { orientation } = asToolbarSeparator();
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
 
     def.rule({
       when: () => true,
-      style: tw('shrink-0 bg-border'),
+      style: tw('shrink-0 bg-foreground/8'),
+    });
+    def.rule({
+      when: (read) => read.get(contrast) === 'more' || read.get(forcedColors) === 'active',
+      style: tw('bg-muted-foreground'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'vertical',
-      style: tw('w-px self-stretch mx-1 my-1'),
+      style: tw('w-px self-stretch mx-0.5 my-1.5'),
     });
     def.rule({
       when: (read) => read.get(orientation) === 'horizontal',
-      style: tw('h-px w-full my-1 mx-0'),
+      style: tw('h-px w-full my-0.5 mx-0'),
     });
     return () => null;
   },

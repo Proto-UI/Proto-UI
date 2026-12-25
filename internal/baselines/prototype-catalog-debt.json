@@ -4325,15 +4325,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-toggle-group-item"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/liquid-glass/src/toolbar/button.proto.ts",
       "entries": [
         {

@@ -167,8 +167,6 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   <wc-liquid-glass-toolbar-button value="redo">Redo</wc-liquid-glass-toolbar-button>
   <wc-liquid-glass-toolbar-separator></wc-liquid-glass-toolbar-separator>
   <wc-liquid-glass-toolbar-button value="share">Share</wc-liquid-glass-toolbar-button>
-  <wc-liquid-glass-toolbar-button value="paste" disabled>Paste</wc-liquid-glass-toolbar-button>
-  <wc-liquid-glass-toolbar-separator></wc-liquid-glass-toolbar-separator>
   <wc-liquid-glass-toolbar-button value="publish" variant="prominent">Publish</wc-liquid-glass-toolbar-button>
 </wc-liquid-glass-toolbar-root>
     `),
@@ -183,7 +181,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
   </wc-liquid-glass-toolbar-root>
 
   <wc-liquid-glass-toolbar-root material="opaque" a11y-label="Opaque fallback toolbar">
-    <wc-liquid-glass-toolbar-button value="opaque-regular" variant="regular">Opaque Surface</wc-liquid-glass-toolbar-button>
+    <wc-liquid-glass-toolbar-button value="opaque-regular" variant="regular">Regular</wc-liquid-glass-toolbar-button>
     <wc-liquid-glass-toolbar-separator></wc-liquid-glass-toolbar-separator>
     <wc-liquid-glass-toolbar-button value="opaque-prominent" variant="prominent">Confirm</wc-liquid-glass-toolbar-button>
   </wc-liquid-glass-toolbar-root>
@@ -546,8 +544,6 @@ export function LiquidGlassToolbarDemo() {
       <LiquidGlassToolbarButton value="redo">Redo</LiquidGlassToolbarButton>
       <LiquidGlassToolbarSeparator />
       <LiquidGlassToolbarButton value="share">Share</LiquidGlassToolbarButton>
-      <LiquidGlassToolbarButton value="paste" disabled>Paste</LiquidGlassToolbarButton>
-      <LiquidGlassToolbarSeparator />
       <LiquidGlassToolbarButton value="publish" variant="prominent">Publish</LiquidGlassToolbarButton>
     </LiquidGlassToolbarRoot>
   );
@@ -572,7 +568,7 @@ export function LiquidGlassToolbarProminenceDemo() {
       </LiquidGlassToolbarRoot>
 
       <LiquidGlassToolbarRoot material="opaque" a11yLabel="Opaque fallback toolbar">
-        <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Opaque Surface</LiquidGlassToolbarButton>
+        <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Regular</LiquidGlassToolbarButton>
         <LiquidGlassToolbarSeparator />
         <LiquidGlassToolbarButton value="opaque-prominent" variant="prominent">Confirm</LiquidGlassToolbarButton>
       </LiquidGlassToolbarRoot>
@@ -930,8 +926,6 @@ import {
     <LiquidGlassToolbarButton value="redo">Redo</LiquidGlassToolbarButton>
     <LiquidGlassToolbarSeparator />
     <LiquidGlassToolbarButton value="share">Share</LiquidGlassToolbarButton>
-    <LiquidGlassToolbarButton value="paste" :disabled="true">Paste</LiquidGlassToolbarButton>
-    <LiquidGlassToolbarSeparator />
     <LiquidGlassToolbarButton value="publish" variant="prominent">Publish</LiquidGlassToolbarButton>
   </LiquidGlassToolbarRoot>
 </template>
@@ -956,7 +950,7 @@ import {
     </LiquidGlassToolbarRoot>
 
     <LiquidGlassToolbarRoot material="opaque" a11yLabel="Opaque fallback toolbar">
-      <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Opaque Surface</LiquidGlassToolbarButton>
+      <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Regular</LiquidGlassToolbarButton>
       <LiquidGlassToolbarSeparator />
       <LiquidGlassToolbarButton value="opaque-prominent" variant="prominent">Confirm</LiquidGlassToolbarButton>
     </LiquidGlassToolbarRoot>
@@ -1409,8 +1403,6 @@ export default {
     <LiquidGlassToolbarButton value="redo">Redo</LiquidGlassToolbarButton>
     <LiquidGlassToolbarSeparator />
     <LiquidGlassToolbarButton value="share">Share</LiquidGlassToolbarButton>
-    <LiquidGlassToolbarButton value="paste" :disabled="true">Paste</LiquidGlassToolbarButton>
-    <LiquidGlassToolbarSeparator />
     <LiquidGlassToolbarButton value="publish" variant="prominent">Publish</LiquidGlassToolbarButton>
   </LiquidGlassToolbarRoot>
 </template>
@@ -1443,7 +1435,7 @@ export default {
     </LiquidGlassToolbarRoot>
 
     <LiquidGlassToolbarRoot material="opaque" a11yLabel="Opaque fallback toolbar">
-      <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Opaque Surface</LiquidGlassToolbarButton>
+      <LiquidGlassToolbarButton value="opaque-regular" variant="regular">Regular</LiquidGlassToolbarButton>
       <LiquidGlassToolbarSeparator />
       <LiquidGlassToolbarButton value="opaque-prominent" variant="prominent">Confirm</LiquidGlassToolbarButton>
     </LiquidGlassToolbarRoot>

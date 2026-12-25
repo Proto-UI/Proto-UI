@@ -53,7 +53,6 @@ export interface MaterialRealizationFrame {
 export interface MaterialHostProvider {
   readonly facts: MaterialProviderFacts;
   sourceFacts?(slot: MaterialSourceRequest, root: HTMLElement): MaterialSourceFacts;
-  paintReservation?(root: HTMLElement): 'ready' | 'unavailable';
   commit(frame: MaterialRealizationFrame): void;
   release(root: HTMLElement): void;
   subscribe?(invalidate: () => void, signal?: AbortSignal): () => void;
@@ -524,17 +523,6 @@ export class MaterialSurface {
     } catch {
       sourceFacts = null;
     }
-    let paintReservation: 'ready' | 'unavailable' | undefined;
-    if (slot.paintReservation === 'required') {
-      try {
-        paintReservation =
-          typeof provider?.paintReservation === 'function'
-            ? provider.paintReservation(root)
-            : 'unavailable';
-      } catch {
-        paintReservation = 'unavailable';
-      }
-    }
     let result = resolveMaterialPolicy({
       slot,
       candidates: readFailed ? [] : candidates,
@@ -548,7 +536,6 @@ export class MaterialSurface {
       preferences,
       source: sourceFacts,
       provider: providerFacts,
-      ...(paintReservation ? { paintReservation } : {}),
     });
     for (const [p, [v, pri]] of suspended) setInline(root, p, v, pri);
     if (this.#pending) return;

@@ -73,19 +73,16 @@ export interface TestProviderController extends MaterialHostProvider {
   readonly committed: MaterialRealizationFrame[];
   released: number;
   setFacts(patch: Partial<MaterialProviderFacts>): void;
-  setReservation(ready: 'ready' | 'unavailable'): void;
 }
 
 export function createTestProvider(
   initialFacts: MaterialProviderFacts,
   options?: {
-    reservation?: 'ready' | 'unavailable';
     ownedSlot?: string;
     mutateInlineBackdrop?: boolean;
   }
 ): TestProviderController {
   let facts = initialFacts;
-  let reservation: 'ready' | 'unavailable' = options?.reservation ?? 'unavailable';
   const subs = new Set<() => void>();
   const committed: MaterialRealizationFrame[] = [];
   const provider: TestProviderController = {
@@ -110,9 +107,6 @@ export function createTestProvider(
         sameScope: true,
         excludesOwnOutput: true,
       };
-    },
-    paintReservation() {
-      return reservation;
     },
     commit(frame) {
       committed.push(frame);
@@ -140,10 +134,6 @@ export function createTestProvider(
     },
     setFacts(patch) {
       facts = { ...facts, ...patch };
-      for (const fn of [...subs]) fn();
-    },
-    setReservation(next) {
-      reservation = next;
       for (const fn of [...subs]) fn();
     },
   };
@@ -202,7 +192,7 @@ export const sceneProvider = createTestProvider(
     tones: [],
     maxSurfacePixels: 1_000_000,
   },
-  { reservation: 'unavailable', ownedSlot: 'hero-bg' }
+  { ownedSlot: 'hero-bg' }
 );
 export const nativeProvider = createTestProvider({
   backend: 'self-optical',

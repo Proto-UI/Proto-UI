@@ -601,6 +601,111 @@ type EntrySelectorSyntax = {
   staticRootProbe?: string | null;
 };
 
+// Per-window CSSOM generation bumped synchronously by every non-inline
+// stylesheet invalidation (insertRule/deleteRule/replace, selector/media/
+// declaration setters, <style>/<link> DOM mutations and load events).
+// WeakMap values hold no stylesheet references, so retired sheets are GC-free.
+const entryStyleEpochs = new WeakMap<Window, number>();
+
+export function currentEntryStyleEpoch(view: Window): number {
+  return entryStyleEpochs.get(view) ?? 0;
+}
+
+export function bumpEntryStyleEpoch(view: Window): void {
+  entryStyleEpochs.set(view, (entryStyleEpochs.get(view) ?? 0) + 1);
+}
+
+// The stylesheet cache is only read or written while a live
+// watchEntryStyleInvalidation owns CSSOM prototype hooks and the document
+// stylesheet MutationObserver on this window. Without a live watch, CSSOM can
+// change unobserved, so callers scan uncached sheets directly.
+const activeEntryStyleWatches = new WeakSet<Window>();
+
+export function setEntryStyleWatchActive(view: Window, active: boolean): void {
+  if (active) activeEntryStyleWatches.add(view);
+  else activeEntryStyleWatches.delete(view);
+}
+
+type EntrySheetItem =
+  | {
+      kind: 'style';
+      rule: CSSStyleRule;
+      syntax: EntrySelectorSyntax;
+      canAffectEligibility: boolean;
+    }
+  | { kind: 'import'; rule: CSSImportRule };
+
+type EntrySheetSummary = {
+  epoch: number;
+  mediaQueries: string[];
+  inputState: boolean;
+  items: EntrySheetItem[];
+};
+
+// Cached per CSSStyleSheet object: unchanged sheets never re-walk cssRules or
+// re-read rule declarations during DOM/inline-style rebuilds. Values reference
+// rules owned by the key sheet only, so a WeakMap entry collects with its sheet.
+const entrySheetSummaries = new WeakMap<CSSStyleSheet, EntrySheetSummary>();
+
+function buildEntrySheetSummary(
+  sheet: CSSStyleSheet,
+  epoch: number,
+  ScopeRule:
+    | (new () => CSSGroupingRule & { readonly start: string | null; readonly end: string | null })
+    | undefined
+): EntrySheetSummary | null {
+  let rootRules: CSSRuleList;
+  try {
+    rootRules = sheet.cssRules;
+  } catch {
+    // Cross-origin sheets remain opaque. Leave them uncached so owner-media
+    // handling and catch behavior stay live on every visit.
+    return null;
+  }
+  try {
+    const mediaQueries: string[] = [];
+    const mediaSeen = new Set<string>();
+    const collectMedia = (media: MediaList | null | undefined) => {
+      const query = media?.mediaText;
+      if (query && !mediaSeen.has(query)) {
+        mediaSeen.add(query);
+        mediaQueries.push(query);
+      }
+    };
+    collectMedia(sheet.media);
+    let inputState = false;
+    const items: EntrySheetItem[] = [];
+    const visitRules = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        const type = rule.type;
+        if (type !== 1 && !inputState && ScopeRule && rule instanceof ScopeRule)
+          inputState =
+            selectorMayDependOnInputState(rule.start ?? '') ||
+            selectorMayDependOnInputState(rule.end ?? '');
+        if (type === 3 || type === 4) collectMedia((rule as CSSImportRule | CSSMediaRule).media);
+        if (type === 3) {
+          items.push({ kind: 'import', rule: rule as CSSImportRule });
+          continue;
+        }
+        if (type === 1) {
+          const styleRule = rule as CSSStyleRule;
+          const syntax = readEntrySelectorSyntax(styleRule);
+          inputState ||= syntax.inputState ??= selectorMayDependOnInputState(syntax.selector);
+          const canAffectEligibility = syntax.sibling
+            ? styleRuleCanAffectEntryEligibility(styleRule)
+            : false;
+          items.push({ kind: 'style', rule: styleRule, syntax, canAffectEligibility });
+        }
+        if ('cssRules' in rule) visitRules((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    visitRules(rootRules);
+    return { epoch, mediaQueries, inputState, items };
+  } catch {
+    return null;
+  }
+}
+
 const entrySelectorSyntax = new WeakMap<CSSStyleRule, EntrySelectorSyntax>();
 
 function resolveEntryRuleSelector(rule: CSSStyleRule): string {
@@ -671,164 +776,162 @@ export function collectEntryStyleDependencies(
         ...(root as HTMLElement | ShadowRoot).querySelectorAll('*'),
       ]),
     ]);
-  const collectMedia = (media: MediaList | null | undefined) => {
-    const query = media?.mediaText;
-    if (query) queries.add(query);
-  };
-  const visitRule = (rule: CSSRule) => {
-    // Native CSS rule kind is immutable for this object, including after
-    // selector/declaration edits. Read it once while visiting its live data.
-    const type = rule.type;
-    // A scope's start/end selectors can change entry eligibility without an
-    // attribute mutation. Read their native IDL, not a whole grouping cssText
-    // whose media features and nested declarations are not selector preludes.
-    if (type !== 1 && !inputState && ScopeRule && rule instanceof ScopeRule)
-      inputState =
-        selectorMayDependOnInputState(rule.start ?? '') ||
-        selectorMayDependOnInputState(rule.end ?? '');
-    if (type === 3 || type === 4) collectMedia((rule as CSSImportRule | CSSMediaRule).media);
-    if (type === 3) {
-      const imported = (rule as CSSImportRule).styleSheet;
-      if (imported) visitSheet(imported);
-      else inputState = true;
-    }
-    if (type === 1) {
-      const syntax = readEntrySelectorSyntax(rule as CSSStyleRule);
-      const { selector, positional } = syntax;
-      inputState ||= syntax.inputState ??= selectorMayDependOnInputState(selector);
-      if (syntax.sibling && styleRuleCanAffectEntryEligibility(rule as CSSStyleRule))
-        for (const subject of collectSiblingDependencySubjects(
-          selector,
-          externalSubjects,
-          getCandidates()
-        ))
-          siblingSubjects.add(subject);
-      // Paint and anchor offsets do not change eligibility. Grid track sizes
-      // are covered by the entry's resize observer, including container-query
-      // changes. Keep watching mixed declarations and nested rules.
-      if (
-        (relational !== 2 || positional) &&
-        syntax.relational &&
-        !canSkipEntryRelationalRule(rule as CSSStyleRule, observesResize)
-      ) {
-        try {
-          let foundPositionParent = false;
-          if (
-            relational !== 2 &&
-            (syntax.documentRoot ??= hasDocumentRootRelationalSubject(selector))
-          ) {
-            if (syntax.staticRootProbe === undefined)
-              syntax.staticRootProbe = staticEntryRelationalProbe(selector);
-            // Image maps and external radio peers can depend on styled nodes
-            // outside the observed composed/portal candidate set.
-            const probe = allowRootNarrowing ? syntax.staticRootProbe : null;
-            // A static rule for another component cannot affect this region.
-            // Keep arbitrary local selector attributes live so a future match
-            // rebuilds the graph; ancestors already observe every attribute.
-            arbitraryEntryAttributes = true;
-            let possible = true;
-            if (probe !== null) {
-              try {
-                possible = getCandidates().some((candidate) => candidate.matches(probe));
-              } catch {
-                // CSSOM may accept a selector that matches() cannot resolve,
-                // such as a stylesheet namespace prefix. Keep the root watch.
-              }
-            }
-            if (possible) relational = 2;
-          }
-          if (relational !== 2) {
-            if (syntax.probe === undefined) {
-              syntax.scoped = scopedEntryRelationalSubject(selector);
-              syntax.probe = syntax.scoped?.probe ?? relaxEntryHasConditions(selector);
-            }
-            const { scoped, probe } = syntax;
-            if (probe.includes('[')) arbitraryEntryAttributes = true;
-            // The bounded ancestor fallback skips body and html. A known
-            // sibling-position dependency still needs its direct parent.
-            if (
-              (!relational || scoped?.positionSubjects.length) &&
-              getCandidates().some((candidate) => candidate.matches(probe))
-            ) {
-              const matches = scoped
-                ? getCandidates().filter((candidate) => candidate.matches(scoped.subject))
-                : [];
-              if (!matches.length) relational = 1;
-              else {
-                arbitraryEntryAttributes = true;
-                for (const candidate of matches) relationalSubjects.add(candidate);
-              }
-              for (const subject of scoped?.positionSubjects ?? [])
-                for (const candidate of externalSubjects)
-                  if (candidate.parentNode && candidate.matches(subject)) {
-                    positionParents.add(candidate.parentNode);
-                    foundPositionParent = true;
-                  }
+  const cacheEnabled = activeEntryStyleWatches.has(view);
+  const epoch = currentEntryStyleEpoch(view);
+  const visitStyleRule = (item: Extract<EntrySheetItem, { kind: 'style' }>) => {
+    const { syntax, rule } = item;
+    const { selector, positional } = syntax;
+    if (item.canAffectEligibility)
+      for (const subject of collectSiblingDependencySubjects(
+        selector,
+        externalSubjects,
+        getCandidates()
+      ))
+        siblingSubjects.add(subject);
+    if (!syntax.relational || (relational === 2 && !positional)) return;
+    // Paint and anchor offsets do not change eligibility. Grid track sizes
+    // are covered by the entry's resize observer, including container-query
+    // changes. Keep watching mixed declarations and nested rules.
+    if (!canSkipEntryRelationalRule(rule, observesResize)) {
+      try {
+        let foundPositionParent = false;
+        if (
+          relational !== 2 &&
+          (syntax.documentRoot ??= hasDocumentRootRelationalSubject(selector))
+        ) {
+          if (syntax.staticRootProbe === undefined)
+            syntax.staticRootProbe = staticEntryRelationalProbe(selector);
+          // Image maps and external radio peers can depend on styled nodes
+          // outside the observed composed/portal candidate set.
+          const probe = allowRootNarrowing ? syntax.staticRootProbe : null;
+          // A static rule for another component cannot affect this region.
+          // Keep arbitrary local selector attributes live so a future match
+          // rebuilds the graph; ancestors already observe every attribute.
+          arbitraryEntryAttributes = true;
+          let possible = true;
+          if (probe !== null) {
+            try {
+              possible = getCandidates().some((candidate) => candidate.matches(probe));
+            } catch {
+              // CSSOM may accept a selector that matches() cannot resolve,
+              // such as a stylesheet namespace prefix. Keep the root watch.
             }
           }
-          // A document-wide observer cannot cover a separate shadow tree,
-          // and local attribute filters cannot observe arbitrary peer state.
-          if (
-            positional &&
-            (!foundPositionParent || filteredEntryPositionCondition.test(selector))
-          ) {
-            const possible = getCandidates();
-            for (const {
-              probe: subject,
-              filtered,
-              watchesDefinition,
-            } of potentialEntryPositionSubjects(selector, possible)) {
-              relational ||= 1;
-              for (const candidate of filtered
-                ? possible
-                : (unfilteredPositionCandidates ??= [
-                    ...externalSubjects,
-                    ...Array.from(observedRoots).filter(
-                      (root): root is Element => root.nodeType === 1 && root !== target
-                    ),
-                  ])) {
-                const parent = candidate.parentNode;
-                if (!parent || !candidate.matches(subject)) continue;
-                if (
-                  filtered &&
-                  (parent.nodeType === 1 ||
-                    (parent.nodeType === 11 && !!(parent as ShadowRoot).host))
-                ) {
-                  positionParents.add(parent);
-                  const root = parent as Element | ShadowRoot;
-                  filteredPositionParents.set(
-                    root,
-                    watchesDefinition || filteredPositionParents.get(root) === true
-                  );
-                } else if (
-                  parent === target.ownerDocument.body ||
-                  parent === target.ownerDocument.documentElement ||
-                  observedRoots.has(candidate)
-                ) {
-                  positionParents.add(parent);
-                }
-              }
-            }
-          }
-        } catch {
-          // Unknown selector syntax is correctness-sensitive: retain a bounded
-          // external-chain fallback rather than silently missing a change.
-          relational ||= 1;
-          inputState = true;
+          if (possible) relational = 2;
         }
+        if (relational !== 2) {
+          if (syntax.probe === undefined) {
+            syntax.scoped = scopedEntryRelationalSubject(selector);
+            syntax.probe = syntax.scoped?.probe ?? relaxEntryHasConditions(selector);
+          }
+          const { scoped, probe } = syntax;
+          if (probe.includes('[')) arbitraryEntryAttributes = true;
+          // The bounded ancestor fallback skips body and html. A known
+          // sibling-position dependency still needs its direct parent.
+          if (
+            (!relational || scoped?.positionSubjects.length) &&
+            getCandidates().some((candidate) => candidate.matches(probe))
+          ) {
+            const matches = scoped
+              ? getCandidates().filter((candidate) => candidate.matches(scoped.subject))
+              : [];
+            if (!matches.length) relational = 1;
+            else {
+              arbitraryEntryAttributes = true;
+              for (const candidate of matches) relationalSubjects.add(candidate);
+            }
+            for (const subject of scoped?.positionSubjects ?? [])
+              for (const candidate of externalSubjects)
+                if (candidate.parentNode && candidate.matches(subject)) {
+                  positionParents.add(candidate.parentNode);
+                  foundPositionParent = true;
+                }
+          }
+        }
+        // A document-wide observer cannot cover a separate shadow tree,
+        // and local attribute filters cannot observe arbitrary peer state.
+        if (positional && (!foundPositionParent || filteredEntryPositionCondition.test(selector))) {
+          const possible = getCandidates();
+          for (const {
+            probe: subject,
+            filtered,
+            watchesDefinition,
+          } of potentialEntryPositionSubjects(selector, possible)) {
+            relational ||= 1;
+            for (const candidate of filtered
+              ? possible
+              : (unfilteredPositionCandidates ??= [
+                  ...externalSubjects,
+                  ...Array.from(observedRoots).filter(
+                    (root): root is Element => root.nodeType === 1 && root !== target
+                  ),
+                ])) {
+              const parent = candidate.parentNode;
+              if (!parent || !candidate.matches(subject)) continue;
+              if (
+                filtered &&
+                (parent.nodeType === 1 || (parent.nodeType === 11 && !!(parent as ShadowRoot).host))
+              ) {
+                positionParents.add(parent);
+                const root = parent as Element | ShadowRoot;
+                filteredPositionParents.set(
+                  root,
+                  watchesDefinition || filteredPositionParents.get(root) === true
+                );
+              } else if (
+                parent === target.ownerDocument.body ||
+                parent === target.ownerDocument.documentElement ||
+                observedRoots.has(candidate)
+              ) {
+                positionParents.add(parent);
+              }
+            }
+          }
+        }
+      } catch {
+        // Unknown selector syntax is correctness-sensitive: retain a bounded
+        // external-chain fallback rather than silently missing a change.
+        relational ||= 1;
+        inputState = true;
       }
     }
-    if ('cssRules' in rule)
-      for (const nested of (rule as CSSGroupingRule).cssRules) visitRule(nested);
   };
   const visitSheet = (sheet: CSSStyleSheet) => {
     if (visitedSheets.has(sheet)) return;
     visitedSheets.add(sheet);
-    collectMedia(sheet.media);
-    try {
-      for (const rule of sheet.cssRules) visitRule(rule);
-    } catch {
+    let summary: EntrySheetSummary | null | undefined;
+    if (cacheEnabled) {
+      summary = entrySheetSummaries.get(sheet);
+      if (!summary || summary.epoch !== epoch) {
+        summary = buildEntrySheetSummary(sheet, epoch, ScopeRule);
+        if (summary) entrySheetSummaries.set(sheet, summary);
+        else entrySheetSummaries.delete(sheet);
+      }
+    } else {
+      summary = buildEntrySheetSummary(sheet, epoch, ScopeRule);
+    }
+    if (!summary) {
       // Cross-origin sheets remain opaque; their owner media still applies.
+      const query = sheet.media?.mediaText;
+      if (query) queries.add(query);
+      relational ||= 1;
+      inputState = true;
+      return;
+    }
+    for (const query of summary.mediaQueries) queries.add(query);
+    inputState ||= summary.inputState;
+    try {
+      for (const item of summary.items) {
+        if (item.kind === 'import') {
+          const imported = item.rule.styleSheet;
+          if (imported) visitSheet(imported);
+          else inputState = true;
+        } else {
+          visitStyleRule(item);
+        }
+      }
+    } catch {
+      // Keep the same sheet-level conservative fallback as uncached CSSOM reads.
       relational ||= 1;
       inputState = true;
     }

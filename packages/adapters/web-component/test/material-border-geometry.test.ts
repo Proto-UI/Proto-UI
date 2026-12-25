@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tw } from '@proto.ui/core';
 import { finalStyleFrame } from '../../../modules/feedback/src/material/final-style-sink';
 import type { OwnedMaterialConfig } from '../../../modules/feedback/src/material/owned-slot';
-import button from '../../../../experiments/material-specializer/button.proto';
+import button from './fixtures/owned-material-button.proto';
 import { createOwnedTwTokenApplier } from '../src/feedback-style';
 import {
   createOwnedTextureVisualSink,
@@ -10,7 +10,7 @@ import {
 } from '../src/material/owned-texture-sink';
 
 // This repository-owned validator is emitted verbatim into the real target writer.
-const frameValidatorPath = '../../../../experiments/material-specializer/frame-validation.mjs';
+const frameValidatorPath = './fixtures/frame-validation.mjs';
 const { validateFrame } = (await import(frameValidatorPath)) as {
   validateFrame(frame: unknown): void;
 };

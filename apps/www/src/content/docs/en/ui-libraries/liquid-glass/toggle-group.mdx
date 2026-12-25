@@ -1,6 +1,6 @@
 ---
 title: 'Toggle Group'
-description: 'A floating Liquid Glass toggle group with concentric corner radii, prominence levels, and readable opaque fallbacks.'
+description: 'A segmented control whose mark turns to Liquid Glass while it is held and on its way to another item.'
 ---
 
 import { PrototypePreviewer } from '@/components/PrototypePreviewer';
@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Toggle Group applies optical glass exclusively to the floating `Root` container while rendering borderless inner segments so glass never stacks on glass, maintaining concentric corner radii in both horizontal and vertical layouts.
+Liquid Glass Toggle Group is a flat track with items of equal size. The `Indicator` marks the selected one: it slides to a new choice as a glass lens and lands as an opaque shape under the label.
 
 ## Preview
 
@@ -36,15 +36,15 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ### Material Hierarchy & Accessibility
 
-- **Single glass layer**: Only `Root` declares v2 `liquid-glass` material and specular rim highlights; inner items stay borderless segments so glass is never stacked on glass.
-- **Concentric geometry**: Horizontal groups pair a capsule container with capsule segments (`rounded-full`); vertical groups pair a `rounded-2xl` (16px) frame and `p-1.5` (6px) inset with concentric `rounded-[10px]` items (16px − 6px).
-- **Fallbacks & reduced motion**: Setting `material="opaque"` or enabling reduced transparency or forced colors preserves high-contrast opaque surfaces. Disabled items retain readable contrast without whole-surface opacity reduction, and color transitions disable automatically under reduced motion.
+- **Glass only in motion**: The track and the resting mark are opaque or tinted. The `Indicator` becomes a lens while the selected item is held and while it moves to a new one.
+- **Sizes**: The default track is 32px high with a 28px mark. With pointer controls (macOS) it is 24px high with 6px corners, and the mark is flat in the accent colour.
+- **Fallbacks & reduced motion**: `material="opaque"` keeps the motion without glass. With reduced motion the mark is at its new place at once. The track is not material, so reduced transparency and forced colors leave it readable.
 
 ## Examples
 
 ### Regular & Prominent
 
-Use `variant="regular"` (default) for standard floating control groups, or `variant="prominent"` for tinted primary emphasis.
+Use `variant="regular"` (default) for the white mark, or `variant="prominent"` for a flat mark in the accent colour.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-toggle-group-single"
@@ -115,6 +115,10 @@ Compare explicit `material="opaque"` fallback surfaces alongside a disabled togg
     { name: 'size', type: "'default' | 'sm' | 'lg'", default: 'inherits Root' },
   ]}
 />
+
+### Indicator
+
+Takes no props. Put it into `Root` before the items. Without it, or while several items are selected, each selected item paints itself.
 
 ## References
 

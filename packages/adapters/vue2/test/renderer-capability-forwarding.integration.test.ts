@@ -146,30 +146,4 @@ describe('BF-2: Vue 2 adapter renderer & capability forwarding', () => {
       )
     ).toThrow(/requires a native control capability/);
   });
-
-  it('omits paint-reservation hooks on dry-run and reuses cached paintRefs across renders', () => {
-    const target = {} as any;
-    const node = {
-      type: { kind: 'paint-reservation' as const, target },
-      children: null,
-    };
-    const captured: any[] = [];
-    const fakeVue2 = {
-      h: (_type: any, data: any) => {
-        captured.push(data);
-        return data;
-      },
-    };
-    renderTemplateToVue2(fakeVue2, node as any, { paintRefs: null });
-    expect(captured[0].hook).toBeUndefined();
-
-    const calls: Array<HTMLElement | null> = [];
-    const cache = new Map<object, (el: HTMLElement | null) => void>([
-      [target, (el) => calls.push(el)],
-    ]);
-    renderTemplateToVue2(fakeVue2, node as any, { paintRefs: cache });
-    const fakeEl = document.createElement('div');
-    captured[1].hook.insert({ elm: fakeEl });
-    expect(calls).toEqual([fakeEl]);
-  });
 });

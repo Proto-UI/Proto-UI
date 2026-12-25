@@ -79,6 +79,9 @@ export class RootMotion {
   #target = 1;
   #scale = 1;
   #grow = 0;
+  #growAcross: number | undefined;
+  /** Growth of width and height, as shares of the growth of the longer side. */
+  #lean: Point = { x: 1, y: 1 };
   #spring: Spring = { response: 0, damping: 0 };
   #state: SpringState = { position: 1, velocity: 0 };
   /** Opacity of the root. It follows the spring of the size, also with reduced motion. */
@@ -132,9 +135,9 @@ export class RootMotion {
   }
 
   /**
-   * `grow` is the growth of the longer side in CSS px. It multiplies with `scale`. `pull` and
-   * `light` are shares from 0 to 1 and work while a pointer is down on the root. `opacity` moves
-   * with the same spring.
+   * `grow` is the growth of the longer side in CSS px, `growAcross` that of the other one, which
+   * else grows in proportion. It multiplies with `scale`. `pull` and `light` are shares from 0 to 1
+   * and work while a pointer is down on the root. `opacity` moves with the same spring.
    */
   sync(
     scale = 1,
@@ -143,7 +146,8 @@ export class RootMotion {
     grow = 0,
     pull?: number,
     light?: number,
-    opacity = 1
+    opacity = 1,
+    growAcross?: number
   ): void {
     if (!this.#watches && (pull !== undefined || light !== undefined)) {
       this.#watches = true;
@@ -153,7 +157,8 @@ export class RootMotion {
     // pointer goes up, as it does under a touch.
     const answers = (pull ?? 0) > 0 || (light ?? 0) > 0;
     if (this.#contact && !answers && (this.#pull > 0 || this.#light > 0) && this.#left()) {
-      this.#later = () => this.sync(scale, response, damping, grow, pull, light, opacity);
+      this.#later = () =>
+        this.sync(scale, response, damping, grow, pull, light, opacity, growAcross);
       return;
     }
     this.#later = null;
@@ -167,6 +172,7 @@ export class RootMotion {
       Object.is(scale, this.#scale) &&
       Object.is(grow, this.#grow) &&
       Object.is(opacity, this.#opacity) &&
+      Object.is(growAcross, this.#growAcross) &&
       response === this.#spring.response &&
       damping === this.#spring.damping
     )
@@ -175,6 +181,7 @@ export class RootMotion {
     this.#scale = scale;
     this.#grow = grow;
     this.#opacity = share(opacity);
+    this.#growAcross = growAcross;
     this.#spring = { response, damping };
     if (!this.#root) return;
     const target = (this.#target = this.#aim());
@@ -374,6 +381,10 @@ export class RootMotion {
       const { width, height } = this.#side();
       side = Math.max(width, height);
       this.#back = touchBack(side);
+      // The way back to the laid-out size keeps the shares of the growth.
+      const across = ((this.#growAcross ?? NaN) * side) / Math.min(width, height) / this.#grow;
+      const other = Number.isFinite(across) ? across : 1;
+      this.#lean = width < height ? { x: other, y: 1 } : { x: 1, y: other };
     }
     const size = this.#scale * (side > 0 ? 1 + this.#grow / side : 1);
     return Number.isFinite(size) && size >= 0 ? size : 1;
@@ -472,14 +483,15 @@ export class RootMotion {
     if (fade !== 1 || this.#written.has('opacity')) this.#write('opacity', String(short(fade)));
     if (!this.#written.has('scale')) this.#readPlace();
     // The body stretches along the pull and gives way across it. Its area stays the same.
-    let across = size;
-    let down = size;
+    const { x: wide, y: tall } = this.#lean;
+    let across = 1 + (size - 1) * wide;
+    let down = 1 + (size - 1) * tall;
     if (pull.x !== 0 || pull.y !== 0) {
       const { width, height } = this.#side();
-      const a = 1 + Math.abs(pull.x) / (width * size) || 1;
-      const b = 1 + Math.abs(pull.y) / (height * size) || 1;
-      across = (size * a) / b;
-      down = (size * b) / a;
+      const a = 1 + Math.abs(pull.x) / (width * across) || 1;
+      const b = 1 + Math.abs(pull.y) / (height * down) || 1;
+      across = (across * a) / b;
+      down = (down * b) / a;
     }
     this.#write('scale', across === down ? String(short(size)) : `${short(across)} ${short(down)}`);
     // CSS applies `scale` outside `transform`, so it would also stretch a translation in there.

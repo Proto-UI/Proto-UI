@@ -128,3 +128,94 @@ test('Flutter rejects invalid capability operations while lowering valid public 
   assert.match(dart, /widget\.onChanged\?\.call\(/);
   assert.match(dart, /ProtoActionDispatch<void> publish\(/);
 });
+
+const accessibleProto = (
+  body
+) => `import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'a11y-host-limit',
+  setup(def) {
+    ${body}
+    return (view) => view.el('div', {}, ['ok']);
+  },
+});
+`;
+
+test('Flutter warns host-limit for unexpressed accessible facts and keeps native Semantics', (t) => {
+  for (const [body, facts, kept, dropped] of [
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Load' }, disabled: { type: 'boolean', default: false }, busy: { type: 'boolean', default: false } });
+    const a = asAccessible(); a.role('button'); a.name(props.label); a.state('disabled', props.disabled); a.state('busy', props.busy);`,
+      [['accessible busy', 'Flutter Semantics has no busy property.']],
+      [/button: true/, /label: widget\.label/, /enabled: !widget\.disabled/],
+      [/busy:/],
+    ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Menu' }, expanded: { type: 'boolean', default: false } });
+    const hp = def.state.define<'menu'>('hp', { initialize: () => 'menu' });
+    const a = asAccessible(); a.role('button'); a.name(props.label); a.state('expanded', props.expanded); a.state('hasPopup', hp);`,
+      [['accessible hasPopup', 'Flutter Semantics has no hasPopup property.']],
+      [/label: widget\.label/, /expanded: widget\.expanded/],
+      [/hasPopup/],
+    ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Group' }, selected: { type: 'boolean', default: false }, atomic: { type: 'boolean', default: true } });
+    const a = asAccessible(); a.role('group'); a.name(props.label); a.state('selected', props.selected); a.state('atomic', props.atomic);`,
+      [['accessible atomic', 'Flutter Semantics has no atomic property.']],
+      [/label: widget\.label/, /selected: widget\.selected/],
+      [/\batomic:/],
+    ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Info' }, help: { type: 'string', default: 'help-1' } });
+    const a = asAccessible(); a.role('group'); a.name(props.label); a.relation('describedBy', { target: props.help });`,
+      [['accessible describedBy', 'Flutter Semantics has no describedBy relation.']],
+      [/container: true/, /label: widget\.label/],
+      [/describedBy/],
+    ],
+    [
+      `const props = def.props.define({ label: { type: 'string', default: 'Sep' }, orientation: { type: 'enum', options: ['horizontal', 'vertical'], default: 'horizontal' } });
+    const a = asAccessible(); a.role('separator'); a.name(props.label); a.state('orientation', props.orientation);`,
+      [
+        ['accessible orientation', 'Flutter Semantics has no orientation property.'],
+        ['accessible separator role', 'Flutter Semantics has no separator role.'],
+      ],
+      [/Semantics\(label: widget\.label/],
+      [/SemanticsRole/],
+    ],
+  ]) {
+    const warnings = [];
+    const dart = emitFlutter(produce(t, accessibleProto(body)), {
+      onWarning: (warning) => warnings.push(warning),
+    });
+    assert.deepEqual(
+      warnings.map(({ code, category }) => [code, category]),
+      facts.map(() => ['host-unexpressed', 'host-limit'])
+    );
+    assert.deepEqual(
+      warnings.map((warning) => warning.message.replace(/^\S+ /, '')),
+      facts.map(([fact, reason]) => `flutter compiles this part without its ${fact}. ${reason}`)
+    );
+    const semantics = dart.match(/Semantics\([\s\S]*?child:/)?.[0] ?? '';
+    for (const pattern of kept) assert.match(semantics, pattern);
+    for (const pattern of dropped) assert.doesNotMatch(semantics, pattern);
+  }
+
+  for (const [body, message] of [
+    [
+      `const props = def.props.define({ nameId: { type: 'string', default: 'l-1' } });
+    const a = asAccessible(); a.role('group'); a.relation('labelledBy', { target: props.nameId });`,
+      /Flutter Semantics has no labelledBy relation\./,
+    ],
+    [
+      `const props = def.props.define({ live: { type: 'enum', options: ['off', 'polite', 'assertive'], default: 'polite' } });
+    asAccessible().state('live', props.live);`,
+      /does not implement accessible input live\./,
+    ],
+  ]) {
+    assert.throws(
+      () => emitFlutter(produce(t, accessibleProto(body))),
+      (error) => error?.code === 'host-lowering' && message.test(error.message)
+    );
+  }
+});
