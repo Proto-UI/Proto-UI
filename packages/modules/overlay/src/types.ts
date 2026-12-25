@@ -7,6 +7,7 @@ import type {
   OverlayReason,
   OverlayRegistration,
 } from '@proto.ui/core';
+import type { AuthoringLayer, AuthoringLayerHost } from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';
 
 export type {
@@ -17,6 +18,8 @@ export type {
 } from './caps';
 
 export type OverlayFacade = {
+  /** Runs what a 0.4 definition declares of a layer. */
+  createLayer(host: AuthoringLayerHost): AuthoringLayer;
   getOverlay<P extends PropsBaseType = PropsBaseType>(): OverlayModuleHandle<P>;
 };
 
