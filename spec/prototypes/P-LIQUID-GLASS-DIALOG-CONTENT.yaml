@@ -44,7 +44,7 @@ revisions:
     summary: Liquid Glass Dialog Content Dialog projection cataloged as a draft family projection over the implemented source slice.
   - version: 0.4.0-alpha.0
     change: revised
-    summary: The panel takes the width and corners of the iOS 26 alert and loses its border.
+    summary: The panel takes the corners of the iOS 26 alert and loses its border. It keeps its own maximum width of 512px, because it also holds forms.
 tags:
   - prototype
   - liquid-glass
