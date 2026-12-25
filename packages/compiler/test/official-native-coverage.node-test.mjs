@@ -336,12 +336,7 @@ const webTargets = {
   'web-components': {
     emit: emitWebComponents,
     rejects: {
-      'host-lowering': [
-        'base/selectable-row/root',
-        'brutalist/accordion/trigger',
-        'liquid-glass/accordion/trigger',
-        'shadcn/accordion/trigger',
-      ],
+      'host-lowering': ['base/selectable-row/root', 'liquid-glass/accordion/trigger'],
     },
   },
 };

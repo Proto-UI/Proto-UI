@@ -2027,8 +2027,16 @@ test('conditional view children lower to view-choice with target diagnostics', a
   assert.ok(emitReact(produced.component).length > 0);
   assert.ok(emitGpui(produced.component).length > 0);
   assert.ok(emitFlutter(produced.component).length > 0);
+  assert.ok(emitWebComponents(produced.component).length > 0);
+
+  await p.write(
+    'entry.ts',
+    variantSource(`view.get(props.shown) ? [view.el('button', {}, [])] : []`)
+  );
+  const conditionalButton = p.produce();
+  assert.equal(conditionalButton.status, 'produced', JSON.stringify(conditionalButton.diagnostics));
   assert.throws(
-    () => emitWebComponents(produced.component),
+    () => emitWebComponents(conditionalButton.component),
     /Web Components cannot lower a conditional element child/
   );
 

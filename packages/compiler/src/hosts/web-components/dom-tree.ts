@@ -125,22 +125,28 @@ export function lowerDomView(
     );
 
   // A geometry choice is rebuilt between two markers on every render, as before.
-  const construct = (expression: ts.Expression): ts.Expression =>
+  const construct = (expression: ts.Expression, allowHtml = false): ts.Expression =>
     ts.transform(expression, [
       (context) => {
         const visit = (node: ts.Node): ts.Node => {
           const shape = elements.get(node as ts.Expression);
           if (!shape) return ts.visitEachChild(node, visit, context);
-          if (!shape.svg) refuseWc('an HTML element inside a geometry choice');
-          const local = names.take('g');
+          if (!shape.svg && !allowHtml) refuseWc('an HTML element inside a geometry choice');
+          const local = names.take(shape.svg ? 'g' : 'node');
           const origin = getOrigin(node);
           return call(
             arrow([
-              withOrigin(variable(local, make(shape.tag, true)), origin?.source, origin?.name),
+              withOrigin(variable(local, make(shape.tag, shape.svg)), origin?.source, origin?.name),
               ...shape.attributes.map(([key, value]) =>
-                key === 'ref'
-                  ? refuseWc('a reference inside SVG')
-                  : setAttribute(id(local), key, value)
+                shape.svg
+                  ? key === 'ref'
+                    ? refuseWc('a reference inside SVG')
+                    : setAttribute(id(local), key, value)
+                  : key === 'ref'
+                    ? refuseWc('a reference inside a conditional HTML element')
+                    : key === 'className'
+                      ? assign(member(id(local), 'className'), value)
+                      : refuseWc(`the ${key} attribute inside a conditional HTML element`)
               ),
               ...(shape.children.length
                 ? [
@@ -148,8 +154,14 @@ export function lowerDomView(
                       call(
                         member(id(local), 'append'),
                         shape.children.map((child) => {
+                          if (shape.svg && elements.has(child) && !elements.get(child)?.svg)
+                            refuseWc('an HTML element inside SVG');
                           if (!elements.has(child) && !ts.isSpreadElement(child))
-                            refuseWc('text inside SVG');
+                            refuseWc(
+                              shape.svg
+                                ? 'text inside SVG'
+                                : 'text inside a conditional HTML element'
+                            );
                           return visit(child) as ts.Expression;
                         })
                       )
@@ -498,7 +510,7 @@ export function lowerDomView(
           );
         patch.push(
           block([
-            variable(shapes, construct(child.expression)),
+            variable(shapes, construct(child.expression, viewChoices.has(unwrapped))),
             variable(range, call(member(document, 'createRange'))),
             stmt(call(member(id(range), 'setStartAfter'), [id(start)])),
             stmt(call(member(id(range), 'setEndBefore'), [id(end)])),
