@@ -397,6 +397,10 @@ export function wrapOrderedParts<R extends PartRole>(
           entries.filter((_entry, idx) => wanted.has(views[idx]!.get(state as never) as string))
         );
       },
+      values(state: string) {
+        check();
+        return views.map((view) => view.get(state as never) as string);
+      },
       indexOfState(state: string, value: unknown) {
         check();
         return views.findIndex((view) => eq(view.get(state as never), value));

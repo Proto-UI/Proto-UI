@@ -29,6 +29,10 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'list.without': 2,
   'list.append': 2,
   'list.take': 2,
+  'list.length': 1,
+  'list.concat': 2,
+  'list.retain': 2,
+  'list.withoutAll': 2,
   'anatomy.partsOf': 2,
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
@@ -43,6 +47,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.indexOfState': 3,
   'anatomy.partId': 1,
   'anatomy.get': 2,
+  'anatomy.values': 2,
 };
 
 const TABLE_COORDINATES: readonly (readonly [name: string, type: ValueType])[] = [
@@ -98,6 +103,12 @@ export function checkCapOpExpr(
     const dt = dataTypeOf(state, listType);
     if (dt?.kind !== 'text-list')
       return state.fail('type-mismatch', source, `${op} requires a text list.`);
+    if (e.op === 'length') return 'number';
+    if (e.op === 'concat' || e.op === 'retain' || e.op === 'withoutAll') {
+      if (dataTypeOf(state, args[1]!)?.kind !== 'text-list')
+        return state.fail('type-mismatch', source, `${op} requires a text list.`);
+      return listType;
+    }
     const item = 'text';
     if (e.op === 'contains' || e.op === 'without' || e.op === 'append') takes(1, item);
     if (e.op === 'take') takes(1, 'number');
@@ -192,6 +203,9 @@ export function checkCapOpExpr(
         return state.fail('type-mismatch', source, `${op} requires a text list.`);
       return args[0]!;
     }
+    case 'values':
+      if (stateType() !== 'text') bad(`state ${text(1)} is not text.`);
+      return typeOfData(state, 'text-list', source);
     case 'length':
       break;
     default:

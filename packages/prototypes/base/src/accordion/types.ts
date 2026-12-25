@@ -45,7 +45,7 @@ export interface AccordionRootHookResult {
   readonly openCount: DerivedHandle<number>;
   readonly orientation: PropHandle<'vertical' | 'horizontal'>;
   readonly direction: PropHandle<'ltr' | 'rtl'>;
-  readonly requestOpen: ActionHandle<[string, boolean, string?], boolean>;
+  readonly requestOpen: ActionHandle<[string, boolean, string], boolean>;
   readonly openChange: EventHandle<AccordionOpenRequest>;
 }
 export interface AccordionItemProps {
