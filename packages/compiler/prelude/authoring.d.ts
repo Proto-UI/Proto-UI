@@ -599,7 +599,6 @@ export interface ViewDefinition {
   material(options: {
     source: MaterialSourceRequest;
     content?: 'follows-glass';
-    paintReservation?: 'required';
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;

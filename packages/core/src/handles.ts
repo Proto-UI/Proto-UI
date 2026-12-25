@@ -5,10 +5,6 @@ import type {
 } from './presence-presentation';
 import type { ResidentMotionDeclaration } from './resident-motion';
 import type { MaterialCandidate, MaterialSlot } from './material';
-import type {
-  MaterialPaintReservation,
-  MaterialPaintReservationDeclaration,
-} from './material-paint-reservation';
 import type { ShaderPresentationDeclaration } from './shader-presentation';
 import {
   EventListenerToken,
@@ -276,8 +272,6 @@ export interface DefHandle<Props extends PropsBaseType, Exposes = Record<string,
   feedback: {
     presence: { owner(): PresenceOwnerDeclaration<Props> };
     material: {
-      /** Draft explicit layout part; setup-only, four-Web transport only. */
-      reserve(declaration: MaterialPaintReservationDeclaration): MaterialPaintReservation;
       declare(slot: MaterialSlot): UnUse;
       use(candidate: MaterialCandidate): UnUse;
       /** Draft finite shader graph; setup-only, exclusive root paint owner. */
@@ -398,7 +392,6 @@ export interface RendererHandle<Props extends PropsBaseType> {
   slot(): TemplateNode;
   nativeControl(): TemplateNode;
   decoration(target: OwnedDecorationTarget): TemplateNode;
-  paintReservation(target: MaterialPaintReservation, children: TemplateChildrenInput): TemplateNode;
   r: ReservedFactories;
   svg: SvgFactories;
   read: RenderReadHandle<Props>;

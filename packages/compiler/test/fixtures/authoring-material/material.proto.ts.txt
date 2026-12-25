@@ -178,7 +178,6 @@ export const SceneSurface = definePrototype({
     const sample = def.expose.event<MaterialSample>('sample');
     def.view.material({
       source: { kind: 'owned-scene', slot: 'hero-bg' },
-      paintReservation: 'required',
       onSample: def.action('recordScene', (run, value) => {
         run.emit(sample, value);
       }),

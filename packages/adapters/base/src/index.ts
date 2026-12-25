@@ -52,4 +52,3 @@ export type {
   WebShaderCanvasSceneLease,
   WebShaderSceneBindings,
 } from './material/shader-scene-host';
-export { createWebMaterialPaintReservationRef } from './platform/web-material-paint-reservation';

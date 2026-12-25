@@ -33,8 +33,6 @@ export type MaterialSlot = Readonly<{
   fallback: Readonly<{ fill: 'style'; foreground: 'style' }>;
   /** The content has one ink, which turns light or dark together with the glass. */
   content?: 'follows-glass';
-  /** Draft: optical admission additionally requires this target's current owned reservation. */
-  paintReservation?: 'required';
 }>;
 
 export type MaterialIntentFrame = Readonly<{
@@ -110,11 +108,7 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
 }
 
 export function snapshotMaterialSlot(value: unknown): MaterialSlot {
-  const slot = record(
-    value,
-    ['version', 'shape', 'source', 'fallback'],
-    ['content', 'paintReservation']
-  );
+  const slot = record(value, ['version', 'shape', 'source', 'fallback'], ['content']);
   const shape = record(slot?.shape, ['kind', 'geometry']);
   const fallback = record(slot?.fallback, ['fill', 'foreground']);
   if (
@@ -126,7 +120,6 @@ export function snapshotMaterialSlot(value: unknown): MaterialSlot {
   )
     throw new Error('Invalid material slot');
   choice(slot, 'content', ['follows-glass']);
-  choice(slot, 'paintReservation', ['required']);
   const source = record(slot.source, ['kind'], ['slot']);
   let copy: MaterialSourceRequest;
   if (

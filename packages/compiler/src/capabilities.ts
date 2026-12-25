@@ -180,7 +180,7 @@ const CAPABILITY_ROWS = {
     category: 'presentation',
     inputs: {},
     callbackKey: 'onSample',
-    sourceOptions: ['source', 'content', 'paintReservation'],
+    sourceOptions: ['source', 'content'],
     metadata: { material: 'record' },
   },
   motion: {
@@ -462,14 +462,12 @@ export const svgAttributeName = (name: string): string =>
 export const portableMaterialSlot = ({
   source = { kind: 'in-app-backdrop' },
   content,
-  paintReservation,
 }: MaterialSlot = {}): PortableMaterialSlot => ({
   version: 2,
   shape: { kind: 'rounded-rect', geometry: 'style' },
   source,
   fallback: { fill: 'style', foreground: 'style' },
   ...(content ? { content } : {}),
-  ...(paintReservation ? { paintReservation } : {}),
 });
 
 /**

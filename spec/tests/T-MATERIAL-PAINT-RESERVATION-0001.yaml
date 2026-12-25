@@ -1,9 +1,10 @@
 id: T-MATERIAL-PAINT-RESERVATION-0001
 type: test
 title: Bounded draft reservation transport and lifetime evidence
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale: Unit geometry is injected. Real four-host optical readiness, native layout, physical input, AT and cost remain independent acceptance conditions.
+removedSince: 0.4.0-alpha.0
+lifecycleRationale: Its only user, the Liquid Glass Accordion Trigger, became a row without glass. Glass paints only inside the border box, so no layout part has to reserve room for it.
 summary: Separates declaration, source safety and lifecycle checks from original-deadline native product acceptance.
 cases:
   - id: T-MATERIAL-PAINT-RESERVATION-0001-CASE-OWNERSHIP
@@ -31,14 +32,12 @@ cases:
 implementations:
   - id: reservation-core-grammar
     kind: fixture
-    status: passing
-    path: packages/core/test/material-paint-reservation.test.ts
+    status: missing
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-OWNERSHIP]
   - id: reservation-logical-owner
     kind: module-test
-    status: passing
-    path: packages/modules/feedback/test/material-paint-reservation.test.ts
+    status: missing
     required: true
     consumesCases:
       [
@@ -47,14 +46,12 @@ implementations:
       ]
   - id: reservation-cleanup
     kind: module-test
-    status: passing
-    path: packages/modules/feedback/test/material-reservation-cleanup.test.ts
+    status: missing
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-LIFETIME]
   - id: reservation-host-model
     kind: adapter-test
-    status: passing
-    path: packages/adapters/base/test/material-paint-reservation.test.ts
+    status: missing
     required: true
     consumesCases:
       [
@@ -68,8 +65,7 @@ implementations:
       ]
   - id: reservation-outline-model
     kind: adapter-test
-    status: passing
-    path: packages/adapters/base/test/material-border-outline.test.ts
+    status: missing
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-LAYOUT]
 verifies:
@@ -82,4 +78,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Retained separate unit, native and activation boundaries for the draft candidate.
+  - version: 0.4.0-alpha.0
+    change: removed
+    summary: Its only user, the Liquid Glass Accordion Trigger, became a row without glass. Glass paints only inside the border box, so no layout part has to reserve room for it.
 tags: [material, anatomy, template, lifecycle, test]

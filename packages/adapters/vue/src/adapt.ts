@@ -327,7 +327,6 @@ export function createVueAdapter(runtime: VueRuntime) {
       },
       setup(props: any, ctx: any) {
         const rootRef = runtime.ref<HTMLElement | null>(null);
-        const paintRefs = new Map<object, (el: HTMLElement | null) => void>();
         const portalOriginRef = runtime.ref<HTMLElement | null>(null);
         const portalDestination = runtime.shallowRef<HTMLElement | null>(null);
         let hostActive = true;
@@ -582,7 +581,6 @@ export function createVueAdapter(runtime: VueRuntime) {
               renderTemplateToVue({ h: () => null }, children, {
                 authoredChild,
                 decoration: stage,
-                paintRefs: null,
                 nativeControl: hasNativeControl,
               });
               if (
@@ -950,7 +948,6 @@ export function createVueAdapter(runtime: VueRuntime) {
                   viewGeneration === retiredGeneration &&
                   lastInitRoot === rootEl
                 ) {
-                  paintRefs.clear();
                   lastInitRoot = null;
                 }
               },
@@ -1231,7 +1228,6 @@ export function createVueAdapter(runtime: VueRuntime) {
                   authoredChild,
                   slot: slotNodes as any,
                   decoration: renderDecoration,
-                  paintRefs,
                   nativeControl: hasNativeControl,
                 })
               : slotNodes;

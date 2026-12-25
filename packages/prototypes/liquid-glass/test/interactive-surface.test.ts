@@ -28,7 +28,6 @@ import {
   FOCUS_ROOT_TARGET_CAP,
 } from '@proto.ui/module-focus';
 import {
-  MATERIAL_PAINT_RESERVATION_CAP,
   ROOT_MOTION_SINK_CAP,
   VISUAL_FEEDBACK_SINK_CAP,
   type RootMotionValues,
@@ -201,9 +200,6 @@ async function fixture(
           [EXPOSE_EVENT_SINK_CAP, (key: string, payload: unknown) => events.push({ key, payload })],
         ]);
         w.attach('feedback', [
-          // The real Runtime validates the declared reservation in the captured
-          // template. This portable harness records it without claiming host layout.
-          [MATERIAL_PAINT_RESERVATION_CAP, true],
           [
             ROOT_MOTION_SINK_CAP,
             { commit: (values: RootMotionValues) => motions.push(values), release() {} },

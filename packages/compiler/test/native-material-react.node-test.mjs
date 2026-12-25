@@ -48,7 +48,6 @@ export default definePrototype({
     def.expose.action('toggle', toggle);
     def.view.material({
       source: { kind: 'owned-scene', slot: 'hero-bg' },
-      paintReservation: 'required',
     });
     def.rule({
       when: (read) => read.get(active),
@@ -241,7 +240,6 @@ test('bounded root material and material-rule native lowering', async (t) => {
         assert.doesNotMatch(generated, /\bonClick:/, target.id);
         assert.match(generated, /kind:\s*"owned-scene"/, target.id);
         assert.match(generated, /slot:\s*"hero-bg"/, target.id);
-        assert.match(generated, /paintReservation:\s*"required"/, target.id);
         const regularAt = generated.indexOf('variant: "regular"');
         const clearAt = generated.indexOf('variant: "clear"');
         assert.ok(regularAt > 0 && clearAt > regularAt, `${target.id} lost authored rule order`);
