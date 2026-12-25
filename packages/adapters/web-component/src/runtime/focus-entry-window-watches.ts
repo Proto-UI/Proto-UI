@@ -1,5 +1,6 @@
 import {
   ENTRY_STYLESHEET_ATTRS,
+  bumpEntryStyleEpoch,
   invalidatesEntryStyles,
   isEntryStylesheetElement,
   listenToEntryEvents,
@@ -108,6 +109,10 @@ export function watchEntryStyleInvalidation(
     const inlineSubscribers = new Set<(inlineOnly: boolean) => void>();
     let pendingInlineOnly: boolean | undefined;
     const schedule = (inlineOnly: boolean) => {
+      // Inline element declarations never alter stylesheet rules; every
+      // non-inline invalidation bumps the cached sheet plan epoch before any
+      // subscriber microtask runs, so even same-tick reads see fresh rules.
+      if (!inlineOnly) bumpEntryStyleEpoch(view);
       if (inlineOnly && !inlineSubscribers.size) return;
       if (pendingInlineOnly !== undefined) {
         pendingInlineOnly &&= inlineOnly;

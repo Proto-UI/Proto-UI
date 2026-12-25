@@ -20,8 +20,10 @@ import {
   ENTRY_STYLESHEET_ATTRS,
   XHTML_NS,
   animationAffectsEntryEligibility,
+  bumpEntryStyleEpoch,
   collectEntryStyleDependencies,
   invalidatesEntryRadioGroup,
+  invalidatesEntrySheetCache,
   invalidatesEntryStyles,
   isEntryStylesheetElement,
   listenToEntryEvents,
@@ -393,7 +395,10 @@ export function createWebComponentFocusEntryObserver() {
               break;
             }
           }
-          if (needsSample) scheduleEntrySample(false);
+          if (needsSample) {
+            if (records.some(invalidatesEntrySheetCache)) bumpEntryStyleEpoch(view!);
+            scheduleEntrySample(false);
+          }
         });
         // The entry region can itself be slotted or nested below
         // selector-bearing ancestors outside its owned subtree. Their
@@ -927,6 +932,7 @@ export function createWebComponentFocusEntryObserver() {
           // a different value must be resampled and restored exactly once.
           // New native descendants can own open roots. A single DOM
           // subtree observation never crosses those boundaries.
+          if (records.some(invalidatesEntrySheetCache)) bumpEntryStyleEpoch(view!);
           scheduleEntrySample(true);
         }
       });
