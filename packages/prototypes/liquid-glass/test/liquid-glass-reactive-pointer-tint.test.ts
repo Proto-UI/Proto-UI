@@ -21,6 +21,7 @@ import { toastRoot } from '../src/toast';
 import { autocompleteRoot, autocompleteTrigger } from '../src/autocomplete';
 import { tableRoot, tableRow } from '../src/table';
 import { navigationMenuRoot, navigationMenuTrigger } from '../src/navigation-menu';
+import { styleContains } from '../../test-utils/style';
 
 for (const proto of [
   dropdownRoot,
@@ -152,7 +153,7 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     await flush();
 
     const svg = trigger.querySelector('svg')!;
-    const hidden = () => svg.parentElement!.classList.contains('hidden');
+    const hidden = () => styleContains(svg.parentElement!, 'hidden');
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(hidden()).toBe(true);
 
