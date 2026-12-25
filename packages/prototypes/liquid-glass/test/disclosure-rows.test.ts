@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import * as accordion from '../src/accordion';
+import * as collapsible from '../src/collapsible';
 
 const flush = async () => {
   for (let i = 0; i < 12; i++) await Promise.resolve();
@@ -14,6 +15,9 @@ beforeEach(() => {
     accordion.accordionHeading,
     accordion.accordionTrigger,
     accordion.accordionContent,
+    collapsible.collapsibleRoot,
+    collapsible.collapsibleTrigger,
+    collapsible.collapsibleContent,
   ])
     if (!customElements.get(proto.name)) AdaptToWebComponent(proto as any);
   document.documentElement.dataset.controlProfile = 'coarse';
@@ -83,5 +87,31 @@ describe('Liquid Glass Accordion rows', () => {
     expect(f.trigger.firstElementChild).toBe(f.arrow());
     for (const el of document.querySelectorAll('[data-pui-style]'))
       expect(tokens(el)).not.toContain('border-t');
+  });
+});
+
+describe('Liquid Glass Collapsible', () => {
+  it('is one such row on each platform', async () => {
+    const root = document.createElement('liquid-glass-collapsible-root') as any;
+    const trigger = document.createElement('liquid-glass-collapsible-trigger') as any;
+    const content = document.createElement('liquid-glass-collapsible-content') as any;
+    trigger.append('Shipping');
+    content.append('Three days');
+    root.append(trigger, content);
+    document.body.append(root);
+    await flush();
+    const arrow = () => trigger.querySelector('svg')!.parentElement!;
+    expect(tokens(root)).toContain('rounded-[26px]');
+    expect(tokens(trigger)).toContain('min-h-[52px]');
+    expect(trigger.lastElementChild).toBe(arrow());
+    expect(document.querySelector('[data-pui-glass],[data-pui-material]')).toBeNull();
+    trigger.click();
+    await flush();
+    expect(tokens(arrow())).toContain('rotate-90');
+    expect(arrow().querySelector('svg')!.getAttribute('aria-hidden')).toBe('true');
+    document.documentElement.dataset.controlProfile = 'fine';
+    await flush();
+    expect(trigger.firstElementChild).toBe(arrow());
+    await expect.poll(() => tokens(root)).toContain('bg-transparent');
   });
 });

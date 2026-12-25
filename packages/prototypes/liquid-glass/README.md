@@ -72,13 +72,9 @@ On, only its fill changes, as in Apple's button toggle: nothing is added to the 
 
 The new selected visual contract retains the eleven public browser scenarios and adds receipt-bound interior contrast and same-source tint/refraction negative controls. Actual exact-head GPU and four-runtime evidence is pending; arithmetic and mock-GL tests do not establish native pixel or animation equivalence.
 
-## Command hover foundation (draft)
+## Held commands
 
-Button, Toggle and the Collapsible, Select and Dropdown Triggers share a family-private static hover recipe over their existing Base handles. Hover adds restrained elevation and an inner edge, while press retains its own feedback and the existing optional pointer self-contact. Selection and keyboard focus remain independent. Disabled commands withdraw optional material and transient emphasis without whole-control opacity. The declared same-state opaque fallback stays readable.
-
-The design reference is [WWDC25 iPadOS 26 pointer interaction, 9:20–10:05](https://developer.apple.com/videos/play/wwdc2025/208/?time=560). Apple's pointer highlight is a moving refractive platter; the current Boolean-hover recipe is only a static Proto project treatment. It does not implement that moving optical layer, magnetic pointer motion, a universal hover scale or a touch-hover effect. [Apple's Motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion) distinguishes the strength appropriate to direct touch and indirect input.
-
-The Web renderer draws glass at rest. A pressed part keeps that picture and reports `press-held`; the deformation of a pressed part has not been measured yet.
+Button, Toggle and the Select and Dropdown Triggers paint nothing on hover. While they are held they grow, follow the pointer and light up. Selection and keyboard focus remain independent. Disabled commands withdraw optional material and transient emphasis without whole-control opacity. The declared same-state opaque fallback stays readable.
 
 Form Submit and Reset do not use this recipe. They belong to the content, so they are flat capsules without glass or hover elevation, as in Apple's forms. Their only visual prop is `variant`; there is no `material` prop. They use `asFormSubmit`/`asFormReset` once and return the inherited render. A press changes the fill, and disabled uses the disabled fill, not whole-control opacity.
 

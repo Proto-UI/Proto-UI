@@ -4,7 +4,8 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import type { FocusRequestOptions } from "@proto.ui/compiler/support/traits";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { type FocusRequestOptions, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_collapsibleParts {
     readonly root: {
@@ -95,9 +96,10 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["open", "defaultOpen", "disabled", "styleProjection"]);
+        upgradeProperties(this, ["open", "defaultOpen", "disabled", "preferenceSource", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
+    #sync: (() => void) | undefined;
     #in_open: boolean | undefined;
     set open(value: boolean | undefined) {
         this.#in_open = value;
@@ -120,6 +122,14 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         this.#invalidate?.();
         this.#view?.observe();
     }
+    #in_preferenceSource: WebPreferenceSource | undefined;
+    get preferenceSource(): WebPreferenceSource | undefined {
+        return this.#in_preferenceSource;
+    }
+    set preferenceSource(value: WebPreferenceSource | undefined) {
+        this.#in_preferenceSource = value;
+        this.#invalidate?.();
+    }
     #in_styleProjection: ((projection: LiquidGlassCollapsibleRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: LiquidGlassCollapsibleRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -132,6 +142,7 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         open: boolean | undefined;
         defaultOpen: boolean | undefined;
         disabled: boolean | undefined;
+        preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassCollapsibleRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "open"))
@@ -156,6 +167,12 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
             this.#invalidate?.();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "preferenceSource"))
+            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
+        else if (this.#in_preferenceSource !== undefined) {
+            this.#in_preferenceSource = undefined;
+            this.#invalidate?.();
+        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassCollapsibleRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -177,12 +194,28 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         const $readInputs = () => ({
             open: this.#in_open as unknown === undefined ? omittedInput : presentInput(readBool(this.#in_open, "LiquidGlassCollapsibleRoot.open")),
             defaultOpen: this.#in_defaultOpen as unknown === undefined ? false : readBool(this.#in_defaultOpen, "LiquidGlassCollapsibleRoot.defaultOpen"),
-            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassCollapsibleRoot.disabled")
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "LiquidGlassCollapsibleRoot.disabled"),
+            preferenceSource: this.#in_preferenceSource
         });
         const $owner = new LiveInputs($readInputs);
+        let $renderInputs = $owner.read();
         const $initialInputs = $readInputs();
+        let preference_controlProfile: string = "unknown";
+        let preference_contrast: string = "unknown";
         let open: boolean = init_open($initialInputs.open, $initialInputs.defaultOpen);
         let disabled: boolean = $initialInputs.disabled;
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -360,6 +393,23 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
                 });
             });
         }
+        function publishPreferences(value0: string, value1: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "LiquidGlassCollapsibleRoot.publishPreferences.value0");
+            readText(value1, "LiquidGlassCollapsibleRoot.publishPreferences.value1");
+            return dispatchAction($owner, () => {
+                let preference_controlProfile_2: string = preference_controlProfile;
+                let preference_contrast_2: string = preference_contrast;
+                preference_controlProfile_2 = value0;
+                preference_contrast_2 = value1;
+                if (!Object.is(preference_controlProfile, preference_controlProfile = preference_controlProfile_2))
+                    $invalidate();
+                if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
+                    $invalidate();
+                return;
+            });
+        }
         this.#provide0 = () => {
             const $inputs = $owner.read();
             return Object.freeze({ open: open, controlled: $inputs.open.kind === "present", disabled: disabled });
@@ -367,7 +417,14 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         this.#anatomyProvide0 = () => {
             return $part_fam_0.domain!;
         };
+        this.#sync = () => {
+            $renderInputs = $owner.read();
+            $sync();
+        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1]));
+            }, $owner.read().preferenceSource);
             $part_fam_0.attach(_root_2, $signal, { open: () => open, disabled: () => disabled, requestOpen: (a0: boolean, a1: string) => observeNativeAction(requestOpen(a0, a1)) }, $d => [$d.subscribe("trigger", () => observeNativeAction(rejectDuplicateTrigger())), $d.subscribe("content", () => observeNativeAction(rejectDuplicateContent()))]);
         });
         let $created = false;
@@ -384,8 +441,9 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            const $renderInputs = $owner.read();
-            this.#hostRoot.classes("min-w-0 max-w-full text-foreground w-full grid gap-3");
+            $renderInputs = $owner.read();
+            this.#sync?.();
+            this.#hostRoot.classes(mergeTwTokensV0(["flex", "flex-col", "w-full", "min-w-0", "max-w-full", "box-border", "overflow-hidden", "rounded-[26px]", "border", "border-transparent", "bg-secondary", "text-secondary-foreground", ...(preference_contrast === "more" ? ["border-muted-foreground"] : []), ...(preference_controlProfile === "fine" ? ["gap-1", "rounded-none", "border-transparent", "bg-transparent", "text-foreground"] : [])]).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleRoot.styleProjection")?.(Object.freeze({
                 open: open,
                 disabled: disabled
@@ -476,7 +534,6 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
-        this.#view?.bind(null);
         const _root = this.#root;
         if (!_root)
             return;
@@ -485,8 +542,16 @@ class LiquidGlassCollapsibleRoot extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            this.#root = undefined;
-            view.retire();
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#sync = undefined;
+                    this.#root = undefined;
+                    view.retire();
+                }
+            }
         });
     }
 }
