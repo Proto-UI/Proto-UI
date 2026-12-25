@@ -12,10 +12,11 @@ export function admitNativeControlLabel(
   target: string,
   body: ComponentBody,
   fact: ControlLabelFact | undefined,
-  nestedPresses: boolean
+  nestedPresses: boolean,
+  readsSlotText = false
 ): void {
   if (!fact || fact.role !== 'label') return;
-  if (fact.naming && fact.opaqueText)
+  if (fact.naming && fact.opaqueText && !(readsSlotText && fact.opaqueText.kind === 'slot'))
     reject(
       'host-lowering',
       fact.opaqueText.source,

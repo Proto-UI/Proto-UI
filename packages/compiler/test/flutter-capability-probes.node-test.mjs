@@ -362,6 +362,17 @@ export default definePrototype({
 });
 `;
 
+const SLOT_LABEL_PROTO = `import { asControlLabel, definePrototype } from '@proto.ui/core/authoring';
+
+export default definePrototype({
+  name: 'slot-label-probe',
+  setup() {
+    asControlLabel().label({ naming: true, activation: true });
+    return (view) => view.el('span', {}, [view.slot()]);
+  },
+});
+`;
+
 test('Flutter lowers in-app Liquid Glass material with tint, press, variant and style fallback', (t) => {
   const dart = emitFlutter(produce(t, glassProto()), { onWarning: () => {} });
   assert.equal((dart.match(/import 'proto_glass\.dart';/g) ?? []).length, 1);
@@ -711,4 +722,10 @@ test('Flutter refuses axis configurations it cannot express without losing behav
         Boolean(error.source?.file),
       `emitFlutter should refuse ${label}`
     );
+});
+
+test('Flutter names a slot control label from its built child text', (t) => {
+  const dart = emitFlutter(produce(t, SLOT_LABEL_PROTO));
+  assert.match(dart, /protoWidgetText\(/);
+  assert.match(dart, /ProtoControlLabel\(/);
 });

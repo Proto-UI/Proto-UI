@@ -34,6 +34,8 @@ interface FlutterControlLabelInput {
   readonly framework: (name: string) => string;
   readonly value: (fn: string) => Expr;
   readonly texts: readonly Expr[];
+  /** Text read from a slot child at build time, used when the view supplies one. */
+  readonly runtimeText?: Expr;
   /** The root is announced as a button, so an associated name replaces its content. */
   readonly button: boolean;
   /** The target's activation after its own availability and focus checks. */
@@ -58,9 +60,14 @@ export function presentControlLabel(input: FlutterControlLabelInput): Expr {
     };
   const option = (of: ControlLabelFact['naming']): Expr =>
     typeof of === 'object' ? value(of.fn) : bool(of);
-  const text: Expr = !input.texts.length
+  const staticText: Expr = !input.texts.length
     ? { kind: 'string', value: '' }
     : input.texts.reduce((left, right) => ({ kind: 'binary', op: '+', left, right }));
+  const text: Expr = input.runtimeText
+    ? input.texts.length
+      ? { kind: 'binary', op: '+', left: staticText, right: input.runtimeText }
+      : input.runtimeText
+    : staticText;
   const tap = member(reference, 'activate', true);
   // The gesture arena already gives a nested control, a drag or a scroll the press it wins.
   const child: Expr = fact.activation

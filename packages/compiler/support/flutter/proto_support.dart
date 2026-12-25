@@ -1242,6 +1242,27 @@ void syncOverlayPortal(State owner, OverlayPortalController ctrl, bool open) {
   });
 }
 
+/// The visible plain text of a generated label's slot child. The label names
+/// its target before the slot's render objects exist, so it reads the widget
+/// tree directly; an unrecognized composite widget contributes no name.
+String protoWidgetText(Widget? widget) {
+  if (widget == null) return '';
+  if (widget is Text) {
+    final data = widget.data;
+    if (data != null) return data;
+    return widget.textSpan?.toPlainText() ?? '';
+  }
+  if (widget is RichText) return widget.text.toPlainText();
+  if (widget is ProxyWidget) return protoWidgetText(widget.child);
+  if (widget is SingleChildRenderObjectWidget) return protoWidgetText(widget.child);
+  if (widget is MultiChildRenderObjectWidget) {
+    final text = StringBuffer();
+    for (final child in widget.children) text.write(protoWidgetText(child));
+    return text.toString();
+  }
+  return '';
+}
+
 /// Associations that a consumer supplies to one instance, apart from its inputs.
 final class InstanceAssociations {
   const InstanceAssociations({this.controlLabel});

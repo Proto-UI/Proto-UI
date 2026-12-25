@@ -275,6 +275,10 @@ const targets = {
     },
     compiles: [
       ...both,
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/label/root`
+      ),
+      'liquid-glass/toolbar/root',
       ...['brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/meter/indicator`,
         `${library}/progress/indicator`,

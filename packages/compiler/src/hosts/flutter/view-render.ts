@@ -311,7 +311,8 @@ export function createFlutterViewRenderer(
         named('children', { kind: 'list', items: kids }),
       ]);
     };
-    let w: Expr = renderChildren(node.children, node.tag);
+    const content: Expr = renderChildren(node.children, node.tag);
+    let w: Expr = content;
     const matRules: readonly CapabilityUse<'material-rule'>[] =
       root && ctx.capOf('material')
         ? body.capabilities.filter(
@@ -333,6 +334,10 @@ export function createFlutterViewRenderer(
       const disabled = node.disabled
         ? lowered.value(node.disabled)
         : capInputExpr(lowered, ctx.capOf('accessible'), 'disabled');
+      const runtimeText =
+        controlLabel.opaqueText?.kind === 'slot'
+          ? call(name(host.support('protoWidgetText')), [content])
+          : undefined;
       w = presentControlLabel({
         fact: controlLabel,
         content: w,
@@ -340,6 +345,7 @@ export function createFlutterViewRenderer(
         framework: fw,
         value: (fn) => lowered.value(fn),
         texts: controlLabel.text.map((text) => lowered.value(text.value)),
+        ...(runtimeText ? { runtimeText } : {}),
         button: node.tag === 'button' || ctx.capOf('accessible')?.meta?.role === 'button',
         activate: controlLabel.activate
           ? guardedActivation(
