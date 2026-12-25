@@ -1,9 +1,13 @@
+import type { Spring } from './spring';
+
 /** Portable visual intent. Concrete optical/native profiles belong to the host. */
 export type MaterialCandidate =
   | Readonly<{
       intent: 'liquid-glass';
       variant?: 'regular' | 'clear';
       tint?: 'style-fill';
+      /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */
+      fade?: Readonly<{ in: Spring; out: Spring }>;
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -49,10 +53,19 @@ function record(value: unknown, required: readonly string[], optional: readonly 
   return required.every((key) => Object.hasOwn(result, key)) ? result : null;
 }
 
+function snapshotSpring(value: unknown): Spring {
+  const spring = record(value, ['response', 'damping']);
+  const usable = (part: unknown): part is number =>
+    typeof part === 'number' && Number.isFinite(part) && part > 0;
+  if (!spring || !usable(spring.response) || !usable(spring.damping))
+    throw new Error('Invalid liquid-glass fade');
+  return Object.freeze({ response: spring.response, damping: spring.damping });
+}
+
 export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
-  const kind = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint']);
+  const kind = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint', 'fade']);
   if (kind?.intent === 'liquid-glass') {
-    const candidate = record(value, ['intent'], ['variant', 'deformation', 'tint']);
+    const candidate = record(value, ['intent'], ['variant', 'deformation', 'tint', 'fade']);
     if (!candidate) throw new Error('Invalid liquid-glass material intent');
     if (
       Object.hasOwn(candidate, 'variant') &&
@@ -75,11 +88,18 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
         ...(data.contact === 'pointer' ? { contact: 'pointer' as const } : {}),
       });
     }
+    const fade = Object.hasOwn(candidate, 'fade')
+      ? record(candidate.fade, ['in', 'out'])
+      : undefined;
+    if (fade === null) throw new Error('Invalid liquid-glass fade');
     return Object.freeze({
       intent: 'liquid-glass',
       ...(candidate.variant ? { variant: candidate.variant as 'regular' | 'clear' } : {}),
       ...(deformation ? { deformation } : {}),
       ...(candidate.tint === 'style-fill' ? { tint: 'style-fill' as const } : {}),
+      ...(fade
+        ? { fade: Object.freeze({ in: snapshotSpring(fade.in), out: snapshotSpring(fade.out) }) }
+        : {}),
     });
   }
   if (kind?.intent === 'adaptive-blur') {

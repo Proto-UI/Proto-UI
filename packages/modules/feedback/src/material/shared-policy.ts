@@ -28,6 +28,8 @@ export type MaterialProviderFacts = Readonly<{
   sourceKind: MaterialSlot['source']['kind'];
   staticSupported: boolean;
   pressDeformationSupported: boolean;
+  /** Whether the style fill can fade over the glass. Absent means that the two switch at once. */
+  fadeSupported?: boolean;
   variants: readonly ('regular' | 'clear')[];
   styleTintVariants?: readonly ('regular' | 'clear')[];
   tones: readonly ('system' | 'light' | 'dark')[];
@@ -301,6 +303,8 @@ export function resolveMaterialPolicy(input: MaterialPolicyInput): MaterialPolic
     if (contrastUnreportable) result.diagnostics.push('contrast-preference-unknown');
   }
   if (pressMissing) result.diagnostics.push('press-held');
+  if (candidate.intent === 'liquid-glass' && candidate.fade && provider.fadeSupported !== true)
+    result.diagnostics.push('fade-unavailable');
   if (
     slot.content === 'follows-glass' &&
     candidate.intent === 'liquid-glass' &&

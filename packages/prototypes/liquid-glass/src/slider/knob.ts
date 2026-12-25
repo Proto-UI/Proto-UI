@@ -38,6 +38,8 @@ const UPWARDS = {
 // Held, the knob is glass of 58 x 37. Both springs are fitted to the layers of the simulator.
 const HELD = { scale: 1.55, response: 0.25, damping: 0.58 };
 const LET_GO = { scale: 1, response: 0.5, damping: 0.69 };
+// The white leaves and returns with springs of their own.
+const FADE = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
 
 type KnobProps = { material?: 'auto' | 'opaque' };
 
@@ -88,7 +90,8 @@ export function setupKnob(
         w.state(held).eq(true),
         w.state(state.disabled).eq(false)
       ),
-    intent: (i) => i.feedback.material.use({ intent: 'liquid-glass', variant: 'clear' }),
+    intent: (i) =>
+      i.feedback.material.use({ intent: 'liquid-glass', variant: 'clear', fade: FADE }),
   });
 
   const move = def.feedback.motion.declareRoot();

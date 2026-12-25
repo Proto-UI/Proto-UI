@@ -456,6 +456,7 @@ export type MaterialCandidate =
       intent: 'liquid-glass';
       variant?: 'regular' | 'clear';
       tint?: 'style-fill';
+      fade?: Record<'in' | 'out', { response: number; damping: number }>;
       deformation?: { kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' };
     }
   | { intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' };
