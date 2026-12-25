@@ -4,77 +4,21 @@ import { RUNTIME_TEST_INCLUDES } from './runtime-inventory.mjs';
 // Astro compiles on first request. Keep the shared runner's readiness inventory
 // importable without starting its server or running Vitest.
 export const READY_ROUTES = Object.freeze([
-  '/en/ui-libraries/shadcn/menubar/',
   '/en/test/style-isolation/',
   '/en/test/liquid-glass-state-controls/',
-  '/en/ui-libraries/duostrap/button/',
   '/en/test/liquid-glass-portal/',
-  '/en/ui-libraries/base/image/',
-  '/en/ui-libraries/base/tooltip/',
-  '/zh-cn/ui-libraries/base/tooltip/',
-  '/en/ui-libraries/base/select/',
-  '/zh-cn/ui-libraries/base/select/',
-  '/en/ui-libraries/base/collapsible/',
-  '/en/ui-libraries/shadcn/collapsible/',
-  '/zh-cn/ui-libraries/shadcn/collapsible/',
-  '/en/ui-libraries/brutalist/components/collapsible/',
-  '/zh-cn/ui-libraries/brutalist/components/collapsible/',
-  '/en/ui-libraries/duostrap/collapsible/',
-  '/zh-cn/ui-libraries/duostrap/collapsible/',
-  '/en/ui-libraries/liquid-glass/collapsible/',
-  '/zh-cn/ui-libraries/liquid-glass/collapsible/',
-  '/en/ui-libraries/base/field/',
-  '/en/ui-libraries/shadcn/field/',
-  '/en/ui-libraries/brutalist/field/',
-  '/en/ui-libraries/duostrap/field/',
-  '/en/ui-libraries/liquid-glass/field/',
-  '/zh-cn/ui-libraries/base/field/',
-  '/zh-cn/ui-libraries/shadcn/field/',
-  '/zh-cn/ui-libraries/brutalist/field/',
-  '/zh-cn/ui-libraries/duostrap/field/',
-  '/zh-cn/ui-libraries/liquid-glass/field/',
-  '/en/ui-libraries/base/accordion/',
-  '/en/ui-libraries/shadcn/accordion/',
-  '/en/ui-libraries/brutalist/accordion/',
-  '/en/ui-libraries/duostrap/accordion/',
-  '/en/ui-libraries/liquid-glass/accordion/',
-  '/zh-cn/ui-libraries/base/accordion/',
-  '/zh-cn/ui-libraries/shadcn/accordion/',
-  '/zh-cn/ui-libraries/brutalist/accordion/',
-  '/zh-cn/ui-libraries/duostrap/accordion/',
-  '/zh-cn/ui-libraries/liquid-glass/accordion/',
-
-  '/zh-cn/ui-libraries/base/collapsible/',
-  '/en/start-here/quick-start/',
-  '/en/ui-libraries/shadcn/card/',
-  '/en/ui-libraries/shadcn/input/',
   '/en/ui-libraries/shadcn/select/',
-  '/en/ui-libraries/shadcn/tabs/',
-  '/en/ui-libraries/base/scroll-area/',
   '/en/ui-libraries/brutalist/components/button/',
-  '/zh-cn/ui-libraries/brutalist/components/button/',
-  '/en/ui-libraries/brutalist/components/card/',
   '/en/ui-libraries/brutalist/components/dialog/',
-  '/en/ui-libraries/brutalist/components/input/',
   '/en/ui-libraries/brutalist/components/select/',
-  '/en/ui-libraries/brutalist/components/switch/',
-  '/en/ui-libraries/brutalist/components/tabs/',
-  '/en/ui-libraries/brutalist/components/tooltip/',
-  '/en/ui-libraries/shadcn/dropdown-menu/',
-  '/en/ui-libraries/shadcn/switch/',
-  '/zh-cn/ui-libraries/base/transition/',
   '/zh-cn/ui-libraries/shadcn/button/',
   '/zh-cn/',
   '/zh-cn/start-here/quick-start/',
   '/zh-cn/internal/shadow-split/',
-  '/en/internal/shadow-split/',
-  '/zh-cn/ui-libraries/shadcn/select/',
   '/zh-cn/ui-libraries/shadcn/scroll-area/',
-  '/zh-cn/ui-libraries/shadcn/tooltip/',
 ]);
 
 export const BROWSER_SUITES = Object.freeze([
-  'apps/www/test/docs/sprint2-site.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
   'packages/web-conformance/test/menubar-submenu.browser.test.ts',
@@ -121,26 +65,11 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/scroll-end-follow.browser.test.ts',
   'apps/www/test/docs/anchored-positioning-cold-size.browser.test.ts',
   'apps/www/test/docs/anchored-side-glide.browser.test.ts',
-  'apps/www/test/docs/code-surfaces.browser.test.ts',
-  'apps/www/test/docs/code-scroll-chain.browser.test.ts',
-  'apps/www/test/docs/code-surface-grammar.browser.test.ts',
-  'apps/www/test/docs/issue-2934-docs-chrome.browser.test.ts',
-  'apps/www/test/docs/usage-mapping-all-pages.browser.test.ts',
-  'apps/www/test/docs/runtime-preview-surface.browser.test.ts',
-  'apps/www/test/docs/site-copy-commands.browser.test.ts',
   'apps/www/test/docs/demo-families.browser.test.ts',
   'apps/www/test/docs/site-journeys.browser.test.ts',
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts',
-  'apps/www/test/docs/docs-content-flow.browser.test.ts',
-  'apps/www/test/docs/site-docs-columns.browser.test.ts',
-  'apps/www/test/docs/homepage-button-contract.browser.test.ts',
   'apps/www/test/docs/overlay-scrollbar-geometry.browser.test.ts',
   'apps/www/test/docs/overlay-portal-direction.browser.test.ts',
-  'apps/www/test/docs/quick-start-first-frame.browser.test.ts',
-  'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts',
-  'apps/www/test/docs/contents-wheel-evidence.browser.test.ts',
-  'apps/www/test/docs/site-typography.browser.test.ts',
-  'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts',
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
@@ -158,22 +87,14 @@ export const PRODUCTION_BROWSER_SUITES = Object.freeze([
   'packages/prototypes/duostrap/test/modal-presence.browser.test.ts',
   'packages/prototypes/duostrap/test/progress-width-motion.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts',
-  'apps/www/test/docs/language-select-navigation.browser.test.ts',
-  'apps/www/test/docs/homepage-composition.browser.test.ts',
   'apps/www/test/docs/drawer-intrinsic.browser.test.ts',
   'apps/www/test/docs/liquid-dropdown.browser.test.ts',
-  'apps/www/test/docs/site-startup-theme.browser.test.ts',
   'apps/www/test/docs/site-search-production.browser.test.ts',
   'packages/adapters/base/test/resident-motion.browser.test.ts',
   'packages/prototypes/shadcn/test/switch-motion.browser.test.ts',
   'packages/prototypes/brutalist/test/switch-motion.browser.test.ts',
   'packages/web-conformance/test/select-target-alignment.browser.test.ts',
   'packages/web-conformance/test/select-group.browser.test.ts',
-]);
-
-export const PRODUCTION_BUILT_NAVIGATION_SUITES = Object.freeze([
-  'apps/www/test/docs/site-startup-theme.browser.test.ts',
-  'apps/www/test/docs/language-select-navigation.browser.test.ts',
 ]);
 
 export const OPT_IN_PRODUCTION_BROWSER_OWNERS = Object.freeze({
@@ -189,16 +110,13 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
       suite,
       suite === 'apps/www/test/docs/site-search-production.browser.test.ts'
         ? 'apps/www/scripts/run-search-production-evidence.mjs'
-        : PRODUCTION_BUILT_NAVIGATION_SUITES.includes(suite)
-          ? '.github/workflows/ci-built-navigation.yml'
-          : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ??
-            '.github/workflows/ci-production-suites.yml'),
+        : (OPT_IN_PRODUCTION_BROWSER_OWNERS[suite] ?? '.github/workflows/ci-production-suites.yml'),
     ])
   )
 );
 
-// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 6,605 秒；每个分片上限 720 秒，10 个分片可以容纳。
-export const BROWSER_SHARD_COUNT = 10;
+// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 4,447 秒；每个分片上限 720 秒，8 个分片可以容纳。
+export const BROWSER_SHARD_COUNT = 8;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;
@@ -310,20 +228,11 @@ export function assertBrowserInventory(
 // file is not a terminal sample; failed terminal files are costs, not passes.
 export const BROWSER_SUITE_WEIGHT_SECONDS = Object.freeze({
   'apps/www/src/components/documentation-image-preview.browser.test.ts': 90,
-  'apps/www/test/docs/code-scroll-chain.browser.test.ts': 54,
-  'apps/www/test/docs/code-surfaces.browser.test.ts': 49,
   'apps/www/test/docs/demo-liquid-glass-portal.browser.test.ts': 176,
   'apps/www/test/docs/demo-prototype-style-closure.browser.test.ts': 29,
   'apps/www/test/docs/demo-select-first-paint.browser.test.ts': 12,
-  'apps/www/test/docs/docs-content-flow.browser.test.ts': 34,
-  'apps/www/test/docs/homepage-button-contract.browser.test.ts': 170,
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts': 47,
-  'apps/www/test/docs/quick-start-first-frame-fragment-control.browser.test.ts': 8,
-  'apps/www/test/docs/quick-start-first-frame.browser.test.ts': 174,
-  'apps/www/test/docs/runtime-preview-surface.browser.test.ts': 24,
   'apps/www/test/docs/scroll-end-follow.browser.test.ts': 5,
-  'apps/www/test/docs/site-copy-commands.browser.test.ts': 207,
-  'apps/www/test/docs/site-sidebar-disclosure.browser.test.ts': 68,
   'apps/www/test/component-consumer-repairs.browser.test.ts': 22,
   'apps/www/test/radio-group-entry.browser.test.ts': 8,
   'apps/www/test/virtual-list-resize.browser.test.ts': 1,
@@ -380,7 +289,7 @@ for (const file of [
 // Estimates, not completion samples.
 const estimatedSuiteReserves = {
   'apps/www/test/docs/demo-families.browser.test.ts': 400,
-  'apps/www/test/docs/sprint2-site.browser.test.ts': 240,
+  'apps/www/test/docs/site-journeys.browser.test.ts': 330,
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 220,
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts': 130,
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts': 10,

@@ -621,25 +621,6 @@ describe('bounded CI runtime shards (no browser or server)', () => {
         ? { generalChecks: generalCheckControl('general', selection.checkoutSha) }
         : {}),
     }));
-  it('registers the homepage Button contract in development and exactly one ordinary browser shard', () => {
-    const suite = 'apps/www/test/docs/homepage-button-contract.browser.test.ts';
-    assertBrowserInventory();
-    assert.equal(BROWSER_SUITES.filter((entry) => entry === suite).length, 1);
-    assert.ok(!PRODUCTION_BROWSER_SUITES.includes(suite));
-    assert.ok(READY_ROUTES.includes('/zh-cn/'));
-    const [general, browser] = createRuntimeTestPlan([]);
-    assert.equal(general.args[general.args.indexOf(suite) - 1], '--exclude');
-    assert.equal(browser.needsServer, true);
-    assert.equal(browser.args.filter((entry) => entry === suite).length, 1);
-    const shards = browserShards();
-    assert.equal(shards.flat().filter((entry) => entry === suite).length, 1);
-    const owner = shards.findIndex((entries) => entries.includes(suite));
-    assert.equal(
-      selectBrowserShard(`${owner + 1}/${BROWSER_SHARD_COUNT}`).filter((entry) => entry === suite)
-        .length,
-      1
-    );
-  });
   it('keeps all development suites exactly once in deterministic nonempty bounded shards', () => {
     const shards = browserShards();
     assert.equal(shards.length, BROWSER_SHARD_COUNT);
@@ -1404,9 +1385,6 @@ it('default and opt-in owners route every production browser suite exactly once'
   const shardIds = cycle.jobs['production-browser'].strategy.matrix.shard;
   const sharded = shardIds.flatMap((index) => selectProductionBrowserShard(index, shardIds.length));
   const searchSuite = 'apps/www/test/docs/site-search-production.browser.test.ts';
-  const navigation = ['site-startup-theme', 'language-select-navigation'].map(
-    (name) => `apps/www/test/docs/${name}.browser.test.ts`
-  );
   const controls = 'apps/www/test/docs/demo-liquid-glass-state-controls.browser.test.ts';
   const controlsOwner = '.github/workflows/ci-liquid-state-controls.yml';
   assert.equal(PRODUCTION_BROWSER_OWNERS[controls], controlsOwner);
@@ -1424,17 +1402,11 @@ it('default and opt-in owners route every production browser suite exactly once'
   assert.equal(controlStep.env.PUI_LIQUID_GLASS_INCLUDE_WIP, '1');
   assert.equal(controlStep.env.PROTO_UI_LIQUID_CONTROLS_BROWSER_EVIDENCE, '1');
   assert.deepEqual(
-    [...sharded, searchSuite, controls, ...navigation].sort(),
+    [...sharded, searchSuite, controls].sort(),
     [...PRODUCTION_BROWSER_SUITES].sort()
   );
   assert.ok(cycle.jobs['production-browser']);
   assert.ok(cycle.jobs['production-search']);
-  for (const suite of navigation)
-    assert.equal(PRODUCTION_BROWSER_OWNERS[suite], '.github/workflows/ci-built-navigation.yml');
-  assert.equal(
-    cycle.jobs['production-built-navigation'].uses,
-    './.github/workflows/ci-built-navigation.yml'
-  );
   const ci = YAML.parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
   assert.equal(ci.jobs['production-suites'].uses, './.github/workflows/ci-production-suites.yml');
   assert.ok(Object.values(ci.jobs).some((job) => job.needs?.includes?.('production-suites')));

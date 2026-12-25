@@ -22,8 +22,7 @@ import { retryableModule } from './runtimes/retryable-module';
 export { revokeFailedDemoRender };
 
 // demo-renderer.ts is the sole owner of all dynamic runtime/adapter import()
-// edges (enforced by quick-start-runtime-gate.test.ts, runtime-retry-urls.mjs,
-// and check-website-production-bundle.mjs).
+// edges (enforced by runtime-retry-urls.mjs and check-website-production-bundle.mjs).
 const reactAdapter = retryableModule(
   () => import('@proto.ui/adapter-react'),
   runtimeUrls.reactAdapter
