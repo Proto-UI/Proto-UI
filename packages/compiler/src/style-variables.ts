@@ -24,6 +24,10 @@ export interface StyleVariable {
   readonly fn: string;
   /** A style that reads it. */
   readonly source: SourceSpan;
+  /** The token or text strings in the readers that reference it. */
+  readonly tokens: readonly string[];
+  /** Whether a body other than the supplier reads the variable from it. */
+  readonly inherited?: boolean;
 }
 
 const walkValues = (body: readonly Stmt[], visit: (expr: Expr, stmt: Stmt) => void) =>
@@ -34,8 +38,10 @@ const walkValues = (body: readonly Stmt[], visit: (expr: Expr, stmt: Stmt) => vo
 const variableOf = (state: string) => createExposeStateWebNameMap(state).cssVar;
 
 /** Every `--pui-*` name that a style or a drawing of the body reads, with its first reader. */
-function variableReads(body: ComponentBody): Map<string, SourceSpan> {
-  const reads = new Map<string, SourceSpan>();
+function variableReads(
+  body: ComponentBody
+): Map<string, { source: SourceSpan; tokens: Set<string> }> {
+  const reads = new Map<string, { source: SourceSpan; tokens: Set<string> }>();
   const byId = new Map(body.behaviors.map((fn) => [fn.binding.id, fn]));
   const drawn = new Set(
     [...viewNodes(body.view)].flatMap((node) =>
@@ -59,8 +65,11 @@ function variableReads(body: ComponentBody): Map<string, SourceSpan> {
             ? [value.value]
             : [];
       for (const text of texts)
-        for (const [, name] of text.matchAll(/var\(\s*(--pui-[\w-]+)/g))
-          if (!reads.has(name!)) reads.set(name!, stmt.source);
+        for (const [, name] of text.matchAll(/var\(\s*(--pui-[\w-]+)/g)) {
+          const read = reads.get(name!) ?? { source: stmt.source, tokens: new Set<string>() };
+          read.tokens.add(text);
+          reads.set(name!, read);
+        }
     });
   }
   return reads;
@@ -118,13 +127,23 @@ export function styleVariables(ir: ComponentIR): Map<string, readonly StyleVaria
         body.behaviors.find((fn) => fn.binding.id === item.fn)?.binding.type === 'number'
     );
   for (const body of bodies)
-    for (const [name, source] of variableReads(body)) {
+    for (const [name, { source, tokens }] of variableReads(body)) {
       const outer = supplier(body, name) ? [] : around(body);
       const suppliers = supplier(body, name)
         ? [body]
         : outer.filter((item) => supplier(item, name));
-      for (const item of suppliers)
-        published.get(item.id)!.set(name, { name, fn: supplier(item, name)!.fn, source });
+      for (const item of suppliers) {
+        const variables = published.get(item.id)!;
+        const previous = variables.get(name);
+        const inherited = item.id !== body.id || previous?.inherited === true;
+        variables.set(name, {
+          name,
+          fn: supplier(item, name)!.fn,
+          source: previous?.source ?? source,
+          tokens: [...new Set([...(previous?.tokens ?? []), ...tokens])],
+          ...(inherited ? { inherited: true } : {}),
+        });
+      }
       if (suppliers.length) continue;
       const states = [
         ...[body, ...outer].flatMap((item) => [
@@ -153,14 +172,17 @@ export function styleVariables(ir: ComponentIR): Map<string, readonly StyleVaria
 /** A native style resolver receives the tokens only, so it cannot know the value of a state. */
 export function refuseStyleVariables(
   target: string,
-  styleVariables: ReadonlyMap<string, readonly StyleVariable[]>
+  styleVariables: ReadonlyMap<string, readonly StyleVariable[]>,
+  admit?: (variable: StyleVariable) => boolean
 ): void {
-  for (const [body, [variable]] of styleVariables)
-    if (variable)
+  for (const [body, variables] of styleVariables) {
+    const refused = admit ? variables.find((variable) => !admit(variable)) : variables[0];
+    if (refused)
       reject(
         'host-lowering',
-        variable.source,
-        `${target} has no value for ${variable.name}: its style resolver receives the tokens without the state.`,
-        [body, variable.fn]
+        refused.source,
+        `${target} has no value for ${refused.name}: its style resolver receives the tokens without the state.`,
+        [body, refused.fn]
       );
+  }
 }
