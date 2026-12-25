@@ -868,7 +868,7 @@ describe.each(searchFamilies)('Liquid $name single-editor source consumer', (par
   });
 });
 
-it('inline Command content declares regular glass with opaque opt-out while retaining its visible listbox', async () => {
+it('keeps inline Command content ordinary nonmaterial paint while retaining its visible listbox', async () => {
   const h = runtimeHarness();
   try {
     const root = h.create(command.commandRoot);
@@ -878,25 +878,14 @@ it('inline Command content declares regular glass with opaque opt-out while reta
     const empty = h.create(command.commandEmpty, {}, content.target);
     await empty.session.mount();
     expectOrdinary(root);
-    expect(content.material()).toEqual({
-      slot,
-      candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
-    });
+    expect(content.material()).toEqual({ slot: null, candidates: [] });
     expectOrdinary(empty);
     expect(root.exposes.open.get()).toBe(true);
     expect(content.exposes.open.get()).toBe(true);
     expect(empty.exposes.visible.get()).toBe(true);
-    expectOpaqueFallback(content);
-    content.set({ material: 'opaque' });
-    expect(content.material()).toEqual({ slot, candidates: [] });
-    content.set({});
-    expect(content.material()).toEqual({
-      slot,
-      candidates: [{ intent: 'liquid-glass', variant: 'regular' }],
-    });
     root.session.invokeInCallbackScope(() => root.exposes.close());
     expect(content.exposes.open.get()).toBe(true);
-    expect(content.material().candidates).toEqual([{ intent: 'liquid-glass', variant: 'regular' }]);
+    expect(content.material()).toEqual({ slot: null, candidates: [] });
   } finally {
     await h.dispose();
   }
@@ -1086,8 +1075,10 @@ it('projects search grouping/textarea/chips and menu checkbox/radio/submenu exte
   try {
     const acRoot = h.create(autocomplete.autocompleteRoot, { defaultOpen: true });
     await acRoot.session.mount();
+    const acInput = h.create(autocomplete.autocompleteInput, {}, acRoot.target);
     const acTextarea = h.create(autocomplete.autocompleteTextarea, {}, acRoot.target);
     const acContent = h.create(autocomplete.autocompleteContent, {}, acRoot.target);
+    await acInput.session.mount();
     await acTextarea.session.mount();
     await acContent.session.mount();
     const acGroup = h.create(autocomplete.autocompleteGroup, {}, acContent.target);
@@ -1097,8 +1088,15 @@ it('projects search grouping/textarea/chips and menu checkbox/radio/submenu exte
     await acLabel.session.mount();
     await acSep.session.mount();
     expect(acTextarea.tokens()).toContain('resize-y');
-    expect(acTextarea.material().candidates).toHaveLength(1);
+    expect(acInput.material()).toEqual({ slot: null, candidates: [] });
+    expect(acTextarea.material()).toEqual({ slot: null, candidates: [] });
     expect(acLabel.tokens()).toContain('text-muted-foreground');
+
+    const cbInputRoot = h.create(combobox.comboboxRoot, { defaultOpen: true });
+    await cbInputRoot.session.mount();
+    const cbInput = h.create(combobox.comboboxInput, {}, cbInputRoot.target);
+    await cbInput.session.mount();
+    expect(cbInput.material()).toEqual({ slot: null, candidates: [] });
 
     const cbRoot = h.create(combobox.comboboxRoot, { multiple: true, defaultValues: ['a'] });
     await cbRoot.session.mount();

@@ -14,10 +14,10 @@ criteria:
       en: Invoke asCombobox* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-COMBOBOX-VISUAL
     text:
-      en: 'Root/Input/Trigger/Content/Item/Empty preserve the strict-option Base search identity distinct from Autocomplete and Command; no protocol is aliased to another. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root/Input/Trigger/Content/Item/Empty preserve the strict-option Base search identity distinct from Autocomplete and Command; no protocol is aliased to another. Input is an ordinary editing surface with no material slot while Trigger and Content own the functional popup material. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-COMBOBOX-CLOSURE
     text:
-      en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
+      en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur. Input declares no material slot, candidate or material prop.
   - id: P-LIQUID-GLASS-COMBOBOX-BOUNDARY
     text:
       en: Exact-head browser, native, material-provider and Compiler evidence plus independent review remain open; the package is private and source-only. Apple documentation is a design reference, not implementation, asset or equivalence evidence. Catalog presence is a draft relation, not acceptance.

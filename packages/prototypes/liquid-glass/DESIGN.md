@@ -104,13 +104,13 @@ The last column is the goal. Not every part was checked against it.
 | Button, Switch, Slider, menus, Select | yes | details in controls.md |
 | Alert Dialog, Dialog, Popover | yes | popover arrow |
 | Drawer (sheet) | partly | 8 from the screen edges, round close and confirm buttons, rows in one card |
-| Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field |
+| Input, Textarea, Number Field, Input OTP | yes | focus shows a ring, Apple only the caret; a plain Input has no row form, use Field; the editing surface is ordinary nonmaterial paint |
 | Field, Fieldset, Form | yes | switches, choices and codes as rows |
-| Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule |
+| Autocomplete, Combobox, Command, filter of Data Table | no | become a search capsule; Trigger and Content own the glass while inline editors, Command content and filtered table stay ordinary nonmaterial paint |
 | Accordion, Collapsible | yes | the time the arrow takes to turn (0.2 s) is not measured |
 | Tree | no | nested boxes become rows with a chevron |
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
-| Calendar, Date Picker | partly | outline of the arrows and of the panel |
+| Calendar, Date Picker | partly | outline of the arrows and of the panel; Calendar is ordinary nonmaterial content and only a Date Picker popup owns glass |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |
 | Toolbar | yes | borderless 44px touch / 36px pointer bar, 36px / 28px concentric inner buttons, red-text destructive |
 | Toggle Group | yes | sliding glass lens while held or moving; flat blue on macOS |
@@ -118,7 +118,7 @@ The last column is the goal. Not every part was checked against it.
 | Tooltip | yes | macOS form: 18 high, square corners, 11/14 small text, opaque (no glass) |
 | Navigation Menu, Hover Card, Toast | no | not reviewed against a capture |
 
-Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills.
+Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills. Meter is a flat content-layer gauge: Track and Indicator declare no material surface.
 
 ## When you change a part
 

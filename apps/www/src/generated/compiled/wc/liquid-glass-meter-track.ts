@@ -5,10 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, obser
 import { type PartDomain, PartParticipant } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
 import { ContextSlot, HostRoot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
-import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
-import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
-import { checkConstrainedNumber, fallbackInputs, prevProp, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
-import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
+import { checkConstrainedNumber, readCallback } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
     readonly label: {};
@@ -18,7 +15,6 @@ interface Base_meterParts {
 }
 const METER_CONTEXT = createElementContext<Data0>("base-meter");
 const Base_meterDomain = createElementContext<PartDomain<Base_meterParts>>("Base_meterDomain");
-type LiquidGlassMeterTrackMaterial = ("auto" | "opaque");
 type Data0 = {
     readonly indeterminate: boolean;
     readonly percentage: number;
@@ -53,37 +49,9 @@ type LiquidGlassMeterTrackView = {
 class LiquidGlassMeterTrack extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["material", "preferenceSource", "materialProvider", "styleProjection"]);
+        upgradeProperties(this, ["styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
-    #sync: (() => void) | undefined;
-    #in_material: LiquidGlassMeterTrackMaterial | undefined;
-    #has_material = false;
-    get material(): LiquidGlassMeterTrackMaterial | undefined {
-        return this.#in_material;
-    }
-    set material(value: LiquidGlassMeterTrackMaterial | undefined) {
-        this.#has_material = true;
-        this.#in_material = value;
-        this.#invalidate?.();
-        this.#view?.observe();
-    }
-    #in_preferenceSource: WebPreferenceSource | undefined;
-    get preferenceSource(): WebPreferenceSource | undefined {
-        return this.#in_preferenceSource;
-    }
-    set preferenceSource(value: WebPreferenceSource | undefined) {
-        this.#in_preferenceSource = value;
-        this.#invalidate?.();
-    }
-    #in_materialProvider: MaterialHostProvider | undefined;
-    get materialProvider(): MaterialHostProvider | undefined {
-        return this.#in_materialProvider;
-    }
-    set materialProvider(value: MaterialHostProvider | undefined) {
-        this.#in_materialProvider = value;
-        this.#invalidate?.();
-    }
     #in_styleProjection: ((projection: LiquidGlassMeterTrackProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: LiquidGlassMeterTrackProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -93,31 +61,8 @@ class LiquidGlassMeterTrack extends HTMLElement {
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
-        material: LiquidGlassMeterTrackMaterial | undefined;
-        preferenceSource: WebPreferenceSource | undefined;
-        materialProvider: MaterialHostProvider | undefined;
         styleProjection: ((projection: LiquidGlassMeterTrackProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
-        if (Object.hasOwn($nextProps, "material"))
-            this.material = $nextProps["material"] as LiquidGlassMeterTrackMaterial | undefined;
-        else if (this.#has_material) {
-            this.#has_material = false;
-            this.#in_material = undefined;
-            this.#invalidate?.();
-            this.#view?.observe();
-        }
-        if (Object.hasOwn($nextProps, "preferenceSource"))
-            this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
-        else if (this.#in_preferenceSource !== undefined) {
-            this.#in_preferenceSource = undefined;
-            this.#invalidate?.();
-        }
-        if (Object.hasOwn($nextProps, "materialProvider"))
-            this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
-        else if (this.#in_materialProvider !== undefined) {
-            this.#in_materialProvider = undefined;
-            this.#invalidate?.();
-        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassMeterTrackProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -138,16 +83,11 @@ class LiquidGlassMeterTrack extends HTMLElement {
         const context_base_meter = () => {
             return this.#ctx0.read();
         };
-        const $accepted = fallbackInputs(($prev?: unknown) => ({
-            material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
-            preferenceSource: this.#in_preferenceSource,
-            materialProvider: this.#in_materialProvider,
+        const $accepted = () => ({
             context_base_meter: context_base_meter
-        }));
+        });
         const $readInputs = () => ({ ...$accepted(), context_base_meterValue: context_base_meter() });
         const $owner = new LiveInputs($accepted);
-        let $renderInputs = $owner.read();
-        $accepted();
         let value: number = 0;
         let percentage: number = checkConstrainedNumber(0, { min: 0, max: 100 }, "LiquidGlassMeterTrack.percentage");
         let indeterminate: boolean = false;
@@ -178,21 +118,6 @@ class LiquidGlassMeterTrack extends HTMLElement {
         const $resetObserved = () => {
             $lastInputs = undefined;
         };
-        const $geometry = new ViewGeometry();
-        const $material = new MaterialSurface();
-        const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect = () => {
-            $material.update(this.#in_preferenceSource, this.#in_materialProvider);
-        };
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
-                return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
-        };
         function syncContext(): ActionDispatch<void> {
             return dispatchAction($owner, $inputs => {
                 let value_2: number = value;
@@ -215,23 +140,8 @@ class LiquidGlassMeterTrack extends HTMLElement {
                 return;
             });
         }
-        this.#sync = () => {
-            $renderInputs = $owner.read();
-            $sync();
-        };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $part_fam_0.attach(_root_2, $signal, {});
-            $geometry.attach(_root_2, $signal, undefined);
-            const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.material === "auto", $inputs.preferenceSource, $inputs.materialProvider);
-            $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
-                const $inputs = $owner.read();
-                const $candidates: MaterialCandidate[] = [];
-                if ($inputs.material === "auto") {
-                    $candidates.push({ intent: "liquid-glass", variant: "regular" });
-                }
-                return $candidates;
-            }, undefined, $inputs.preferenceSource, $inputs.materialProvider);
         });
         let $created = false;
         let $stale = false;
@@ -247,10 +157,6 @@ class LiquidGlassMeterTrack extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
-            $renderInputs = $owner.read();
-            this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.material === "auto", this.#in_preferenceSource, this.#in_materialProvider];
-            $geometry.land();
             this.#hostRoot.classes("block h-2.5 w-full overflow-hidden rounded-full border border-border bg-muted text-foreground shadow-inner");
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassMeterTrack.styleProjection")?.(Object.freeze({
                 value: value,
@@ -259,7 +165,6 @@ class LiquidGlassMeterTrack extends HTMLElement {
                 status: status
             })));
             this.#hostRoot.attribute("aria-hidden", true ? "true" : "false");
-            $geometry.commitRender($rendered);
         };
         return this.#view = {
             root: this,
@@ -348,7 +253,6 @@ class LiquidGlassMeterTrack extends HTMLElement {
         if (this.#root) {
             view!.rebindAnatomy();
             view!.bind(this.#root);
-            view!.render();
             view!.mount(true);
             return;
         }
@@ -358,8 +262,8 @@ class LiquidGlassMeterTrack extends HTMLElement {
         view.observe();
         this.#root = this;
         try {
-            view.bind(view.root);
             view.render();
+            view.bind(view.root);
             view.mount(false);
         }
         catch ($error) {
@@ -368,6 +272,7 @@ class LiquidGlassMeterTrack extends HTMLElement {
         }
     }
     disconnectedCallback(): void {
+        this.#view?.bind(null);
         const _root = this.#root;
         if (!_root) {
             this.#ctx0.unsubscribe();
@@ -379,19 +284,11 @@ class LiquidGlassMeterTrack extends HTMLElement {
             if ($epoch !== this.#epoch || this.isConnected)
                 return;
             const view = this.#view!;
-            try {
-                view.bind(null);
-            }
-            finally {
-                if (!this.isConnected) {
-                    this.#ctx0.unsubscribe(true);
-                    this.#anatomyOff0?.();
-                    this.#anatomyOff0 = undefined;
-                    this.#sync = undefined;
-                    this.#root = undefined;
-                    view.retire();
-                }
-            }
+            this.#ctx0.unsubscribe(true);
+            this.#anatomyOff0?.();
+            this.#anatomyOff0 = undefined;
+            this.#root = undefined;
+            view.retire();
         });
     }
 }

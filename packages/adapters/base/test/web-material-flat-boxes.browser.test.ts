@@ -317,6 +317,24 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       }, change);
       expect([change, reason]).toEqual([change, 'source-overlapping-content']);
     }
+    // What an ancestor cuts away paints nothing under the glass, though it is laid out there.
+    const cutAway = await page.evaluate(() => {
+      const card = document.querySelector('.card')!;
+      const clip = document.createElement('div');
+      clip.style.cssText =
+        'position:absolute;left:10px;top:10px;width:10px;height:10px;overflow:hidden;border-radius:5px';
+      const paint = document.createElement('div');
+      paint.style.cssText = 'width:150px;height:150px;background:radial-gradient(red, blue)';
+      clip.append(paint);
+      card.append(clip);
+      const result = (window as any).material.inspectCanvasBackdrop(
+        document.querySelector('.knob'),
+        null
+      );
+      clip.remove();
+      return { valid: result.valid, reason: result.reason };
+    });
+    expect(cutAway).toEqual({ valid: true, reason: 'flat-boxes' });
   } finally {
     await browser.close();
   }
