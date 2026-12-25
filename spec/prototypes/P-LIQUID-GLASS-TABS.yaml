@@ -25,6 +25,7 @@ openQuestions:
     blocks:
       - activation:P-LIQUID-GLASS-TABS
 sources:
+  - path: packages/prototypes/liquid-glass/src/held-bar.proto.ts
   - path: spec/prototypes/P-BASE-TABS.yaml
   - path: packages/prototypes/liquid-glass/src/tabs/root.proto.ts
   - path: packages/prototypes/liquid-glass/src/tabs/index.ts

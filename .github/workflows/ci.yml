@@ -267,6 +267,7 @@ jobs:
         run: |
           node --test scripts/ci/test/architecture-boundary.test.mjs
           corepack pnpm@10.32.1 -s check:architecture-boundary
+          corepack pnpm@10.32.1 -s check:prototype-catalog
 
       # The producer imports built workspace exports even in source tests.
       - name: Prepare compiler dependencies and run the compiler review gates

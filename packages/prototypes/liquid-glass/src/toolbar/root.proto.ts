@@ -1,5 +1,5 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
-import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar';
+import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar.proto';
 import { asToolbarRoot, type ToolbarRootProps } from '@proto.ui/prototypes-base/toolbar';
 
 export interface LiquidGlassToolbarRootProps extends ToolbarRootProps {
