@@ -146,6 +146,7 @@ const gpui = [
     `${library}/toast/title`,
   ]),
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
+  'duostrap/drawer/header',
 ];
 const targets = {
   gpui: {
@@ -228,6 +229,7 @@ const targets = {
         `${library}/toolbar/separator`,
       ]),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/group`),
+      'duostrap/collapsible/content',
     ],
   },
   flutter: {
@@ -317,6 +319,8 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/tabs/trigger`
       ),
+      'duostrap/collapsible/content',
+      'duostrap/drawer/header',
     ],
     warns: [
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -346,12 +350,13 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 394;
+const partCount = 396;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
+  'shadcn/style-scope/root',
 ].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
@@ -364,6 +369,7 @@ const withUnresolvedNames = [
   'base/src/surface/index.ts',
   'base/src/text/index.ts',
   'base/src/transition/types.ts',
+  'shadcn/src/style-scope/context.ts',
 ];
 
 test('official parts compile and type-check, or carry a source-bound diagnostic', async (t) => {

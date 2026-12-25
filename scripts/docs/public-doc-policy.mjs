@@ -368,6 +368,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base DrawerFooter and asDrawerFooter used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
         },
+        './drawer/header/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DrawerHeader and asDrawerHeader used by closed-world compiler consumers; the component family is documented at ./drawer (P-BASE-DRAWER).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:

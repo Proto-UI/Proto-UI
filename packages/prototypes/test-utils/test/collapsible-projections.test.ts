@@ -167,7 +167,7 @@ it.each(['duostrap', 'brutalist'])(
         expect(styleContains(trigger, 'text-[#08c]')).toBe(true);
         html.dataset.theme = 'dark';
         await expect.poll(() => styleContains(root, 'border-border')).toBe(true);
-        expect(styleContains(content, 'dark:border-border')).toBe(true);
+        await expect.poll(() => styleContains(content, 'border-border')).toBe(true);
         trigger.dispatchEvent(new Event('pointerenter'));
         await expect.poll(() => styleContains(trigger, 'text-foreground')).toBe(true);
         expect(styleContains(trigger, 'text-[#005580]')).toBe(false);
