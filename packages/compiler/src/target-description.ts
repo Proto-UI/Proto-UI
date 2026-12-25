@@ -210,7 +210,18 @@ const flutter = {
   boundary: { ...native, inputs: ['closeOnOutsidePress'], callback: 'declared' },
   focusScope: { ...native, inputs: [], policies: {} },
   geometry: missing('There is no revision-bound measurement binding.'),
-  axis: missing('Pointer listeners do not implement captured axis gestures.'),
+  axis: {
+    ...native,
+    roots: ['element'],
+    inputs: ['mode', 'reverse', 'disabled', 'readOnly', 'direction', 'epoch'],
+    modes: ['horizontal', 'vertical', 'both'],
+    policies: {
+      activation: ['immediate', 'directional'],
+      contactBasis: ['preserve-start', 'cancel-on-extent-change'],
+    },
+    metadata: ['regions'],
+    callback: 'declared',
+  },
   scroll: { ...native, inputs: [], callback: 'none' },
   window: missing('There is no keyed viewport materializer.'),
   presence: {

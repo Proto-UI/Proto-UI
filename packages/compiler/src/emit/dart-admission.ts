@@ -63,6 +63,7 @@ export const supportsDartEffect = (cap: string | undefined, op: string | undefin
 const ADMITTED_CAPABILITIES = new Set([
   'accessible',
   'anatomy',
+  'axis',
   'boundary',
   'control-label',
   'focus',

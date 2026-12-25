@@ -1,0 +1,126 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+final class AxisData0 {
+  const AxisData0({
+    required this.deltaX,
+    required this.deltaY,
+    required this.generation,
+    required this.phase,
+    required this.ratioX,
+    required this.ratioY,
+    required this.reason,
+    required this.revision,
+    required this.totalX,
+    required this.totalY,
+  });
+
+  final double deltaX;
+  final double deltaY;
+  final double generation;
+  final String phase;
+  final double ratioX;
+  final double ratioY;
+  final String reason;
+  final double revision;
+  final double totalX;
+  final double totalY;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AxisData0 &&
+      deltaX == other.deltaX &&
+      deltaY == other.deltaY &&
+      generation == other.generation &&
+      phase == other.phase &&
+      ratioX == other.ratioX &&
+      ratioY == other.ratioY &&
+      reason == other.reason &&
+      revision == other.revision &&
+      totalX == other.totalX &&
+      totalY == other.totalY;
+
+  @override
+  int get hashCode => Object.hash(
+    AxisData0,
+    deltaX == 0.0 ? 0.0 : deltaX,
+    deltaY == 0.0 ? 0.0 : deltaY,
+    generation == 0.0 ? 0.0 : generation,
+    phase,
+    ratioX == 0.0 ? 0.0 : ratioX,
+    ratioY == 0.0 ? 0.0 : ratioY,
+    reason,
+    revision == 0.0 ? 0.0 : revision,
+    totalX == 0.0 ? 0.0 : totalX,
+    totalY == 0.0 ? 0.0 : totalY,
+  );
+}
+
+class Axis extends StatefulWidget {
+  const Axis({
+    super.key,
+    this.reverse = false,
+    this.disabled = false,
+    this.onDragged,
+  });
+
+  final bool reverse;
+  final bool disabled;
+  final ValueChanged<AxisData0>? onDragged;
+
+  @override
+  State<Axis> createState() => AxisState();
+}
+
+class AxisState extends State<Axis> {
+  late final ProtoActionDispatcher _actions = ProtoActionDispatcher(
+    () => mounted,
+  );
+  final ProtoAxisController _axis = ProtoAxisController();
+
+  @override
+  void dispose() {
+    _actions.dispose();
+    super.dispose();
+  }
+
+  ProtoActionDispatch<void> _drag(AxisData0 s) {
+    return _actions.run<void>(() {
+      final operand = s;
+      _actions.effect(() {
+        widget.onDragged?.call(operand);
+      });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoAxis(
+      controller: _axis,
+      mode: 'both',
+      reverse: () => widget.reverse,
+      disabled: () => widget.disabled,
+      activation: ProtoAxisActivation.immediate,
+      contactBasis: ProtoAxisContactBasis.preserveStart,
+      onSample: (ProtoAxisSample sample) {
+        _drag(
+          AxisData0(
+            deltaX: sample.deltaX,
+            deltaY: sample.deltaY,
+            generation: sample.generation,
+            phase: sample.phase,
+            ratioX: sample.ratioX,
+            ratioY: sample.ratioY,
+            reason: sample.reason,
+            revision: sample.revision,
+            totalX: sample.totalX,
+            totalY: sample.totalY,
+          ),
+        );
+      },
+      child: const SizedBox.shrink(),
+    );
+  }
+}

@@ -11,6 +11,7 @@ import {
   type ComponentBody,
   type SourceSpan,
   type SvgView,
+  type ValueType,
   type ViewNode,
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
@@ -41,6 +42,35 @@ import {
 import { admitNativeControlLabel } from './native-control-label.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { reject, unsupportedHostName } from './validate.ts';
+
+const AXIS_SAMPLE_FIELDS: Readonly<Record<string, ValueType>> = {
+  generation: 'number',
+  revision: 'number',
+  phase: 'text',
+  reason: 'text',
+  ratioX: 'number',
+  ratioY: 'number',
+  deltaX: 'number',
+  deltaY: 'number',
+  totalX: 'number',
+  totalY: 'number',
+};
+const AXIS_SAMPLE_FIELD_COUNT = Object.keys(AXIS_SAMPLE_FIELDS).length;
+
+/** Whether `type` resolves to an exact AxisSample record accepted by Flutter axis callbacks. */
+function isAxisSampleRecord(types: LoweredUnit['ir']['types'], type: ValueType): boolean {
+  const payload = lookupDataType(types, type);
+  return (
+    payload?.kind === 'record' &&
+    payload.fields.length === AXIS_SAMPLE_FIELD_COUNT &&
+    new Set(payload.fields.map((field) => field.name)).size === AXIS_SAMPLE_FIELD_COUNT &&
+    payload.fields.every(
+      (field) =>
+        Object.hasOwn(AXIS_SAMPLE_FIELDS, field.name) &&
+        field.type === AXIS_SAMPLE_FIELDS[field.name]
+    )
+  );
+}
 
 export interface FlutterAdmission {
   readonly claimed: ReadonlySet<string>;
@@ -387,6 +417,82 @@ export function admitFlutter(
                     ? 'Flutter: style-fill tint requires the regular glass variant.'
                     : undefined;
         if (reason) reject('host-lowering', cap.source, reason, [body.id]);
+      }
+    }
+    const axis = capabilityOf(body.capabilities, 'axis');
+    if (axis) {
+      const root = body.view.kind === 'element' ? body.view : undefined;
+      if (
+        axis.mode === 'both' &&
+        (axis.policies?.activation === 'directional' ||
+          axis.policies?.contactBasis === 'cancel-on-extent-change' ||
+          axis.meta?.regions?.travelRole)
+      )
+        reject('host-lowering', axis.source, 'Flutter: an axis policy for one axis on both.', [
+          body.id,
+        ]);
+      if (axis.policies?.activation === 'directional' && root?.activate)
+        reject(
+          'host-lowering',
+          axis.source,
+          'Flutter: a directional axis with its own element activation is unsupported.',
+          [body.id]
+        );
+      const regions = axis.meta?.regions;
+      if (regions) {
+        const claim = body.capabilities.find(
+          (cap) => cap.kind === 'anatomy' && cap.meta?.family === regions.family
+        );
+        if (claim?.kind !== 'anatomy')
+          reject(
+            'host-lowering',
+            axis.source,
+            'Flutter: axis regions require a family the root joins.',
+            [body.id]
+          );
+        const { inputRole = 'root', geometryRole = 'root' } = regions;
+        if (inputRole !== claim.meta?.role || geometryRole !== claim.meta.role)
+          reject(
+            'host-lowering',
+            axis.source,
+            'Flutter: an axis that listens to or measures another part is unsupported.',
+            [body.id]
+          );
+      }
+      if (!axis.callback)
+        reject('host-lowering', axis.source, 'Flutter: axis requires an onSample callback.', [
+          body.id,
+        ]);
+      {
+        const cb = body.behaviors.find((fn) => fn.binding.id === axis.callback);
+        if (!cb)
+          reject('host-lowering', axis.source, 'Flutter: axis callback has no behavior.', [
+            body.id,
+            ...(axis.callback ? [axis.callback] : []),
+          ]);
+        if (cb) {
+          if (cb.params.length > 1)
+            reject(
+              'host-lowering',
+              axis.source,
+              'Flutter: axis callback accepts at most one AxisSample parameter.',
+              [body.id, axis.callback]
+            );
+          if (cb.params.length === 1 && !isAxisSampleRecord(unit.ir.types, cb.params[0]!.type))
+            reject(
+              'host-lowering',
+              axis.source,
+              'Flutter: axis callback parameter must be an AxisSample record.',
+              [body.id, axis.callback]
+            );
+          if (unit.bodies.get(body.id)?.serialized && cb.binding.type !== 'unit')
+            reject(
+              'host-lowering',
+              axis.source,
+              'Flutter: serialized axis callback must return unit.',
+              [body.id, axis.callback]
+            );
+        }
       }
     }
     const planGeometry = (node: ViewNode): void => {

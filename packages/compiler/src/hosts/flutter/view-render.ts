@@ -4,6 +4,7 @@ import type { Arg, Class, Expr, Stmt } from '../../emit/dart-ast.ts';
 import { guardedActivation, presentControlLabel } from '../flutter-control-label.ts';
 import { lowerFlutterSvg } from '../flutter-svg.ts';
 import {
+  axisPressGuard,
   bin,
   call,
   capInputExpr,
@@ -357,7 +358,7 @@ export function createFlutterViewRenderer(
     // An activated element takes its own taps; the root's press gate announces the root's own
     // availability.
     if (node.activate) {
-      const tap = lowered.entry(node.activate);
+      const tap = axisPressGuard(ctx, lowered.entry(node.activate));
       w = call(name(fw('GestureDetector')), [
         named('behavior', member(name(fw('HitTestBehavior')), 'opaque')),
         named('onTap', gateExpr(lowered, node.disabled, tap)),
