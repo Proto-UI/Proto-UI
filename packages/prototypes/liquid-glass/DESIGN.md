@@ -45,10 +45,11 @@ Apple uses one language of shapes on both systems and changes the density.
 
 ### Two profiles
 
-**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. Status: decided, not built. Until then all parts use the iOS form, except checkbox and radio, which follow macOS because iOS has none.
+**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox and radio, which follow macOS because iOS has none. So far Button, Alert Dialog, Select and all menus have both forms.
 
-- **What selects it**: whether the main input is a finger or a pointer, read as a system fact like light and dark. Finger: iOS. Pointer: macOS. Unknown: iOS.
-- **Override**: a page can force one of them, as it can force light or dark.
+- **What selects it**: the system fact `preference.controlProfile`. The main input is a finger (`coarse`): iOS. A pointer (`fine`): macOS. Unknown: iOS.
+- **Override**: a page forces one with `data-control-profile` on its root element, as it can force light or dark.
+- **In code**: `pointerForm` in `control-profile.ts` adds what differs from the touch form.
 - **More than size**: a popover on iOS is a panel with a card of rows. On macOS it is a compact form with an arrow and small fields. Such parts have two drawings, not one drawing with a scale.
 - **Why not two libraries**: behaviour, names and accessibility would exist twice and drift apart.
 - **Numbers**: a macOS form lands only with numbers measured on macOS. No capture, no macOS form.
@@ -88,6 +89,7 @@ The last column is the goal. Not every part was checked against it.
 
 ## Where we differ on purpose
 
+- Delete in a macOS alert keeps the grey fill. Apple's red on pale red has a contrast below 3:1.
 - Text has a contrast of at least 4.5:1. Apple's placeholder and secondary text are paler.
 - Keyboard focus always shows a ring. Apple shows only the caret in a form.
 - With "more contrast" or forced colours, flat shapes get an outline and the main action a stronger blue.

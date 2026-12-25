@@ -12,6 +12,11 @@ const selectViewport = definePrototype({
       when: () => true,
       style: tw('relative flex-1 min-w-0 min-h-0 overflow-x-hidden overflow-y-auto p-2.5'),
     });
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw('p-[5px]'),
+    });
     return (r) => r.el('div', {}, [r.slot()]);
   },
 });

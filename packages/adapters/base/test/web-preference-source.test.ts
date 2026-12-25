@@ -305,4 +305,17 @@ describe('bounded Web preference source', () => {
     await Promise.resolve();
     expect(listener).toHaveBeenCalledTimes(3);
   });
+
+  it('lets the document force the control profile and follows the pointer without a marker', () => {
+    const h = host();
+    const dataset: Record<string, string> = {};
+    Object.assign(h.doc, { documentElement: { dataset } });
+    h.initial('pointer', 'fine');
+    const read = () => createDefaultWebMetaGetter(h.doc)('preference.controlProfile');
+    expect(read()).toBe('fine');
+    dataset.controlProfile = 'coarse';
+    expect(read()).toBe('coarse');
+    dataset.controlProfile = 'phone';
+    expect(read()).toBe('fine');
+  });
 });

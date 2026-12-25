@@ -1,20 +1,25 @@
 // Shared paint of menus and of the commands that open them.
 // Sizes were measured on Apple's own controls in the iOS 26.2 simulator. One point
 // is one CSS pixel. Fills are the opaque fallback of the glass.
-import { TYPE_BODY, TYPE_SUBHEAD } from './type-scale';
+import { TYPE_BODY, TYPE_FINE_BODY, TYPE_FINE_SMALL, TYPE_SUBHEAD } from './type-scale';
 
 /** Glass command that opens a menu: the large glass button, 50px high. */
 export const GLASS_COMMAND = `inline-flex box-border items-center justify-center gap-2 rounded-full px-5 py-3.5 font-sans font-normal outline-none select-none cursor-pointer ${TYPE_BODY}`;
 
 /** Panel of an alert or dialog. Commands sit 16px from the edge. */
 export const PANEL = 'rounded-[34px] bg-secondary text-secondary-foreground px-4 pt-[21px] pb-4';
+/** The same on macOS: smaller corners, and 20px above the title. */
+export const PANEL_FINE = 'rounded-[26px] pt-5';
 /** Text in a panel starts 14px further in than the commands. */
 export const PANEL_TEXT = 'px-3.5';
+export const PANEL_TEXT_FINE = 'px-1.5';
 /**
  * Command inside a panel: a flat capsule, 48px high, with a medium label. Glass never lies on
  * glass.
  */
 export const FLAT_COMMAND = `inline-flex box-border items-center justify-center rounded-full px-4 py-[13px] min-w-0 max-w-full font-sans font-medium text-center whitespace-normal wrap-anywhere outline-none select-none cursor-pointer ${TYPE_BODY}`;
+/** The same on macOS, 28px high. */
+export const FLAT_COMMAND_FINE = `px-3 py-1.5 ${TYPE_FINE_BODY}`;
 
 /** Edge of a shape that has no glass to draw one. */
 export const EDGE = 'border border-muted-foreground';
@@ -47,6 +52,16 @@ export const MENU_INSET_TICK = 'pl-[30px]';
 export const MENU_ROW_ACTIVE = 'bg-fill';
 export const MENU_LABEL = `pr-[18px] py-1.5 font-sans font-normal text-muted-foreground ${TYPE_SUBHEAD}`;
 export const MENU_SEPARATOR = 'mx-[14px] my-2.5 h-px bg-foreground/8';
+
+// Menus of macOS 26: rows of 24px, 5px from the panel, blue under the pointer.
+export const MENU_SURFACE_FINE = 'rounded-[13px]';
+export const MENU_FINE = `${MENU_SURFACE_FINE} p-[5px] w-max`;
+export const MENU_ROW_FINE = `gap-1.5 rounded-[8px] pr-2.5 py-1 ${TYPE_FINE_BODY}`;
+export const MENU_INSET_FINE = 'pl-[18px]';
+export const MENU_INSET_ICON_FINE = 'pl-[39px]';
+export const MENU_ROW_ACTIVE_FINE = 'bg-selection text-selection-foreground';
+export const MENU_LABEL_FINE = `pr-2.5 py-[5px] font-semibold ${TYPE_FINE_SMALL}`;
+export const MENU_SEPARATOR_FINE = 'mx-[11px] my-[5px]';
 
 /** Popover panel: 300px wide, radius 34px. Its content sits 16px from the edge. */
 export const POPOVER =

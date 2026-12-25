@@ -4,7 +4,8 @@ import {
   type AlertDialogContentExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
 import type { LiquidGlassAlertDialogContentProps } from './types';
-import { EDGE, PANEL } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import { EDGE, PANEL, PANEL_FINE } from '../overlay-surface';
 
 export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogContentExposes>({
   name: 'liquid-glass-alert-dialog-content',
@@ -37,6 +38,10 @@ export default definePrototype<LiquidGlassAlertDialogContentProps, AlertDialogCo
           tw('max-w-[min(17rem,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]')
         ),
     });
+    pointerForm(
+      def,
+      `${PANEL_FINE} gap-4 max-w-[min(260px,calc(var(--proto-ui-available-region-width,100%)_-_2rem))]`
+    );
     def.rule({
       when: (w) =>
         w.all(

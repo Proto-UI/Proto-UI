@@ -1,11 +1,13 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
+import { pointerForm } from '../control-profile';
 import {
   EDGE,
   FILL_DISABLED,
   FILL_FLAT,
   FILL_FLAT_PRESSED,
   FLAT_COMMAND,
+  FLAT_COMMAND_FINE,
 } from '../overlay-surface';
 import {
   asAlertDialogCancel,
@@ -22,6 +24,7 @@ export default definePrototype<AlertDialogCancelProps, AlertDialogCancelExposes>
     const behavior = asAlertDialogCancel();
     const state = behavior.getState!;
     def.feedback.style.use(tw(FLAT_COMMAND));
+    pointerForm(def, FLAT_COMMAND_FINE);
     def.feedback.style.use(tw(FILL_FLAT));
     def.rule({
       when: (w) =>

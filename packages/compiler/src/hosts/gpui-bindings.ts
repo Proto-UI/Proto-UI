@@ -89,6 +89,8 @@ export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
 const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
   ['preference.reducedMotion', rCall('p::reduced_motion', [gpuiCx])],
+  // GPUI runs on desktop systems only.
+  ['preference.controlProfile', rStr('fine')],
   [
     'preference.colorScheme',
     rMethod(rField(rPath('self'), 'color_scheme'), 'read', [rPath('window'), gpuiCx]),

@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
+import { pointerForm } from '../control-profile';
 import {
   EDGE,
   FILL_DISABLED,
@@ -9,6 +10,7 @@ import {
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
   FLAT_COMMAND,
+  FLAT_COMMAND_FINE,
 } from '../overlay-surface';
 import {
   asAlertDialogAction,
@@ -39,6 +41,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     const behavior = asAlertDialogAction();
     const state = behavior.getState!;
     def.feedback.style.use(tw(FLAT_COMMAND));
+    pointerForm(def, FLAT_COMMAND_FINE);
     (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
       def.rule({
         when: (w) => w.prop('variant').eq(variant),
