@@ -201,6 +201,8 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   assert.deepEqual(unavailable.diagnostics, ['unresolved-owned-opaque-fallback']);
 
   // 11. A provider of the owned scene admits the surface.
+  await page.evaluate(() => window.materialTest.sceneProvider.setFacts({ ready: true }));
+  await settle(page);
   const sceneAfter = await page.evaluate(() => window.materialTest.sceneSamples.at(-1));
   assert.equal(sceneAfter.decision, 'eligible');
 
@@ -423,7 +425,7 @@ test('preferences and material feedback run consistently across all four Web tar
               background-color: rgb(220, 230, 240);
               color: rgb(10, 20, 30);
             }
-            .surface-regular { background-color: rgb(220, 230, 240); }
+            .surface-regular { width: 120px; height: 40px; border-radius: 12px; background-color: rgb(220, 230, 240); }
             .surface-prominent { background-color: rgb(30, 120, 220); color: rgb(255, 255, 255); }
             .surface-clear { background-color: rgba(255, 255, 255, 0.5); }
             .blur-panel {
