@@ -70,6 +70,7 @@ export default definePrototype<LiquidGlassDialogTriggerProps, DialogTriggerExpos
           intent: (i) =>
             i.feedback.material.use({
               intent: 'liquid-glass',
+              variant: 'regular',
               ...(prominence === 'prominent' ? { tint: 'style-fill' as const } : {}),
               deformation: {
                 kind: 'press',

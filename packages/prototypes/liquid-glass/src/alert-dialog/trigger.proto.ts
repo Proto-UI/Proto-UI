@@ -76,6 +76,7 @@ export default definePrototype<LiquidGlassAlertDialogTriggerProps, AlertDialogTr
           intent: (i) =>
             i.feedback.material.use({
               intent: 'liquid-glass',
+              variant: 'regular',
               ...(variant !== 'regular' ? { tint: 'style-fill' as const } : {}),
               deformation: {
                 kind: 'press',
