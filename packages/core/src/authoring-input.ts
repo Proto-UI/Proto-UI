@@ -15,38 +15,36 @@ export class InputRejection extends TypeError {
 }
 
 const omitted = Object.freeze({ kind: 'omitted' } as const);
-const frozenStringDefaults = new WeakMap<readonly string[], readonly string[]>();
-function frozenStringDefault(def: readonly string[]): readonly string[] {
-  let cached = frozenStringDefaults.get(def);
+const frozenDefaults = new WeakMap<object, readonly unknown[]>();
+function frozenListDefault(def: readonly unknown[]): readonly unknown[] {
+  let cached = frozenDefaults.get(def);
   if (!cached) {
     cached = Object.freeze([...def]);
-    frozenStringDefaults.set(def, cached);
+    frozenDefaults.set(def, cached);
   }
   return cached;
 }
-function sameStringList(a: unknown, b: readonly string[]): a is readonly string[] {
-  if (!Array.isArray(a) || a.length !== b.length) return false;
-  for (let i = 0; i < b.length; i++) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
-const frozenNumberDefaults = new WeakMap<readonly number[], readonly number[]>();
-function frozenNumberDefault(def: readonly number[]): readonly number[] {
-  let cached = frozenNumberDefaults.get(def);
-  if (!cached) {
-    cached = Object.freeze([...def]);
-    frozenNumberDefaults.set(def, cached);
-  }
-  return cached;
-}
-function sameNumberList(a: unknown, b: readonly number[]): a is readonly number[] {
+function sameList(a: unknown, b: readonly unknown[]): boolean {
   if (!Array.isArray(a) || a.length !== b.length) return false;
   for (let i = 0; i < b.length; i++) {
     if (!Object.is(a[i], b[i])) return false;
   }
   return true;
 }
+function stableList(
+  previous: unknown,
+  declaredDefault: unknown,
+  captured: readonly unknown[]
+): readonly unknown[] {
+  const def = declaredDefault as readonly unknown[] | undefined;
+  if (def !== undefined && sameList(previous, def)) return previous as readonly unknown[];
+  return def !== undefined
+    ? frozenListDefault(def)
+    : sameList(previous, captured)
+      ? (previous as readonly unknown[])
+      : Object.freeze(captured);
+}
+
 function validText(value: unknown): value is string {
   return typeof value === 'string' && !/[\uD800-\uDFFF]/u.test(value);
 }
@@ -92,14 +90,11 @@ export function inputValue(
         if (!validText(item)) throw new InputRejection(key, 'expected a string list');
         captured.push(item);
       }
-      const frozen =
-        !sourcePresent && 'default' in spec && spec.default !== undefined
-          ? sameStringList(previous, spec.default)
-            ? previous
-            : frozenStringDefault(spec.default)
-          : sameStringList(previous, captured)
-            ? previous
-            : Object.freeze(captured);
+      const frozen = stableList(
+        previous,
+        !sourcePresent && 'default' in spec ? spec.default : undefined,
+        captured
+      );
       return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
     }
     if (spec.type === 'number-list') {
@@ -115,14 +110,11 @@ export function inputValue(
         const violation = numberListConstraintViolation(captured, spec.constraints);
         if (violation) throw new InputRejection(key, violation);
       }
-      const frozen =
-        !sourcePresent && 'default' in spec && spec.default !== undefined
-          ? sameNumberList(previous, spec.default)
-            ? previous
-            : frozenNumberDefault(spec.default)
-          : sameNumberList(previous, captured)
-            ? previous
-            : Object.freeze(captured);
+      const frozen = stableList(
+        previous,
+        !sourcePresent && 'default' in spec ? spec.default : undefined,
+        captured
+      );
       return optional ? Object.freeze({ kind: 'present', value: frozen }) : frozen;
     }
     const valid =

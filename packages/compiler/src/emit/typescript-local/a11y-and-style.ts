@@ -1,6 +1,7 @@
 /** Root accessibility attributes, style-rule class merging, and style variables for local TypeScript views. */
 import ts from 'typescript';
 import {
+  AUTHORING_ACCESSIBLE_ARIA,
   AUTHORING_ACCESSIBLE_STATE_SPECS,
   type AuthoringAccessibleStateKey,
 } from '@proto.ui/core/internal';
@@ -48,27 +49,28 @@ export function rootA11yFacts(
   ][]) {
     const fn = capInputFn(acc, key);
     if (!fn) continue;
+    const aria = AUTHORING_ACCESSIBLE_ARIA[key];
     if (spec.kind === 'boolean') {
-      out.push({ name: spec.aria, fn, mode: 'bool' });
+      out.push({ name: aria, fn, mode: 'bool' });
       // Hiding is meaning, so it cannot depend on a stylesheet.
       if (key === 'hidden') out.push({ name: 'hidden', fn, mode: 'flag' });
     } else if (spec.kind === 'bool-or-enum') {
       const fnType = behaviors.find((behavior) => behavior.binding.id === fn)?.binding.type;
-      out.push({ name: spec.aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
+      out.push({ name: aria, fn, mode: fnType === 'bool' ? 'bool' : 'text' });
     } else if (spec.kind === 'enum') {
       out.push({
-        name: spec.aria,
+        name: aria,
         fn,
-        mode: spec.aria === 'aria-orientation' ? 'nonempty-text' : 'text',
+        mode: aria === 'aria-orientation' ? 'nonempty-text' : 'text',
       });
     } else if (spec.kind === 'text') {
-      out.push({ name: spec.aria, fn, mode: 'nonempty-text' });
+      out.push({ name: aria, fn, mode: 'nonempty-text' });
     } else if (spec.kind === 'finite-number') {
-      out.push({ name: spec.aria, fn, mode: 'finite-number' });
+      out.push({ name: aria, fn, mode: 'finite-number' });
     } else if (spec.kind === 'table-count') {
-      out.push({ name: spec.aria, fn, mode: 'table-count' });
+      out.push({ name: aria, fn, mode: 'table-count' });
     } else {
-      out.push({ name: spec.aria, fn, mode: 'positive-int' });
+      out.push({ name: aria, fn, mode: 'positive-int' });
     }
   }
   if (acc.callback) out.push({ name: 'data-pui-a11y-actions', text: 'activate' });

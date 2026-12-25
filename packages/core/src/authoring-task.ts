@@ -76,7 +76,7 @@ function registerExtern<A extends readonly unknown[], R>(
 }
 
 type DelayResult = Result<number, 'invalid-duration'>;
-export const delay = registerExtern<[milliseconds: number], DelayResult>(
+export const delay = /* @__PURE__ */ registerExtern<[milliseconds: number], DelayResult>(
   {
     name: 'delay',
     effect: 'after-state-commit',
@@ -210,6 +210,216 @@ export interface TaskGroup<A extends readonly unknown[], R> {
   dispose(): void;
 }
 
+interface TaskJob<R> {
+  epoch: AbortSignal | undefined;
+  begin(): void;
+  end(outcome: TaskOutcome<R>): void;
+}
+
+function notifyJobSettled<R>(
+  host: TaskHost,
+  settled: ((outcome: TaskOutcome<R>) => void) | undefined,
+  outcome: TaskOutcome<R>
+): void {
+  if (settled !== undefined) queueMicrotask(() => settled(outcome));
+  if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
+}
+
+function externInvoke<A extends readonly unknown[], R>(
+  host: TaskHost,
+  command: TaskExtern<A, R>,
+  declaration: TaskExternDecl,
+  builtin: Builtin<A, R> | undefined,
+  values: A
+): (signal: AbortSignal) => R | PromiseLike<R> {
+  return (signal: AbortSignal) => {
+    if (builtin !== undefined) return builtin.invoke(host, signal, ...values);
+    const invoke =
+      host.target !== undefined &&
+      declaration.targets.includes(host.target) &&
+      host.bind(command, declaration);
+    if (!invoke)
+      throw new Error(`[Core] extern-unbound: ${declaration.name} on ${host.target ?? 'unbound'}`);
+    // Resolving a binding may synchronously unmount the view or cancel the job.
+    signal.throwIfAborted();
+    return invoke(signal, ...values);
+  };
+}
+
+/** Lifecycle bookkeeping shared by the iterator and native-async task group drivers. */
+function createTaskLifecycle<A extends readonly unknown[], R>(
+  policy: TaskPolicy,
+  lifetime: 'instance' | 'view',
+  admit: (
+    epoch: AbortSignal | undefined,
+    args: A,
+    settled?: (outcome: TaskOutcome<R>) => void
+  ) => void
+) {
+  let jobs = new Set<TaskJob<R>>();
+  let disposed = false;
+  const viewOwned = lifetime === 'view';
+  let view: AbortSignal | undefined;
+  let usesView = viewOwned;
+
+  function eligible(epoch: AbortSignal | undefined): boolean {
+    if (disposed) return false;
+    if (!epoch) return !viewOwned;
+    return !usesView || (epoch === view && !epoch.aborted);
+  }
+
+  function stop(reason: Retirement): void {
+    if (!jobs.size) return;
+    const retired = jobs;
+    jobs = new Set();
+    for (const job of retired) job.end(reason);
+  }
+
+  // A delay ties this group to its mounted epoch. Instance work that began
+  // before there was a view has no ended epoch to withdraw.
+  function retireViews(): void {
+    if (!usesView || !jobs.size) return;
+    const head = jobs.values().next().value;
+    const retired: TaskJob<R>[] = [];
+    for (const job of jobs) {
+      if (eligible(job.epoch)) continue;
+      jobs.delete(job);
+      retired.push(job);
+    }
+    const next =
+      policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
+    for (const job of retired) job.end(ownerEnded);
+    if (next && jobs.has(next)) next.begin();
+  }
+
+  function endView(): void {
+    view = undefined;
+    retireViews();
+  }
+
+  function bindView(signal: AbortSignal | undefined): void {
+    if (disposed || view === signal) return;
+    view?.removeEventListener('abort', endView);
+    view = signal?.aborted ? undefined : signal;
+    view?.addEventListener('abort', endView, { once: true });
+    retireViews();
+  }
+
+  function dispose(): void {
+    disposed = true;
+    view?.removeEventListener('abort', endView);
+    view = undefined;
+    stop(ownerEnded);
+  }
+
+  function finish(job: TaskJob<R>, outcome: TaskOutcome<R>): void {
+    if (!jobs.delete(job)) return;
+    const next = policy === 'serial' ? jobs.values().next().value : undefined;
+    job.end(outcome);
+    if (next && jobs.has(next)) next.begin();
+  }
+
+  function rejectIneligible(
+    epoch: AbortSignal | undefined,
+    settled?: (outcome: TaskOutcome<R>) => void
+  ): boolean {
+    if (eligible(epoch)) return false;
+    if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
+    return true;
+  }
+
+  function applyBuiltinLifetime(
+    builtin: { lifetime: 'view' | 'instance' } | undefined,
+    epoch: AbortSignal | undefined,
+    job: TaskJob<R>
+  ): void {
+    if (builtin?.lifetime !== 'view') return;
+    if (!epoch) {
+      finish(job, ownerEnded);
+      throw ownerEnded;
+    }
+    if (!usesView) {
+      usesView = true;
+      retireViews();
+      if (!jobs.has(job)) throw ownerEnded;
+    }
+  }
+
+  function addJob(job: TaskJob<R>): void {
+    const previous = jobs.values().next().value;
+    jobs.add(job);
+    if (policy === 'latest' && previous) {
+      jobs.delete(previous);
+      previous.end(superseded);
+    }
+    if (jobs.has(job) && (policy !== 'serial' || !previous)) job.begin();
+  }
+
+  const group = {
+    handle: createHandle({}) as TaskHandle<A, R>,
+    start(afterCommit: PostCommit, args: A, settled?: (outcome: TaskOutcome<R>) => void) {
+      const epoch = view;
+      afterCommit(() => admit(epoch, args, settled));
+    },
+    cancel(afterCommit: PostCommit) {
+      const epoch = view;
+      afterCommit(() => {
+        if (eligible(epoch)) stop(cancelled);
+      });
+    },
+    bindView,
+    dispose,
+  };
+
+  return {
+    get jobs() {
+      return jobs;
+    },
+    eligible,
+    rejectIneligible,
+    retireViews,
+    finish,
+    fail(job: TaskJob<R>, error: unknown) {
+      finish(job, { status: 'failed', error });
+    },
+    applyBuiltinLifetime,
+    addJob,
+    group,
+  };
+}
+
+function createTaskContext(
+  host: TaskHost,
+  name: string,
+  assertActive: () => unknown,
+  currentSegment: () => TaskSegment,
+  makeRequest: <B extends readonly unknown[], T>(
+    command: TaskExtern<B, T>,
+    declaration: TaskExternDecl,
+    builtin: Builtin<B, T> | undefined,
+    values: B
+  ) => Promise<T>
+): TaskContext {
+  return Object.freeze<TaskContext>({
+    get: ((handle: Parameters<ReadContext['get']>[0]) =>
+      currentSegment().get(handle as never)) as ReadContext['get'],
+    set(state, value) {
+      currentSegment().set(state, value);
+    },
+    now() {
+      assertActive();
+      return host.now();
+    },
+    await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
+      assertActive();
+      const { declaration, builtin } = externs.get(command);
+      if (!isTaskDeclaration(declaration))
+        throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
+      return makeRequest(command, declaration, builtin, values);
+    },
+  });
+}
+
 interface IteratorRequest {
   readonly controller: AbortController;
   readonly promise: Promise<unknown>;
@@ -238,66 +448,18 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
   body: IteratorTaskFactory<A, R>,
   lifetime: 'instance' | 'view'
 ): TaskGroup<A, R> {
-  type Job = {
-    epoch: AbortSignal | undefined;
-    begin(): void;
-    end(outcome: TaskOutcome<R>): void;
-  };
-  let jobs = new Set<Job>();
-  let disposed = false;
-  const viewOwned = lifetime === 'view';
-  let view: AbortSignal | undefined;
-  let usesView = viewOwned;
-
-  function eligible(epoch: AbortSignal | undefined): boolean {
-    if (disposed) return false;
-    if (!epoch) return !viewOwned;
-    return !usesView || (epoch === view && !epoch.aborted);
-  }
-
-  function stop(reason: Retirement): void {
-    if (!jobs.size) return;
-    const retired = jobs;
-    jobs = new Set();
-    for (const job of retired) job.end(reason);
-  }
-
-  // A delay ties this group to its mounted epoch. Instance work that began
-  // before there was a view has no ended epoch to withdraw.
-  function retireViews(): void {
-    if (!usesView || !jobs.size) return;
-    const head = jobs.values().next().value;
-    const retired: Job[] = [];
-    for (const job of jobs) {
-      if (eligible(job.epoch)) continue;
-      jobs.delete(job);
-      retired.push(job);
-    }
-    const next =
-      policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
-    for (const job of retired) job.end(ownerEnded);
-    if (next && jobs.has(next)) next.begin();
-  }
-
-  function endView(): void {
-    view = undefined;
-    retireViews();
-  }
-
+  let lifecycle: ReturnType<typeof createTaskLifecycle<A, R>>;
   function admit(
     epoch: AbortSignal | undefined,
     args: A,
     settled?: (o: TaskOutcome<R>) => void
   ): void {
-    if (!eligible(epoch)) {
-      if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
-      return;
-    }
+    if (lifecycle.rejectIneligible(epoch, settled)) return;
     let turn: IteratorTurn | undefined;
     let waiting: IteratorRequest | undefined;
     let iterator: ReturnType<IteratorTaskBody<A, R>> | undefined;
 
-    const job: Job = {
+    const job: TaskJob<R> = {
       epoch,
       begin: () => enqueueStep(),
       end(outcome) {
@@ -309,8 +471,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         if (request !== undefined)
           request.reject(outcome.status === 'failed' ? outcome.error : outcome);
         request?.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
-        if (settled !== undefined) queueMicrotask(() => settled(outcome));
-        if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
+        notifyJobSettled(host, settled, outcome);
         if (current !== undefined) {
           try {
             current.segment.discard();
@@ -321,19 +482,11 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       },
     };
 
-    function finish(outcome: TaskOutcome<R>): void {
-      if (!jobs.delete(job)) return;
-      const next = policy === 'serial' ? jobs.values().next().value : undefined;
-      job.end(outcome);
-      if (next && jobs.has(next)) next.begin();
-    }
-
-    function fail(error: unknown): void {
-      finish({ status: 'failed', error });
-    }
+    const finish = (outcome: TaskOutcome<R>) => lifecycle.finish(job, outcome);
+    const fail = (error: unknown) => lifecycle.fail(job, error);
 
     function active(): IteratorTurn {
-      if (turn === undefined || !jobs.has(job) || !eligible(epoch))
+      if (turn === undefined || !lifecycle.jobs.has(job) || !lifecycle.eligible(epoch))
         throw new Error(`[Core] ${name} has no active task segment`);
       return turn;
     }
@@ -374,7 +527,7 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       turn = undefined;
       try {
         current.segment.commit();
-        if (jobs.has(job) && eligible(epoch)) after();
+        if (lifecycle.jobs.has(job) && lifecycle.eligible(epoch)) after();
         else finish(ownerEnded);
       } catch (error) {
         fail(error);
@@ -427,8 +580,8 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
     function enqueueStep(value?: unknown, throwing = false): void {
       try {
         host.enqueue((release) => {
-          if (!jobs.has(job)) return release();
-          if (!eligible(epoch)) {
+          if (!lifecycle.jobs.has(job)) return release();
+          if (!lifecycle.eligible(epoch)) {
             finish(ownerEnded);
             return release();
           }
@@ -478,33 +631,10 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
         yielded: { kind: 'await', promise },
         resolve,
         reject,
-        invoke: (signal: AbortSignal) => {
-          if (builtin !== undefined) return builtin.invoke(host, signal, ...values);
-          const invoke =
-            host.target !== undefined &&
-            declaration.targets.includes(host.target) &&
-            host.bind(command, declaration);
-          if (!invoke)
-            throw new Error(
-              `[Core] extern-unbound: ${declaration.name} on ${host.target ?? 'unbound'}`
-            );
-          // Resolving a binding may synchronously unmount the view or cancel the job.
-          signal.throwIfAborted();
-          return invoke(signal, ...values);
-        },
+        invoke: externInvoke(host, command, declaration, builtin, values),
       };
       waiting = request;
-      if (builtin?.lifetime === 'view') {
-        if (!epoch) {
-          finish(ownerEnded);
-          throw ownerEnded;
-        }
-        if (!usesView) {
-          usesView = true;
-          retireViews();
-          if (!jobs.has(job)) throw ownerEnded;
-        }
-      }
+      lifecycle.applyBuiltinLifetime(builtin, epoch, job);
       return promise;
     }
 
@@ -537,60 +667,18 @@ function createIteratorTaskGroup<A extends readonly unknown[], R>(
       },
     };
 
-    const context = Object.freeze<TaskContext>({
-      get: ((handle: Parameters<ReadContext['get']>[0]) =>
-        active().segment.get(handle as never)) as ReadContext['get'],
-      set(state, value) {
-        active().segment.set(state, value);
-      },
-      now() {
-        active();
-        return host.now();
-      },
-      await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
-        active();
-        const { declaration, builtin } = externs.get(command);
-        if (!isTaskDeclaration(declaration))
-          throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
-        return makeRequest(command, declaration, builtin, values);
-      },
-    });
+    const context = createTaskContext(
+      host,
+      name,
+      () => active(),
+      () => active().segment,
+      makeRequest
+    );
 
-    const previous = jobs.values().next().value;
-    jobs.add(job);
-    if (policy === 'latest' && previous) {
-      jobs.delete(previous);
-      previous.end(superseded);
-    }
-    if (jobs.has(job) && (policy !== 'serial' || !previous)) job.begin();
+    lifecycle.addJob(job);
   }
-
-  return {
-    handle: createHandle({}) as TaskHandle<A, R>,
-    start(afterCommit, args, settled) {
-      const epoch = view;
-      afterCommit(() => admit(epoch, args, settled));
-    },
-    cancel(afterCommit) {
-      const epoch = view;
-      afterCommit(() => {
-        if (eligible(epoch)) stop(cancelled);
-      });
-    },
-    bindView(signal) {
-      if (disposed || view === signal) return;
-      view?.removeEventListener('abort', endView);
-      view = signal?.aborted ? undefined : signal;
-      view?.addEventListener('abort', endView, { once: true });
-      retireViews();
-    },
-    dispose() {
-      disposed = true;
-      view?.removeEventListener('abort', endView);
-      view = undefined;
-      stop(ownerEnded);
-    },
-  };
+  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, admit);
+  return lifecycle.group;
 }
 
 interface AsyncRequest {
@@ -626,59 +714,13 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
   execute: (task: TaskContext, ...args: A) => Promise<R>,
   lifetime: 'instance' | 'view'
 ): TaskGroup<A, R> {
-  type Job = {
-    epoch: AbortSignal | undefined;
-    begin(): void;
-    end(outcome: TaskOutcome<R>): void;
-  };
-  let jobs = new Set<Job>();
-  let disposed = false;
-  const viewOwned = lifetime === 'view';
-  let view: AbortSignal | undefined;
-  let usesView = viewOwned;
-
-  function eligible(epoch: AbortSignal | undefined): boolean {
-    if (disposed) return false;
-    if (!epoch) return !viewOwned;
-    return !usesView || (epoch === view && !epoch.aborted);
-  }
-
-  function stop(reason: Retirement): void {
-    if (!jobs.size) return;
-    const retired = jobs;
-    jobs = new Set();
-    for (const job of retired) job.end(reason);
-  }
-
-  function retireViews(): void {
-    if (!usesView || !jobs.size) return;
-    const head = jobs.values().next().value;
-    const retired: Job[] = [];
-    for (const job of jobs) {
-      if (eligible(job.epoch)) continue;
-      jobs.delete(job);
-      retired.push(job);
-    }
-    const next =
-      policy === 'serial' && head && !jobs.has(head) ? jobs.values().next().value : undefined;
-    for (const job of retired) job.end(ownerEnded);
-    if (next && jobs.has(next)) next.begin();
-  }
-
-  function endView(): void {
-    view = undefined;
-    retireViews();
-  }
-
+  let lifecycle: ReturnType<typeof createTaskLifecycle<A, R>>;
   function admit(
     epoch: AbortSignal | undefined,
     args: A,
     settled?: (o: TaskOutcome<R>) => void
   ): void {
-    if (!eligible(epoch)) {
-      if (settled !== undefined) queueMicrotask(() => settled(ownerEnded));
-      return;
-    }
+    if (lifecycle.rejectIneligible(epoch, settled)) return;
     let turn: AsyncTurn | undefined;
     let pendingTurn: AsyncTurn | undefined;
     let waiting: AsyncRequest | undefined;
@@ -687,7 +729,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
     let bodyValue: R | undefined;
     let bodyError: unknown;
 
-    const job: Job = {
+    const job: TaskJob<R> = {
       epoch,
       begin: () => startInitialSegment(),
       end(outcome) {
@@ -703,8 +745,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
           request.rejectPublic(outcome.status === 'failed' ? outcome.error : outcome);
           request.controller.abort(outcome.status === 'failed' ? outcome.error : outcome);
         }
-        if (settled !== undefined) queueMicrotask(() => settled(outcome));
-        if (outcome.status === 'failed') queueMicrotask(() => host.report(outcome.error));
+        notifyJobSettled(host, settled, outcome);
         const closing = heldTurn ?? activeTurn;
         if (closing !== undefined) {
           try {
@@ -716,19 +757,11 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
       },
     };
 
-    function finish(outcome: TaskOutcome<R>): void {
-      if (!jobs.delete(job)) return;
-      const next = policy === 'serial' ? jobs.values().next().value : undefined;
-      job.end(outcome);
-      if (next && jobs.has(next)) next.begin();
-    }
-
-    function fail(error: unknown): void {
-      finish({ status: 'failed', error });
-    }
+    const finish = (outcome: TaskOutcome<R>) => lifecycle.finish(job, outcome);
+    const fail = (error: unknown) => lifecycle.fail(job, error);
 
     function active(): AsyncTurn {
-      if (turn === undefined || !jobs.has(job) || !eligible(epoch))
+      if (turn === undefined || !lifecycle.jobs.has(job) || !lifecycle.eligible(epoch))
         throw new Error(`[Core] ${name} has no active task segment`);
       return turn;
     }
@@ -796,8 +829,8 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
       }
       current.release();
       settlePublic();
-      if (!jobs.has(job)) return;
-      if (!eligible(epoch)) {
+      if (!lifecycle.jobs.has(job)) return;
+      if (!lifecycle.eligible(epoch)) {
         finish(ownerEnded);
         return;
       }
@@ -815,8 +848,8 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
     function enqueueResumedTurn(request: AsyncRequest, value: unknown, throwing: boolean): void {
       try {
         host.enqueue((release) => {
-          if (!jobs.has(job)) return release();
-          if (!eligible(epoch)) {
+          if (!lifecycle.jobs.has(job)) return release();
+          if (!lifecycle.eligible(epoch)) {
             finish(ownerEnded);
             return release();
           }
@@ -843,8 +876,8 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
     function startInitialSegment(): void {
       try {
         host.enqueue((release) => {
-          if (!jobs.has(job)) return release();
-          if (!eligible(epoch)) {
+          if (!lifecycle.jobs.has(job)) return release();
+          if (!lifecycle.eligible(epoch)) {
             finish(ownerEnded);
             return release();
           }
@@ -874,7 +907,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
             (value) => {
               bodySettled = true;
               bodyValue = value;
-              if (!jobs.has(job) || pendingTurn !== undefined) return;
+              if (!lifecycle.jobs.has(job) || pendingTurn !== undefined) return;
               if (waiting !== undefined) {
                 fail(new Error(`[Core] ${name} returned before its pending task command`));
                 return;
@@ -885,7 +918,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
               bodySettled = true;
               bodyRejected = true;
               bodyError = error;
-              if (!jobs.has(job) || pendingTurn !== undefined) return;
+              if (!lifecycle.jobs.has(job) || pendingTurn !== undefined) return;
               fail(error);
             }
           );
@@ -902,7 +935,7 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
               return;
             }
             release();
-            if (jobs.has(job) && eligible(epoch)) issue(request);
+            if (lifecycle.jobs.has(job) && lifecycle.eligible(epoch)) issue(request);
             else finish(ownerEnded);
             return;
           }
@@ -962,89 +995,25 @@ function createAsyncTaskGroup<A extends readonly unknown[], R>(
         rejectInternal,
         resolvePublic,
         rejectPublic,
-        invoke: (signal: AbortSignal) => {
-          if (builtin !== undefined) return builtin.invoke(host, signal, ...values);
-          const invoke =
-            host.target !== undefined &&
-            declaration.targets.includes(host.target) &&
-            host.bind(command, declaration);
-          if (!invoke)
-            throw new Error(
-              `[Core] extern-unbound: ${declaration.name} on ${host.target ?? 'unbound'}`
-            );
-          signal.throwIfAborted();
-          return invoke(signal, ...values);
-        },
+        invoke: externInvoke(host, command, declaration, builtin, values),
       };
       waiting = request;
-      if (builtin?.lifetime === 'view') {
-        if (!epoch) {
-          finish(ownerEnded);
-          throw ownerEnded;
-        }
-        if (!usesView) {
-          usesView = true;
-          retireViews();
-          if (!jobs.has(job)) throw ownerEnded;
-        }
-      }
+      lifecycle.applyBuiltinLifetime(builtin, epoch, job);
       return internalPromise;
     }
 
-    const context = Object.freeze<TaskContext>({
-      get: ((handle: Parameters<ReadContext['get']>[0]) =>
-        ensureSegment(active()).get(handle as never)) as ReadContext['get'],
-      set(state, value) {
-        ensureSegment(active()).set(state, value);
-      },
-      now() {
-        active();
-        return host.now();
-      },
-      await<B extends readonly unknown[], T>(command: TaskExtern<B, T>, ...values: B): Promise<T> {
-        active();
-        const { declaration, builtin } = externs.get(command);
-        if (!isTaskDeclaration(declaration))
-          throw new TypeError(`[Core] ${name} requires a declared asynchronous task command`);
-        return makeRequest(command, declaration, builtin, values);
-      },
-    });
+    const context = createTaskContext(
+      host,
+      name,
+      () => active(),
+      () => ensureSegment(active()),
+      makeRequest
+    );
 
-    const previous = jobs.values().next().value;
-    jobs.add(job);
-    if (policy === 'latest' && previous) {
-      jobs.delete(previous);
-      previous.end(superseded);
-    }
-    if (jobs.has(job) && (policy !== 'serial' || !previous)) job.begin();
+    lifecycle.addJob(job);
   }
-
-  return {
-    handle: createHandle({}) as TaskHandle<A, R>,
-    start(afterCommit, args, settled) {
-      const epoch = view;
-      afterCommit(() => admit(epoch, args, settled));
-    },
-    cancel(afterCommit) {
-      const epoch = view;
-      afterCommit(() => {
-        if (eligible(epoch)) stop(cancelled);
-      });
-    },
-    bindView(signal) {
-      if (disposed || view === signal) return;
-      view?.removeEventListener('abort', endView);
-      view = signal?.aborted ? undefined : signal;
-      view?.addEventListener('abort', endView, { once: true });
-      retireViews();
-    },
-    dispose() {
-      disposed = true;
-      view?.removeEventListener('abort', endView);
-      view = undefined;
-      stop(ownerEnded);
-    },
-  };
+  lifecycle = createTaskLifecycle<A, R>(policy, lifetime, admit);
+  return lifecycle.group;
 }
 
 /** One declaration in one logical owner. All groups in a domain use the same host queue. */
