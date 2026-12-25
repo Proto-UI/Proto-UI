@@ -41,7 +41,6 @@ const demo: DemoSpec = {
                   kind: 'proto' as const,
                   prototypeId: 'liquid-glass-tooltip-content',
                   ref: `lgSideContent-${side}`,
-                  previewTheme: 'portal',
                   props: { side, align: 'center' },
                   children: ['Add to library'],
                 },

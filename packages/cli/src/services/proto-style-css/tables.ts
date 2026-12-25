@@ -54,6 +54,7 @@ export const colorVars = new Set([
   'fill-pressed',
   'primary-ink',
   'primary-strong',
+  'primary-bar',
   'destructive-strong',
   'strong-foreground',
   'segmented',

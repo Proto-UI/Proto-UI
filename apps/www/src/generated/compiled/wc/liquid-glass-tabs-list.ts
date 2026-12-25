@@ -54,7 +54,7 @@ export { LIQUID_GLASS_TABS_LIST_VARIANT };
 const Base_tabsDomain = createElementContext<PartDomain<Base_tabsParts>>("Base_tabsDomain");
 const Liquid_glass_barDomain = createElementContext<PartDomain<Liquid_glass_barParts>>("Liquid_glass_barDomain");
 type LiquidGlassTabsListAppearance = ("default" | "underline");
-type LiquidGlassTabsListVariant = ("default" | "line");
+type LiquidGlassTabsListVariant = ("default" | "line" | "bar");
 type LiquidGlassTabsListMaterial = ("auto" | "opaque");
 type LiquidGlassTabsListProminence = ("regular" | "prominent");
 type LiquidGlassTabsListOrientation = ("horizontal" | "vertical");
@@ -86,7 +86,7 @@ type Data4 = {
     readonly variant: string;
 };
 function answers(appearance_2: string, variant_2: string, liquidGlassBarHeld_2: boolean): boolean {
-    return liquidGlassBarHeld_2 && appearance_2 === "default" && variant_2 === "default";
+    return liquidGlassBarHeld_2 && appearance_2 === "default" && variant_2 !== "line";
 }
 export interface LiquidGlassTabsListProjection {
     readonly orientation: string;
@@ -335,7 +335,7 @@ class LiquidGlassTabsList extends HTMLElement {
         };
         const $accepted = fallbackInputs(($prev?: unknown) => ({
             appearance: readFallbackEnum(this.#has_appearance, this.#in_appearance, prevProp($prev, "appearance"), "default", ["default", "underline"]),
-            variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "line"]),
+            variant: readFallbackEnum(this.#has_variant, this.#in_variant, prevProp($prev, "variant"), "default", ["default", "line", "bar"]),
             material: readFallbackEnum(this.#has_material, this.#in_material, prevProp($prev, "material"), "auto", ["auto", "opaque"]),
             prominence: readFallbackEnum(this.#has_prominence, this.#in_prominence, prevProp($prev, "prominence"), "regular", ["regular", "prominent"]),
             orientation: this.#in_orientation as unknown === undefined ? "horizontal" : readEnum(this.#in_orientation, ["horizontal", "vertical"], "LiquidGlassTabsList.orientation"),
@@ -349,14 +349,14 @@ class LiquidGlassTabsList extends HTMLElement {
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
-        let preference_reducedMotion: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
+        let preference_reducedMotion: string = "unknown";
         let orientation: string = $initialInputs.orientation;
         let a11yLabel: string = $initialInputs.a11yLabel;
         let liquidGlassBarHeld: boolean = false;
         const $focusRoving = createRegisteredFocusRovingProvider();
-        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.contrast", "preference.forcedColors"]);
+        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -496,17 +496,17 @@ class LiquidGlassTabsList extends HTMLElement {
             readText(value1, "LiquidGlassTabsList.publishPreferences.value1");
             readText(value2, "LiquidGlassTabsList.publishPreferences.value2");
             return dispatchAction($owner, () => {
-                let preference_reducedMotion_2: string = preference_reducedMotion;
                 let preference_contrast_2: string = preference_contrast;
                 let preference_forcedColors_2: string = preference_forcedColors;
-                preference_reducedMotion_2 = value0;
-                preference_contrast_2 = value1;
-                preference_forcedColors_2 = value2;
-                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
-                    $invalidate();
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                preference_contrast_2 = value0;
+                preference_forcedColors_2 = value1;
+                preference_reducedMotion_2 = value2;
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate();
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
                     $invalidate();
                 $publishMotion();
                 return;
@@ -571,11 +571,11 @@ class LiquidGlassTabsList extends HTMLElement {
             $part_fam_1.attach(_root_2, $signal, { hold: () => observeNativeAction(holdBar()) });
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
-            $geometry.publishInputs($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "regular", $inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
+            $geometry.publishInputs($inputs.appearance === "default" && ($inputs.variant === "default" && $inputs.prominence === "regular" || $inputs.variant === "bar") && $inputs.material === "auto", $inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent", $inputs.preferenceSource, $inputs.materialProvider);
             $material.attach($geometry, _root_2, $signal, { version: 2, shape: { kind: "rounded-rect", geometry: "style" }, source: { kind: "in-app-backdrop" }, fallback: { fill: "style", foreground: "style" } }, () => {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
-                if ($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "regular") {
+                if ($inputs.appearance === "default" && ($inputs.variant === "default" && $inputs.prominence === "regular" || $inputs.variant === "bar") && $inputs.material === "auto") {
                     $candidates.push({ intent: "liquid-glass", variant: "regular" });
                 }
                 if ($inputs.appearance === "default" && $inputs.variant === "default" && $inputs.material === "auto" && $inputs.prominence === "prominent") {
@@ -623,8 +623,15 @@ class LiquidGlassTabsList extends HTMLElement {
                 else if (orientation === "vertical")
                     $t.push(..."flex min-w-0 shrink-0 h-auto flex-col items-stretch justify-start gap-2 border-0 rounded-none bg-transparent p-0 text-muted-foreground shadow-none".split(" "));
             }
+            if ($renderInputs.appearance === "default") {
+                if ($renderInputs.variant === "bar") {
+                    $t.push(..."inline-flex box-border w-fit max-w-full items-center rounded-full bg-secondary px-2 py-1 font-sans text-secondary-foreground shadow-xl".split(" "));
+                    if (preference_contrast === "more" || preference_forcedColors === "active")
+                        $t.push("border", "border-muted-foreground");
+                }
+            }
             this.#sync?.();
-            const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "regular", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
+            const $rendered: readonly unknown[] = [$renderInputs.appearance === "default" && ($renderInputs.variant === "default" && $renderInputs.prominence === "regular" || $renderInputs.variant === "bar") && $renderInputs.material === "auto", $renderInputs.appearance === "default" && $renderInputs.variant === "default" && $renderInputs.material === "auto" && $renderInputs.prominence === "prominent", this.#in_preferenceSource, this.#in_materialProvider];
             $geometry.land();
             this.#hostRoot.classes(mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "LiquidGlassTabsList.styleProjection")?.(Object.freeze({

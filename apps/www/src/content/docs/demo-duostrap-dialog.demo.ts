@@ -26,13 +26,11 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-content',
             ref: 'content',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'proto',
@@ -65,7 +63,12 @@ const demo: DemoSpec = {
                         kind: 'box',
                         className: 'flex items-center justify-between border-b border-border pb-2',
                         children: [
-                          { kind: 'box', tag: 'span', className: 'font-semibold', children: ['Name'] },
+                          {
+                            kind: 'box',
+                            tag: 'span',
+                            className: 'font-semibold',
+                            children: ['Name'],
+                          },
                           { kind: 'box', tag: 'span', children: ['Pedro Duarte'] },
                         ],
                       },
@@ -73,7 +76,12 @@ const demo: DemoSpec = {
                         kind: 'box',
                         className: 'flex items-center justify-between',
                         children: [
-                          { kind: 'box', tag: 'span', className: 'font-semibold', children: ['Username'] },
+                          {
+                            kind: 'box',
+                            tag: 'span',
+                            className: 'font-semibold',
+                            children: ['Username'],
+                          },
                           { kind: 'box', tag: 'span', children: ['@peduarte'] },
                         ],
                       },

@@ -36,14 +36,9 @@
     --site-motion-leave: 100ms;
     --site-motion-move: 200ms;
   }
-
-  /* Moving between pages crossfades. The header and sidebar look the same on
-     both pages, so only the content appears to change. */
-  @view-transition {
-    navigation: auto;
-  }
 }
 
+/* The page crossfade. ThemeProvider.astro turns it on inside the document. */
 ::view-transition {
   pointer-events: none;
 }

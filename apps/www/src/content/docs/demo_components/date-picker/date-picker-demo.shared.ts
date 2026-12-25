@@ -123,7 +123,6 @@ function buildPickerNode(options: DatePickerInstanceOptions): DemoNode {
         kind: 'proto',
         prototypeId: proto('date-picker-content'),
         ref: `${refPrefix}-content`,
-        previewTheme: 'portal',
         props: {
           side: 'bottom',
           align: 'start',

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs';
 import type { Browser, Page } from 'playwright-core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import {
@@ -13,6 +14,7 @@ import { revealHeaderPreferences } from './site-header-browser';
 const DOCS = '/zh-cn/ui-libraries/shadcn/button/';
 const DIALOG = '/zh-cn/ui-libraries/shadcn/dialog/';
 const HOME = '/en/';
+const QUICK_START = '/zh-cn/start-here/quick-start/';
 const LABELS = { wc: 'Web Components', react: 'React', vue: 'Vue', vue2: 'Vue 2' } as const;
 // A bound for a loaded machine; these cases check what happens, not how fast.
 const SOON = { timeout: 15_000 };
@@ -243,4 +245,203 @@ it('changes library and theme on a phone and keeps the theme on the next page', 
     },
     { viewport: { width: 390, height: 844 } }
   );
+}, 60_000);
+
+it('copies the whole code of a sample', async () => {
+  await visit(
+    QUICK_START,
+    async (page) => {
+      const sample = page.locator('#quick-start-cli-help');
+      const code = await sample.locator('code').first().getAttribute('data-raw-code');
+      expect(code).toBeTruthy();
+      await sample.locator('[data-demo-ref="copy-button"]').click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), SOON).toBe(code);
+    },
+    { permissions: ['clipboard-read', 'clipboard-write'] }
+  );
+}, 60_000);
+
+it('shows the files of the framework a reader picks', async () => {
+  await visit(QUICK_START, async (page) => {
+    const example = page.locator('[data-code-example]').first();
+    const panel = example.locator('[data-code-host-panel]:visible');
+    await example
+      .locator('[data-code-example-projected-tab][data-code-host-name="Vue 2"]:visible')
+      .click();
+    await expect.poll(() => panel.getAttribute('data-code-host'), SOON).toBe('vue2');
+    const code = panel.locator('[data-code-file-panel]:visible code[data-raw-code]');
+    expect(await code.getAttribute('data-raw-code')).toContain('../proto-ui/components/vue2');
+    await panel
+      .locator('[data-code-tree-path="button.proto.ts"] [data-code-tree-label]')
+      .first()
+      .click();
+    const source = readFileSync('packages/prototypes/shadcn/src/button/button.proto.ts', 'utf8');
+    await expect
+      .poll(async () => (await code.getAttribute('data-raw-code'))?.trim(), SOON)
+      .toBe(source.trim());
+  });
+}, 60_000);
+
+it('lists every generated file without JavaScript on a phone', async () => {
+  await visit(
+    QUICK_START,
+    async (page) => {
+      const files = page.locator('[data-cli-generated-files]');
+      const links = await files.locator('a[data-code-file-path]').all();
+      expect(links.length).toBeGreaterThan(1);
+      for (const link of links) {
+        await link.click();
+        const file = files.locator(`[id="${await link.getAttribute('aria-controls')}"] code`);
+        expect(await file.isVisible()).toBe(true);
+        expect(await file.innerText()).not.toBe('');
+      }
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    },
+    { javaScriptEnabled: false, viewport: { width: 390, height: 844 } }
+  );
+}, 60_000);
+
+it('shows the text and the chosen theme before its scripts arrive, and stays in place', async () => {
+  const context = await browser.newContext({
+    colorScheme: 'light',
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    await page.addInitScript(() => localStorage.setItem('starlight-theme', 'dark'));
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() === 'script') await held;
+      await route.continue();
+    });
+    await page.goto(`${baseUrl}${QUICK_START}`, { waitUntil: 'commit' });
+    const places = () =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return ['h1', 'main h2'].map((name) =>
+          Math.round(document.querySelector(name)!.getBoundingClientRect().top + scrollY)
+        );
+      });
+    await page.locator('main h2').first().waitFor();
+    expect(await page.locator('[data-copy-view="ready"]').count()).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    const before = await places();
+    release();
+    await page.locator('[data-copy-view="ready"]').first().waitFor({ timeout: 45_000 });
+    await page.locator('[data-site-menu-ready]').first().waitFor({ state: 'attached' });
+    for (const [index, top] of (await places()).entries())
+      expect(Math.abs(top - before[index]!)).toBeLessThanOrEqual(1);
+  } finally {
+    release();
+    await context.close();
+  }
+}, 90_000);
+
+it('scrolls the page over a short code sample, and the list of contents on its own', async () => {
+  await visit(
+    QUICK_START,
+    async (page) => {
+      await page.locator('[data-copy-view="ready"]').first().waitFor();
+      const y = () => page.evaluate(() => scrollY);
+      const sample = page.locator('#quick-start-cli-help pre').first();
+      await sample.scrollIntoViewIfNeeded();
+      await sample.hover();
+      const start = await y();
+      await page.mouse.wheel(0, 200);
+      await expect.poll(y, SOON).toBeGreaterThan(start + 100);
+
+      await page.goto(`${baseUrl}/zh-cn/build/contracts-and-tests/`);
+      await page.locator('.right-sidebar a[data-site-link-enhanced]').first().waitFor();
+      const contents = page.locator('.right-sidebar-container');
+      const scrolled = () => contents.evaluate((node) => node.scrollTop);
+      await contents.hover();
+      const rest = await y();
+      const listed = await scrolled();
+      await page.mouse.wheel(0, 40);
+      await expect.poll(scrolled, SOON).toBeGreaterThan(listed);
+      expect(await y()).toBe(rest);
+    },
+    { viewport: { width: 1920, height: 360 } }
+  );
+}, 60_000);
+
+it('keeps a navigation group open after a reload when the reader opened it', async () => {
+  await visit(DOCS, async (page) => {
+    const ready = () =>
+      page.locator('[data-site-sidebar-policy-epoch]').first().waitFor({ state: 'attached' });
+    await ready();
+    const id = await page
+      .locator('details[data-site-sidebar-managed="true"]:not([open]):visible')
+      .first()
+      .getAttribute('data-site-sidebar-group');
+    const group = page.locator(`details[data-site-sidebar-group=${JSON.stringify(id)}]`);
+    await group.locator(':scope > summary').press('Enter');
+    expect(await group.getAttribute('open')).not.toBeNull();
+    await page.reload();
+    await ready();
+    expect(await group.getAttribute('open')).not.toBeNull();
+  });
+}, 60_000);
+
+it('fits the homepage and a long page on a small phone with text at double size', async () => {
+  await visit(
+    HOME,
+    async (page) => {
+      for (const route of [HOME, QUICK_START]) {
+        await page.goto(`${baseUrl}${route}`);
+        if (route === HOME) await homeReady(page, 'wc');
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        await expect.poll(() => overflow(page), { ...SOON, message: route }).toBeLessThanOrEqual(0);
+      }
+    },
+    { viewport: { width: 320, height: 640 } }
+  );
+}, 90_000);
+
+it('lets a reader select a heading by dragging, but not the label of an action', async () => {
+  await visit(HOME, async (page) => {
+    await homeReady(page, 'wc');
+    const drag = async (selector: string) => {
+      await page.evaluate(() => getSelection()!.removeAllRanges());
+      const box = (await page.locator(selector).first().boundingBox())!;
+      await page.mouse.move(box.x + 4, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2, { steps: 8 });
+      await page.mouse.up();
+      return page.evaluate(() => getSelection()!.toString().trim());
+    };
+    expect(await drag('h1')).not.toBe('');
+    expect(await drag('#homepage-hero-actions a[data-site-link-enhanced]')).toBe('');
+  });
+}, 60_000);
+
+it('changes the language by keyboard, stays on the page and fades to it', async () => {
+  await visit(DOCS, async (page) => {
+    await page.addInitScript(() =>
+      addEventListener('pagereveal', (event) => {
+        document.documentElement.dataset.faded = String(
+          !!(event as PageRevealEvent).viewTransition
+        );
+      })
+    );
+    const root = page.locator('[data-docs-site-header] [data-language-select-root]');
+    await expect
+      .poll(() => root.getAttribute('data-language-select-initialized'), SOON)
+      .toBe('true');
+    const select = root.locator('[role="combobox"]');
+    if (!(await select.isVisible()))
+      await page.locator('[data-docs-site-header] [data-site-menu-button]').press('Enter');
+    await select.press('ArrowDown');
+    const focused = () => page.locator('[role="option"]:focus').textContent();
+    await expect.poll(focused, SOON).toContain('简体中文');
+    await page.keyboard.press('Home');
+    await expect.poll(focused, SOON).toContain('English');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(`${baseUrl}${DOCS.replace('zh-cn', 'en')}`);
+    expect(await page.evaluate(() => document.documentElement.lang)).toBe('en');
+    expect(await page.evaluate(() => document.documentElement.dataset.faded)).toBe('true');
+    await page.goto(`${baseUrl}/`);
+    await page.waitForURL(`${baseUrl}/en/`);
+  });
 }, 60_000);

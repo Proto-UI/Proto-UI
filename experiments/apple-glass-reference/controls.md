@@ -257,6 +257,20 @@ A bar answers as one body, whichever of its parts is held. The numbers are from 
 
 The toolbar and the tab bar of the demos have other sizes, 158 x 48 and 366 x 44, so they do not grow by the same height. A held icon of the group fades to 0.14 at once. The icon of a held tab does not fade: the selected part becomes clear glass, grows from 94 x 54 to 115 x 74.5 and follows the finger. Ours does not do that yet.
 
+The tab bar at rest, from the stills in the iOS 26.2 simulator over plain white and black, against `variant="bar"` of Liquid Glass Tabs in Chromium over the same grounds:
+
+| Tab bar at rest | Apple | Ours |
+| --- | --- | --- |
+| Bar, three tabs | 278 x 62 in the stills, 274 x 62 in the recording | 274 x 62 |
+| Tab, distance to the next | 96.7 x 54, 86.7 in the stills; 94 x 54, 86 in the recording | 94 x 54, 86 |
+| Middle of icon / label from the middle of the tab | -7 / +14 | -7 / +13 |
+| Glass, light / dark | 253 / 19 | 252 / 19 |
+| Selected fill, light / dark | 235 / 53 | 234 / 52 |
+| Selected ink, light / dark | #007ef5 / #1bacff | the same, as `primary-bar` |
+| Other ink, light / dark | 25 / 243 | 0 / 243 |
+
+The two captures give different widths and the reason is unknown. No still of Apple's bar lies over a picture, so ours over one is not compared.
+
 An open menu keeps its size while a row is held. The menu of the recording is 250 x 146. All its labels go paler and the held row turns grey. The table compares it with ours:
 
 | Open menu, held | Apple | Ours |

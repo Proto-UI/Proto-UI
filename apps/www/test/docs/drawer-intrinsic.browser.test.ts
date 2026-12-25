@@ -13,8 +13,7 @@ import { RUNTIMES, chromeExecutable, startServer, stopServer } from '../helpers/
 
 type Family = 'base' | 'shadcn' | 'brutalist';
 const families: Family[] = ['base', 'shadcn', 'brutalist'];
-const output =
-  process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-intrinsic');
+const output = process.env.PUI_FEATURE_EVIDENCE_DIR ?? path.join(tmpdir(), 'pui-drawer-intrinsic');
 const routeFor = (family: Family) =>
   `/en/ui-libraries/${family === 'brutalist' ? 'brutalist/components' : family}/drawer/`;
 const revision = execFileSync('git', ['rev-parse', 'HEAD']).toString().trim();
@@ -286,7 +285,6 @@ async function mount(page: Page, options: Options) {
       prototypeId: `${options.family}-drawer-${part}`,
       ref: `intrinsic-${part}`,
       props,
-      ...(part === 'content' && options.family !== 'base' ? { previewTheme: 'portal' } : {}),
       children,
     });
     const props: Record<string, unknown> = {

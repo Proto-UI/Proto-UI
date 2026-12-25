@@ -22,13 +22,11 @@ export default {
             kind: 'proto',
             prototypeId: 'brutalist-alert-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'brutalist-alert-dialog-content',
             ref: 'content',
-            previewTheme: 'portal',
             props: { size: 'sm' },
             children: [
               {
@@ -43,9 +41,7 @@ export default {
                   {
                     kind: 'proto',
                     prototypeId: 'brutalist-alert-dialog-description',
-                    children: [
-                      'Do you want to allow the USB accessory to connect to this device?',
-                    ],
+                    children: ['Do you want to allow the USB accessory to connect to this device?'],
                   },
                 ],
               },

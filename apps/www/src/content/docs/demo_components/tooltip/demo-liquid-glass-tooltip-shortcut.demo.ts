@@ -24,7 +24,6 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'liquid-glass-tooltip-content',
             ref: 'lgShortcutContent',
-            previewTheme: 'portal',
             props: { side: 'top', align: 'center' },
             children: [
               'Save Changes',

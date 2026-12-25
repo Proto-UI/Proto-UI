@@ -22,13 +22,11 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'liquid-glass-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'liquid-glass-dialog-content',
             ref: 'content',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'box',

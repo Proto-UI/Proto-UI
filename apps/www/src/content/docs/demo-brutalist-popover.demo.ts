@@ -30,7 +30,6 @@ export default {
             kind: 'proto',
             prototypeId: 'brutalist-popover-content',
             ref: 'content',
-            previewTheme: 'portal',
             className: 'w-80',
             children: [
               {

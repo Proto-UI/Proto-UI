@@ -1,13 +1,14 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { BAR_PRESS, BAR_RELEASE, asHeldBar } from '../held-bar.proto';
 import { asTabsList, type TabsListProps } from '@proto.ui/prototypes-base/tabs';
+import { EDGE } from '../overlay-surface';
 import { LIQUID_GLASS_TABS_LIST_VARIANT } from './variant-context';
 
 export { LIQUID_GLASS_TABS_LIST_VARIANT };
 
 export type FamilyTabsListProps = TabsListProps & {
   appearance?: 'default' | 'underline';
-  variant?: 'default' | 'line';
+  variant?: 'default' | 'line' | 'bar';
   material?: 'auto' | 'opaque';
   prominence?: 'regular' | 'prominent';
 };
@@ -27,7 +28,7 @@ const tabsList = definePrototype({
       },
       variant: {
         type: 'enum',
-        options: ['default', 'line'] as const,
+        options: ['default', 'line', 'bar'] as const,
         default: 'default',
         empty: 'fallback',
       },
@@ -45,6 +46,8 @@ const tabsList = definePrototype({
       },
     });
     const { orientation } = asTabsList();
+    const contrast = def.meta.preference('preference.contrast');
+    const forcedColors = def.meta.preference('preference.forcedColors');
     def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, (read) => ({
       variant: read.get(props.variant),
     }));
@@ -110,6 +113,22 @@ const tabsList = definePrototype({
       ),
     });
 
+    // Apple's tab bar: 62 px high, and three tabs make it 274 px wide.
+    def.rule({
+      when: (read) => read.get(props.appearance) === 'default' && read.get(props.variant) === 'bar',
+      style: tw(
+        'inline-flex box-border w-fit max-w-full items-center rounded-full bg-secondary px-2 py-1 font-sans text-secondary-foreground shadow-xl'
+      ),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(props.variant) === 'bar' &&
+        (read.get(contrast) === 'more' || read.get(forcedColors) === 'active'),
+      style: tw(EDGE),
+    });
+
     // Only the navigation List declares Liquid Glass material; Trigger/Content stay non-glass to avoid glass-on-glass stacking.
     def.view.material({
       source: { kind: 'in-app-backdrop' },
@@ -117,9 +136,9 @@ const tabsList = definePrototype({
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
-        read.get(props.variant) === 'default' &&
-        read.get(props.material) === 'auto' &&
-        read.get(props.prominence) === 'regular',
+        ((read.get(props.variant) === 'default' && read.get(props.prominence) === 'regular') ||
+          read.get(props.variant) === 'bar') &&
+        read.get(props.material) === 'auto',
       material: { intent: 'liquid-glass', variant: 'regular' },
     });
     def.rule({
@@ -136,14 +155,12 @@ const tabsList = definePrototype({
     });
     const { held } = asHeldBar();
     const reducedMotion = def.meta.preference('preference.reducedMotion');
-    const contrast = def.meta.preference('preference.contrast');
-    const forcedColors = def.meta.preference('preference.forcedColors');
     const answers = def.derive(
       'answers',
       (read) =>
         read.get(held) &&
         read.get(props.appearance) === 'default' &&
-        read.get(props.variant) === 'default'
+        read.get(props.variant) !== 'line'
     );
     // Only the bar is a body of glass. A line of tabs has none.
     def.view.motion({

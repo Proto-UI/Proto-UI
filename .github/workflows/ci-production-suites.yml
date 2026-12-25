@@ -75,9 +75,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  production-built-navigation:
-    uses: ./.github/workflows/ci-built-navigation.yml
-
   production-search:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
