@@ -268,6 +268,7 @@ const partCount = 341;
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/select/value',
+  'base/selectable-row/root',
   'base/toggle-group/item',
   'base/toggle-group/root',
   'brutalist/dropdown/trigger',
