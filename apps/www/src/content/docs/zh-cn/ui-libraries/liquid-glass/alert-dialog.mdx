@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操作。浮层面板采用同心圆角（`rounded-3xl`）与透明材质声明，内部胶囊按钮保持高对比度不透明着色以避免玻璃叠玻璃，并在打开时优先聚焦安全的 `Cancel` 按钮。
+Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操作。面板采用 iOS 26 警告框的尺寸：宽 320 px，圆角 34 px，文字左对齐，按钮为 48 px 高的扁平胶囊；打开时优先聚焦安全的 `Cancel` 按钮。
 
 ## 预览
 
@@ -36,15 +36,15 @@ Liquid Glass Alert Dialog 用于需要用户显式确认的重要或破坏性操
 
 ### 材质与层级原则
 
-- **单层浮层玻璃**：`Content` 在打开时声明 `liquid-glass` 材质意图，并配对完整的语义前景/背景回退色；`Mask` 保持普通暗化遮罩，不声明玻璃材质。
-- **避免玻璃叠玻璃**：位于 `Content` 内部的 `Cancel` 与 `Action` 保持不透明或着色胶囊表面，通过 `regular`、`prominent`、`destructive` 明确操作优先级。
-- **材质回退**：通过 `material="opaque"` 可显式退回到不透明表面；在开启“降低透明度”或高对比度系统偏好时由宿主材质提供方自动使用样式回退色。禁用控件使用 `COMMAND_DISABLED`（不降透明度），保持可读性。
+- **单层浮层玻璃**：`Content` 打开时是玻璃，并带有不透明回退色。边缘与阴影由玻璃绘制，因此没有边框。`Mask` 把页面压暗到浅色 80%、深色 52%。
+- **扁平按钮**：`Cancel` 与 `Action` 从不使用玻璃。`regular` 是 Apple 警告框的浅灰填充，`prominent` 用强调色突出一个操作，`destructive` 让文字变红。悬停时不变化，按下时变深。
+- **材质回退**：通过 `material="opaque"` 可显式退回到不透明表面；在开启“降低透明度”或高对比度系统偏好时由宿主材质提供方自动使用样式回退色。高对比度与强制颜色模式会为面板和按钮加上描边。
 
 ## 示例
 
 ### 紧凑尺寸（Small）
 
-设置 `size="sm"` 呈现紧凑居中的确认弹窗。
+设置 `size="sm"` 呈现 272 px 宽的紧凑面板。
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-alert-dialog-small"

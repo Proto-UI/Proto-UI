@@ -34,7 +34,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex justify-end',
+                className: 'grid',
                 children: [
                   {
                     kind: 'proto',
@@ -75,7 +75,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex justify-end',
+                className: 'grid',
                 children: [
                   {
                     kind: 'proto',
@@ -116,7 +116,7 @@ export default {
               },
               {
                 kind: 'box',
-                className: 'flex justify-end',
+                className: 'grid',
                 children: [
                   {
                     kind: 'proto',

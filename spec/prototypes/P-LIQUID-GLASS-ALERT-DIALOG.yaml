@@ -14,7 +14,7 @@ criteria:
       en: Invoke asAlertDialog* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-ALERT-DIALOG-VISUAL
     text:
-      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Commands keep the family control recipe and Title/Description carry section typography; Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root is semantic-only; Content is the governed functional material owner while open and Mask owns dimming. Sizes follow Apple's iOS 26 alert: a 320px panel with 34px corners and no border, left-aligned text at 17/22 semibold and 15/20, and flat 48px capsules 16px from the edge that never carry glass. The mask dims the page to 80 percent in light and 52 percent in dark. Commands have no hover recipe; pressing darkens the fill. Base keeps controlled open, dismissal and admission. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-ALERT-DIALOG-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.

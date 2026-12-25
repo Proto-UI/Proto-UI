@@ -9,7 +9,7 @@ import SpecEntityLinks from '@/components/SpecEntityLinks.astro';
 import CodeExample from '@/components/CodeExample.astro';
 import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
-Liquid Glass Dialog builds on [Base Dialog](../../base/dialog/) with a floating `liquid-glass` sheet surface, subtle inset rim highlight, concentric pill actions, fluid presence transitions, and automatic opaque fallbacks for reduced-transparency and high-contrast environments.
+Liquid Glass Dialog builds on [Base Dialog](../../base/dialog/) with a panel of glass that has the corners, type and commands of an iOS 26 alert, presence transitions, and automatic opaque fallbacks for reduced-transparency and high-contrast environments.
 
 ## Preview
 
@@ -51,9 +51,9 @@ LiquidGlassDialogRoot
 
 ### Material and accessibility guidelines
 
-- **Never stack glass-on-glass**: Only `Content` declares `liquid-glass` material; inner `Close` pill buttons remain crisp non-glass surfaces so contrast and hierarchy stay legible.
-- **Prominence hierarchy & concentric radii**: `Trigger` supports `regular` and `prominent`; `Close` supports `regular`, `prominent`, and `destructive`. `rounded-full` pills nest concentrically within the `rounded-2xl` sheet padding.
-- **Motion & fallbacks**: Enter/leave transitions (200 ms / 150 ms) respect `prefers-reduced-motion`. Disabled controls withdraw elevation rather than dimming opacity, preserving readability under opaque fallback, and `material="opaque"` provides an explicit per-dialog opt-out.
+- **Never stack glass-on-glass**: Only `Content` declares `liquid-glass` material; inner `Close` commands are flat 48 px capsules.
+- **Prominence and corners**: `Trigger` supports `regular` and `prominent`; `Close` supports `regular`, `prominent`, and `destructive`. The panel has 34 px corners, and `Close` sits 16 px from its edge. Neither has a hover state; `Close` darkens while pressed.
+- **Motion & fallbacks**: Enter/leave transitions (200 ms / 150 ms) respect `prefers-reduced-motion`. Disabled commands use an opaque pale pair, and `material="opaque"` provides an explicit per-dialog opt-out.
 
 ## Examples
 

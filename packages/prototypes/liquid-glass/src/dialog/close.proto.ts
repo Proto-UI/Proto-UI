@@ -4,12 +4,17 @@ import {
   type DialogCloseProps,
   type DialogCloseExposes,
 } from '@proto.ui/prototypes-base/dialog';
+import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 import {
-  COMMAND_BLOCKED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_DESTRUCTIVE,
+  FILL_FLAT_PRESSED,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  FLAT_COMMAND,
+} from '../overlay-surface';
 
 export type LiquidGlassDialogCloseProps = DialogCloseProps & {
   prominence?: 'regular' | 'prominent' | 'destructive';
@@ -28,48 +33,57 @@ export default definePrototype<LiquidGlassDialogCloseProps, DialogCloseExposes>(
     });
     def.props.setDefaults({ prominence: 'regular' });
 
-    // Concentric pill inside the rounded-2xl glass sheet; never stacks glass material.
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground shadow-xs outline-none cursor-pointer select-none transition-all'
-      )
-    );
+    def.feedback.style.use(tw(FLAT_COMMAND));
+    def.feedback.style.use(tw(FILL_FLAT));
     def.rule({
       when: (w) => w.prop('prominence').eq('prominent'),
-      intent: (i) =>
-        i.feedback.style.use(tw('border-transparent bg-primary text-primary-foreground shadow-sm')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT)),
     });
     def.rule({
       when: (w) => w.prop('prominence').eq('destructive'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('border-transparent bg-destructive text-destructive-foreground shadow-sm')
-        ),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_DESTRUCTIVE)),
     });
 
     const state = behavior.getState!;
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state('hovered')!).eq(true),
-          w.state(state('pressed')!).eq(false),
-          w.state(state('focusVisible')!).eq(false),
+          w.not(w.prop('prominence').eq('prominent')),
+          w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
     });
     def.rule({
       when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+        w.all(
+          w.prop('prominence').eq('prominent'),
+          w.state(state('pressed')!).eq(true),
+          w.state(state('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     def.rule({
+      when: (w) =>
+        w.all(w.prop('prominence').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
+    });
+    def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED, FILL_DISABLED)),
     });
   },
 });

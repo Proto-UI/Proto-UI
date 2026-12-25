@@ -1,10 +1,15 @@
 import { definePrototype, tw } from '@proto.ui/core';
+import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 import {
-  COMMAND_DISABLED,
-  COMMAND_FOCUS,
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-} from '../interactive-surface';
+  EDGE,
+  FILL_DISABLED,
+  FILL_FLAT,
+  FILL_FLAT_DESTRUCTIVE,
+  FILL_FLAT_PRESSED,
+  FILL_PROMINENT,
+  FILL_PROMINENT_STRONG,
+  FLAT_COMMAND,
+} from '../overlay-surface';
 import {
   asAlertDialogAction,
   type AlertDialogActionExposes,
@@ -12,9 +17,9 @@ import {
 import type { LiquidGlassAlertDialogActionProps, LiquidGlassAlertDialogProminence } from './types';
 
 const FILLS: Record<LiquidGlassAlertDialogProminence, string> = {
-  prominent: 'bg-primary text-primary-foreground border-transparent',
-  regular: 'bg-secondary text-secondary-foreground border-border',
-  destructive: 'bg-destructive text-destructive-foreground border-transparent',
+  prominent: FILL_PROMINENT,
+  regular: FILL_FLAT,
+  destructive: FILL_FLAT_DESTRUCTIVE,
 };
 
 // Family command paint on top of the Liquid Glass Content sheet (no glass-on-glass stacking).
@@ -33,11 +38,7 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     def.props.setDefaults({ variant: 'prominent' });
     const behavior = asAlertDialogAction();
     const state = behavior.getState!;
-    def.feedback.style.use(
-      tw(
-        'inline-flex shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium select-none cursor-pointer shadow-sm min-w-0 max-w-full whitespace-normal wrap-anywhere outline-none'
-      )
-    );
+    def.feedback.style.use(tw(FLAT_COMMAND));
     (Object.keys(FILLS) as LiquidGlassAlertDialogProminence[]).forEach((variant) => {
       def.rule({
         when: (w) => w.prop('variant').eq(variant),
@@ -47,25 +48,42 @@ export default definePrototype<LiquidGlassAlertDialogActionProps, AlertDialogAct
     def.rule({
       when: (w) =>
         w.all(
-          w.state(state('hovered')!).eq(true),
-          w.state(state('pressed')!).eq(false),
-          w.state(state('focusVisible')!).eq(false),
+          w.not(w.prop('variant').eq('prominent')),
+          w.state(state('pressed')!).eq(true),
           w.state(state('disabled')!).eq(false)
         ),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_HOVER)),
+      intent: (i) => i.feedback.style.use(tw(FILL_FLAT_PRESSED)),
     });
     def.rule({
       when: (w) =>
-        w.all(w.state(state('pressed')!).eq(true), w.state(state('disabled')!).eq(false)),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_PRESS)),
+        w.all(
+          w.prop('variant').eq('prominent'),
+          w.state(state('pressed')!).eq(true),
+          w.state(state('disabled')!).eq(false)
+        ),
+      intent: (i) => i.feedback.style.use(tw('bg-primary/80')),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (w) =>
+        w.any(
+          w.meta('preference.contrast').eq('more'),
+          w.meta('preference.forcedColors').eq('active')
+        ),
+      intent: (i) => i.feedback.style.use(tw(EDGE)),
     });
     def.rule({
       when: (w) => w.state(state('focusVisible')!).eq(true),
       intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
     });
     def.rule({
+      when: (w) =>
+        w.all(w.prop('variant').eq('prominent'), w.meta('preference.contrast').eq('more')),
+      intent: (i) => i.feedback.style.use(tw(FILL_PROMINENT_STRONG)),
+    });
+    def.rule({
       when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED)),
+      intent: (i) => i.feedback.style.use(tw(COMMAND_DISABLED, FILL_DISABLED)),
     });
     return behavior.render;
   },

@@ -4,7 +4,7 @@ const demo: DemoSpec = {
   type: 'demo',
   root: {
     kind: 'box',
-    className: 'flex min-w-0 items-start',
+    className: 'flex min-w-0 items-center justify-center',
     children: [
       {
         kind: 'proto',
@@ -50,51 +50,28 @@ const demo: DemoSpec = {
               },
               {
                 kind: 'box',
-                className: 'grid gap-3',
+                className:
+                  'grid rounded-[18px] bg-foreground/10 px-3.5 text-[1.0625rem] leading-[1.375rem]',
                 children: [
-                  {
-                    kind: 'box',
-                    className:
-                      'rounded-xl border border-border bg-background/60 px-3.5 py-2.5 grid gap-0.5',
-                    children: [
-                      {
-                        kind: 'box',
-                        tag: 'span',
-                        className: 'text-xs font-medium text-muted-foreground',
-                        children: ['Name'],
-                      },
-                      {
-                        kind: 'box',
-                        tag: 'span',
-                        className: 'text-sm font-medium',
-                        children: ['Pedro Duarte'],
-                      },
-                    ],
-                  },
-                  {
-                    kind: 'box',
-                    className:
-                      'rounded-xl border border-border bg-background/60 px-3.5 py-2.5 grid gap-0.5',
-                    children: [
-                      {
-                        kind: 'box',
-                        tag: 'span',
-                        className: 'text-xs font-medium text-muted-foreground',
-                        children: ['Username'],
-                      },
-                      {
-                        kind: 'box',
-                        tag: 'span',
-                        className: 'text-sm font-medium',
-                        children: ['@peduarte'],
-                      },
-                    ],
-                  },
-                ],
+                  ['Name', 'Pedro Duarte'],
+                  ['Username', '@peduarte'],
+                ].map(([label, value]) => ({
+                  kind: 'box' as const,
+                  className: 'flex items-center justify-between gap-4 py-3',
+                  children: [
+                    { kind: 'box' as const, tag: 'span', children: [label] },
+                    {
+                      kind: 'box' as const,
+                      tag: 'span',
+                      className: 'text-muted-foreground',
+                      children: [value],
+                    },
+                  ],
+                })),
               },
               {
                 kind: 'box',
-                className: 'flex flex-wrap items-center justify-end gap-2 pt-1',
+                className: 'grid grid-cols-2 gap-2',
                 children: [
                   {
                     kind: 'proto',
@@ -108,7 +85,7 @@ const demo: DemoSpec = {
                     prototypeId: 'liquid-glass-dialog-close',
                     ref: 'save',
                     props: { prominence: 'prominent' },
-                    children: ['Save changes'],
+                    children: ['Save'],
                   },
                 ],
               },

@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asPopoverTitle } from '@proto.ui/prototypes-base/popover/title/proto';
+import { TYPE_HEADLINE } from '../type-scale';
 
 const popoverTitle = definePrototype({
   name: 'liquid-glass-popover-title',
@@ -7,7 +8,7 @@ const popoverTitle = definePrototype({
     asPopoverTitle();
     def.rule({
       when: () => true,
-      style: tw('font-sans text-base font-semibold leading-snug text-secondary-foreground'),
+      style: tw(TYPE_HEADLINE, 'font-sans text-secondary-foreground'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

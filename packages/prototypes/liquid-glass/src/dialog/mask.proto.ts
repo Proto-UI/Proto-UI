@@ -9,7 +9,7 @@ export default definePrototype<DialogMaskProps, DialogMaskExposes>({
   name: 'liquid-glass-dialog-mask',
   setup(def) {
     const behavior = asDialogMask();
-    def.feedback.style.use(tw('fixed inset-0 z-40 bg-black/50 transition-opacity duration-150'));
+    def.feedback.style.use(tw('fixed inset-0 z-40 bg-dim transition-opacity duration-150'));
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 150 });
     def.rule({
       when: (w) =>

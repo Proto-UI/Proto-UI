@@ -14,7 +14,7 @@ criteria:
       en: Invoke asDialogMask() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-DIALOG-MASK-VISUAL
     text:
-      en: 'Dimmed mask presence over the Base overlay; the mask is not a dismissal owner. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Dimmed mask presence over the Base overlay, taking the page to 80 percent in light and 52 percent in dark; the mask is not a dismissal owner. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-DIALOG-MASK-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
