@@ -54,6 +54,18 @@ const RINGS = ['--pui-ring-offset-shadow', '--pui-ring-shadow'].map(
 /** The colours in the value of a shadow. */
 const COLOUR = /#[\da-f]+|[a-z]+\([^()]*\)/gi;
 
+/** How much smaller the lens shows its backdrop while the part has this size, as reading distances. */
+function lensView(
+  candidate: MaterialCandidate | null,
+  size: number
+): readonly [number, number] | undefined {
+  if (candidate?.intent !== 'liquid-glass' || !candidate.minify) return undefined;
+  const { x, y, rest } = candidate.minify;
+  // Fitted to seven pictures of Apple's switch: the height follows the growth, the width half of it.
+  const tall = Math.min(1, Math.max(0.25, (y * (size - 1)) / (1 / rest - 1)));
+  return [1 / (1 - ((1 - x) / (1 - y)) * (1 - tall)), 1 / tall];
+}
+
 /**
  * Paints the glass of one part over the visible canvas of its scene. The picture is the background
  * of the part itself, so no node, event or layout is added. Everything else stays with the ordinary
@@ -343,10 +355,11 @@ function bindDocument(
     }
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
+    const view = lensView(candidate, rect.width / (host.offsetWidth || rect.width));
     const place = inspectCanvasBackdrop(
       host,
       source,
-      glassReach(rect.width, rect.height, variant),
+      glassReach(rect.width, rect.height, variant, view),
       // The lens is there only while a hand holds it. Glass that stays never lies over other glass.
       variant === 'lens'
     );
@@ -426,6 +439,7 @@ function bindDocument(
       dpr: level === 'light' ? Math.min(dpr, 1) : dpr,
       variant,
       zoom: larger,
+      ...(view ? { view } : {}),
       scheme: palette.scheme,
       ...(tinted ? { tint: [fill[0], fill[1], fill[2]] as const } : {}),
     };

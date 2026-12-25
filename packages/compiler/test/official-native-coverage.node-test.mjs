@@ -292,9 +292,14 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 367;
+const partCount = 375;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+    `${library}/accordion/item`,
+    `${library}/accordion/root`,
+    `${library}/accordion/trigger`,
+  ]),
   'base/button/focus-retained-visibility',
   'brutalist/dropdown/trigger',
   'liquid-glass/held-bar',
@@ -302,10 +307,14 @@ const withoutIR = [
   'liquid-glass/surface/root',
   'shadcn/command/input-wrapper',
   'shadcn/dropdown/trigger',
-];
+].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
-  'base/src/collapsible/content.proto.ts',
+  'base/src/accordion/item.proto.ts',
+  'base/src/accordion/root.proto.ts',
+  'base/src/accordion/shared.ts',
+  'base/src/accordion/trigger.proto.ts',
+  'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
   'base/src/fieldset/index.ts',
   'base/src/label/index.ts',

@@ -182,6 +182,7 @@ export const AUTHORING_MOTION_INPUTS = [
   'grow',
   'pull',
   'light',
+  'opacity',
 ] as const;
 
 export type AuthoringMotionInput = (typeof AUTHORING_MOTION_INPUTS)[number];
@@ -193,7 +194,7 @@ export function motionInputError(name: AuthoringMotionInput, value: unknown): st
   if (!Number.isFinite(value)) return 'must be a finite number';
   if (name === 'grow') return undefined;
   if (name === 'scale') return value < 0 ? 'must not be negative' : undefined;
-  if (name === 'pull' || name === 'light')
+  if (name === 'pull' || name === 'light' || name === 'opacity')
     return value < 0 || value > 1 ? 'must be from 0 to 1' : undefined;
   return value <= 0 ? 'must be greater than 0' : undefined;
 }

@@ -1,41 +1,30 @@
-import type { AnatomyFamily, AnatomyPartView } from './anatomy';
+import {
+  delay,
+  type AnatomyPartView,
+  type DelayTask,
+  type FocusEntryHandle,
+  type FocusRequestOptions,
+  type FocusScopeHandle,
+  type OverlayModuleHandle,
+  type OverlayPositionPatch,
+} from '@proto.ui/core';
+import type { FocusScopeOptions, PresenceSample } from '@proto.ui/core/authoring';
+import { getActiveRuntimeDelayContext } from '@proto.ui/core/internal';
 import type {
-  DismissReason,
-  FocusScopeOptions,
-  PresenceSample,
-  ReadContext,
-  ReadHandle,
-  ViewDefinition,
-} from './authoring-types.ts';
-import { delay, type DelayTask } from './delay.ts';
-import type { FocusEntryHandle, FocusRequestOptions, FocusScopeHandle } from './focus';
-import type { DefHandle, RunHandle } from './handles';
-import type { OverlayModuleHandle, OverlayPositionPatch } from './overlay';
+  AuthoringLayer,
+  AuthoringLayerHost,
+  AuthoringLayerInput as InputVal,
+  AuthoringLayerOptions as Options,
+} from '@proto.ui/core/internal';
 import type { PropsBaseType } from '@proto.ui/types';
+import type { OverlayPort } from './types';
 
-type InputVal<T> = T | ReadHandle<T>;
-type Def = DefHandle<PropsBaseType>;
-type Run = RunHandle<PropsBaseType>;
-type OverlayPort = {
-  setViewActive(active: boolean): void;
-  reconcileViewResourcesAfterCallback(): void;
-};
-type Options<K extends 'overlay' | 'positioning' | 'boundary' | 'presence'> = Parameters<
-  ViewDefinition[K]
->[0];
-export type OverlayHost = {
-  def: Def;
-  overlay?: OverlayModuleHandle<PropsBaseType>;
-  port?: OverlayPort;
-  focus?: { scope(): FocusScopeHandle; entry(): FocusEntryHandle };
-  hasRole(family: AnatomyFamily, role: string): boolean;
-  isHandle(value: unknown): boolean;
-  resolve<T extends string | number | boolean>(read: ReadContext, input: InputVal<T>): T;
-  read(): ReadContext;
-  sync(compute: (read: ReadContext) => unknown, apply: (value: unknown) => void): void;
-  run(): Run | undefined;
-  dismissed(options: Options<'boundary'>, reason: DismissReason): void;
-  sampled(options: Options<'presence'>, sample: PresenceSample): void;
+type OverlayHost = AuthoringLayerHost & {
+  overlay: OverlayModuleHandle<PropsBaseType>;
+  port: Pick<
+    OverlayPort,
+    'setViewActive' | 'markPresenceBound' | 'reconcileViewResourcesAfterCallback'
+  >;
 };
 
 const defined = <T extends object>(patch: T): T =>
@@ -46,7 +35,7 @@ const defined = <T extends object>(patch: T): T =>
  * `focusScope` and `presence` declare together. The owner of `open` decides. A dismissal is a
  * request, and the layer stays open until `open` changes.
  */
-export function createOverlaySurface(host: OverlayHost) {
+export function createOverlaySurface(host: OverlayHost): AuthoringLayer {
   const { def, overlay, port } = host;
   let layered = false;
   let open = false;
@@ -59,7 +48,7 @@ export function createOverlaySurface(host: OverlayHost) {
 
   /** What a module takes in setup as it is, or else through `apply` whenever the handle changes. */
   const given = (input: InputVal<boolean> | undefined, apply: (value: boolean) => void) => {
-    if (input === undefined || !host.isHandle(input)) return input as boolean | undefined;
+    if (input === undefined || typeof input === 'boolean') return input;
     host.sync(
       (read) => Boolean(host.resolve(read, input)),
       (next) => apply(next as boolean)
@@ -68,8 +57,8 @@ export function createOverlaySurface(host: OverlayHost) {
   };
   const show = (shown: boolean) => {
     if (layered) {
-      port?.setViewActive(shown);
-      if (shown) port?.reconcileViewResourcesAfterCallback();
+      port.setViewActive(shown);
+      if (shown) port.reconcileViewResourcesAfterCallback();
     }
     host.run()?.lifecycle?.setPresent?.(shown);
   };
@@ -85,12 +74,12 @@ export function createOverlaySurface(host: OverlayHost) {
   };
   const joinScope = () => {
     if (!layered || !scopeOptions || !host.focus) return;
-    scope = host.focus.scope();
+    scope = host.focus.getScope();
     if (scopeOptions.entry === 'manual' || scopeOptions.entry === 'container') return;
     // `first` is the first control inside, or the layer itself when it has none.
     // A layer with only plain controls inside still holds the focus.
     scope.configure({ entryFallback: 'entry', emptyPolicy: 'container' });
-    entry = host.focus.entry();
+    entry = host.focus.getEntry();
     entry.configure({ strategy: 'descendant-first', fallback: 'self', disabled: true });
   };
   const setOpen = (next: boolean) => {
@@ -101,10 +90,10 @@ export function createOverlaySurface(host: OverlayHost) {
       entry?.setDisabled(true);
       // The scope hands the focus back before the closing view goes away.
       scope?.deactivate({ reason: reason() });
-      overlay?.close('controlled.sync');
+      overlay.close('controlled.sync');
     } else {
       entry?.setDisabled(false);
-      overlay?.openOverlay('controlled.sync');
+      overlay.openOverlay('controlled.sync');
     }
     if (!presence) show(next);
     if (next) enter();
@@ -113,21 +102,22 @@ export function createOverlaySurface(host: OverlayHost) {
   return {
     overlay(options: Options<'overlay'>) {
       layered = true;
-      const portal = given(options.portal, (next) => overlay?.setPortal(next)) ?? true;
-      overlay?.configure({ portal, restore: 'none', entry: 'manual' });
+      const portal = given(options.portal, (next) => overlay.setPortal(next)) ?? true;
+      overlay.configure({ portal, restore: 'none', entry: 'manual' });
+      if (presence) port.markPresenceBound();
       const { family } = options;
       const role = options.anchor ?? options.trigger;
       if (role !== undefined) {
         if (!family || !host.hasRole(family, role))
           throw new TypeError(`[Authoring] view.overlay unknown anatomy role ${String(role)}`);
         const anchor = (part: AnatomyPartView | undefined) =>
-          part ? overlay?.registerAnchorPart(part) : overlay?.registerAnchor(null);
+          part ? overlay.registerAnchorPart(part) : overlay.registerAnchor(null);
         def.anatomy?.subscribeParts(family, role, (_run, parts) => anchor(parts[0]));
         def.lifecycle.onMounted?.((run) => anchor(run.anatomy.partsOf(family, role)[0]));
       }
       def.lifecycle.onMounted?.((run) => {
         const target = (run as { host?: { get?(): unknown } }).host?.get?.();
-        if (target) overlay?.registerContent(target);
+        if (target) overlay.registerContent(target);
         mounted = true;
         enter();
       });
@@ -141,7 +131,7 @@ export function createOverlaySurface(host: OverlayHost) {
       );
     },
     positioning(options: Options<'positioning'>) {
-      overlay?.configure({
+      overlay.configure({
         anchored: true,
         strategy: options.strategy ?? 'fixed',
         collisionBoundary: 'clippingAncestors',
@@ -161,7 +151,7 @@ export function createOverlaySurface(host: OverlayHost) {
               .filter((name) => options[name] !== undefined)
               .map((name) => [name, host.resolve(read, options[name]!)])
           ),
-        (patch) => overlay?.updatePosition(patch as OverlayPositionPatch)
+        (patch) => overlay.updatePosition(patch as OverlayPositionPatch)
       );
     },
     boundary(options: Options<'boundary'>) {
@@ -170,16 +160,16 @@ export function createOverlaySurface(host: OverlayHost) {
         'outside.press': options.closeOnOutsidePress,
         'focus.outside': options.closeOnFocusOutside,
       };
-      overlay?.requestDismiss((reason) => {
+      overlay.requestDismiss((reason) => {
         if (!open || !host.resolve(host.read(), inputs[reason] ?? false)) return;
         // The person went elsewhere, so a focus entry that still waits for this layer ends.
         if (reason !== 'escape' && scope && !scopeOptions?.trap) {
           entered = true;
           scope.deactivate({ reason: reason === 'outside.press' ? 'pointer' : 'programmatic' });
         }
-        host.dismissed(options, reason);
+        host.deliver(options.onDismiss, reason);
       });
-      overlay?.configure({
+      overlay.configure({
         closeOnEscape: Boolean(options.closeOnEscape),
         closeOnOutsidePress: Boolean(options.closeOnOutsidePress),
         closeOnFocusOutside: Boolean(options.closeOnFocusOutside),
@@ -187,20 +177,25 @@ export function createOverlaySurface(host: OverlayHost) {
     },
     focusScope(options: FocusScopeOptions) {
       scopeOptions = options;
-      host.focus?.scope().configure(
+      host.focus?.getScope().configure(
         defined({
           entry: options.entry,
           restore: options.restore,
-          trap: given(options.trap, (trap) => host.focus?.scope().setTrap(trap)),
-          loop: given(options.loop, (loop) => host.focus?.scope().setLoop(loop)),
+          trap: given(options.trap, (trap) => host.focus?.getScope().setTrap(trap)),
+          loop: given(options.loop, (loop) => host.focus?.getScope().setLoop(loop)),
         })
       );
       joinScope();
     },
     presence(options: Options<'presence'>) {
-      const current = (presence = createPresence(options.mode === 'immediate', show, (phase) =>
-        host.sampled(options, { generation: 0, revision: 0, phase })
+      const current = (presence = createPresence(
+        options.mode === 'immediate',
+        show,
+        (phase) =>
+          options.onSample && host.deliver(options.onSample, { generation: 0, revision: 0, phase }),
+        options.until === 'motion' ? host.motionSettled : undefined
       ));
+      if (layered) port.markPresenceBound();
       def.lifecycle.onMounted?.(() => current.mounted(true));
       def.lifecycle.onUnmounted(() => current.mounted(false));
       host.sync(
@@ -220,20 +215,38 @@ export function createOverlaySurface(host: OverlayHost) {
 
 type Phase = PresenceSample['phase'];
 
+/** The host answers outside any callback, so the answer enters one the way a delay does. */
+function whenSettled(settled: (done: () => void) => () => void, end: () => void) {
+  const context = getActiveRuntimeDelayContext();
+  if (!context) throw new Error('[Authoring] a presence phase needs a runtime callback');
+  let task: DelayTask | undefined;
+  const stop = settled(() => {
+    task = context.scheduleDelay(0, end);
+  });
+  return {
+    cancel() {
+      stop();
+      task?.cancel();
+    },
+  };
+}
+
 /**
  * Keeps a view while it leaves. The view is there before it enters, and it goes `duration`
- * milliseconds after `present` turned false. A new target replaces the one under way.
+ * milliseconds after `present` turned false, or when the motion has settled. A new target replaces
+ * the one under way.
  */
 function createPresence(
   immediate: boolean,
   show: (shown: boolean) => void,
-  report: (phase: Phase) => void
+  report: (phase: Phase) => void,
+  settled?: (done: () => void) => () => void
 ) {
   let phase: Phase | undefined;
   let present = false;
   let duration = 0;
   let isMounted = false;
-  let timer: DelayTask | undefined;
+  let timer: Pick<DelayTask, 'cancel'> | undefined;
   const cancel = () => {
     timer?.cancel();
     timer = undefined;
@@ -252,7 +265,8 @@ function createPresence(
     cancel();
     if (immediate || !Number.isFinite(duration)) return settle();
     enterPhase(present ? 'mounting' : 'unmounting');
-    if (duration > 0) timer = delay(duration, settle);
+    if (settled) timer = whenSettled(settled, settle);
+    else if (duration > 0) timer = delay(duration, settle);
     else settle();
   };
   return {
@@ -269,8 +283,13 @@ function createPresence(
     },
     mounted(next: boolean) {
       isMounted = next;
-      if (!next && timer) settle();
-      else if (next && present && phase !== 'present') move();
+      if (!next) {
+        if (!timer) return;
+        // The part may be going away for good, so only a later view hears that it is not wanted.
+        cancel();
+        enterPhase(present ? 'present' : 'absent');
+      } else if (!present) show(false);
+      else if (phase !== 'present') move();
     },
     dispose: cancel,
   };

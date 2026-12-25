@@ -861,9 +861,12 @@ describe('Liquid draft controls: exact functional material ownership and complet
       expect(thumb.frame().material.candidates).toEqual([
         expect.objectContaining({ intent: 'liquid-glass', variant: 'lens' }),
       ]);
+      // It stays glass for a moment, so that a quick tap shows it too. A task waits by the real clock.
+      vi.useRealTimers();
       toggle.fire('pointer.up');
-      await flush();
-      expect(thumb.frame().material.candidates).toEqual([]);
+      expect(thumb.frame().material.candidates).toHaveLength(1);
+      await expect.poll(() => thumb.frame().material.candidates).toEqual([]);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       checkbox.fire('press.commit');
       await indicator.session.unmount();
       const retiredCommits = indicator.commits.length;

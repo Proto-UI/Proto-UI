@@ -26,7 +26,7 @@ const shapes = [
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'clear' },
   { x: 60, y: 60, width: 58, height: 37, radius: 18.5, variant: 'lens' },
-  { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens' },
+  { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens', view: [1.1, 1.4] },
   { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
   {
     x: 40,

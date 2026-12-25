@@ -178,6 +178,7 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   ...SURFACE,
   'anatomy',
   'hitParticipation',
+  'motion',
 ];
 
 const SCROLL_SAMPLE_FIELDS = [

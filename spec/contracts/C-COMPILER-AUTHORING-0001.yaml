@@ -90,7 +90,7 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-OVERLAY
     text: >-
-      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Owner replacement or disposal releases all portal nodes and input listeners.
+      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Its phases end after duration, or with until: 'motion' when def.view.motion of the same part has come to rest; until: 'motion' without that motion is an authoring error. Owner replacement or disposal releases all portal nodes and input listeners.
 
 
   - id: C-COMPILER-AUTHORING-0001-POSITIONING
@@ -233,4 +233,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Let placement and align follow read handles, state that a dismissal is a request to the owner, and give the focus scope the reason of a move.
+  - version: 0.4.0
+    change: revised
+    summary: Let a presence phase end when the declared motion of the part has come to rest.
 tags: [compiler, authoring, language, migration, controlled, context, async]
