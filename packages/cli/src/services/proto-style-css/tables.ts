@@ -47,6 +47,8 @@ export const colorVars = new Set([
   'destructive-ink',
   'destructive-glass',
   'dim',
+  'selection',
+  'selection-foreground',
   'disabled-fill',
   'disabled-fill-foreground',
   'disabled-foreground',

@@ -36,7 +36,7 @@ Apple uses one language of shapes on both systems and changes the density.
 
 ### Two profiles
 
-**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox and radio, which follow macOS because iOS has none. So far Button and Alert Dialog have both forms.
+**Rule**: the family has an iOS and a macOS profile. Both are the same parts with the same behaviour; only the drawing differs. A part without a macOS form uses its iOS form on both, except checkbox and radio, which follow macOS because iOS has none. So far Button, Alert Dialog, Select and all menus have both forms.
 
 - **What selects it**: the system fact `preference.controlProfile`. The main input is a finger (`coarse`): iOS. A pointer (`fine`): macOS. Unknown: iOS.
 - **Override**: a page forces one with `data-control-profile` on its root element, as it can force light or dark.

@@ -14,7 +14,7 @@ criteria:
       en: Invoke asContextMenu* hooks() exactly once and preserve every inherited owner, module, render result, props/exposes and lifecycle; no second semantic owner, cross-family alias or Base.setup call.
   - id: P-LIQUID-GLASS-CONTEXT-MENU-VISUAL
     text:
-      en: 'Root/Trigger/Content/Item preserve context-menu opening distinct from ordinary click and preserve the authored target; Content is the functional popup surface. The open panel has the measured shape of the iOS 26 menu, 32px corners and 42px rows, without a border of its own; a line returns only for increased contrast or forced colors. The current row is a flat fill with concentric corners and never glass. A menu opened with the pointer shows no filled row; the fill appears only for hover or focus-visible. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
+      en: 'Root/Trigger/Content/Item preserve context-menu opening distinct from ordinary click and preserve the authored target; Content is the functional popup surface. The open panel has the measured shape of the iOS 26 menu, 32px corners and 42px rows, without a border of its own; a line returns only for increased contrast or forced colors. The current row is a flat fill with concentric corners and never glass. With the fine control profile the menu follows macOS 26.7: 13px corners, rows of 24px, and the current row white on blue. A menu opened with the pointer shows no filled row; the fill appears only for hover or focus-visible. Exact functional material clauses are provisional: real provider capability, missing-host opaque fallback and bounded source leases stay governed by the shared V2 material contract.'
   - id: P-LIQUID-GLASS-CONTEXT-MENU-CLOSURE
     text:
       en: All family appearance is authored through feedback tokens, typed material intent and Rules with explicit finite physical translation; no website-only CSS, private Apple asset or Adapter component-name dispatch may supply default intent, and explicit liquid-glass intent is never silently replaced by adaptive native blur.
@@ -45,6 +45,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Liquid Glass Context Menu projection cataloged as a draft family projection over the implemented source slice.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the macOS form, which the control profile selects.
 tags:
   - prototype
   - liquid-glass

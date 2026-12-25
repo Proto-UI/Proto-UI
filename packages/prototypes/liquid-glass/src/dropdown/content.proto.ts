@@ -5,7 +5,8 @@ import {
   type DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
 import { asHeldMenu } from '../held-panel.proto';
-import { EDGE, MENU } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export interface DropdownContentProps extends BaseDropdownContentProps {
   /** Opaque suppresses optical glass when nested inside another glass surface. */
@@ -31,6 +32,7 @@ export default definePrototype<DropdownContentProps, DropdownContentExposes>({
         'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
       )
     );
+    pointerForm(def, MENU_FINE);
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (w) =>

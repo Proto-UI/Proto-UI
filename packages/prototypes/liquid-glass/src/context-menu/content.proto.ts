@@ -5,7 +5,8 @@ import {
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
 import { asHeldMenu } from '../held-panel.proto';
-import { EDGE, MENU } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type ContextMenuContentProps = BaseContextMenuContentProps & {
   /** Auto enhances only when live host material capability and user preferences allow it. */
@@ -54,6 +55,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
       when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
       intent: (i) => i.feedback.style.use(tw('transition-none')),
     });
+    pointerForm(def, MENU_FINE);
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (w) =>
