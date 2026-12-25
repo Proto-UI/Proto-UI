@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createOverlaySurface } from '../../modules/overlay/src/authoring-surface';
 import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
 import {
   asAccessible,
@@ -22,6 +23,20 @@ type LifecycleBag = {
   unmounted: Array<(run: RunHandle<any>) => void>;
   beforeDispose: Array<(run: RunHandle<any>) => void>;
 };
+
+/** The overlay module runs the layer; here only its handle is replaced. */
+const overlayFacade = (overlay: object) => ({
+  createLayer: (host: object) =>
+    createOverlaySurface({
+      ...host,
+      overlay,
+      port: {
+        setViewActive: () => undefined,
+        markPresenceBound: () => undefined,
+        reconcileViewResourcesAfterCallback: () => undefined,
+      },
+    } as never),
+});
 
 function createTestHarness(options?: {
   rawProps?: Record<string, unknown>;
@@ -444,6 +459,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
             calls.push(['controlLabel.target']);
           },
         },
+        overlay: overlayFacade({}),
         focus: {
           getScope: () => ({
             configure: (cfg: unknown) => calls.push(['focusScope.configure', cfg]),
@@ -558,18 +574,16 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     const harness = createTestHarness({
       rawProps: { keys: ['a', 'b'] },
       facades: {
-        overlay: {
-          getOverlay: () => ({
-            configure: () => undefined,
-            updatePosition: () => undefined,
-            setPortal: () => undefined,
-            requestDismiss: (request: (reason: DismissReason) => void) => {
-              requestDismiss = request;
-            },
-            openOverlay: overlayOpen,
-            close: overlayClose,
-          }),
-        },
+        overlay: overlayFacade({
+          configure: () => undefined,
+          updatePosition: () => undefined,
+          setPortal: () => undefined,
+          requestDismiss: (request: (reason: DismissReason) => void) => {
+            requestDismiss = request;
+          },
+          openOverlay: overlayOpen,
+          close: overlayClose,
+        }),
       },
     });
 
