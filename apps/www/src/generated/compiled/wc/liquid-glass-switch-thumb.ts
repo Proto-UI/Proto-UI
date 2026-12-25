@@ -367,7 +367,7 @@ class LiquidGlassSwitchThumb extends HTMLElement {
                 const $inputs = $owner.read();
                 const $candidates: MaterialCandidate[] = [];
                 if (held && $inputs.material === "auto" && preference_reducedMotion === "no-preference") {
-                    $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } }, minify: { x: 0.88, y: 0.77, grown: 1.58 } });
+                    $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } }, minify: { x: 0.88, y: 0.77, rest: 0.6329113924050632 } });
                 }
                 if (held && $inputs.material === "auto" && preference_reducedMotion !== "no-preference") {
                     $candidates.push({ intent: "liquid-glass", variant: "lens", fade: { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } } });
