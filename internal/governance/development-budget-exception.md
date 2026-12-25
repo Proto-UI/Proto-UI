@@ -16,6 +16,8 @@ The 2026-10-08 maintainer direction permits unrestricted size growth during the 
 - A whole-entry gzip ceiling is the measured gzip size multiplied by `1.005`, rounded to the nearest 100 bytes. The margin separates ordinary compression-ratio movement from a package regression without treating every small gzip change as accepted growth.
 - The 2026-12-09 adapter rebaseline applied that policy to triage measurements after #2242 moved shared runtime code into `adapters/base`. The three packages became about 13 KB smaller when minified, while gzip grew by 199 bytes for React, 315 for Vue, and 521 for Web Component.
 - The attribution window covered 374 commits without a net adapter-closure byte increase. Earlier ceilings in #2006 sat less than 0.06% above their measurements, too narrow to separate a regression from a compression-rate change.
+- The 2026-12-25 rebaseline follows the move to 0.4 authoring. A Button or an icon now measures the shared authoring code of Core, about 23 KB of gzip that an app loads once. The part itself keeps about 2 KB of minified code.
+- In the same window the adapters gained spring motion, light under a finger, moving menu surfaces and more pointer geometry. Names that only compiler checks read were removed from every bundle first.
 - Every ceiling change remains a source-bound numeric transaction under #654. Its evidence identifies the Node, zlib, esbuild, and platform environment and includes the SHA-256 of the minified artifact that produced the measurement.
 
 ## Reporting and failure boundaries
