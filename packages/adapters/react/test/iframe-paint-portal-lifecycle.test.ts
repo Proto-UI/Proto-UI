@@ -19,7 +19,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe('adapter-react: iframe global events, stable paint-reservation ref, and portal rollback', () => {
+describe('adapter-react: iframe global events and portal rollback', () => {
   it('routes global key.down to ownerDocument.defaultView inside a same-origin iframe', async () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);
@@ -57,73 +57,6 @@ describe('adapter-react: iframe global events, stable paint-reservation ref, and
         root.unmount();
       });
       frame.remove();
-    }
-  });
-
-  it('retains paint-reservation ref identity across unrelated parent re-renders', async () => {
-    const family = createAnatomyFamily('react-paint-ref-stable', {
-      roles: {
-        root: { cardinality: { min: 1, max: 1 } },
-        target: { cardinality: { min: 1, max: 1 } },
-      },
-      relations: [{ kind: 'contains', parent: 'root', child: 'target' }],
-    });
-    let reservedHandle: any;
-    const Owner = createReactAdapter({ ...React, createPortal })(
-      definePrototype({
-        name: 'react-paint-ref-owner',
-        setup(def) {
-          def.anatomy.claim(family, { role: 'root' });
-          def.feedback.style.use(tw('block'));
-          reservedHandle = def.feedback.material.reserve({ family, targetRole: 'target' });
-          return (r) => r.paintReservation(reservedHandle, r.slot());
-        },
-      })
-    );
-    const Target = createReactAdapter({ ...React, createPortal })(
-      definePrototype({
-        name: 'react-paint-ref-target',
-        setup(def) {
-          def.anatomy.claim(family, { role: 'target' });
-          def.feedback.style.use(tw('block w-full'));
-          return (r) => r.slot();
-        },
-      })
-    );
-
-    const host = document.createElement('div');
-    document.body.append(host);
-    const root = createRoot(host);
-    try {
-      const renderApp = (tick: number) =>
-        React.createElement(
-          Owner as any,
-          { 'data-tick': String(tick) },
-          React.createElement(Target as any, null, `tick-${tick}`)
-        );
-
-      await React.act(async () => {
-        root.render(renderApp(1));
-      });
-      await settle();
-
-      const wrapper = host.querySelector('[data-pui-material-reservation]') as HTMLElement;
-      expect(wrapper).not.toBeNull();
-      // Stamp an inline marker via the reservation slot to confirm React never
-      // detached/re-attached the reservation lease (which clears style.paddingTop).
-      wrapper.style.paddingTop = '12px';
-
-      await React.act(async () => {
-        root.render(renderApp(2));
-      });
-      await settle();
-
-      expect(host.querySelector('[data-pui-material-reservation]')).toBe(wrapper);
-      expect(wrapper.style.paddingTop).toBe('12px');
-    } finally {
-      await React.act(async () => {
-        root.unmount();
-      });
     }
   });
 

@@ -3,16 +3,14 @@ type Bounds = Readonly<{ left: number; top: number; right: number; bottom: numbe
 export type PaintedBorder = Readonly<{
   bounds: Bounds;
   corners: Readonly<{ tl: Corner; tr: Corner; br: Corner; bl: Corner }>;
-  blockClearance: Readonly<{ top: number; bottom: number }>;
   signature: string;
 }>;
 export type BorderOutline =
-  | { status: 'clear'; signature: string; blockClearance: { top: 0; bottom: 0 } }
+  | { status: 'clear'; signature: string }
   | {
       status: 'border';
       border: PaintedBorder;
       signature: string;
-      blockClearance: { top: number; bottom: number };
     }
   | { status: 'unsupported' };
 
@@ -86,7 +84,7 @@ export function readBorderOutline(element: Element, boundsOnly?: true): BorderOu
       width! > 0 && styles[i] !== 'none' && styles[i] !== 'hidden' && !transparent(colors[i]!)
   );
   const base = JSON.stringify({ widths, styles, colors });
-  if (!painted) return { status: 'clear', signature: base, blockClearance: { top: 0, bottom: 0 } };
+  if (!painted) return { status: 'clear', signature: base };
   const outer = [
     css.borderTopLeftRadius,
     css.borderTopRightRadius,
@@ -129,17 +127,10 @@ export function readBorderOutline(element: Element, boundsOnly?: true): BorderOu
   };
   const dpr = win.devicePixelRatio;
   if (!Number.isFinite(dpr) || dpr <= 0) return { status: 'unsupported' };
-  // A full device pixel past the corner tangent keeps the rectangle away from
-  // the curved antialiasing fringe; this does not enlarge the optical ROI.
-  const blockClearance = {
-    top: Math.max(corners.tl.y, corners.tr.y) + 1 / dpr,
-    bottom: Math.max(corners.bl.y, corners.br.y) + 1 / dpr,
-  };
-  const signature = JSON.stringify({ base, corners, dpr, blockClearance });
+  const signature = JSON.stringify({ base, corners, dpr });
   return {
     status: 'border',
     signature,
-    blockClearance,
     border: {
       bounds: {
         left: box.left + left!,
@@ -149,7 +140,6 @@ export function readBorderOutline(element: Element, boundsOnly?: true): BorderOu
       },
       corners,
       signature,
-      blockClearance,
     },
   };
 }

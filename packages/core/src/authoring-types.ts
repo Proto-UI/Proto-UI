@@ -628,7 +628,6 @@ export interface ViewDefinition {
   material(options: {
     source: MaterialSourceRequest;
     content?: MaterialSlot['content'];
-    paintReservation?: MaterialSlot['paintReservation'];
     onSample?: Handler<MaterialSample>;
   }): void;
   hitParticipation(options: { mode: InputVal<HitParticipationMode> }): void;

@@ -54,7 +54,6 @@ npm install @proto.ui/core@0.4.0-alpha.0
 - `src/internal.ts`
 - `src/internal/`
 - `src/material-contact.ts`
-- `src/material-paint-reservation.ts`
 - `src/material.ts`
 - `src/module/`
 - `src/move.ts`

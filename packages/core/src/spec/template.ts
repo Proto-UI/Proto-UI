@@ -1,6 +1,5 @@
 import type { Prototype } from '../prototype';
 import type { OwnedDecorationTarget } from './feedback/style';
-import type { MaterialPaintReservation } from '../material-paint-reservation';
 import { isTemplateStyleHandle, type TemplateStyleHandle } from './feedback/style';
 import { ElementFactory, ReservedFactories } from '../handles';
 import { assertSvgProps, isSvgNodeTag } from './svg-tags';
@@ -105,8 +104,7 @@ export type SvgTemplateTag =
 export type ReservedType =
   | { kind: 'slot' }
   | { kind: 'native-control' }
-  | { kind: 'decoration'; target: OwnedDecorationTarget }
-  | { kind: 'paint-reservation'; target: MaterialPaintReservation };
+  | { kind: 'decoration'; target: OwnedDecorationTarget };
 
 export interface TemplateNode {
   type: TemplateType;
@@ -373,18 +371,7 @@ export function createRendererPrimitives(opt: RendererPrimitivesOptions = {}) {
       throw new Error('[Template] invalid decoration target');
     return Object.freeze({ type: Object.freeze({ kind: 'decoration' as const, target }) });
   };
-  const paintReservation = (
-    target: MaterialPaintReservation,
-    children: TemplateChildrenInput
-  ): TemplateNode => {
-    if (!target || typeof target !== 'object')
-      throw new Error('[Template] invalid material paint reservation');
-    return Object.freeze({
-      type: Object.freeze({ kind: 'paint-reservation' as const, target }),
-      children: normalizeChildren(children, normOpt),
-    });
-  };
-  return { el, slot, nativeControl, r, svg, decoration, paintReservation };
+  return { el, slot, nativeControl, r, svg, decoration };
 }
 
 export interface PrototypeRef {

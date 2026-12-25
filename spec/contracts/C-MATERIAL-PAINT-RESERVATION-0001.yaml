@@ -1,11 +1,10 @@
 id: C-MATERIAL-PAINT-RESERVATION-0001
 type: contract
 title: Draft owned reservation template and exact Anatomy target association
-status: draft
+status: removed
 since: 0.3.0-alpha.1
-lifecycleRationale:
-  en: 'Reviewable implementation candidate only. The parent footprint Q-SYNTAX and Q-NATIVE remain unresolved; four-Web geometry, optical, accessibility, cost and independent acceptance are not implied by unit tests.'
-  zh-CN: '仅为可独立审查的实现候选。父 footprint 的 Q-SYNTAX、Q-NATIVE 仍未解决；单元测试不代表四 Web 几何、光学、可访问性、成本或独立接受。'
+removedSince: 0.4.0-alpha.0
+lifecycleRationale: Its only user, the Liquid Glass Accordion Trigger, became a row without glass. Glass paints only inside the border box, so no layout part has to reserve room for it.
 summary: One setup-owned reservation identity names a unique logical material descendant and is materialized as one neutral dedicated template part.
 statement:
   en: 'def.feedback.material.reserve({family, targetRole, inlineSizeFrom?, outlineFrom?}) returns an opaque setup-owned identity. r.paintReservation(identity, children) places exactly one dedicated unstyled part. The Module resolves the current unique target through the declared Anatomy domain and logical ancestry. The Web adapter binds the physical part; only the material host publishes profile and geometry-bound footprints. These roles do not transfer input, focus, accessible naming, selection or presence ownership.'
@@ -57,4 +56,7 @@ revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Proposed exact Anatomy association and an independently owned template part; parent activation questions and native acceptance remain open.
+  - version: 0.4.0-alpha.0
+    change: removed
+    summary: Its only user, the Liquid Glass Accordion Trigger, became a row without glass. Glass paints only inside the border box, so no layout part has to reserve room for it.
 tags: [material, layout, anatomy, template, lifecycle]

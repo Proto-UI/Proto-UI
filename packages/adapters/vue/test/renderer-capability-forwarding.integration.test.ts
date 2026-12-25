@@ -140,29 +140,4 @@ describe('BF-2: Vue 3 adapter renderer & capability forwarding', () => {
       )
     ).toThrow(/requires a native control capability/);
   });
-
-  it('reuses cached paintRefs per target and skips ref allocation on dry-run', () => {
-    const target = {} as any;
-    const node = {
-      type: { kind: 'paint-reservation' as const, target },
-      children: null,
-    };
-    const captured: any[] = [];
-    const fakeVue = {
-      h: (_type: any, props: any) => {
-        captured.push(props?.ref);
-        return props;
-      },
-    };
-    renderTemplateToVue(fakeVue, node as any, { paintRefs: null });
-    expect(captured[0]).toBeUndefined();
-
-    const cache = new Map<object, (el: HTMLElement | null) => void>();
-    const refA = () => {};
-    cache.set(target, refA);
-    renderTemplateToVue(fakeVue, node as any, { paintRefs: cache });
-    renderTemplateToVue(fakeVue, node as any, { paintRefs: cache });
-    expect(captured[1]).toBe(refA);
-    expect(captured[2]).toBe(refA);
-  });
 });

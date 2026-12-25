@@ -200,12 +200,7 @@ async function verifyMaterialLifecycle(page, verifyPress = false) {
   assert.equal(unavailable.decision, 'unavailable');
   assert.deepEqual(unavailable.diagnostics, ['unresolved-owned-opaque-fallback']);
 
-  // 11. owned-scene paintReservation: 'required' holds until provider confirms readiness.
-  const sceneBefore = await page.evaluate(() => window.materialTest.sceneSamples.at(-1));
-  assert.equal(sceneBefore.decision, 'opaque-fallback');
-  assert.deepEqual(sceneBefore.diagnostics, ['paint-reservation-unavailable']);
-  await page.evaluate(() => window.materialTest.sceneProvider.setReservation('ready'));
-  await settle(page);
+  // 11. A provider of the owned scene admits the surface.
   const sceneAfter = await page.evaluate(() => window.materialTest.sceneSamples.at(-1));
   assert.equal(sceneAfter.decision, 'eligible');
 

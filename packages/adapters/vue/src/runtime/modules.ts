@@ -1,5 +1,4 @@
 import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
-import { MATERIAL_PAINT_RESERVATION_CAP } from '@proto.ui/module-feedback';
 import { createWebPresencePresentationSink } from '@proto.ui/adapter-base';
 import { createWebRootMotionSink, createWebShaderPresentationSink } from '@proto.ui/adapter-base';
 import { ROOT_MOTION_SINK_CAP, SHADER_PRESENTATION_SINK_CAP } from '@proto.ui/module-feedback';
@@ -279,10 +278,7 @@ export function createVueOwnerModules<Props extends PropsBaseType>(
   args: VueOwnerModulesArgs<Props>
 ) {
   return createVueBaseWiring(args)
-    .use('feedback', [
-      [MATERIAL_PAINT_RESERVATION_CAP, true],
-      ...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : []),
-    ])
+    .use('feedback', [...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : [])])
     .use('focus', [
       [FOCUS_INSTANCE_TOKEN_CAP, args.instanceToken],
       [FOCUS_PARENT_CAP, (inst: unknown) => getLogicalParent(inst as LogicalInstanceToken)],
@@ -384,7 +380,6 @@ export function createVueModules<Props extends PropsBaseType>(args: {
       [IMAGE_VIEW_RUN_IN_CALLBACK_CAP, args.runInCallbackScope],
     ])
     .use('feedback', [
-      [MATERIAL_PAINT_RESERVATION_CAP, true],
       ...(args.ownedDecoration ? [[OWNED_DECORATION_CAP, true] as const] : []),
       [EFFECTS_CAP, effectsPort],
       [
