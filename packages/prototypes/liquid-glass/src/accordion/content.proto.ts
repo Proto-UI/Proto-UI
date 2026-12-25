@@ -1,20 +1,19 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAccordionContent,
-  type AccordionContentProps,
-  type AccordionContentExposes,
-} from '@proto.ui/prototypes-base/accordion';
-// Opaque source-stage projection. Optical material must use the shared intent contract; no native-blur substitution.
-export default definePrototype<AccordionContentProps, AccordionContentExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionContent } from '@proto.ui/prototypes-base/accordion';
+import { DISCLOSURE_PANEL, DISCLOSURE_PANEL_FINE, PANEL_LINE } from '../disclosure-row';
+
+export default definePrototype({
   name: 'liquid-glass-accordion-content',
-  modules: asAccordionContent.modules,
   setup(def) {
-    const inherited = asAccordionContent();
-    def.feedback.style.use(
-      tw(
-        'block min-w-0 w-[calc(100cqw_-_2px)] mx-auto bg-background text-foreground rounded-2xl border-t border-border/50 px-4 pt-3 pb-4 text-base leading-relaxed break-words overflow-x-auto'
-      )
-    );
-    return inherited.render;
+    const { open } = asAccordionContent();
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({ when: () => true, style: tw(DISCLOSURE_PANEL) });
+    def.rule({ when: (read) => read.get(open), style: tw('block') });
+    def.rule({ when: (read) => read.get(profile) === 'fine', style: tw(DISCLOSURE_PANEL_FINE) });
+    return (r) =>
+      r.el('div', {}, [
+        r.el('div', { style: r.get(profile) === 'fine' ? tw('hidden') : tw(PANEL_LINE) }, []),
+        r.slot(),
+      ]);
   },
 });

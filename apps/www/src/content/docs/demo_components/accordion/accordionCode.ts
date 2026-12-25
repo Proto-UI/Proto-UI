@@ -368,7 +368,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
     `),
     'demo-liquid-glass-accordion': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+<div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
   <proto-ui-liquid-glass-accordion-root default-open-items='["overview"]'>
     <proto-ui-liquid-glass-accordion-item value="overview">
       <proto-ui-liquid-glass-accordion-heading level="3">
@@ -382,7 +382,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
     `),
     'demo-liquid-glass-accordion-basic': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+<div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
   <proto-ui-liquid-glass-accordion-root default-open-items='["item-1"]'>
     <proto-ui-liquid-glass-accordion-item value="item-1">
       <proto-ui-liquid-glass-accordion-heading level="3">
@@ -404,7 +404,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
     `),
     'demo-liquid-glass-accordion-multiple': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+<div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
   <proto-ui-liquid-glass-accordion-root mode="multiple" default-open-items='["notifications"]'>
     <proto-ui-liquid-glass-accordion-item value="notifications">
       <proto-ui-liquid-glass-accordion-heading level="3">
@@ -426,7 +426,7 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
 </div>
     `),
     'demo-liquid-glass-accordion-disabled': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+<div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
   <proto-ui-liquid-glass-accordion-root>
     <proto-ui-liquid-glass-accordion-item value="item-1">
       <proto-ui-liquid-glass-accordion-heading level="3">
@@ -442,36 +442,6 @@ export const codeMap: Record<RuntimeId, Record<string, string>> = {
       </proto-ui-liquid-glass-accordion-heading>
       <proto-ui-liquid-glass-accordion-content>
         Upgrade your plan to access premium controls.
-      </proto-ui-liquid-glass-accordion-content>
-    </proto-ui-liquid-glass-accordion-item>
-  </proto-ui-liquid-glass-accordion-root>
-</div>
-    `),
-    'demo-liquid-glass-accordion-prominence': formatCode(`
-<div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-  <proto-ui-liquid-glass-accordion-root mode="multiple" default-open-items='["prominent"]'>
-    <proto-ui-liquid-glass-accordion-item value="regular">
-      <proto-ui-liquid-glass-accordion-heading level="3">
-        <proto-ui-liquid-glass-accordion-trigger prominence="regular" material="auto">Regular glass trigger</proto-ui-liquid-glass-accordion-trigger>
-      </proto-ui-liquid-glass-accordion-heading>
-      <proto-ui-liquid-glass-accordion-content>
-        Standard Liquid Glass translucency over an opaque readable panel.
-      </proto-ui-liquid-glass-accordion-content>
-    </proto-ui-liquid-glass-accordion-item>
-    <proto-ui-liquid-glass-accordion-item value="prominent">
-      <proto-ui-liquid-glass-accordion-heading level="3">
-        <proto-ui-liquid-glass-accordion-trigger prominence="prominent" material="auto">Prominent glass trigger</proto-ui-liquid-glass-accordion-trigger>
-      </proto-ui-liquid-glass-accordion-heading>
-      <proto-ui-liquid-glass-accordion-content>
-        Primary tint prominence for high-emphasis collapsible sections.
-      </proto-ui-liquid-glass-accordion-content>
-    </proto-ui-liquid-glass-accordion-item>
-    <proto-ui-liquid-glass-accordion-item value="opaque">
-      <proto-ui-liquid-glass-accordion-heading level="3">
-        <proto-ui-liquid-glass-accordion-trigger material="opaque">Opaque fallback opt-out</proto-ui-liquid-glass-accordion-trigger>
-      </proto-ui-liquid-glass-accordion-heading>
-      <proto-ui-liquid-glass-accordion-content>
-        Withdraws optical candidates when a solid opaque surface is preferred.
       </proto-ui-liquid-glass-accordion-content>
     </proto-ui-liquid-glass-accordion-item>
   </proto-ui-liquid-glass-accordion-root>
@@ -1049,7 +1019,7 @@ import {
 
 export function LiquidGlassAccordionDemo() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+    <div className="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
       <LiquidGlassAccordionRoot defaultOpenItems={['overview']}>
         <LiquidGlassAccordionItem value="overview">
           <LiquidGlassAccordionHeading level={3}>
@@ -1075,7 +1045,7 @@ import {
 
 export function LiquidGlassAccordionBasic() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+    <div className="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
       <LiquidGlassAccordionRoot defaultOpenItems={['item-1']}>
         <LiquidGlassAccordionItem value="item-1">
           <LiquidGlassAccordionHeading level={3}>
@@ -1109,7 +1079,7 @@ import {
 
 export function LiquidGlassAccordionMultiple() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+    <div className="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
       <LiquidGlassAccordionRoot mode="multiple" defaultOpenItems={['notifications']}>
         <LiquidGlassAccordionItem value="notifications">
           <LiquidGlassAccordionHeading level={3}>
@@ -1143,7 +1113,7 @@ import {
 
 export function LiquidGlassAccordionDisabled() {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+    <div className="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
       <LiquidGlassAccordionRoot>
         <LiquidGlassAccordionItem value="item-1">
           <LiquidGlassAccordionHeading level={3}>
@@ -1159,54 +1129,6 @@ export function LiquidGlassAccordionDisabled() {
           </LiquidGlassAccordionHeading>
           <LiquidGlassAccordionContent>
             Upgrade your plan to access premium controls.
-          </LiquidGlassAccordionContent>
-        </LiquidGlassAccordionItem>
-      </LiquidGlassAccordionRoot>
-    </div>
-  );
-}
-    `),
-    'demo-liquid-glass-accordion-prominence': formatCode(`
-import {
-  LiquidGlassAccordionRoot,
-  LiquidGlassAccordionItem,
-  LiquidGlassAccordionHeading,
-  LiquidGlassAccordionTrigger,
-  LiquidGlassAccordionContent,
-} from '../proto-ui/components/react';
-
-export function LiquidGlassAccordionProminence() {
-  return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-      <LiquidGlassAccordionRoot mode="multiple" defaultOpenItems={['prominent']}>
-        <LiquidGlassAccordionItem value="regular">
-          <LiquidGlassAccordionHeading level={3}>
-            <LiquidGlassAccordionTrigger prominence="regular" material="auto">
-              Regular glass trigger
-            </LiquidGlassAccordionTrigger>
-          </LiquidGlassAccordionHeading>
-          <LiquidGlassAccordionContent>
-            Standard Liquid Glass translucency over an opaque readable panel.
-          </LiquidGlassAccordionContent>
-        </LiquidGlassAccordionItem>
-        <LiquidGlassAccordionItem value="prominent">
-          <LiquidGlassAccordionHeading level={3}>
-            <LiquidGlassAccordionTrigger prominence="prominent" material="auto">
-              Prominent glass trigger
-            </LiquidGlassAccordionTrigger>
-          </LiquidGlassAccordionHeading>
-          <LiquidGlassAccordionContent>
-            Primary tint prominence for high-emphasis collapsible sections.
-          </LiquidGlassAccordionContent>
-        </LiquidGlassAccordionItem>
-        <LiquidGlassAccordionItem value="opaque">
-          <LiquidGlassAccordionHeading level={3}>
-            <LiquidGlassAccordionTrigger material="opaque">
-              Opaque fallback opt-out
-            </LiquidGlassAccordionTrigger>
-          </LiquidGlassAccordionHeading>
-          <LiquidGlassAccordionContent>
-            Withdraws optical candidates when a solid opaque surface is preferred.
           </LiquidGlassAccordionContent>
         </LiquidGlassAccordionItem>
       </LiquidGlassAccordionRoot>
@@ -1691,7 +1613,7 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot :defaultOpenItems="['overview']">
       <LiquidGlassAccordionItem value="overview">
         <LiquidGlassAccordionHeading :level="3">
@@ -1717,7 +1639,7 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot :defaultOpenItems="['item-1']">
       <LiquidGlassAccordionItem value="item-1">
         <LiquidGlassAccordionHeading :level="3">
@@ -1743,7 +1665,7 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot mode="multiple" :defaultOpenItems="['notifications']">
       <LiquidGlassAccordionItem value="notifications">
         <LiquidGlassAccordionHeading :level="3">
@@ -1769,7 +1691,7 @@ import {
 </script>
 
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot>
       <LiquidGlassAccordionItem value="item-1">
         <LiquidGlassAccordionHeading :level="3">
@@ -1785,48 +1707,6 @@ import {
         </LiquidGlassAccordionHeading>
         <LiquidGlassAccordionContent>
           Upgrade your plan to access premium controls.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-    </LiquidGlassAccordionRoot>
-  </div>
-</template>
-    `),
-    'demo-liquid-glass-accordion-prominence': formatCode(`
-<script setup lang="ts">
-import {
-  LiquidGlassAccordionRoot,
-  LiquidGlassAccordionItem,
-  LiquidGlassAccordionHeading,
-  LiquidGlassAccordionTrigger,
-  LiquidGlassAccordionContent,
-} from '../proto-ui/components/vue';
-</script>
-
-<template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-    <LiquidGlassAccordionRoot mode="multiple" :defaultOpenItems="['prominent']">
-      <LiquidGlassAccordionItem value="regular">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger prominence="regular" material="auto">Regular glass trigger</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Standard Liquid Glass translucency over an opaque readable panel.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-      <LiquidGlassAccordionItem value="prominent">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger prominence="prominent" material="auto">Prominent glass trigger</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Primary tint prominence for high-emphasis collapsible sections.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-      <LiquidGlassAccordionItem value="opaque">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger material="opaque">Opaque fallback opt-out</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Withdraws optical candidates when a solid opaque surface is preferred.
         </LiquidGlassAccordionContent>
       </LiquidGlassAccordionItem>
     </LiquidGlassAccordionRoot>
@@ -2423,7 +2303,7 @@ export default {
     `),
     'demo-liquid-glass-accordion': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot :defaultOpenItems="['overview']">
       <LiquidGlassAccordionItem value="overview">
         <LiquidGlassAccordionHeading :level="3">
@@ -2459,7 +2339,7 @@ export default {
     `),
     'demo-liquid-glass-accordion-basic': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot :defaultOpenItems="['item-1']">
       <LiquidGlassAccordionItem value="item-1">
         <LiquidGlassAccordionHeading :level="3">
@@ -2495,7 +2375,7 @@ export default {
     `),
     'demo-liquid-glass-accordion-multiple': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot mode="multiple" :defaultOpenItems="['notifications']">
       <LiquidGlassAccordionItem value="notifications">
         <LiquidGlassAccordionHeading :level="3">
@@ -2531,7 +2411,7 @@ export default {
     `),
     'demo-liquid-glass-accordion-disabled': formatCode(`
 <template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
+  <div class="rounded-[34px] bg-[#f2f2f7] p-4 dark:bg-black">
     <LiquidGlassAccordionRoot>
       <LiquidGlassAccordionItem value="item-1">
         <LiquidGlassAccordionHeading :level="3">
@@ -2547,58 +2427,6 @@ export default {
         </LiquidGlassAccordionHeading>
         <LiquidGlassAccordionContent>
           Upgrade your plan to access premium controls.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-    </LiquidGlassAccordionRoot>
-  </div>
-</template>
-
-<script>
-import {
-  LiquidGlassAccordionRoot,
-  LiquidGlassAccordionItem,
-  LiquidGlassAccordionHeading,
-  LiquidGlassAccordionTrigger,
-  LiquidGlassAccordionContent,
-} from '../proto-ui/components/vue2';
-
-export default {
-  components: {
-    LiquidGlassAccordionRoot,
-    LiquidGlassAccordionItem,
-    LiquidGlassAccordionHeading,
-    LiquidGlassAccordionTrigger,
-    LiquidGlassAccordionContent,
-  },
-};
-</script>
-    `),
-    'demo-liquid-glass-accordion-prominence': formatCode(`
-<template>
-  <div class="rounded-2xl bg-gradient-to-br from-sky-500/20 via-indigo-500/15 to-fuchsia-500/20 p-6">
-    <LiquidGlassAccordionRoot mode="multiple" :defaultOpenItems="['prominent']">
-      <LiquidGlassAccordionItem value="regular">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger prominence="regular" material="auto">Regular glass trigger</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Standard Liquid Glass translucency over an opaque readable panel.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-      <LiquidGlassAccordionItem value="prominent">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger prominence="prominent" material="auto">Prominent glass trigger</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Primary tint prominence for high-emphasis collapsible sections.
-        </LiquidGlassAccordionContent>
-      </LiquidGlassAccordionItem>
-      <LiquidGlassAccordionItem value="opaque">
-        <LiquidGlassAccordionHeading :level="3">
-          <LiquidGlassAccordionTrigger material="opaque">Opaque fallback opt-out</LiquidGlassAccordionTrigger>
-        </LiquidGlassAccordionHeading>
-        <LiquidGlassAccordionContent>
-          Withdraws optical candidates when a solid opaque surface is preferred.
         </LiquidGlassAccordionContent>
       </LiquidGlassAccordionItem>
     </LiquidGlassAccordionRoot>

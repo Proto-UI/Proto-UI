@@ -37,13 +37,6 @@ import {
 import button from '../src/button';
 import toggle from '../src/toggle';
 import { formRoot, formSubmit, formReset } from '../src/form';
-import {
-  accordionRoot,
-  accordionItem,
-  accordionHeading,
-  accordionTrigger,
-  accordionContent,
-} from '../src/accordion';
 import { collapsibleRoot, collapsibleTrigger, collapsibleContent } from '../src/collapsible';
 import {
   selectRoot,
@@ -68,12 +61,6 @@ const commands = [
     prototype: toggle,
     root: null,
     content: null,
-  },
-  {
-    name: 'Accordion',
-    prototype: accordionTrigger,
-    root: accordionRoot,
-    content: accordionContent,
   },
   {
     name: 'Collapsible',
@@ -253,12 +240,9 @@ async function fixture(
     };
   };
   const root = command.root ? await create(command.root, rootInitial) : null;
-  const item =
-    command.name === 'Accordion' ? await create(accordionItem, { value: 'a' }, root!.target) : null;
-  const heading = item ? await create(accordionHeading, {}, item.target) : null;
-  const control = await create(command.prototype, initial, heading?.target ?? root?.target);
+  const control = await create(command.prototype, initial, root?.target);
   if (command.content) {
-    const content = await create(command.content, {}, item?.target ?? root!.target);
+    const content = await create(command.content, {}, root!.target);
     if (command.name === 'Select') {
       const surface = await create(selectSurface, {}, content.target);
       const viewport = await create(selectViewport, {}, surface.target);
@@ -268,17 +252,13 @@ async function fixture(
   }
   return {
     root,
-    heading,
     control,
     global,
     preference(key: PreferenceKey, value: unknown) {
       preferences[key] = value;
       for (const [invalidate, keys] of [...subscribers]) if (keys.includes(key)) invalidate();
     },
-    disable: () =>
-      command.name === 'Accordion'
-        ? root!.set({ ...rootInitial, disabled: true })
-        : control.set({ ...initial, disabled: true }),
+    disable: () => control.set({ ...initial, disabled: true }),
     async dispose() {
       for (const session of sessions.reverse()) await session.dispose();
     },
@@ -352,15 +332,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
       const f = await fixture(command);
       const c = f.control;
       try {
-        if (command.name === 'Accordion') {
-          expect(f.heading?.templates).toMatchObject([
-            {
-              type: { kind: 'paint-reservation', target: expect.any(Object) },
-              children: { type: { kind: 'slot' } },
-            },
-          ]);
-          expect(c.frame().material.slot?.paintReservation).toBe('required');
-        }
         const fill = c.tokens().filter((token) => /^(bg-|text-)/.test(token));
         const geometry = () =>
           c
@@ -485,34 +456,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
     }
   );
 
-  it('Accordion collapseBlocked withdraws interaction paint/material while preserving focus and expansion', async () => {
-    const f = await fixture(commands[2], {}, { openItems: ['a'], allowEmpty: false });
-    const c = f.control;
-    try {
-      expect(c.state().disabled.get()).toBe(false);
-      expect(c.state().collapseBlocked.get()).toBe(true);
-      expect(c.state().expanded.get()).toBe(true);
-      c.input('pointer.enter');
-      c.input('pointer.down');
-      expect(c.tokens()).not.toContain('shadow-md');
-      expect(c.tokens()).not.toContain('shadow-xs');
-      expect(c.tokens()).toContain('shadow-none');
-      expect(c.tokens()).not.toContain('pointer-events-none');
-      expect(c.frame().material.candidates).toEqual([]);
-      f.global.dispatchEvent(new CustomEvent('key.down'));
-      c.focus(true);
-      expect(c.state().focused.get()).toBe(true);
-      expect(c.tokens()).toContain('ring-2');
-      c.input('press.commit');
-      expect(c.state().expanded.get()).toBe(true);
-      expect(f.root!.events).toEqual([]);
-      f.root!.set({ openItems: ['a'], allowEmpty: true });
-      expect(c.frame().material.candidates).toHaveLength(1);
-    } finally {
-      await f.dispose();
-    }
-  });
-
   it.each(commands.slice(0, 2))(
     '$name honors material opaque and restores auto on raw prop removal',
     async (command) => {
@@ -571,35 +514,6 @@ describe('Liquid command interaction recipe over six implemented Base owners', (
         expect(f.root!.events.filter((entry) => entry.key === event)).toHaveLength(2);
         for (const frame of f.control.frames)
           expect(frame.material).toEqual({ slot: null, candidates: [] });
-      } finally {
-        await f.dispose();
-      }
-    }
-  );
-
-  it.each([
-    { disabled: false, blocked: false },
-    { disabled: true, blocked: false },
-    { disabled: false, blocked: true },
-    { disabled: true, blocked: true },
-  ])(
-    'Accordion keeps quiet feedback for disabled $disabled and collapse-blocked $blocked',
-    async ({ disabled, blocked }) => {
-      const f = await fixture(
-        commands[2],
-        {},
-        {
-          disabled,
-          openItems: blocked ? ['a'] : [],
-          allowEmpty: !blocked,
-        }
-      );
-      try {
-        expect(f.control.state().disabled.get()).toBe(disabled);
-        expect(f.control.state().collapseBlocked.get()).toBe(blocked);
-        for (const token of ['shadow-none', 'cursor-not-allowed'])
-          expect(f.control.tokens().includes(token)).toBe(disabled || blocked);
-        expect(f.control.frame().material.candidates).toHaveLength(disabled || blocked ? 0 : 1);
       } finally {
         await f.dispose();
       }

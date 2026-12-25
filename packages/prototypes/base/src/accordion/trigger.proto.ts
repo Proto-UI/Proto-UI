@@ -162,6 +162,7 @@ export const asAccordionTrigger: AsHook<AccordionTriggerHookResult> =
         expanded,
         disabled,
         collapseBlocked,
+        rtl,
         hovered,
         pressed,
         focused: focus.focused,
