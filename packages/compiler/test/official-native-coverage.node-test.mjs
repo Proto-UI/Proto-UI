@@ -32,6 +32,7 @@ const both = [
     ),
   ]),
   'base/surface/root',
+  'base/drawer/header',
   'base/text/root',
   'brutalist/badge/root',
   'brutalist/card/content',
@@ -260,7 +261,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 342;
+const partCount = 343;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
