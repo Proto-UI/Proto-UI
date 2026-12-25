@@ -8,6 +8,7 @@
 //   - deployments with any assigned alias (production domains, branch aliases);
 //   - non-terminal, soft-deleted, rollback-in-progress, or too-young deployments.
 // Remaining deployments are deleted oldest-first, capped by MAX_DELETE per run.
+// The summary also reports best-effort Vercel Deployment/Function storage usage.
 //
 // Required env:
 //   VERCEL_TOKEN        team-scoped Vercel access token with deployment read/delete
@@ -32,6 +33,17 @@ export const DEFAULT_MAX_PAGES = 20;
 export const DEFAULT_REQUEST_DELAY_MS = 150;
 export const PAGE_SIZE = 100;
 export const DELETABLE_STATES = new Set(['READY', 'ERROR', 'CANCELED']);
+export const STORAGE_METRICS = Object.freeze([
+  { key: 'deployment_storage_size', label: 'Deployment Storage' },
+  { key: 'deployment_lambda_storage_size', label: 'Functions Storage' },
+]);
+const STORAGE_UNIT_BYTES = Object.freeze({
+  byte: 1,
+  kilobyte: 1e3,
+  megabyte: 1e6,
+  gigabyte: 1e9,
+  terabyte: 1e12,
+});
 
 export class VercelApiError extends Error {
   constructor(status, message) {
@@ -123,6 +135,43 @@ export function deploymentId(deployment) {
 export function deploymentCreatedAt(deployment) {
   const value = Number(deployment?.createdAt ?? deployment?.created ?? 0);
   return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+export function formatBytes(bytes) {
+  const value = Number(bytes) || 0;
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let index = 0;
+  let amount = value;
+  while (amount >= 1000 && index < units.length - 1) {
+    amount /= 1000;
+    index += 1;
+  }
+  return `${amount.toFixed(index >= 3 ? 2 : 1)} ${units[index]}`;
+}
+
+export function toStorageBytes(value, unit) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return 0;
+  const name = String(unit?.name ?? '').toLowerCase();
+  if (Object.hasOwn(STORAGE_UNIT_BYTES, name)) return numeric * STORAGE_UNIT_BYTES[name];
+  return numeric;
+}
+
+export function pacificDayStart(now = Date.now()) {
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(now));
+  const offset = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    timeZoneName: 'longOffset',
+  })
+    .formatToParts(new Date(now))
+    .find((part) => part.type === 'timeZoneName')
+    ?.value.replace('GMT', '');
+  return Date.parse(`${date}T00:00:00${offset || '-08:00'}`);
 }
 
 export function collectDeploymentIds(value, ids = new Set()) {
@@ -320,22 +369,28 @@ async function requestJson({
   url,
   token,
   method = 'GET',
+  body,
   fetchImpl = fetch,
   sleepImpl = defaultSleep,
   retryOptions = {},
 }) {
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetchWithRetry(
     fetchImpl,
     url,
     {
       method,
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      headers,
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     },
     { sleepImpl, ...retryOptions }
   );
-  const { text, body } = await readResponseBody(response);
-  if (!response.ok) throw new VercelApiError(response.status, responseErrorMessage(response, text));
-  return body;
+  const result = await readResponseBody(response);
+  if (!response.ok) {
+    throw new VercelApiError(response.status, responseErrorMessage(response, result.text));
+  }
+  return result.body;
 }
 
 export async function listProjectDeployments({
@@ -429,6 +484,83 @@ export async function listDeploymentAliases({
   return Array.isArray(body?.aliases) ? body.aliases : [];
 }
 
+export async function fetchStorageUsage({
+  config,
+  fetchImpl = fetch,
+  sleepImpl = defaultSleep,
+  retryOptions = {},
+  now = Date.now(),
+}) {
+  const windows = [
+    { window: 'today', label: 'current billing day', from: pacificDayStart(now), to: now },
+    {
+      window: 'window30d',
+      label: 'last 30 days',
+      from: now - 30 * 24 * 60 * 60 * 1000,
+      to: now,
+    },
+  ];
+  const results = [];
+
+  for (const metric of STORAGE_METRICS) {
+    for (const range of windows) {
+      try {
+        const url = buildUrl(config.apiBaseUrl, '/v1/usage-metrics/query', {
+          teamId: config.teamId,
+        });
+        const response = await requestJson({
+          url,
+          token: config.token,
+          method: 'POST',
+          body: {
+            metric: metric.key,
+            from: new Date(range.from).toISOString(),
+            to: new Date(range.to).toISOString(),
+            format: 'scalar',
+            views: {
+              total: { groupBy: [] },
+              summary: { groupBy: ['resourceId'] },
+            },
+          },
+          fetchImpl,
+          sleepImpl,
+          retryOptions,
+        });
+        const unit = response?.metric?.unit ?? null;
+        const rows = Array.isArray(response?.results?.views?.summary?.results)
+          ? response.results.views.summary.results
+          : [];
+        const projectRow = rows.find(
+          (row) => row?.dimensionValues?.resourceId === config.projectId
+        );
+        const rawTeam = Number(response?.results?.totalValue);
+        const rowSum = rows.reduce(
+          (sum, row) => sum + toStorageBytes(row?.totalValue ?? 0, unit),
+          0
+        );
+        results.push({
+          ...metric,
+          ...range,
+          available: true,
+          unit,
+          projectBytes: toStorageBytes(projectRow?.totalValue ?? 0, unit),
+          teamBytes:
+            Number.isFinite(rawTeam) && rawTeam > 0 ? toStorageBytes(rawTeam, unit) : rowSum,
+        });
+      } catch (error) {
+        results.push({
+          ...metric,
+          ...range,
+          available: false,
+          error: formatError(error),
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
 export async function deleteDeployment({
   config,
   id,
@@ -504,6 +636,12 @@ export async function runCleanup({
     sleepImpl,
     retryOptions,
   });
+  let usage = [];
+  try {
+    usage = await fetchStorageUsage({ config, fetchImpl, sleepImpl, retryOptions, now });
+  } catch (error) {
+    logger.warn(`[vercel-cleanup] usage report unavailable: ${formatError(error)}`);
+  }
   const selection = selectCandidateDeployments(listed.deployments, {
     keepPreview: config.keepPreview,
     keepProduction: config.keepProduction,
@@ -615,6 +753,7 @@ export async function runCleanup({
     conflicts,
     failures,
     remainingEligible,
+    usage,
   };
 }
 
@@ -676,6 +815,27 @@ export function buildSummaryMarkdown(result) {
     if (rows.length > 50) {
       lines.push('', `_Showing 50 of ${rows.length} deployments._`);
     }
+  }
+
+  if (Array.isArray(result.usage) && result.usage.length > 0) {
+    lines.push('', '### Vercel storage usage');
+    for (const metric of STORAGE_METRICS) {
+      const find = (windowKey) =>
+        result.usage.find((entry) => entry.key === metric.key && entry.window === windowKey);
+      const describe = (entry) => {
+        if (!entry) return 'not queried';
+        if (!entry.available) return `unavailable (${entry.error})`;
+        return `${formatBytes(entry.projectBytes)} project / ${formatBytes(entry.teamBytes)} team`;
+      };
+      lines.push(
+        `- ${metric.label}: current billing day ${describe(find('today'))}; ` +
+          `last 30 days ${describe(find('window30d'))}`
+      );
+    }
+    lines.push(
+      '',
+      '_Usage values come from the Vercel dashboard usage API and may lag behind deletions._'
+    );
   }
 
   if (result.failures.length > 0) {

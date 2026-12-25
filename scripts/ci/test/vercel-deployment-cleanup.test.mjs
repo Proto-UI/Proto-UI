@@ -7,11 +7,15 @@ import {
   buildSummaryMarkdown,
   collectDeploymentIds,
   deleteDeployment,
+  fetchStorageUsage,
   fetchWithRetry,
+  formatBytes,
   listProjectDeployments,
+  pacificDayStart,
   readConfig,
   runCleanup,
   selectCandidateDeployments,
+  toStorageBytes,
 } from '../vercel-deployment-cleanup.mjs';
 
 const HOUR = 60 * 60 * 1000;
@@ -57,16 +61,50 @@ function config(overrides = {}) {
 
 const silentLogger = { log() {}, warn() {} };
 
-function createMockVercel({ deployments, project, aliasesById = {}, deleteStatusById = {} }) {
+function createMockVercel({
+  deployments,
+  project,
+  aliasesById = {},
+  deleteStatusById = {},
+  storageMetrics = {},
+}) {
   const requests = [];
   const fetchImpl = async (url, init = {}) => {
     const parsed = new URL(url);
     const method = init.method ?? 'GET';
+    const body = init.body ? JSON.parse(init.body) : undefined;
     requests.push({
       method,
       pathname: parsed.pathname,
       searchParams: parsed.searchParams,
+      body,
     });
+    if (method === 'POST' && parsed.pathname === '/v1/usage-metrics/query') {
+      const metric = storageMetrics[body?.metric] ?? { total: 0, project: 0 };
+      return jsonResponse({
+        metric: {
+          slug: body?.metric,
+          title: body?.metric,
+          unit: { kind: 'digitalStorage', name: 'byte' },
+        },
+        results: {
+          format: 'scalar',
+          totalValue: metric.total,
+          views: {
+            total: { groupBy: [], results: [] },
+            summary: {
+              groupBy: ['resourceId'],
+              results: [
+                {
+                  dimensionValues: { resourceId: project.id },
+                  totalValue: metric.project,
+                },
+              ],
+            },
+          },
+        },
+      });
+    }
     if (method === 'GET' && parsed.pathname === '/v7/deployments') {
       return jsonResponse({
         deployments,
@@ -300,6 +338,52 @@ test('runCleanup dry run reports planned deletions without calling DELETE', asyn
     false
   );
   assert.match(buildSummaryMarkdown(result), /dry run/);
+});
+
+test('fetchStorageUsage reports project and team byte totals for storage metrics', async () => {
+  const project = { id: 'prj_test' };
+  const mock = createMockVercel({
+    deployments: [],
+    project,
+    storageMetrics: {
+      deployment_storage_size: { total: 25_170_000_000, project: 25_170_000_000 },
+      deployment_lambda_storage_size: { total: 3_000_000_000, project: 2_000_000_000 },
+    },
+  });
+
+  const results = await fetchStorageUsage({
+    config: config(),
+    fetchImpl: mock.fetchImpl,
+    sleepImpl: async () => {},
+    now: NOW,
+  });
+
+  const deploymentToday = results.find(
+    (entry) => entry.key === 'deployment_storage_size' && entry.window === 'today'
+  );
+  assert.equal(deploymentToday.available, true);
+  assert.equal(deploymentToday.projectBytes, 25_170_000_000);
+  assert.equal(deploymentToday.teamBytes, 25_170_000_000);
+  assert.equal(formatBytes(deploymentToday.projectBytes), '25.17 GB');
+
+  const functionsToday = results.find(
+    (entry) => entry.key === 'deployment_lambda_storage_size' && entry.window === 'today'
+  );
+  assert.equal(functionsToday.projectBytes, 2_000_000_000);
+  assert.equal(functionsToday.teamBytes, 3_000_000_000);
+
+  const post = mock.requests.find(
+    (request) => request.method === 'POST' && request.pathname === '/v1/usage-metrics/query'
+  );
+  assert.equal(post.searchParams.get('teamId'), 'team_test');
+  assert.equal(post.body.format, 'scalar');
+  assert.deepEqual(post.body.views.summary.groupBy, ['resourceId']);
+});
+
+test('pacificDayStart and toStorageBytes normalize usage values', () => {
+  assert.equal(new Date(pacificDayStart(NOW)).toISOString(), '2026-12-25T08:00:00.000Z');
+  assert.equal(toStorageBytes(2, { kind: 'digitalStorage', name: 'gigabyte' }), 2_000_000_000);
+  assert.equal(toStorageBytes(1536, { kind: 'digitalStorage', name: 'byte' }), 1536);
 });
 
 test('readConfig validates required values and bounds', () => {
