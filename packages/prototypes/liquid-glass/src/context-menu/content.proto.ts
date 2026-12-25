@@ -4,6 +4,7 @@ import {
   type ContextMenuContentProps as BaseContextMenuContentProps,
   type ContextMenuContentExposes,
 } from '@proto.ui/prototypes-base/context-menu';
+import { asHeldMenu } from '../held-panel';
 import { EDGE, MENU } from '../overlay-surface';
 
 export type ContextMenuContentProps = BaseContextMenuContentProps & {
@@ -21,6 +22,7 @@ export default definePrototype<ContextMenuContentProps, ContextMenuContentExpose
     def.props.setDefaults({ material: 'auto' });
 
     const behavior = asContextMenuContent();
+    asHeldMenu();
     behavior.asTransition.configure({ enterDuration: 150, leaveDuration: 100 });
     const { open } = behavior.stateHandles;
 

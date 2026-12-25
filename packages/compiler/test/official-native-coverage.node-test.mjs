@@ -143,7 +143,7 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: ['liquid-glass/button/button motion'],
+    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -157,7 +157,7 @@ const targets = {
           )
         ),
       }),
-    warns: ['liquid-glass/button/button motion'],
+    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(

@@ -12,6 +12,7 @@ import {
   type StyledMenuItemStates,
   type StyledMenuLabelProps,
 } from '@proto.ui/prototypes-base/menu-primitives/styled';
+import { asHeldMenu } from './held-panel';
 import { renderMenuMark } from './menu-mark';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS_INSET } from './interactive-surface';
 import {
@@ -138,6 +139,7 @@ export function createLiquidGlassMenuExtensions(config: {
     },
     setupItem: setupLiquidGlassItemRules,
     setupSubContent(def, open) {
+      asHeldMenu();
       def.props.define({
         material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
       });
