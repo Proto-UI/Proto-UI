@@ -65,7 +65,17 @@ cases:
       - C-EVENT-TYPE-0002-J
       - C-EVENT-TYPE-0002-K
     expectation: cross-leg-press-timeline
+  - id: T-EVENT-0002-CASE-KEY-FOCUS
+    title: A key stays with the element that had focus when it went down
+    covers: [C-EVENT-TYPE-0002-L]
+    expectation: moved-focus-does-not-hand-the-key-on
 implementations:
+  - id: web-router-key-focus
+    kind: module-test
+    status: passing
+    path: packages/adapters/base/test/event-router-work.test.ts
+    required: true
+    consumesCases: [T-EVENT-0002-CASE-KEY-FOCUS]
   - id: event-type-payload-fixture
     kind: fixture
     status: active
@@ -195,6 +205,7 @@ verifies:
         - C-EVENT-TYPE-0002-I
         - C-EVENT-TYPE-0002-J
         - C-EVENT-TYPE-0002-K
+        - C-EVENT-TYPE-0002-L
     - id: C-EVENT-TYPE-0003
       anchors:
         - C-EVENT-TYPE-0003-B

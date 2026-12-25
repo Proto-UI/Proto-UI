@@ -143,7 +143,7 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: ['liquid-glass/button/button motion'],
+    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
     compiles: gpui,
   },
   // As in the project build: every Context key and family is a module that its users name.
@@ -157,7 +157,7 @@ const targets = {
           )
         ),
       }),
-    warns: ['liquid-glass/button/button motion'],
+    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
     compiles: [
       ...gpui,
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -263,24 +263,28 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 340;
-/** Sources that are not a part: a helper's default export, a root the IR itself rejects, and parts with dynamic list logic. */
+const partCount = 341;
+/** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',
   'base/select/value',
   'base/toggle-group/item',
   'base/toggle-group/root',
+  'brutalist/dropdown/trigger',
   'brutalist/select/value',
   'brutalist/toggle-group/item',
   'brutalist/toggle-group/root',
   'duostrap/select/value',
   'duostrap/toggle-group/item',
   'duostrap/toggle-group/root',
+  'liquid-glass/held-bar',
+  'liquid-glass/held-panel',
   'liquid-glass/select/value',
   'liquid-glass/surface/root',
   'liquid-glass/toggle-group/item',
   'liquid-glass/toggle-group/root',
   'shadcn/command/input-wrapper',
+  'shadcn/dropdown/trigger',
   'shadcn/select/value',
   'shadcn/toggle-group/item',
   'shadcn/toggle-group/root',

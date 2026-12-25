@@ -237,12 +237,13 @@ export class RootMotion {
   }
 
   /**
-   * The first move of a touch decides. A browser that pans cancels the pointer, which ends the pull.
+   * The first move of a touch decides. A browser that pans cancels the pointer, which ends the pull
+   * and the light.
    * This listener has to be there before the touch: browsers settle at its start who may stop them.
    */
   readonly #hold = (event: TouchEvent): void => {
     const contact = this.#contact;
-    if (!contact || this.#pull <= 0 || !event.cancelable) return;
+    if (!contact || (this.#pull <= 0 && this.#light <= 0) || !event.cancelable) return;
     if (contact.keeps === undefined) {
       const [touch] = event.touches;
       if (!touch) return;

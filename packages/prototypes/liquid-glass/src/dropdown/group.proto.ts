@@ -7,7 +7,7 @@ const dropdownGroup = definePrototype({
     asDropdownGroup();
     def.rule({
       when: () => true,
-      style: tw('min-w-0 text-secondary-foreground'),
+      style: tw('min-w-0'),
     });
     return (r) => r.el('div', {}, [r.slot()]);
   },

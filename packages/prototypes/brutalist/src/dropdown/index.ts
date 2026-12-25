@@ -18,8 +18,12 @@ import dropdownLabelProto from './label.proto';
 import dropdownRoot from './root.proto';
 import dropdownSeparatorProto from './separator.proto';
 import dropdownShortcutProto from './shortcut.proto';
-import dropdownTrigger from './trigger.proto';
-import type { BrutalistDropdownLabelProps } from './types';
+import dropdownTriggerProto from './trigger.proto';
+import type {
+  BrutalistDropdownLabelProps,
+  BrutalistDropdownTriggerExposes,
+  BrutalistDropdownTriggerProps,
+} from './types';
 
 export type {
   BrutalistDropdownRootProps,
@@ -53,9 +57,15 @@ export type {
   BrutalistMenuSubTriggerProps as BrutalistDropdownSubTriggerProps,
 } from '../menu-extensions';
 
+const dropdownTrigger: Prototype<BrutalistDropdownTriggerProps, BrutalistDropdownTriggerExposes> =
+  dropdownTriggerProto as unknown as Prototype<
+    BrutalistDropdownTriggerProps,
+    BrutalistDropdownTriggerExposes
+  >;
+
 export { dropdownRoot, dropdownTrigger, dropdownContent, dropdownItem };
 export { default as brutalistDropdownRoot } from './root.proto';
-export { default as brutalistDropdownTrigger } from './trigger.proto';
+export { dropdownTrigger as brutalistDropdownTrigger };
 export { default as brutalistDropdownContent } from './content.proto';
 export { default as brutalistDropdownItem } from './item.proto';
 
