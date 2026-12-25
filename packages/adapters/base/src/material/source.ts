@@ -1,4 +1,5 @@
 import { runAllSteps } from '../host/synchronous-steps';
+import { alphaOf, createFlatBoxes, overlaps, signFlatBoxes } from './flat-boxes';
 import { readBorderOutline, rectangleInsideBorder } from './border-outline';
 import { TOUCH_LIGHT_MARK } from '@proto.ui/module-feedback/web';
 /** A bounded source is the visible application canvas itself. No DOM capture,
@@ -123,10 +124,11 @@ const composedParent = (element: Element): Element | null => {
   const root = element.getRootNode();
   return root instanceof element.ownerDocument.defaultView!.ShadowRoot ? root.host : null;
 };
-const transparent = (value: string) =>
-  !value || value === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test(value);
-const overlaps = (a: DOMRect, b: DOMRect) =>
-  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const holds = (outer: DOMRect, inner: DOMRect) =>
+  inner.left >= outer.left &&
+  inner.top >= outer.top &&
+  inner.right <= outer.right &&
+  inner.bottom <= outer.bottom;
 const clips = (css: CSSStyleDeclaration) =>
   [css.overflowX, css.overflowY].every((value) => ['hidden', 'clip'].includes(value));
 /** Nothing but the box, its place and its opacity decides how the element reaches the screen. */
@@ -172,37 +174,15 @@ function hasPseudoPaint(element: Element): boolean {
     );
   });
 }
-/** Conservative scene admission. Overlapping siblings and painted ancestors
- * are unavailable rather than silently omitted from an alleged DOM backdrop.
- * `scale` says how much larger than its layout box the host is shown. */
-export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFrame | null) {
-  const fail = (reason: string) => ({ valid: false as const, reason });
-  if (
-    !frame ||
-    !host.isConnected ||
-    !frame.scope.isConnected ||
-    !frame.canvas.isConnected ||
-    !frame.scope.contains(host) ||
-    host === frame.scope ||
-    host.ownerDocument !== frame.scope.ownerDocument ||
-    frame.canvas.parentElement !== frame.scope
-  )
-    return fail('source-scope-unavailable');
-  if (host.contains(frame.canvas)) return fail('source-includes-own-output');
-  const win = host.ownerDocument.defaultView;
-  if (!win) return fail('source-document-unavailable');
-  const source = frame.canvas.getBoundingClientRect(),
-    target = host.getBoundingClientRect();
-  if (source.width <= 0 || source.height <= 0 || target.width <= 0 || target.height <= 0)
-    return fail('source-bounds-unavailable');
-  const beyond =
-    target.left < source.left ||
-    target.top < source.top ||
-    target.right > source.right ||
-    target.bottom > source.bottom;
+/** Why the visible canvas is no picture of what lies behind the target, or nothing if it is. */
+function sceneReason(frame: CanvasBackdropFrame, source: DOMRect, target: DOMRect, win: Window) {
+  if (source.width <= 0 || source.height <= 0) return 'source-bounds-unavailable';
   // A part that slides in from outside shows only the piece that lies over the scene.
-  if (beyond && !(clips(win.getComputedStyle(frame.scope)) && overlaps(target, source)))
-    return fail('source-bounds-unavailable');
+  if (
+    !holds(source, target) &&
+    !(clips(win.getComputedStyle(frame.scope)) && overlaps(target, source))
+  )
+    return 'source-bounds-unavailable';
   const dpr = win.devicePixelRatio;
   if (
     Math.ceil(source.width * dpr) !== frame.width ||
@@ -210,21 +190,14 @@ export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFr
     frame.canvas.width !== frame.width ||
     frame.canvas.height !== frame.height
   )
-    return fail('source-resize-or-dpr-stale');
+    return 'source-resize-or-dpr-stale';
   const canvasCss = win.getComputedStyle(frame.canvas);
   if (
-    [
-      'borderTopWidth',
-      'borderRightWidth',
-      'borderBottomWidth',
-      'borderLeftWidth',
-      'paddingTop',
-      'paddingRight',
-      'paddingBottom',
-      'paddingLeft',
-    ].some((name) => parseFloat((canvasCss as any)[name] || '0') !== 0)
+    ['Top', 'Right', 'Bottom', 'Left']
+      .flatMap((side) => [`border${side}Width`, `padding${side}`])
+      .some((name) => parseFloat((canvasCss as any)[name] || '0') !== 0)
   )
-    return fail('source-canvas-insets-unavailable');
+    return 'source-canvas-insets-unavailable';
   if (
     canvasCss.display === 'none' ||
     canvasCss.visibility === 'hidden' ||
@@ -232,7 +205,70 @@ export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFr
     (canvasCss.opacity && Number(canvasCss.opacity) !== 1) ||
     enlargement(canvasCss)?.join() !== '1,1'
   )
-    return fail('source-not-visible-or-composited');
+    return 'source-not-visible-or-composited';
+  return null;
+}
+/** The nearest box around the host that is opaque and covers it, so that nothing behind it shows. */
+function coveringBox(host: HTMLElement, target: DOMRect, win: Window): Element | null {
+  const { body, documentElement } = host.ownerDocument;
+  for (
+    let node = host.parentElement;
+    node && node !== body && node !== documentElement;
+    node = node.parentElement
+  ) {
+    if (alphaOf(win.getComputedStyle(node).backgroundColor) < 1) continue;
+    const outline = readBorderOutline(node, true);
+    if (
+      holds(node.getBoundingClientRect(), target) &&
+      (outline.status !== 'border' || rectangleInsideBorder(target, outline.border))
+    )
+      return node;
+  }
+  return null;
+}
+/** Conservative scene admission. Flat boxes that are painted between the scene and the host belong
+ * to its backdrop; they are returned in paint order. Any other paint there makes the backdrop
+ * unavailable rather than being silently left out of it. An opaque box that covers the host needs
+ * no scene behind it.
+ * `scale` says how much larger than its layout box the host is shown, `reach` how far around the
+ * host its glass reads. */
+export function inspectCanvasBackdrop(
+  host: HTMLElement,
+  frame: CanvasBackdropFrame | null,
+  reach = 0
+) {
+  const fail = (reason: string) => ({ valid: false as const, reason });
+  const win = host.ownerDocument.defaultView;
+  if (!win) return fail('source-document-unavailable');
+  if (!host.isConnected) return fail('source-scope-unavailable');
+  if (frame && host.contains(frame.canvas)) return fail('source-includes-own-output');
+  const target = host.getBoundingClientRect();
+  const scene =
+    frame &&
+    frame.scope.isConnected &&
+    frame.canvas.isConnected &&
+    frame.scope.contains(host) &&
+    host !== frame.scope &&
+    host.ownerDocument === frame.scope.ownerDocument &&
+    frame.canvas.parentElement === frame.scope
+      ? frame
+      : null;
+  const picture = scene?.canvas.getBoundingClientRect();
+  const missing = !picture
+    ? 'source-scope-unavailable'
+    : target.width <= 0 || target.height <= 0
+      ? 'source-bounds-unavailable'
+      : sceneReason(scene!, picture, target, win);
+  const base =
+    missing && target.width > 0 && target.height > 0 ? coveringBox(host, target, win) : null;
+  if (missing && !base) return fail(missing);
+  const root = base ?? scene!.scope;
+  const flat = createFlatBoxes(
+    host,
+    root,
+    (css) => (plain(css) ? enlargement(css) : null),
+    base ? null : scene!.canvas
+  );
   let scale: readonly [number, number] = [1, 1];
   let current: Element | null = host;
   while (current) {
@@ -240,28 +276,26 @@ export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFr
     // The part fades as a whole, so its opacity changes nothing about its glass.
     const larger = plain(css) && enlargement(css);
     if (!larger) return fail('source-compositing-unavailable');
-    if (current !== frame.scope) scale = [scale[0] * larger[0], scale[1] * larger[1]];
+    if (current !== scene?.scope) scale = [scale[0] * larger[0], scale[1] * larger[1]];
     if (css.visibility && css.visibility !== 'visible')
       return fail('source-not-visible-or-composited');
-    if (
-      current !== host &&
-      current !== frame.scope &&
-      (!transparent(css.backgroundColor) || (css.backgroundImage && css.backgroundImage !== 'none'))
-    )
-      return fail('source-painted-ancestor');
     if (current !== host) {
       if (hasPseudoPaint(current)) return fail('source-painted-ancestor-pseudo');
-      const outline = readBorderOutline(current, true);
-      if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
-      if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
-        return fail('source-painted-ancestor-border');
+      if (current !== scene?.scope) {
+        if (!flat.addAncestor(current, target)) return fail('source-painted-ancestor');
+      } else {
+        const outline = readBorderOutline(current, true);
+        if (outline.status === 'unsupported') return fail('source-ancestor-outline-unsupported');
+        if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
+          return fail('source-painted-ancestor-border');
+      }
     }
-    if (current === frame.scope) break;
+    if (current === root) break;
     current = composedParent(current);
   }
-  if (current !== frame.scope) return fail('source-cross-scope');
+  if (current !== root) return fail('source-cross-scope');
   for (
-    let ancestor: Element | null = composedParent(frame.scope);
+    let ancestor: Element | null = base ? null : composedParent(root);
     ancestor;
     ancestor = composedParent(ancestor)
   ) {
@@ -273,29 +307,46 @@ export function inspectCanvasBackdrop(host: HTMLElement, frame: CanvasBackdropFr
     if (outline.status === 'border' && !rectangleInsideBorder(target, outline.border))
       return fail('source-painted-ancestor-border');
   }
-  const stack: Element[] = Array.from(frame.scope.children);
+  // What the glass can read, cut to the picture that there is.
+  const limit = base ? base.getBoundingClientRect() : picture!;
+  const area = {
+    left: Math.max(limit.left, target.left - reach),
+    top: Math.max(limit.top, target.top - reach),
+    right: Math.min(limit.right, target.right + reach),
+    bottom: Math.min(limit.bottom, target.bottom + reach),
+  };
+  const stack: Element[] = Array.from(root.children);
   while (stack.length) {
     const element = stack.pop()!;
-    if (element === frame.canvas || element === host) continue;
-    const enclosesHost = element.contains(host);
-    if (!enclosesHost) {
+    if (element === frame?.canvas || element === host) continue;
+    if (!element.contains(host)) {
       const css = win.getComputedStyle(element);
       if (css.display === 'none' || Number(css.opacity || '1') === 0) continue;
       if (hasPseudoPaint(element)) return fail('source-authored-pseudo-unavailable');
-      if (css.visibility !== 'hidden' && overlaps(target, element.getBoundingClientRect()))
+      if (css.visibility !== 'hidden' && !flat.addBeside(element, target, area))
         return fail('source-overlapping-content');
     }
     for (let i = element.children.length - 1; i >= 0; i--) stack.push(element.children[i]!);
   }
+  const boxes = flat.list();
   return {
     valid: true as const,
-    reason: 'visible-app-canvas',
+    reason: base ? 'flat-boxes' : 'visible-app-canvas',
     scale,
+    target,
+    /** Whether an opaque box covers what lies behind the host, so that no scene is read. */
+    covered: !!base,
+    /** The rectangle of the scene, or of the covering box. */
+    limit,
+    area,
+    boxes,
+    /** Same boxes at the same place of the scene, wherever the page is scrolled to. */
+    signature: signFlatBoxes(boxes, limit),
     bounds: [
-      (target.left - source.left) / source.width,
-      (target.top - source.top) / source.height,
-      target.width / source.width,
-      target.height / source.height,
+      (target.left - limit.left) / limit.width,
+      (target.top - limit.top) / limit.height,
+      target.width / limit.width,
+      target.height / limit.height,
     ] as [number, number, number, number],
   };
 }
