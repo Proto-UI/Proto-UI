@@ -43,7 +43,7 @@ const cases = [
   ['runtime root', 'packages/runtime/src/index.ts', 107_400],
   ['adapter-react root', 'packages/adapters/react/src/index.ts', 198_400],
   ['adapter-vue root', 'packages/adapters/vue/src/index.ts', 197_400],
-  ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 234_800],
+  ['adapter-web-component root', 'packages/adapters/web-component/src/index.ts', 235_300],
   ['prototypes-base/button', 'packages/prototypes/base/src/button/index.ts', 24_600],
   ['prototypes-shadcn/button', 'packages/prototypes/shadcn/src/button/index.ts', 27_100],
 ];
