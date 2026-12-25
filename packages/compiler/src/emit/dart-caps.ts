@@ -109,6 +109,15 @@ export function lowerCapOpExpr(
     return call(member(sub(e.args[0]!), 'contains'), [sub(e.args[1]!)]);
   if (e.cap === 'text' && e.op === 'fromNumber')
     return call(name(ctx.host.support('protoFormatNumber')), [sub(e.args[0]!)]);
+  if (e.cap === 'list') {
+    const values = sub(e.args[0]!);
+    if (e.op === 'contains') return call(member(values, 'contains'), [sub(e.args[1]!)]);
+    if (e.op === 'unique') return call(name(ctx.host.support('protoListUnique')), [values]);
+    if (e.op === 'without')
+      return call(name(ctx.host.support('protoListWithout')), [values, sub(e.args[1]!)]);
+    if (e.op === 'take')
+      return call(name(ctx.host.support('protoListTake')), [values, sub(e.args[1]!)]);
+  }
   if (e.cap === 'preferences')
     return call(name(ctx.host.support('protoPreference')), [
       name('context'),

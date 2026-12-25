@@ -505,6 +505,33 @@ function lowerCallExpr(
         );
       }
     }
+    if (host.authName(recv) === 'list') {
+      const arity =
+        method === 'unique'
+          ? 1
+          : method === 'contains' || method === 'without' || method === 'take'
+            ? 2
+            : 0;
+      if (arity > 0) {
+        checkArguments(expr, arity);
+        const values = lowerExpr(env, expr.arguments[0]!);
+        const dt = lookupDataType(host.types, values.type);
+        if (dt?.kind !== 'text-list')
+          fail('producer/type', expr, 'List operations require a text list.');
+        const itemType = 'text';
+        const args = [values.expr];
+        if (method === 'take') args.push(lowerExpr(env, expr.arguments[1]!, 'number').expr);
+        else if (arity === 2) args.push(lowerExpr(env, expr.arguments[1]!, itemType).expr);
+        return capExpr(
+          env,
+          expr,
+          'list',
+          method,
+          args,
+          method === 'contains' ? 'bool' : values.type
+        );
+      }
+    }
     const anat =
       ts.isPropertyAccessExpression(recv) && recv.name.text === 'order'
         ? unwrap(recv.expression)
