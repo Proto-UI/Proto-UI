@@ -48,6 +48,7 @@ const both = [
   'shadcn/card/content',
   'shadcn/card/footer',
   'shadcn/card/header',
+  'shadcn/command/input-wrapper',
   'shadcn/style-scope/scope04',
   ...['base', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/select/item-text`,
@@ -120,6 +121,7 @@ const gpui = [
   'liquid-glass/scroll-area/scrollbar',
   'liquid-glass/separator/root',
   'liquid-glass/tabs/indicator',
+  'liquid-glass/surface/root',
   'shadcn/scroll-area/root',
   'shadcn/scroll-area/scrollbar',
   'shadcn/scroll-area/thumb',
@@ -207,9 +209,12 @@ const targets = {
   flutter: {
     emit: (component, onWarning) => emitFlutter(component, { onWarning }),
     rejects: {
-      'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
-        (library) => `${library}/toggle-group/root`
-      ),
+      'host-lowering': [
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toggle-group/root`
+        ),
+        'liquid-glass/surface/root',
+      ],
     },
     compiles: [
       ...both,
@@ -292,7 +297,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 375;
+const partCount = 379;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -301,12 +306,8 @@ const withoutIR = [
     `${library}/accordion/trigger`,
   ]),
   'base/button/focus-retained-visibility',
-  'brutalist/dropdown/trigger',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
-  'liquid-glass/surface/root',
-  'shadcn/command/input-wrapper',
-  'shadcn/dropdown/trigger',
 ].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [

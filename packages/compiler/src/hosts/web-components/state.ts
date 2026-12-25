@@ -118,6 +118,7 @@ export interface WcHostState {
   // Children are lowered before their parent, so names wait for the known root.
   readonly slotNodes: Set<ts.Expression>;
   readonly slotAttributes: Map<ts.Expression, Attributes>;
+  readonly viewChoices: WeakSet<ts.Expression>;
   readonly elements: Map<ts.Expression, WcElementRecord>;
   readonly childNodes: Map<ts.Expression, WcStaticChildRecord>;
   readonly dynamicChildNodes: Map<ts.Expression, WcDynamicChildRecord>;
@@ -195,6 +196,7 @@ export function createWcHostState(
     synchronizer: priv('#sync'),
     slotNodes: new Set(),
     slotAttributes: new Map(),
+    viewChoices: new WeakSet(),
     elements: new Map(),
     childNodes: new Map(),
     dynamicChildNodes: new Map(),

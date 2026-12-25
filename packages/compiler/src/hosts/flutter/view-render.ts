@@ -124,20 +124,49 @@ export function createFlutterViewRenderer(
     if (node.tag === 'native-control')
       return styledWidget(node.style, rules, renderNativeControlNode(ctx, node));
     const restyled = styled || Boolean(node.style) || rules.length > 0;
-    const kids = node.children.map((child) => render(child, false, restyled));
-    let w: Expr =
-      kids.length === 0
-        ? shrink
-        : kids.length === 1
-          ? kids[0]!
-          : {
-              kind: 'call',
-              fn: name(fw(node.tag === 'div' || node.tag === 'section' ? 'Column' : 'Row')),
-              args: [
-                named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
-                named('children', { kind: 'list', items: kids }),
-              ],
-            };
+    const flex = (tag: string) => (tag === 'div' || tag === 'section' ? 'Column' : 'Row');
+    const collectItems = (child: ViewNode, cond: Expr | undefined): Expr[] => {
+      if (child.kind !== 'view-choice') {
+        const item = render(child, false, restyled);
+        return cond ? [{ kind: 'ifItem', cond, item }] : [item];
+      }
+      const test = lowered.value(child.selector);
+      const branch = (parent: Expr | undefined, next: Expr): Expr =>
+        parent ? { kind: 'binary', op: '&&', left: parent, right: next } : next;
+      const trueCond = branch(cond, test);
+      const falseCond = branch(cond, { kind: 'unary', op: '!', expr: test });
+      return [
+        ...child.whenTrue.flatMap((item) => collectItems(item, trueCond)),
+        ...child.whenFalse.flatMap((item) => collectItems(item, falseCond)),
+      ];
+    };
+    const renderChildren = (children: readonly ViewNode[], tag: string): Expr => {
+      if (children.length === 1 && children[0]!.kind === 'view-choice') {
+        const choice = children[0]!;
+        return {
+          kind: 'cond',
+          test: lowered.value(choice.selector),
+          then: renderChildren(choice.whenTrue, tag),
+          else: renderChildren(choice.whenFalse, tag),
+        };
+      }
+      const hasChoice = children.some((child) => child.kind === 'view-choice');
+      if (hasChoice) {
+        const items = children.flatMap((child) => collectItems(child, undefined));
+        return call(name(fw(flex(tag))), [
+          named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
+          named('children', { kind: 'list', items }),
+        ]);
+      }
+      const kids = children.map((child) => render(child, false, restyled));
+      if (kids.length === 0) return shrink;
+      if (kids.length === 1) return kids[0]!;
+      return call(name(fw(flex(tag))), [
+        named('mainAxisSize', member(name(fw('MainAxisSize')), 'min')),
+        named('children', { kind: 'list', items: kids }),
+      ]);
+    };
+    let w: Expr = renderChildren(node.children, node.tag);
     w = styledWidget(node.style, rules, w);
     if (root && controlLabel) {
       const disabled = node.disabled

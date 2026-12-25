@@ -1,4 +1,10 @@
-import { definePrototype, tw, type Renderer } from '@proto.ui/core/authoring';
+import {
+  definePrototype,
+  tw,
+  type Renderer,
+  type SvgFactories,
+  type SvgNode,
+} from '@proto.ui/core/authoring';
 import { asDropdownTrigger } from '@proto.ui/prototypes-base/dropdown/trigger/proto';
 import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
 import {
@@ -16,9 +22,14 @@ const DEFAULT_INDICATOR_SIZE = 16;
 const DEFAULT_INDICATOR_STROKE_WIDTH = 2;
 
 type IndicatorIconShape = 'chevron-down' | 'chevrons-up-down';
+type IndicatorIconBuilder = (svg: SvgFactories) => SvgNode | SvgNode[];
 
-function toPositiveNumber(value: unknown, fallback: number): number {
-  if (typeof value !== 'number') return fallback;
+const INDICATOR_ICON_SHAPES: Record<IndicatorIconShape, IndicatorIconBuilder> = {
+  'chevron-down': (svg) => svg.path({ d: 'm6 9 6 6 6-6' }),
+  'chevrons-up-down': (svg) => [svg.path({ d: 'm7 15 5 5 5-5' }), svg.path({ d: 'm7 9 5-5 5 5' })],
+};
+
+function toPositiveNumber(value: number, fallback: number): number {
   if (!(value > 0 && value < 1 / 0)) return fallback;
   return value;
 }
@@ -31,10 +42,6 @@ function renderIndicatorIcon(
     strokeWidth: number;
   }
 ) {
-  const paths =
-    options.icon === 'chevrons-up-down'
-      ? [renderer.svg.path({ d: 'm7 15 5 5 5-5' }), renderer.svg.path({ d: 'm7 9 5-5 5 5' })]
-      : [renderer.svg.path({ d: 'm6 9 6 6 6-6' })];
   return renderer.svg.root(
     {
       viewBox: '0 0 24 24',
@@ -47,7 +54,7 @@ function renderIndicatorIcon(
       strokeLinejoin: 'round',
       'aria-hidden': 'true',
     },
-    paths
+    INDICATOR_ICON_SHAPES[options.icon](renderer.svg)
   );
 }
 
@@ -134,20 +141,18 @@ const dropdownTrigger = definePrototype({
         renderer.get(props.indicatorStrokeWidth),
         DEFAULT_INDICATOR_STROKE_WIDTH
       );
-      return renderer.el(
-        'div',
-        {},
+      return renderer.el('div', {}, [
+        renderer.slot(),
         indicatorEnabled
           ? [
-              renderer.slot(),
               renderIndicatorIcon(renderer, {
                 icon: indicatorIcon,
                 size: indicatorSize,
                 strokeWidth: indicatorStrokeWidth,
               }),
             ]
-          : [renderer.slot()]
-      );
+          : [],
+      ]);
     };
   },
 });

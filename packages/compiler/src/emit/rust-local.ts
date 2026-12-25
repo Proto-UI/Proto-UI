@@ -204,6 +204,15 @@ export function supportsRustModule(unit: LoweredUnit, shared?: SharedModules): b
         continue;
       }
       if (node.kind === 'svg' || node.kind === 'geometry-choice') continue;
+      if (node.kind === 'view-choice') {
+        if (
+          [...node.whenTrue, ...node.whenFalse].some((branch) =>
+            [...viewNodes(branch)].some((inner) => inner.kind === 'text')
+          )
+        )
+          return false;
+        continue;
+      }
       if (node.kind !== 'element') return false;
       if (node.activate && !plainEntry(node.activate)) return false;
     }

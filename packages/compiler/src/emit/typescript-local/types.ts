@@ -256,6 +256,12 @@ export interface LocalHost {
     attributes: readonly [string, ts.Expression][],
     children: readonly ts.Expression[]
   ): ts.Expression;
+  /** A conditional child list, which a host may lower into its own DOM switch. */
+  viewChoice?(
+    condition: ts.Expression,
+    whenTrue: readonly ts.Expression[],
+    whenFalse: readonly ts.Expression[]
+  ): ts.Expression;
   /** React resets an unmanaged textarea's defaultValue on every commit; pass the current input. */
   textareaDefaultValue?: boolean;
   flattenSlots?: boolean;

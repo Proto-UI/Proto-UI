@@ -61,18 +61,26 @@ export function checkViewChildParents(
 ): void {
   const seen = new Map<string, readonly [ViewNode | number, ChildView]>();
   let nextParent = 0;
-  const visit = (node: ViewNode): void => {
-    if (node.kind !== 'element' && !(webComponents && node.kind === 'svg')) return;
-    // WC uses node identity; React treats each visit as a separate host.
-    const parent = webComponents ? node : nextParent++;
-    for (const child of node.children) {
+  function visitChildren(children: readonly ViewNode[], parent: ViewNode | number): void {
+    for (const child of children) {
       if (child.kind === 'child') {
         const prev = seen.get(child.component);
         if (prev && prev[0] !== parent) rejectConflict(prev[1], child);
         seen.set(child.component, [parent, child]);
-      } else if (child.kind === 'element' || (webComponents && child.kind === 'svg')) visit(child);
+      } else if (child.kind === 'element' || (webComponents && child.kind === 'svg')) {
+        visit(child);
+      } else if (child.kind === 'view-choice') {
+        visitChildren(child.whenTrue, parent);
+        visitChildren(child.whenFalse, parent);
+      }
     }
-  };
+  }
+  function visit(node: ViewNode): void {
+    if (node.kind !== 'element' && !(webComponents && node.kind === 'svg')) return;
+    // WC uses node identity; React treats each visit as a separate host.
+    const parent = webComponents ? node : nextParent++;
+    visitChildren(node.children, parent);
+  }
   visit(view);
 }
 

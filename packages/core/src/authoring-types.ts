@@ -953,6 +953,11 @@ export interface Definition {
 
 export type AuthoringTemplateNode = CoreTemplateNode | SvgTemplateNode;
 export type SvgNode = SvgTemplateNode;
+type AuthoringTemplateChildInput =
+  | string
+  | AuthoringTemplateNode
+  | null
+  | readonly AuthoringTemplateChildInput[];
 
 export interface Renderer extends ReadContext {
   nativeControl(): AuthoringTemplateNode;
@@ -961,7 +966,7 @@ export interface Renderer extends ReadContext {
   el(
     tag: string,
     options?: { tabIndex?: number; style?: ReadValue<StyleTokens>; disabled?: boolean },
-    children?: readonly (string | AuthoringTemplateNode)[]
+    children?: readonly AuthoringTemplateChildInput[]
   ): AuthoringTemplateNode;
   child<const P extends object & { [K in keyof P]: Scalar[PartScalar] | readonly string[] }>(
     proto: Prototype,
