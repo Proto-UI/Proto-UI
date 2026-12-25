@@ -24,11 +24,12 @@ import * as facade from './proto-ui/components/wc/index.ts';
 import { createShadcnCheckboxLabelComposition } from '@proto.ui/prototypes-shadcn/checkbox';
 import { setElementAssociations, setElementProps } from '@proto.ui/adapter-web-component';
 const pairs = {};
-function mount(name, { props = {}, indicator = false, controlLater = false } = {}) {
+function mount(name, { props = {}, indicator, controlLater = false } = {}) {
   const pair = createShadcnCheckboxLabelComposition();
   const control = new facade.ShadcnCheckboxElement();
   const label = new facade.ShadcnLabelRootElement();
   if (indicator) control.append(new facade.ShadcnCheckboxIndicatorElement());
+  if (indicator === false) control.setAttribute('data-pui-no-default-indicator', '');
   const strong = document.createElement('strong');
   strong.textContent = 'Receive ' + name + ' updates';
   label.append(strong);
@@ -44,6 +45,7 @@ function mount(name, { props = {}, indicator = false, controlLater = false } = {
 }
 mount('default');
 mount('explicit', { indicator: true });
+mount('plain', { indicator: false });
 mount('disabled', { props: { disabled: true, defaultChecked: true } });
 mount('controlled', { props: { checked: false } });
 mount('late', { controlLater: true });
@@ -115,11 +117,15 @@ try {
     assert.equal(await changes(name), count, `${name}: number of changes`);
   };
 
-  for (const name of ['default', 'explicit']) {
+  for (const [name, count] of [
+    ['default', 1],
+    ['explicit', 1],
+    ['plain', 0],
+  ]) {
     assert.equal(
       await checkbox(name).locator('proto-ui-shadcn-checkbox-indicator').count(),
-      1,
-      `${name}: one Indicator`
+      count,
+      `${name}: number of Indicators`
     );
   }
   assert.equal(await checkbox('default').evaluate((el) => getComputedStyle(el).flexShrink), '0');
