@@ -76,7 +76,7 @@ Apple uses one language of shapes on both systems and changes the density.
 | Checkbox and Radio Group | the macOS form: 16, grey fill, no border, no glass | on iOS rows with a tick at the end |
 | Calendar, Date Picker | partly | outline of the arrows and of the panel |
 | Toggle | yes | a Button that stays on: only its fill changes, no check |
-| Toolbar, Tabs, Toggle Group | partly | outlines; selected part |
+| Toolbar, Tabs, Toggle Group | partly | outlines; selected part: in a toolbar a blue circle 36 inside the 44 high glass |
 | Navigation Menu, Hover Card, Tooltip, Toast | no | not reviewed against a capture |
 
 Parts that Apple does not have take the nearest pattern: Accordion the disclosure rows of a form, Command and Combobox the search field with its list, Input OTP a row of grey fills.

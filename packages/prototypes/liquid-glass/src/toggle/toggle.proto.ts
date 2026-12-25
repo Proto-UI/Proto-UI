@@ -5,6 +5,7 @@ import {
   EDGE,
   FILL_DISABLED,
   FILL_DISABLED_GLASS,
+  FILL_FLAT,
   FILL_PROMINENT,
   FILL_PROMINENT_STRONG,
 } from '../overlay-surface';
@@ -66,6 +67,12 @@ const toggle = definePrototype({
         style: tw(SIZE_TOKENS[size]),
       });
     }
+
+    // Asked for without glass, it is Apple's flat gray button.
+    def.rule({
+      when: (read) => read.get(props.material) === 'opaque',
+      style: tw(FILL_FLAT),
+    });
 
     // The glass draws its own edge. Without it the shape needs a line.
     const contrast = def.meta.preference('preference.contrast');
