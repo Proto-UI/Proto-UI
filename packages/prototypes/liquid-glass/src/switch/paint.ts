@@ -1,7 +1,7 @@
 /**
  * The switch of iOS 26.2, measured in the simulator: a track of 63 x 28 and a knob of
- * 37 x 24, 2 from the edge, that travels 22. Apple's track has no glass; its knob turns to
- * glass only while it is touched, which is not drawn here.
+ * 37 x 24, 2 from the edge, that travels 22. The track has no glass. The knob turns to glass
+ * only while it is held.
  *
  * White on Apple's green is about 2.2:1, so the state also shows in the place of the knob.
  * With increased contrast the track takes Apple's strong green, the knob on it reaches
