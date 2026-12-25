@@ -160,8 +160,10 @@ it('moves the focus in once for each opening, with the given reason', async () =
 it('keeps the leaving view for its duration and turns back from there', async () => {
   vi.useFakeTimers();
   const view = await fixture({ open: true, duration: 100 });
-  // What is open from the start does not enter.
-  expect(phases).toEqual(['present']);
+  expect(phases).toEqual(['mounting']);
+  vi.advanceTimersByTime(100);
+  await flush();
+  expect(phases.at(-1)).toBe('present');
   await view.set({ open: false, duration: 100 });
   expect(phases.at(-1)).toBe('unmounting');
   expect(view.layer.getAttribute('aria-busy')).toBe('true');
@@ -177,5 +179,12 @@ it('keeps the leaving view for its duration and turns back from there', async ()
   await view.set({ open: false, duration: 100 });
   vi.advanceTimersByTime(100);
   await flush();
-  expect(phases).toEqual(['present', 'unmounting', 'mounting', 'present', 'unmounting', 'absent']);
+  expect(phases.slice(1)).toEqual([
+    'present',
+    'unmounting',
+    'mounting',
+    'present',
+    'unmounting',
+    'absent',
+  ]);
 });

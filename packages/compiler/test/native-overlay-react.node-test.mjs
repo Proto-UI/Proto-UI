@@ -204,6 +204,28 @@ test('overlay composes with positioning and rejects an unsupported companion', (
   }
 });
 
+test('placement, alignment and focus reason follow handles of exactly their choices', () => {
+  const probe = (options) =>
+    overlayProgram({
+      extra: `const chosen = def.props.define({ side: { type: 'string', ${options} } });
+      const by = def.derive('by', (read) => (read.get(open) ? 'pointer' : 'keyboard'));
+      def.view.positioning({ placement: chosen.side, align: 'start' });
+      def.view.focusScope({ entry: 'first', reason: by });`,
+    });
+  const produced = probe(`options: ['top', 'bottom'], default: 'bottom'`);
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue2', emitVue2],
+    ['vue3', emitVue3],
+  ]) {
+    const generated = emit(produced);
+    assert.match(generated, /placement: (?!")/, target);
+    assert.match(generated, /reason: (?!")/, target);
+    if (target === 'react') typecheckNativeModule(generated, 'react');
+  }
+  assert.throws(() => probe(`default: 'bottom'`), /placement handle must read only top or right/);
+});
+
 test('a composed React overlay surface lowers Panel natively with shared geometry and regions', () => {
   const panel = authoredSource(
     new URL('./fixtures/authoring-overlay/overlay.proto.ts.txt', import.meta.url),

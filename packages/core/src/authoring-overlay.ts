@@ -244,26 +244,27 @@ function createPresence(
   };
   const move = () => {
     cancel();
-    if (immediate || !(Number.isFinite(duration) && duration > 0)) return settle();
+    if (immediate || !Number.isFinite(duration)) return settle();
     enterPhase(present ? 'mounting' : 'unmounting');
-    timer = delay(duration, settle);
+    if (duration > 0) timer = delay(duration, settle);
+    else settle();
   };
   return {
     set(next: boolean, milliseconds: number) {
       duration = milliseconds;
+      if (phase !== undefined && next === present) return;
       const first = phase === undefined;
-      if (!first && next === present) return;
       present = next;
       if (next) show(true);
-      // What is there from the start does not enter.
-      if (first || !(next || isMounted)) settle();
+      // Nothing can be seen to leave before its first view, and it enters when it has one.
+      if (immediate || (first && !next)) settle();
       else if (isMounted) move();
+      else if (!next) settle();
     },
     mounted(next: boolean) {
       isMounted = next;
-      if (!next) {
-        if (phase !== undefined && timer) settle();
-      } else if (present && phase !== 'present') move();
+      if (!next && timer) settle();
+      else if (next && present && phase !== 'present') move();
     },
     dispose: cancel,
   };
