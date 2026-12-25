@@ -58,7 +58,6 @@ export interface LiquidGlassButtonProjection {
 export interface LiquidGlassButtonHandle extends LiquidGlassButtonProjection {
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tw = new Map<string, string>([["sm", "px-2.5 py-1 gap-1.5 text-[0.9375rem] leading-[1.25rem]"], ["default", "px-3 py-1.5 gap-1.5 text-[1.0625rem] leading-[1.375rem]"], ["lg", "px-5 py-3.5 gap-2 text-[1.0625rem] leading-[1.375rem]"], ["icon-sm", "size-7 p-0 text-[0.9375rem] leading-[1.25rem]"], ["icon", "size-[2.125rem] p-0 text-[1.0625rem] leading-[1.375rem]"], ["icon-lg", "size-[3.125rem] p-0 text-[1.0625rem] leading-[1.375rem]"]]);
 type LiquidGlassButtonView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -292,6 +291,7 @@ class LiquidGlassButton extends HTMLElement {
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_controlProfile: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
         let preference_reducedMotion: string = "unknown";
@@ -300,7 +300,7 @@ class LiquidGlassButton extends HTMLElement {
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
-        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -483,19 +483,24 @@ class LiquidGlassButton extends HTMLElement {
                 return;
             });
         }
-        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassButton.publishPreferences.value0");
             readText(value1, "LiquidGlassButton.publishPreferences.value1");
             readText(value2, "LiquidGlassButton.publishPreferences.value2");
+            readText(value3, "LiquidGlassButton.publishPreferences.value3");
             return dispatchAction($owner, () => {
+                let preference_controlProfile_2: string = preference_controlProfile;
                 let preference_contrast_2: string = preference_contrast;
                 let preference_forcedColors_2: string = preference_forcedColors;
                 let preference_reducedMotion_2: string = preference_reducedMotion;
-                preference_contrast_2 = value0;
-                preference_forcedColors_2 = value1;
-                preference_reducedMotion_2 = value2;
+                preference_controlProfile_2 = value0;
+                preference_contrast_2 = value1;
+                preference_forcedColors_2 = value2;
+                preference_reducedMotion_2 = value3;
+                if (!Object.is(preference_controlProfile, preference_controlProfile = preference_controlProfile_2))
+                    $invalidate();
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
@@ -530,7 +535,7 @@ class LiquidGlassButton extends HTMLElement {
                 return !(disabled || $inputs.disabled);
             }, $triggerRoute);
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
             }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
@@ -654,9 +659,42 @@ class LiquidGlassButton extends HTMLElement {
             $t.push(..."select-none inline-flex box-border shrink-0 items-center justify-center rounded-full font-sans font-normal cursor-pointer".split(" "));
             if (preference_contrast === "more" || preference_forcedColors === "active")
                 $t.push("border", "border-muted-foreground");
-            const $m = $tw.get($renderInputs.size);
-            if ($m)
-                $t.push(...$m.split(" "));
+            if ($renderInputs.size === "sm") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."px-2.5 py-1 gap-1.5 text-[0.9375rem] leading-[1.25rem]".split(" "));
+                else
+                    $t.push(..."px-2.5 py-[3px] gap-1 rounded-[5px] text-[0.6875rem] leading-[0.875rem]".split(" "));
+            }
+            else if ($renderInputs.size === "default") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."px-3 py-1.5 gap-1.5 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                else
+                    $t.push(..."px-3 py-1 gap-1 rounded-[6px] text-[0.8125rem] leading-[1rem]".split(" "));
+            }
+            else if ($renderInputs.size === "lg") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."px-5 py-3.5 gap-2 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                else
+                    $t.push(..."px-3.5 py-1.5 gap-1.5 text-[0.8125rem] leading-[1rem]".split(" "));
+            }
+            else if ($renderInputs.size === "icon-sm") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."size-7 p-0 text-[0.9375rem] leading-[1.25rem]".split(" "));
+                else
+                    $t.push(..."size-5 p-0 text-[0.6875rem] leading-[0.875rem]".split(" "));
+            }
+            else if ($renderInputs.size === "icon") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."size-[2.125rem] p-0 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                else
+                    $t.push(..."size-6 p-0 text-[0.8125rem] leading-[1rem]".split(" "));
+            }
+            else if ($renderInputs.size === "icon-lg") {
+                if (preference_controlProfile !== "fine")
+                    $t.push(..."size-[3.125rem] p-0 text-[1.0625rem] leading-[1.375rem]".split(" "));
+                else
+                    $t.push(..."size-7 p-0 text-[0.8125rem] leading-[1rem]".split(" "));
+            }
             if (!$renderInputs.wrap)
                 $t.push("whitespace-nowrap");
             else
