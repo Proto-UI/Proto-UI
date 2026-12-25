@@ -197,6 +197,13 @@ test('Flutter warns host-limit for unexpressed accessible facts and keeps native
       [/label: widget\.label/],
       [/orientation/],
     ],
+    [
+      `const props = def.props.define({ role: { type: 'enum', options: ['', 'separator'], default: 'separator' } });
+    const a = asAccessible(); a.role(props.role); a.name('Sep');`,
+      [['accessible separator role', 'Flutter Semantics has no separator role.']],
+      [/label: 'Sep'/],
+      [/SemanticsRole/],
+    ],
   ]) {
     const warnings = [];
     const dart = emitFlutter(produce(t, accessibleProto(body)), {

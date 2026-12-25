@@ -379,6 +379,7 @@ const targets = {
         `${library}/meter/root`,
         `${library}/progress/root`,
         `${library}/live-region/root`,
+        `${library}/separator/root`,
         `${library}/toggle-group/root`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
@@ -449,6 +450,7 @@ const targets = {
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/toggle-group/root orientation`,
         `${library}/separator/root orientation`,
+        `${library}/separator/root separator`,
       ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/toolbar/root orientation`,

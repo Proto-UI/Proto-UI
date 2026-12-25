@@ -50,6 +50,7 @@ import {
 } from './middle/style-rules.ts';
 import { styleVariables, type StyleVariable } from './style-variables.ts';
 import { HOST_UNEXPRESSED } from './diagnostic-catalog.ts';
+import { textChoices } from './semantic/text-choices.ts';
 import {
   ComponentIRDiagnostic,
   reject,
@@ -1051,7 +1052,25 @@ function dropUnusedFacts(
         binding.unexpressed?.filter(({ role }) => role === undefined || role === cap.meta?.role) ??
         [];
       const relations = cap.meta?.relations ?? [];
-      const inputs = cap.inputs.filter(({ name, source }) => {
+      let sourceInputs = cap.inputs;
+      const roleInput = sourceInputs.find((input) => input.name === 'role');
+      if (roleInput) {
+        const choices = textChoices(ir.types, body)(roleInput.fn);
+        const nonEmpty = choices ? [...choices].filter((value) => value !== '') : [];
+        const supported = binding.metadataValues?.role;
+        const missing =
+          supported === undefined ? [] : nonEmpty.filter((value) => !supported.includes(value));
+        if (
+          nonEmpty.length > 0 &&
+          missing.length === nonEmpty.length &&
+          missing.every((value) => binding.unexpressedRoles?.[value])
+        ) {
+          for (const value of new Set(missing))
+            warn(`accessible ${value} role`, binding.unexpressedRoles![value]!, roleInput.source);
+          sourceInputs = sourceInputs.filter((input) => input !== roleInput);
+        }
+      }
+      const inputs = sourceInputs.filter(({ name, source }) => {
         const fact = facts.find((fact) => 'input' in fact && fact.input === name);
         if (fact) warn(`accessible ${name}`, fact.reason, source);
         return !fact;
