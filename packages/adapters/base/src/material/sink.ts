@@ -343,12 +343,15 @@ function bindDocument(
     }
     const source: CanvasBackdropFrame | null = options.source.current();
     const variant = (candidate?.intent === 'liquid-glass' && candidate.variant) || 'regular';
+    const rail = candidate?.intent === 'liquid-glass' && candidate.rail;
+    const size = rect.width / (host.offsetWidth || rect.width);
     const place = inspectCanvasBackdrop(
       host,
       source,
       glassReach(rect.width, rect.height, variant),
       // The lens is there only while a hand holds it. Glass that stays never lies over other glass.
-      variant === 'lens'
+      variant === 'lens',
+      rail ? Math.min(1, Math.max(0, (rail.share * (size - 1)) / (rail.grown - 1))) : 1
     );
     under = place.valid ? place.glass : null;
     elsewhere = !place.valid || place.covered;

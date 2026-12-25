@@ -9,6 +9,11 @@ export type MaterialCandidate =
       tint?: 'style-fill';
       /** Springs with which the style fill leaves the glass (`in`) and covers it again (`out`). */
       fade?: Readonly<{ in: Spring; out: Spring }>;
+      /**
+       * The nearest painted box that holds the part looks smaller inside its glass: `share` of its
+       * height once the part is shown `grown` times as large, and in proportion on the way there.
+       */
+      rail?: Readonly<{ share: number; grown: number }>;
       deformation?: Readonly<{ kind: 'press'; phase: 'rest' | 'pressed'; contact?: 'pointer' }>;
     }>
   | Readonly<{ intent: 'adaptive-blur'; tone?: 'system' | 'light' | 'dark' }>;
@@ -73,7 +78,11 @@ function snapshotSpring(value: unknown): Spring {
 }
 
 export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
-  const result = record(value, ['intent'], ['variant', 'deformation', 'tone', 'tint', 'fade']);
+  const result = record(
+    value,
+    ['intent'],
+    ['variant', 'deformation', 'tone', 'tint', 'fade', 'rail']
+  );
   if (result?.intent === 'liquid-glass') {
     choice(result, 'tone', [], 'liquid-glass material intent');
     choice(result, 'variant', ['regular', 'clear', 'lens'], 'liquid-glass variant');
@@ -88,6 +97,12 @@ export function snapshotMaterialCandidate(value: unknown): MaterialCandidate {
     if (Object.hasOwn(result, 'fade')) {
       const fade = record(result.fade, ['in', 'out']);
       result.fade = Object.freeze({ in: snapshotSpring(fade?.in), out: snapshotSpring(fade?.out) });
+    }
+    if (Object.hasOwn(result, 'rail')) {
+      const { share, grown } = record(result.rail, ['share', 'grown']) ?? {};
+      if (!(Number(share) > 0 && Number(share) <= 1 && Number(grown) > 1 && Number.isFinite(grown)))
+        throw new Error('Invalid liquid-glass rail');
+      result.rail = Object.freeze({ share, grown });
     }
   } else if (result?.intent === 'adaptive-blur') {
     if (!record(value, ['intent'], ['tone']))
