@@ -25,12 +25,14 @@ describe('Shadow split meta composition', () => {
     const getMeta = createShadowSplitMetaGetter({ environment: owner, baseGetMeta });
 
     expect(getMeta('colorScheme')).toBe('light');
+    expect(getMeta('preference.colorScheme')).toBe('light');
     expect(baseGetMeta).not.toHaveBeenCalled();
 
     colorScheme = 'dark';
     for (const listener of listeners) listener();
 
     expect(getMeta('colorScheme')).toBe('dark');
+    expect(getMeta('preference.colorScheme')).toBe('dark');
     expect(baseGetMeta).not.toHaveBeenCalled();
 
     owner.dispose();

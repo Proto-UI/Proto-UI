@@ -91,22 +91,34 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   let viewEpoch = 0;
   let requestSequence = 0;
 
+  // Items change the menu's context too, so every change has to reach the 0.4 parts.
+  let facts = triggerFacts(initialContext);
+  const publishFacts = (run: any, menu: DropdownContextValue) => {
+    const next = triggerFacts(menu);
+    if (
+      facts.open === next.open &&
+      facts.disabled === next.disabled &&
+      facts.contentId === next.contentId &&
+      facts.activeValue === next.activeValue
+    )
+      return;
+    facts = next;
+    run.context.update(DROPDOWN_AUTHORING_CONTEXT, { value: next });
+  };
+
   const syncContext = (run: any) => {
     const next = { ...snapshot, open: open?.get() ?? false };
     snapshot = next;
     if (sameContext(published, next)) return;
     published = next;
     run.context.update(DROPDOWN_CONTEXT, next);
-    if (currentRun) {
-      run.context.update(DROPDOWN_AUTHORING_CONTEXT, {
-        value: triggerFacts(next),
-      });
-    }
+    publishFacts(run, next);
   };
 
   def.context.subscribe(DROPDOWN_CONTEXT, (run, next) => {
     snapshot = next;
     published = next;
+    publishFacts(run, next);
   });
 
   submitRequest = (run, request) => {
