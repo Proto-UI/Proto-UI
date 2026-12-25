@@ -141,6 +141,21 @@ List<T> protoPartsWhereIn<T>(
 
 List<T> protoListAppend<T>(List<T> values, T item) => [...values, item];
 
+List<T> protoListConcat<T>(List<T> left, List<T> right) => [...left, ...right];
+
+List<T> protoListRetain<T>(List<T> values, List<T> allowed) {
+  final keep = allowed.toSet();
+  return values.where((value) => keep.contains(value)).toList();
+}
+
+List<T> protoListWithoutAll<T>(List<T> values, List<T> blocked) {
+  final drop = blocked.toSet();
+  return values.where((value) => !drop.contains(value)).toList();
+}
+
+List<String> protoPartsValues<T>(List<T> parts, String Function(T) read) =>
+    parts.map(read).toList();
+
 List<T> protoListTake<T>(List<T> values, double count) {
   if (count.isNaN || count <= 0) return <T>[];
   if (count.isInfinite) return List<T>.of(values);
