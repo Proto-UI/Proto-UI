@@ -35,13 +35,11 @@ const demo: DemoSpec = {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-mask',
             ref: 'mask',
-            previewTheme: 'portal',
           },
           {
             kind: 'proto',
             prototypeId: 'duostrap-dialog-content',
             ref: 'content',
-            previewTheme: 'portal',
             children: [
               {
                 kind: 'proto',
@@ -58,7 +56,8 @@ const demo: DemoSpec = {
               },
               {
                 kind: 'box',
-                className: 'max-h-[40vh] overflow-y-auto px-[15px] py-[15px] grid gap-3 text-sm leading-relaxed',
+                className:
+                  'max-h-[40vh] overflow-y-auto px-[15px] py-[15px] grid gap-3 text-sm leading-relaxed',
                 children: [
                   {
                     kind: 'proto',

@@ -32,8 +32,6 @@ export type DemoNode =
       rootTag?: 'div' | 'span';
       className?: string;
       surfaceStyle?: DemoSurfaceStyle;
-      /** Website-owned portal surface: opt in to the generic preview theme. Requires ref. */
-      previewTheme?: 'portal';
       ref?: string;
       props?: Record<string, unknown>;
       associations?: DemoAssociationKeys;
@@ -319,12 +317,6 @@ export function assertDemoSpec(demo: DemoSpec) {
         typeof (node as Record<string, unknown>).ref !== 'string'
       ) {
         throw new Error(`[PrototypePreviewer] demo ref 必须是字符串：${path.join('.')}`);
-      }
-      if (
-        node.previewTheme !== undefined &&
-        (node.previewTheme !== 'portal' || !node.ref?.trim())
-      ) {
-        throw new Error('[PrototypePreviewer] previewTheme requires portal and a nonempty ref.');
       }
       if (node.surfaceStyle !== undefined) {
         assertSurfaceStyle(node.surfaceStyle, [...path, 'surfaceStyle']);

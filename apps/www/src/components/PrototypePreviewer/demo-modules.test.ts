@@ -69,19 +69,6 @@ describe('production demo registry', () => {
     expect(() => assertDemoSpec(demo)).not.toThrow();
     const contents = popoverContents(demo.root);
     expect(contents).toHaveLength(expectedCount);
-    for (const content of contents) expect(content.previewTheme).toBe('portal');
-    expect(new Set(contents.map((content) => content.ref)).size).toBe(expectedCount);
-
-    // Preserve setup functions while cloning only the authored JSON-like tree.
-    const missingRef = { ...demo, root: structuredClone(demo.root) };
-    for (const content of popoverContents(missingRef.root)) {
-      const ref = content.ref;
-      delete content.ref;
-      expect(() => assertDemoSpec(missingRef)).toThrow(
-        'previewTheme requires portal and a nonempty ref'
-      );
-      content.ref = ref;
-    }
   });
 
   it('rejects the original cross-directory duplicate basename instead of overwriting it', () => {

@@ -21,10 +21,6 @@ function part(
   return { kind: 'proto', prototypeId: `${family}-${component}-${name}`, ref, props, children };
 }
 
-function portal(node: ProtoNode): ProtoNode {
-  return { ...node, previewTheme: 'portal' };
-}
-
 function bindDialogCloseAppearance({ api }: DemoSetupContext): () => void {
   if (!api.subscribePublicInstances || !api.getPublicInstance)
     throw new Error('Dialog Close appearance requires public instance subscriptions');
@@ -155,8 +151,8 @@ export function createFamilyDialogDemo(family: Family): DemoSpec {
       children: [
         part(family, 'dialog', 'root', 'root', { a11yLabel: 'Project details' }, [
           part(family, 'dialog', 'trigger', 'trigger', {}, ['Open project details']),
-          portal(part(family, 'dialog', 'mask', 'mask')),
-          portal(part(family, 'dialog', 'content', 'content', {}, contents)),
+          part(family, 'dialog', 'mask', 'mask'),
+          part(family, 'dialog', 'content', 'content', {}, contents),
         ]),
       ],
     },
@@ -174,11 +170,9 @@ export function createFamilyHoverCardDemo(family: Family): DemoSpec {
         'Hover or focus the project name for a supplementary preview.',
         part(family, 'hover-card', 'root', 'root', { openDelay: 700, closeDelay: 300 }, [
           part(family, 'hover-card', 'trigger', 'trigger', {}, ['Proto UI project']),
-          portal(
-            part(family, 'hover-card', 'content', 'content', { side: 'bottom', align: 'start' }, [
-              'Proto UI builds host-neutral interaction protocols. This preview supplements the project name; it is not a task or a click-to-open control.',
-            ])
-          ),
+          part(family, 'hover-card', 'content', 'content', { side: 'bottom', align: 'start' }, [
+            'Proto UI builds host-neutral interaction protocols. This preview supplements the project name; it is not a task or a click-to-open control.',
+          ]),
         ]),
       ],
     },
@@ -189,11 +183,9 @@ export function createFamilyTooltipDemo(family: Family): DemoSpec {
   const tooltip = (ref: string, label: string, description: string): DemoNode =>
     part(family, 'tooltip', 'root', ref, {}, [
       part(family, 'tooltip', 'trigger', `${ref}Trigger`, {}, [label]),
-      portal(
-        part(family, 'tooltip', 'content', `${ref}Content`, { side: 'top', align: 'center' }, [
-          description,
-        ])
-      ),
+      part(family, 'tooltip', 'content', `${ref}Content`, { side: 'top', align: 'center' }, [
+        description,
+      ]),
     ]);
 
   return {

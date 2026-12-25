@@ -30,7 +30,6 @@ export default {
             'kind': 'proto',
             'prototypeId': 'shadcn-popover-content',
             'ref': 'navigation-content',
-            'previewTheme': 'portal',
             'props': {
               'presentation': 'navigation',
             },
