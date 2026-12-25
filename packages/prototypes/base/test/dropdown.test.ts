@@ -273,6 +273,21 @@ describe('prototypes/base: dropdown-menu', () => {
     expect(document.activeElement).toBe(items[1]);
   });
 
+  it('clears the active Item when focus returns to Trigger while the menu stays open', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, items } = createMenu();
+    await settle();
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    expect(document.activeElement).toBe(items[0]);
+    expect(items[0].getExposes().active.get()).toBe(true);
+    trigger.focus();
+    await settle();
+    expect(root.getExposes().open.get()).toBe(true);
+    expect(items[0].getExposes().active.get()).toBe(false);
+  });
+
   it('expires the typeahead buffer through the runtime delay policy', async () => {
     // T-BASE-DROPDOWN-MENU-CONTENT-0001-CASE-KEYBOARD
     vi.useFakeTimers();

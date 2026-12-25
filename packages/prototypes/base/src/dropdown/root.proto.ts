@@ -2,10 +2,12 @@ import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import { asCollection } from '@proto.ui/hooks';
 import { useOpenState } from '../tools';
 import {
+  createDropdownContentId,
   createDropdownRootId,
   DROPDOWN_AUTHORING_CONTEXT,
   DROPDOWN_CONTEXT,
   DROPDOWN_FAMILY,
+  type DropdownAuthoringContextValue,
   type DropdownContextValue,
   type DropdownOpenRequest,
 } from './shared';
@@ -15,6 +17,16 @@ function sameContext(a: DropdownContextValue, b: DropdownContextValue): boolean 
   return Object.keys(a).every(
     (key) => a[key as keyof DropdownContextValue] === b[key as keyof DropdownContextValue]
   );
+}
+
+/** What the parts in the 0.4 form read of the menu. */
+function triggerFacts(menu: DropdownContextValue): DropdownAuthoringContextValue {
+  return {
+    open: menu.open,
+    disabled: menu.disabled,
+    contentId: menu.rootId ? createDropdownContentId(menu.rootId) : '',
+    activeValue: menu.activeValue,
+  };
 }
 
 function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes>): void {
@@ -56,10 +68,7 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   // P-BASE-DROPDOWN-MENU-CONTEXT
   def.context.provide(DROPDOWN_CONTEXT, initialContext);
   def.context.provide(DROPDOWN_AUTHORING_CONTEXT, {
-    value: {
-      open: initialContext.open,
-      disabled: initialContext.disabled,
-    },
+    value: triggerFacts(initialContext),
   });
 
   // P-BASE-DROPDOWN-MENU-REQUESTS
@@ -82,25 +91,34 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   let viewEpoch = 0;
   let requestSequence = 0;
 
+  // Items change the menu's context too, so every change has to reach the 0.4 parts.
+  let facts = triggerFacts(initialContext);
+  const publishFacts = (run: any, menu: DropdownContextValue) => {
+    const next = triggerFacts(menu);
+    if (
+      facts.open === next.open &&
+      facts.disabled === next.disabled &&
+      facts.contentId === next.contentId &&
+      facts.activeValue === next.activeValue
+    )
+      return;
+    facts = next;
+    run.context.update(DROPDOWN_AUTHORING_CONTEXT, { value: next });
+  };
+
   const syncContext = (run: any) => {
     const next = { ...snapshot, open: open?.get() ?? false };
     snapshot = next;
     if (sameContext(published, next)) return;
     published = next;
     run.context.update(DROPDOWN_CONTEXT, next);
-    if (currentRun) {
-      run.context.update(DROPDOWN_AUTHORING_CONTEXT, {
-        value: {
-          open: next.open,
-          disabled: next.disabled,
-        },
-      });
-    }
+    publishFacts(run, next);
   };
 
   def.context.subscribe(DROPDOWN_CONTEXT, (run, next) => {
     snapshot = next;
     published = next;
+    publishFacts(run, next);
   });
 
   submitRequest = (run, request) => {
@@ -131,6 +149,21 @@ function setupDropdownRoot(def: DefHandle<DropdownRootProps, DropdownRootExposes
   def.expose.method('requestOpen', (request) => {
     if (!currentRun) return false;
     return submitRequest(currentRun, request);
+  });
+
+  def.expose.method('requestFromTrigger', (nextOpen, reason, focusReason, entry) => {
+    if (!currentRun) return;
+    submitRequest(currentRun, {
+      open: nextOpen,
+      reason,
+      focusReason,
+      entry: entry === '' ? null : entry,
+    });
+  });
+  def.expose.method('clearActive', () => {
+    if (!currentRun) return;
+    snapshot = { ...snapshot, activeValue: '' };
+    syncContext(currentRun);
   });
 
   def.lifecycle.onCreated((run) => {

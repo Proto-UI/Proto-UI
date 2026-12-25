@@ -21,6 +21,7 @@ import { toastRoot } from '../src/toast';
 import { autocompleteRoot, autocompleteTrigger } from '../src/autocomplete';
 import { tableRoot, tableRow } from '../src/table';
 import { navigationMenuRoot, navigationMenuTrigger } from '../src/navigation-menu';
+import { styleContains } from '../../test-utils/style';
 
 for (const proto of [
   dropdownRoot,
@@ -151,17 +152,18 @@ describe('liquid-glass reactivity, meta keys, prominent tint, and pointer resets
     document.body.append(root);
     await flush();
 
-    expect(trigger.querySelector('svg')).toBeNull();
+    const arrow = () => trigger.querySelector('svg')!;
+    const hidden = () => styleContains(arrow().parentElement!, 'hidden');
+    expect(arrow().getAttribute('aria-hidden')).toBe('true');
+    expect(hidden()).toBe(true);
 
     setElementProps(trigger, { indicator: true });
     await flush();
-    const svg = trigger.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(hidden()).toBe(false);
 
     setElementProps(trigger, { indicator: false });
     await flush();
-    expect(trigger.querySelector('svg')).toBeNull();
+    expect(hidden()).toBe(true);
   });
 
   it('re-renders toast-root status SVG when type changes', async () => {

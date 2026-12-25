@@ -25,6 +25,10 @@ criteria:
       zh-CN: 遵守有界共享 command 配方：hover 不改变绘制，pressed、持久选择和 focus-visible 相互独立。所有瞬态及语义状态仍由 Base 拥有，family 仅在本 setup 内通过 Rules 投影数据型物理 tokens。禁用后保留可读的同状态不透明 fallback，不降低整个宿主的透明度。仍须精确源码 native 图像与当前 contact 绘制边界验收。
     dependsOn:
       contracts: [C-LIQUID-GLASS-COMMAND-INTERACTION-0001]
+  - id: P-LIQUID-GLASS-DROPDOWN-MENU-TRIGGER-HELD
+    text:
+      en: While held, an enabled Trigger answers with the same growth, springs, pull and light as the held Liquid Glass Button. Reduced motion stops growth and pull and keeps the light. More contrast and forced colors stop the light.
+      zh-CN: 按住时，可用的 Trigger 与被按住的 Liquid Glass Button 使用相同的增大、弹簧、让位和发光。减弱动态效果时不增大也不让位，光仍保留；提高对比度或强制颜色时没有光。
 inherits:
   prototypes:
     - P-BASE-DROPDOWN-MENU-TRIGGER
@@ -43,6 +47,9 @@ sources:
   - path: packages/prototypes/liquid-glass/src/dropdown/trigger.proto.ts
   - path: packages/prototypes/liquid-glass/test/dropdown-material.test.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: refined
+    summary: Move to the 0.4 form and answer a hold as the Button does.
   - version: 0.3.0-alpha.1
     change: revised
     summary: Withdraw the static hover recipe; the large glass capsule of iOS 26 has none.

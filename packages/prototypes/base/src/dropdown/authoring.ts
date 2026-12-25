@@ -7,6 +7,8 @@ import {
 export type DropdownAuthoringContextValue = {
   open: boolean;
   disabled: boolean;
+  contentId: string;
+  activeValue: string;
 };
 
 export type DropdownItemAuthoringContextValue = {
@@ -17,9 +19,15 @@ export type DropdownItemAuthoringContextValue = {
 // P-BASE-DROPDOWN-MENU-ANATOMY
 export const DROPDOWN_FAMILY = createAnatomyFamily('base-dropdown', {
   roles: {
-    root: {},
+    root: {
+      actions: {
+        // Open, reason, focus reason, and the first or last row (empty for none).
+        requestFromTrigger: ['boolean', 'string', 'string', 'string'],
+        clearActive: [],
+      },
+    },
     trigger: {},
-    content: {},
+    content: { actions: { focusFirst: [], focusLast: [] } },
     item: {},
     group: {},
     label: {},
