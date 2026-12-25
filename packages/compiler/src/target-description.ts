@@ -201,6 +201,7 @@ const gpui = {
 } as const satisfies TargetCapabilities;
 
 const FLUTTER_NO_ORIENTATION = 'Flutter Semantics has no orientation property.';
+const FLUTTER_NO_LABELLED_BY = 'Flutter Semantics has no labelledBy relation.';
 
 const flutter = {
   overlay: { ...native, inputs: ['open'], metadata: [] },
@@ -244,6 +245,10 @@ const flutter = {
       'required',
       'expanded',
       'selected',
+      'live',
+      'valueMin',
+      'valueMax',
+      'valueNow',
       'valueText',
       'hidden',
       'treeHidden',
@@ -261,15 +266,28 @@ const flutter = {
       {
         role: 'tabpanel',
         relation: 'labelledBy',
-        reason: 'Flutter Semantics has no labelledBy relation.',
+        reason: FLUTTER_NO_LABELLED_BY,
       },
+      { role: 'progressbar', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
+      { role: 'meter', relation: 'labelledBy', reason: FLUTTER_NO_LABELLED_BY },
     ],
     unexpressedRoles: {
       separator: 'Flutter Semantics has no separator role.',
+      meter: 'Flutter Semantics has no meter role.',
     },
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
     metadataValues: {
-      role: ['button', 'checkbox', 'group', 'heading', 'tab', 'tablist', 'tabpanel'],
+      role: [
+        'button',
+        'checkbox',
+        'group',
+        'heading',
+        'progressbar',
+        'switch',
+        'tab',
+        'tablist',
+        'tabpanel',
+      ],
     },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),

@@ -21,7 +21,11 @@ function wrapAccessibleCapability(
   const { fw, flags, declarations } = ctx.lib;
   const args: Arg[] = [];
   const label = capInputExpr(lowered, cap, 'name');
-  const toggled = capInputExpr(lowered, cap, 'pressed');
+  // Flutter Switch sets `toggled` (never `checked`) for an on/off state.
+  const switchRole = cap.meta?.role === 'switch';
+  const toggled = switchRole
+    ? capInputExpr(lowered, cap, 'checked')
+    : capInputExpr(lowered, cap, 'pressed');
   const disabled = capInputExpr(lowered, cap, 'disabled');
   const checkedInput = cap.inputs.find((input) => input.name === 'checked');
   const checked = capInputExpr(lowered, cap, 'checked');
@@ -31,6 +35,10 @@ function wrapAccessibleCapability(
   const expanded = capInputExpr(lowered, cap, 'expanded');
   const selected = capInputExpr(lowered, cap, 'selected');
   const valueText = capInputExpr(lowered, cap, 'valueText');
+  const valueNow = capInputExpr(lowered, cap, 'valueNow');
+  const valueMin = capInputExpr(lowered, cap, 'valueMin');
+  const valueMax = capInputExpr(lowered, cap, 'valueMax');
+  const live = capInputExpr(lowered, cap, 'live');
   if (cap.meta?.role === 'button') args.push(named('button', { kind: 'bool', value: true }));
   if (cap.meta?.role === 'heading') {
     if (level) args.push(named('headingLevel', call(member(level, 'toInt'))));
@@ -47,6 +55,18 @@ function wrapAccessibleCapability(
   if (semanticsRole) {
     flags.usesSemantics = true;
     args.push(named('role', member(name('SemanticsRole'), semanticsRole)));
+  }
+  // Flutter's debug role check requires a finite value and min < max on a progressBar role.
+  if (cap.meta?.role === 'progressbar') {
+    flags.usesSemantics = true;
+    args.push(
+      named('role', {
+        kind: 'cond',
+        test: bin('&&', member(valueNow!, 'isFinite'), bin('<', valueMin!, valueMax!)),
+        then: member(name('SemanticsRole'), 'progressBar'),
+        else: { kind: 'null' },
+      })
+    );
   }
   if (cap.meta?.role === 'tablist' || cap.meta?.role === 'tabpanel')
     args.push(named('container', { kind: 'bool', value: true }));
@@ -93,7 +113,7 @@ function wrapAccessibleCapability(
   }
   if (label) args.push(named('label', label));
   if (toggled) args.push(named('toggled', toggled));
-  if (checked && checkedInput) {
+  if (checked && checkedInput && !switchRole) {
     const checkedType = body.behaviors.find((fn) => fn.binding.id === checkedInput.fn)?.binding
       .type;
     if (checkedType === 'bool') {
@@ -126,15 +146,28 @@ function wrapAccessibleCapability(
   if (required) args.push(named('isRequired', required));
   if (expanded) args.push(named('expanded', expanded));
   if (selected) args.push(named('selected', selected));
-  if (valueText)
+  if (live) args.push(named('liveRegion', bin('==', live, { kind: 'string', value: 'polite' })));
+  if (valueMin) args.push(named('minValue', call(member(valueMin, 'toString'))));
+  if (valueMax) args.push(named('maxValue', call(member(valueMax, 'toString'))));
+  if (valueText || valueNow) {
+    // A non-finite valueNow is indeterminate (no numeric value), as on GPUI.
+    const nowValue: Expr = valueNow
+      ? {
+          kind: 'cond',
+          test: member(valueNow, 'isFinite'),
+          then: call(member(valueNow, 'toString')),
+          else: { kind: 'null' },
+        }
+      : { kind: 'null' };
     args.push(
-      named('value', {
-        kind: 'cond',
-        test: member(valueText, 'isEmpty'),
-        then: { kind: 'null' },
-        else: valueText,
-      })
+      named(
+        'value',
+        valueText
+          ? { kind: 'cond', test: member(valueText, 'isEmpty'), then: nowValue, else: valueText }
+          : nowValue
+      )
     );
+  }
   if (disabled) args.push(named('enabled', { kind: 'unary', op: '!', expr: disabled }));
   if (cap.callback)
     args.push(named('onTap', { kind: 'arrow', value: call(lowered.entry(cap.callback)) }));
