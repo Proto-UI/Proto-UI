@@ -1159,16 +1159,20 @@ test('real packages/compiler/src register has zero unassigned violations and unr
     r.cycles.layerProjection.value.length
   );
 
-  // Orca-corroborated emit -> lowering middle.ts value coupling is registered for review.
-  assert.ok(
-    remediationTasks.some(
-      (t) =>
-        t.kind === 'codegen-hotspot-review' &&
-        t.fromLayer === 'backend' &&
-        t.toLayer === 'lowering' &&
-        t.files.includes('emit/typescript-local.ts')
-    ),
-    'emit -> middle.ts value coupling has a registered codegen-hotspot-review task'
+  // Pure middle-end helpers live outside middle.ts, so emit modules no longer import it at runtime.
+  const emitMiddleValueEdges = r.crossLayerEdges.filter(
+    (e) =>
+      e.fromLayer === 'backend' &&
+      e.toLayer === 'lowering' &&
+      e.to === 'middle.ts' &&
+      !e.typeOnly &&
+      typeof e.from === 'string' &&
+      e.from.startsWith('emit/')
+  );
+  assert.equal(
+    emitMiddleValueEdges.length,
+    0,
+    'emit modules have no value coupling to lowering middle.ts'
   );
 
   const md = renderMarkdown(r);
@@ -1179,7 +1183,7 @@ test('real packages/compiler/src register has zero unassigned violations and unr
   for (const t of remediationTasks) assert.ok(md.includes(t.taskId), `Markdown lists ${t.taskId}`);
   const mdBytes = Buffer.byteLength(md, 'utf8');
   assert.ok(
-    mdBytes >= 20_000 && mdBytes <= 40_000,
+    mdBytes >= 18_000 && mdBytes <= 40_000,
     `Markdown stays compact (got ${mdBytes} bytes)`
   );
 });

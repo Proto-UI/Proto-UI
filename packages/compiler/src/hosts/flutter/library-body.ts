@@ -3,7 +3,8 @@
  * widget/State/Handle class assembly for one component body.
  */
 import type { CapabilityKind, ComponentBody } from '../../ir.ts';
-import { affectedObservers, type BodyAnalysis } from '../../middle.ts';
+import { affectedObservers } from '../../middle/body-facts.ts';
+import type { BodyAnalysis } from '../../middle.ts';
 import { NameAllocator } from '../../emit/names.ts';
 import type { Decl, Expr, Stmt, Type } from '../../emit/dart-ast.ts';
 import { lowerDartBody, type DartHost } from '../../emit/dart-local.ts';
