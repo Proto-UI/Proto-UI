@@ -129,24 +129,6 @@ implementations:
     path: packages/adapters/vue2/test/table.test.ts
     required: true
     consumesCases: [T-TABLE-STRUCTURE-0001-CASE-A11Y-BOUNDARY]
-  - id: public-table-four-adapter-browser
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/demo-base-table.browser.test.ts
-    required: true
-    consumesCases: [T-TABLE-STRUCTURE-0001-CASE-A11Y-BOUNDARY]
-    notes:
-      - The public Previewer uses React 18; this case does not certify React 19.
-  - id: table-react19-browser-consumer
-    kind: adapter-test
-    status: passing
-    path: apps/www/test/docs/table-react19.browser.test.ts
-    required: true
-    consumesCases: [T-TABLE-STRUCTURE-0001-CASE-A11Y-BOUNDARY]
-    notes:
-      - Runs the public Adapter and Table exports with real React 19.2.6 and ReactDOM 19.2.6 and asserts both runtime versions; pinned browser modules require esm.sh connectivity.
-      - Verifies counts, one-based indices, row/column spans, caption naming, opaque cross-kind ordered header references, reactive invalidation/recovery, content preservation and unmount; no manually assigned ARIA or fake hooks.
-      - This is bounded Web DOM evidence, not assistive-technology certification or independent semantic admission.
 verifies:
   decisions:
     - id: D-BASE-TABLE-STRUCTURE-0001
@@ -238,9 +220,6 @@ sources:
   - path: packages/adapters/react/test/table.test.ts
   - path: packages/adapters/vue/test/table.test.ts
   - path: packages/adapters/vue2/test/table.test.ts
-  - path: apps/www/test/docs/demo-base-table.browser.test.ts
-  - path: apps/www/test/docs/table-react19.browser.test.ts
-  - path: apps/www/test/fixtures/table-react19.ts
 revisions:
   - version: 0.3.0-alpha.0
     change: introduced

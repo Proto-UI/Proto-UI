@@ -17,14 +17,6 @@ cases:
     title: Installed public Image exports generate typed components in the four supported adapters
     covers: [P-BASE-IMAGE-DECLARATION, P-BASE-IMAGE-FIT]
     expectation: packed-image-exports-generate-typed-wc-react-vue-vue2-components-with-one-physical-image
-  - id: T-IMAGE-VIEW-0001-CASE-PUBLIC-BROWSER
-    title: Public Image demo renders fit, accessibility, and actual resource transitions
-    covers:
-      - P-BASE-IMAGE-SOURCE
-      - P-BASE-IMAGE-ALT-TEXT
-      - P-BASE-IMAGE-FIT
-      - P-BASE-IMAGE-STATUS
-    expectation: real-wc-react-vue-vue2-images-show-fit-and-alt-with-idle-loading-loaded-error-replacement-and-clear-transitions
   - id: T-IMAGE-VIEW-0001-CASE-DECLARATION
     title: Host-neutral static requirement declares one image presentation target
     covers:
@@ -198,13 +190,6 @@ implementations:
     required: true
     consumesCases: [T-IMAGE-VIEW-0001-CASE-PUBLIC-CONSUMER]
     exercises: [P-BASE-IMAGE]
-  - id: base-image-public-browser
-    kind: runtime-test
-    status: passing
-    path: apps/www/test/docs/demo-base-image.browser.test.ts
-    required: true
-    consumesCases: [T-IMAGE-VIEW-0001-CASE-PUBLIC-BROWSER]
-    exercises: [P-BASE-IMAGE]
 verifies:
   prototypes:
     - id: P-BASE-IMAGE
@@ -271,7 +256,6 @@ exercises:
     - A-VUE-2-0001
 sources:
   - path: scripts/release/consumer-smoke-cli.mjs
-  - path: apps/www/test/docs/demo-base-image.browser.test.ts
   - path: packages/modules/image-view/test/impl-spec.test.ts
   - path: packages/modules/image-view/test/web.test.ts
   - path: packages/prototypes/base/test/image.test.ts

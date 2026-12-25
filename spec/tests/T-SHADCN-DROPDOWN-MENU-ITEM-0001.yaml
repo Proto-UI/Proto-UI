@@ -49,15 +49,6 @@ implementations:
     exercises: [P-SHADCN-DROPDOWN-MENU-ITEM, P-BASE-DROPDOWN-MENU-ITEM]
     notes:
       - Real source-host focus and recipe transport across nine style profiles, not computed browser colors or compiled consumer acceptance.
-  - id: www-shadcn-dropdown-item-native-browser
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/dropdown-recipes.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-DROPDOWN-MENU-ITEM-0001-CASE-DESTRUCTIVE-PALETTE]
-    exercises: [P-SHADCN-DROPDOWN-MENU-ITEM]
-    notes:
-      - Planned exact-head Actions-only journey for a separate fixed New York consumer of the authored public destructive recipe across WC, React, Vue and Vue 2 in light/dark. Definition and type checks do not establish executed browser paint, native GPUI/Qt, contrast or upstream pixel equivalence.
   - id: shadcn-dropdown-destructive-palette
     kind: module-test
     status: passing

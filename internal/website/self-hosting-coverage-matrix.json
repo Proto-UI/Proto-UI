@@ -1040,7 +1040,7 @@
     },
     {
       "id": "www.demo.demo-matrix",
-      "Path": "`apps/www/src/components/PrototypePreviewer/DemoMatrix.astro`, `apps/www/src/components/PrototypePreviewer/demo-renderer.ts`, `apps/www/src/components/PrototypePreviewer/projection-theme.ts`, `apps/www/test/docs/tooltip-pressed-observation.ts`, `apps/www/test/docs/demo-matrix-observation.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`, `apps/www/test/docs/demo-matrix-activation.ts`",
+      "Path": "`apps/www/src/components/PrototypePreviewer/DemoMatrix.astro`, `apps/www/src/components/PrototypePreviewer/demo-renderer.ts`, `apps/www/src/components/PrototypePreviewer/projection-theme.ts`, `apps/www/test/docs/demo-matrix-observation.ts`, `apps/www/src/pages/en/test/liquid-glass-state-controls.astro`",
       "User job": "Compare a prototype across supported adapter hosts",
       "Current owner": "Website demonstration infrastructure",
       "targetClass": "infrastructure-exempt",
@@ -1051,7 +1051,7 @@
       "Difficulty": "F5",
       "Milestone": "M0 / S13",
       "state": "infrastructure-exempt",
-      "Evidence": "`DemoMatrix.astro` and `demo-renderer.ts` cross-host baseline; merged #801 registers partial draft families and a separate stage-0 translucent material/preferences fixture, without completed optics or non-Web parity claims; Sprint 6 Liquid eight-part mounting compares actual hosts without optical or physical OS IME acceptance; The reviewed observation driver traverses actual viewports under the existing shared 60000ms deadline, waits on the unchanged full-matrix predicate, records owner identity and restores the original scroll position; it neither calls preview initialization nor synthesizes readiness markers.",
+      "Evidence": "`DemoMatrix.astro` and `demo-renderer.ts` cross-host baseline; merged #801 registers partial draft families and a separate stage-0 translucent material/preferences fixture, without completed optics or non-Web parity claims; Sprint 6 Liquid eight-part mounting compares actual hosts without optical or physical OS IME acceptance",
       "Escape or exemption": "Reason: Raw adapter access is necessary to demonstrate the product matrix; surrounding controls remain inside the consumer wall",
       "Re-review or removal issue": "Re-review in [#1323](https://github.com/Proto-UI/Proto-UI/issues/1323) if React or Vue enters the ordinary website shell bundle or raw access expands beyond the allowlist"
     },

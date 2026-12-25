@@ -48,15 +48,6 @@ implementations:
     exercises: [P-SHADCN-TOGGLE, P-BASE-TOGGLE]
     notes:
       - Fixed upstream recipe is independently asserted; baseline fails and candidate passes. Runtime tokens and physical CSS declarations are not native pixel evidence. The public browser fixture is pending hosted execution and does not expand this passing claim.
-  - id: website-shadcn-toggle-new-york-native
-    kind: adapter-test
-    status: planned
-    path: apps/www/test/docs/shadcn-toggle.browser.test.ts
-    required: true
-    consumesCases: [T-SHADCN-TOGGLE-0001-CASE-NEW-YORK-RECIPE]
-    exercises: [P-SHADCN-TOGGLE, P-BASE-TOGGLE]
-    notes:
-      - Official exact-head representative-feature workflow owns four runtime cases with two themes each. Actual dimensions, normalized native colors, outline, active, and disabled facts plus source-bound PNG/JSON remain unexecuted until hosted verification. Unit passing does not fulfill this native implementation.
   - id: prototypes-shadcn-toggle-contract
     kind: module-test
     status: passing

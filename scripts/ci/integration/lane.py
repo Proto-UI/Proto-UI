@@ -43,7 +43,7 @@ def inventory():
     lanes = {job: (file, job, "", 0) for file, jobs in singles.items() for job in jobs}
     for job, total in [
         ("test-general", 4),
-        ("test-browser", 12),
+        ("test-browser", 10),
         ("production-browser", 3),
     ]:
         for index in range(1, total + 1):

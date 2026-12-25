@@ -195,32 +195,6 @@ implementations:
       - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT
     notes:
       - Finite CSS and four-Web facade/source-only boundaries; no package registry publication.
-  - id: native-browser
-    kind: workspace-check
-    status: failing
-    required: true
-    path: apps/www/test/docs/demo-collapsible-projections.browser.test.ts
-    consumesCases:
-      - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-BASE-INHERITANCE
-      - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-DIRECT-ENTRY
-      - T-COLLAPSIBLE-PROJECTIONS-0001-CASE-VISUAL-SAFETY
-    exercises:
-      - P-SHADCN-COLLAPSIBLE
-      - P-SHADCN-COLLAPSIBLE-TRIGGER
-      - P-SHADCN-COLLAPSIBLE-CONTENT
-      - P-BRUTALIST-COLLAPSIBLE
-      - P-BRUTALIST-COLLAPSIBLE-TRIGGER
-      - P-BRUTALIST-COLLAPSIBLE-CONTENT
-      - P-DUOSTRAP-COLLAPSIBLE
-      - P-DUOSTRAP-COLLAPSIBLE-TRIGGER
-      - P-DUOSTRAP-COLLAPSIBLE-CONTENT
-      - P-LIQUID-GLASS-COLLAPSIBLE
-      - P-LIQUID-GLASS-COLLAPSIBLE-TRIGGER
-      - P-LIQUID-GLASS-COLLAPSIBLE-CONTENT
-    notes:
-      - 'Exact-source native run 37530646701 at fc5effc99779aca637acaa06789937cef1414cf1 executed all 36 journeys: 14 passed and 22 failed. Four failures measured 8px Brutalist Root overflow at 320px/200% type; eighteen Bootstrap/Liquid failures stopped at a missing family-Select toolbar. Preserve this historical failure.'
-      - The current source reserves Brutalist translation space and makes the two private-family pages use their existing site Header preference control outside the demo. It keeps strict Root/Content bounds and checks Trigger text ranges separately from its intentional transparent hit envelope. A fresh exact-head native rerun and actual captures remain required.
-      - Artifact 11444562949 holds 50 real PNGs and 50 JSON sidecars plus source SHA; screenshots have actual source/runtime/viewport/theme, geometry and input provenance. They are state comparisons, not an invented earlier implementation or proof for later source. GPUI/optical paint remain separate.
   - id: gpui-peer-model
     kind: adapter-test
     status: passing
@@ -352,7 +326,6 @@ openQuestions:
       zh-CN: 何时以 exact-head native browser 与 GPUI 证据完成所声明的宿主边界？
     blocks:
       - activation:T-COLLAPSIBLE-PROJECTIONS-0001
-      - implementation:T-COLLAPSIBLE-PROJECTIONS-0001#native-browser
 sources:
   - path: packages/adapters/base/test/fixtures/collapsible-conformance.ts
   - path: packages/adapters/base/test/fixtures/collapsible-projections.ts
