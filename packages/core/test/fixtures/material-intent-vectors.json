@@ -9,6 +9,13 @@
       "variant": "regular",
       "deformation": { "kind": "press", "phase": "pressed" }
     },
+    {
+      "intent": "liquid-glass",
+      "fade": {
+        "in": { "response": 0.26, "damping": 0.6 },
+        "out": { "response": 0.5, "damping": 0.7 }
+      }
+    },
     { "intent": "adaptive-blur" },
     { "intent": "adaptive-blur", "tone": "system" },
     { "intent": "adaptive-blur", "tone": "light" },
@@ -30,6 +37,14 @@
       "deformation": { "kind": "press", "phase": "rest", "shader": "custom" }
     },
     { "intent": "liquid-glass", "source": "https://example.invalid/capture" },
+    { "intent": "liquid-glass", "fade": { "in": { "response": 0.26, "damping": 0.6 } } },
+    {
+      "intent": "liquid-glass",
+      "fade": {
+        "in": { "response": 0, "damping": 0.6 },
+        "out": { "response": 0.5, "damping": 0.7 }
+      }
+    },
     { "intent": "liquid-glass", "texture": 42 },
     { "intent": "liquid-glass", "css": "backdrop-filter: blur(4px)" },
     { "intent": "adaptive-blur", "variant": "clear" },
