@@ -1,0 +1,90 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class Panel extends StatefulWidget {
+  const Panel({super.key, this.instanceAssociations});
+
+  final InstanceAssociations? instanceAssociations;
+
+  @override
+  State<Panel> createState() => PanelState();
+}
+
+class PanelState extends State<Panel> {
+  final FocusNode _focusNode = FocusNode();
+  final bool _flag = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  void _activate() {
+    return;
+  }
+
+  void _publishFocus(bool value0, bool value1) {
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: !false,
+      focusNode: _focusNode,
+      child: Semantics(
+        header: true,
+        label: 'Control',
+        enabled: !_flag,
+        onTap: () => _activate(),
+        child: ProtoControlTarget(
+          controlLabel: widget.instanceAssociations?.controlLabel,
+          authoredName: 'Control',
+          onActivate: () {
+            if (_flag) {
+              return;
+            }
+            _focusNode.requestFocus();
+            _syncFocus();
+            _activate();
+          },
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    );
+  }
+}

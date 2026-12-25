@@ -570,7 +570,7 @@
     "override/producer-evaluation-provenance/Probe-d47e1c20/vue2.ts.golden",
     "override/producer-evaluation-provenance/Probe-d47e1c20/vue3.ts.golden",
     "override/producer-evaluation-provenance/Probe-d47e1c20/web-components.ts.golden",
-    "override/producer-fail-closed/Panel-088eaf4c/flutter.rejected.json.golden",
+    "override/producer-fail-closed/Panel-088eaf4c/flutter.dart.golden",
     "override/producer-fail-closed/Panel-088eaf4c/gpui.rs.golden",
     "override/producer-fail-closed/Panel-088eaf4c/ir.json.golden",
     "override/producer-fail-closed/Panel-088eaf4c/react.tsx.golden",

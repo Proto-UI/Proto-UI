@@ -240,7 +240,6 @@ const targets = {
         'liquid-glass/surface/root',
         ...['liquid-glass', 'shadcn'].map((library) => `${library}/accordion/trigger`),
         'liquid-glass/accordion/content',
-        'liquid-glass/accordion/heading',
       ],
     },
     compiles: [
@@ -250,6 +249,9 @@ const targets = {
         (library) => `${library}/accordion/root`
       ),
       ...['base', 'brutalist', 'duostrap'].map((library) => `${library}/accordion/trigger`),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/accordion/heading`
+      ),
       'liquid-glass/accordion/item',
       'liquid-glass/checkbox/root',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
