@@ -16,10 +16,12 @@ const PAGE = `<!doctype html><style>
   .late { position: absolute; z-index: -1; left: 90px; top: 50px; width: 90px; height: 30px; background: #fc0 }
   .near { position: absolute; left: 150px; top: 40px; width: 40px; height: 12px; border-radius: 4px; background: #eee;
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.5), 3px 9px 0 2px rgb(0 90 0 / 0.4) }
+  .shade { position: absolute; left: 60px; top: 100px; width: 110px; height: 40px; border-radius: 9px;
+    background: linear-gradient(to bottom right, rgb(14 165 233 / 0.6), rgb(99 102 241 / 0.1) 30%, rgb(217 70 239 / 0.7)) }
   .cut { position: absolute; left: 100px; top: 84px; width: 50px; height: 30px; overflow: hidden; border-radius: 12px }
   .cut div { width: 90px; height: 60px; background: rgb(200 0 80 / 0.6) }
   .knob { position: absolute; left: 81px; top: -13px; width: 58px; height: 38px; border-radius: 19px }
-</style><body><div class="scope"><canvas></canvas><div class="card"><div class="near"></div><div class="cut"><div></div></div>
+</style><body><div class="scope"><canvas></canvas><div class="card"><div class="shade"></div><div class="near"></div><div class="cut"><div></div></div>
   <div class="rail"><div class="fill"></div><div class="knob"></div></div><div class="late"></div>
   <p style="margin: 150px 20px 0">Text beside the glass</p></div></div>`;
 
@@ -122,7 +124,7 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     await change('.card', 'background: #fff');
 
     for (const [css, reason] of [
-      ['background: linear-gradient(red, blue)', 'source-overlapping-content'],
+      ['background: radial-gradient(red, blue)', 'source-overlapping-content'],
       ['box-shadow: inset 0 0 9px #000', 'source-overlapping-content'],
       ['z-index: 9', 'source-overlapping-content'],
     ] as const) {
@@ -130,7 +132,7 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       expect([css, (await compare()).reason]).toEqual([css, reason]);
       await change('.fill', '');
     }
-    await change('.rail', 'background: linear-gradient(red, blue)');
+    await change('.rail', 'background: conic-gradient(red, blue)');
     expect((await compare()).reason).toBe('source-painted-ancestor');
     await change('.rail', '');
     // Text and other glass under the knob.

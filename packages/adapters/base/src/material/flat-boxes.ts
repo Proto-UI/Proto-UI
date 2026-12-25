@@ -2,13 +2,20 @@ type Corner = Readonly<{ x: number; y: number }>;
 type Shape = Readonly<{ x: number; y: number; width: number; height: number; corners: Corner[] }>;
 type Area = Readonly<{ left: number; top: number; right: number; bottom: number }>;
 type Scale = readonly [number, number];
-/** One solid colour in one rounded shape, in pixels of the viewport, cut by its ancestors. */
+type Gradient = Readonly<{
+  x: number;
+  y: number;
+  stops: ReadonlyArray<Readonly<{ at: number; color: string }>>;
+}>;
+/** One solid colour or simple gradient in one rounded shape, in pixels of the viewport, cut by its ancestors. */
 export type FlatBox = Readonly<{
   shape: Shape;
   /** A border leaves this shape open. */
   hole?: Shape;
   /** The shape is the caster of a soft shadow, which paints only outside the hole. */
   shadow?: Readonly<{ x: number; y: number; blur: number }>;
+  /** Replaces the colour: where it runs to, as a vector, and its colours along the way. */
+  gradient?: Gradient;
   color: string;
   opacity: number;
   clips: readonly Shape[];
@@ -118,6 +125,46 @@ function shapes(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
   return { outer, inner, widths };
 }
 
+const topLevel = (list: string) => list.split(/,(?![^(]*\))/).map((item) => item.trim());
+/** A single linear gradient of colours at shares of its way over a box of this size. */
+function linearGradient(css: CSSStyleDeclaration, width: number, height: number): Gradient | null {
+  const text = /^linear-gradient\((.*)\)$/.exec(css.backgroundImage)?.[1];
+  if (!text || set(css.backgroundSize, 'auto') || set(css.backgroundAttachment, 'scroll'))
+    return null;
+  const items = topLevel(text);
+  const head = /^(to |-?[\d.]+deg|in )/.test(items[0]!) ? items.shift()! : '';
+  const space = /\bin ([a-z0-9-]+)/.exec(head)?.[1] ?? 'srgb';
+  const to = (side: string) => (/^to /.test(head) && head.includes(side) ? 1 : 0);
+  let [x, y] = [to('right') - to('left'), to('bottom') - to('top')];
+  // Towards a corner, the middle colour runs through the two other corners.
+  if (x && y) [x, y] = [x * height, y * width];
+  if (!x && !y) {
+    const angle = ((parseFloat(/-?[\d.]+(?=deg)/.exec(head)?.[0] ?? '180') || 0) * Math.PI) / 180;
+    [x, y] = [Math.sin(angle), -Math.cos(angle)];
+  }
+  const long = Math.hypot(x, y);
+  [x, y] = [x / long, y / long];
+  const length = Math.abs(width * x) + Math.abs(height * y);
+  const given = items.map((item, i) => {
+    const [, color, at] = /^(.*?)(?:\s+(-?[\d.]+)%)?$/.exec(item)!;
+    return { color: color!, at: at === undefined ? i / (items.length - 1) : parseFloat(at) / 100 };
+  });
+  if (given.length < 2 || given.some(({ color }) => !/^([a-z]+\([^()]*\)|[a-z]+)$/.test(color)))
+    return null;
+  // The browser mixes in the colour space that is asked for, with the colours weighted by alpha.
+  const stops = given.flatMap((from, i) => {
+    const next = given[i + 1];
+    if (!next) return [from];
+    return Array.from({ length: 8 }, (_, step) => ({
+      at: from.at + ((next.at - from.at) * step) / 8,
+      color: step
+        ? `color-mix(in ${space}, ${from.color}, ${next.color} ${(step / 8) * 100}%)`
+        : from.color,
+    }));
+  });
+  return { x: x * length, y: y * length, stops: stops.filter(({ at }) => at >= 0 && at <= 1) };
+}
+
 /** What an element paints itself, or nothing when that is more than flat colours. */
 function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
   const { outer, inner, widths } = shapes(css, box, scale);
@@ -129,8 +176,12 @@ function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
   const border = seen.length ? css[`border${seen[0]!}Color`] : null;
   const clip = css.backgroundClip || 'border-box';
   const fills = alphaOf(css.backgroundColor) > 0;
+  const gradient =
+    set(css.backgroundImage) && !lines.length && clip === 'border-box'
+      ? linearGradient(css, box.width, box.height)
+      : null;
   if (
-    set(css.backgroundImage) ||
+    (set(css.backgroundImage) && !gradient) ||
     set(css.borderImageSource) ||
     cast.some(({ inset }) => inset) ||
     (fills && !['border-box', 'padding-box'].includes(clip)) ||
@@ -151,6 +202,7 @@ function flatPaint(css: CSSStyleDeclaration, box: DOMRect, scale: Scale) {
     ...(fills
       ? [{ shape: clip === 'border-box' ? outer : inner, color: css.backgroundColor }]
       : []),
+    ...(gradient ? [{ shape: outer, gradient, color: '' }] : []),
     ...(border ? [{ shape: outer, hole: inner, color: border }] : []),
   ];
 }
@@ -329,9 +381,10 @@ export function signFlatBoxes(
   ];
   return boxes.length
     ? JSON.stringify(
-        boxes.map(({ shape, hole, shadow, color, opacity, clips }) => [
+        boxes.map(({ shape, hole, shadow, gradient, color, opacity, clips }) => [
           place(shape),
           shadow,
+          gradient,
           hole && place(hole),
           color,
           opacity,
@@ -369,7 +422,7 @@ export function composeFlatBackdrop(
   context.setTransform(dpr, 0, 0, dpr, -(origin.left * dpr + x), -(origin.top * dpr + y));
   const trace = (shape: Shape) =>
     context.roundRect(shape.x, shape.y, shape.width, shape.height, shape.corners);
-  for (const { shape, hole, shadow, color, opacity, clips } of boxes) {
+  for (const { shape, hole, shadow, gradient, color, opacity, clips } of boxes) {
     context.save();
     for (const clip of clips) {
       context.beginPath();
@@ -393,7 +446,13 @@ export function composeFlatBackdrop(
       trace({ ...shape, x: shape.x - away });
       context.fill();
     } else {
-      context.fillStyle = color;
+      if (gradient) {
+        const [x, y] = [shape.x + shape.width / 2, shape.y + shape.height / 2];
+        const [dx, dy] = [gradient.x / 2, gradient.y / 2];
+        const run = context.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
+        for (const { at, color } of gradient.stops) run.addColorStop(at, color);
+        context.fillStyle = run;
+      } else context.fillStyle = color;
       context.beginPath();
       trace(shape);
       if (hole) trace(hole);
