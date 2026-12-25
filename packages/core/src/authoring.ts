@@ -18,6 +18,7 @@ import type {
 import type { DefHandle, RendererHandle, RunHandle } from './handles';
 import {
   declareMotion,
+  motionSettled,
   type HitParticipationRuntimeFacade,
   type ImageViewRuntimeFacade,
   type TextControlRuntimeFacade,
@@ -2057,6 +2058,7 @@ function createAuthoringOwner(
     ...(focusFacade
       ? { focus: { scope: () => focusFacade.getScope(), entry: () => focusFacade.getEntry() } }
       : {}),
+    motionSettled: (done) => motionSettled(facades.feedback, done),
     hasRole: (family, role) => Object.hasOwn(getAnatomyRoles(family as never) ?? {}, role),
     isHandle: isCoreHandle,
     resolve: resolveInput as never,

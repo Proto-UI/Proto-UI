@@ -12,7 +12,7 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
     root = null;
   };
   return {
-    commit({ scale, response, damping, grow, pull, light }) {
+    commit({ scale, response, damping, grow, pull, light, opacity }) {
       const next = surface() ?? null;
       if (next !== root) {
         release();
@@ -22,8 +22,9 @@ export function createWebRootMotionSink(surface: () => Element | null | undefine
           motion.attach(next, lifetime.signal);
         }
       }
-      motion.sync(scale, response, damping, grow, pull, light);
+      motion.sync(scale, response, damping, grow, pull, light, opacity);
     },
+    settled: (done) => motion.settled(done),
     release,
   };
 }

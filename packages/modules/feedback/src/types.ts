@@ -20,6 +20,8 @@ export interface FeedbackFacade extends ModuleFacade {
     registerSource(source: object): void;
     /** Setup-only single owner. The returned setter is called with resolved values. */
     declareRoot(): (values: import('./motion/sink').RootMotionValues) => void;
+    /** Calls `done` when the root motion is at rest, or at once when this host has none. */
+    settled(done: () => void): () => void;
   };
   presence: import('@proto.ui/core').PresenceOwnerRuntime & {
     owner(): import('@proto.ui/core').PresenceOwnerDeclaration<any>;

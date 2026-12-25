@@ -59,12 +59,14 @@ export class StructuralPresence {
     mode: string,
     read: () => { present: boolean; duration?: number },
     refresh: () => void,
-    report?: (sample: PresenceSample) => void
+    report?: (sample: PresenceSample) => void,
+    /** Ends a phase when the motion of the part is at rest, instead of after a duration. */
+    settled?: (done: () => void) => () => void
   ) {
     let lastIntent: boolean | undefined;
     let attempt = 0;
     let pending: AbortController | undefined;
-    let settled:
+    let completion:
       | {
           readonly generation: number;
           readonly token: number;
@@ -85,8 +87,8 @@ export class StructuralPresence {
     geometry.listen(signal, (frame) => {
       const { present, duration = 0 } = read();
       if (present === lastIntent) {
-        const completed = settled;
-        settled = undefined;
+        const completed = completion;
+        completion = undefined;
         if (
           completed &&
           completed.token === attempt &&
@@ -98,7 +100,7 @@ export class StructuralPresence {
       }
       const initial = lastIntent === undefined;
       lastIntent = present;
-      settled = undefined;
+      completion = undefined;
       const token = ++attempt;
       cancelPending();
       if (
@@ -114,12 +116,17 @@ export class StructuralPresence {
       if (signal.aborted || token !== attempt) return;
       const wait = new AbortController();
       pending = wait;
-      void Promise.resolve(ownedDelay(duration, wait.signal)).then(
+      const over = settled
+        ? new Promise<void>((resolve) =>
+            wait.signal.addEventListener('abort', settled(resolve), { once: true })
+          )
+        : ownedDelay(duration, wait.signal);
+      void Promise.resolve<unknown>(over).then(
         () => {
           if (pending === wait) pending = undefined;
           if (token === attempt && !signal.aborted && read().present === present) {
             const current = geometry.current();
-            if (!current) settled = { generation: frame.generation, token, present };
+            if (!current) completion = { generation: frame.generation, token, present };
             else if (current.generation === frame.generation)
               publish(present ? 'present' : 'absent');
           }
@@ -130,7 +137,7 @@ export class StructuralPresence {
     signal.addEventListener(
       'abort',
       () => {
-        settled = undefined;
+        completion = undefined;
         ++attempt;
         this.#phase = 'absent';
         cancelPending();
