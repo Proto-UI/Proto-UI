@@ -492,6 +492,8 @@ export type FocusScopeOptions = {
   restore?: 'trigger' | 'previous' | 'none';
   trap?: BoolIn;
   loop?: BoolIn;
+  /** What moves the focus in and, with `restore`, back. A pointer shows no focus ring. */
+  reason?: InputVal<'programmatic' | 'keyboard' | 'pointer'>;
 };
 export type FocusRovingOptions = {
   navigation?: 'none' | 'tab' | 'arrow' | 'tab+arrow';
@@ -521,8 +523,8 @@ export interface ViewDefinition {
     anchor?: keyof R & string;
   }): void;
   positioning(options: {
-    placement?: OverlayPlacement;
-    align?: OverlayAlign;
+    placement?: InputVal<OverlayPlacement>;
+    align?: InputVal<OverlayAlign>;
     strategy?: 'fixed' | 'absolute';
     sideOffset?: NumIn;
     alignOffset?: NumIn;
