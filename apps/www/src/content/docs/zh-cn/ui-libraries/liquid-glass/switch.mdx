@@ -37,8 +37,8 @@ Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启�
   label="Liquid Glass Switch 用法示例"
 />
 
-- **没有玻璃**：Apple 的轨道是纯色填充，因此开关没有玻璃，也没有 `material` 属性。Apple 的滑块只在被按住时变成玻璃，这一点尚未实现。
-- **无障碍**：白色在这种绿色上的对比度约为 2.2:1，所以滑块的位置也表示状态。增强对比度时，轨道改用 Apple 更深的绿色（深色模式下为更亮的绿色配黑色滑块），关闭的轨道带边框。`prefers-reduced-motion: reduce` 时没有过渡动画。
+- **材质**：与 Apple 一致，轨道是纯色填充。滑块静止时为白色，仅在按住开关时请求 `liquid-glass`。在 `Thumb` 上设置 `material="opaque"` 可让它始终保持白色。禁用状态与“降低透明度”下同样保持白色。
+- **无障碍**：白色在这种绿色上的对比度约为 2.2:1，所以滑块的位置也表示状态。增强对比度时，轨道改用 Apple 更深的绿色（深色模式下为更亮的绿色配黑色滑块），关闭的轨道带边框。`prefers-reduced-motion: reduce` 时没有滑动，按住的滑块变成玻璃但保持大小。
 
 ## 示例
 
@@ -76,7 +76,7 @@ Liquid Glass Switch 按 iOS 26.2 的开关绘制：63 × 28 的轨道在开启�
 
 ## API
 
-以下属性与事件属于 `Root`（`Thumb` 无额外属性）：
+以下属性与事件属于 `Root`。`Thumb` 只有一个属性 `material: 'auto' | 'opaque'`，默认为 `'auto'`：
 
 <ApiPropsTable
   headers={{ name: '属性 / 事件', type: '类型', default: '默认值' }}

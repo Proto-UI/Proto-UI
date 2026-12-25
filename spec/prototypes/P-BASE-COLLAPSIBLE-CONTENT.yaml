@@ -123,6 +123,7 @@ openQuestions:
       en: Focused Base and four Web Adapter T mappings passed under a synthetic DOM; the public-browser mapping is unexecuted. These results, Issue 388 implementation authorization and merged prerequisites are not stable admission; draft dependencies must not be described as active guarantees. L1 logical preservation does not extend to detached host children or native view state.
     blocks: [activation:P-BASE-COLLAPSIBLE-CONTENT]
 sources:
+  - path: packages/prototypes/base/src/behaviors/disclosure-content.ts
   - path: https://github.com/Proto-UI/Proto-UI/issues/388
     sections: [Accepted first-slice decisions, Base Collapsible]
   - path: https://github.com/Proto-UI/Proto-UI/issues/388#issuecomment-5378970491

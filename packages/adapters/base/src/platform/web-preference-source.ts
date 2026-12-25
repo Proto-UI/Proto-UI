@@ -5,6 +5,7 @@ export const WEB_PREFERENCE_QUERIES = {
   'preference.contrast': ['prefers-contrast', ['no-preference', 'less', 'more', 'custom']],
   'preference.forcedColors': ['forced-colors', ['none', 'active']],
   'preference.colorScheme': ['prefers-color-scheme', ['light', 'dark']],
+  'preference.controlProfile': ['pointer', ['coarse', 'fine']],
 } as const;
 type WebPreferenceKey = keyof typeof WEB_PREFERENCE_QUERIES;
 type Query = { value: string; media: MediaQueryList };
@@ -35,19 +36,25 @@ function sample(entries: readonly Query[]): string {
   }
   return match ?? 'unknown';
 }
-function readDocumentColorSchemeMarker(doc: Document): 'light' | 'dark' | undefined {
+/** Attributes with which a document forces a preference. The system answers for the others. */
+const MARKERS: Partial<Record<WebPreferenceKey, readonly string[]>> = {
+  'preference.colorScheme': ['class', 'data-theme'],
+  'preference.controlProfile': ['data-control-profile'],
+};
+function readDocumentMarker(doc: Document, key: WebPreferenceKey): string | undefined {
   const root = doc.documentElement;
+  if (key === 'preference.controlProfile') {
+    const profile = root?.dataset?.controlProfile;
+    return profile === 'coarse' || profile === 'fine' ? profile : undefined;
+  }
+  if (key !== 'preference.colorScheme') return undefined;
   const theme = root?.dataset?.theme;
   if (theme === 'dark' || root?.classList?.contains('dark')) return 'dark';
   if (theme === 'light' || root?.classList?.contains('light')) return 'light';
   return undefined;
 }
 function sampleKey(doc: Document, key: WebPreferenceKey, entries: readonly Query[]): string {
-  if (key === 'preference.colorScheme') {
-    const marker = readDocumentColorSchemeMarker(doc);
-    if (marker) return marker;
-  }
-  return sample(entries);
+  return readDocumentMarker(doc, key) ?? sample(entries);
 }
 export function readWebPreference(doc: Document | undefined, key: string): string | undefined {
   if (!Object.prototype.hasOwnProperty.call(WEB_PREFERENCE_QUERIES, key)) return undefined;
@@ -139,7 +146,8 @@ function createDocumentSource(doc: Document) {
         state.entries = [];
         state.value = sampleKey(doc, key, state.entries);
       }
-      if (key === 'preference.colorScheme' && doc.documentElement) {
+      const markers = MARKERS[key];
+      if (markers && doc.documentElement) {
         const ObserverCtor =
           (doc.defaultView as (Window & { MutationObserver?: typeof MutationObserver }) | null)
             ?.MutationObserver ??
@@ -149,7 +157,7 @@ function createDocumentSource(doc: Document) {
             const observer = new ObserverCtor(state.onChange);
             observer.observe(doc.documentElement, {
               attributes: true,
-              attributeFilter: ['class', 'data-theme'],
+              attributeFilter: [...markers],
             });
             state.observer = observer;
           } catch {}

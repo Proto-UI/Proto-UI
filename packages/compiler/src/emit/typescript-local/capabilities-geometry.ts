@@ -64,6 +64,8 @@ export interface GeometryFollowersResult {
   readonly viewPublisher: ts.Identifier | undefined;
   readonly compositeOverlay: boolean;
   readonly presenceCap: CapabilityUse<'presence'> | undefined;
+  /** What ends a presence phase instead of its duration, as the last argument of `attach`. */
+  readonly presenceEnd: readonly ts.Expression[];
   readonly positioningCap: CapabilityUse<'positioning'> | undefined;
   readonly focusScopeCap: CapabilityUse<'focusScope'> | undefined;
   readonly boundaryCap: CapabilityUse<'boundary'> | undefined;
@@ -299,6 +301,14 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   const { viewCommitFor, controller, viewGeometry, reporter, follow, followGeometry, reportFacts } =
     helpers;
 
+  // The end of a presence phase asks the motion of the same part, so that one has to exist first.
+  const presenceMotion =
+    presenceCap?.policies?.until === 'motion'
+      ? controller('$motion', 'root-motion', 'RootMotion')
+      : undefined;
+  const presenceEnd = presenceMotion
+    ? [functionArrow([param('done')], call(member(presenceMotion, 'settled'), [id('done')]))]
+    : [];
   if (presenceCap && !compositeOverlay) {
     const viewCommit = host.viewCommit;
     if (!viewCommit?.refresh)
@@ -336,6 +346,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
             ),
             refresh.trigger,
             reporter(presenceCap.callback),
+            ...presenceEnd,
           ])
         );
         return combinedGeometry ? [attach] : [...followed.attach(rootName, signalName), attach];
@@ -400,7 +411,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     },
     {
       cap: motion,
-      inputs: ['scale', 'response', 'damping', 'grow', 'pull', 'light'],
+      inputs: ['scale', 'response', 'damping', 'grow', 'pull', 'light', 'opacity'],
       name: '$motion',
       publisher: '$publishMotion',
       module: 'root-motion',
@@ -410,7 +421,8 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
   ]) {
     if (!cap) continue;
     const viewCommit = viewCommitFor(cap);
-    const target = controller(name, module, type, args);
+    const target =
+      cap === motion && presenceMotion ? presenceMotion : controller(name, module, type, args);
     const inputs = names.flatMap((input) => cap.inputs.filter((item) => item.name === input));
     const followed = inputs.length
       ? follow(inputs, (values) =>
@@ -584,6 +596,7 @@ export function setupGeometryAndFollowers(ctx: LowerBodyContext): GeometryFollow
     viewPublisher: publishView,
     compositeOverlay,
     presenceCap,
+    presenceEnd,
     positioningCap,
     focusScopeCap,
     boundaryCap,

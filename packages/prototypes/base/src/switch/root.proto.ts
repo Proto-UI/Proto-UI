@@ -59,6 +59,7 @@ export const asSwitchRoot: AsHook<SwitchRootHookResult> = defineAsHook<SwitchRoo
       checked: read.get(checked),
       disabled: read.get(disabled),
       percentage: read.get(percentage),
+      pressed: read.get(pressed),
       dragging: read.get(dragging),
       draggable: read.get(draggable),
       direction: read.get(direction),

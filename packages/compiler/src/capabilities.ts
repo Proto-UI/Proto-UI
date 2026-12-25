@@ -99,6 +99,8 @@ const CAPABILITY_ROWS = {
     category: 'presentation',
     inputsTogether: [['x', 'y']],
     inputs: {
+      placement: 'text',
+      align: 'text',
       x: 'number',
       y: 'number',
       sideOffset: 'number',
@@ -120,8 +122,12 @@ const CAPABILITY_ROWS = {
   },
   focusScope: {
     category: 'presentation',
-    inputs: { trap: 'bool', loop: 'bool' },
-    policies: { entry: ['first', 'container', 'manual'], restore: ['trigger', 'previous', 'none'] },
+    inputs: { trap: 'bool', loop: 'bool', reason: 'text' },
+    policies: {
+      entry: ['first', 'container', 'manual'],
+      restore: ['trigger', 'previous', 'none'],
+      reason: ['programmatic', 'keyboard', 'pointer'],
+    },
   },
   geometry: {
     category: 'presentation',
@@ -167,6 +173,7 @@ const CAPABILITY_ROWS = {
     inputs: { present: 'bool', duration: 'number' },
     required: ['present'],
     modes: ['transition', 'immediate'],
+    policies: { until: ['motion'] },
     callbackKey: 'onSample',
   },
   material: {
@@ -185,6 +192,7 @@ const CAPABILITY_ROWS = {
       grow: 'number',
       pull: 'number',
       light: 'number',
+      opacity: 'number',
     },
     required: ['response', 'damping'],
   },

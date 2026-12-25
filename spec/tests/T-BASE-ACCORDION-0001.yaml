@@ -34,7 +34,7 @@ cases:
     title: root keys boundary
     covers:
       - P-BASE-ACCORDION-KEYS
-    expectation: Keys are non-empty strings. Supplied duplicates normalize once; unknown supplied/default keys remain dormant until an Item registers, accommodating progressive host mounting. Requests to absent keys are rejected. Uncontrolled keys previously registered then removed are retired; renaming is remove/add. Disabled selection is retained. getOpenItems returns a defensive copy and openCount counts canonical keys, including dormant owner keys.
+    expectation: Keys are non-empty strings. Supplied duplicates normalize once and an empty key is dropped, because it names no Item; a list with a hole is not admitted as a whole; unknown supplied/default keys remain dormant until an Item registers, accommodating progressive host mounting. Requests to absent keys are rejected. Uncontrolled keys previously registered then removed are retired; renaming is remove/add. Disabled selection is retained. getOpenItems returns a defensive copy and openCount counts canonical keys, including dormant owner keys.
   - id: T-BASE-ACCORDION-0001-CASE-ROOT-DISABLED
     title: root disabled boundary
     covers:
@@ -64,7 +64,7 @@ cases:
     title: trigger activation boundary
     covers:
       - P-BASE-ACCORDION-TRIGGER-ACTIVATION
-    expectation: Button-like Trigger reuses asTrigger and asFocusable. Enter/Space or pointer press commit requests a toggle once; cancel/incomplete press does not. Every enabled header stays in the natural Tab sequence; focus alone never changes selection.
+    expectation: Button-like Trigger reuses asTrigger and asFocusable. Enter/Space or pointer press commit requests a toggle once; cancel/incomplete press, the repeats of a held Enter and a press with a modifier key do not. Every enabled header stays in the natural Tab sequence; focus alone never changes selection.
   - id: T-BASE-ACCORDION-0001-CASE-TRIGGER-NAVIGATION
     title: trigger navigation boundary
     covers:

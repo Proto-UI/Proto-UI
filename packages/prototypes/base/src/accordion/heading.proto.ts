@@ -1,37 +1,34 @@
-import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
-import { asAccessible } from '@proto.ui/hooks';
-import { ACCORDION_ITEM_FAMILY, rejectAccordionDuplicatePart } from './shared';
-import type {
-  AccordionHeadingProps,
-  AccordionHeadingExposes,
-  AccordionHeadingAsHookContract,
-} from './types';
-function setupAccordionHeading(def: DefHandle<AccordionHeadingProps, AccordionHeadingExposes>) {
-  def.anatomy.claim(ACCORDION_ITEM_FAMILY, { role: 'heading' });
-  def.props.define({
-    level: {
-      type: 'number',
-      empty: 'fallback',
-      validator: (value) => Number.isInteger(value) && value >= 1 && value <= 6,
+import { asAccessible, defineAsHook, definePrototype, type AsHook } from '@proto.ui/core/authoring';
+import { ACCORDION_ITEM_FAMILY } from './shared';
+import type { AccordionHeadingHookResult } from './types';
+
+export const asAccordionHeading: AsHook<AccordionHeadingHookResult> =
+  defineAsHook<AccordionHeadingHookResult>({
+    name: 'as-accordion-heading',
+    setup(def) {
+      def.anatomy.claim(ACCORDION_ITEM_FAMILY, { role: 'heading' });
+      const props = def.props.define({
+        level: {
+          type: 'number',
+          default: 3,
+          empty: 'fallback',
+          constraints: { integer: true, min: 1, max: 6 },
+        },
+      });
+      const accessible = asAccessible();
+      accessible.role('heading');
+      accessible.state('level', props.level);
+      def.expose.state('level', props.level);
+      return { level: props.level };
     },
   });
-  def.props.setDefaults({ level: 3 });
-  const level = def.state.numberDiscrete('level', 3);
-  def.expose.state('level', level);
-  const accessible = asAccessible();
-  accessible.role('heading');
-  accessible.level(level);
-  def.lifecycle.onCreated((run) => {
-    rejectAccordionDuplicatePart(run, 'heading');
-    level.set(run.props.get().level ?? 3, 'reason: accordion heading level');
-  });
-  def.props.watch(['level'], (_run, next) =>
-    level.set(next.level ?? 3, 'reason: accordion heading level')
-  );
-}
-export const asAccordionHeading = defineAsHook<
-  AccordionHeadingProps,
-  AccordionHeadingExposes,
-  AccordionHeadingAsHookContract
->({ name: 'as-accordion-heading', setup: setupAccordionHeading });
-export default definePrototype({ name: 'base-accordion-heading', setup: setupAccordionHeading });
+
+const accordionHeading = definePrototype({
+  name: 'base-accordion-heading',
+  setup() {
+    asAccordionHeading();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+
+export default accordionHeading;

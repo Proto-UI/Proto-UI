@@ -178,6 +178,7 @@ const SURFACE_ROOT: readonly CapabilityKind[] = [
   ...SURFACE,
   'anatomy',
   'hitParticipation',
+  'motion',
 ];
 
 const SCROLL_SAMPLE_FIELDS = [
@@ -276,7 +277,11 @@ function capabilityBlocker(
         if (surface) break;
         if (composedChild) return `${kind} in a composed child without an overlay`;
         if (use.callback) return `a ${kind} callback without an overlay`;
-        if (Object.keys(use.policies ?? {}).length) return `a ${kind} policy without an overlay`;
+        if (
+          Object.keys(use.policies ?? {}).length ||
+          use.inputs.some((input) => input.name in (CAPABILITY_REGISTRY[kind].policies ?? {}))
+        )
+          return `a ${kind} policy without an overlay`;
         break;
       case 'overlay': {
         const regions = use.meta?.regions;

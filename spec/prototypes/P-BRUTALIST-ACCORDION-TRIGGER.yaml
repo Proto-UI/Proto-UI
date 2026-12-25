@@ -37,6 +37,9 @@ sources:
   - path: packages/prototypes/brutalist/src/accordion/trigger.proto.ts
   - path: packages/prototypes/brutalist/src/accordion/index.ts
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Moved to the 0.4 authoring API; the arrow follows the expanded state in the view itself.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Added the independent Base-consuming presentation, without claiming release or complete material/native parity.

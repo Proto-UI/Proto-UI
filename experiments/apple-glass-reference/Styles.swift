@@ -136,6 +136,60 @@ private struct Dates: View {
   }
 }
 
+/// The Toggle that looks like a button, off, on and disabled, in each style of button and in a toolbar.
+private struct ButtonToggles: View {
+  @State private var off = false
+  @State private var on = true
+
+  private func pair(_ style: some PrimitiveButtonStyle) -> some View {
+    HStack(spacing: 12) {
+      Toggle("Bold", systemImage: "bold", isOn: $off)
+      Toggle("Bold", systemImage: "bold", isOn: $on)
+      Toggle("Off", isOn: $off).disabled(true)
+      Toggle("On", isOn: $on).disabled(true)
+    }
+    .toggleStyle(.button).buttonStyle(style)
+  }
+
+  private func icons(_ style: some PrimitiveButtonStyle) -> some View {
+    HStack(spacing: 12) {
+      Toggle("Bold", systemImage: "bold", isOn: $off)
+      Toggle("Bold", systemImage: "bold", isOn: $on)
+    }
+    .toggleStyle(.button).labelStyle(.iconOnly).buttonStyle(style).buttonBorderShape(.circle)
+  }
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: 16) {
+        HStack(spacing: 12) {
+          Toggle("Bold", systemImage: "bold", isOn: $off)
+          Toggle("Bold", systemImage: "bold", isOn: $on)
+        }
+        .toggleStyle(.button)
+        pair(.bordered)
+        pair(.glass)
+        pair(.glass).controlSize(.small)
+        pair(.glass).controlSize(.large)
+        HStack(spacing: 24) { icons(.bordered); icons(.glass) }
+        Picker("", selection: .constant(1)) {
+          Text("One").tag(1)
+          Text("Two").tag(2)
+          Text("Three").tag(3)
+        }
+        .pickerStyle(.segmented)
+      }
+      .padding(16)
+      .toolbar {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          Toggle("Bold", systemImage: "bold", isOn: $on)
+          Toggle("Italic", systemImage: "italic", isOn: $off)
+        }
+      }
+    }
+  }
+}
+
 private struct Buttons: View {
   private func row(_ title: String, _ size: ControlSize) -> some View {
     VStack(spacing: 10) {
@@ -397,6 +451,7 @@ private struct Page: View {
     case "dates": Dates(wheel: false)
     case "wheel": Dates(wheel: true)
     case "buttons": Buttons()
+    case "toggles": ButtonToggles()
     case "search": Search()
     case "progress": Progress()
     case "checklist": Checklist(editing: false)

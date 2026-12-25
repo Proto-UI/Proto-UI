@@ -148,7 +148,12 @@ const gpui = [
 const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     compiles: gpui,
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
@@ -167,7 +172,12 @@ const targets = {
           )
         ),
       }),
-    warns: ['liquid-glass/button/button motion', 'liquid-glass/select/surface motion'],
+    warns: [
+      'liquid-glass/button/button motion',
+      'liquid-glass/select/surface motion',
+      'liquid-glass/switch/thumb motion',
+      'liquid-glass/toggle/toggle motion',
+    ],
     rejects: {
       'host-lowering': ['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/toggle-group/root`
@@ -282,18 +292,27 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 369;
+const partCount = 375;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
+  ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
+    `${library}/accordion/item`,
+    `${library}/accordion/root`,
+    `${library}/accordion/trigger`,
+  ]),
   'base/button/focus-retained-visibility',
   'liquid-glass/held-bar',
   'liquid-glass/held-panel',
   'liquid-glass/surface/root',
   'shadcn/command/input-wrapper',
-];
+].sort();
 /** Sources with names that the source analysis does not resolve, such as `Map`. */
 const withUnresolvedNames = [
-  'base/src/collapsible/content.proto.ts',
+  'base/src/accordion/item.proto.ts',
+  'base/src/accordion/root.proto.ts',
+  'base/src/accordion/shared.ts',
+  'base/src/accordion/trigger.proto.ts',
+  'base/src/behaviors/disclosure-content.ts',
   'base/src/collapsible/shared.ts',
   'base/src/fieldset/index.ts',
   'base/src/label/index.ts',

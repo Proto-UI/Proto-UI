@@ -63,6 +63,7 @@ export interface SwitchThumbProps {}
 export interface SwitchThumbHookResult {
   readonly checked: StateHandle<boolean>;
   readonly percentage: StateHandle<number>;
+  readonly pressed: StateHandle<boolean>;
   readonly dragging: StateHandle<boolean>;
   readonly isChecked: ActionHandle<[], boolean>;
   readonly disabled: StateHandle<boolean>;
@@ -78,6 +79,7 @@ export type SwitchThumbExposes = {
 export type SwitchThumbStateHandles = {
   checked: State<boolean>;
   percentage: State<number>;
+  pressed: State<boolean>;
   dragging: State<boolean>;
   draggable: State<boolean>;
   direction: State<string>;

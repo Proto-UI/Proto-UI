@@ -43,6 +43,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-ACCORDION-HEADING
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Declared the level through the 0.4 accessible state of that name.
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Cataloged the bounded Accordion family independently; retained draft admission and explicit native evidence debt.

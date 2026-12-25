@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createOverlaySurface } from '../../modules/overlay/src/authoring-surface';
 import type { AnatomyPartView, DefHandle, Prototype, RunHandle } from '@proto.ui/core';
 import {
   asAccessible,
@@ -10,6 +11,7 @@ import {
   definePrototype,
   equals,
   tw,
+  type Definition,
   type DismissReason,
   type PointerFacts,
 } from '@proto.ui/core/authoring';
@@ -22,6 +24,20 @@ type LifecycleBag = {
   unmounted: Array<(run: RunHandle<any>) => void>;
   beforeDispose: Array<(run: RunHandle<any>) => void>;
 };
+
+/** The overlay module runs the layer; here only its handle is replaced. */
+const overlayFacade = (overlay: object) => ({
+  createLayer: (host: object) =>
+    createOverlaySurface({
+      ...host,
+      overlay,
+      port: {
+        setViewActive: () => undefined,
+        markPresenceBound: () => undefined,
+        reconcileViewResourcesAfterCallback: () => undefined,
+      },
+    } as never),
+});
 
 function createTestHarness(options?: {
   rawProps?: Record<string, unknown>;
@@ -444,6 +460,7 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
             calls.push(['controlLabel.target']);
           },
         },
+        overlay: overlayFacade({}),
         focus: {
           getScope: () => ({
             configure: (cfg: unknown) => calls.push(['focusScope.configure', cfg]),
@@ -548,31 +565,49 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     mounted.dispose();
   });
 
+  it('refuses a layer where the host has no overlay module', () => {
+    const layers: Record<string, (def: Definition) => void> = {
+      overlay: (def) => def.view.overlay({ open: true }),
+      positioning: (def) => def.view.positioning({ placement: 'bottom' }),
+      boundary: (def) =>
+        def.view.boundary({ onDismiss: def.action<[DismissReason], void>('dismiss', () => {}) }),
+      focusScope: (def) => def.view.focusScope({ entry: 'first' }),
+      presence: (def) => def.view.presence({ present: true, mode: 'immediate' }),
+    };
+    for (const [input, declare] of Object.entries(layers)) {
+      const proto = definePrototype({
+        name: 'no-overlay-module',
+        setup(def) {
+          declare(def);
+          return (r) => r.slot();
+        },
+      });
+      expect(() => createTestHarness().mount(proto)).toThrow(
+        `view.${input} needs the overlay module`
+      );
+    }
+  });
+
   it('def.view.* and def.native.* + renderer.nativeControl() + def.event facts/preventDefault + svg transform', () => {
     const overlayOpen = vi.fn();
     const overlayClose = vi.fn();
-    let triggerOutside: ((ev: any) => void) | undefined;
+    let requestDismiss: ((reason: DismissReason) => void) | undefined;
     const dismissReasons: string[] = [];
     const pointerLog: unknown[] = [];
 
     const harness = createTestHarness({
       rawProps: { keys: ['a', 'b'] },
       facades: {
-        overlay: {
-          getOverlay: () => ({
-            configure: () => undefined,
-            openOverlay: overlayOpen,
-            close: overlayClose,
-          }),
-        },
-        boundary: {
-          getBoundary: () => ({
-            subscribeOutside: (cb: (ev: any) => void) => {
-              triggerOutside = cb;
-              return () => undefined;
-            },
-          }),
-        },
+        overlay: overlayFacade({
+          configure: () => undefined,
+          updatePosition: () => undefined,
+          setPortal: () => undefined,
+          requestDismiss: (request: (reason: DismissReason) => void) => {
+            requestDismiss = request;
+          },
+          openOverlay: overlayOpen,
+          close: overlayClose,
+        }),
       },
     });
 
@@ -615,7 +650,9 @@ describe('BF-1 minimal repros: Authoring Runtime alignment with 0.4 contract', (
     expect(harness.presentChanges).toEqual([true]);
     expect(mounted.render()).toMatchObject({ type: 'input' });
 
-    triggerOutside?.({ classification: 'outside', sample: { type: 'escape' } });
+    requestDismiss?.('escape');
+    // An input that the prototype does not enable is not a request.
+    requestDismiss?.('outside.press');
     expect(dismissReasons).toEqual(['escape']);
 
     const preventDefault = vi.fn();

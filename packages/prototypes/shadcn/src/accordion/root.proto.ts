@@ -1,40 +1,33 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asAccordionRoot, type AccordionRootExposes } from '@proto.ui/prototypes-base/accordion';
-import { setupShadcnStyleScope } from '../style-scope';
-import { setupAccordionStyle } from './visual';
-import type { ShadcnAccordionRootProps } from './types';
-export default definePrototype<ShadcnAccordionRootProps, AccordionRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAccordionRoot } from '@proto.ui/prototypes-base/accordion';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
+
+// shadcn-ui/ui@3d98900e: apps/v4/registry/styles/style-*.css, .cn-accordion*, and the
+// independent new-york-v4/ui/accordion.tsx. Nova is the compatibility recipe of all five parts.
+export default definePrototype({
   name: 'shadcn-accordion-root',
-  modules: asAccordionRoot.modules,
   setup(def) {
-    const inherited = asAccordionRoot();
-    setupShadcnStyleScope(def);
-    const style = setupAccordionStyle(def);
-    def.feedback.style.use(tw('flex w-full min-w-0 text-foreground'));
+    const { orientation, direction } = asAccordionRoot();
+    const scope = setupShadcnStyleScope04(def);
+    const style = def.derive('style', (read) =>
+      read.get(scope) === 'inherit' ? 'nova' : read.get(scope)
+    );
+    def.rule({ when: () => true, style: tw('flex w-full min-w-0 text-foreground') });
     def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex-row flex-wrap')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex-row flex-wrap'),
+    });
+    def.rule({ when: (read) => read.get(orientation) === 'vertical', style: tw('flex-col') });
+    def.rule({ when: (read) => read.get(direction) === 'rtl', style: tw('direction-rtl') });
+    def.rule({
+      when: (read) =>
+        read.get(style) === 'maia' || read.get(style) === 'luma' || read.get(style) === 'rhea',
+      style: tw('rounded-[var(--pui-radius-2xl)] border border-border overflow-hidden'),
     });
     def.rule({
-      when: (w) => w.not(w.prop('orientation').eq('horizontal')),
-      intent: (i) => i.feedback.style.use(tw('flex-col')),
+      when: (read) => read.get(style) === 'mira',
+      style: tw('rounded-md border border-border overflow-hidden'),
     });
-    def.rule({
-      when: (w) => w.prop('direction').eq('rtl'),
-      intent: (i) => i.feedback.style.use(tw('direction-rtl')),
-    });
-    def.rule({
-      when: (w) =>
-        w.any(w.state(style).eq('maia'), w.state(style).eq('luma'), w.state(style).eq('rhea')),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw('rounded-[var(--pui-radius-2xl)] border border-border overflow-hidden')
-        ),
-    });
-    def.rule({
-      when: (w) => w.state(style).eq('mira'),
-      intent: (i) => i.feedback.style.use(tw('rounded-md border border-border overflow-hidden')),
-    });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

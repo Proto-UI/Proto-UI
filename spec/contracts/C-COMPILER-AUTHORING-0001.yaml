@@ -90,17 +90,17 @@ criteria:
 
   - id: C-COMPILER-AUTHORING-0001-OVERLAY
     text: >-
-      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Owner replacement or disposal releases all portal nodes and input listeners.
+      def.view.overlay binds open, portal and an optional destination container ID to the current owner. An omitted container selects the document body. The declared trigger and anchor roles resolve in the owner's claimed anatomy family. The logical parent, nearest Context and part domain follow the owner across physical relocation. Closing retires the open layer immediately. A composed def.view.presence can retain its surface through exit. Its phases end after duration, or with until: 'motion' when def.view.motion of the same part has come to rest; until: 'motion' without that motion is an authoring error. Owner replacement or disposal releases all portal nodes and input listeners.
 
 
   - id: C-COMPILER-AUTHORING-0001-POSITIONING
     text: >-
-      def.view.positioning samples the open surface and its anchor on a committed measurable view. An explicit viewport point requires both x and y. Placement selects top, right, bottom or left, with start, center or end alignment. The side and alignment offsets apply on their respective axes. Collision avoidance can flip to the opposite side and shift across the padded viewport. The sample carries the actual ViewStamp, positioned coordinates, resolved placement and alignment, available dimensions and anchor availability. The fixed strategy uses viewport coordinates and absolute uses the containing block. Observations follow resize and scroll for the open view.
+      def.view.positioning samples the open surface and its anchor on a committed measurable view. An explicit viewport point requires both x and y. Placement selects top, right, bottom or left, with start, center or end alignment. Both take a constant, or a read handle whose values are only those choices, and the surface follows it. The side and alignment offsets apply on their respective axes. Collision avoidance can flip to the opposite side and shift across the padded viewport. The sample carries the actual ViewStamp, positioned coordinates, resolved placement and alignment, available dimensions and anchor availability. The fixed strategy uses viewport coordinates and absolute uses the containing block. Observations follow resize and scroll for the open view.
 
 
   - id: C-COMPILER-AUTHORING-0001-BOUNDARY-FOCUS
     text: >-
-      def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
+      def.view.boundary dispatches the enabled escape, outside.press or focus.outside reason to its owner's action. A dismissal is a request: the layer stays open until open changes. The topmost open layer arbitrates the sample. Its logical descendants and registered trigger and anchor regions belong to its boundary. def.view.focusScope and asFocusScope bind entry (first, container or manual), trap, loop and restore (trigger, previous or none). Entry follows the committed surface, once for each opening. An optional reason, programmatic, keyboard or pointer, says what caused the move; a pointer shows no focus ring where the host can say so. A nested scope suspends its parent's trap. With trapping and looping enabled, Tab and Shift+Tab wrap at the last and first eligible element. Closing the current scope restores an eligible target and resumes its parent. Disposal and keyed replacement cancel the retired owner's focus work.
 
 
   - id: C-COMPILER-AUTHORING-0001-MATERIAL
@@ -230,4 +230,10 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Let the axis mode follow a read handle of one axis, with cancellation of the current gesture when it turns.
+  - version: 0.4.0
+    change: revised
+    summary: Let placement and align follow read handles, state that a dismissal is a request to the owner, and give the focus scope the reason of a move.
+  - version: 0.4.0
+    change: revised
+    summary: Let a presence phase end when the declared motion of the part has come to rest.
 tags: [compiler, authoring, language, migration, controlled, context, async]

@@ -5,7 +5,8 @@ import {
   type MenubarContentExposes,
 } from '@proto.ui/prototypes-base/menubar';
 import { asHeldMenu } from '../held-panel.proto';
-import { EDGE, MENU } from '../overlay-surface';
+import { pointerForm } from '../control-profile';
+import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
 
 export type MenubarContentProps = BaseMenubarContentProps & {
   /** Opaque retains the same surface geometry and fallback colors without requesting glass material. */
@@ -28,6 +29,7 @@ export default definePrototype<MenubarContentProps, MenubarContentExposes>({
         'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none'
       )
     );
+    pointerForm(def, MENU_FINE);
     // The glass draws its own edge. Without it the shape needs a line.
     def.rule({
       when: (w) =>

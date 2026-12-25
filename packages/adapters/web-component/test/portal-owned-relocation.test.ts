@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
 import {
   createWebComponentPortalMount,
   isWebComponentPortalRelocating,
@@ -151,3 +152,50 @@ it('same-document relocation authority does not survive reentrant foreign adopti
   expect(isWebComponentPortalRelocating(host)).toBe(false);
   mount.unmount(host);
 });
+
+it('keeps a panel in the portal while a part around it renders its box again', async () => {
+  const wrapper = `portal-wrapper-${++id}`;
+  const panel = `portal-panel-${id}`;
+  const retired = vi.fn();
+  AdaptToWebComponent({
+    name: wrapper,
+    setup: () => (r) => [r.el('div', [r.slot()])],
+  });
+  AdaptToWebComponent({
+    name: panel,
+    setup(def) {
+      def.lifecycle.onBeforeDispose(retired);
+      return (r) => [r.slot()];
+    },
+  });
+  const host = document.createElement(wrapper) as HTMLElement & { update(): void };
+  const before = document.createElement('i');
+  const content = document.createElement(panel);
+  const after = document.createElement('b');
+  host.append(before, content, after);
+  document.body.append(host);
+  await settle();
+  const mount = createWebComponentPortalMount();
+  mount.mount(content);
+  await settle();
+  // Twice: the second box has to find the panel through the first new one.
+  for (let turn = 0; turn < 2; turn += 1) {
+    const box = host.firstElementChild;
+    host.update();
+    await settle();
+    expect(host.firstElementChild).not.toBe(box);
+    expect(content.parentNode).toBe(document.body);
+  }
+  // The way back also holds when the box changed in the same moment.
+  host.update();
+  mount.unmount(content);
+  expect([...host.firstElementChild!.children]).toEqual([before, content, after]);
+  host.update();
+  await settle();
+  expect([...host.firstElementChild!.children]).toEqual([before, content, after]);
+  expect(retired).not.toHaveBeenCalled();
+});
+
+async function settle() {
+  for (let turn = 0; turn < 3; turn += 1) await new Promise((resolve) => setTimeout(resolve));
+}

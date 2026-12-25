@@ -150,7 +150,11 @@ import {
 } from '@proto.ui/module-rule-meta';
 import { createBoundWebScrollSurfaceHost, SCROLL_SURFACE_HOST_CAP } from '@proto.ui/module-scroll';
 import { type PropsBaseType } from '@proto.ui/types';
-import { createWebComponentPortalMount, isWebComponentPortaled } from '../portal-mount';
+import {
+  createWebComponentPortalMount,
+  getWebComponentPortalOrigin,
+  isWebComponentPortaled,
+} from '../portal-mount';
 import {
   observeWebComponentRadioFocus,
   sampleWebComponentScopeTargets,
@@ -837,7 +841,10 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
               target.parentNode !== target.ownerDocument.body
             ) {
               const origin = target.parentNode;
-              releasePortalDirection = retainWebPortalDirection(target, () => origin);
+              releasePortalDirection = retainWebPortalDirection(
+                target,
+                () => getWebComponentPortalOrigin(target)?.parentNode ?? origin
+              );
             }
             try {
               portalMount.mount(target);

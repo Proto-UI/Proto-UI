@@ -775,11 +775,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(day.textContent).toBe('10');
     expectNeutral(root, value, day);
     expect(latest(trigger).material.candidates).toEqual([
-      {
-        intent: 'liquid-glass',
-        variant: 'regular',
-        deformation: { kind: 'press', phase: 'rest', contact: 'pointer' },
-      },
+      { intent: 'liquid-glass', variant: 'regular' },
     ]);
     expect(latest(content).material.candidates).toEqual([
       { intent: 'liquid-glass', variant: 'regular' },

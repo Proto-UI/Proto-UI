@@ -58,6 +58,9 @@ export const THEME = {
     'fill-pressed': 'rgb(0 0 0 / 0.2)',
     'dim': 'rgb(0 0 0 / 0.2)',
     'disabled-foreground': '#c4c4c4',
+    // The row under the pointer in a macOS menu.
+    'selection': '#0064e1',
+    'selection-foreground': '#ffffff',
     'disabled-fill': '#ececed',
     'disabled-fill-foreground': '#b7b7b8',
     'slider-track': 'rgb(21 21 21 / 0.11)',
@@ -108,6 +111,8 @@ export const THEME = {
     'fill-pressed': 'rgb(255 255 255 / 0.19)',
     'dim': 'rgb(0 0 0 / 0.48)',
     'disabled-foreground': '#444444',
+    'selection': '#0052d2',
+    'selection-foreground': '#ffffff',
     'disabled-fill': '#2a2a2c',
     'disabled-fill-foreground': '#575758',
     'slider-track': 'rgb(255 255 255 / 0.1)',
