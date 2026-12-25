@@ -349,6 +349,46 @@ export function admitFlutter(
 
     const hasTextControl = Boolean(capabilityOf(body.capabilities, 'text-control'));
     const hasImageView = Boolean(capabilityOf(body.capabilities, 'image-view'));
+    const material = capabilityOf(body.capabilities, 'material');
+    if (material) {
+      const source = material.meta?.material?.source?.kind ?? 'in-app-backdrop';
+      if (source !== 'in-app-backdrop') {
+        reject(
+          'host-lowering',
+          material.source,
+          source === 'behind-window'
+            ? 'Flutter: glass cannot show what is behind the window.'
+            : 'Flutter: glass reads only the live in-app backdrop, not a named owned scene.',
+          [body.id]
+        );
+      }
+      if (material.meta?.material?.content === 'follows-glass')
+        reject(
+          'host-lowering',
+          material.source,
+          'Flutter: glass keeps the scheme of the theme and does not turn its content with its appearance.',
+          [body.id]
+        );
+      for (const cap of body.capabilities) {
+        if (cap.kind !== 'material-rule') continue;
+        const candidate = cap.meta?.candidate;
+        const reason =
+          candidate?.intent === 'adaptive-blur'
+            ? 'Flutter: adaptive blur is not drawn by the Liquid Glass model.'
+            : candidate?.fade
+              ? 'Flutter: glass and the fill of the style do not fade into each other.'
+              : candidate?.minify
+                ? 'Flutter: glass does not shrink what it shows of its backdrop.'
+                : candidate?.variant === 'lens'
+                  ? 'Flutter: the lens of a held control is not drawn by the glass material binding.'
+                  : candidate?.tint === 'style-fill' &&
+                      candidate?.variant !== undefined &&
+                      candidate?.variant !== 'regular'
+                    ? 'Flutter: style-fill tint requires the regular glass variant.'
+                    : undefined;
+        if (reason) reject('host-lowering', cap.source, reason, [body.id]);
+      }
+    }
     const planGeometry = (node: ViewNode): void => {
       const fail = (source: SourceSpan, message: string) =>
         reject('host-lowering', source, `Flutter: ${message}`, [body.id]);

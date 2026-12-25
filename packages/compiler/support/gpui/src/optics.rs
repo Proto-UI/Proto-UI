@@ -15,6 +15,12 @@ pub const GLASS_LENS_REACH_REGULAR: f32 = 0.807;
 pub const GLASS_LENS_REACH_CLEAR: f32 = 1.0;
 /// radius of the box that gives the direction, for continuous corners only
 pub const GLASS_LENS_CONTINUOUS_CORNER: f32 = 1.528;
+/// of the radius: how far the outline lies below a circular corner where the straight side begins
+pub const GLASS_CORNER_SINK: f32 = 0.0162;
+/// of the radius, from the end of the side: where that is deepest
+pub const GLASS_CORNER_SINK_AT: f32 = 0.885;
+/// of the radius: how far it reaches to both sides of that place
+pub const GLASS_CORNER_SINK_WIDTH: f32 = 0.424;
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 pub const GLASS_LENS_PULL: f32 = 0.9;
 /// of the shorter side

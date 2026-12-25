@@ -1,5 +1,5 @@
-// Glass at rest, drawn in one pass over the blurred backdrop. The formulas are those of
-// internal/models/liquid-glass/optics.mjs, for a box with circular corners.
+// Liquid Glass in one pass over the blurred backdrop. The formulas are those of
+// internal/models/liquid-glass/optics.mjs and the measured touch light (TOUCH in @proto.ui/core).
 #include <flutter/runtime_effect.glsl>
 #include "proto_optics.glsl"
 
@@ -11,6 +11,10 @@ uniform vec2 u_size; // of the part, in logical pixels
 uniform float u_radius;
 uniform float u_clear; // 1 for clear glass, 0 for regular
 uniform float u_dark; // 1 for the dark scheme, 0 for the light one
+uniform float u_tinted; // 1 for style-fill tinted regular glass
+uniform vec3 u_tint; // resolved style fill, sRGB 0 to 1
+uniform float u_pressed; // 1 while the press candidate holds
+uniform vec2 u_spot; // finger contact in local pixels
 uniform sampler2D u_backdrop;
 
 out vec4 color;
@@ -40,8 +44,8 @@ vec3 wide(vec2 place, float sigma) {
   return sum / 24.0;
 }
 
-/// Mean luma of the backdrop below small glass and a margin around it. The reads lie on a golden
-/// ratio lattice, which no pattern of the backdrop lines up with, as it does with a grid.
+/// Mean luma of the backdrop below small glass and a margin around it. Computed once into `mean` in
+/// main and shared by colour, tint and shadow of the part. The reads lie on a golden ratio lattice.
 float average(float side) {
   float margin = GLASS_SMALL_MARGIN * side;
   float sum = 0.0;
@@ -79,6 +83,25 @@ vec3 largeColor(vec3 near, vec3 far, float side) {
   float tone = luma(near), around = luma(far);
   return dot(mix(light, dark, u_dark), vec4(1.0, tone, tone * tone, around)) +
       chroma.x * (near - tone) + chroma.y * (far - around);
+}
+
+/// How much less deep the outline of the system lies beside a corner than a circular one.
+float bump(float size, float from) {
+  float off = ((0.5 * size - abs(from)) / u_radius - GLASS_CORNER_SINK_AT) / GLASS_CORNER_SINK_WIDTH;
+  float near = max(0.0, 1.0 - off * off);
+  float room = unit((0.5 * size / u_radius - 1.0) / (GLASS_CORNER_SINK_AT + GLASS_CORNER_SINK_WIDTH - 1.0));
+  return room * near * near;
+}
+
+/// Opaque fill of tinted regular glass at rest (`tintFill` in optics.mjs).
+vec3 tintGlass(vec3 tint, float mean, bool small) {
+  if (u_dark > 0.5) return tint;
+  float most = max(tint.r, max(tint.g, tint.b));
+  float low = min(tint.r, min(tint.g, tint.b));
+  float saturation = most > 0.0 ? 1.0 - low / most : 0.0;
+  float shade = GLASS_TINT_SHADE_LIGHT * min(1.0, GLASS_TINT_SHADE_CHROMA * saturation);
+  float fade = small ? between(mean, GLASS_TINT_SHADE_SMALL_FROM, GLASS_TINT_SHADE_SMALL_TO) : 1.0;
+  return tint * (1.0 - shade * fade * (1.0 - mean));
 }
 
 float rise(float x) { // of a Gaussian, from 0 to 1
@@ -129,10 +152,14 @@ void main() {
   vec2 away = q.x > 0.0 && q.y > 0.0 ? normalize(past)
       : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
   away *= vec2(from.x < 0.0 ? -1.0 : 1.0, from.y < 0.0 ? -1.0 : 1.0);
+  if (u_radius > 0.0)
+    depth -= GLASS_CORNER_SINK * u_radius *
+        (bump(u_size.x, from.x) * abs(away.y) + bump(u_size.y, from.y) * abs(away.x));
   float inside = unit(depth * sqrt(abs(turn)) + 0.5);
 
+  bool tinted = u_clear < 0.5 && u_tinted > 0.5;
   bool small = u_clear < 0.5 && side < GLASS_TURN_SIDE;
-  float mean = small ? average(side) : 0.0;
+  float mean = small || (tinted && u_dark < 0.5) ? average(side) : 0.0;
   vec4 outside = vec4(0.0);
   if (inside < 1.0 && u_clear < 0.5) {
     // Colour is multiplied by alpha: what is left of the sharp backdrop shows through.
@@ -162,7 +189,9 @@ void main() {
   vec3 near = behind(place + inward * reach * (1.0 - sqrt(1.0 - edge * edge)));
 
   vec3 glass;
-  if (u_clear > 0.5) {
+  if (tinted) {
+    glass = tintGlass(u_tint, mean, small);
+  } else if (u_clear > 0.5) {
     glass = GLASS_CLEAR_LIFT + GLASS_CLEAR_GAIN * near;
   } else if (small) {
     // It keeps the scheme over every backdrop, because the content above cannot turn with it.
@@ -175,13 +204,31 @@ void main() {
   float strength = glassRim(max(depth, 0.0), away, GLASS_RIM_ANGLE);
   if (strength > 0.0) {
     vec3 light;
-    if (u_clear > 0.5) {
+    if (tinted) {
+      light = u_dark > 0.5 ? glassRimTintDark(glass) : glassRimClear(glass);
+    } else if (u_clear > 0.5) {
       light = glassRimClear(near);
     } else {
       vec3 beyond = behind(place + away * (small ? GLASS_RIM_OUTSIDE_SMALL * side : GLASS_RIM_OUTSIDE_LARGE));
       light = u_dark > 0.5 ? glassRimDark(glass, beyond) : glassRimLight(glass, beyond);
     }
     glass = clamp(mix(glass, light, strength), 0.0, 1.0);
+  }
+  if (u_pressed > 0.5) {
+    // Measured light of a held control (TOUCH in touch.ts, touchWhite): per-channel shares of white
+    // over the resting fill, and for a tint the brighter fill under it, the 1 px rim left clear.
+    float longSide = max(u_size.x, u_size.y);
+    float spotStrength = 1.0 - 0.7 * between(longSide, 82.0, 154.0);
+    float spotR = max(min(0.75 * side, 80.0), 1.0);
+    float r = length(place - u_spot) / spotR;
+    float bell = spotStrength * exp(-(r * r) / 2.42); // 2 * TOUCH.bell^2
+    float even = tinted ? 0.0 : (u_dark > 0.5 ? 0.085 : 0.265);
+    vec3 base = tinted ? min(u_tint * 1.125, vec3(1.0)) : glass;
+    if (tinted) glass = mix(glass, base, step(1.0, depth));
+    vec3 share = vec3(even) + bell * (0.37 - 0.15 * base * base);
+    float opacity = clamp(max(share.r, max(share.g, share.b)), 0.0, 1.0);
+    vec3 spotColor = opacity > 0.0001 ? base + (share / opacity) * (1.0 - base) : vec3(1.0);
+    glass = clamp(mix(glass, spotColor, opacity), 0.0, 1.0);
   }
   color = mix(outside, vec4(glass, 1.0), inside);
 }

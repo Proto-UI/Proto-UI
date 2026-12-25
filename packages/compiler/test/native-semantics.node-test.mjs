@@ -209,18 +209,17 @@ test('GPUI carry bindings do not shadow the continuation parameters they read', 
 });
 
 test('Flutter probe declines placeholder capabilities', () => {
-  for (const kind of ['axis', 'material']) {
-    const component = localComponent();
-    component.capabilities = [
-      {
-        kind,
-        inputs: [],
-        ...(kind === 'axis' ? { mode: 'horizontal', callback: 'noop' } : {}),
-        source: component.source,
-      },
-    ];
-    assert.throws(() => emitFlutter(component), missingHost);
-  }
+  const component = localComponent();
+  component.capabilities = [
+    {
+      kind: 'axis',
+      inputs: [],
+      mode: 'horizontal',
+      callback: 'noop',
+      source: component.source,
+    },
+  ];
+  assert.throws(() => emitFlutter(component), missingHost);
 });
 
 test('Flutter realizes effectful transactions through the shared commit boundary', () => {

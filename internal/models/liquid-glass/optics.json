@@ -15,6 +15,12 @@
       1.528,
       "radius of the box that gives the direction, for continuous corners only"
     ],
+    "corner-sink": [
+      0.0162,
+      "of the radius: how far the outline lies below a circular corner where the straight side begins"
+    ],
+    "corner-sink-at": [0.885, "of the radius, from the end of the side: where that is deepest"],
+    "corner-sink-width": [0.424, "of the radius: how far it reaches to both sides of that place"],
     "lens-pull": [
       0.9,
       "large regular glass only: weight of the direction to the centre beside the inward direction"

@@ -70,6 +70,8 @@ const ADMITTED_CAPABILITIES = new Set([
   'focusRoving',
   'focusScope',
   'image-view',
+  'material',
+  'material-rule',
   'overlay',
   'preferences',
   'presence',

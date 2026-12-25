@@ -144,6 +144,7 @@ export default definePrototype({
 });`;
 
 test('bounded root material and material-rule native lowering', async (t) => {
+  const { emitFlutter } = await import('@proto.ui/compiler/targets/flutter');
   const { emitReact } = await import('@proto.ui/compiler/targets/react');
   const { emitVue2 } = await import('@proto.ui/compiler/targets/vue2');
   const { emitVue3 } = await import('@proto.ui/compiler/targets/vue3');
@@ -351,9 +352,9 @@ test('bounded root material and material-rule native lowering', async (t) => {
   );
 
   await t.test('material shapes the printer lacks are rejected with a diagnostic', () => {
-    // GPUI has glass but no blur; material.node-test.mjs checks that refusal at its emitter.
+    // GPUI and Flutter have glass but no blur; their emitters refuse adaptive-blur.
     assert.throws(
-      () => analyzeComponent(blurIr, 'flutter'),
+      () => emitFlutter(blurIr),
       (error) => error.code === 'host-lowering' && error.category === 'backend-missing'
     );
 

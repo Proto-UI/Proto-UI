@@ -1,9 +1,10 @@
 /** Recursive Flutter ViewNode lowering: text, slot, child, SVG painter, native-control, and element nodes. */
-import type { CapabilityUse, ViewNode } from '../../ir.ts';
-import type { Arg, Class, Expr } from '../../emit/dart-ast.ts';
+import type { CapabilityUse, MaterialCandidate, ViewNode } from '../../ir.ts';
+import type { Arg, Class, Expr, Stmt } from '../../emit/dart-ast.ts';
 import { guardedActivation, presentControlLabel } from '../flutter-control-label.ts';
 import { lowerFlutterSvg } from '../flutter-svg.ts';
 import {
+  bin,
   call,
   capInputExpr,
   gateExpr,
@@ -62,12 +63,11 @@ export function createFlutterViewRenderer(
   const { body, widget, focusNode, syncFocus, host } = ctx;
   const { admitted, bodiesById, topNames, fw, shrink } = ctx.lib;
   /** The widget under the tokens of its node and of the rules that hold. */
-  const styledWidget = (
+  const styleTokens = (
     style: string | undefined,
-    rules: readonly CapabilityUse[],
-    child: Expr
-  ): Expr => {
-    if (!style && !rules.length) return child;
+    rules: readonly CapabilityUse[]
+  ): Expr | undefined => {
+    if (!style && !rules.length) return undefined;
     const ruleItems = rules.flatMap((rule): Expr[] => {
       const cond = capInputExpr(lowered, rule, 'when') ?? { kind: 'bool' as const, value: false };
       if (cond.kind === 'bool' && !cond.value) return [];
@@ -80,16 +80,16 @@ export function createFlutterViewRenderer(
       if (cond.kind === 'bool' && cond.value) return [{ kind: 'spread', expr: item }];
       return [{ kind: 'ifItem', cond, item: { kind: 'spread', expr: item } }];
     });
-    let tokens: Expr = !rules.length
-      ? lowered.value(style!)
-      : {
+    let tokens: Expr = rules.length
+      ? {
           kind: 'list',
           type: { name: 'String' },
           items: [
             ...(style ? [{ kind: 'spread' as const, expr: lowered.value(style) }] : []),
             ...ruleItems,
           ],
-        };
+        }
+      : lowered.value(style!);
     const variables = ctx.lib.unit.styleVariables.get(body.id) ?? [];
     if (variables.length)
       tokens = call(name(host.support('protoStyleTokens')), [
@@ -105,7 +105,136 @@ export function createFlutterViewRenderer(
           })),
         },
       ]);
-    return call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)]);
+    return tokens;
+  };
+  const styledWidget = (
+    style: string | undefined,
+    rules: readonly CapabilityUse[],
+    child: Expr
+  ): Expr => {
+    const tokens = styleTokens(style, rules);
+    return tokens
+      ? call(name(host.support('TokenStyle')), [named('tokens', tokens), named('child', child)])
+      : child;
+  };
+  /**
+   * Glass replaces only the style fill of the root: its content keeps its layout tokens and the
+   * plain styled box stands in whenever glass refuses or candidates do not match one at a time.
+   */
+  const materialWidget = (
+    rules: readonly CapabilityUse<'material-rule'>[],
+    tokens: Expr,
+    inner: Expr,
+    plain: Expr
+  ): Expr => {
+    ctx.lib.flags.usesGlass = true;
+    const support = (n: string) => name(host.support(n));
+    const candidates: MaterialCandidate[] = rules.map(
+      (rule) => rule.meta?.candidate ?? { intent: 'liquid-glass' as const }
+    );
+    const whens = rules.map(
+      (rule) => capInputExpr(lowered, rule, 'when') ?? { kind: 'bool' as const, value: true }
+    );
+    const variantAt = (index: number): Expr => {
+      const candidate = candidates[index]!;
+      return member(
+        name('ProtoGlassVariant'),
+        'variant' in candidate && candidate.variant === 'clear' ? 'clear' : 'regular'
+      );
+    };
+    const allRegular = candidates.every(
+      (candidate) =>
+        !('variant' in candidate) || !candidate.variant || candidate.variant === 'regular'
+    );
+    const variant: Expr = allRegular
+      ? member(name('ProtoGlassVariant'), 'regular')
+      : whens.reduceRight<Expr>(
+          (rest, when, index) => ({ kind: 'cond', test: when, then: variantAt(index), else: rest }),
+          member(name('ProtoGlassVariant'), 'regular')
+        );
+    const orAll = (items: Expr[]): Expr =>
+      items.length === 1 ? items[0]! : items.slice(1).reduce((a, b) => bin('||', a, b), items[0]!);
+    const args: Arg[] = [
+      named('variant', variant),
+      named('scheme', member(name('puiGlassSurface'), 'scheme')),
+      named('radius', member(name('puiGlassSurface'), 'radius')),
+      named('fallback', name('puiGlassFill')),
+    ];
+    const tinted = candidates.flatMap((candidate, i) =>
+      'tint' in candidate && candidate.tint === 'style-fill' ? [whens[i]!] : []
+    );
+    if (tinted.length)
+      args.push(
+        named('tint', {
+          kind: 'cond',
+          test: orAll(tinted),
+          then: name('puiGlassFill'),
+          else: { kind: 'null' },
+        })
+      );
+    const pressed = candidates.flatMap((candidate, i) =>
+      'deformation' in candidate && candidate.deformation?.phase === 'pressed' ? [whens[i]!] : []
+    );
+    if (pressed.length) args.push(named('pressed', orAll(pressed)));
+    args.push(
+      named(
+        'child',
+        call(support('TokenStyle'), [
+          named('tokens', member(name('puiGlassSurface'), 'contentTokens')),
+          named('child', inner),
+        ])
+      )
+    );
+    const body: Stmt[] = [
+      {
+        kind: 'final',
+        name: 'puiGlassSurface',
+        init: call(
+          member(
+            member(
+              call(member(support('TokenTheme'), 'maybeOf'), [name('puiGlassContext')]),
+              'surface',
+              true
+            ),
+            'call',
+            true
+          ),
+          [tokens]
+        ),
+      },
+      { kind: 'final', name: 'puiGlassFill', init: member(name('puiGlassSurface'), 'fill', true) },
+      {
+        kind: 'if',
+        cond: bin(
+          '||',
+          bin('==', name('puiGlassSurface'), { kind: 'null' }),
+          bin('==', name('puiGlassFill'), { kind: 'null' })
+        ),
+        then: [{ kind: 'return', value: plain }],
+      },
+      {
+        kind: 'final',
+        name: 'puiGlassMatches',
+        init: {
+          kind: 'list',
+          type: { name: 'int' },
+          items: whens.map((cond, index) => ({
+            kind: 'ifItem' as const,
+            cond,
+            item: { kind: 'int' as const, value: index },
+          })),
+        },
+      },
+      {
+        kind: 'if',
+        cond: bin('!=', member(name('puiGlassMatches'), 'length'), { kind: 'int', value: 1 }),
+        then: [{ kind: 'return', value: plain }],
+      },
+      { kind: 'return', value: call(name('ProtoGlass'), args) },
+    ];
+    return call(name(fw('Builder')), [
+      named('builder', { kind: 'closure', params: [{ name: 'puiGlassContext' }], body }),
+    ]);
   };
   const render = (node: ViewNode, root = false, styled = false): Expr => {
     if (node.kind === 'text') return call(name(fw('Text')), [lowered.value(node.value)]);
@@ -182,7 +311,23 @@ export function createFlutterViewRenderer(
       ]);
     };
     let w: Expr = renderChildren(node.children, node.tag);
-    w = styledWidget(node.style, rules, w);
+    const matRules: readonly CapabilityUse<'material-rule'>[] =
+      root && ctx.capOf('material')
+        ? body.capabilities.filter(
+            (cap): cap is CapabilityUse<'material-rule'> => cap.kind === 'material-rule'
+          )
+        : [];
+    if (matRules.length) {
+      const tokens = styleTokens(node.style, rules) ?? {
+        kind: 'list' as const,
+        const: true,
+        type: { name: 'String' },
+        items: [],
+      };
+      w = materialWidget(matRules, tokens, w, styledWidget(node.style, rules, w));
+    } else {
+      w = styledWidget(node.style, rules, w);
+    }
     if (root && controlLabel) {
       const disabled = node.disabled
         ? lowered.value(node.disabled)

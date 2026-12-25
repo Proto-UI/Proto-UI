@@ -18,7 +18,7 @@ Change `optics.json`, then run `pnpm liquid-glass:optics`. `pnpm check:liquid-gl
 
 Lengths are logical pixels. Colours are sRGB-encoded channels from 0 to 1, without conversion to linear light. `side` is the shorter side of the shape.
 
-1. Take the depth below the edge and the direction inward. Circular corners, such as those of CSS, give both. The continuous corner of Apple takes the depth from its own outline, but the direction from a box with a radius 1.528 times as large.
+1. Take the depth below the edge and the direction inward. Circular corners, as in CSS, give both; `sink` subtracts from the depth the flatter outline of the system, as far as each side has room (none for a circle, long sides for a capsule).
 2. Blur the backdrop, then read it at the place moved by `shift(depth)` along `direction`. The blur has the same width at every depth. The direction is straight inward, except for regular glass from `turn-side` up, which also pulls towards the centre of the shape.
 3. For regular glass from `turn-side` up, also read the wide average: a very soft blur of the backdrop, which reaches beyond the shape. Small regular glass uses one number instead: the mean luma under the shape, widened on all sides by `small-margin`.
 4. Apply `colour`, then the rim, below.
