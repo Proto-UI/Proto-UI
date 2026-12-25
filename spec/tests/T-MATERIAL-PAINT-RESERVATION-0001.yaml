@@ -68,6 +68,13 @@ implementations:
     status: missing
     required: true
     consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-LAYOUT]
+  - id: reservation-native-product
+    kind: adapter-test
+    status: missing
+    required: true
+    consumesCases: [T-MATERIAL-PAINT-RESERVATION-0001-CASE-NATIVE]
+    notes:
+      - Native four-host receipts were never recorded and paint reservation is removed at 0.4.0-alpha.0.
 verifies:
   contracts: [C-MATERIAL-PAINT-RESERVATION-0001]
 openQuestions:

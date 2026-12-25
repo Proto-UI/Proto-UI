@@ -41,9 +41,6 @@ criteria:
 dependsOn:
   contracts: [C-MATERIAL-PAINT-FOOTPRINT-0001, C-FEEDBACK-MATERIAL-0001]
 sources:
-  - path: packages/core/src/material-paint-reservation.ts
-  - path: packages/modules/feedback/src/material/paint-reservation.ts
-  - path: packages/adapters/base/src/material/paint-reservation.ts
   - path: packages/adapters/base/src/material/border-outline.ts
 openQuestions:
   - id: C-MATERIAL-PAINT-RESERVATION-0001-Q-REVIEW

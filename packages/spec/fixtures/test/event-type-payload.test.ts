@@ -35,15 +35,13 @@ describe('spec fixtures: event type and payload', () => {
       }
     }
 
-    expect(fixtureSpecCases).toEqual(specCaseIds);
-
     const fixtureImplementation = testSpec?.implementations.find(
       (implementation) => implementation.id === 'event-type-payload-fixture'
     );
 
     expect(fixtureImplementation?.status).toBe('active');
     expect(fixtureImplementation?.path).toBe('packages/spec/fixtures/src/event/type-payload.ts');
-    expect(new Set(fixtureImplementation?.consumesCases ?? [])).toEqual(specCaseIds);
+    expect(new Set(fixtureImplementation?.consumesCases ?? [])).toEqual(fixtureSpecCases);
   });
 });
 

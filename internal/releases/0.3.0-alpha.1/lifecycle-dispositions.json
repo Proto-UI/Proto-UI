@@ -88,7 +88,7 @@
         "spec/tests/T-BASE-FIELD-0001.yaml",
         "packages/prototypes/base/test/field.test.ts",
         "packages/adapters/gpui-peer/test/field-projections.test.ts",
-        "apps/www/test/docs/demo-field-family.browser.test.ts",
+        "apps/www/test/docs/demo-families.browser.test.ts",
         "internal/records/2026-10-07-finf-field-family.md"
       ]
     }
