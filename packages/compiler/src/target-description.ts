@@ -359,6 +359,14 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     hostRoot: true,
     realizations: {
       ...webWithRenderer,
+      focus: {
+        ...webWithRenderer.focus,
+        roots: ['element', 'native-control', 'slot'],
+      },
+      trigger: {
+        ...webWithRenderer.trigger,
+        roots: ['element', 'native-control', 'slot'],
+      },
       // The custom element itself receives what a slot root declares.
       accessible: { ...webWithRenderer.accessible, roots: ['element', 'native-control', 'slot'] },
       'style-rule': {

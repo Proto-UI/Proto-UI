@@ -226,8 +226,10 @@ function callbackBlocker(
 /** A slot root draws no element, so it carries only what the target attaches without one. */
 function carriedBySlotRoot(unit: LoweredUnit, view: ViewNode, use: CapabilityUse): boolean {
   if (use.kind === 'anatomy') return true;
-  if (view.kind !== 'slot' || use.callback) return false;
-  if (use.kind === 'preferences') return unit.description.slotRootOwner === true;
+  if (view.kind !== 'slot') return false;
+  const host = unit.description.hostRoot === true;
+  if (use.callback && !host) return false;
+  if (use.kind === 'preferences') return unit.description.slotRootOwner === true || host;
   return Boolean(rootsOf(unit, use.kind)?.includes('slot'));
 }
 
@@ -448,7 +450,8 @@ function bodyBlocker(
   if (!ownsInstance(body))
     return onlyReadsInputs(body, info) ? undefined : 'an effect without an owner';
   if (view.kind !== 'element') {
-    if (body.connections?.length) return 'an event connection on a root that is not an element';
+    if (body.connections?.length && !(view.kind === 'slot' && unit.description.hostRoot))
+      return 'an event connection on a root that is not an element';
     if (
       view.kind === 'slot'
         ? !unit.description.slotRootOwner &&
