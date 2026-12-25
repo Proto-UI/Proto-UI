@@ -7,7 +7,7 @@ import {
 export const POPOVER_FAMILY = createAnatomyFamily('base-popover', {
   roles: {
     // Open, reason and focus reason of a request by another part.
-    root: { actions: { request: ['boolean', 'string', 'string'] } },
+    root: { actions: { request: ['boolean', 'string', 'string'], returnFocus: [] } },
     trigger: { focusSelf: true },
     content: {},
     title: {},

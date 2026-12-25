@@ -83,11 +83,28 @@ export const asPopoverRoot: AsHook<PopoverRoot> = defineAsHook<PopoverRoot>({
           source === 'keyboard' || source === 'pointer' ? source : 'programmatic'
         )
     );
+    // The closed panel asks for the focus to go back to the trigger. That is a step of its own,
+    // because an owner who heard of the close may have opened the root again before.
+    const returning = def.state.define<boolean>('returning', { initialize: () => false });
+    const returnFocus = def.action('returnFocus', (run) => run.set(returning, true));
+    const focusTrigger = def.action('focusTrigger', (run) => {
+      if (!run.get(returning)) return;
+      run.set(returning, false);
+      const reason = run.get(requestReason);
+      // The person has already gone somewhere else.
+      if (run.get(open) || reason === 'outside.press' || reason === 'focus.outside') return;
+      const triggers = run.anatomy.order.partsOf(POPOVER_FAMILY, 'trigger');
+      if (triggers.length === 0) return;
+      const asked = !run.get(requestedOpen);
+      triggers.at(0).focusSelf({ reason: asked ? run.get(requestFocus) : 'programmatic' });
+    });
+    def.observe(returning, focusTrigger);
     const byMethod = (run: ActionContext, next: boolean, reason: string) => {
       if (!run.get(props.disabled)) ask(run, next, reason, 'programmatic');
     };
     def.expose.state('open', open);
     def.expose.action('request', request);
+    def.expose.action('returnFocus', returnFocus);
     def.expose.action(
       'openPopover',
       def.action<[reason?: string], void>('openPopover', (run, reason = 'programmatic') =>

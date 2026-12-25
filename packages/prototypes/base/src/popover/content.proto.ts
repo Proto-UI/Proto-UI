@@ -88,17 +88,12 @@ export function setupPopoverContent(
   def.view.focusScope({ entry: 'first', restore: 'none', reason: focusReason });
   const presence = setupOverlayPresence(def, open, defaults);
 
-  // The trigger gets the focus back, unless the person has already gone somewhere else.
   const handBack = def.action('handBack', (run) => {
     const next = run.get(open);
     if (run.get(wasOpen) === next) return;
     run.set(wasOpen, next);
-    const facts = run.get(popover);
-    if (next || facts.kind === 'none') return;
-    const { requestReason } = facts.value;
-    if (requestReason === 'outside.press' || requestReason === 'focus.outside') return;
-    const triggers = run.anatomy.order.partsOf(POPOVER_FAMILY, 'trigger');
-    if (triggers.length > 0) triggers.at(0).focusSelf({ reason: run.get(focusReason) });
+    const roots = run.anatomy.order.partsOf(POPOVER_FAMILY, 'root');
+    if (!next && roots.length > 0) roots.at(0).call('returnFocus');
   });
   def.observe(open, handBack);
 
