@@ -147,6 +147,20 @@ implementations:
       - C-PROPS-0013
     notes:
       - Runtime wiring test asserts `run.props.getRaw()` alignment with raw watcher `nextRaw` and host-supplied raw props.
+  - id: adapter-vue-bare-boolean-prop
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue/test/bare-boolean-prop.test.ts
+    required: true
+    consumesCases:
+      - T-PROPS-0008-CASE-BARE-BOOLEAN
+  - id: adapter-vue2-bare-boolean-prop
+    kind: adapter-test
+    status: passing
+    path: packages/adapters/vue2/test/bare-boolean-prop.test.ts
+    required: true
+    consumesCases:
+      - T-PROPS-0008-CASE-BARE-BOOLEAN
   - id: adapter-props-json-value-boundary-raw-case
     kind: adapter-test
     status: passing
