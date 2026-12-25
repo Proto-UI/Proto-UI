@@ -334,9 +334,16 @@ const targets = {
         `${library}/async-region/root`,
         `${library}/dropdown/separator`,
         `${library}/toolbar/separator`,
+        `${library}/meter/root`,
+        `${library}/progress/root`,
       ]),
     ],
     warns: [
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/meter/root labelledBy`,
+        `${library}/meter/root meter`,
+        `${library}/progress/root labelledBy`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tabs/content labelledBy`,
         `${library}/async-region/root busy`,

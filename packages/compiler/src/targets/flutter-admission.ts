@@ -39,6 +39,7 @@ import {
   type FlutterExternBindings,
 } from './extern-bindings.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { textChoices } from '../semantic/text-choices.ts';
 import { reject, unsupportedHostName } from './validate.ts';
 
 export interface FlutterAdmission {
@@ -268,6 +269,42 @@ export function admitFlutter(
         [body.id]
       );
     const accessible = capabilityOf(body.capabilities, 'accessible');
+    const liveInput = accessible?.inputs.find((input) => input.name === 'live');
+    if (liveInput) {
+      const choices = textChoices(ir.types, body)(liveInput.fn);
+      if (!choices || [...choices].some((value) => value !== 'off' && value !== 'polite'))
+        reject(
+          'host-lowering',
+          liveInput.source,
+          'Flutter Semantics liveRegion is polite only and cannot express accessible live assertive.',
+          [body.id, liveInput.fn]
+        );
+    }
+    if (accessible?.meta?.role === 'switch') {
+      const checked = accessible.inputs.find((input) => input.name === 'checked');
+      const checkedType = checked
+        ? body.behaviors.find((fn) => fn.binding.id === checked.fn)?.binding.type
+        : undefined;
+      if (checkedType !== 'bool')
+        reject(
+          'host-lowering',
+          accessible.source,
+          'A Flutter switch needs a boolean checked state.',
+          [body.id]
+        );
+    }
+    if (accessible?.meta?.role === 'progressbar') {
+      const missingRange = ['valueNow', 'valueMin', 'valueMax'].filter(
+        (name) => !accessible.inputs.some((input) => input.name === name)
+      );
+      if (missingRange.length)
+        reject(
+          'host-lowering',
+          accessible.source,
+          `A Flutter progressbar needs ${missingRange.join(', ')}.`,
+          [body.id]
+        );
+    }
     // `SemanticsRole.tab` asserts both.
     if (accessible?.meta?.role === 'tab') {
       const missing = !accessible.inputs.some((input) => input.name === 'selected')

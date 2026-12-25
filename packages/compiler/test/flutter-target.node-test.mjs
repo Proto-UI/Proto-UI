@@ -13,6 +13,7 @@ import {
   authoredSource,
 } from './fixtures/authoring-source.mjs';
 import { capturedPair } from './fixtures/native-semantics.ts';
+import { compile, official, project } from './fixtures/flutter-parts.mjs';
 import { createParts } from './fixtures/web-hosts.mjs';
 
 const span = { file: 'flutter-probe.proto.ts', start: 0, end: 1 };
@@ -342,5 +343,124 @@ void main() {
   run(dart, ['analyze', '--fatal-infos']);
   t.diagnostic(
     run(flutter, ['--suppress-analytics', 'test', '--reporter', 'expanded', 'test/probe_test.dart'])
+  );
+});
+
+test('Flutter range, meter, switch toggled, and polite live Semantics run in the SDK', (t) => {
+  const switchFile = '/virtual/switch_state.proto.ts';
+  const liveFile = '/virtual/polite_live.proto.ts';
+  const files = compile(
+    [
+      ['BaseProgress', official('base/progress/root')],
+      ['BaseMeter', official('base/meter/root')],
+      ['SwitchStateProbe', switchFile, 'default'],
+      ['PoliteLiveProbe', liveFile, 'default'],
+    ],
+    {
+      onWarning: () => {},
+      sources: {
+        [switchFile]: `
+import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'switch-state-probe',
+  setup(def) {
+    const props = def.props.define({ label: { type: 'string', default: 'Toggle' }, checked: { type: 'boolean', default: false } });
+    const flip = def.action('flip', () => {});
+    const a = asAccessible();
+    a.role('switch');
+    a.name(props.label);
+    a.state('checked', props.checked);
+    a.action('activate', flip);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`,
+        [liveFile]: `
+import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export default definePrototype({
+  name: 'polite-live-probe',
+  setup(def) {
+    const props = def.props.define({
+      label: { type: 'string', default: 'Notice' },
+      live: { type: 'enum', options: ['off', 'polite'], default: 'polite' },
+    });
+    const a = asAccessible();
+    a.name(props.label);
+    a.state('live', props.live);
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+`,
+      },
+    }
+  );
+  project(
+    t,
+    'range_live_switch',
+    files,
+    `
+void main() {
+  Widget app(Widget child) => WidgetsApp(
+    color: const Color(0xFF000000),
+    builder: (_, __) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(child: child),
+    ),
+  );
+
+  testWidgets('determinate progress exposes progressBar role and numeric range', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(app(const BaseProgress(value: 25.0, ariaLabel: 'Load')));
+    await tester.pump();
+    final data = tester.getSemantics(find.bySemanticsLabel('Load')).getSemanticsData();
+    expect(data.role, SemanticsRole.progressBar);
+    expect(double.tryParse(data.minValue ?? ''), 0.0);
+    expect(double.tryParse(data.maxValue ?? ''), 100.0);
+    expect(double.tryParse(data.value), closeTo(25.0, 0.001));
+    handle.dispose();
+  });
+
+  testWidgets('indeterminate progress does not trip Flutter progressBar role checks', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(app(const BaseProgress(ariaLabel: 'Loading')));
+    await tester.pump();
+    final data = tester.getSemantics(find.bySemanticsLabel('Loading')).getSemanticsData();
+    expect(data.role, SemanticsRole.none);
+    expect(data.value, isEmpty);
+    handle.dispose();
+  });
+
+  testWidgets('meter exposes numeric range values and text', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(app(const BaseMeter(value: 40.0, ariaLabel: 'Disk')));
+    await tester.pump();
+    final data = tester.getSemantics(find.bySemanticsLabel('Disk')).getSemanticsData();
+    expect(double.tryParse(data.minValue ?? ''), 0.0);
+    expect(double.tryParse(data.maxValue ?? ''), 100.0);
+    expect(double.tryParse(data.value), closeTo(40.0, 0.001));
+    handle.dispose();
+  });
+
+  testWidgets('switch sets toggled without checked, live toggles liveRegion', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(app(const SwitchStateProbe(checked: true)));
+    await tester.pump();
+    var data = tester.getSemantics(find.bySemanticsLabel('Toggle')).getSemanticsData();
+    expect(data.hasFlag(SemanticsFlag.isToggled), isTrue);
+    expect(data.hasFlag(SemanticsFlag.isChecked), isFalse);
+
+    await tester.pumpWidget(app(const PoliteLiveProbe(live: 'polite')));
+    await tester.pump();
+    data = tester.getSemantics(find.bySemanticsLabel('Notice')).getSemanticsData();
+    expect(data.hasFlag(SemanticsFlag.isLiveRegion), isTrue);
+
+    await tester.pumpWidget(app(const PoliteLiveProbe(live: 'off')));
+    await tester.pump();
+    data = tester.getSemantics(find.bySemanticsLabel('Notice')).getSemanticsData();
+    expect(data.hasFlag(SemanticsFlag.isLiveRegion), isFalse);
+    handle.dispose();
+  });
+}
+`
   );
 });
