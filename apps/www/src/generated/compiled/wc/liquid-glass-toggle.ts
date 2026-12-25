@@ -5,9 +5,10 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindContentSlot, bindViewEpoch, keyFacts, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
-import type { WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
+import { RootMotion } from "@proto.ui/compiler/support/root-motion";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum } from "@proto.ui/compiler/support/values";
+import { fallbackInputs, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackEnum, readText } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
 type LiquidGlassToggleMaterial = ("auto" | "opaque");
 type LiquidGlassToggleSize = ("sm" | "default" | "lg");
@@ -59,6 +60,9 @@ function init_active(active_3: Data0, defaultActive_2: boolean): boolean {
 function preventDefault(focused_2: boolean, disabled_3: boolean, event: Data2): boolean {
     return !disabled_3 && focused_2 && event.key === " ";
 }
+function held(disabled_3: boolean, pressed_2: boolean): boolean {
+    return pressed_2 && !disabled_3;
+}
 export interface LiquidGlassToggleProjection {
     readonly active: boolean;
     readonly disabled: boolean;
@@ -78,6 +82,7 @@ type LiquidGlassToggleView = {
     readonly slot: () => void;
     readonly unslot: () => void;
     readonly retire: () => void;
+    readonly publishView: () => void;
     readonly observe: () => void;
     readonly handle: LiquidGlassToggleHandle;
 };
@@ -91,6 +96,7 @@ class LiquidGlassToggle extends HTMLElement {
     #in_active: boolean | undefined;
     set active(value: boolean | undefined) {
         this.#in_active = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -100,12 +106,14 @@ class LiquidGlassToggle extends HTMLElement {
     }
     set defaultActive(value: boolean | undefined) {
         this.#in_defaultActive = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
     #in_disabled: boolean | undefined;
     set disabled(value: boolean | undefined) {
         this.#in_disabled = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -117,6 +125,7 @@ class LiquidGlassToggle extends HTMLElement {
     set material(value: LiquidGlassToggleMaterial | undefined) {
         this.#has_material = true;
         this.#in_material = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -128,6 +137,7 @@ class LiquidGlassToggle extends HTMLElement {
     set size(value: LiquidGlassToggleSize | undefined) {
         this.#has_size = true;
         this.#in_size = value;
+        this.#view?.publishView();
         this.#invalidate?.();
         this.#view?.observe();
     }
@@ -137,6 +147,7 @@ class LiquidGlassToggle extends HTMLElement {
     }
     set puiTriggerParent(value: TriggerRoute | undefined) {
         this.#in_puiTriggerParent = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_preferenceSource: WebPreferenceSource | undefined;
@@ -145,6 +156,7 @@ class LiquidGlassToggle extends HTMLElement {
     }
     set preferenceSource(value: WebPreferenceSource | undefined) {
         this.#in_preferenceSource = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_materialProvider: MaterialHostProvider | undefined;
@@ -153,6 +165,7 @@ class LiquidGlassToggle extends HTMLElement {
     }
     set materialProvider(value: MaterialHostProvider | undefined) {
         this.#in_materialProvider = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     #in_styleProjection: ((projection: LiquidGlassToggleProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -169,6 +182,7 @@ class LiquidGlassToggle extends HTMLElement {
     }
     set instanceAssociations(value: InstanceAssociations | undefined) {
         this.#in_instanceAssociations = value;
+        this.#view?.publishView();
         this.#invalidate?.();
     }
     setProps($nextProps: Partial<{
@@ -187,6 +201,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.active = $nextProps["active"] as boolean | undefined;
         else if (this.#in_active !== undefined) {
             this.#in_active = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -194,6 +209,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.defaultActive = $nextProps["defaultActive"] as boolean | undefined;
         else if (this.#in_defaultActive !== undefined) {
             this.#in_defaultActive = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -201,6 +217,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.disabled = $nextProps["disabled"] as boolean | undefined;
         else if (this.#in_disabled !== undefined) {
             this.#in_disabled = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -209,6 +226,7 @@ class LiquidGlassToggle extends HTMLElement {
         else if (this.#has_material) {
             this.#has_material = false;
             this.#in_material = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -217,6 +235,7 @@ class LiquidGlassToggle extends HTMLElement {
         else if (this.#has_size) {
             this.#has_size = false;
             this.#in_size = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
             this.#view?.observe();
         }
@@ -224,18 +243,21 @@ class LiquidGlassToggle extends HTMLElement {
             this.puiTriggerParent = $nextProps["puiTriggerParent"] as TriggerRoute | undefined;
         else if (this.#in_puiTriggerParent !== undefined) {
             this.#in_puiTriggerParent = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
         else if (this.#in_preferenceSource !== undefined) {
             this.#in_preferenceSource = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "materialProvider"))
             this.materialProvider = $nextProps["materialProvider"] as MaterialHostProvider | undefined;
         else if (this.#in_materialProvider !== undefined) {
             this.#in_materialProvider = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
         if (Object.hasOwn($nextProps, "styleProjection"))
@@ -248,6 +270,7 @@ class LiquidGlassToggle extends HTMLElement {
             this.instanceAssociations = $nextProps["instanceAssociations"] as InstanceAssociations | undefined;
         else if (this.#in_instanceAssociations !== undefined) {
             this.#in_instanceAssociations = undefined;
+            this.#view?.publishView();
             this.#invalidate?.();
         }
     }
@@ -271,12 +294,27 @@ class LiquidGlassToggle extends HTMLElement {
         const $initialInputs = $readInputs();
         let focused: boolean = false;
         let focusVisible: boolean = false;
+        let preference_reducedMotion: string = "unknown";
+        let preference_contrast: string = "unknown";
+        let preference_forcedColors: string = "unknown";
         let active: boolean = init_active($initialInputs.active, $initialInputs.defaultActive);
         let disabled: boolean = $initialInputs.disabled;
         let hovered: boolean = false;
         let pressed: boolean = false;
         const $triggerRoute = new TriggerRoute();
         const $focusTarget = createFocusTarget();
+        const $preferences = new PreferenceObserver(["preference.reducedMotion", "preference.contrast", "preference.forcedColors"]);
+        const $syncDeps = () => [this.#in_preferenceSource];
+        const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
+        let $prevDeps = $syncDeps();
+        $syncEffect();
+        const $sync = () => {
+            const $nextDeps = $syncDeps();
+            if (Object.is($prevDeps[0], $nextDeps[0]))
+                return;
+            $prevDeps = $nextDeps;
+            $syncEffect();
+        };
         let $lastInputs = $readInputs();
         const $observeInputs = () => {
             if (!$owner.active())
@@ -295,20 +333,24 @@ class LiquidGlassToggle extends HTMLElement {
                     observeCallback(syncDisabled());
             })))($after_2, $before_2);
         };
+        const $motion = new RootMotion();
+        function $publishMotion(): void {
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
+        }
         const $geometry = new ViewGeometry();
         const $material = new MaterialSurface();
-        const $syncDeps = () => [this.#in_preferenceSource, this.#in_materialProvider];
-        const $syncEffect = () => {
+        const $syncDeps_2 = () => [this.#in_preferenceSource, this.#in_materialProvider];
+        const $syncEffect_2 = () => {
             $material.update(this.#in_preferenceSource, this.#in_materialProvider);
         };
-        let $prevDeps = $syncDeps();
-        $syncEffect();
-        const $sync = () => {
-            const $nextDeps = $syncDeps();
-            if (Object.is($prevDeps[0], $nextDeps[0]) && Object.is($prevDeps[1], $nextDeps[1]))
+        let $prevDeps_2 = $syncDeps_2();
+        $syncEffect_2();
+        const $sync_2 = () => {
+            const $nextDeps_2 = $syncDeps_2();
+            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
                 return;
-            $prevDeps = $nextDeps;
-            $syncEffect();
+            $prevDeps_2 = $nextDeps_2;
+            $syncEffect_2();
         };
         function clearTransient($dispatch = dispatchAction): ActionDispatch<void> {
             return $dispatch($owner, () => {
@@ -320,6 +362,7 @@ class LiquidGlassToggle extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -332,6 +375,7 @@ class LiquidGlassToggle extends HTMLElement {
                 }
                 if (!Object.is(active, active = active_3))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -352,6 +396,7 @@ class LiquidGlassToggle extends HTMLElement {
                     $invalidate();
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -375,6 +420,7 @@ class LiquidGlassToggle extends HTMLElement {
                     $invalidate();
                 if (!Object.is(active, active = active_3))
                     $invalidate();
+                $publishMotion();
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $host.dispatchEvent(new ($host.ownerDocument.defaultView?.CustomEvent ?? CustomEvent)("activeChange", { detail: pendingEffect![0], bubbles: true, cancelable: true }));
                 });
@@ -394,6 +440,7 @@ class LiquidGlassToggle extends HTMLElement {
                 hovered_2 = true;
                 if (!Object.is(hovered, hovered = hovered_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -406,6 +453,7 @@ class LiquidGlassToggle extends HTMLElement {
                 pressed_2 = true;
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -415,6 +463,7 @@ class LiquidGlassToggle extends HTMLElement {
                 pressed_2 = false;
                 if (!Object.is(pressed, pressed = pressed_2))
                     $invalidate();
+                $publishMotion();
                 return;
             });
         }
@@ -432,31 +481,59 @@ class LiquidGlassToggle extends HTMLElement {
                     $invalidate();
                 if (!Object.is(focusVisible, focusVisible = focusVisible_2))
                     $invalidate();
+                $publishMotion();
+                return;
+            });
+        }
+        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readText(value0, "LiquidGlassToggle.publishPreferences.value0");
+            readText(value1, "LiquidGlassToggle.publishPreferences.value1");
+            readText(value2, "LiquidGlassToggle.publishPreferences.value2");
+            return dispatchAction($owner, () => {
+                let preference_reducedMotion_2: string = preference_reducedMotion;
+                let preference_contrast_2: string = preference_contrast;
+                let preference_forcedColors_2: string = preference_forcedColors;
+                preference_reducedMotion_2 = value0;
+                preference_contrast_2 = value1;
+                preference_forcedColors_2 = value2;
+                if (!Object.is(preference_reducedMotion, preference_reducedMotion = preference_reducedMotion_2))
+                    $invalidate();
+                if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
+                    $invalidate();
+                if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
+                    $invalidate();
+                $publishMotion();
                 return;
             });
         }
         const $labelParticipant = createLabelParticipant();
-        const $syncDeps_2 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
-        const $syncEffect_2 = () => $labelParticipant.update(this.#in_instanceAssociations);
-        let $prevDeps_2 = $syncDeps_2();
-        $syncEffect_2();
-        const $sync_2 = () => {
-            const $nextDeps_2 = $syncDeps_2();
-            if (Object.is($prevDeps_2[0], $nextDeps_2[0]) && Object.is($prevDeps_2[1], $nextDeps_2[1]))
+        const $syncDeps_3 = () => [this.#in_instanceAssociations, this.#in_instanceAssociations?.controlLabel];
+        const $syncEffect_3 = () => $labelParticipant.update(this.#in_instanceAssociations);
+        let $prevDeps_3 = $syncDeps_3();
+        $syncEffect_3();
+        const $sync_3 = () => {
+            const $nextDeps_3 = $syncDeps_3();
+            if (Object.is($prevDeps_3[0], $nextDeps_3[0]) && Object.is($prevDeps_3[1], $nextDeps_3[1]))
                 return;
-            $prevDeps_2 = $nextDeps_2;
-            $syncEffect_2();
+            $prevDeps_3 = $nextDeps_3;
+            $syncEffect_3();
         };
         this.#sync = () => {
             $renderInputs = $owner.read();
             $sync();
             $sync_2();
+            $sync_3();
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
                 const $inputs = $owner.read();
                 return !(disabled || $inputs.disabled);
             }, $triggerRoute);
+            $preferences.attach(_root_2, $signal, $preferenceValues => {
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
+            }, $owner.read().preferenceSource);
             _root_2.ownerDocument.defaultView?.addEventListener("keydown", sample => {
                 const snap = disabled;
                 const snap_2 = focused;
@@ -494,6 +571,8 @@ class LiquidGlassToggle extends HTMLElement {
                     }] }, () => {
                 return !disabled;
             });
+            $motion.attach(_root_2, $signal);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             $geometry.attach(_root_2, $signal, undefined);
             const $inputs = $owner.read();
             $geometry.publishInputs($inputs.material === "auto" && !disabled && !active && !pressed, $inputs.material === "auto" && !disabled && !active && pressed, $inputs.material === "auto" && !disabled && active && !pressed, $inputs.material === "auto" && !disabled && active && pressed, $inputs.preferenceSource, $inputs.materialProvider);
@@ -570,12 +649,6 @@ class LiquidGlassToggle extends HTMLElement {
                 $t.push("border-border");
             else
                 $t.push("bg-primary", "text-primary-foreground", "border-ring");
-            if (!disabled) {
-                if (hovered && !pressed && !focusVisible)
-                    $t.push(..."shadow-md ring-1 ring-inset ring-border".split(" "));
-                else if (pressed)
-                    $t.push("shadow-xs");
-            }
             if (focusVisible)
                 $t.push(..."outline-none forced-colors-focus-outline ring-2 ring-ring ring-offset-2 ring-offset-background".split(" "));
             if (disabled)
@@ -613,6 +686,7 @@ class LiquidGlassToggle extends HTMLElement {
             node_3.setAttribute("opacity", String(active ? 1 : 0));
             node_4.setAttribute("d", "m13 4-7 8-3-3");
             $geometry.commitRender($rendered);
+            $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
         };
         return this.#view = {
             root: _root,
@@ -628,6 +702,11 @@ class LiquidGlassToggle extends HTMLElement {
             },
             retire: () => {
                 $owner.release();
+            },
+            publishView: () => {
+                if (!this.#root)
+                    return;
+                $motion.sync(undefined, held(disabled, pressed) ? 0.26 : 0.42, held(disabled, pressed) ? 0.62 : 0.36, held(disabled, pressed) && preference_reducedMotion === "no-preference" ? 16 : 0, held(disabled, pressed) ? 1 : 0, held(disabled, pressed) && preference_contrast !== "more" && preference_forcedColors !== "active" ? 1 : 0);
             },
             observe: $observeInputs,
             handle: Object.freeze({

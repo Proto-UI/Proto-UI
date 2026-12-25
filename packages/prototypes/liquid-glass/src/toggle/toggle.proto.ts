@@ -1,10 +1,6 @@
-import {
-  COMMAND_HOVER,
-  COMMAND_PRESS,
-  COMMAND_FOCUS,
-  COMMAND_DISABLED,
-} from '../interactive-surface';
+import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { moveAsButton } from '../held-button';
 import { asToggle } from '@proto.ui/prototypes-base/toggle/proto';
 
 export type LiquidGlassToggleSize = 'sm' | 'default' | 'lg';
@@ -32,7 +28,7 @@ const SIZE_TOKENS: Record<LiquidGlassToggleSize, string> = {
 const toggle = definePrototype({
   name: 'liquid-glass-toggle',
   setup(def) {
-    const { active, pressed, hovered, focusVisible, disabled } = asToggle();
+    const { active, pressed, focusVisible, disabled } = asToggle();
 
     const props = def.props.define({
       material: {
@@ -74,15 +70,10 @@ const toggle = definePrototype({
       when: (read) => read.get(active),
       style: tw('bg-primary text-primary-foreground border-ring'),
     });
-    def.rule({
-      when: (read) =>
-        read.get(hovered) && !read.get(pressed) && !read.get(disabled) && !read.get(focusVisible),
-      style: tw(COMMAND_HOVER),
-    });
-    def.rule({
-      when: (read) => read.get(pressed) && !read.get(disabled),
-      style: tw(COMMAND_PRESS),
-    });
+    moveAsButton(
+      def,
+      def.derive('held', (read) => read.get(pressed) && !read.get(disabled))
+    );
 
     def.view.material({
       source: { kind: 'in-app-backdrop' },

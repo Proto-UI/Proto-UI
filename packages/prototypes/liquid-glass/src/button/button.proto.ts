@@ -1,5 +1,5 @@
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
-import { HELD_GROWTH, PRESS, RELEASE } from '../held-button';
+import { moveAsButton } from '../held-button';
 import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asButton } from '@proto.ui/prototypes-base/button/proto';
@@ -139,22 +139,7 @@ const button = definePrototype({
       });
     }
     const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
-    def.view.motion({
-      grow: def.derive('grow', (read) =>
-        read.get(held) && read.get(reducedMotion) === 'no-preference' ? HELD_GROWTH : 0
-      ),
-      response: def.derive('response', (read) =>
-        read.get(held) ? PRESS.response : RELEASE.response
-      ),
-      damping: def.derive('damping', (read) => (read.get(held) ? PRESS.damping : RELEASE.damping)),
-      pull: def.derive('pull', (read) => (read.get(held) ? 1 : 0)),
-      // The light makes the label paler, so it stays away when more contrast is asked for.
-      light: def.derive('light', (read) =>
-        read.get(held) && read.get(contrast) !== 'more' && read.get(forcedColors) !== 'active'
-          ? 1
-          : 0
-      ),
-    });
+    moveAsButton(def, held);
     for (let i = 0; i < BUTTON_VARIANTS.length; i++) {
       const variant = BUTTON_VARIANTS[i]!;
       def.rule({
