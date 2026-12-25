@@ -826,30 +826,25 @@ test('explicit documented rules cover decomposed compiler directories and reclas
   assert.equal(tsLibMembers.layer, 'parser');
   assert.equal(tsLibMembers.rule, 'parser-typescript-lib-query');
 
-  // Real layering inversions remain REPORTED (not hidden by moving modules or weakening rules):
-  // 1. Target descriptor contract -> backend GPUI role value table (value).
+  // Layering inversions closed without weakening rules:
+  // 1. Target descriptor contract no longer imports the backend GPUI role table;
+  //    the portable role vocabulary lives in the ir layer for both consumers.
+  const gpuiRoles = r.files.find((file) => file.path === 'ir/gpui-roles.ts');
+  assert.ok(gpuiRoles, 'ir/gpui-roles.ts scanned on latest main');
+  assert.equal(gpuiRoles.layer, 'ir');
   assert.ok(
-    r.violations.value.some(
-      (v) =>
-        v.from === 'target-description.ts' &&
-        v.line === 10 &&
-        v.to === 'targets/gpui-roles.ts' &&
-        v.fromLayer === 'ir' &&
-        v.toLayer === 'backend'
+    !r.violations.value.some(
+      (v) => v.from === 'target-description.ts' || v.to === 'targets/gpui-roles.ts'
     ),
-    'target-description.ts:10 -> targets/gpui-roles.ts value leak stays reported'
+    'target-description.ts has no value leak to targets/gpui-roles.ts'
   );
-  // 2. Target descriptor contract -> runtime bridge keyof typeof (type-only).
+  // 2. Target descriptor contract no longer derives DOM factory names from the
+  //    runtime bridge with keyof typeof.
   assert.ok(
-    r.violations.typeOnly.some(
-      (v) =>
-        v.from === 'target-description.ts' &&
-        v.line === 9 &&
-        v.to === 'support/native-controls.ts' &&
-        v.fromLayer === 'ir' &&
-        v.toLayer === 'runtime-bridge'
+    !r.violations.typeOnly.some(
+      (v) => v.from === 'target-description.ts' || v.to === 'support/native-controls.ts'
     ),
-    'target-description.ts:9 -> support/native-controls.ts type-only leak stays reported'
+    'target-description.ts has no type-only leak to support/native-controls.ts'
   );
   // 3. Host runtime value reader no longer imports semantic value-domain predicates:
   // canonical predicates come from @proto.ui/core/internal (outside compiler/src), so

@@ -138,6 +138,7 @@ Key events represent **activation and release of an input channel**:
 - Key value enumeration is **intentionally coarse in v0**
 - `key.down` and `key.up` track input-channel press and release regardless of the `press.*` confirmation point: on keyboard hosts, Enter `keyup` still produces `key.up` even though the corresponding `press.commit` already fired at `keydown`
 - Adapters define how host input systems are mapped
+- A key belongs to the element that had focus when it went down. A part that receives focus while the key is handled does not take the same key
 
 ---
 

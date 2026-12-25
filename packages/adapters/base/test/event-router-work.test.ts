@@ -69,6 +69,37 @@ describe('event route traversal work', () => {
     expect(globalKey).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves a key with the element that had focus when it went down', () => {
+    const opener = document.createElement('button');
+    const root = document.createElement('div');
+    root.tabIndex = 0;
+    document.body.append(opener, root);
+    const tree = createInstanceTreeMarkers('@proto.ui/adapter-vue/__proto_instance');
+    const instanceToken = tree.markProtoInstance(root, { name: 'late', setup: () => undefined });
+    const router = createWebProtoEventRouter({
+      rootEl: root,
+      instanceToken,
+      resolveSemanticEventRoute: tree.resolveLogicalTriggerEventRouteForTarget,
+      isSemanticEventRouteCandidate: tree.isLogicalEventRouteCandidate,
+      isEnabled: () => true,
+    });
+    cleanup.push(
+      () => router.dispose(),
+      () => opener.remove(),
+      () => root.remove()
+    );
+    const press = vi.fn();
+    router.rootTarget.addEventListener('press.commit', press);
+    // The page, or a part without this router, acts on the key and moves focus.
+    opener.addEventListener('keydown', () => root.focus(), { once: true });
+    opener.focus();
+    opener.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(document.activeElement).toBe(root);
+    expect(press).not.toHaveBeenCalled();
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(press).toHaveBeenCalledOnce();
+  });
+
   it('does not let an unconsumed descendant key claim its enclosing press owner', () => {
     const parent = document.createElement('div');
     const child = document.createElement('div');
