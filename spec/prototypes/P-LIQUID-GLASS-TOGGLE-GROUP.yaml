@@ -19,14 +19,17 @@ inherits:
   prototypes: [P-BASE-TOGGLE-GROUP]
 dependsOn:
   contracts:
-    [
-      C-AS-HOOK-0007,
-      C-RULE-INTENT-FEEDBACK-STYLE-0001,
-      C-FEEDBACK-MATERIAL-0001,
-      C-FEEDBACK-ROOT-MOTION-0001,
-    ]
+    - C-AS-HOOK-0007
+    - C-RULE-INTENT-FEEDBACK-STYLE-0001
+    - id: C-FEEDBACK-MATERIAL-0001
+      since: 0.4.0-alpha.0
+    - id: C-FEEDBACK-ROOT-MOTION-0001
+      since: 0.4.0-alpha.0
 verifies:
-  tests: [T-TOGGLE-GROUP-ORIENTATION-0001, T-TOGGLE-GROUP-INDICATOR-0001]
+  tests:
+    - T-TOGGLE-GROUP-ORIENTATION-0001
+    - id: T-TOGGLE-GROUP-INDICATOR-0001
+      since: 0.4.0-alpha.0
 sources:
   - path: packages/prototypes/liquid-glass/src/toggle-group/indicator.proto.ts
   - path: packages/prototypes/liquid-glass/src/toggle-group/item.proto.ts

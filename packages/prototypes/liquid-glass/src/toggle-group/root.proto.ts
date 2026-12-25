@@ -1,5 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asToggleGroupRoot } from '@proto.ui/prototypes-base/toggle-group/root/proto';
+import { TOGGLE_GROUP_FAMILY } from '@proto.ui/prototypes-base/toggle-group/item/proto';
 import type {
   LiquidGlassToggleGroupRootExposes,
   LiquidGlassToggleGroupRootProps,
@@ -35,6 +36,17 @@ export default definePrototype({
     const contrast = def.meta.preference('preference.contrast');
 
     def.anatomy.claim(SEGMENTS_FAMILY, { role: 'root' });
+    const single = def.state.define<boolean>('single', { initialize: () => false });
+    def.observe(
+      value,
+      def.action('countSelected', (run) => {
+        const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
+        run.set(single, items.whereIn('value', run.get(value)).length === 1);
+      })
+    );
+    def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) =>
+      run.set(single, items.whereIn('value', run.get(value)).length === 1)
+    );
 
     def.context.provide(
       TOGGLE_GROUP_VISUAL_CONTEXT,
@@ -46,7 +58,7 @@ export default definePrototype({
           variant,
           size,
           material: read.get(props.material),
-          single: read.get(value).length === 1,
+          single: read.get(single),
         };
       }
     );

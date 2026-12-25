@@ -292,7 +292,7 @@ const webTargets = {
   'web-components': { emit: emitWebComponents, ...web },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 373;
+const partCount = 375;
 /** Sources that are not a part: a helper's default export, a shared hook, a root the IR itself rejects, and parts with dynamic list logic. */
 const withoutIR = [
   ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [

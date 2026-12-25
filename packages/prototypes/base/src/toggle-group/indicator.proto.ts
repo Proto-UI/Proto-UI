@@ -4,8 +4,14 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
+  type OrderedParts,
 } from '@proto.ui/core/authoring';
-import { TOGGLE_GROUP_CONTEXT, TOGGLE_GROUP_FAMILY, type ToggleGroupOrientation } from './shared';
+import {
+  TOGGLE_GROUP_CONTEXT,
+  TOGGLE_GROUP_FAMILY,
+  type ToggleGroupFamily,
+  type ToggleGroupOrientation,
+} from './shared';
 import type { ToggleGroupIndicatorHookResult } from './types';
 
 /**
@@ -28,13 +34,13 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
 
       const place = (
         run: ActionContext,
-        items: { length: number; indexOfState(key: 'value', value: string): number },
+        items: OrderedParts<ToggleGroupFamily['item']>,
         chosen: boolean
       ) => {
         const group = run.get(context);
         if (group.kind !== 'some') return;
-        const selected = group.value.value;
-        const index = selected.length === 1 ? items.indexOfState('value', selected[0]!) : -1;
+        const selected = items.whereIn('value', group.value.value);
+        const index = selected.length === 1 ? items.indexOfId(selected.at(0).id()) : -1;
         run.set(orientation, group.value.orientation);
         // Its first place, and a new one after items came or went, is no way that it goes.
         run.set(moved, chosen && index >= 0 && run.get(placed));

@@ -64,7 +64,8 @@ verifies:
   tests:
     - T-TOGGLE-GROUP-ORIENTATION-0001
     - T-TOGGLE-GROUP-REQUEST-RETIREMENT-0001
-    - T-TOGGLE-GROUP-INDICATOR-0001
+    - id: T-TOGGLE-GROUP-INDICATOR-0001
+      since: 0.4.0-alpha.0
 revisions:
   - version: 0.4.0-alpha.0
     change: revised
