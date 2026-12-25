@@ -238,6 +238,7 @@ const flutter = {
       'pressed',
       'disabled',
       'checked',
+      'level',
       'readOnly',
       'required',
       'expanded',
@@ -263,7 +264,9 @@ const flutter = {
       },
     ],
     metadata: ['role', 'nameFromContent', 'parts', 'relations'],
-    metadataValues: { role: ['button', 'checkbox', 'group', 'tab', 'tablist', 'tabpanel'] },
+    metadataValues: {
+      role: ['button', 'checkbox', 'group', 'heading', 'tab', 'tablist', 'tabpanel'],
+    },
   },
   trigger: translated('A trigger that composes no other trigger is its own anchor and surface.'),
   'control-label': {
