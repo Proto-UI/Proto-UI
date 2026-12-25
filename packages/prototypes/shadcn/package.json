@@ -437,6 +437,7 @@
     "src/label/index.ts",
     "src/label/root.proto.ts",
     "src/message-scroller/index.ts",
+    "src/message-scroller/jump.proto.ts",
     "src/message-scroller/message-scroller.proto.ts",
     "src/message-scroller/visual.ts",
     "src/number-field/control.proto.ts",

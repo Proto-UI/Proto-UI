@@ -2,29 +2,20 @@ import type {
   MessageScrollerRootProps,
   MessageScrollerRootExposes,
   MessageScrollerViewportExposes,
-  MessageScrollerJumpProps,
-  MessageScrollerJumpExposes,
 } from '@proto.ui/prototypes-base/message-scroller';
 import { definePrototype, tw } from '@proto.ui/core';
 import {
   asMessageScrollerRoot,
   asMessageScrollerViewport,
-  asMessageScrollerJump,
 } from '@proto.ui/prototypes-base/message-scroller';
 import {
   setupShadcnStyleScope,
   setupShadcnStyleSelection,
   type ShadcnStyleProps,
 } from '../style-scope';
-import { setupMessageJumpPaint, type ShadcnMessageScrollerJumpSize } from './visual';
 export type * from '@proto.ui/prototypes-base/message-scroller';
-export type { ShadcnMessageScrollerJumpSize } from './visual';
 export type ShadcnMessageScrollerRootProps = MessageScrollerRootProps & ShadcnStyleProps;
 export type ShadcnMessageScrollerViewportProps = ShadcnStyleProps;
-export type ShadcnMessageScrollerJumpProps = MessageScrollerJumpProps &
-  ShadcnStyleProps & {
-    size?: ShadcnMessageScrollerJumpSize;
-  };
 
 // shadcn-ui/ui@3d98900e: bases/base/ui/message-scroller.tsx and the
 // independently retained new-york-v4/ui/message-scroller.tsx. The Base
@@ -105,20 +96,3 @@ export const messageScrollerViewport = definePrototype<
   },
 });
 export { messageScrollerViewport as shadcnMessageScrollerViewport };
-
-export const messageScrollerJump = definePrototype<
-  ShadcnMessageScrollerJumpProps,
-  MessageScrollerJumpExposes
->({
-  name: 'shadcn-message-scroller-jump',
-  modules: asMessageScrollerJump.modules,
-  setup(def) {
-    const inherited = asMessageScrollerJump();
-    const state = inherited.getAsHookHandle?.('as-button')?.stateHandles;
-    if (!state)
-      throw new Error('[shadcn-message-scroller] Required inherited Button state is unavailable.');
-    setupMessageJumpPaint(def, state);
-    return inherited.render;
-  },
-});
-export { messageScrollerJump as shadcnMessageScrollerJump };

@@ -94,6 +94,15 @@
       "@proto.ui/prototypes-base/checkbox/indicator/proto": [
         "packages/prototypes/base/src/checkbox/indicator.proto.ts"
       ],
+      "@proto.ui/prototypes-base/carousel/previous/proto": [
+        "packages/prototypes/base/src/carousel/previous.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/carousel/next/proto": [
+        "packages/prototypes/base/src/carousel/next.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/message-scroller/jump/proto": [
+        "packages/prototypes/base/src/message-scroller/jump.proto.ts"
+      ],
       "@proto.ui/prototypes-base/collapsible/root/proto": [
         "packages/prototypes/base/src/collapsible/root.proto.ts"
       ],

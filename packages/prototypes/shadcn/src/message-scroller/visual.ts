@@ -1,10 +1,8 @@
-import { tw, type DefHandle, type State, type StyleHandle } from '@proto.ui/core';
-import {
-  setupShadcnStyleSelection,
-  SHADCN_STYLE_IDS,
-  type ShadcnStyleId,
-  type ShadcnStyleProps,
-} from '../style-scope';
+import { tw, type Definition, type StyleTokens } from '@proto.ui/core/authoring';
+import type { MessageScrollerJumpHookResult } from '@proto.ui/prototypes-base/message-scroller/jump/proto';
+import { setupShadcnStyleSelection04 } from '../style-scope/authoring';
+import { SHADCN_STYLE_IDS, type ShadcnStyleId } from '../style-scope/ids';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnMessageScrollerJumpSize = 'icon' | 'pill';
 
@@ -16,7 +14,7 @@ export type ShadcnMessageScrollerJumpVisualProps = ShadcnStyleProps & {
 // uses the same family's secondary Button with icon-sm by default, plus an
 // opt-in pill size for text labels and newContentCount badges. Jump is the
 // Base end-direction part only.
-const ICON_SIZE: Record<ShadcnStyleId, StyleHandle> = {
+const ICON_SIZE: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('size-8 rounded-[min(var(--pui-radius-md),10px)] text-sm font-medium'),
   nova: tw('size-7 rounded-[min(var(--pui-radius-md),12px)] text-sm font-medium'),
   maia: tw('size-8 rounded-[var(--pui-radius-4xl)] text-sm font-medium'),
@@ -28,7 +26,7 @@ const ICON_SIZE: Record<ShadcnStyleId, StyleHandle> = {
   'new-york-v4': tw('size-8 rounded-md text-sm font-medium'),
 };
 
-const PILL_SIZE: Record<ShadcnStyleId, StyleHandle> = {
+const PILL_SIZE: Record<ShadcnStyleId, StyleTokens> = {
   vega: tw('h-8 px-3 gap-1.5 rounded-[min(var(--pui-radius-md),10px)] text-sm font-medium'),
   nova: tw('h-7 px-2.5 gap-1.5 rounded-[min(var(--pui-radius-md),12px)] text-sm font-medium'),
   maia: tw('h-8 px-3 gap-1.5 rounded-[var(--pui-radius-4xl)] text-sm font-medium'),
@@ -40,115 +38,90 @@ const PILL_SIZE: Record<ShadcnStyleId, StyleHandle> = {
   'new-york-v4': tw('h-8 px-3 gap-1.5 rounded-md text-sm font-medium'),
 };
 
-type ButtonFacts = {
-  hovered: State<boolean>;
-  pressed: State<boolean>;
-  focusVisible: State<boolean>;
-  disabled: State<boolean>;
-};
-
-export function setupMessageJumpPaint<
-  Props extends ShadcnMessageScrollerJumpVisualProps,
-  Exposes = Record<string, unknown>,
->(def: DefHandle<Props, Exposes>, state: ButtonFacts) {
-  def.props.define({
-    size: { type: 'enum', options: ['icon', 'pill'], empty: 'fallback' },
-  } as any);
-  def.props.setDefaults({ size: 'icon' } as any);
-  const style = setupShadcnStyleSelection(def, 'new-york-v4');
-  def.feedback.style.use(
-    tw(
+export function setupMessageJumpPaint04(
+  def: Definition,
+  state: MessageScrollerJumpHookResult
+): void {
+  const props = def.props.define({
+    size: { type: 'enum', options: ['icon', 'pill'], default: 'icon', empty: 'fallback' },
+  });
+  const style = setupShadcnStyleSelection04(def, 'new-york-v4');
+  const colorScheme = def.meta.preference('preference.colorScheme');
+  const reducedMotion = def.meta.preference('preference.reducedMotion');
+  def.rule({
+    when: () => true,
+    style: tw(
       'absolute bottom-4 left-1/2 -translate-x-1/2 z-10 inline-flex shrink-0 items-center justify-center border border-border bg-background bg-clip-padding text-foreground shadow-sm outline-none select-none whitespace-nowrap cursor-pointer transition-all duration-200'
-    )
-  );
-  for (const profile of SHADCN_STYLE_IDS) {
+    ),
+  });
+  for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+    const profile = SHADCN_STYLE_IDS[i]!;
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.prop('size').eq('icon' as any)),
-      intent: (i) => i.feedback.style.use(ICON_SIZE[profile]),
+      when: (read) => read.get(style) === profile && read.get(props.size) === 'icon',
+      style: ICON_SIZE[profile],
     });
     def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.prop('size').eq('pill' as any)),
-      intent: (i) => i.feedback.style.use(PILL_SIZE[profile]),
-    });
-  }
-  for (const profile of ['luma', 'rhea'] as const) {
-    def.rule({
-      when: (w) => w.all(w.state(style).eq(profile), w.meta('colorScheme').eq('dark')),
-      intent: (i) => i.feedback.style.use(tw('ring-1 ring-foreground/10')),
+      when: (read) => read.get(style) === profile && read.get(props.size) === 'pill',
+      style: PILL_SIZE[profile],
     });
   }
   def.rule({
-    when: (w) => w.all(w.state(state.hovered).eq(true), w.state(state.disabled).eq(false)),
-    intent: (i) => i.feedback.style.use(tw('bg-muted text-foreground shadow-md')),
+    when: (read) => read.get(style) === 'luma' && read.get(colorScheme) === 'dark',
+    style: tw('ring-1 ring-foreground/10'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.hovered).eq(true),
-        w.state(state.disabled).eq(false),
-        w.meta('colorScheme').eq('dark')
-      ),
-    intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground shadow-md')),
+    when: (read) => read.get(style) === 'rhea' && read.get(colorScheme) === 'dark',
+    style: tw('ring-1 ring-foreground/10'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.focusVisible).eq(true),
-        w.state(state.disabled).eq(false),
-        w.state(style).eq('lyra')
-      ),
-    intent: (i) =>
-      i.feedback.style.use(tw('border-ring ring-1 ring-ring/50 forced-colors-focus-outline')),
+    when: (read) => read.get(state.hovered) && !read.get(state.disabled),
+    style: tw('bg-muted text-foreground shadow-md'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.focusVisible).eq(true),
-        w.state(state.disabled).eq(false),
-        w.any(w.state(style).eq('mira'), w.state(style).eq('sera'))
-      ),
-    intent: (i) =>
-      i.feedback.style.use(tw('border-ring ring-2 ring-ring/30 forced-colors-focus-outline')),
+    when: (read) =>
+      read.get(state.hovered) && !read.get(state.disabled) && read.get(colorScheme) === 'dark',
+    style: tw('bg-accent text-accent-foreground shadow-md'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.focusVisible).eq(true),
-        w.state(state.disabled).eq(false),
-        w.any(
-          w.state(style).eq('vega'),
-          w.state(style).eq('nova'),
-          w.state(style).eq('maia'),
-          w.state(style).eq('new-york-v4')
-        )
-      ),
-    intent: (i) =>
-      i.feedback.style.use(tw('border-ring ring-3 ring-ring/50 forced-colors-focus-outline')),
+    when: (read) =>
+      read.get(state.focusVisible) && !read.get(state.disabled) && read.get(style) === 'lyra',
+    style: tw('border-ring ring-1 ring-ring/50 forced-colors-focus-outline'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.focusVisible).eq(true),
-        w.state(state.disabled).eq(false),
-        w.any(w.state(style).eq('luma'), w.state(style).eq('rhea'))
-      ),
-    intent: (i) =>
-      i.feedback.style.use(tw('border-ring ring-3 ring-ring/30 forced-colors-focus-outline')),
+    when: (read) =>
+      read.get(state.focusVisible) &&
+      !read.get(state.disabled) &&
+      (read.get(style) === 'mira' || read.get(style) === 'sera'),
+    style: tw('border-ring ring-2 ring-ring/30 forced-colors-focus-outline'),
   });
   def.rule({
-    when: (w) =>
-      w.all(
-        w.state(state.pressed).eq(true),
-        w.state(state.disabled).eq(false),
-        w.not(w.state(style).eq('new-york-v4')),
-        w.not(w.meta('preference.reducedMotion').eq('reduce'))
-      ),
-    intent: (i) => i.feedback.style.use(tw('translate-y-px')),
+    when: (read) =>
+      read.get(state.focusVisible) &&
+      !read.get(state.disabled) &&
+      (read.get(style) === 'vega' ||
+        read.get(style) === 'nova' ||
+        read.get(style) === 'maia' ||
+        read.get(style) === 'new-york-v4'),
+    style: tw('border-ring ring-3 ring-ring/50 forced-colors-focus-outline'),
   });
   def.rule({
-    when: (w) => w.state(state.disabled).eq(true),
-    intent: (i) =>
-      i.feedback.style.use(tw('opacity-50 pointer-events-none cursor-default shadow-none')),
+    when: (read) =>
+      read.get(state.focusVisible) &&
+      !read.get(state.disabled) &&
+      (read.get(style) === 'luma' || read.get(style) === 'rhea'),
+    style: tw('border-ring ring-3 ring-ring/30 forced-colors-focus-outline'),
+  });
+  def.rule({
+    when: (read) =>
+      read.get(state.pressed) &&
+      !read.get(state.disabled) &&
+      read.get(style) !== 'new-york-v4' &&
+      read.get(reducedMotion) !== 'reduce',
+    style: tw('translate-y-px'),
+  });
+  def.rule({
+    when: (read) => read.get(state.disabled),
+    style: tw('opacity-50 pointer-events-none cursor-default shadow-none'),
   });
   // No opacity, pointer or tab suppression is fabricated from atEnd: the
   // upstream active fact includes scrollability plus follow policy, and Base
