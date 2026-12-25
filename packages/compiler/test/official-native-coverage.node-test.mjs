@@ -180,6 +180,9 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/close`
+        ),
       ],
     },
   },
@@ -214,6 +217,9 @@ const targets = {
           `${library}/accordion/trigger`,
         ]),
         ...['content', 'item', 'trigger'].map((part) => `liquid-glass/accordion/${part}`),
+        ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+          (library) => `${library}/toast/close`
+        ),
       ],
     },
     compiles: [
@@ -308,6 +314,9 @@ const targets = {
         ])
       ),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+        (library) => `${library}/toast/close`
+      ),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
         (library) => `${library}/tabs/root`
       ),
       ...['base', 'duostrap', 'liquid-glass', 'shadcn'].map((library) => `${library}/select/label`),
@@ -365,7 +374,7 @@ const webTargets = {
   },
 };
 /** Update this with the number of official parts that use the authoring entry. */
-const partCount = 398;
+const partCount = 403;
 /** Sources that are not a part: a helper's default export, a shared hook, and parts with dynamic list logic. */
 const withoutIR = [
   'base/button/focus-retained-visibility',

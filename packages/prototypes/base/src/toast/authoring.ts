@@ -2,7 +2,12 @@ import { createAnatomyFamily, type AnatomyFamily } from '@proto.ui/core/authorin
 
 export const TOAST_FAMILY = createAnatomyFamily('base-toast', {
   roles: {
-    root: {},
+    root: {
+      actions: {
+        close: ['string'],
+        __setFocused: ['string', 'boolean'],
+      },
+    },
     title: {},
     description: {},
     close: {},

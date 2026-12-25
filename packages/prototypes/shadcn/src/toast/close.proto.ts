@@ -1,43 +1,65 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asToastClose, type ToastCloseExposes } from '@proto.ui/prototypes-base/toast';
-import type { ToastCloseProps } from './types';
-import { setupOverlayPaint } from '../dialog/style';
-import { setupCollectionHover } from '../toolbar/action-visual';
-import { TOAST_CLOSE_RECIPES } from './recipes';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastClose } from '@proto.ui/prototypes-base/toast/close/proto';
+import { setupShadcnProfilePaint04 } from '../style-scope/authoring';
+import { TOAST_CLOSE_RECIPES } from './visual-authoring';
 
-export default definePrototype<ToastCloseProps, ToastCloseExposes>({
+const toastClose = definePrototype({
   name: 'shadcn-toast-close',
   setup(def) {
-    const behavior = asToastClose();
-    setupOverlayPaint(def, TOAST_CLOSE_RECIPES);
-    const { disabled, focusVisible } = behavior.stateHandles!;
-    const hovered = setupCollectionHover(def, disabled);
-    def.feedback.style.use(
-      tw(
-        'inline-flex min-w-0 shrink-0 items-center justify-center whitespace-nowrap select-none cursor-pointer outline-none transition-colors'
-      )
+    const { disabled, focusVisible } = asToastClose();
+    setupShadcnProfilePaint04(def, TOAST_CLOSE_RECIPES, 'new-york-v4');
+    const hovered = def.state.define<boolean>('collectionPointerPaint', {
+      initialize: () => false,
+    });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+
+    const clearHover = def.action('clearCollectionHover', (run) => {
+      run.set(hovered, false);
+    });
+    def.event.on(
+      'pointer.enter',
+      def.action('enterCollectionHover', (run) => {
+        if (!run.get(disabled)) run.set(hovered, true);
+      })
     );
+    def.event.on('pointer.leave', clearHover);
+    def.event.on('pointer.cancel', clearHover);
+    def.lifecycle.onUnmounted(clearHover);
+    def.observe(
+      disabled,
+      def.action('clearDisabledHover', (run) => {
+        if (run.get(disabled)) run.set(hovered, false);
+      })
+    );
+
     def.rule({
-      when: (w) => w.any(w.state(disabled).eq(true), w.state(hovered).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('bg-transparent text-muted-foreground')),
+      when: () => true,
+      style: tw(
+        'inline-flex min-w-0 shrink-0 items-center justify-center whitespace-nowrap select-none cursor-pointer outline-none transition-colors'
+      ),
     });
     def.rule({
-      when: (w) => w.all(w.state(disabled).eq(false), w.state(hovered).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('bg-accent text-accent-foreground')),
+      when: (read) => read.get(disabled) || !read.get(hovered),
+      style: tw('bg-transparent text-muted-foreground'),
     });
     def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50 cursor-not-allowed pointer-events-none')),
+      when: (read) => !read.get(disabled) && read.get(hovered),
+      style: tw('bg-accent text-accent-foreground'),
     });
     def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) =>
-        i.feedback.style.use(tw('ring-2 ring-ring ring-offset-2 ring-offset-background')),
+      when: (read) => read.get(disabled),
+      style: tw('opacity-50 cursor-not-allowed pointer-events-none'),
     });
     def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
+      when: (read) => read.get(focusVisible),
+      style: tw('ring-2 ring-ring ring-offset-2 ring-offset-background'),
     });
-    return behavior.render;
+    def.rule({
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('transition-none'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default toastClose;
