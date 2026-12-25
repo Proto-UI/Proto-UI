@@ -100,7 +100,12 @@ export function assertNativeTapRoute(
   if (expectedOwned !== undefined) assert.equal(owned, expectedOwned, 'native touch owner');
   const before = trace.checkpoint.checked;
   const expected = owned ? !before : before;
-  for (const event of trace.nativeEvents) {
+  // Portable press.commit confirms at guarded pointerup ahead of DOM click
+  // (C-EVENT-TYPE-0002); one activation commits once and the trailing click adds none.
+  const pointerupIndex = expectedTypes.indexOf('pointerup');
+  const pointerupCaptureIndex = pointerupIndex * 2;
+  for (let index = 0; index < trace.nativeEvents.length; index++) {
+    const event = trace.nativeEvents[index];
     assert.equal(event.isTrusted, true, 'native input must be trusted');
     assert.equal(event.defaultPrevented, false, 'fixture must not suppress native defaults');
     assert.equal(
@@ -110,25 +115,25 @@ export function assertNativeTapRoute(
     );
     assert.equal(
       event.checked,
-      event === bubble.at(-1) ? expected : before,
-      'only native click may commit'
+      index > pointerupCaptureIndex ? expected : before,
+      'only pointerup press commit may toggle checked, once ahead of native click'
     );
   }
   assert.equal(after, expected, 'checked must follow the actual native click target');
   assert.deepEqual(
     trace.stateChanges.map(({ prev, next }) => ({ prev, next })),
     owned ? [{ prev: before, next: expected }] : [],
-    'one state transition per owned click, including hidden repeated toggles'
+    'one state transition per owned tap, including hidden repeated toggles'
   );
   assert.deepEqual(
     trace.exposedChanges.map(({ checked }) => checked),
     owned ? [expected] : [],
-    'one checkedChange per owned click'
+    'one checkedChange per owned tap'
   );
   for (const change of [...trace.stateChanges, ...trace.exposedChanges]) {
     assert.ok(
-      change.now >= click.now && change.now <= bubble.at(-1)!.now,
-      'state and signal commit inside the click dispatch'
+      change.now >= capture[pointerupIndex].now && change.now <= bubble[pointerupIndex].now,
+      'state and signal commit inside the pointerup press dispatch'
     );
   }
   return {

@@ -1,6 +1,6 @@
 import { resolveWebColorScheme } from './web-preferences';
+import { acquireWebColorSchemeSignals } from './web-color-scheme-signals';
 
-const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 const documentSources = new WeakMap<Document, ReturnType<typeof createDocumentSource>>();
 
 export function notifyColorSchemeListeners(listeners: Set<() => void>): void {
@@ -18,8 +18,7 @@ export function notifyColorSchemeListeners(listeners: Set<() => void>): void {
 
 function createDocumentSource(doc: Document) {
   const listeners = new Set<() => void>();
-  let observer: MutationObserver | undefined;
-  let media: MediaQueryList | undefined;
+  let signals: { release(): void } | undefined;
   let onChange: (() => void) | undefined;
   let generation = 0;
   let pending = false;
@@ -28,9 +27,10 @@ function createDocumentSource(doc: Document) {
   const teardown = () => {
     ++generation;
     pending = false;
-    observer?.disconnect();
-    if (onChange) media?.removeEventListener?.('change', onChange);
-    observer = media = onChange = undefined;
+    const lease = signals;
+    signals = undefined;
+    lease?.release();
+    onChange = undefined;
   };
 
   return {
@@ -53,18 +53,8 @@ function createDocumentSource(doc: Document) {
             notifyColorSchemeListeners(listeners);
           });
         };
-        const Observer = doc.defaultView?.MutationObserver ?? MutationObserver;
         try {
-          observer = new Observer(onChange);
-          observer.observe(doc.documentElement, {
-            attributes: true,
-            attributeFilter: ['class', 'data-theme'],
-          });
-          const next = doc.defaultView?.matchMedia?.(DARK_MEDIA_QUERY);
-          if (typeof next?.addEventListener === 'function') {
-            media = next;
-            next.addEventListener('change', onChange);
-          }
+          signals = acquireWebColorSchemeSignals(doc, onChange);
         } catch (error) {
           listeners.clear();
           try {

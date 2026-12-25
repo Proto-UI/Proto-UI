@@ -210,9 +210,12 @@ export function bindPress(el: HTMLElement, sig: AbortSignal, hs: Handlers, ok = 
     const lost = (v: any) => id === v.pointerId && end(v);
     sub('pointerup', (v) => {
       if (id !== v.pointerId) return;
+      const stationaryTouch =
+        v.pointerType === 'touch' && v.clientX === e.clientX && v.clientY === e.clientY;
       const yes =
         hit(v) &&
-        (!(v.isTrusted && el.hasPointerCapture(v.pointerId)) ||
+        (stationaryTouch ||
+          !(v.isTrusted && el.hasPointerCapture(v.pointerId)) ||
           el.contains((el.getRootNode() as Document).elementFromPoint(v.clientX, v.clientY)));
       if (yes && ok() && !e.defaultPrevented) settleTouchPressFocus(v, el);
       end(v, yes);

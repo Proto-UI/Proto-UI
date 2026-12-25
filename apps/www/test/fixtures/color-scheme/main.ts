@@ -544,7 +544,22 @@ const fixture = {
   async setDialog(next: boolean) {
     dialogOpen = next;
     updateApp();
-    await settle();
+    if (next) {
+      await settle();
+      return;
+    }
+    // Two animation frames on a software-rendered host can exceed the 200ms Dialog
+    // leave window before the caller can observe `leaving`. Host frameworks flush
+    // prop updates in a microtask or scheduler task; yield short tasks until the
+    // leave state projects, bounded well below leaveDuration, and still let the
+    // caller assert the exact resulting state.
+    for (let turn = 0; turn < 20; turn += 1) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const state = document
+        .querySelector('[data-demo-ref="content"]')
+        ?.getAttribute('data-transition-state');
+      if (state === 'leaving') return;
+    }
   },
   async setKept(next: boolean) {
     kept = next;
@@ -589,19 +604,51 @@ const fixture = {
     transitionEvents.length = 0;
     const api = transitionHandle.getExposes();
     const started = performance.now();
-    api[direction]();
-    const samples = [{ phase: api.transitionState.get(), elapsed: performance.now() - started }];
     const terminal = direction === 'enter' ? 'entered' : 'closed';
-    while (api.transitionState.get() !== terminal) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      samples.push({ phase: api.transitionState.get(), elapsed: performance.now() - started });
-    }
-    return {
-      samples,
-      elapsed: performance.now() - started,
-      present: api.isPresent.get(),
-      events: transitionEvents.map((event) => ({ name: event.name, elapsed: event.at - started })),
+    const samples: Array<{ phase: string; elapsed: number }> = [];
+    const pushSample = () => {
+      samples.push({
+        phase: api.transitionState.get(),
+        elapsed: performance.now() - started,
+      });
     };
+    // Reduced-motion durations settle through a 0ms timer, while frame callbacks on
+    // a software-rendered host can arrive >100ms apart. Record terminal completion
+    // from the state notification itself instead of next-frame polling latency.
+    let completedAt: number | null = null;
+    let armed = false;
+    const off = api.transitionState.subscribe((event: any) => {
+      const next = event?.next ?? api.transitionState.get();
+      pushSample();
+      if (armed && completedAt === null && next === terminal) {
+        completedAt = performance.now() - started;
+      }
+    });
+    try {
+      api[direction]();
+      armed = true;
+      pushSample();
+      if (api.transitionState.get() === terminal) completedAt = performance.now() - started;
+      for (let frame = 0; completedAt === null && frame < 120; frame += 1) {
+        await Promise.race([
+          new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+          new Promise<void>((resolve) => setTimeout(resolve, 50)),
+        ]);
+        pushSample();
+      }
+      const elapsed = completedAt ?? performance.now() - started;
+      return {
+        samples,
+        elapsed,
+        present: api.isPresent.get(),
+        events: transitionEvents.map((event) => ({
+          name: event.name,
+          elapsed: event.at - started,
+        })),
+      };
+    } finally {
+      off?.();
+    }
   },
   async dispose() {
     disposeApp();
