@@ -37,8 +37,8 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Switch usage example"
 />
 
-- **No glass**: Apple's track is a flat fill, so the switch has no glass and no `material` prop. Apple turns the knob to glass while it is touched; that is not drawn yet.
-- **Accessibility**: White on this green has a contrast of about 2.2:1, so the place of the knob shows the state as well. With increased contrast the track takes Apple's darker green (a lighter one, with a black knob, in dark mode) and the off track gets an edge. Transitions stop under `prefers-reduced-motion: reduce`.
+- **Material**: The track is a flat fill, as Apple's is. The knob is white at rest and `liquid-glass` only while the switch is held. Set `material="opaque"` on `Thumb` to keep it white. Disabled switches and reduced transparency stay white too.
+- **Accessibility**: White on this green has a contrast of about 2.2:1, so the place of the knob shows the state as well. With increased contrast the track takes Apple's darker green (a lighter one, with a black knob, in dark mode) and the off track gets an edge. Under `prefers-reduced-motion: reduce` nothing slides, and a held knob turns to glass but keeps its size.
 
 ## Examples
 
@@ -76,7 +76,7 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ## API
 
-The following props and events belong to `Root` (`Thumb` has no props):
+The following props and events belong to `Root`. `Thumb` has one prop, `material: 'auto' | 'opaque'`, `'auto'` by default:
 
 <ApiPropsTable
   headers={{ name: 'Prop / Event', type: 'Type', default: 'Default' }}

@@ -135,6 +135,9 @@ export function createStaticUtilities({
     'ease-[cubic-bezier(0.34,1.8,0.64,1)]': [
       'transition-timing-function: cubic-bezier(0.34, 1.8, 0.64, 1);',
     ],
+    'ease-[cubic-bezier(0.2,0.15,0.12,1)]': [
+      'transition-timing-function: cubic-bezier(0.2, 0.15, 0.12, 1);',
+    ],
     'ease-linear': ['transition-timing-function: linear;'],
     'ease-out': ['transition-timing-function: cubic-bezier(0, 0, 0.2, 1);'],
     'rotate-0': ['rotate: 0deg;'],
@@ -517,6 +520,16 @@ export function createStaticUtilities({
       'transition-duration: 150ms;',
       'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
     ],
+    'transition-[left]': [
+      'transition-property: left;',
+      'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+      'transition-duration: 150ms;',
+    ],
+    'transition-[right]': [
+      'transition-property: right;',
+      'transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);',
+      'transition-duration: 150ms;',
+    ],
     'transition-[width]': [
       'transition-property: width;',
       'transition-duration: 150ms;',
@@ -568,6 +581,8 @@ export function createStaticUtilities({
     'duration-150': ['transition-duration: 150ms;', '--pui-animation-duration: 150ms;'],
     'duration-200': ['transition-duration: 200ms;', '--pui-animation-duration: 200ms;'],
     'duration-300': ['transition-duration: 300ms;', '--pui-animation-duration: 300ms;'],
+    'duration-350': ['transition-duration: 350ms;', '--pui-animation-duration: 350ms;'],
+    'duration-380': ['transition-duration: 380ms;', '--pui-animation-duration: 380ms;'],
     'duration-600': ['transition-duration: 600ms;', '--pui-animation-duration: 600ms;'],
     'ease-in-out': ['transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);'],
     'ease-[cubic-bezier(0.25,0.1,0.25,1)]': [
