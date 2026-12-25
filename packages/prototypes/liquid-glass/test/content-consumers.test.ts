@@ -931,7 +931,7 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     expect(control.hasAttribute('data-disabled')).toBe(true);
     expect(control.querySelectorAll('input,textarea')).toHaveLength(1);
     expect(latest(control).style.tokens).toEqual(
-      expect.arrayContaining(['data-[disabled]:bg-field-disabled', 'text-foreground'])
+      expect.arrayContaining(['bg-field-disabled', 'text-foreground'])
     );
     expect(latest(control).style.tokens.some((token) => token.startsWith('opacity-'))).toBe(false);
     setElementProps(root, {});
@@ -958,10 +958,10 @@ describe('Liquid content: passive facts, date rendering and ordinary editors', (
     rows.append(inside.root);
     document.body.append(rows, outside.root);
     await flush();
-    expect(inside.root.className).toContain('min-h-[52px]');
-    expect(inside.control.className).toContain('bg-transparent');
-    expect(outside.root.className).not.toContain('min-h-[52px]');
-    expect(outside.control.className).not.toContain('bg-transparent');
+    expect(latest(inside.root).style.tokens).toContain('min-h-[52px]');
+    expect(latest(inside.control).style.tokens).toContain('bg-transparent');
+    expect(latest(outside.root).style.tokens).not.toContain('min-h-[52px]');
+    expect(latest(outside.control).style.tokens).not.toContain('bg-transparent');
   });
 
   it('preserves Toolbar Separator empty rendering and cross-axis withdrawal without another control', async () => {
