@@ -23,3 +23,33 @@ export const asHeldMenu: AsHook<object> = defineAsHook<object>({
     return {};
   },
 });
+
+/**
+ * Apple's sheet grows by 0.87 % while a finger is on it. A press on a part
+ * inside, such as its title, does not reach the sheet. The first spring is fitted to its layer.
+ * The layer comes back without passing its rest size, so the second one is nearly without a swing.
+ */
+export const asHeldSheet: AsHook<object> = defineAsHook<object>({
+  name: 'as-liquid-glass-held-sheet',
+  setup(def) {
+    const held = def.state.define<boolean>('liquidGlassSheetHeld', { initialize: () => false });
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    const letGo = def.action('letSheetGo', (run) => run.set(held, false));
+    def.event.on(
+      'pointer.down',
+      def.action('holdSheet', (run) => run.set(held, true))
+    );
+    def.event.on('pointer.up', letGo);
+    def.event.on('pointer.leave', letGo);
+    def.event.on('pointer.cancel', letGo);
+    def.lifecycle.onUnmounted(letGo);
+    def.view.motion({
+      scale: def.derive('sheetScale', (read) =>
+        read.get(held) && read.get(reducedMotion) === 'no-preference' ? 1.0087 : 1
+      ),
+      response: def.derive('sheetResponse', (read) => (read.get(held) ? 0.26 : 0.3)),
+      damping: def.derive('sheetDamping', (read) => (read.get(held) ? 0.7 : 0.85)),
+    });
+    return {};
+  },
+});

@@ -1,5 +1,5 @@
 /** Watched field tracking, after-frame deferral and observer preparation for Rust bodies. */
-import type { affectedObservers } from '../../middle.ts';
+import type { affectedObservers } from '../../middle/body-facts.ts';
 import { withRustOrigin, type Expr, type Stmt } from '../rust-ast.ts';
 import { rField, rIdent, rPath } from '../rust-data.ts';
 import type { BodyStorageContext } from './storage.ts';

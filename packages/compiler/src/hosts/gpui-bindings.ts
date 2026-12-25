@@ -4,7 +4,7 @@
  * Verified against pinned GPUI SDK traits (Styled, InteractiveElement,
  * StatefulInteractiveElement, IntoElement, Context::listener) and proto_ui_gpui_support.
  */
-import { GPUI_ROLES } from '../targets/gpui-roles.ts';
+import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import {
   capabilityOf,
   hasSlot,

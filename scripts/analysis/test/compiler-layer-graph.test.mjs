@@ -826,30 +826,25 @@ test('explicit documented rules cover decomposed compiler directories and reclas
   assert.equal(tsLibMembers.layer, 'parser');
   assert.equal(tsLibMembers.rule, 'parser-typescript-lib-query');
 
-  // Real layering inversions remain REPORTED (not hidden by moving modules or weakening rules):
-  // 1. Target descriptor contract -> backend GPUI role value table (value).
+  // Layering inversions closed without weakening rules:
+  // 1. Target descriptor contract no longer imports the backend GPUI role table;
+  //    the portable role vocabulary lives in the ir layer for both consumers.
+  const gpuiRoles = r.files.find((file) => file.path === 'ir/gpui-roles.ts');
+  assert.ok(gpuiRoles, 'ir/gpui-roles.ts scanned on latest main');
+  assert.equal(gpuiRoles.layer, 'ir');
   assert.ok(
-    r.violations.value.some(
-      (v) =>
-        v.from === 'target-description.ts' &&
-        v.line === 10 &&
-        v.to === 'targets/gpui-roles.ts' &&
-        v.fromLayer === 'ir' &&
-        v.toLayer === 'backend'
+    !r.violations.value.some(
+      (v) => v.from === 'target-description.ts' || v.to === 'targets/gpui-roles.ts'
     ),
-    'target-description.ts:10 -> targets/gpui-roles.ts value leak stays reported'
+    'target-description.ts has no value leak to targets/gpui-roles.ts'
   );
-  // 2. Target descriptor contract -> runtime bridge keyof typeof (type-only).
+  // 2. Target descriptor contract no longer derives DOM factory names from the
+  //    runtime bridge with keyof typeof.
   assert.ok(
-    r.violations.typeOnly.some(
-      (v) =>
-        v.from === 'target-description.ts' &&
-        v.line === 9 &&
-        v.to === 'support/native-controls.ts' &&
-        v.fromLayer === 'ir' &&
-        v.toLayer === 'runtime-bridge'
+    !r.violations.typeOnly.some(
+      (v) => v.from === 'target-description.ts' || v.to === 'support/native-controls.ts'
     ),
-    'target-description.ts:9 -> support/native-controls.ts type-only leak stays reported'
+    'target-description.ts has no type-only leak to support/native-controls.ts'
   );
   // 3. Host runtime value reader no longer imports semantic value-domain predicates:
   // canonical predicates come from @proto.ui/core/internal (outside compiler/src), so
@@ -1164,16 +1159,20 @@ test('real packages/compiler/src register has zero unassigned violations and unr
     r.cycles.layerProjection.value.length
   );
 
-  // Orca-corroborated emit -> lowering middle.ts value coupling is registered for review.
-  assert.ok(
-    remediationTasks.some(
-      (t) =>
-        t.kind === 'codegen-hotspot-review' &&
-        t.fromLayer === 'backend' &&
-        t.toLayer === 'lowering' &&
-        t.files.includes('emit/typescript-local.ts')
-    ),
-    'emit -> middle.ts value coupling has a registered codegen-hotspot-review task'
+  // Pure middle-end helpers live outside middle.ts, so emit modules no longer import it at runtime.
+  const emitMiddleValueEdges = r.crossLayerEdges.filter(
+    (e) =>
+      e.fromLayer === 'backend' &&
+      e.toLayer === 'lowering' &&
+      e.to === 'middle.ts' &&
+      !e.typeOnly &&
+      typeof e.from === 'string' &&
+      e.from.startsWith('emit/')
+  );
+  assert.equal(
+    emitMiddleValueEdges.length,
+    0,
+    'emit modules have no value coupling to lowering middle.ts'
   );
 
   const md = renderMarkdown(r);
@@ -1184,7 +1183,7 @@ test('real packages/compiler/src register has zero unassigned violations and unr
   for (const t of remediationTasks) assert.ok(md.includes(t.taskId), `Markdown lists ${t.taskId}`);
   const mdBytes = Buffer.byteLength(md, 'utf8');
   assert.ok(
-    mdBytes >= 20_000 && mdBytes <= 40_000,
+    mdBytes >= 18_000 && mdBytes <= 40_000,
     `Markdown stays compact (got ${mdBytes} bytes)`
   );
 });

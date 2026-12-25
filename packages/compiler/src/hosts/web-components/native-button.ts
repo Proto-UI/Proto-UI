@@ -1,6 +1,7 @@
 /** Fast-path native button binding for a checked local-only custom element. */
 import ts from 'typescript';
-import { buttonCommit, type LoweredUnit } from '../../middle.ts';
+import { buttonCommit } from '../../middle/body-facts.ts';
+import type { LoweredUnit } from '../../middle.ts';
 import type { LocalHostBinding } from '../../emit/typescript-local.ts';
 import { call, factory as f, identifier as id, member } from '../../emit/typescript-ast.ts';
 import { tsBlock as block, tsVariable as variable } from '../../emit/typescript-flow.ts';

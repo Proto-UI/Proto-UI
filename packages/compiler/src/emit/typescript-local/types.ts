@@ -13,7 +13,8 @@ import {
   type ValueType,
   trivialPureValue,
 } from '../../ir.ts';
-import type { BodyAnalysis, LoweredUnit, buttonCommit } from '../../middle.ts';
+import type { buttonCommit } from '../../middle/body-facts.ts';
+import type { BodyAnalysis, LoweredUnit } from '../../middle.ts';
 import type { ReservedHostProp } from '../../target-description.ts';
 import type { ImportBag, NameAllocator } from '../names.ts';
 import { factory as f } from '../typescript-ast.ts';

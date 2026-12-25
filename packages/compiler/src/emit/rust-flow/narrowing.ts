@@ -1,5 +1,5 @@
 /** Narrowing tag environments, context forks and branch-exit merges for Rust flow. */
-import { statementsTerminate } from '../../middle.ts';
+import { statementsTerminate } from '../../middle/body-facts.ts';
 import type { Expr as IrExpr, Stmt as IrStmt, ValueType } from '../../ir.ts';
 import type { FlowBranch } from '../flow.ts';
 import type { Expr, Stmt } from '../rust-ast.ts';

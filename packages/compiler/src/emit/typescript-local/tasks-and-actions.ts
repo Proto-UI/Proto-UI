@@ -1,6 +1,6 @@
 /** Owned tasks, segment publishing, projections, public actions, and imperative handle commands. */
 import ts from 'typescript';
-import { affectedObservers } from '../../middle.ts';
+import { affectedObservers } from '../../middle/body-facts.ts';
 import { reject } from '../../targets/validate.ts';
 import {
   call,

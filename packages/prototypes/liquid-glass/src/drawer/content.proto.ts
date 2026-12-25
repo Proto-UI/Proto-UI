@@ -1,11 +1,13 @@
 import { definePrototype, tw } from '@proto.ui/core';
 import { asDrawerContent, type DrawerContentExposes } from '@proto.ui/prototypes-base/drawer';
+import { asHeldSheet } from '../held-panel.proto';
 import type { DrawerContentProps } from './types';
 
 export default definePrototype<DrawerContentProps, DrawerContentExposes>({
   name: 'liquid-glass-drawer-content',
   setup(def) {
     const behavior = asDrawerContent();
+    asHeldSheet();
     def.props.define({
       material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
     });

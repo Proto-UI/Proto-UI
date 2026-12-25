@@ -52,6 +52,7 @@ DrawerRoot
 - **单层玻璃原则**：`Content` 与页面上的 `Trigger` 声明 v2 液态玻璃材质；位于玻璃面板内部的 `Close`、`Header`、`Footer` 均保持非玻璃表面，避免玻璃叠玻璃。
 - **层级与回退**：`Trigger` 与 `Close` 支持 `variant="regular" | "prominent"` 区分主次操作；在 `Content` 或 `Trigger` 上传入 `material="opaque"` 可显式切换为不透明回退外观，系统开启降低透明度或减少动态效果偏好时也会自动平滑降级。
 - **动效与吸附**：`Content` 采用 320ms 展开 / 240ms 收起缓动，`Mask` 使用 30% 柔和暗色遮罩保留背景通透感；传入 `(0, 1]` 比例数组 `snapPoints` 即可启用多档拖拽与键盘方向键调节。
+- **按住状态**：手指按住面板自身（而非其中的部件）时，面板放大 0.87%，与 Apple 一致。开启减弱动态效果后不放大。
 
 ## 示例
 
