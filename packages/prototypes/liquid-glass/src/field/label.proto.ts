@@ -20,7 +20,7 @@ export default definePrototype<FieldLabelProps, FieldLabelExposes>({
     const row = fieldsetRow(def);
     def.rule({
       when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw('pl-0 pr-4')),
+      intent: (i) => i.feedback.style.use(tw('px-0 mr-4')),
     });
     return inherited.render;
   },

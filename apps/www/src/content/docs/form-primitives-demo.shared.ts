@@ -38,6 +38,9 @@ export function createFormPrimitivesDemo(
         }
       : {}),
   });
+  // A control of more than one line keeps its distance from the lines of the row.
+  const tall = (control: DemoProtoNode): DemoNode =>
+    family === 'liquid-glass' ? { kind: 'box', className: 'py-3.5', children: [control] } : control;
   /** Apple puts the rows of a form in one card and its buttons below. */
   const rows = (children: DemoNode[]): DemoNode[] =>
     family === 'liquid-glass'
@@ -121,20 +124,24 @@ export function createFormPrimitivesDemo(
                 ]),
                 atom('form', 'field', { name: 'level' }, [
                   atom('field', 'label', {}, ['Alert threshold']),
-                  atom('slider', 'root', { defaultValue: 25 }, [
-                    atom('slider', 'track', {}, [
-                      atom('slider', 'indicator'),
-                      atom('slider', 'field-thumb'),
-                    ]),
-                    atom('slider', 'value'),
-                  ]),
+                  tall(
+                    atom('slider', 'root', { defaultValue: 25 }, [
+                      atom('slider', 'track', {}, [
+                        atom('slider', 'indicator'),
+                        atom('slider', 'field-thumb'),
+                      ]),
+                      atom('slider', 'value'),
+                    ])
+                  ),
                 ]),
                 atom('form', 'field', { name: 'channels' }, [
                   atom('field', 'label', {}, ['Notification channels']),
-                  atom('checkbox-group', 'root', { defaultValue: ['email'] }, [
-                    atom('checkbox-group', 'item', { value: 'email' }, ['Email']),
-                    atom('checkbox-group', 'item', { value: 'sms' }, ['SMS']),
-                  ]),
+                  tall(
+                    atom('checkbox-group', 'root', { defaultValue: ['email'] }, [
+                      atom('checkbox-group', 'item', { value: 'email' }, ['Email']),
+                      atom('checkbox-group', 'item', { value: 'sms' }, ['SMS']),
+                    ])
+                  ),
                 ]),
               ]),
               {
