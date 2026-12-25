@@ -1,0 +1,145 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class RovingItem extends StatefulWidget {
+  const RovingItem({
+    super.key,
+    this.label = '',
+    this.disabled = false,
+    this.selected = false,
+    this.active = false,
+  });
+
+  final String label;
+  final bool disabled;
+  final bool selected;
+  final bool active;
+
+  @override
+  State<RovingItem> createState() => RovingItemState();
+}
+
+class RovingItemState extends State<RovingItem> {
+  bool _viewRetiring = false;
+  late final RovingItemHandle handle = RovingItemHandle._(this);
+  late final _focusNode = ProtoRovingNode(
+    selected: () => widget.selected,
+    active: () => widget.active,
+  );
+  bool _focused = false;
+  bool _focusVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_syncFocus);
+    FocusManager.instance.addHighlightModeListener(_highlightChanged);
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(
+      () => FocusManager.instance.removeListener(_syncFocus),
+      errors,
+    );
+    protoCleanup(
+      () =>
+          FocusManager.instance.removeHighlightModeListener(_highlightChanged),
+      errors,
+    );
+    protoCleanup(() => _focusNode.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  void _syncFocus() {
+    if (!mounted) {
+      return;
+    }
+    final focused = _focusNode.hasPrimaryFocus;
+    _publishFocus(
+      focused,
+      focused &&
+          FocusManager.instance.highlightMode == FocusHighlightMode.traditional,
+    );
+  }
+
+  void _highlightChanged(FocusHighlightMode _) => _syncFocus();
+
+  void _publishFocus(bool value0, bool value1) {
+    _focused = value0;
+    _focusVisible = value1;
+    return;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoFocus(
+      canRequestFocus: !widget.disabled,
+      focusNode: _focusNode,
+      child: Text(widget.label),
+    );
+  }
+}
+
+class RovingItemHandle {
+  RovingItemHandle._(this._state);
+
+  final RovingItemState _state;
+
+  bool get focused {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._focused;
+  }
+
+  bool get focusVisible {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusVisible;
+  }
+
+  String get label {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.label;
+  }
+
+  bool get disabled {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.disabled;
+  }
+
+  bool get selected {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.selected;
+  }
+
+  bool get active {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state.widget.active;
+  }
+
+  void focusSelf({bool preventScroll = false}) {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    if (_state.widget.disabled) {
+      return;
+    }
+    _state._focusNode.requestFocus();
+    _state._syncFocus();
+  }
+}

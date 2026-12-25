@@ -179,6 +179,18 @@ export const gpuiHost: RustHost = {
     }),
   cancelTask: (taskIndex) =>
     stmt(rMethod(rField(selfPath, `owned_task_${taskIndex}`), 'defer_cancel', [cx])),
+  capEffect: (cap, op, args) => {
+    const names: Record<string, string> = {
+      focusFirst: 'roving_focus_first',
+      focusLast: 'roving_focus_last',
+      focusNext: 'roving_focus_next',
+      focusPrev: 'roving_focus_prev',
+      focusSelected: 'roving_focus_selected',
+    };
+    const fn = cap === 'focusRoving' && args.length === 0 ? names[op] : undefined;
+    if (!fn) throw new Error(`GPUI internal error: unsupported capability effect ${cap}.${op}`);
+    return stmt(rCall(`p::${fn}`, [rBorrow(rField(selfPath, 'roving_group')), cx]));
+  },
   taskComplete: (value) =>
     rCall('Ok', [rCall('ot::TaskStep::complete', [value ?? { kind: 'tuple', items: [] }])]),
   taskFail: (failure) => rCall('Err', [failure]),

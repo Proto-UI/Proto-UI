@@ -194,6 +194,15 @@ export function authoredHostBinding(name) {
   );
 }
 
+/** A roving list owner or member from the roving fixture. */
+export function authoredRovingSource(name = 'RovingList', publicName = name) {
+  return compileSource(
+    new URL('./authoring-roving/roving.proto.ts.txt', import.meta.url),
+    publicName,
+    name
+  );
+}
+
 /** The part of an official library, with the project that its package uses. */
 export function officialPart(id) {
   const file = resolve(root, `packages/prototypes/${id.replace('/', '/src/')}.proto.ts`);

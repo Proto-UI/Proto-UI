@@ -25,6 +25,7 @@ import {
   type Type,
 } from '../../emit/rust-ast.ts';
 import {
+  rBool,
   rBorrow,
   rCall,
   rDeref,
@@ -51,6 +52,7 @@ import {
   gpuiNeedsStatefulId,
   gpuiPortal,
   gpuiPreferenceStmts,
+  gpuiRovingConfigExpr,
   pressCommitBinding,
   wrapGpuiElement,
   gpuiHasTransition,
@@ -187,6 +189,43 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
               rPath('Self::__pui_focus_changed'),
             ])
           ),
+        ]
+      : []),
+    ...(caps.rovingMember
+      ? [
+          stmt({
+            kind: 'if',
+            cond: { kind: 'unary', op: '!', expr: inactive(selfPath) },
+            then: {
+              stmts: [
+                stmt(
+                  rCall('p::roving_register', [
+                    rBorrow(rField(selfPath, 'roving_group')),
+                    rMethod(cx, 'entity_id'),
+                    rBorrow(rField(selfPath, 'focus_handle')),
+                    caps.focusDisabled ? b.value(caps.focusDisabled, 'self').e : rBool(false),
+                    caps.rovingMember.selected
+                      ? b.value(caps.rovingMember.selected, 'self').e
+                      : rBool(false),
+                    caps.rovingMember.active
+                      ? b.value(caps.rovingMember.active, 'self').e
+                      : rBool(false),
+                    cx,
+                  ])
+                ),
+                stmt(
+                  rCall('p::roving_tab_stop', [
+                    rBorrow(rField(selfPath, 'roving_group')),
+                    rMethod(cx, 'entity_id'),
+                    rBorrow(rField(selfPath, 'focus_handle')),
+                    rPath('window'),
+                    cx,
+                    rBool(true),
+                  ])
+                ),
+              ],
+            },
+          }),
         ]
       : []),
   ];
@@ -464,6 +503,40 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           );
       } else lines.push(...inputs);
     }
+    if (root && caps.roving) {
+      const listener: Expr = {
+        kind: 'closure',
+        params: [
+          { pat: rIdent('view') },
+          { pat: rIdent('ev'), type: { kind: 'ref', to: rType('g::KeyDownEvent') } },
+          { pat: rIdent('window') },
+          { pat: rIdent('cx') },
+        ],
+        body: {
+          kind: 'block',
+          block: {
+            stmts: [
+              stmt({
+                kind: 'if',
+                cond: rCall('p::roving_key_down', [
+                  rBorrow(rField(rPath('view'), 'roving_group')),
+                  rPath('ev'),
+                  rPath('window'),
+                  rPath('cx'),
+                ]),
+                then: {
+                  stmts: [
+                    stmt(rMethod(rPath('window'), 'prevent_default')),
+                    stmt(rMethod(rPath('cx'), 'stop_propagation')),
+                  ],
+                },
+              }),
+            ],
+          },
+        },
+      };
+      lines.push(setNode(rMethod(node, 'on_key_down', [rMethod(cx, 'listener', [listener])])));
+    }
     lines.push(...applyGpuiPostChildCapabilities(b, root, caps));
     const associationGuard = [
       ...(scoped ? [inactive(rPath('view'))] : []),
@@ -686,6 +759,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
     : undefined;
   if (axisRegions?.travelRole && !axisTravel)
     throw new Error(`GPUI internal error: no part role ${axisRegions.travelRole} for the axis.`);
+  const rovingWrapped = Boolean(caps.roving) || Boolean(caps.rovingMember);
   const wrappedTail = (): Expr => {
     let wrapped = anatomy.wrap(root.tail!);
     if (caps.axis) {
@@ -733,6 +807,20 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
         rPath('Self::__pui_unmounted'),
       ]);
     }
+    if (caps.rovingMember) {
+      wrapped = rCall('p::roving_member', [
+        wrapped,
+        rMethod(rField(selfPath, 'roving_group'), 'clone'),
+        rMethod(cx, 'entity_id'),
+      ]);
+    }
+    if (caps.roving) {
+      wrapped = rCall('p::roving_root', [
+        wrapped,
+        rMethod(rField(selfPath, 'roving_group'), 'clone'),
+        gpuiRovingConfigExpr(b, caps, 'self'),
+      ]);
+    }
     return wrapped;
   };
 
@@ -749,7 +837,8 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
             hasSlot(body.view) ||
               hostStmts.length ||
               anatomy.drawn.length ||
-              gpuiHasTransition(body, caps)
+              gpuiHasTransition(body, caps) ||
+              rovingWrapped
               ? 'window'
               : '_window',
             {
@@ -789,7 +878,7 @@ export function buildRenderImpl(ctx: GpuiComponentContext): Item {
           // View geometry binds layout bounds to revisions; view axis binds captured drag samples;
           // view epoch reports window departure; a part stays joined while its view is drawn.
           tail:
-            cleanup || hasGeometry || hasAxis || joined
+            cleanup || hasGeometry || hasAxis || joined || rovingWrapped
               ? scoped
                 ? {
                     kind: 'if',

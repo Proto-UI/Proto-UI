@@ -32,6 +32,7 @@ import {
   authoredKeyedTaskSource,
   authoredPairSource,
   authoredParts,
+  authoredRovingSource,
   authoredSource,
   authoredSyncRetirementSource,
   authoredTaskPolicySource,
@@ -852,6 +853,11 @@ test('external Rust consumer renders and interacts with generated views in headl
   });
 
   const authoredInput = authoredBadgeSource();
+  const roving = (name) => {
+    const produced = authoredRovingSource(name);
+    assert.equal(produced.status, 'produced', JSON.stringify(produced.diagnostics));
+    return produced.component;
+  };
   const toggle = authoredSource('controlled-toggle.proto.ts.txt', 'ControlledToggle');
   assert.equal(toggle.status, 'produced', JSON.stringify(toggle.diagnostics));
   // Direct IR variant of the same program. Keep the original as the omission control.
@@ -1173,6 +1179,15 @@ test('external Rust consumer renders and interacts with generated views in headl
         'app.save-record': { path: 'crate::record_store::save_editor_v2_record' },
       },
     ],
+    ...[
+      'RovingList',
+      'RovingItem',
+      'RovingManualList',
+      'RovingSelectedList',
+      'RovingActiveList',
+      'RovingNoArrowList',
+      'RovingTabList',
+    ].map((name) => [name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase(), roving(name)]),
   ];
   const svgStatic = svgGeometryConsumerProbe(false);
   const svgDynamic = svgGeometryConsumerProbe(true);
@@ -1565,6 +1580,18 @@ test('external Rust consumer renders and interacts with generated views in headl
     /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
     /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
     /^test list_detail_edit::shared_rule_edit_propagates_to_gpui_compiled_editor \.\.\. ok\r?$/m,
+    ...[
+      'keyboard_navigation_follows_orientation_looping_and_disabled_members',
+      'explicit_focus_actions_follow_selected_active_and_loop',
+      'entry_policies_choose_initial_tab_stops_and_focus_selected',
+      'focus_selected_prefers_selected_and_only_manual_never_falls_back',
+      'tab_order_has_one_roving_stop_and_skips_a_manual_group_without_entry',
+      'deferred_entry_requests_wait_for_members_and_the_latest_request_wins',
+      'pending_entry_applies_when_a_disabled_member_becomes_eligible',
+      'keyboard_navigation_ignores_other_policies_and_focus_outside_members',
+      'unmounted_members_leave_the_navigation_order',
+      'entry_policies_can_observe_a_focus_traversal_with_one_stop',
+    ].map((name) => new RegExp(`^test roving_focus::${name} \\.\\.\\. ok\\r?$`, 'm')),
   ]) {
     assert.match(result.stdout, passedCase);
   }

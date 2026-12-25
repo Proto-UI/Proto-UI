@@ -27,6 +27,7 @@ mod public_action_values;
 mod ordered_parts;
 mod pair_source;
 mod resumed_failure;
+mod roving_focus;
 mod scoped_mount;
 mod separate_modules;
 mod slot_content;

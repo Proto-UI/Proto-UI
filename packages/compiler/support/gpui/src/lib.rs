@@ -16,6 +16,7 @@ mod optics;
 pub mod owned_tasks;
 mod preferences;
 mod press;
+pub mod roving;
 mod source;
 pub mod svg;
 mod transition;
@@ -25,10 +26,17 @@ pub mod view_geometry;
 pub use action_values::{queue_value, ValueCompletion, ValueOutcome, ValueReceipt, ValueReply};
 pub use focus::FocusEvents;
 pub use key::portable_key;
-pub use list_support::{list_append, list_contains, list_copy, list_take, list_unique, list_without};
+pub use list_support::{
+    list_append, list_contains, list_copy, list_take, list_unique, list_without,
+};
 pub use number_format::format_number;
 pub use preferences::{reduced_motion, ColorScheme};
 pub use press::{press_commit_facts, PressCommitFacts};
+pub use roving::{
+    roving_focus_first, roving_focus_last, roving_focus_next, roving_focus_prev,
+    roving_focus_selected, roving_key_down, roving_member, roving_register, roving_root,
+    roving_shared_group, roving_tab_stop, RovingConfig, RovingGroup,
+};
 pub use svg::SvgBuilder;
 pub use transition::{transition, Timing};
 

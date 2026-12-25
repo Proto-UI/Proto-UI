@@ -27,6 +27,7 @@ import {
   GPUI_CAP_OPS,
   GPUI_GLOBAL_POINTER_EVENTS,
   GPUI_LOCAL_EVENTS,
+  GPUI_ROVING_CAP_OPS,
   isGpuiAxisSampleRecord,
   isGpuiGeometrySampleRecord,
 } from './gpui-capabilities.ts';
@@ -229,14 +230,45 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     }
     const accessible = capabilityOf(body.capabilities, 'accessible');
     const roving = capabilityOf(body.capabilities, 'focusRoving');
-    if (roving)
-      reject(
-        'host-lowering',
-        roving.source,
-        'GPUI: ordered focus-roving groups are unsupported by the native host.',
-        [body.id]
-      );
     const focus = capabilityOf(body.capabilities, 'focus');
+    if (roving) {
+      for (const input of roving.inputs) {
+        if (input.name === 'selectOnFocus')
+          reject(
+            'host-lowering',
+            input.source,
+            'GPUI: focusRoving selectOnFocus is unsupported by the native host.',
+            [body.id, input.fn]
+          );
+        if (input.name !== 'loop' && input.name !== 'orientation')
+          reject(
+            'host-lowering',
+            input.source,
+            `GPUI does not support focusRoving input ${input.name}.`,
+            [body.id, input.fn]
+          );
+      }
+      const policies: Readonly<Record<string, readonly string[]>> = {
+        navigation: ['none', 'tab', 'arrow', 'tab+arrow'],
+        orientation: ['vertical', 'horizontal', 'both'],
+        entry: ['first', 'selected', 'active', 'manual'],
+      };
+      for (const [name, value] of Object.entries(roving.policies ?? {}))
+        if (!policies[name]?.includes(value))
+          reject(
+            'host-lowering',
+            roving.source,
+            `GPUI does not support focusRoving policy ${name}=${value}.`,
+            [body.id]
+          );
+      if (roving.callback)
+        reject(
+          'host-lowering',
+          roving.source,
+          'GPUI: focusRoving callbacks are unsupported by the native host.',
+          [body.id, roving.callback]
+        );
+    }
     // Without its own handle, a view cannot tell its own key from one that goes elsewhere.
     const keys =
       !focus && body.connections?.find((c) => c.scope && c.response && c.event === 'key.down');
@@ -250,11 +282,11 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
     const memberStatus = focus?.inputs.find(
       (input) => input.name === 'selected' || input.name === 'active'
     );
-    if (memberStatus)
+    if (roving && memberStatus)
       reject(
         'host-lowering',
         memberStatus.source,
-        'GPUI: focus-roving member status is unsupported by the native host.',
+        'GPUI: a component cannot both own a roving group and publish roving member status.',
         [body.id, memberStatus.fn]
       );
     for (const cap of body.capabilities) {
@@ -502,14 +534,19 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       walkStmts(fn.body, (stmt) => {
         if (stmt.kind !== 'commit') return;
         for (const effect of stmt.effects) {
-          if (effect.kind === 'call' && effect.effect === 'cap') {
-            reject(
-              'host-lowering',
-              effect.source,
-              `GPUI does not implement ${effect.cap}.${effect.op}.`,
-              [body.id]
-            );
-          }
+          if (effect.kind !== 'call' || effect.effect !== 'cap') continue;
+          const cap = effect.cap ?? '';
+          const op = effect.op ?? effect.fn;
+          if (
+            cap === 'focusRoving' &&
+            GPUI_ROVING_CAP_OPS.has(`${cap}.${op}`) &&
+            effect.args.length === 0 &&
+            body.capabilities.some((item) => item.kind === 'focusRoving')
+          )
+            continue;
+          reject('host-lowering', effect.source, `GPUI does not implement ${cap}.${op}.`, [
+            body.id,
+          ]);
         }
       });
     }

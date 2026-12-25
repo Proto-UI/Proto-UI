@@ -37,6 +37,14 @@ export function lowerCommitEffect(
       return [...argStmts, host.startTask(e.fn, argPaths)];
     }
     if (e.effect === 'cancel' && host.cancelTask) return [host.cancelTask(e.fn)];
+    if (e.effect === 'cap' && host.capEffect)
+      return [
+        host.capEffect(
+          e.cap ?? '',
+          e.op ?? e.fn,
+          e.args.map((arg) => x.expr(arg, effectCtx, true).e)
+        ),
+      ];
     throw new Error(`${e.effect} effects are not admitted to Rust lowering`);
   };
   if (!e.guard) return [...withRustOriginAll(deliver(ctx), e.source)];

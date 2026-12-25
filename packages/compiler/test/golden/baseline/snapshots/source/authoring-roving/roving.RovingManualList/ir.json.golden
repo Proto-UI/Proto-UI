@@ -1,0 +1,629 @@
+{
+  "version": 6,
+  "id": "RovingManualList",
+  "name": "RovingManualList",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+    "start": 230,
+    "end": 1997
+  },
+  "props": [
+    {
+      "id": "prop:orientation",
+      "name": "orientation",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 322,
+        "end": 458
+      },
+      "default": {
+        "kind": "text",
+        "value": "horizontal"
+      },
+      "options": [
+        "horizontal",
+        "vertical",
+        "both"
+      ]
+    },
+    {
+      "id": "prop:loop",
+      "name": "loop",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 468,
+        "end": 509
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_orientation:1",
+        "name": "orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 547,
+          "end": 732
+        }
+      },
+      "init": "init_orientation:2"
+    },
+    {
+      "kind": "state",
+      "binding": {
+        "id": "st_loop:3",
+        "name": "loop",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 753,
+          "end": 849
+        }
+      },
+      "init": "init_loop:4"
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "focusRoving",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 1129,
+        "end": 1191
+      },
+      "inputs": [
+        {
+          "name": "orientation",
+          "fn": "focusRoving_orientation:8",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1164,
+            "end": 1175
+          }
+        },
+        {
+          "name": "loop",
+          "fn": "focusRoving_loop:9",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1177,
+            "end": 1181
+          }
+        }
+      ],
+      "policies": {
+        "navigation": "arrow",
+        "entry": "manual"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "init_orientation:2",
+        "name": "init_orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 637,
+          "end": 722
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:orientation"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 657,
+            "end": 722
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:orientation"
+      ]
+    },
+    {
+      "binding": {
+        "id": "init_loop:4",
+        "name": "init_loop",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 809,
+          "end": 839
+        }
+      },
+      "phase": "init",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:loop"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 819,
+            "end": 839
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:loop"
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_sync:5",
+        "name": "sync",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 889,
+          "end": 1047
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "set",
+          "target": "st_orientation:1",
+          "value": {
+            "kind": "prop",
+            "id": "prop:orientation"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 908,
+            "end": 995
+          }
+        },
+        {
+          "kind": "set",
+          "target": "st_loop:3",
+          "value": {
+            "kind": "prop",
+            "id": "prop:loop"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1004,
+            "end": 1039
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:orientation",
+        "prop:loop"
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_0:6",
+        "name": "obs_0",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1069,
+          "end": 1086
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:orientation"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:orientation"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1069,
+            "end": 1086
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "obs_1:7",
+        "name": "obs_1",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1088,
+          "end": 1098
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:loop"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:loop"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1088,
+            "end": 1098
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "focusRoving_orientation:8",
+        "name": "focusRoving_orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1164,
+          "end": 1175
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_orientation:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_orientation:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1164,
+            "end": 1175
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "focusRoving_loop:9",
+        "name": "focusRoving_loop",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1177,
+          "end": 1181
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_loop:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_loop:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1177,
+            "end": 1181
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "act_focusFirst:10",
+        "name": "focusFirst",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1243,
+          "end": 1268
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "focusRoving.focusFirst",
+          "effect": "cap",
+          "cap": "focusRoving",
+          "op": "focusFirst",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1249,
+            "end": 1268
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_focusLast:11",
+        "name": "focusLast",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1319,
+          "end": 1343
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "focusRoving.focusLast",
+          "effect": "cap",
+          "cap": "focusRoving",
+          "op": "focusLast",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1325,
+            "end": 1343
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_focusNext:12",
+        "name": "focusNext",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1394,
+          "end": 1418
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "focusRoving.focusNext",
+          "effect": "cap",
+          "cap": "focusRoving",
+          "op": "focusNext",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1400,
+            "end": 1418
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_focusPrev:13",
+        "name": "focusPrev",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1469,
+          "end": 1493
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "focusRoving.focusPrev",
+          "effect": "cap",
+          "cap": "focusRoving",
+          "op": "focusPrev",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1475,
+            "end": 1493
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "act_focusSelected:14",
+        "name": "focusSelected",
+        "type": "unit",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1552,
+          "end": 1580
+        }
+      },
+      "phase": "action",
+      "params": [],
+      "body": [
+        {
+          "kind": "call",
+          "fn": "focusRoving.focusSelected",
+          "effect": "cap",
+          "cap": "focusRoving",
+          "op": "focusSelected",
+          "args": [],
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1558,
+            "end": 1580
+          }
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "binding": {
+        "id": "proj_orientation:15",
+        "name": "proj_orientation",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1876,
+          "end": 1887
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_orientation:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_orientation:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1876,
+            "end": 1887
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_loop:16",
+        "name": "proj_loop",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1921,
+          "end": 1925
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_loop:3"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_loop:3"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 1921,
+            "end": 1925
+          }
+        }
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "observers": [
+    {
+      "watched": [
+        "obs_0:6",
+        "obs_1:7"
+      ],
+      "fn": "act_sync:5",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 1056,
+        "end": 1106
+      }
+    }
+  ],
+  "projections": [
+    {
+      "name": "orientation",
+      "fn": "proj_orientation:15"
+    },
+    {
+      "name": "loop",
+      "fn": "proj_loop:16"
+    }
+  ],
+  "actions": [
+    {
+      "name": "focusFirst",
+      "fn": "act_focusFirst:10"
+    },
+    {
+      "name": "focusLast",
+      "fn": "act_focusLast:11"
+    },
+    {
+      "name": "focusNext",
+      "fn": "act_focusNext:12"
+    },
+    {
+      "name": "focusPrev",
+      "fn": "act_focusPrev:13"
+    },
+    {
+      "name": "focusSelected",
+      "fn": "act_focusSelected:14"
+    }
+  ],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "slot",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 1971,
+          "end": 1982
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+      "start": 1951,
+      "end": 1984
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

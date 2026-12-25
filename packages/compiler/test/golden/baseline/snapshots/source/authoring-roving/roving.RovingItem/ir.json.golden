@@ -1,0 +1,509 @@
+{
+  "version": 6,
+  "id": "RovingItem",
+  "name": "RovingItem",
+  "source": {
+    "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+    "start": 2523,
+    "end": 3403
+  },
+  "props": [
+    {
+      "id": "prop:label",
+      "name": "label",
+      "type": "text",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2622,
+        "end": 2660
+      },
+      "default": {
+        "kind": "text",
+        "value": ""
+      }
+    },
+    {
+      "id": "prop:disabled",
+      "name": "disabled",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2668,
+        "end": 2713
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:selected",
+      "name": "selected",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2721,
+        "end": 2766
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    },
+    {
+      "id": "prop:active",
+      "name": "active",
+      "type": "bool",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2774,
+        "end": 2817
+      },
+      "default": {
+        "kind": "bool",
+        "value": false
+      }
+    }
+  ],
+  "consumes": [],
+  "provides": [],
+  "fields": [],
+  "domains": [
+    {
+      "kind": "focus",
+      "focused": {
+        "id": "st_focused:1",
+        "name": "focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 2845,
+          "end": 2858
+        }
+      },
+      "focusVisible": {
+        "id": "st_focusVisible:2",
+        "name": "focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 2845,
+          "end": 2858
+        }
+      },
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2845,
+        "end": 2858
+      }
+    }
+  ],
+  "signals": [],
+  "capabilities": [
+    {
+      "kind": "focus",
+      "source": {
+        "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+        "start": 2845,
+        "end": 2858
+      },
+      "inputs": [
+        {
+          "name": "disabled",
+          "fn": "focus_disabled:3",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2892,
+            "end": 2906
+          }
+        },
+        {
+          "name": "selected",
+          "fn": "focus_roving_selected:4",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2940,
+            "end": 2954
+          }
+        },
+        {
+          "name": "active",
+          "fn": "focus_roving_active:5",
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2964,
+            "end": 2976
+          }
+        }
+      ],
+      "meta": {
+        "command": "focusSelf"
+      }
+    }
+  ],
+  "behaviors": [
+    {
+      "binding": {
+        "id": "focus_disabled:3",
+        "name": "focus_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 2892,
+          "end": 2906
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2892,
+            "end": 2906
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "focus_roving_selected:4",
+        "name": "focus_roving_selected",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 2940,
+          "end": 2954
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:selected"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:selected"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2940,
+            "end": 2954
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "focus_roving_active:5",
+        "name": "focus_roving_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 2964,
+          "end": 2976
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:active"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 2964,
+            "end": 2976
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_focused:6",
+        "name": "proj_focused",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3066,
+          "end": 3079
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_focused:1"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focused:1"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3066,
+            "end": 3079
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_focusVisible:7",
+        "name": "proj_focusVisible",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3119,
+          "end": 3137
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "st_focusVisible:2"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "state",
+            "id": "st_focusVisible:2"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3119,
+            "end": 3137
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_label:8",
+        "name": "proj_label",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3170,
+          "end": 3181
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:label"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3170,
+            "end": 3181
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_disabled:9",
+        "name": "proj_disabled",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3217,
+          "end": 3231
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:disabled"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:disabled"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3217,
+            "end": 3231
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_selected:10",
+        "name": "proj_selected",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3267,
+          "end": 3281
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:selected"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:selected"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3267,
+            "end": 3281
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "proj_active:11",
+        "name": "proj_active",
+        "type": "bool",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3315,
+          "end": 3327
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "dependencies": [
+        "prop:active"
+      ],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:active"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3315,
+            "end": 3327
+          }
+        }
+      ]
+    },
+    {
+      "binding": {
+        "id": "text:12",
+        "name": "text",
+        "type": "text",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3371,
+          "end": 3392
+        }
+      },
+      "phase": "pure",
+      "params": [],
+      "body": [
+        {
+          "kind": "return",
+          "value": {
+            "kind": "prop",
+            "id": "prop:label"
+          },
+          "source": {
+            "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+            "start": 3371,
+            "end": 3392
+          }
+        }
+      ],
+      "dependencies": [
+        "prop:label"
+      ]
+    }
+  ],
+  "tasks": [],
+  "created": [],
+  "projections": [
+    {
+      "name": "focused",
+      "fn": "proj_focused:6"
+    },
+    {
+      "name": "focusVisible",
+      "fn": "proj_focusVisible:7"
+    },
+    {
+      "name": "label",
+      "fn": "proj_label:8"
+    },
+    {
+      "name": "disabled",
+      "fn": "proj_disabled:9"
+    },
+    {
+      "name": "selected",
+      "fn": "proj_selected:10"
+    },
+    {
+      "name": "active",
+      "fn": "proj_active:11"
+    }
+  ],
+  "actions": [],
+  "view": {
+    "kind": "element",
+    "tag": "div",
+    "children": [
+      {
+        "kind": "text",
+        "value": "text:12",
+        "source": {
+          "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+          "start": 3371,
+          "end": 3392
+        }
+      }
+    ],
+    "source": {
+      "file": "packages/compiler/test/fixtures/authoring-roving/roving.proto.ts.txt",
+      "start": 3351,
+      "end": 3394
+    }
+  },
+  "types": [],
+  "keys": [],
+  "externs": [],
+  "components": []
+}

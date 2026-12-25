@@ -1,0 +1,151 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
+export interface RovingActiveListProjection {
+    readonly orientation: string;
+    readonly loop: boolean;
+}
+export interface RovingActiveListHandle extends RovingActiveListProjection {
+    focusFirst(): ActionDispatch<void>;
+    focusLast(): ActionDispatch<void>;
+    focusNext(): ActionDispatch<void>;
+    focusPrev(): ActionDispatch<void>;
+    focusSelected(): ActionDispatch<void>;
+}
+const RovingActiveList = defineComponent({
+    name: "RovingActiveList",
+    props: {
+        orientation: {
+            type: String as unknown as PropType<"horizontal" | "vertical" | "both">,
+            default: "horizontal"
+        },
+        loop: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: RovingActiveListProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { slots: $slots, expose: $expose }) {
+        const $readInputs = () => ({
+            orientation: props.orientation as unknown === undefined ? "horizontal" : readEnum(props.orientation, ["horizontal", "vertical", "both"], "RovingActiveList.orientation"),
+            loop: props.loop as unknown === undefined ? false : readBool(props.loop, "RovingActiveList.loop")
+        });
+        const $owner = new LiveInputs($readInputs);
+        const $initialInputs = $readInputs();
+        const orientation: string = $initialInputs.orientation;
+        const loop: boolean = $initialInputs.loop;
+        const stateCell = shallowRef<{
+            readonly "st_orientation:1": string;
+            readonly "st_loop:3": boolean;
+        }>(Object.freeze({ "st_orientation:1": orientation, "st_loop:3": loop }));
+        const $focusRoving = createRegisteredFocusRovingProvider();
+        watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
+            const previous = $before.orientation;
+            const previous_2 = $before.loop;
+            const changed = !(previous === $after.orientation);
+            const changed_2 = !(previous_2 === $after.loop);
+            if (changed || changed_2)
+                observeCallback(sync());
+        })));
+        function sync(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let orientation_3: string = stateCell.value["st_orientation:1"];
+                let loop_3: boolean = stateCell.value["st_loop:3"];
+                orientation_3 = $inputs.orientation;
+                loop_3 = $inputs.loop;
+                stateCell.value = Object.freeze({ "st_orientation:1": orientation_3, "st_loop:3": loop_3 });
+                return;
+            });
+        }
+        function focusFirst(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusFirst();
+                });
+            });
+        }
+        function focusLast(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusLast();
+                });
+            });
+        }
+        function focusNext(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusNext();
+                });
+            });
+        }
+        function focusPrev(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusPrev();
+                });
+            });
+        }
+        function focusSelected(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusSelected();
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusRoving.attach(_root, $signal, () => ({
+                orientation: stateCell.value["st_orientation:1"] as RovingOrientation,
+                loop: stateCell.value["st_loop:3"],
+                navigation: "arrow",
+                entry: "active"
+            }));
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get orientation(): string {
+                $owner.read();
+                return stateCell.value["st_orientation:1"];
+            },
+            get loop(): boolean {
+                $owner.read();
+                return stateCell.value["st_loop:3"];
+            },
+            focusFirst: focusFirst,
+            focusLast: focusLast,
+            focusNext: focusNext,
+            focusPrev: focusPrev,
+            focusSelected: focusSelected
+        });
+        return () => {
+            $owner.read();
+            void stateCell.value["st_orientation:1"];
+            void stateCell.value["st_loop:3"];
+            return h("div", {
+                ref: $bindView,
+                style: readCallback(props.styleProjection, "RovingActiveList.styleProjection")?.(Object.freeze({
+                    orientation: stateCell.value["st_orientation:1"],
+                    loop: stateCell.value["st_loop:3"]
+                }))
+            }, [...$slots.default?.() ?? []]);
+        };
+    }
+});
+export { RovingActiveList };

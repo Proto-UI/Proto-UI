@@ -1,0 +1,194 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
+import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import Vue, { type CreateElement, type PropType, type VNode } from "vue";
+export interface RovingTabListProjection {
+    readonly orientation: string;
+    readonly loop: boolean;
+}
+export interface RovingTabListHandle extends RovingTabListProjection {
+    focusFirst(): ActionDispatch<void>;
+    focusLast(): ActionDispatch<void>;
+    focusNext(): ActionDispatch<void>;
+    focusPrev(): ActionDispatch<void>;
+    focusSelected(): ActionDispatch<void>;
+}
+const RovingTabListKey = Symbol();
+const readRovingTabListOwner = (vm: object) => (vm as {
+    [RovingTabListKey]: {
+        readonly render: (h: CreateElement) => VNode;
+        readonly handle: RovingTabListHandle;
+        readonly created: () => void;
+        readonly mounted: () => void;
+        readonly activated: () => void;
+        readonly deactivated: () => void;
+        readonly beforeDestroy: () => void;
+    };
+})[RovingTabListKey];
+const RovingTabList = Vue.extend({
+    name: "RovingTabList",
+    props: {
+        orientation: {
+            type: String as unknown as PropType<"horizontal" | "vertical" | "both">,
+            default: "horizontal"
+        },
+        loop: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: RovingTabListProjection) => Partial<CSSStyleDeclaration>>,
+            default: undefined
+        }
+    },
+    data() {
+        const $vm = this;
+        const $readInputs = () => ({
+            orientation: $vm.orientation as unknown === undefined ? "horizontal" : readEnum($vm.orientation, ["horizontal", "vertical", "both"], "RovingTabList.orientation"),
+            loop: $vm.loop as unknown === undefined ? false : readBool($vm.loop, "RovingTabList.loop")
+        });
+        const $owner = new LiveInputs($readInputs);
+        const $initialInputs = $readInputs();
+        const orientation: string = $initialInputs.orientation;
+        const loop: boolean = $initialInputs.loop;
+        const stateCell = Vue.observable({
+            value: Object.freeze({ "st_orientation:1": orientation, "st_loop:3": loop }) as {
+                readonly "st_orientation:1": string;
+                readonly "st_loop:3": boolean;
+            }
+        });
+        const $focusRoving = createRegisteredFocusRovingProvider();
+        function sync(): ActionDispatch<void> {
+            return dispatchAction($owner, $inputs => {
+                let orientation_3: string = stateCell.value["st_orientation:1"];
+                let loop_3: boolean = stateCell.value["st_loop:3"];
+                orientation_3 = $inputs.orientation;
+                loop_3 = $inputs.loop;
+                stateCell.value = Object.freeze({ "st_orientation:1": orientation_3, "st_loop:3": loop_3 });
+                return;
+            });
+        }
+        function focusFirst(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusFirst();
+                });
+            });
+        }
+        function focusLast(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusLast();
+                });
+            });
+        }
+        function focusNext(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusNext();
+                });
+            });
+        }
+        function focusPrev(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusPrev();
+                });
+            });
+        }
+        function focusSelected(): ActionDispatch<void> {
+            return dispatchAction($owner, () => {
+                return sendSignals($owner, () => {
+                    $focusRoving.focusSelected();
+                });
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusRoving.attach(_root, $signal, () => ({
+                orientation: stateCell.value["st_orientation:1"] as RovingOrientation,
+                loop: stateCell.value["st_loop:3"],
+                navigation: "tab",
+                entry: "first"
+            }));
+        });
+        Object.defineProperty($vm, RovingTabListKey, {
+            value: {
+                render: (h: CreateElement): VNode => {
+                    $owner.read();
+                    void stateCell.value["st_orientation:1"];
+                    void stateCell.value["st_loop:3"];
+                    return h("div", {
+                        style: readCallback($vm.styleProjection, "RovingTabList.styleProjection")?.(Object.freeze({
+                            orientation: stateCell.value["st_orientation:1"],
+                            loop: stateCell.value["st_loop:3"]
+                        }))
+                    }, [...$vm.$slots.default ?? []]);
+                },
+                handle: Object.freeze({
+                    get orientation(): string {
+                        $owner.read();
+                        return stateCell.value["st_orientation:1"];
+                    },
+                    get loop(): boolean {
+                        $owner.read();
+                        return stateCell.value["st_loop:3"];
+                    },
+                    focusFirst: focusFirst,
+                    focusLast: focusLast,
+                    focusNext: focusNext,
+                    focusPrev: focusPrev,
+                    focusSelected: focusSelected
+                }),
+                created() {
+                    $vm.$watch($readInputs, ($after, $before) => observeCallback(dispatchAction($owner, () => {
+                        const previous = $before.orientation;
+                        const previous_2 = $before.loop;
+                        const changed = !(previous === $after.orientation);
+                        const changed_2 = !(previous_2 === $after.loop);
+                        if (changed || changed_2)
+                            observeCallback(sync());
+                    })));
+                },
+                mounted() {
+                    $viewEpoch($vm.$el);
+                },
+                activated() {
+                    $viewEpoch($vm.$el);
+                },
+                deactivated() {
+                    $viewEpoch(null);
+                },
+                beforeDestroy() {
+                    $viewEpoch(null);
+                    $owner.release();
+                }
+            }
+        });
+        return {};
+    },
+    render(h: CreateElement): VNode {
+        return readRovingTabListOwner(this).render(h);
+    },
+    computed: {
+        handle(): RovingTabListHandle {
+            return readRovingTabListOwner(this).handle;
+        }
+    },
+    created() {
+        readRovingTabListOwner(this).created();
+    },
+    mounted() {
+        readRovingTabListOwner(this).mounted();
+    },
+    activated() {
+        readRovingTabListOwner(this).activated();
+    },
+    deactivated() {
+        readRovingTabListOwner(this).deactivated();
+    },
+    beforeDestroy() {
+        readRovingTabListOwner(this).beforeDestroy();
+    }
+});
+export { RovingTabList };

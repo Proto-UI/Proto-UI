@@ -1,0 +1,263 @@
+import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+export interface RovingItemProjection {
+    readonly focused: boolean;
+    readonly focusVisible: boolean;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly active: boolean;
+}
+export interface RovingItemHandle extends RovingItemProjection {
+    focusSelf(options?: FocusRequestOptions): void;
+}
+type RovingItemView = {
+    readonly root: HTMLElement;
+    readonly owner: LiveInputs<unknown>;
+    readonly render: () => void;
+    readonly bind: (root: Element | null) => void;
+    readonly retire: () => void;
+    readonly handle: RovingItemHandle;
+};
+class RovingItem extends HTMLElement {
+    constructor() {
+        super();
+        upgradeProperties(this, ["label", "disabled", "selected", "active", "styleProjection"]);
+    }
+    #invalidate: (() => void) | undefined;
+    #in_label: string | undefined;
+    set label(value: string | undefined) {
+        this.#in_label = value;
+        this.#invalidate?.();
+    }
+    #in_disabled: boolean | undefined;
+    set disabled(value: boolean | undefined) {
+        this.#in_disabled = value;
+        this.#invalidate?.();
+    }
+    #in_selected: boolean | undefined;
+    set selected(value: boolean | undefined) {
+        this.#in_selected = value;
+        this.#invalidate?.();
+    }
+    #in_active: boolean | undefined;
+    set active(value: boolean | undefined) {
+        this.#in_active = value;
+        this.#invalidate?.();
+    }
+    #in_styleProjection: ((projection: RovingItemProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    get styleProjection(): ((projection: RovingItemProjection) => Partial<CSSStyleDeclaration>) | undefined {
+        return this.#in_styleProjection;
+    }
+    set styleProjection(value: ((projection: RovingItemProjection) => Partial<CSSStyleDeclaration>) | undefined) {
+        this.#in_styleProjection = value;
+        this.#invalidate?.();
+    }
+    setProps($nextProps: Partial<{
+        label: string | undefined;
+        disabled: boolean | undefined;
+        selected: boolean | undefined;
+        active: boolean | undefined;
+        styleProjection: ((projection: RovingItemProjection) => Partial<CSSStyleDeclaration>) | undefined;
+    }>): void {
+        if (Object.hasOwn($nextProps, "label"))
+            this.label = $nextProps["label"] as string | undefined;
+        else if (this.#in_label !== undefined) {
+            this.#in_label = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "disabled"))
+            this.disabled = $nextProps["disabled"] as boolean | undefined;
+        else if (this.#in_disabled !== undefined) {
+            this.#in_disabled = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "selected"))
+            this.selected = $nextProps["selected"] as boolean | undefined;
+        else if (this.#in_selected !== undefined) {
+            this.#in_selected = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "active"))
+            this.active = $nextProps["active"] as boolean | undefined;
+        else if (this.#in_active !== undefined) {
+            this.#in_active = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "styleProjection"))
+            this.styleProjection = $nextProps["styleProjection"] as ((projection: RovingItemProjection) => Partial<CSSStyleDeclaration>) | undefined;
+        else if (this.#in_styleProjection !== undefined) {
+            this.#in_styleProjection = undefined;
+            this.#invalidate?.();
+        }
+    }
+    #root: HTMLElement | undefined;
+    #epoch = 0;
+    #view: RovingItemView | undefined;
+    #open(): RovingItemView {
+        const $owner = new LiveInputs(() => ({
+            label: this.#in_label as unknown === undefined ? "" : readText(this.#in_label, "RovingItem.label"),
+            disabled: this.#in_disabled as unknown === undefined ? false : readBool(this.#in_disabled, "RovingItem.disabled"),
+            selected: this.#in_selected as unknown === undefined ? false : readBool(this.#in_selected, "RovingItem.selected"),
+            active: this.#in_active as unknown === undefined ? false : readBool(this.#in_active, "RovingItem.active")
+        }));
+        const $initialInputs = $owner.read();
+        let focused: boolean = false;
+        let focusVisible: boolean = false;
+        const $focusTarget = createFocusTarget();
+        const $focusRovingMember = createFocusRovingMember();
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "RovingItem.publishFocus.value0");
+            readBool(value1, "RovingItem.publishFocus.value1");
+            const $run = (): ActionResult<void> => {
+                if (!Object.is(focused, focused = value0))
+                    $invalidate();
+                if (!Object.is(focusVisible, focusVisible = value1))
+                    $invalidate();
+                return committed;
+            };
+            if (deferAction)
+                return deferAction($owner, $run);
+            return $run();
+        }
+        const $bindView = bindViewEpoch((_root_2, $signal) => {
+            $focusTarget.attach(_root_2, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+            $focusRovingMember.attach(_root_2, $signal, () => ({
+                selected: $initialInputs.selected,
+                active: $initialInputs.active
+            }));
+        });
+        const _root = this.ownerDocument.createElement("div");
+        const text = _root.appendChild(this.ownerDocument.createTextNode(""));
+        let $stale = false;
+        const $invalidate = () => {
+            if ($stale || this.#root !== _root)
+                return;
+            $stale = true;
+            queueMicrotask(() => {
+                $stale = false;
+                if (this.#root === _root)
+                    $render();
+            });
+        };
+        this.#invalidate = $invalidate;
+        const $render = () => {
+            const $renderInputs = $owner.read();
+            _root.removeAttribute("style");
+            Object.assign(_root.style, readCallback(this.#in_styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
+                focused: focused,
+                focusVisible: focusVisible,
+                label: $renderInputs.label,
+                disabled: $renderInputs.disabled,
+                selected: $renderInputs.selected,
+                active: $renderInputs.active
+            })));
+            _root.setAttribute("tabindex", String($renderInputs.disabled ? -1 : 0));
+            text.data = $renderInputs.label;
+        };
+        return this.#view = {
+            root: _root,
+            owner: $owner,
+            render: $render,
+            bind: $bindView,
+            retire: () => {
+                $owner.release();
+            },
+            handle: Object.freeze({
+                get focused(): boolean {
+                    $owner.read();
+                    return focused;
+                },
+                get focusVisible(): boolean {
+                    $owner.read();
+                    return focusVisible;
+                },
+                get label(): string {
+                    const $inputs = $owner.read();
+                    return $inputs.label;
+                },
+                get disabled(): boolean {
+                    const $inputs = $owner.read();
+                    return $inputs.disabled;
+                },
+                get selected(): boolean {
+                    const $inputs = $owner.read();
+                    return $inputs.selected;
+                },
+                get active(): boolean {
+                    const $inputs = $owner.read();
+                    return $inputs.active;
+                },
+                focusSelf(options?: FocusRequestOptions): void {
+                    $focusTarget.focusSelf(options);
+                }
+            })
+        };
+    }
+    get focused() {
+        return (this.#view ?? this.#open()).handle.focused;
+    }
+    get focusVisible() {
+        return (this.#view ?? this.#open()).handle.focusVisible;
+    }
+    get label(): RovingItemHandle["label"] {
+        return (this.#view ?? this.#open()).handle.label;
+    }
+    get disabled(): RovingItemHandle["disabled"] {
+        return (this.#view ?? this.#open()).handle.disabled;
+    }
+    get selected(): RovingItemHandle["selected"] {
+        return (this.#view ?? this.#open()).handle.selected;
+    }
+    get active(): RovingItemHandle["active"] {
+        return (this.#view ?? this.#open()).handle.active;
+    }
+    focusSelf(...args: Parameters<RovingItemHandle["focusSelf"]>) {
+        return (this.#view ?? this.#open()).handle.focusSelf(...args);
+    }
+    connectedCallback(): void {
+        if (!this.isConnected)
+            return;
+        let view = this.#view;
+        if (this.#root) {
+            view!.bind(this.#root);
+            return;
+        }
+        if (!view?.owner.active())
+            view = this.#open();
+        this.#root = view.root;
+        this.append(view.root);
+        view.render();
+        view.bind(view.root);
+    }
+    disconnectedCallback(): void {
+        const _root = this.#root;
+        if (!_root)
+            return;
+        const $epoch = ++this.#epoch;
+        queueMicrotask(() => {
+            if ($epoch !== this.#epoch || this.isConnected)
+                return;
+            const view = this.#view!;
+            try {
+                view.bind(null);
+            }
+            finally {
+                if (!this.isConnected) {
+                    this.#root = undefined;
+                    _root.remove();
+                    view.retire();
+                }
+            }
+        });
+    }
+}
+export { RovingItem };

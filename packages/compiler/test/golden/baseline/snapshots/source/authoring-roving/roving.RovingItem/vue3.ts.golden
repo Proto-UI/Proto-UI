@@ -1,0 +1,146 @@
+import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
+import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
+import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
+import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
+import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watchEffect } from "vue";
+export interface RovingItemProjection {
+    readonly focused: boolean;
+    readonly focusVisible: boolean;
+    readonly label: string;
+    readonly disabled: boolean;
+    readonly selected: boolean;
+    readonly active: boolean;
+}
+export interface RovingItemHandle extends RovingItemProjection {
+    focusSelf(options?: FocusRequestOptions): void;
+}
+const RovingItem = defineComponent({
+    name: "RovingItem",
+    props: {
+        label: {
+            type: String as unknown as PropType<string>,
+            default: ""
+        },
+        disabled: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        selected: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        active: {
+            type: null as unknown as PropType<boolean>,
+            default: false
+        },
+        styleProjection: {
+            type: null as unknown as PropType<(projection: RovingItemProjection) => CSSProperties>,
+            default: undefined
+        }
+    },
+    setup(props, { expose: $expose }) {
+        const publishedProps = shallowRef<typeof props>();
+        watchEffect(() => {
+            publishedProps.value = { ...props };
+        });
+        const $owner = new LiveInputs(() => ({
+            label: publishedProps.value!.label as unknown === undefined ? "" : readText(publishedProps.value!.label, "RovingItem.label"),
+            disabled: publishedProps.value!.disabled as unknown === undefined ? false : readBool(publishedProps.value!.disabled, "RovingItem.disabled"),
+            selected: publishedProps.value!.selected as unknown === undefined ? false : readBool(publishedProps.value!.selected, "RovingItem.selected"),
+            active: publishedProps.value!.active as unknown === undefined ? false : readBool(publishedProps.value!.active, "RovingItem.active")
+        }));
+        const $initialInputs = $owner.read();
+        const focused: boolean = false;
+        const focusVisible: boolean = false;
+        const stateCell = shallowRef<{
+            readonly "st_focused:1": boolean;
+            readonly "st_focusVisible:2": boolean;
+        }>(Object.freeze({ "st_focused:1": focused, "st_focusVisible:2": focusVisible }));
+        const $focusTarget = createFocusTarget();
+        const $focusRovingMember = createFocusRovingMember();
+        function publishFocus(value0: boolean, value1: boolean): ActionDispatch<void> {
+            if (!$owner.active())
+                return disposed;
+            readBool(value0, "RovingItem.publishFocus.value0");
+            readBool(value1, "RovingItem.publishFocus.value1");
+            return dispatchAction($owner, () => {
+                let focused_2: boolean = stateCell.value["st_focused:1"];
+                let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
+                focused_2 = value0;
+                focusVisible_2 = value1;
+                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                return;
+            });
+        }
+        const $viewEpoch = bindViewEpoch((_root, $signal) => {
+            $focusTarget.attach(_root, $signal, (focused_2, visible) => observeNativeAction(publishFocus(focused_2, visible)), () => {
+                const $inputs = $owner.read();
+                return !$inputs.disabled;
+            });
+            $focusRovingMember.attach(_root, $signal, () => ({
+                selected: $initialInputs.selected,
+                active: $initialInputs.active
+            }));
+        });
+        const $bindView = shallowRef<HTMLElement | null>(null);
+        onMounted(() => {
+            $viewEpoch($bindView.value);
+        });
+        onActivated(() => {
+            $viewEpoch($bindView.value);
+        });
+        onDeactivated(() => {
+            $viewEpoch(null);
+        });
+        onBeforeUnmount(() => {
+            $viewEpoch(null);
+            $owner.release();
+        });
+        $expose({
+            get focused(): boolean {
+                $owner.read();
+                return stateCell.value["st_focused:1"];
+            },
+            get focusVisible(): boolean {
+                $owner.read();
+                return stateCell.value["st_focusVisible:2"];
+            },
+            get label(): string {
+                const $inputs = $owner.read();
+                return $inputs.label;
+            },
+            get disabled(): boolean {
+                const $inputs = $owner.read();
+                return $inputs.disabled;
+            },
+            get selected(): boolean {
+                const $inputs = $owner.read();
+                return $inputs.selected;
+            },
+            get active(): boolean {
+                const $inputs = $owner.read();
+                return $inputs.active;
+            },
+            focusSelf(options?: FocusRequestOptions): void {
+                $focusTarget.focusSelf(options);
+            }
+        });
+        return () => {
+            const $renderInputs = $owner.read();
+            return h("div", {
+                ref: $bindView,
+                style: readCallback(publishedProps.value!.styleProjection, "RovingItem.styleProjection")?.(Object.freeze({
+                    focused: stateCell.value["st_focused:1"],
+                    focusVisible: stateCell.value["st_focusVisible:2"],
+                    label: $renderInputs.label,
+                    disabled: $renderInputs.disabled,
+                    selected: $renderInputs.selected,
+                    active: $renderInputs.active
+                })),
+                tabindex: String($renderInputs.disabled ? -1 : 0)
+            }, [$renderInputs.label]);
+        };
+    }
+});
+export { RovingItem };

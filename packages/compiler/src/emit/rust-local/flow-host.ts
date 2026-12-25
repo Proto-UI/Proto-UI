@@ -134,6 +134,7 @@ export function createBodyFlowContext(input: BodyStorageContext & BodyObserverCo
           host.startTask!(taskIdx.get(fnId)!, `__pui_task_${behIdx.get(fnId)!}_entry`, args)
       : undefined,
     cancelTask: host.cancelTask ? (fnId) => host.cancelTask!(taskIdx.get(fnId)!) : undefined,
+    capEffect: host.capEffect,
     committed: () => host.committed(),
     failed: (reason) => host.failed(reason),
     failure: (reason, source) =>

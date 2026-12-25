@@ -1,0 +1,209 @@
+import 'package:flutter/widgets.dart';
+
+import 'proto_support.dart';
+
+class RovingSelectedList extends StatefulWidget {
+  const RovingSelectedList({
+    super.key,
+    this.orientation = 'horizontal',
+    this.loop = false,
+    this.child,
+  });
+
+  final String orientation;
+  final bool loop;
+  final Widget? child;
+
+  @override
+  State<RovingSelectedList> createState() => RovingSelectedListState();
+}
+
+class RovingSelectedListState extends State<RovingSelectedList> {
+  late final _actions = ProtoActionDispatcher(() => mounted);
+  bool _viewRetiring = false;
+  bool _observersReady = false;
+  late String _observed;
+  late bool _observed_2;
+  late final RovingSelectedListHandle handle = RovingSelectedListHandle._(this);
+  late final _roving = ProtoRovingGroup(
+    navigation: 'arrow',
+    entry: 'selected',
+    orientation: () => _orientation,
+    loop: () => _loop,
+  );
+  late String _orientation;
+  late bool _loop;
+
+  @override
+  void initState() {
+    super.initState();
+    _orientation = widget.orientation;
+    _loop = widget.loop;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _observeInputs();
+  }
+
+  @override
+  void didUpdateWidget(covariant RovingSelectedList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _observeInputs();
+  }
+
+  @override
+  void dispose() {
+    final errors = <FlutterErrorDetails>[];
+    protoCleanup(() => _viewRetiring = true, errors);
+    protoCleanup(() => _roving.dispose(), errors);
+    protoCleanup(() => _actions.dispose(), errors);
+    protoCleanup(() => super.dispose(), errors);
+    protoReportErrors(errors);
+  }
+
+  void _observeInputs() {
+    if (!_observersReady) {
+      _observed = widget.orientation;
+      _observed_2 = widget.loop;
+      _observersReady = true;
+      return;
+    }
+    _actions.run<void>(() {
+      final next = widget.orientation;
+      final next_2 = widget.loop;
+      final changed =
+          !sameValue(_observed, next) || !sameValue(_observed_2, next_2);
+      _observed = next;
+      _observed_2 = next_2;
+      if (changed) {
+        _sync();
+      }
+    });
+  }
+
+  ProtoActionDispatch<void> _sync() {
+    return _actions.run<void>(() {
+      var pending_orientation = _orientation;
+      var pending_loop = _loop;
+      pending_orientation = widget.orientation;
+      pending_loop = widget.loop;
+      _orientation = pending_orientation;
+      _loop = pending_loop;
+      if (!_viewRetiring) {
+        setState(() {});
+      }
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _focusFirst() {
+    return _actions.runWithParts<void>(() {
+      _actions.effect(() {
+        _roving.focusFirst();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _focusLast() {
+    return _actions.runWithParts<void>(() {
+      _actions.effect(() {
+        _roving.focusLast();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _focusNext() {
+    return _actions.runWithParts<void>(() {
+      _actions.effect(() {
+        _roving.focusNext();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _focusPrev() {
+    return _actions.runWithParts<void>(() {
+      _actions.effect(() {
+        _roving.focusPrev();
+      });
+      return;
+    });
+  }
+
+  ProtoActionDispatch<void> _focusSelected() {
+    return _actions.runWithParts<void>(() {
+      _actions.effect(() {
+        _roving.focusSelected();
+      });
+      return;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProtoFocus(
+      focusNode: _roving,
+      includeSemantics: false,
+      child: widget.child ?? const SizedBox.shrink(),
+    );
+  }
+}
+
+class RovingSelectedListHandle {
+  RovingSelectedListHandle._(this._state);
+
+  final RovingSelectedListState _state;
+
+  String get orientation {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._orientation;
+  }
+
+  bool get loop {
+    if (!_state.mounted) {
+      throw StateError('Disposed.');
+    }
+    return _state._loop;
+  }
+
+  ProtoActionDispatch<void> focusFirst() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusFirst();
+  }
+
+  ProtoActionDispatch<void> focusLast() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusLast();
+  }
+
+  ProtoActionDispatch<void> focusNext() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusNext();
+  }
+
+  ProtoActionDispatch<void> focusPrev() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusPrev();
+  }
+
+  ProtoActionDispatch<void> focusSelected() {
+    if (!_state.mounted || _state._viewRetiring) {
+      throw StateError('Disposed.');
+    }
+    return _state._focusSelected();
+  }
+}

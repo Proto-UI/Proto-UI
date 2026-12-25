@@ -63,6 +63,7 @@ export function buildScopedSyncAndChildrenMethods(
     sites,
     rawPropsName,
     anatomy,
+    caps,
     setPropsReturn,
     variant,
     enqueue,
@@ -193,6 +194,16 @@ export function buildScopedSyncAndChildrenMethods(
                       ),
                       stmt(rMethod(rField(selfPath, 'scope'), 'withdraw', [cx])),
                       assign(rField(selfPath, 'scope'), rMethod(rPath('scope'), 'clone')),
+                      ...(caps.rovingMember
+                        ? [
+                            assign(
+                              rField(selfPath, 'roving_group'),
+                              rCall('p::roving_shared_group', [
+                                rBorrow(rField(rField(selfPath, 'scope'), 'shared')),
+                              ])
+                            ),
+                          ]
+                        : []),
                       ...anatomy.rebind,
                     ],
                     tail: rBool(true),

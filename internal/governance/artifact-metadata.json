@@ -635,6 +635,16 @@
       "deletable": false,
       "requiresBrowser": false,
       "generatorInput": false,
+      "id": "compiler-authoring-roving-fixture",
+      "pathPrefixes": ["packages/compiler/test/fixtures/authoring-roving/"],
+      "behavior": "Authored source program fixture (roving.proto.ts.txt) with TypeScript project config exercising ordered focus roving groups, entry policies, keyboard navigation, and member status, consumed by compiler node tests and enrolled in golden baseline coverage."
+    },
+    {
+      "productLayer": "compiler",
+      "permanentContract": false,
+      "deletable": false,
+      "requiresBrowser": false,
+      "generatorInput": false,
       "id": "compiler-authoring-shelf-fixture",
       "pathPrefixes": ["packages/compiler/test/fixtures/authoring-shelf/"],
       "behavior": "Authored source program fixture (shelf.proto.ts.txt) with TypeScript project config exercising shelf layout structure declarations, consumed by compiler node tests and enrolled in golden baseline coverage."

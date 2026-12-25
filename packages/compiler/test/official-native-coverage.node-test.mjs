@@ -108,6 +108,9 @@ const gpui = [
   'base/switch/root',
   'base/switch/thumb',
   'base/tabs/indicator',
+  ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].map(
+    (library) => `${library}/tabs/list`
+  ),
   'brutalist/scroll-area/root',
   'brutalist/scroll-area/scrollbar',
   'brutalist/scroll-area/thumb',
@@ -165,8 +168,10 @@ const targets = {
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
+      'liquid-glass/toolbar/root motion',
     ],
     compiles: gpui,
     rejects: {
@@ -204,8 +209,10 @@ const targets = {
       'liquid-glass/dropdown/trigger motion',
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
+      'liquid-glass/tabs/list motion',
       'liquid-glass/toggle/toggle motion',
       'liquid-glass/toggle-group/indicator motion',
+      'liquid-glass/toolbar/root motion',
     ],
     rejects: {
       'host-lowering': [

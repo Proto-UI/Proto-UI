@@ -4,7 +4,16 @@
  */
 import type { SourceSpan } from '../../ir.ts';
 import { path, type Expr, type Item, type Stmt } from '../../emit/rust-ast.ts';
-import { rBool, rCall, rField, rIdent, rMethod, rPath, rType } from '../../emit/rust-data.ts';
+import {
+  rBool,
+  rBorrow,
+  rCall,
+  rField,
+  rIdent,
+  rMethod,
+  rPath,
+  rType,
+} from '../../emit/rust-data.ts';
 import {
   captureInits,
   gpuiAxisInitStmts,
@@ -372,7 +381,7 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
       )
   );
   const childScope: Item =
-    ownSlots.length || anatomy.childShared
+    ownSlots.length || anatomy.childShared || caps.roving
       ? pubFn('child_scope', [selfRef()], rType('ContextScope'), {
           stmts: [
             {
@@ -383,6 +392,16 @@ export function buildScopedLifecycleMethods(ctx: GpuiComponentContext): Item[] {
             ...ownSlots,
             ...(anatomy.childShared
               ? [assign(rField(rPath('s'), 'shared'), anatomy.childShared)]
+              : []),
+            ...(caps.roving
+              ? [
+                  assign(
+                    rField(rPath('s'), 'shared'),
+                    rMethod(rField(rPath('s'), 'shared'), 'with', [
+                      rBorrow(rField(selfPath, 'roving_group')),
+                    ])
+                  ),
+                ]
               : []),
           ],
           tail: rPath('s'),

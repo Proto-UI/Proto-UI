@@ -88,7 +88,7 @@ const capInput = (cap: CapabilityUse | undefined, name: string) =>
 
 /** The root's own focus handle decides whether it is a tab stop, so nothing else may. */
 export const gpuiManagesFocus = (root: boolean, caps: GpuiCapabilities): boolean =>
-  root && Boolean(caps.focusDisabled || caps.focusPublish || caps.focusHeld);
+  root && Boolean(caps.focusDisabled || caps.focusPublish || caps.focusHeld || caps.rovingMember);
 
 /** The preferences GPUI can tell. Every other one keeps its initial `unknown`. */
 const gpuiPreferences: ReadonlyMap<string, Expr> = new Map([
@@ -155,6 +155,24 @@ export const gpuiHostFields = (caps: GpuiCapabilities) => [
           value: gpuiManagesFocus(true, caps)
             ? rMethod(rMethod(gpuiCx, 'focus_handle'), 'tab_stop', [{ kind: 'bool', value: true }])
             : rMethod(gpuiCx, 'focus_handle'),
+        },
+      ]
+    : []),
+  ...(caps.roving
+    ? [
+        {
+          name: 'roving_group',
+          type: rType('g::Entity', [rType('p::RovingGroup')]),
+          value: rMethod(gpuiCx, 'new', [gpuiClosure(['_'], rCall('p::RovingGroup::new'))]),
+        },
+      ]
+    : []),
+  ...(caps.rovingMember
+    ? [
+        {
+          name: 'roving_group',
+          type: rType('Option', [rType('g::Entity', [rType('p::RovingGroup')])]),
+          value: rCall('p::roving_shared_group', [rBorrow(rField(rPath('scope'), 'shared'))]),
         },
       ]
     : []),
@@ -301,6 +319,18 @@ interface GpuiCapabilities {
         readonly callback: string;
       }
     | undefined;
+  readonly roving:
+    | {
+        readonly navigation: string;
+        readonly orientation: string;
+        readonly entry: string;
+        readonly orientationInput: string | undefined;
+        readonly loopInput: string | undefined;
+      }
+    | undefined;
+  readonly rovingMember:
+    | { readonly selected: string | undefined; readonly active: string | undefined }
+    | undefined;
 }
 
 /** Whether a click on the root runs an action. */
@@ -318,6 +348,9 @@ export function resolveGpuiCapabilities(
 ): GpuiCapabilities {
   const accessible = capabilityOf(body.capabilities, 'accessible');
   const focus = capabilityOf(body.capabilities, 'focus');
+  const focusSelected = capInput(focus, 'selected');
+  const focusActive = capInput(focus, 'active');
+  const rovingCap = capabilityOf(body.capabilities, 'focusRoving');
   const preferences = capabilityOf(body.capabilities, 'preferences')?.meta;
   const positioning = capabilityOf(body.capabilities, 'positioning');
   const overlay = capabilityOf(body.capabilities, 'overlay');
@@ -441,6 +474,17 @@ export function resolveGpuiCapabilities(
             callback: axis.callback,
           }
         : undefined,
+    roving: rovingCap
+      ? {
+          navigation: rovingCap.policies?.navigation ?? 'none',
+          orientation: rovingCap.policies?.orientation ?? 'both',
+          entry: rovingCap.policies?.entry ?? 'first',
+          orientationInput: capInput(rovingCap, 'orientation'),
+          loopInput: capInput(rovingCap, 'loop'),
+        }
+      : undefined,
+    rovingMember:
+      focusSelected || focusActive ? { selected: focusSelected, active: focusActive } : undefined,
   };
 }
 
@@ -470,6 +514,30 @@ export function gpuiAxisOptionsExpr(b: RustBody, caps: GpuiCapabilities, at: 'se
       {
         name: 'epoch',
         value: axis.epoch ? rCall('Some', [b.value(axis.epoch, at).e]) : rPath('None'),
+      },
+    ],
+  };
+}
+
+export function gpuiRovingConfigExpr(
+  b: RustBody,
+  caps: GpuiCapabilities,
+  at: 'self' | 'new'
+): Expr {
+  const roving = caps.roving!;
+  const orientation = roving.orientationInput
+    ? rMethod(b.value(roving.orientationInput, at).e, 'to_string')
+    : rCall('String::from', [rStr(roving.orientation)]);
+  return {
+    kind: 'struct',
+    path: path('p::RovingConfig'),
+    fields: [
+      { name: 'navigation', value: rCall('String::from', [rStr(roving.navigation)]) },
+      { name: 'orientation', value: orientation },
+      { name: 'entry', value: rCall('String::from', [rStr(roving.entry)]) },
+      {
+        name: 'loop_enabled',
+        value: roving.loopInput ? b.value(roving.loopInput, at).e : rBool(false),
       },
     ],
   };
@@ -666,6 +734,7 @@ export function gpuiNeedsStatefulId(
     gpuiElementRole(el, root, presses, caps) !== undefined ||
     (root &&
       (caps.focus ||
+        Boolean(caps.roving) ||
         Boolean(caps.boundary) ||
         Boolean(caps.controlLabel) ||
         Boolean(caps.accessible?.meta?.parts?.length)))
