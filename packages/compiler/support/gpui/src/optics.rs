@@ -17,6 +17,64 @@ pub const GLASS_LENS_REACH_CLEAR: f32 = 1.0;
 pub const GLASS_LENS_CONTINUOUS_CORNER: f32 = 1.528;
 /// large regular glass only: weight of the direction to the centre beside the inward direction
 pub const GLASS_LENS_PULL: f32 = 0.9;
+/// of the shorter side
+pub const GLASS_LENS_ZONE_LENS: f32 = 0.195;
+/// of the shorter side
+pub const GLASS_LENS_REACH_LENS: f32 = 0.4855;
+/// pt, sigma of the blurred backdrop near the edge
+pub const GLASS_BLUR_LENS: f32 = 0.9286;
+/// how far from the middle the backdrop is read, of the place itself
+pub const GLASS_LENS_ZOOM: f32 = 1.0047;
+/// red and blue read beside the pixel by this share of the place turned a quarter
+pub const GLASS_LENS_SPLIT: f32 = 0.0423;
+/// power of the fall of lens-split over the zone
+pub const GLASS_LENS_SPLIT_FALL: f32 = 0.5;
+/// of the shorter side: where the blurred backdrop begins
+pub const GLASS_LENS_SOFT_ZONE: f32 = 0.2664;
+/// its share at the edge; above 1 it is all of it before the edge
+pub const GLASS_LENS_SOFT: f32 = 1.6545;
+/// level
+pub const GLASS_LENS_LIFT: f32 = 0.098;
+/// gain of the local luma
+pub const GLASS_LENS_LUMA: f32 = 0.87;
+/// gain of the local chroma
+pub const GLASS_LENS_CHROMA: f32 = 0.98;
+/// share of the light lost inside the edge
+pub const GLASS_LENS_INNER: f32 = 0.113;
+/// sigma, of the shorter side
+pub const GLASS_LENS_INNER_BLUR: f32 = 0.0808;
+/// of the shorter side
+pub const GLASS_LENS_INNER_DOWN: f32 = 0.202;
+/// added to the facing of the light side, which so reaches round the shape
+pub const GLASS_LENS_RIM_SHIFT: f32 = 0.3663;
+/// pt
+pub const GLASS_LENS_RIM_LIGHT_WIDTH: f32 = 0.9725;
+/// strength at the edge
+pub const GLASS_LENS_RIM_LIGHT: f32 = 1.3121;
+/// level
+pub const GLASS_LENS_RIM_LIGHT_LIFT: f32 = 0.4245;
+/// per channel of the blurred backdrop
+pub const GLASS_LENS_RIM_LIGHT_GAIN: f32 = 0.6782;
+/// gain of its luma
+pub const GLASS_LENS_RIM_LIGHT_LUMA: f32 = -0.1188;
+/// pt
+pub const GLASS_LENS_RIM_DARK_WIDTH: f32 = 1.047;
+/// strength at the edge
+pub const GLASS_LENS_RIM_DARK: f32 = 1.8815;
+/// level
+pub const GLASS_LENS_RIM_DARK_LIFT: f32 = -0.3497;
+/// per channel of the blurred backdrop
+pub const GLASS_LENS_RIM_DARK_GAIN: f32 = 1.5872;
+/// gain of its luma
+pub const GLASS_LENS_RIM_DARK_LUMA: f32 = -1.1966;
+/// strength of the grey under the lens
+pub const GLASS_LENS_SHADOW: f32 = 0.2078;
+/// level
+pub const GLASS_LENS_SHADOW_GREY: f32 = 0.4154;
+/// sigma, of the shorter side
+pub const GLASS_LENS_SHADOW_BLUR: f32 = 0.1572;
+/// of the shorter side
+pub const GLASS_LENS_SHADOW_DOWN: f32 = 0.1879;
 /// pt, sigma
 pub const GLASS_BLUR_CLEAR: f32 = 1.4;
 /// pt, sigma up to blur-side-small

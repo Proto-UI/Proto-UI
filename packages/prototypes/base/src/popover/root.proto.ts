@@ -1,6 +1,8 @@
 import { defineAsHook, definePrototype, type DefHandle } from '@proto.ui/core';
 import { useOpenState } from '../tools';
+import { POPOVER_COMMAND_CONTEXT, type PopoverCommandFacts } from './authoring';
 import {
+  createPopoverPartId,
   createPopoverRootId,
   POPOVER_CONTEXT,
   POPOVER_FAMILY,
@@ -27,6 +29,15 @@ function sameContext(a: PopoverContextValue, b: PopoverContextValue): boolean {
   );
 }
 
+/** What the parts in the 0.4 form read of the popover. */
+function commandFacts(popover: PopoverContextValue): PopoverCommandFacts {
+  return {
+    open: popover.open,
+    disabled: popover.disabled,
+    contentId: createPopoverPartId(popover.rootId, 'content'),
+  };
+}
+
 function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>): void {
   def.anatomy.claim(POPOVER_FAMILY, { role: 'root' });
   const rootId = createPopoverRootId();
@@ -43,7 +54,7 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
     a11yLabel: '',
   });
 
-  def.context.provide(POPOVER_CONTEXT, {
+  const initialContext: PopoverContextValue = {
     rootId,
     open: false,
     openSessionId: 0,
@@ -57,7 +68,16 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
     requestReason: null,
     requestFocusReason: null,
     requestVersion: 0,
-  });
+  };
+  def.context.provide(POPOVER_CONTEXT, initialContext);
+  let facts = commandFacts(initialContext);
+  def.context.provide(POPOVER_COMMAND_CONTEXT, { value: facts });
+  const publishFacts = (run: any, popover: PopoverContextValue) => {
+    const next = commandFacts(popover);
+    if (facts.open === next.open && facts.disabled === next.disabled) return;
+    facts = next;
+    run.context.update(POPOVER_COMMAND_CONTEXT, { value: next });
+  };
 
   const openState = useOpenState({
     exposeOpenMethodKey: 'openPopover',
@@ -89,6 +109,7 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
       alert: false,
       a11yLabel: run.props.get().a11yLabel ?? '',
     };
+    publishFacts(run, next);
     if (sameContext(current, next)) return;
     run.context.update(POPOVER_CONTEXT, next);
   };
@@ -97,6 +118,7 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
     // next/prev describe a queued transition; the provider may already contain
     // a newer opening. Never restore canonical state from an old notification.
     const current = run.context.read(POPOVER_CONTEXT);
+    publishFacts(run, current);
     if (next.requestVersion > lastRequestVersion) {
       lastRequestVersion = next.requestVersion;
       if (!current.controlled) {
@@ -114,7 +136,17 @@ function setupPopoverRoot(def: DefHandle<PopoverRootProps, PopoverRootExposes>):
     }
   });
 
-  def.lifecycle.onCreated(syncContext);
+  let currentRun: any = null;
+  def.expose.method('requestFromCommand', (nextOpen, reason, focusReason) => {
+    if (currentRun) requestPopoverOpen(currentRun, nextOpen, reason, focusReason);
+  });
+  def.lifecycle.onCreated((run) => {
+    currentRun = run;
+    syncContext(run);
+  });
+  def.lifecycle.onBeforeDispose(() => {
+    currentRun = null;
+  });
 
   def.props.watch(['open', 'disabled', 'a11yLabel'], syncContext);
 

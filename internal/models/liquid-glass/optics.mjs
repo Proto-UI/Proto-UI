@@ -28,17 +28,17 @@ export function measures(variant, side) {
     zone: Math.min(k['lens-zone-max'], k[`lens-zone-${variant}`] * side),
     reach: Math.min(k['lens-reach-max'], k[`lens-reach-${variant}`] * side),
     blur:
-      variant === 'clear'
-        ? k['blur-clear']
+      variant !== 'regular'
+        ? k[`blur-${variant}`]
         : mix(
             k['blur-regular-small'],
             k['blur-regular-large'],
             between(side, k['blur-side-small'], k['blur-side-large'])
           ),
-    wideBlur: variant === 'clear' ? 0 : k['wide-blur'] * side,
+    wideBlur: variant !== 'regular' ? 0 : k['wide-blur'] * side,
     /** Space that the shadow paints outside the shape. */
     outside:
-      variant === 'clear'
+      variant !== 'regular'
         ? { top: 0, side: 0, bottom: 0 }
         : {
             top: k['shadow-grow'] + 3 * k['shadow-blur'] - k['shadow-down'],
@@ -59,11 +59,86 @@ export function shift({ zone, reach }, depth) {
  * edge, `place` the distance from the centre of the shape, `size` its width and height.
  */
 export function direction(variant, inward, place, size) {
-  if (variant === 'clear' || Math.min(size.width, size.height) < k['turn-side']) return inward;
+  if (variant !== 'regular' || Math.min(size.width, size.height) < k['turn-side']) return inward;
   const x = inward.x - (k['lens-pull'] * place.x) / (size.width / 2);
   const y = inward.y - (k['lens-pull'] * place.y) / (size.height / 2);
   const length = Math.hypot(x, y) || 1;
   return { x: x / length, y: y / length };
+}
+
+/** Depth below the edge of a rounded box and the unit direction inward from there. */
+export function edge({ width, height, radius }, { x, y }) {
+  const across = Math.abs(x) - (width / 2 - radius);
+  const down = Math.abs(y) - (height / 2 - radius);
+  const [toX, toY] = [x < 0 ? 1 : -1, y < 0 ? 1 : -1];
+  if (across > 0 && down > 0) {
+    const length = Math.hypot(across, down);
+    return { depth: radius - length, x: (toX * across) / length, y: (toY * down) / length };
+  }
+  return across > down
+    ? { depth: radius - across, x: toX, y: 0 }
+    : { depth: radius - down, x: 0, y: toY };
+}
+
+/** A blurred rounded box as a formula, from 0 to 1: a soft step over the depth, moved where the edge is round. */
+export function softBox(size, { x, y }, sigma, down) {
+  const across = Math.max(Math.abs(x) - (size.width / 2 - size.radius), 0);
+  const along = Math.max(Math.abs(y - down) - (size.height / 2 - size.radius), 0);
+  const length = Math.hypot(across, along);
+  const depth =
+    size.radius - length - (across > 0 ? (sigma * sigma) / (2 * Math.max(length, sigma)) : 0);
+  return 1 / (1 + Math.exp((-1.7 * depth) / sigma));
+}
+
+/**
+ * The lens: glass of a control under a finger. The backdrop stays sharp and is bent only at the edge,
+ * where red and blue part. `sharp` and `soft` give the backdrop and its blur at a place, which counts
+ * from the centre of the shape. The look is the same in both schemes, and the rim is part of it.
+ */
+export function lens(size, place, sharp, soft) {
+  const side = Math.min(size.width, size.height);
+  const sizes = measures('lens', side);
+  const { depth, ...inward } = edge(size, place);
+  const inside = Math.max(depth, 0);
+  const from = (part) => {
+    const share = part * k['lens-split'] * clamp(1 - inside / sizes.zone) ** k['lens-split-fall'];
+    const at = {
+      x: place.x + (share * place.y * size.width) / size.height,
+      y: place.y + (share * place.x * size.height) / size.width,
+    };
+    const { depth: below, ...to } = edge(size, at);
+    const way = shift(sizes, Math.max(below, 0));
+    return [at.x * k['lens-zoom'] + to.x * way, at.y * k['lens-zoom'] + to.y * way];
+  };
+  const softness = clamp(k['lens-soft'] * (1 - inside / (k['lens-soft-zone'] * side)));
+  const local = [1, 0, -1].map((part, channel) =>
+    mix(sharp(...from(part))[channel], soft(...from(part))[channel], softness)
+  );
+  const near = luma(local);
+  const dim =
+    1 -
+    k['lens-inner'] *
+      (1 - softBox(size, place, k['lens-inner-blur'] * side, k['lens-inner-down'] * side));
+  let glass = local.map(
+    (channel) =>
+      clamp(k['lens-lift'] + k['lens-luma'] * near + k['lens-chroma'] * (channel - near)) * dim
+  );
+  const behind = soft(...from(0));
+  const turn = (k['rim-angle'] * Math.PI) / 180;
+  const facing = -(inward.x * Math.cos(turn) + inward.y * Math.sin(turn));
+  for (const [name, faces] of [
+    ['dark', -facing],
+    ['light', facing + k['lens-rim-shift']],
+  ]) {
+    const of = (part) => k[`lens-rim-${name}${part}`];
+    const strength = clamp(clamp(faces) * clamp(1 - inside / of('-width')) * of(''));
+    const tone = of('-lift') + of('-luma') * luma(behind);
+    glass = glass.map((channel, index) => {
+      const light = tone + of('-gain') * behind[index];
+      return mix(channel, name === 'light' ? clamp(light) : light, strength);
+    });
+  }
+  return glass.map((channel) => clamp(channel));
 }
 
 /** Whether small glass has the look of the other scheme. `average` is the mean luma of the backdrop under the shape, widened on all sides by `small-margin`. */

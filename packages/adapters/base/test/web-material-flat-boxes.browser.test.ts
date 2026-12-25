@@ -20,6 +20,8 @@ const PAGE = `<!doctype html><style>
     background: linear-gradient(to bottom right, rgb(14 165 233 / 0.6), rgb(99 102 241 / 0.1) 30%, rgb(217 70 239 / 0.7)) }
   .cut { position: absolute; left: 100px; top: 84px; width: 50px; height: 30px; overflow: hidden; border-radius: 12px }
   .cut div { width: 90px; height: 60px; background: rgb(200 0 80 / 0.6) }
+  .panel { background: #fff; border: 0; color: #000; inset: 30px 40px }
+  .panel .fill { opacity: 1 }
   .knob { position: absolute; left: 81px; top: -13px; width: 58px; height: 38px; border-radius: 19px }
 </style><body><div class="scope"><canvas></canvas><div class="card"><div class="shade"></div><div class="near"></div><div class="cut"><div></div></div>
   <div class="rail"><div class="fill"></div><div class="knob"></div></div><div class="late"></div>
@@ -57,7 +59,7 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
               context.fillRect(x, 0, 40, height);
             }
           });
-        const place = material.inspectCanvasBackdrop(knob, lease.current(), 30);
+        const place = material.inspectCanvasBackdrop(knob, lease.current(), 30, true);
         if (!place.valid) return { reason: place.reason as string };
         const { limit, area, boxes, covered } = place;
         const { pixels, ...picture } = material.composeFlatBackdrop(
@@ -146,6 +148,122 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
       expect([box, (await compare()).reason]).toEqual([box, reason]);
       await sheet.evaluate((element) => (element as HTMLElement).remove());
     }
+    // One other glass under the knob: its finished picture belongs to the backdrop.
+    await page.setContent(PAGE.replaceAll('class="shade"', 'class="shade" hidden'));
+    const glass = await page.evaluate(async () => {
+      const material = (window as any).material;
+      delete (window as any).lease;
+      const find = (name: string) => document.querySelector<HTMLElement>(name)!;
+      const [scope, card, knob] = [find('.scope'), find('.card'), find('.knob')];
+      card.querySelector('p')!.remove();
+      card.classList.add('panel');
+      const source = ((window as any).lease = material.createCanvasBackdropLease(
+        scope,
+        find('canvas')
+      ));
+      const draw = (turn: number) =>
+        source.draw((context: CanvasRenderingContext2D, width: number, height: number) => {
+          for (let x = 0; x < width; x += 40) {
+            context.fillStyle = `hsl(${x + turn} 80% 60%)`;
+            context.fillRect(x, 0, 40, height);
+          }
+        });
+      draw(0);
+      const tokens = ['bg-background', 'text-foreground'];
+      const sinkOf = (host: HTMLElement) => {
+        const sink = material.createWebMaterialSink(
+          host,
+          {
+            queueStyle() {},
+            requestFlush: () => host.setAttribute('data-pui-style', tokens.join(' ')),
+          },
+          {
+            source,
+            palette: {
+              current: () => ({
+                revision: 1,
+                scheme: 'light',
+                colors: { background: '#ffffff', foreground: '#000000' },
+              }),
+              subscribe: () => () => {},
+            },
+            preferences: {
+              current: () => ({
+                reducedMotion: 'no-preference',
+                reducedTransparency: 'no-preference',
+                contrast: 'no-preference',
+                forcedColors: 'none',
+              }),
+              subscribe: () => () => {},
+            },
+          }
+        );
+        let revision = 0;
+        return (variant: string) =>
+          sink.commit({
+            view: 1,
+            revision: ++revision,
+            style: { kind: 'tw', tokens },
+            material: {
+              slot: {
+                version: 2,
+                shape: { kind: 'rounded-rect', geometry: 'style' },
+                source: { kind: 'in-app-backdrop' },
+                fallback: { fill: 'style', foreground: 'style' },
+              },
+              candidates: [{ intent: 'liquid-glass', variant }],
+            },
+          });
+      };
+      const wait = () => new Promise((done) => setTimeout(done, 400));
+      sinkOf(card)('regular');
+      await wait();
+      (window as any).ask = sinkOf(knob);
+      (window as any).draw = draw;
+      return card.dataset.materialReason;
+    });
+    expect(glass).toBe('rendered');
+    const refracted = await compare();
+    expect(refracted.mean).toBeLessThan(0.6);
+    expect(refracted.wrong).toBeLessThan(0.002);
+    const layers = await page.evaluate(async () => {
+      const [card, knob, fill] = ['.card', '.knob', '.fill'].map(
+        (name) => document.querySelector<HTMLElement>(name)!
+      );
+      const wait = () => new Promise((done) => setTimeout(done, 400));
+      (window as any).ask('lens');
+      await wait();
+      const first = knob!.style.backgroundImage;
+      // The card is drawn again over another scene. The lens follows and stays glass all the while.
+      const states = new Set<string>();
+      const watch = setInterval(() => states.add(knob!.dataset.materialQuality!), 4);
+      (window as any).draw(120);
+      await wait();
+      clearInterval(watch);
+      const followed = knob!.style.backgroundImage !== first;
+      // A card that is opaque again is a flat box.
+      card!.dataset.materialQuality = 'opaque-fallback';
+      fill!.dataset.materialIntent = 'liquid-glass';
+      const third = (window as any).material.inspectCanvasBackdrop(
+        knob,
+        (window as any).lease.current(),
+        5,
+        true
+      ).reason;
+      delete fill!.dataset.materialIntent;
+      card!.dataset.materialQuality = 'self-optical';
+      (window as any).ask('regular');
+      await wait();
+      return { followed, states: [...states], third, steady: knob!.dataset.materialReason };
+    });
+    expect(layers).toEqual({
+      followed: true,
+      states: ['self-optical'],
+      third: 'source-overlapping-content',
+      steady: 'source-painted-ancestor',
+    });
+    await page.setContent(PAGE);
+    await change('.card', 'background: #fff');
     // Text and other glass under the knob.
     for (const change of ['text', 'glass'] as const) {
       const reason = await page.evaluate((change) => {

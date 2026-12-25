@@ -25,8 +25,18 @@ const shapes = [
   { x: 40, y: 60, width: 240, height: 56, radius: 28, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'regular' },
   { x: 40, y: 40, width: 240, height: 120, radius: 24, variant: 'clear' },
+  { x: 60, y: 60, width: 58, height: 37, radius: 18.5, variant: 'lens' },
+  { x: 60, y: 60, width: 37, height: 58, radius: 18.5, variant: 'lens' },
   { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0, 0.533, 1] },
-  { x: 40, y: 60, width: 91, height: 50, radius: 25, variant: 'regular', tint: [0.204, 0.78, 0.349] },
+  {
+    x: 40,
+    y: 60,
+    width: 91,
+    height: 50,
+    radius: 25,
+    variant: 'regular',
+    tint: [0.204, 0.78, 0.349],
+  },
 ] as const;
 
 it('draws the pixels of the optical model and computes a blur once', async () => {
@@ -86,8 +96,8 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
         scale,
       }
     );
-    // Small, large and clear glass need a blur each, and only large regular glass a wide one.
-    expect(drawn.counts).toMatchObject({ blurs: 4, paints: 2 * frames.length });
+    // Small, large and clear glass and the lens need a blur each, and large regular glass a wide one.
+    expect(drawn.counts).toMatchObject({ blurs: 5, paints: 2 * frames.length });
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
       const expected = reference({ ...frame, scene, scale });
