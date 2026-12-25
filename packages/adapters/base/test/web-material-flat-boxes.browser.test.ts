@@ -135,6 +135,17 @@ it('draws the flat boxes under the glass as the browser paints them, and refuses
     await change('.rail', 'background: conic-gradient(red, blue)');
     expect((await compare()).reason).toBe('source-painted-ancestor');
     await change('.rail', '');
+    // Generated boxes have no place that can be asked for, so they are not drawn.
+    for (const [box, reason] of [
+      ['.fill', 'source-authored-pseudo-unavailable'],
+      ['.rail', 'source-painted-ancestor-pseudo'],
+    ] as const) {
+      const sheet = await page.addStyleTag({
+        content: `${box}::after { content: ''; position: absolute; inset: 0; background: red }`,
+      });
+      expect([box, (await compare()).reason]).toEqual([box, reason]);
+      await sheet.evaluate((element) => (element as HTMLElement).remove());
+    }
     // Text and other glass under the knob.
     for (const change of ['text', 'glass'] as const) {
       const reason = await page.evaluate((change) => {
