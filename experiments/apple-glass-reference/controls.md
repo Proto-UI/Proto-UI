@@ -33,7 +33,7 @@ Change a number only with a new capture, and write down which one.
 | Popover | radius 27, with an arrow; its shadow is wider and darker than that of a menu |
 | Alert | 320 wide, radius 34, flat grey buttons 48 high in medium weight, 16 from the edge, 8 apart |
 | Sheet | 8 from the edges; radius 37 at the top, 40 at the bottom |
-| Text field | 34 high, radius 5, text 7 from the edge, 17 regular; border one pixel at 3x, `#cccccc`, dark `#333333`; fill white, dark black; disabled `#fafafa`, dark `#050505`, with the same text |
+| Text field, old style with a border | 34 high, radius 5, text 7 from the edge, 17 regular; border one pixel at 3x, `#cccccc`, dark `#333333`; fill white, dark black; disabled `#fafafa`, dark `#050505`, with the same text |
 | Stepper | capsule 94 × 32, `#eeeeef`, dark `#121213`, on a dark form row `#2c2c2f`; divider 1 × 24 |
 | Grouped form | page `#f2f2f7`, dark black; card 16 from the sides, radius 26, white, dark `#1c1c1e`; rows 52; dividers `#e8e8e8`, dark `#38383b`, 16 from both sides of the card |
 | Page behind alert and sheet | 80 % of its brightness in light, 52 % in dark; the glass shows this darker page |
@@ -47,6 +47,74 @@ Change a number only with a new capture, and write down which one.
 The red text of a menu row is mixed with what is behind the glass; see [Menu rows](#menu-rows). The red of a filled button is `#ff383c`, measured without loss.
 
 White on the normal primary colour has a contrast of about 3.5:1. That is Apple's choice. It does not meet WCAG AA for normal text, so a page that asks for more contrast gets the stronger colour.
+
+## The parts as apps use them
+
+Captures `styles`, run 51716890056: stock parts of SwiftUI, UIKit and AppKit without any styling, light and dark. iOS 26.2 is the simulator at 3 pixels per point. macOS 26.7 is a hosted machine at 1 pixel per point, so its sizes are good to 1 pt. Sizes are in pt. Text is 17 on iOS and 13 on macOS where nothing else is said.
+
+### Forms and fields
+
+| Part | iOS | macOS |
+| --- | --- | --- |
+| Grouped form | card 16 from the sides, radius 26, rows 52, text 16 inside | card 20 from the sides, radius 12, rows 37, text 10 inside |
+| Colours | page `#f2f2f7`, card white; dark black and `#1c1c1e` | page white, card `#f7f7f7`; dark `#1e1e1e` and `#252525` |
+| Divider | 1 high, 16 from both sides, `#e8e8e8`, dark `#38383b` | 1 high, 10 from both sides, `#ebebeb`, dark `#2f2f2f` |
+| Header and footer | outside the card; header semibold grey, footer 13 grey | outside the card; header bold black, footer small grey |
+| Field in a row | no box, no border; the placeholder is the label | no box, no border; label at the start, value at the end |
+| Field alone | on the glass of an alert: capsule 48 high, `#767680` at 12 %, text 15 inside | 24 high with a hairline of `#f3f3f3` on white, dark `#282828` on `#1e1e1e` |
+| Placeholder | `#3c3c43` at 30 % | grey |
+| Focus | only the blue caret | a row shows only the caret; a field alone gets a blue ring about 4 wide |
+| Invalid | the field does not change; the footer turns `#ff383c` | the system has no such state |
+| Disabled | buttons, switch and slider fade; text fields and stepper do not | the text fades, the hairline stays |
+| Search | glass capsule 48 high, a round glass X of 48 beside it, 12 apart; suggestions are blue rows of 52 | in a toolbar a glass capsule 36 high and 240 wide; in a window like a field, but a capsule |
+| One-time code | one normal field, no separate boxes | not captured |
+
+### Choices
+
+| Part | iOS | macOS |
+| --- | --- | --- |
+| One setting | switch in a row | switch 36 × 16 in a grouped form, otherwise a checkbox |
+| Checkbox, radio | do not exist | 16 wide, no border, `#e6e6e6` when off, blue with a white mark when on |
+| Several of a list | blue tick at the end of the row; in edit mode a round mark of 22 in front and a grey row | rows with a blue fill |
+| One of a list | grey value with a small double arrow at the end of the row | the same with the arrow in a grey circle; alone a grey button 24 high |
+| Segmented control | see the table above | 24 high, radius 6, selected part blue |
+| Disclosure | not captured yet | a small arrow in front of the label, no box |
+| Date | a wheel in a card, the chosen line on a grey band about 30 high | a field with a stepper; a small calendar with a grey square for the chosen day |
+
+### Buttons
+
+| Part | iOS | macOS |
+| --- | --- | --- |
+| Heights | 28, 34, 50, all capsules | 13, 20, 24 as rounded rectangles, 28 and 36 as capsules; radius 6 at 24 |
+| Quiet | fill `#e9e9eb`, dark `#262629`, blue label | fill `#ececec`, black label |
+| Main | fill `#0088ff`, dark `#0091ff`, white label | fill `#007aff`, white label |
+| Delete | the quiet fill with a red label | the quiet fill with a black label; only in alerts pale red, see below |
+
+### Layers above the page
+
+| Part | iOS | macOS |
+| --- | --- | --- |
+| Alert | 320 wide, radius 34, no icon | 260 wide, radius about 26, no icon |
+| Its text | left, 30 inside: title 17 semibold, text 15 at 60 %, first line 22 below the edge | left, 22 inside: title 13 bold, text 13 in the same black |
+| Its buttons | 48 high, 16 from the edges, 8 apart; three are stacked, Cancel last | 28 high, 16 from the edges, 8 apart; three are stacked, 6 apart, Cancel last |
+| Their colours | all `#767680` at 12 %, the main one too; Delete has red text | main blue, Cancel grey, Delete `#f5c3c4` with `#ff383c`, dark `#4f2020` with `#f01e14` |
+| Dialog with actions | a popover at its source, 240 wide, buttons 208 × 48, title centred; no Cancel, the page is not darkened | looks like an alert with a centred title; has Cancel |
+| Sheet | half height: glass, 8 from the edges; full height: solid page colour, 47 from the top. X and blue tick, both round and 44 wide, title between them | solid, radius about 24, title above, bar below with Cancel and the blue button at the end, 24 high |
+| Popover with a form | card inside, 16 from the edge; from a toolbar button without an arrow | an arrow, fields without a card, 16 inside |
+| Menu | see [Menu rows](#menu-rows) | rows 24, 5 above and below, one column of icons, tick in front of the icon, blue under the pointer |
+| Tooltip | does not exist | 18 high, square corners, small text, no glass |
+
+### Lists and progress
+
+| Part | iOS | macOS |
+| --- | --- | --- |
+| Plain list | rows 52, no card, divider from the text to the edge | rows 24, divider in the whole width |
+| Table | does not exist | header 28 with small text, rows 24, every second row grey with radius 5 to 6, chosen row blue |
+| Sidebar | not captured | glass panel 8 from the window edge, rows 32, chosen row grey |
+| Progress bar | 4 high, no border | 6 or 8 high, no border |
+| Empty page | large grey icon, bold title, grey text, blue text button, all centred | not captured |
+
+On macOS the alert, popover, menu, sidebar and toolbar are glass. The sheet and the tooltip are not.
 
 ## Menu rows
 
@@ -291,4 +359,4 @@ The recording has only about ten different frames per second during these moveme
 
 - Fits for the switch, slider, segmented control, menu, popover, alert and sheet. The gestures are recorded.
 - A menu over a complex background, and a menu row under a finger.
-- A focused or invalid text field, the calendar and progress.
+- The calendar.
