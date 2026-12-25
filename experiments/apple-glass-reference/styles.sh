@@ -1,7 +1,7 @@
 #!/bin/bash
 # The set "styles", sourced by capture.sh: the parts of iOS as apps use them, each page with its view tree.
 # PAGES names the pages to take; without it, all of them.
-all="fields focus error disabled pickers dates wheel buttons search alert-1 alert-2 alert-3 alert-field dialog
+all="fields focus error disabled pickers dates wheel buttons toggles search alert-1 alert-2 alert-3 alert-field dialog
   sheet-medium sheet-large popover progress checklist select plain empty code touch"
 pages=${PAGES:-$all}
 
