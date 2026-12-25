@@ -37,7 +37,7 @@ const toggleGroupRoot = definePrototype({
       const selected = read.get(scope);
       return selected === 'inherit' ? 'nova' : selected;
     });
-    const spacing = def.derive<0 | 1 | 2>('toggleGroupVisualSpacing', (read) => {
+    const spacing = def.derive<number>('toggleGroupVisualSpacing', (read) => {
       const raw = read.get(props.spacing);
       if (raw.kind === 'present' && (raw.value === 0 || raw.value === 1 || raw.value === 2))
         return raw.value;

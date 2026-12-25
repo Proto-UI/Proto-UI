@@ -85,6 +85,7 @@ export function storedCapabilityOp(
   if (e.cap === 'list') {
     if (e.op === 'contains')
       return { e: rCall('p::list_contains', [bor(a[0]!), bor(a[1]!)]), t: 'bool', owned: true };
+    if (e.op === 'copy') return { e: rCall('p::list_copy', [bor(a[0]!)]), t: a[0]!.t, owned: true };
     if (e.op === 'unique')
       return { e: rCall('p::list_unique', [bor(a[0]!)]), t: a[0]!.t, owned: true };
     if (e.op === 'without')

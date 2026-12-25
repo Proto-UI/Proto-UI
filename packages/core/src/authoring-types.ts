@@ -50,6 +50,7 @@ export interface TextOperations {
   fromNumber(value: number): string;
 }
 export interface ListOperations {
+  copy(values: readonly string[]): string[];
   contains(values: readonly string[], item: string): boolean;
   unique(values: readonly string[]): string[];
   without(values: readonly string[], item: string): string[];

@@ -11,7 +11,7 @@ function option(
   const muted = itemDisabled || groupDisabled;
   return {
     kind: 'box',
-    className: 'flex items-center gap-3',
+    className: 'flex items-center gap-2',
     children: [
       {
         kind: 'proto',
@@ -28,8 +28,8 @@ function option(
         associations: { controlLabel: key },
         props: { naming: true, activation: true },
         className: muted
-          ? 'text-sm font-medium leading-none text-muted-foreground cursor-not-allowed'
-          : 'text-sm font-medium leading-none',
+          ? 'text-sm font-medium text-muted-foreground cursor-not-allowed'
+          : 'text-sm font-medium',
         children: [label],
       },
     ],

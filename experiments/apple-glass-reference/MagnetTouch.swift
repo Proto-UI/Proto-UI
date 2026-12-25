@@ -131,4 +131,33 @@ final class MagnetTouch: XCTestCase {
     try pull(app.buttons["Middle"], "toolbar group")
     try pull(app.tabBars.firstMatch, "tab bar", at: 0.3)
   }
+
+  /// The lens of a tab bar: taps on near and far tabs, drags across the tabs at three speeds, and releases
+  /// between two tabs.
+  @MainActor func testTabs() throws {
+    let app = launch("bars")
+    let tabs = ["One", "Two", "Three"].map { app.tabBars.buttons[$0].firstMatch.frame }
+    print("MEASURED tabs \(tabs)")
+    func at(_ place: CGFloat) -> CGPoint {
+      let first = min(Int(place), 1), share = place - CGFloat(first)
+      return CGPoint(x: tabs[first].midX + (tabs[first + 1].midX - tabs[first].midX) * share, y: tabs[0].midY)
+    }
+    for place in [1.0, 2, 0, 2, 1, 0] as [CGFloat] {
+      print("MEASURED tap \(place)")
+      try finger([(point: at(place), time: 0.0), (at(place), 0.06)])
+      Thread.sleep(forTimeInterval: 1.5)
+    }
+    // From, to, seconds for the way, seconds of rest before the finger lifts.
+    for (from, to, time, rest) in [
+      (0, 2, 1.0, 0.8), (2, 0, 0.4, 0.8), (0, 2, 0.2, 0), (2, 0, 1.0, 0), (0, 0.4, 0.5, 0.8), (0, 0.6, 0.5, 0.8),
+      (1, 1.45, 0.5, 0.8), (1, 1.55, 0.5, 0.8), (2, 0.5, 0.6, 0.8), (0, 1.5, 0.3, 0),
+    ] as [(CGFloat, CGFloat, Double, Double)] {
+      print("MEASURED drag \(from) \(to) \(time) \(rest)")
+      // The lens has to be where the drag begins.
+      try finger([(point: at(from), time: 0.0), (at(from), 0.06)])
+      Thread.sleep(forTimeInterval: 1.5)
+      try finger([(point: at(from), time: 0.0), (at(from), 0.4), (at(to), 0.4 + time), (at(to), 0.45 + time + rest)])
+      Thread.sleep(forTimeInterval: 1.5)
+    }
+  }
 }

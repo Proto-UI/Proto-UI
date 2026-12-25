@@ -1,6 +1,6 @@
 ---
 title: 'Liquid Glass Checkbox'
-description: 'A Liquid Glass checkbox over Base Checkbox with optical material tinting, indeterminate state, and readable opaque fallbacks.'
+description: 'The checkbox of macOS: 16 wide, without outline or glass, with a mixed state.'
 ---
 
 import PrototypePreviewer from '@/components/PrototypePreviewer/PrototypePreviewer.astro';
@@ -12,7 +12,7 @@ import { getPrototypeUsage } from '@/components/prototype-usage-catalog';
 
 <DraftProjectionStyle />
 
-Liquid Glass Checkbox pairs a 20px concentric-radius control surface with restrained optical refraction and selection tinting, supporting unchecked, checked, and `indeterminate` (`mixed`) states with high-contrast opaque fallbacks.
+Liquid Glass Checkbox follows the checkbox of macOS: a box of 16 with a radius of 5 and no outline, light grey when empty, blue with a white mark when checked or mixed. Apple draws it without glass, so it has none here. iOS has no checkbox; use Switch for a single setting there.
 
 ## Preview
 
@@ -37,11 +37,11 @@ Consume from the workspace package for Web frameworks, or compile directly to na
   label="Liquid Glass Checkbox usage example"
 />
 
-### Material hierarchy and accessibility
+### Accessibility
 
-- **Optical surface and selection tint**: `material="auto"` requests backdrop refraction where supported and applies a primary fill tint (`tint: 'style-fill'`) when checked or indeterminate. `Indicator` stays passive with no secondary glass layer, avoiding glass-on-glass stacking.
-- **Automatic preference fallbacks**: Reduced transparency, increased contrast, forced colors, and disabled states automatically resolve to readable opaque fills, while reduced motion disables press deformation.
-- **Explicit opaque mode**: Set `material="opaque"` for dense forms or solid panels where translucent material is unnecessary.
+- **Increased contrast**: an empty box gets an outline, a checked one takes a stronger blue.
+- **Not only colour**: the tick and the dash always tell checked from mixed.
+- **Target size**: the box is small. Connect the text with `Label`, as the examples do, so that the whole row can be pressed.
 
 ## Examples
 
@@ -55,20 +55,10 @@ Consume from the workspace package for Web frameworks, or compile directly to na
 
 ### Disabled and read-only
 
-Disabled state uses a distinct muted opaque fill instead of whole-host opacity so boundaries and checkmarks remain legible over colorful backdrops.
+A disabled checkbox fades as a whole, mark included, as on macOS.
 
 <PrototypePreviewer
   demoId="demo-liquid-glass-checkbox-disabled"
-  initialRuntime="wc"
-  runtimes={['wc', 'react', 'vue', 'vue2']}
-/>
-
-### Optical auto vs. opaque
-
-Compare `material="auto"` and `material="opaque"` side by side over a rich backdrop.
-
-<PrototypePreviewer
-  demoId="demo-liquid-glass-checkbox-material"
   initialRuntime="wc"
   runtimes={['wc', 'react', 'vue', 'vue2']}
 />
@@ -96,7 +86,6 @@ Compare `material="auto"` and `material="opaque"` side by side over a rich backd
 <ApiPropsTable
   headers={{ name: 'Prop', type: 'Type', default: 'Default' }}
   rows={[
-    { name: 'material', type: "'auto' | 'opaque'", default: "'auto'" },
     { name: 'checked', type: 'boolean | undefined', default: 'uncontrolled' },
     { name: 'defaultChecked', type: 'boolean', default: 'false' },
     { name: 'indeterminate', type: 'boolean | undefined', default: 'uncontrolled' },
@@ -111,7 +100,7 @@ Compare `material="auto"` and `material="opaque"` side by side over a rich backd
 
 ### Indicator
 
-`Indicator` declares no props and no optical material of its own. It mirrors the enclosing `Root` state and exposes `checked`, `indeterminate`, `isChecked()`, and `isIndeterminate()`.
+`Indicator` declares no props. It mirrors the enclosing `Root` state and exposes `checked`, `indeterminate`, `isChecked()`, and `isIndeterminate()`.
 
 ## References
 

@@ -1,19 +1,13 @@
-import {
-  definePrototype,
-  tw,
-  type SvgFactories,
-  type SvgNode,
-} from '@proto.ui/core/authoring';
+import { definePrototype, tw, type SvgFactories, type SvgNode } from '@proto.ui/core/authoring';
 import { asCheckboxIndicator } from '@proto.ui/prototypes-base/checkbox/indicator/proto';
+import { CHECK_MARK, MIXED_MARK } from '../choice-paint';
 
 type GlyphKind = 'none' | 'checked' | 'indeterminate';
 
-// The 16-unit viewport holds centered 9x8 and 6x2 round-stroke bounds derived
-// from the @2x HIG illustrations.
 const GLYPHS = {
   none: (_svg: SvgFactories): readonly SvgNode[] => [],
-  checked: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: 'M4.5 8 7 11 11.5 5' })],
-  indeterminate: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: 'M6 8h4' })],
+  checked: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: CHECK_MARK })],
+  indeterminate: (svg: SvgFactories): readonly SvgNode[] => [svg.path({ d: MIXED_MARK })],
 };
 
 // Passive indicator: it renders the Root-published checked/mixed marks only.

@@ -32,6 +32,7 @@ export interface TextOperations {
 }
 export declare const text: TextOperations;
 export interface ListOperations {
+  copy(values: readonly string[]): string[];
   contains(values: readonly string[], item: string): boolean;
   unique(values: readonly string[]): string[];
   without(values: readonly string[], item: string): string[];

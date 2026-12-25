@@ -751,11 +751,13 @@ export default definePrototype({
       values: { type: 'string-list', default: ['', 'a', 'b', 'a'], empty: 'fallback' },
       item: { type: 'string', default: 'b', empty: 'fallback' },
     });
+    const copied = def.derive('copied', read => list.copy(read.get(props.values)));
     const unique = def.derive('unique', read => list.unique(read.get(props.values)));
     const without = def.derive('without', read => list.without(read.get(props.values), ''));
     const appended = def.derive('appended', read => list.append(read.get(props.values), read.get(props.item)));
     const taken = def.derive('taken', read => list.take(read.get(props.values), 2));
     const hasItem = def.derive('hasItem', read => list.contains(read.get(props.values), read.get(props.item)));
+    def.expose.state('copied', copied);
     def.expose.state('unique', unique);
     def.expose.state('without', without);
     def.expose.state('appended', appended);
@@ -805,7 +807,7 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
   const ir = produce(LIST_OPERATIONS_SOURCE, 'PortableListOps');
   assert.doesNotThrow(() => validateComponent(ir));
   const serialized = JSON.stringify(ir);
-  for (const op of ['contains', 'unique', 'without', 'append', 'take']) {
+  for (const op of ['copy', 'contains', 'unique', 'without', 'append', 'take']) {
     assert.match(serialized, new RegExp(`"kind":"capOp","cap":"list","op":"${op}"`));
   }
   for (const [target, emit] of Object.entries(ALL_EMITTERS)) {
@@ -813,6 +815,7 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
     assert.ok(code.length > 0, `${target} emitted non-empty output`);
     if (target in WEB_EMITTERS) {
       typecheckNativeModule(code, target);
+      assert.match(code, /\.\.\./, `${target} emits list.copy`);
       assert.match(code, /\.includes\(/, `${target} emits list.contains`);
       assert.match(code, /Array\.from\(new Set\(/, `${target} emits list.unique`);
       assert.match(code, /\.filter\(/, `${target} emits list.without`);
@@ -820,11 +823,13 @@ test('list operations lower to typed capOps and compile cleanly across all 6 for
       assert.match(code, /\.slice\(/, `${target} emits list.take`);
       assert.match(code, /Math\.trunc\(/, `${target} list.take truncates positive counts`);
     } else if (target === 'flutter') {
+      assert.match(code, /protoListCopy/, 'flutter emits protoListCopy');
       assert.match(code, /protoListUnique/, 'flutter emits protoListUnique');
       assert.match(code, /protoListWithout/, 'flutter emits protoListWithout');
       assert.match(code, /protoListAppend/, 'flutter emits protoListAppend');
       assert.match(code, /protoListTake/, 'flutter emits protoListTake');
     } else if (target === 'gpui') {
+      assert.match(code, /p::list_copy/, 'gpui emits p::list_copy');
       assert.match(code, /p::list_contains/, 'gpui emits p::list_contains');
       assert.match(code, /p::list_unique/, 'gpui emits p::list_unique');
       assert.match(code, /p::list_without/, 'gpui emits p::list_without');

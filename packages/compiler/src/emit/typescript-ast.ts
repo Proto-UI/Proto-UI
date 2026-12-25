@@ -348,6 +348,7 @@ const expressions: Record<string, (args: readonly ts.Expression[]) => ts.Express
   },
   'text.fromNumber': ([value]) => call(identifier('String'), [value!]),
   'list.contains': ([values, item]) => call(member(values!, 'includes'), [item!]),
+  'list.copy': ([values]) => f.createArrayLiteralExpression([f.createSpreadElement(values!)]),
   'list.unique': ([values]) =>
     call(member(identifier('Array'), 'from'), [
       f.createNewExpression(identifier('Set'), undefined, [values!]),
