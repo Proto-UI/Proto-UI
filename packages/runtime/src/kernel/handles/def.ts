@@ -216,6 +216,9 @@ export const createDefHandle = <P extends PropsBaseType, E = Record<string, unkn
           };
         },
       },
+      motion: {
+        declareRoot: () => feedback.motion.declareRoot(),
+      },
       style: {
         declareDecoration: () => {
           ensureSetup('def.feedback.style.declareDecoration');
