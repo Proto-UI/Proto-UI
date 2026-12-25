@@ -229,6 +229,9 @@ it('lets the motion of the layer end the leave, and turns back on the way', asyn
       for (const step of waiting.splice(0)) step();
       await flush();
     }
+    // The end of a phase enters the part as a delay of 0 ms.
+    await new Promise((resolve) => setTimeout(resolve));
+    await flush();
   };
   phases.length = 0;
   const panel = document.createElement(fading.name);
