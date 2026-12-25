@@ -278,6 +278,9 @@ final class ProtoContextProvider<K, T> extends InheritedWidget {
       !identical(old.token, token) || !spec.same(old.snapshot, snapshot);
 }
 
+final Expando<String> _partIds = Expando<String>('proto.partId');
+int _partSerial = 0;
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -290,6 +293,16 @@ final class ProtoParts<T extends Object> {
   void join(BuildContext at, T part, {String? Function()? key}) =>
       _members[part] = (at: at, key: key);
   void leave(T part) => _members.remove(part);
+
+  /// The stable identity of a joined [part], or empty when it is not mounted here.
+  String idOfSelf(T part) {
+    if (!_members.containsKey(part)) return '';
+    final known = _partIds[part];
+    if (known != null) return known;
+    final id = 'pui-part-${++_partSerial}';
+    _partIds[part] = id;
+    return id;
+  }
 
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
   /// building has moved the widgets, and not yet the elements.

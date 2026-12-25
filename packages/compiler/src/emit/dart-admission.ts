@@ -38,6 +38,7 @@ const OPERATIONS = new Set([
   'anatomy.whereIn',
   'anatomy.indexOfState',
   'anatomy.indexOfSelf',
+  'anatomy.idOfSelf',
   'anatomy.values',
 ]);
 

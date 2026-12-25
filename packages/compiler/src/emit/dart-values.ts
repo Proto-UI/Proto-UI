@@ -52,6 +52,8 @@ export interface DartHost {
   /** The member that holds a role, or the role this body joined as. */
   role?(family: string, role?: string): string;
   self?(family: string): Expr;
+  /** The stable identity of the object this body joined in [family], or empty when absent. */
+  idOfSelf?(family: string): Expr;
   /** A support library symbol; the host imports the library once one is used. */
   support(name: string): string;
   /** Whether the state object is still alive, read by the dispatcher of a serialized body. */

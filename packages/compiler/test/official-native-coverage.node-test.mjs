@@ -259,6 +259,10 @@ const targets = {
         `${library}/scroll-area/root`,
         `${library}/scroll-area/scrollbar`,
       ]),
+      ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
+        `${library}/toggle-group/item`,
+        `${library}/toolbar/button`,
+      ]),
       ...['base', 'brutalist', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/collapsible/trigger`,
         `${library}/scroll-area/thumb`,
