@@ -4,7 +4,7 @@ import type {
 } from '@proto.ui/prototypes-base/number-field';
 import { definePrototype } from '@proto.ui/core';
 import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field';
-import { setupFieldPaint } from '../field-paint';
+import { fieldsetRow, setupFieldPaint } from '../field-paint';
 export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
   name: 'liquid-glass-number-field-input',
   modules: asNumberFieldInput.modules,
@@ -13,7 +13,7 @@ export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
     const state = inherited.stateHandles!;
     setupFieldPaint(
       def,
-      { focus: state.focusVisible, disabled: state.disabled },
+      { focus: state.focusVisible, disabled: state.disabled, row: fieldsetRow(def) },
       'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
     );
     return inherited.render;

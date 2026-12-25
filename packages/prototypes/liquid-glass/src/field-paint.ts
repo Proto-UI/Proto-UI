@@ -19,6 +19,7 @@ export function fieldsetRow(def: DefHandle<any, any>): State<boolean> {
   def.context.trySubscribe(FIELDSET_ROWS, sync);
   def.lifecycle.onCreated(sync);
   def.lifecycle.onMounted(sync);
+  def.lifecycle.onUpdated(sync);
   return row;
 }
 

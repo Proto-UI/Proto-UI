@@ -11,12 +11,16 @@ export default definePrototype<FormFieldProps, FormFieldExposes>({
     const inherited = asFormField();
     const field = inherited.getAsHookHandle?.('as-field-root');
     if (!field) throw new Error('[liquid-glass-form-field] Base FieldRoot handle required.');
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col gap-2 text-foreground'));
+    def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
     def.rule({
       when: (w) => w.state(field.stateHandles!.invalid).eq(true),
       intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
     });
     const row = fieldsetRow(def);
+    def.rule({
+      when: (w) => w.state(row).eq(false),
+      intent: (i) => i.feedback.style.use(tw('gap-2')),
+    });
     def.rule({
       when: (w) => w.state(row).eq(true),
       intent: (i) => i.feedback.style.use(tw(ROW)),
