@@ -4,12 +4,10 @@ import {
   definePrototype,
   type ActionContext,
   type AsHook,
-  type OrderedParts,
 } from '@proto.ui/core/authoring';
 import {
   TOGGLE_GROUP_CONTEXT,
   TOGGLE_GROUP_FAMILY,
-  type ToggleGroupFamily,
   type ToggleGroupOrientation,
 } from './shared';
 import type { ToggleGroupIndicatorHookResult } from './types';
@@ -32,13 +30,10 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
       });
       const context = def.context.consumeOptional(TOGGLE_GROUP_CONTEXT);
 
-      const place = (
-        run: ActionContext,
-        items: OrderedParts<ToggleGroupFamily['item']>,
-        chosen: boolean
-      ) => {
+      const place = (run: ActionContext, chosen: boolean) => {
         const group = run.get(context);
         if (group.kind !== 'some') return;
+        const items = run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item');
         const selected = items.whereIn('value', group.value.value);
         const index = selected.length === 1 ? items.indexOfId(selected.at(0).id()) : -1;
         run.set(orientation, group.value.orientation);
@@ -49,17 +44,11 @@ export const asToggleGroupIndicator: AsHook<ToggleGroupIndicatorHookResult> =
         run.set(extent, 100 / items.length);
         run.set(offset, (100 * index) / items.length);
       };
-      const follow = def.action('followSelection', (run) =>
-        place(run, run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item'), true)
-      );
+      const follow = def.action('followSelection', (run) => place(run, true));
       def.observe(context, follow);
-      const settle = def.action('settle', (run) =>
-        place(run, run.anatomy.order.partsOf(TOGGLE_GROUP_FAMILY, 'item'), false)
-      );
+      const settle = def.action('settle', (run) => place(run, false));
       def.lifecycle.onCreated(settle);
-      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', (run, items) =>
-        place(run, items, false)
-      );
+      def.anatomy.subscribeParts(TOGGLE_GROUP_FAMILY, 'item', settle);
 
       asAccessible().tree({ hidden: true });
 

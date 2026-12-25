@@ -156,6 +156,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     compiles: gpui,
     rejects: {
@@ -192,6 +193,7 @@ const targets = {
       'liquid-glass/select/surface motion',
       'liquid-glass/switch/thumb motion',
       'liquid-glass/toggle/toggle motion',
+      'liquid-glass/toggle-group/indicator motion',
     ],
     rejects: {
       'host-lowering': [
