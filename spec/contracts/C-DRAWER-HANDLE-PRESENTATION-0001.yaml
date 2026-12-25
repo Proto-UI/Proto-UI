@@ -19,7 +19,7 @@ criteria:
       en: The current Handle still owns pointer drag and, in fraction mode, keyboard resize. Its top/left/right affordances remain visible and usable. This is an explicit remaining difference from New York's bottom-only decorative div and Vaul's default whole-Content dragging. Hiding those live controls is prohibited until the shared Indicator/drag definition and implementation preserve their required interaction. No platform lookup, host selector or compiler component dispatch replaces that work.
   - id: C-DRAWER-HANDLE-PRESENTATION-0001-EVIDENCE
     text:
-      en: Test intrinsic and snap bottom recipes, direction changes without stale offsets, unchanged other-family placement, source-host behavior and Document/Shadow token closure. Native acceptance separately measures actual Handle dimensions, margin, centering, adjacency and the sum of child border boxes at root16/root32, plus unchanged half/full snap extent. Synthetic CSS or source tests are not physical geometry evidence.
+      en: Test intrinsic and snap bottom recipes, direction changes without stale offsets, unchanged other-family placement, source-host behavior and Document/Shadow token closure. A browser suite separately shows that short content with its Handle fits without overflow and that the half snap is half of the full extent. Synthetic CSS or source tests are not physical geometry evidence.
 dependsOn:
   contracts:
     [

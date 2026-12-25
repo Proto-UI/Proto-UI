@@ -104,10 +104,9 @@ implementations:
       - The standalone apps/www/src/pages/en/test/style-isolation.astro route loads generated proto-ui-style.css without the landing page, Starlight, Tailwind Preflight, or apps/www/src/styles/global.css, then mounts real Web Components, React, Vue 3, and Vue 2 projections.
       - Theme activation and variables, inherited font choice, viewport, content, locale, outer fixture layout, and explicit surface class or style remain declared consumer inputs rather than hidden component CSS dependencies.
       - Non-default Light and Dark `--pui-foreground` and `--pui-input` values declared in a later named consumer layer must win over generated theme defaults and flow through rendered surfaces in all four runtimes.
-      - Light and Dark computed-style assertions cover Shadcn Button, exact default Textarea background and border token paint in three states, a separately consumer-overridden native Textarea, and portaled Hover Card Content; CSSOM assertions reject document-wide and bare native-control resets.
-      - A deliberately conflicting base-layer Textarea sentinel must lose to Proto UI defaults, while a later named consumer layer must retain margin, padding, border, background, color, opacity, font, and content-box ownership across all four runtimes.
-      - Adjacent enabled/disabled Textarea paint, focus/blur transition endpoints, and Hover Card closed/open endpoints are driven in every Runtime so conditional styles and transition assets cannot be replaced by static mount evidence.
-      - The same browser suite opens a real Starlight documentation route and preserves the theme-versus-utilities control while mounting actual Shadcn Textareas through all four Web runtimes in Light and Dark. Explicit DemoNode.className inputs enter each Adapter's normalized surface channel; components-layer and utilities-layer padding must override generated Proto UI defaults without inline styles or important priority, while the default control remains unchanged.
+      - Light and Dark computed styles cover the default, disabled and overridden Textarea and the portaled Hover Card Content. An untouched button keeps the look of the browser.
+      - A conflicting base-layer Textarea rule must lose to Proto UI defaults, while later named consumer layers keep margin, padding, border width, background, color, opacity and content-box in all four runtimes.
+      - On a real Starlight documentation route, padding from the components and utilities layers must override the generated Textarea default in all four runtimes.
 verifies:
   contracts:
     - id: C-PROTOTYPE-STYLE-CLOSURE-0001

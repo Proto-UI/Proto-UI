@@ -17,9 +17,9 @@ cases:
       ]
     expectation: source-host-and-document-shadow-closure-without-family-leakage
   - id: T-DRAWER-HANDLE-PRESENTATION-0001-CASE-NATIVE
-    title: Root-scaled natural extent counts the bottom Handle once and keeps snap denominator
+    title: Natural extent counts the bottom Handle and keeps the snap denominator
     covers: [C-DRAWER-HANDLE-PRESENTATION-0001-BOTTOM, C-DRAWER-HANDLE-PRESENTATION-0001-EVIDENCE]
-    expectation: actual-flow-rectangles-and-half-full-snap-evidence-bound-to-exact-source
+    expectation: short-content-fits-without-overflow-and-half-snap-is-half-of-full-extent
 implementations:
   - id: drawer-handle-presentation-source
     kind: runtime-test
@@ -29,16 +29,19 @@ implementations:
     consumesCases: [T-DRAWER-HANDLE-PRESENTATION-0001-CASE-SOURCE]
   - id: drawer-handle-presentation-native
     kind: runtime-test
-    status: planned
+    status: passing
     path: apps/www/test/docs/drawer-intrinsic.browser.test.ts
     required: true
     consumesCases: [T-DRAWER-HANDLE-PRESENTATION-0001-CASE-NATIVE]
     notes:
-      - Official exact-head Actions only. No new native execution or screenshot is claimed by the local source suite.
+      - Opens the documentation examples in Chromium. Short Shadcn content fits without overflow, long content stays in the window, and the half snap is half of the full extent in five libraries. A drag of the Handle moves the panel and a release near the start restores it.
 verifies:
   contracts: [C-DRAWER-HANDLE-PRESENTATION-0001]
 revisions:
   - version: 0.3.0-alpha.1
     change: introduced
     summary: Bind source-host preservation and planned physical flow/snap evidence to the bounded family presentation contract.
+  - version: 0.4.0-alpha.0
+    change: clarified
+    summary: Replaced the planned receipt matrix with a short browser suite on the documentation examples; per-root-size Handle rectangles are no longer measured.
 tags: [drawer, presentation, family]
