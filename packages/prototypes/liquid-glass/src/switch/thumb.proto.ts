@@ -1,9 +1,11 @@
-import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { definePrototype, delay, tw } from '@proto.ui/core/authoring';
 import { asSwitchThumb } from '@proto.ui/prototypes-base/switch/thumb/proto';
 
 // Held, the knob is glass of 58 x 38 about the same middle. The springs are fitted to the layers of
 // the iOS 26.2 simulator, as those of the slider's knob are.
 const HELD_SCALE = 1.58;
+// Apple's knob stays glass for this long after the lift, so that a quick tap shows it too.
+const LINGER_MS = 100;
 const PRESS = { response: 0.25, damping: 0.58 };
 const RELEASE = { response: 0.5, damping: 0.69 };
 const FADE = { in: { response: 0.26, damping: 0.6 }, out: { response: 0.5, damping: 0.7 } };
@@ -30,7 +32,7 @@ const switchThumb = definePrototype({
     def.rule({
       when: () => true,
       style: tw(
-        'absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black shadow-[0_0.75px_10.5px_rgb(0_0_0/13%)] pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]'
+        'absolute left-[calc(1px_+_(100%_-_39px)_*_var(--pui-percentage)_/_100)] top-[calc(50%_-_12px)] block box-border h-6 w-[37px] rounded-full border border-transparent bg-white text-black pointer-events-none transition-[left] duration-350 ease-[cubic-bezier(0.2,0.15,0.12,1)]'
       ),
     });
     def.rule({
@@ -54,7 +56,19 @@ const switchThumb = definePrototype({
       style: tw('bg-strong-foreground'),
     });
 
-    const held = def.derive('held', (read) => read.get(pressed) && !read.get(disabled));
+    const held = def.state.define<boolean>('held', { initialize: () => false });
+    const letGo = def.task('letGo', { policy: 'latest', lifetime: 'view' }, async (task) => {
+      await task.await(delay, LINGER_MS);
+      task.set(held, false);
+    });
+    const follow = def.action('follow', (run) => {
+      if (run.get(pressed) && !run.get(disabled)) {
+        run.cancel(letGo);
+        run.set(held, true);
+      } else if (run.get(held)) run.start(letGo);
+    });
+    def.observe(pressed, follow);
+    def.observe(disabled, follow);
     // As a held Button, the knob keeps its size where motion is not wanted. The glass shows the hold.
     def.view.motion({
       scale: def.derive('scale', (read) =>
@@ -67,8 +81,24 @@ const switchThumb = definePrototype({
     });
     def.view.material({ source: { kind: 'in-app-backdrop' } });
     // At rest the knob is white, as Apple's is. Only a hand on it turns it to glass.
+    // Apple's glass shows everything smaller here, so the page appears above and below the track.
     def.rule({
-      when: (read) => read.get(held) && read.get(props.material) === 'auto',
+      when: (read) =>
+        read.get(held) &&
+        read.get(props.material) === 'auto' &&
+        read.get(reducedMotion) === 'no-preference',
+      material: {
+        intent: 'liquid-glass',
+        variant: 'lens',
+        fade: FADE,
+        minify: { x: 0.88, y: 0.77, rest: 1 / HELD_SCALE },
+      },
+    });
+    def.rule({
+      when: (read) =>
+        read.get(held) &&
+        read.get(props.material) === 'auto' &&
+        read.get(reducedMotion) !== 'no-preference',
       material: { intent: 'liquid-glass', variant: 'lens', fade: FADE },
     });
 

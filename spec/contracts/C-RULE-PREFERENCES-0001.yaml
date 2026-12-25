@@ -27,6 +27,10 @@ criteria:
     text:
       en: Notifications request the existing Rule style reevaluation port, without direct Props pulls, structural renders, delivered value caches or a second evaluator. Unknown must not affirmatively enable preference-dependent presentation.
       zh-CN: 通知只请求既有 Rule style reevaluation port，不直接拉取 Props、结构重渲染、传递值缓存或引入第二 evaluator。unknown 不得肯定启用依赖偏好的呈现。
+  - id: C-RULE-PREFERENCES-0001-CONTROL-PROFILE
+    text:
+      en: 'preference.controlProfile (coarse, fine, unknown) says which drawing of a control fits: one for a finger or one for a pointer. A Web document can force a value with data-control-profile on its root element; without a valid marker the primary pointer media query answers. Flutter answers from the target platform, and GPUI, a desktop toolkit, always answers fine. It chooses only presentation and is not evidence of the input device in use; behaviour, names and accessibility do not depend on it. A family draws its touch form for unknown.'
+      zh-CN: 'preference.controlProfile（coarse、fine、unknown）说明控件适合哪种绘制：给手指的或给指针的。Web 文档可用根元素上的 data-control-profile 强制取值；没有有效标记时由主指针 media query 回答。Flutter 由目标平台回答；GPUI 是桌面工具包，始终回答 fine。它只选择外观，不是当前输入设备的证据；行为、名称与无障碍不依赖它。unknown 时家族使用触控形式。'
   - id: C-RULE-PREFERENCES-0001-COMPILER
     text: React DOM source output lowers checked fixed-key Rules to ordinary predicates and one mounted source owner. Support is shared per generated support module and Document/key, with subscription before reconciliation, last-lease resource release and stale-generation exclusion. Unsupported targets and keys keep explicit diagnostics; SSR is not admitted. Generated output has no Proto Runtime or serialized Rule evaluator.
 verifies:
@@ -54,4 +58,7 @@ revisions:
   - version: 0.4.0
     change: revised
     summary: Retire deleted compiler evidence and retain commit-bound historical sources without changing independent behavior.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Added the control profile, which a document can force, so that a family can have a touch and a pointer drawing.
 tags: [rule, preferences, accessibility, lifecycle, draft]

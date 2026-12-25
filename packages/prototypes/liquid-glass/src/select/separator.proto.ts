@@ -1,6 +1,6 @@
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asSelectSeparator } from '@proto.ui/prototypes-base/select/separator/proto';
-import { MENU_SEPARATOR } from '../overlay-surface';
+import { MENU_SEPARATOR, MENU_SEPARATOR_FINE } from '../overlay-surface';
 
 // Decorative hidden part; the caller must commit an empty view per Base policy.
 const selectSeparator = definePrototype({
@@ -10,6 +10,11 @@ const selectSeparator = definePrototype({
     def.rule({
       when: () => true,
       style: tw(MENU_SEPARATOR),
+    });
+    const profile = def.meta.preference('preference.controlProfile');
+    def.rule({
+      when: (read) => read.get(profile) === 'fine',
+      style: tw(MENU_SEPARATOR_FINE),
     });
     return () => null;
   },

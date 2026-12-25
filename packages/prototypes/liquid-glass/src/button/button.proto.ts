@@ -1,6 +1,6 @@
 import { COMMAND_FOCUS, COMMAND_DISABLED } from '../interactive-surface';
 import { moveAsButton } from '../held-button';
-import { TYPE_BODY, TYPE_SUBHEAD } from '../type-scale';
+import { FINE_SIZES, SIZES } from '../button-sizes';
 import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { asButton } from '@proto.ui/prototypes-base/button/proto';
 
@@ -47,19 +47,6 @@ const STRONG_PRESSED_FILLS: Record<LiquidGlassButtonVariant, string> = {
   destructive: 'bg-destructive-strong/80',
 };
 
-// Apple's glass buttons in the iOS 26.2 simulator: 28, 34 and 50 px high, side
-// padding 10, 12 and 20, labels 15, 17 and 17 px. Padding, not a fixed height,
-// gives the height, so that a wrapped label can grow. Icon buttons are circles
-// of the same heights.
-const SIZES: Record<LiquidGlassButtonSize, string> = {
-  sm: `px-2.5 py-1 gap-1.5 ${TYPE_SUBHEAD}`,
-  default: `px-3 py-1.5 gap-1.5 ${TYPE_BODY}`,
-  lg: `px-5 py-3.5 gap-2 ${TYPE_BODY}`,
-  'icon-sm': `size-7 p-0 ${TYPE_SUBHEAD}`,
-  icon: `size-[2.125rem] p-0 ${TYPE_BODY}`,
-  'icon-lg': `size-[3.125rem] p-0 ${TYPE_BODY}`,
-};
-
 const button = definePrototype({
   name: 'liquid-glass-button',
   setup(def) {
@@ -91,6 +78,7 @@ const button = definePrototype({
       },
     });
 
+    const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     const reducedMotion = def.meta.preference('preference.reducedMotion');
@@ -109,8 +97,12 @@ const button = definePrototype({
     for (let i = 0; i < BUTTON_SIZES.length; i++) {
       const size = BUTTON_SIZES[i]!;
       def.rule({
-        when: (read) => read.get(props.size) === size,
+        when: (read) => read.get(props.size) === size && read.get(profile) !== 'fine',
         style: tw(SIZES[size]),
+      });
+      def.rule({
+        when: (read) => read.get(props.size) === size && read.get(profile) === 'fine',
+        style: tw(FINE_SIZES[size]),
       });
     }
     def.rule({

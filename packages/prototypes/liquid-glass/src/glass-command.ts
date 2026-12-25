@@ -5,6 +5,8 @@ import {
   type RunHandle,
   type State,
 } from '@proto.ui/core';
+import { FINE_SIZES } from './button-sizes';
+import { pointerForm } from './control-profile';
 import { HELD_GROWTH, PRESS, RELEASE } from './held-button';
 import { COMMAND_DISABLED_FOCUSABLE, COMMAND_FOCUS } from './interactive-surface';
 import {
@@ -20,6 +22,7 @@ import {
   FILL_PROMINENT_STRONG,
   FILL_REGULAR,
   FLAT_COMMAND,
+  FLAT_COMMAND_FINE,
   GLASS_COMMAND,
 } from './overlay-surface';
 
@@ -100,6 +103,7 @@ export function setupGlassCommand(
   roles: readonly CommandRole[] = ['regular', 'prominent']
 ): void {
   def.feedback.style.use(tw(GLASS_COMMAND, 'shrink-0'));
+  pointerForm(def, FINE_SIZES.lg);
   if (prop) {
     setupRole(def, prop, roles, GLASS);
     def.props.define({
@@ -192,6 +196,7 @@ export function setupFlatCommand(
   roles: readonly CommandRole[] = ['regular', 'prominent']
 ): void {
   def.feedback.style.use(tw(FLAT_COMMAND));
+  pointerForm(def, FLAT_COMMAND_FINE);
   setupRole(def, prop, roles, FLAT);
   for (const role of roles)
     def.rule({
