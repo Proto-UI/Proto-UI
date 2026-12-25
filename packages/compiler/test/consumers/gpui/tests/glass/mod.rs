@@ -544,7 +544,9 @@ fn an_official_button_shows_the_glass_that_its_rules_ask_for() {
     cx.run_until_parked();
     cx.capture_screenshot(window.into()).unwrap();
     cx.run_until_parked();
-    let report = button.read_with(&cx, |view, _| view.glass_report()).unwrap();
+    let report = button
+        .read_with(&cx, |view, _| view.glass_report())
+        .unwrap();
     assert_eq!(
         report.outcome,
         Ok(Shown {
