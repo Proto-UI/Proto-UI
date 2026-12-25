@@ -46,17 +46,20 @@ const tabsList = definePrototype({
       },
     });
     const { orientation } = asTabsList();
+    const profile = def.meta.preference('preference.controlProfile');
     const contrast = def.meta.preference('preference.contrast');
     const forcedColors = def.meta.preference('preference.forcedColors');
     def.context.provide(LIQUID_GLASS_TABS_LIST_VARIANT, (read) => ({
       variant: read.get(props.variant),
+      prominence: read.get(props.prominence),
     }));
 
+    // Borderless glass track; increased contrast or forced colors adds EDGE below.
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' && read.get(props.variant) === 'default',
       style: tw(
-        'inline-flex w-fit max-w-full overflow-x-auto items-center gap-1 border border-border bg-secondary p-1 text-secondary-foreground ring-1 ring-inset ring-foreground/10 shadow-sm'
+        'inline-flex box-border w-fit max-w-full overflow-x-auto items-center gap-0.5 bg-secondary p-1 font-sans text-secondary-foreground shadow-sm'
       ),
     });
     def.rule({
@@ -73,12 +76,28 @@ const tabsList = definePrototype({
         read.get(orientation) === 'vertical',
       style: tw('shrink-0 flex-col items-stretch rounded-2xl'),
     });
+    // On macOS (fine pointer), match Apple's compact segmented track (concentric with 6px inner segments).
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(props.variant) === 'default' &&
+        read.get(profile) === 'fine',
+      style: tw('rounded-[8px] p-0.5'),
+    });
     def.rule({
       when: (read) =>
         read.get(props.appearance) === 'default' &&
         read.get(props.variant) === 'default' &&
         read.get(props.prominence) === 'prominent',
-      style: tw('bg-muted text-foreground border-primary/40 ring-primary/20'),
+      style: tw('bg-muted text-foreground'),
+    });
+    // The glass draws its own edge. Without it the shape needs a line.
+    def.rule({
+      when: (read) =>
+        read.get(props.appearance) === 'default' &&
+        read.get(props.variant) === 'default' &&
+        (read.get(contrast) === 'more' || read.get(forcedColors) === 'active'),
+      style: tw(EDGE),
     });
     def.rule({
       when: (read) =>

@@ -83,6 +83,7 @@ function sameData3(a: Data3, b: Data3): boolean {
     }
 }
 type Data4 = {
+    readonly prominence: string;
     readonly variant: string;
 };
 function answers(appearance_2: string, variant_2: string, liquidGlassBarHeld_2: boolean): boolean {
@@ -173,6 +174,7 @@ class LiquidGlassTabsList extends HTMLElement {
         this.#in_prominence = value;
         this.#view?.publishView();
         this.#invalidate?.();
+        this.#provider0.publish();
         this.#view?.observe();
     }
     #in_orientation: LiquidGlassTabsListOrientation | undefined;
@@ -272,6 +274,7 @@ class LiquidGlassTabsList extends HTMLElement {
             this.#in_prominence = undefined;
             this.#view?.publishView();
             this.#invalidate?.();
+            this.#provider0.publish();
             this.#view?.observe();
         }
         if (Object.hasOwn($nextProps, "orientation"))
@@ -349,6 +352,7 @@ class LiquidGlassTabsList extends HTMLElement {
         const $owner = new LiveInputs($accepted);
         let $renderInputs = $owner.read();
         const $initialInputs = $accepted();
+        let preference_controlProfile: string = "unknown";
         let preference_contrast: string = "unknown";
         let preference_forcedColors: string = "unknown";
         let preference_reducedMotion: string = "unknown";
@@ -356,7 +360,7 @@ class LiquidGlassTabsList extends HTMLElement {
         let a11yLabel: string = $initialInputs.a11yLabel;
         let liquidGlassBarHeld: boolean = false;
         const $focusRoving = createRegisteredFocusRovingProvider();
-        const $preferences = new PreferenceObserver(["preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
+        const $preferences = new PreferenceObserver(["preference.controlProfile", "preference.contrast", "preference.forcedColors", "preference.reducedMotion"]);
         const $syncDeps = () => [this.#in_preferenceSource];
         const $syncEffect = () => $preferences.update(this.#in_preferenceSource);
         let $prevDeps = $syncDeps();
@@ -489,19 +493,24 @@ class LiquidGlassTabsList extends HTMLElement {
                 return;
             });
         }
-        function publishPreferences(value0: string, value1: string, value2: string): ActionDispatch<void> {
+        function publishPreferences(value0: string, value1: string, value2: string, value3: string): ActionDispatch<void> {
             if (!$owner.active())
                 return disposed;
             readText(value0, "LiquidGlassTabsList.publishPreferences.value0");
             readText(value1, "LiquidGlassTabsList.publishPreferences.value1");
             readText(value2, "LiquidGlassTabsList.publishPreferences.value2");
+            readText(value3, "LiquidGlassTabsList.publishPreferences.value3");
             return dispatchAction($owner, () => {
+                let preference_controlProfile_2: string = preference_controlProfile;
                 let preference_contrast_2: string = preference_contrast;
                 let preference_forcedColors_2: string = preference_forcedColors;
                 let preference_reducedMotion_2: string = preference_reducedMotion;
-                preference_contrast_2 = value0;
-                preference_forcedColors_2 = value1;
-                preference_reducedMotion_2 = value2;
+                preference_controlProfile_2 = value0;
+                preference_contrast_2 = value1;
+                preference_forcedColors_2 = value2;
+                preference_reducedMotion_2 = value3;
+                if (!Object.is(preference_controlProfile, preference_controlProfile = preference_controlProfile_2))
+                    $invalidate();
                 if (!Object.is(preference_contrast, preference_contrast = preference_contrast_2))
                     $invalidate();
                 if (!Object.is(preference_forcedColors, preference_forcedColors = preference_forcedColors_2))
@@ -514,7 +523,7 @@ class LiquidGlassTabsList extends HTMLElement {
         }
         this.#provide0 = () => {
             const $inputs = $owner.read();
-            return Object.freeze({ variant: $inputs.variant });
+            return Object.freeze({ variant: $inputs.variant, prominence: $inputs.prominence });
         };
         this.#anatomyProvide0 = () => {
             return $part_fam_1.domain!;
@@ -526,7 +535,7 @@ class LiquidGlassTabsList extends HTMLElement {
         };
         const $bindView = bindViewEpoch((_root_2, $signal) => {
             $preferences.attach(_root_2, $signal, $preferenceValues => {
-                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2]));
+                observeNativeAction(publishPreferences($preferenceValues[0], $preferenceValues[1], $preferenceValues[2], $preferenceValues[3]));
             }, $owner.read().preferenceSource);
             _root_2.addEventListener("pointerdown", sample => {
                 if (!isDomEvent(sample))
@@ -602,13 +611,17 @@ class LiquidGlassTabsList extends HTMLElement {
             const $t: string[] = [];
             if ($renderInputs.appearance === "default") {
                 if ($renderInputs.variant === "default") {
-                    $t.push(..."inline-flex w-fit max-w-full overflow-x-auto items-center gap-1 border border-border bg-secondary p-1 text-secondary-foreground ring-1 ring-inset ring-foreground/10 shadow-sm".split(" "));
+                    $t.push(..."inline-flex box-border w-fit max-w-full overflow-x-auto items-center gap-0.5 bg-secondary p-1 font-sans text-secondary-foreground shadow-sm".split(" "));
                     if (orientation === "horizontal")
                         $t.push("rounded-full");
                     else if (orientation === "vertical")
                         $t.push(..."shrink-0 flex-col items-stretch rounded-2xl".split(" "));
+                    if (preference_controlProfile === "fine")
+                        $t.push("rounded-[8px]", "p-0.5");
                     if ($renderInputs.prominence === "prominent")
-                        $t.push(..."bg-muted text-foreground border-primary/40 ring-primary/20".split(" "));
+                        $t.push("bg-muted", "text-foreground");
+                    if (preference_contrast === "more" || preference_forcedColors === "active")
+                        $t.push("border", "border-muted-foreground");
                 }
                 else if ($renderInputs.variant === "line") {
                     if (orientation === "horizontal")
