@@ -8,6 +8,33 @@ import DocumentationImagePreview from '../DocumentationImagePreview.astro';
 const { hasSidebar } = Astro.locals.starlightRoute;
 ---
 
+<script>
+  import '../../scripts/proto-concept';
+  import { initPreviewerBootstrap } from '../PrototypePreviewer/previewer-bootstrap';
+  // 模块脚本执行时正文已经解析。让首例与页头同时准备，独立嵌入仍由组件启动。
+  if (document.querySelector('.proto-previewer[data-lazy="auto"]')) initPreviewerBootstrap(document);
+
+  import { applySiteLibraryFamily, resolveSiteLibraryFamily } from '../site-library-family';
+  const syncLibraryRoute = () =>
+    applySiteLibraryFamily(document, resolveSiteLibraryFamily(location.pathname));
+  syncLibraryRoute();
+  document.addEventListener('astro:page-load', syncLibraryRoute);
+
+  import {
+    initSiteSidebarCurrentVisibility,
+    restoreSiteSidebarScrollTop,
+  } from '../site-sidebar-current-visibility';
+  const revealCurrentArticle = () => initSiteSidebarCurrentVisibility(document);
+  revealCurrentArticle();
+  document.addEventListener('astro:after-swap', () => restoreSiteSidebarScrollTop(document));
+  document.addEventListener('astro:page-load', revealCurrentArticle);
+
+  import { initSiteContentsNavigation } from '../site-header-disclosure';
+  const initializeContents = () => initSiteContentsNavigation(document);
+  initializeContents();
+  document.addEventListener('astro:page-load', initializeContents);
+</script>
+
 <SiteLibraryStyle />
 <DocumentationImagePreview />
 
@@ -16,13 +43,6 @@ const { hasSidebar } = Astro.locals.starlightRoute;
   data-site-library-family={siteLibraryFamily}
   class="site-page-frame bg-background text-foreground group/body overscroll-none font-sans antialiased [--footer-height:calc(var(--spacing)*14)] xl:[--footer-height:calc(var(--spacing)*24)]"
 >
-  <script>
-    import '../../scripts/proto-concept';
-    import { initPreviewerBootstrap } from '../PrototypePreviewer/previewer-bootstrap';
-    // 模块脚本执行时正文已经解析。让首例与页头同时准备，独立嵌入仍由组件启动。
-    if (document.querySelector('.proto-previewer[data-lazy="auto"]'))
-      initPreviewerBootstrap(document);
-  </script>
   <!-- Header owns the full-width chrome; reading content keeps its own canvas. -->
   <header class="bg-background sticky top-0 z-50 w-full"><slot name="header" /></header>
   <div
@@ -116,28 +136,6 @@ const { hasSidebar } = Astro.locals.starlightRoute;
     }
   </div>
 </div>
-
-<script>
-  import { applySiteLibraryFamily, resolveSiteLibraryFamily } from '../site-library-family';
-  const syncLibraryRoute = () =>
-    applySiteLibraryFamily(document, resolveSiteLibraryFamily(location.pathname));
-  syncLibraryRoute();
-  document.addEventListener('astro:page-load', syncLibraryRoute);
-
-  import {
-    initSiteSidebarCurrentVisibility,
-    restoreSiteSidebarScrollTop,
-  } from '../site-sidebar-current-visibility';
-  const revealCurrentArticle = () => initSiteSidebarCurrentVisibility(document);
-  revealCurrentArticle();
-  document.addEventListener('astro:after-swap', () => restoreSiteSidebarScrollTop(document));
-  document.addEventListener('astro:page-load', revealCurrentArticle);
-
-  import { initSiteContentsNavigation } from '../site-header-disclosure';
-  const initializeContents = () => initSiteContentsNavigation(document);
-  initializeContents();
-  document.addEventListener('astro:page-load', initializeContents);
-</script>
 
 <style>
   .site-page-frame {

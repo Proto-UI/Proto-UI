@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { enhanceDocumentation } from './docs-preview-startup';
+import { deferUntilFirstPreviewPaint, enhanceDocumentation } from './docs-preview-startup';
 
 let frame: HTMLIFrameElement;
 let doc: Document;
@@ -41,6 +41,18 @@ it.each(['pointerdown', 'keydown', 'focusin'])('用户操作 %s 直接放行且�
   doc.dispatchEvent(new Event(event));
   preview.dispatchEvent(new CustomEvent('previewer:mounted'));
   await vi.waitFor(() => expect(init).toHaveBeenCalledOnce());
+});
+
+it('多个入口只升级一次共享控件，首次交互在事件到达目标前放行', () => {
+  const upgrade = vi.fn();
+  expect(deferUntilFirstPreviewPaint(doc, upgrade)).toBe(true);
+  expect(deferUntilFirstPreviewPaint(doc, upgrade)).toBe(true);
+  const calls: number[] = [];
+  preview.addEventListener('pointerdown', () => calls.push(upgrade.mock.calls.length));
+  expect(upgrade).not.toHaveBeenCalled();
+  preview.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  expect(calls).toEqual([1]);
+  expect(deferUntilFirstPreviewPaint(doc, upgrade)).toBe(false);
 });
 
 it('首例加载失败也能恢复代码增强', async () => {
