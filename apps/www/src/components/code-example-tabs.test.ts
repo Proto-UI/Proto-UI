@@ -167,7 +167,7 @@ describe('CodeExample family Tabs enhancement', () => {
         const trigger = triggers[i]!;
         const content = contents[i]!;
         expect(trigger).toBeInstanceOf(BrutalistTabsTrigger);
-        expect(content).toBeInstanceOf(BrutalistTabsContent);
+        expect(content.parentElement).toBeInstanceOf(BrutalistTabsContent);
         expect(trigger.getAttribute('aria-selected')).toBe(String(i === index));
         expect(trigger.getAttribute('aria-controls')).toBe(content.id);
         expect(content.getAttribute('aria-labelledby')).toBe(trigger.id);

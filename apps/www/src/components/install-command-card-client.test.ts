@@ -143,6 +143,11 @@ describe('InstallCommandCard navigation lifetime', () => {
       tabs[1]!.click();
       await vi.waitFor(() => expect(tabs[1]!.getAttribute('aria-selected')).toBe('true'));
       expect(card.dataset.activeManager).toBe('pnpm');
+      expect(
+        [...card.querySelectorAll('[data-install-managers] [data-manager-tab]')].map((button) =>
+          button.getAttribute('aria-pressed')
+        )
+      ).toEqual(['false', 'true']);
       expect(card.querySelector<HTMLElement>('[data-command-panel="pnpm"]')!.hidden).toBe(false);
       expect(card.querySelector<HTMLElement>('[data-command-panel="npm"]')!.hidden).toBe(true);
       expect(card.querySelector('[data-command-panel="pnpm"] [data-command]')?.textContent).toBe(

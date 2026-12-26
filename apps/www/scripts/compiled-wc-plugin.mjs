@@ -1,6 +1,8 @@
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Astro closes its config runner before Vite loads the first linked component.
+import { tsImport } from 'tsx/esm/api';
 import { COMPILED_WC_DIR, LINKED_WC_ENTRIES } from './compiled-components-manifest.mjs';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
@@ -9,7 +11,6 @@ const generator = new URL('./generate-compiled-components.mjs', import.meta.url)
 // and its Core imports to the same checkout even before packages have a dist.
 let generatorModule;
 async function loadGenerator() {
-  const { tsImport } = await import('tsx/esm/api');
   return tsImport(generator.href, {
     parentURL: import.meta.url,
     tsconfig: path.join(root, 'tsconfig.json'),

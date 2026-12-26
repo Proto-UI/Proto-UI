@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -686,9 +687,9 @@ describe('compiled Web Components on the website', () => {
       expect(source, file).not.toContain('AdaptToWebComponent');
     }
     // The library retains its scoped optical provider for the Liquid Glass surface.
-    const librarySource = readFileSync(
-      path.resolve('apps/www/src/components/library-card-client.ts'),
-      'utf8'
+    // LibraryPart is a type. Check only the imports shipped to the browser.
+    const librarySource = stripTypeScriptTypes(
+      readFileSync(path.resolve('apps/www/src/components/library-card-client.ts'), 'utf8')
     );
     expect(librarySource).not.toContain('@proto.ui/prototypes-base');
     expect(librarySource).not.toContain('@proto.ui/prototypes-shadcn');
@@ -801,6 +802,8 @@ describe('compiled Web Components on the website', () => {
       const source = readFileSync(path.resolve(file), 'utf8');
       expect(source, file).not.toContain('site-shadcn-controls');
       expect(source, file).toContain('site-button-activation');
+      if (file.endsWith('install-command-card-client.ts'))
+        expect(source, file).not.toContain('@proto.ui/adapter-');
     }
 
     // 2. documentation-image-controls: shadcn & brutalist surface/text mount as compiled WCs
