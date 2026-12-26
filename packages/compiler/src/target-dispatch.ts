@@ -1,8 +1,9 @@
 /** Compiler-owned target emission dispatch and generic target error descriptors. */
 import { createRequire } from 'node:module';
+import type * as RustAst from './emit/rust-ast.ts';
 import type { ComponentIR, ProtoTarget } from './ir.ts';
 import type { EmittedArtifact } from './sourcemap.ts';
-import type { ExternBindingDocument } from './targets/extern-bindings.ts';
+import type { EsmTarget, ExternBindingDocument } from './targets/extern-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
 import type { SharedFunctions, SharedPureModuleItem } from './shared-functions.ts';
 import type { EmitWarningOptions } from './targets/validate.ts';
@@ -38,127 +39,140 @@ export interface DeclarationModule {
   readonly specifier: string;
 }
 
-interface TargetModuleExports {
-  readonly [exportName: string]: (component: ComponentIR, options?: unknown) => unknown;
-}
+type DirectOptions = Readonly<Record<string, unknown>>;
+type Printer<Result, Options = DirectOptions> = (
+  component: ComponentIR,
+  options: Options
+) => Result;
+type DeclarationPrinter = (component: ComponentIR, id: string) => string;
+type SharedPrinter = (items: readonly SharedPureModuleItem[]) => string;
 
 interface TargetEmitBinding {
-  readonly emitName: string;
-  readonly sourceMapEmitName?: string;
-  readonly loadSync: () => TargetModuleExports;
-  readonly emit: (component: ComponentIR, options: TargetEmitOptions) => Promise<string>;
-  /** Loads the target's declaration-module printer. */
-  readonly loadDeclaration: () => Promise<(component: ComponentIR, id: string) => string>;
-  /** Loads the target's shared pure-function module printer, when supported. */
-  readonly loadSharedFunctions?: () => Promise<(items: readonly SharedPureModuleItem[]) => string>;
+  readonly emit: Printer<Promise<string>, TargetEmitOptions>;
+  readonly emitSync: Printer<string>;
+  readonly emitSourceMap?: Printer<EmittedArtifact>;
+  readonly loadDeclaration: () => Promise<DeclarationPrinter>;
+  readonly loadSharedFunctions?: () => Promise<SharedPrinter>;
   /** Names a declaration module that is written beside its users. By default `./<name>`. */
   readonly declarationModule?: (name: string) => DeclarationModule;
 }
 
-// Static imports cannot be used here: per-target lazy-load timing is a preserved contract.
-// Loading this module (or the app compile path) must load zero target printers, and emitting
-// one target must load only that target's printer. The runtime-selected key indexes this
-// single target binding table rather than component or prototype names. Every specifier
-// below is a literal per-target closure so module graphs stay statically enumerable.
-const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
-  react: {
-    emitName: 'emitReact',
-    sourceMapEmitName: 'emitReactWithSourceMap',
-    loadSync: () => require('./targets/react.ts'),
-    emit: async (
-      component,
-      { bindings, minimumReact, shared, sharedFunctions, trustedHostTypes, onWarning }
-    ) =>
-      (await import('./targets/react.ts')).emitReact(component, {
-        bindings: bindings.react,
-        onWarning,
-        shared,
-        sharedFunctions,
-        trustedHostTypes,
-        ...(minimumReact === undefined ? {} : { minimumReact }),
-      }),
-    loadDeclaration: async () => (await import('./targets/react.ts')).emitReactDeclaration,
-    loadSharedFunctions: async () =>
-      (await import('./targets/react.ts')).emitReactSharedPureFunctions,
-  },
-  gpui: {
-    emitName: 'emitGpui',
-    sourceMapEmitName: 'emitGpuiWithSourceMap',
-    loadSync: () => require('./targets/gpui.ts'),
-    emit: async (component, { bindings, shared, onWarning }) =>
-      (await import('./targets/gpui.ts')).emitGpui(component, {
-        bindings: bindings.gpui,
-        onWarning,
-        shared,
-      }),
-    loadDeclaration: async () => (await import('./targets/gpui.ts')).emitGpuiDeclaration,
-    // The crate declares each file as a module of its own name, all below one parent.
-    declarationModule: (name) => {
-      const module = name.replace(/[^A-Za-z0-9_]/g, '_');
-      return { name: module, specifier: `super::${module}` };
+function targetOptions<T extends ProtoTarget>(target: T, options: TargetEmitOptions) {
+  const { bindings, shared, onWarning } = options;
+  return { bindings: bindings[target], onWarning, shared };
+}
+
+function webOptions(target: EsmTarget, options: TargetEmitOptions) {
+  const minimumReact = target === 'react' ? options.minimumReact : undefined;
+  return {
+    ...targetOptions(target, options),
+    sharedFunctions: options.sharedFunctions,
+    trustedHostTypes: options.trustedHostTypes,
+    ...(minimumReact === undefined ? {} : { minimumReact }),
+  };
+}
+
+/** The app passes a binding document. Synchronous callers already supply printer options.
+ * Infer the module from import() so require's untyped result cannot hide a missing export. */
+function bindTarget<Module, Options>(
+  load: () => Promise<Module>,
+  loadSync: () => NoInfer<Module>,
+  project: (options: TargetEmitOptions) => Options,
+  printers: {
+    component: (module: Module) => Printer<string, DirectOptions | NoInfer<Options>>;
+    declaration: (module: Module) => DeclarationPrinter;
+    sourceMap?: (module: Module) => Printer<EmittedArtifact>;
+    sharedFunctions?: (module: Module) => SharedPrinter;
+    declarationModule?: TargetEmitBinding['declarationModule'];
+  }
+): TargetEmitBinding {
+  const { component, declaration, sourceMap, sharedFunctions, declarationModule } = printers;
+  return {
+    emit: async (ir, options) => {
+      const projected = project(options);
+      return component(await load())(ir, projected);
     },
-  },
-  vue2: {
-    emitName: 'emitVue2',
-    sourceMapEmitName: 'emitVue2WithSourceMap',
-    loadSync: () => require('./targets/vue2.ts'),
-    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
-      (await import('./targets/vue2.ts')).emitVue2(component, {
-        bindings: bindings.vue2,
-        onWarning,
-        shared,
-        sharedFunctions,
-        trustedHostTypes,
-      }),
-    loadDeclaration: async () => (await import('./targets/vue2.ts')).emitVue2Declaration,
-    loadSharedFunctions: async () =>
-      (await import('./targets/vue2.ts')).emitVue2SharedPureFunctions,
-  },
-  vue3: {
-    emitName: 'emitVue3',
-    sourceMapEmitName: 'emitVue3WithSourceMap',
-    loadSync: () => require('./targets/vue3.ts'),
-    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
-      (await import('./targets/vue3.ts')).emitVue3(component, {
-        bindings: bindings.vue3,
-        onWarning,
-        shared,
-        sharedFunctions,
-        trustedHostTypes,
-      }),
-    loadDeclaration: async () => (await import('./targets/vue3.ts')).emitVue3Declaration,
-    loadSharedFunctions: async () =>
-      (await import('./targets/vue3.ts')).emitVue3SharedPureFunctions,
-  },
-  'web-components': {
-    emitName: 'emitWebComponents',
-    sourceMapEmitName: 'emitWebComponentsWithSourceMap',
-    loadSync: () => require('./targets/web-components.ts'),
-    emit: async (component, { bindings, shared, sharedFunctions, trustedHostTypes, onWarning }) =>
-      (await import('./targets/web-components.ts')).emitWebComponents(component, {
-        bindings: bindings['web-components'],
-        onWarning,
-        shared,
-        sharedFunctions,
-        trustedHostTypes,
-      }),
-    loadDeclaration: async () =>
-      (await import('./targets/web-components.ts')).emitWebComponentsDeclaration,
-    loadSharedFunctions: async () =>
-      (await import('./targets/web-components.ts')).emitWebComponentsSharedPureFunctions,
-  },
-  flutter: {
-    emitName: 'emitFlutter',
-    loadSync: () => require('./targets/flutter.ts'),
-    emit: async (component, { bindings, shared, onWarning }) =>
-      (await import('./targets/flutter.ts')).emitFlutter(component, {
-        bindings: bindings.flutter,
-        onWarning,
-        shared,
-      }),
-    loadDeclaration: async () => (await import('./targets/flutter.ts')).emitFlutterDeclaration,
-    declarationModule: (name) => ({ name, specifier: `${name}.dart` }),
-  },
+    emitSync: (ir, options) => component(loadSync())(ir, options),
+    emitSourceMap: sourceMap && ((ir, options) => sourceMap(loadSync())(ir, options)),
+    loadDeclaration: async () => declaration(await load()),
+    loadSharedFunctions: sharedFunctions && (async () => sharedFunctions(await load())),
+    declarationModule,
+  };
+}
+
+// Both load edges stay literal and lazy. Capability queries never load a printer.
+const TARGET_EMIT_BINDINGS: Readonly<Record<ProtoTarget, TargetEmitBinding>> = Object.freeze({
+  react: bindTarget(
+    () => import('./targets/react.ts'),
+    () => require('./targets/react.ts'),
+    (options) => webOptions('react', options),
+    {
+      component: (m) => m.emitReact,
+      declaration: (m) => m.emitReactDeclaration,
+      sourceMap: (m) => m.emitReactWithSourceMap,
+      sharedFunctions: (m) => m.emitReactSharedPureFunctions,
+    }
+  ),
+  gpui: bindTarget(
+    () => import('./targets/gpui.ts'),
+    () => require('./targets/gpui.ts'),
+    (options) => targetOptions('gpui', options),
+    {
+      component: (m) => m.emitGpui,
+      declaration: (m) => m.emitGpuiDeclaration,
+      sourceMap: (m) => m.emitGpuiWithSourceMap,
+      // Each file is a sibling module in the same crate.
+      declarationModule: (name) => {
+        const rust: typeof RustAst = require('./emit/rust-ast.ts');
+        const module = name.replace(/[^A-Za-z0-9_]/g, '_');
+        const path = { segments: [{ name: 'super' }, { name: module }] };
+        return { name: module, specifier: rust.printExpr({ kind: 'path', path }) };
+      },
+    }
+  ),
+  vue2: bindTarget(
+    () => import('./targets/vue2.ts'),
+    () => require('./targets/vue2.ts'),
+    (options) => webOptions('vue2', options),
+    {
+      component: (m) => m.emitVue2,
+      declaration: (m) => m.emitVue2Declaration,
+      sourceMap: (m) => m.emitVue2WithSourceMap,
+      sharedFunctions: (m) => m.emitVue2SharedPureFunctions,
+    }
+  ),
+  vue3: bindTarget(
+    () => import('./targets/vue3.ts'),
+    () => require('./targets/vue3.ts'),
+    (options) => webOptions('vue3', options),
+    {
+      component: (m) => m.emitVue3,
+      declaration: (m) => m.emitVue3Declaration,
+      sourceMap: (m) => m.emitVue3WithSourceMap,
+      sharedFunctions: (m) => m.emitVue3SharedPureFunctions,
+    }
+  ),
+  'web-components': bindTarget(
+    () => import('./targets/web-components.ts'),
+    () => require('./targets/web-components.ts'),
+    (options) => webOptions('web-components', options),
+    {
+      component: (m) => m.emitWebComponents,
+      declaration: (m) => m.emitWebComponentsDeclaration,
+      sourceMap: (m) => m.emitWebComponentsWithSourceMap,
+      sharedFunctions: (m) => m.emitWebComponentsSharedPureFunctions,
+    }
+  ),
+  flutter: bindTarget(
+    () => import('./targets/flutter.ts'),
+    () => require('./targets/flutter.ts'),
+    (options) => targetOptions('flutter', options),
+    {
+      component: (m) => m.emitFlutter,
+      declaration: (m) => m.emitFlutterDeclaration,
+      declarationModule: (name) => ({ name, specifier: `${name}.dart` }),
+    }
+  ),
 });
 
 /** Emit one checked component for `target`. Target modules load lazily on first emission. */
@@ -202,13 +216,12 @@ export function emitTargetSync(
   component: ComponentIR,
   options: Readonly<Record<string, unknown>>
 ): string {
-  const entry = TARGET_EMIT_BINDINGS[target];
-  return entry.loadSync()[entry.emitName](component, options) as string;
+  return TARGET_EMIT_BINDINGS[target].emitSync(component, options);
 }
 
 /** Return true when `target` provides a sourcemap emitter. */
 export function hasTargetSourceMap(target: ProtoTarget): boolean {
-  return TARGET_EMIT_BINDINGS[target].sourceMapEmitName !== undefined;
+  return TARGET_EMIT_BINDINGS[target].emitSourceMap !== undefined;
 }
 
 /** Emit one checked component with Source Map v3 and origin metadata synchronously. */
@@ -217,11 +230,11 @@ export function emitTargetWithSourceMap(
   component: ComponentIR,
   options: Readonly<Record<string, unknown>>
 ): EmittedArtifact {
-  const entry = TARGET_EMIT_BINDINGS[target];
-  if (!entry.sourceMapEmitName) {
+  const emit = TARGET_EMIT_BINDINGS[target].emitSourceMap;
+  if (!emit) {
     throw new Error(`--sourcemap is not supported for target ${target}.`);
   }
-  return entry.loadSync()[entry.sourceMapEmitName](component, options) as EmittedArtifact;
+  return emit(component, options);
 }
 
 /** Describe an unexpected error thrown while emitting `target` (non-IR-diagnostic failures). */
