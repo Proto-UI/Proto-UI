@@ -54,7 +54,12 @@ export function setupOverlayPresence(
     if (phase === 'unmounting') run.emit(events.beforeLeave, undefined);
     if (phase === 'absent') run.emit(events.afterLeave, undefined);
   });
+  const resetOnUnmount = def.action('resetOnUnmount', (run) => {
+    run.set(still, false);
+    if (run.get(state) !== 'closed') run.set(state, 'closed');
+  });
   if ('until' in timing) {
+    def.lifecycle.onUnmounted(resetOnUnmount);
     def.view.presence({ present: open, mode: 'transition', until: 'motion', onSample: sample });
   } else {
     const lengths = def.props.define({
@@ -65,6 +70,7 @@ export function setupOverlayPresence(
       if (read.get(still)) return 0;
       return read.get(open) ? read.get(lengths.enterDuration) : read.get(lengths.leaveDuration);
     });
+    def.lifecycle.onUnmounted(resetOnUnmount);
     def.view.presence({ present: open, mode: 'transition', duration, onSample: sample });
   }
   const transitionState = def.derive<TransitionState>('transitionState', (read) => read.get(state));

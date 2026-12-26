@@ -48,6 +48,7 @@ import {
   navigationMenuLink,
 } from '../src/navigation-menu';
 import { collapsibleRoot } from '../src/collapsible';
+import { hoverCardRoot, hoverCardContent } from '../src/hover-card';
 
 let tagSeq = 0;
 function define<P extends Record<string, any>, E extends Record<string, any>>(
@@ -171,6 +172,74 @@ afterEach(() => {
 });
 
 describe('Base toast and overlay command interactions', () => {
+  it('cancels Hover Card Content entry on actual unmount without completion and enters again on remount', async () => {
+    vi.useFakeTimers();
+    const h = createRuntimeHarness();
+    const root = await h.mount(hoverCardRoot, null, {
+      open: true,
+      openDelay: 0,
+      closeDelay: 0,
+    });
+    const content = await h.mount(hoverCardContent, root.identity, {
+      appear: true,
+      enterDuration: 300,
+      leaveDuration: 200,
+    });
+    expect(root.exposes.open.get()).toBe(true);
+    expect(content.exposes.open.get()).toBe(true);
+    expect(content.exposes.transitionState.get()).toBe('entering');
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter']);
+
+    await content.session.unmount();
+    expect(content.exposes.transitionState.get()).toBe('closed');
+    expect(content.exposes.isPresent.get()).toBe(false);
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter']);
+
+    await content.session.mount();
+    expect(content.exposes.transitionState.get()).toBe('entering');
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter', 'beforeEnter']);
+
+    await vi.advanceTimersByTimeAsync(300);
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('entered');
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+    await h.dispose();
+  });
+
+  it('cancels Popover Content entry on actual unmount without completion and enters again on remount', async () => {
+    vi.useFakeTimers();
+    const h = createRuntimeHarness();
+    const root = await h.mount(popoverRoot, null, { defaultOpen: true });
+    const content = await h.mount(popoverContent, root.identity, { appear: true });
+    expect(root.exposes.open.get()).toBe(true);
+    expect(content.exposes.open.get()).toBe(true);
+    expect(content.exposes.transitionState.get()).toBe('entering');
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter']);
+
+    await content.session.unmount();
+    expect(content.exposes.transitionState.get()).toBe('closed');
+    expect(content.exposes.isPresent.get()).toBe(false);
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter']);
+
+    await content.session.mount();
+    expect(content.exposes.transitionState.get()).toBe('entering');
+    expect(content.events.map((event) => event.key)).toEqual(['beforeEnter', 'beforeEnter']);
+
+    await vi.advanceTimersByTimeAsync(300);
+    await flush();
+    expect(content.exposes.transitionState.get()).toBe('entered');
+    expect(content.events.map((event) => event.key)).toEqual([
+      'beforeEnter',
+      'beforeEnter',
+      'afterEnter',
+    ]);
+    await h.dispose();
+  });
+
   it('ToastRoot applies default-matching duration=5000 on loading and politeness="polite" on error, and resets paused on unmount', async () => {
     vi.useFakeTimers();
     const RootTag = define(toastRoot, 'toast-root');

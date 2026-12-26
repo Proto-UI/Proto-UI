@@ -241,6 +241,16 @@ it('ends a leave quietly when the part is taken away in the middle of it', async
   errors.mockRestore();
 });
 
+it('resets an entering phase quietly when the part is taken away in the middle of it', async () => {
+  vi.useFakeTimers();
+  const view = await fixture({ open: true, duration: 100 });
+  expect(phases).toEqual(['mounting']);
+  view.root.remove();
+  view.layer.remove();
+  await flush();
+  expect(phases).toEqual(['mounting', 'absent']);
+});
+
 it('lets the motion of the layer end the leave, and turns back on the way', async () => {
   let now = 0;
   let waiting: (() => void)[] = [];

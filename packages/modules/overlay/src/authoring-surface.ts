@@ -326,10 +326,9 @@ function createPresence(
       guard(() => {
         isMounted = next;
         if (!next) {
-          if (!timer) return;
-          // The part may be going away for good, so only a later view hears that it is not wanted.
           cancel();
-          enterPhase(present ? 'present' : 'absent');
+          // Unmount invalidates the active phase instead of completing it.
+          if (phase !== undefined && phase !== 'absent') enterPhase('absent');
         } else if (!present) show(false);
         else if (phase !== 'present') move();
       });

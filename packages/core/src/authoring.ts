@@ -1078,6 +1078,12 @@ function createAuthoringOwner(
   let epoch: AbortController | undefined;
   let viewMounted = false;
   const deferredFocusObservers: Signal[] = [];
+  function releaseView() {
+    viewMounted = false;
+    deferredFocusObservers.length = 0;
+    epoch?.abort();
+    epoch = undefined;
+  }
   let declaring = true;
   let hasRendered = false;
   let renderReads = new Set<object>();
@@ -2987,6 +2993,10 @@ function createAuthoringOwner(
         ensureSetup('lifecycle.onUnmounted');
         actions.get(action);
         cleanup.push(action);
+        def.lifecycle.onUnmounted(() => {
+          releaseView();
+          if (alive) observeDelivery(submit(action));
+        });
       },
     },
   };
@@ -3087,11 +3097,7 @@ function createAuthoringOwner(
       if (consumed.size) syncConsumed(run);
     });
     def.lifecycle.onUnmounted(() => {
-      viewMounted = false;
-      deferredFocusObservers.length = 0;
-      epoch?.abort();
-      epoch = undefined;
-      if (alive) for (const signal of cleanup) observeDelivery(submit(signal));
+      releaseView();
     });
     if (preferences.size > 0 && typeof rulePort?.registerExtension === 'function') {
       let samplingPreferences = false;

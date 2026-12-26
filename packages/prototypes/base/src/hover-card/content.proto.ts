@@ -211,6 +211,11 @@ export function setupHoverCardContent(
     const raw = read.get(open) ? read.get(props.enterDuration) : read.get(props.leaveDuration);
     return durationValue(raw, read.get(open) ? defaultEnterDuration : defaultLeaveDuration);
   });
+  const resetOnUnmount = def.action('resetOnUnmount', (run) => {
+    run.set(still, false);
+    if (run.get(phase) !== 'closed') run.set(phase, 'closed');
+  });
+  def.lifecycle.onUnmounted(resetOnUnmount);
   def.view.presence({
     present: presenceTarget,
     mode: 'transition',
