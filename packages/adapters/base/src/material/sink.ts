@@ -1,7 +1,10 @@
 import { advanceSpring } from '@proto.ui/core';
 import type { EffectsPort, MaterialCandidate, Spring, SpringState } from '@proto.ui/core';
 import type { VisualFeedbackFrame, VisualFeedbackSink } from '@proto.ui/module-feedback';
-import { resolveMaterialPolicy } from '@proto.ui/module-feedback/internal/shared-policy';
+import {
+  resolveMaterialPolicy,
+  type Rgba as OpaqueRgba,
+} from '@proto.ui/module-feedback/internal/shared-policy';
 import { TOUCH_LIGHT_MARK, setGlassFill } from '@proto.ui/module-feedback/web';
 import { runAllSteps } from '../host/synchronous-steps';
 import { observeMaterialGeometry } from './geometry-watch';
@@ -19,8 +22,7 @@ import {
   resolvePaletteColor,
   rgbaCss,
   type MaterialPaletteSource,
-  type OpaqueRgba,
-} from './style';
+} from '@proto.ui/module-feedback/internal/style';
 
 export type WebMaterialOptions = {
   source: CanvasBackdropLease;
