@@ -13,6 +13,7 @@ export default {
   type: 'demo',
   root: {
     kind: 'box',
+    attrs: { 'data-viewport-backdrop': '' },
     className: 'flex min-w-0 w-full flex-wrap items-center justify-center gap-4',
     children: [
       {

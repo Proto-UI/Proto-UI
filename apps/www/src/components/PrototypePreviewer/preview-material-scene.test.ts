@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EffectsPort } from '@proto.ui/core';
 import { resolveWebPortalDestination } from '@proto.ui/adapter-base';
@@ -847,5 +848,46 @@ describe('public material scene presentation', () => {
     expect(frames.size).toBe(1);
     s.dispose();
     expect(frames.size).toBe(0);
+  });
+});
+
+describe('docs modal overlay stacking above sidebars', () => {
+  it('opts every Liquid Glass Drawer docs demo into the viewport backdrop scene', async () => {
+    const demos = await Promise.all([
+      import('../../content/docs/demo-liquid-glass-drawer.demo'),
+      import('../../content/docs/demo-liquid-glass-drawer-scroll.demo'),
+      import('../../content/docs/demo-liquid-glass-drawer-snap.demo'),
+      import('../../content/docs/demo_components/drawer/demo-liquid-glass-drawer-sides.demo'),
+      import('../../content/docs/demo_components/drawer/demo-liquid-glass-drawer-sizing.demo'),
+    ]);
+    for (const mod of demos) {
+      const root = mod.default.root;
+      expect(typeof root !== 'string' && root.kind === 'box').toBe(true);
+      if (typeof root !== 'string' && root.kind === 'box') {
+        expect(root.attrs).toHaveProperty('data-viewport-backdrop');
+      }
+    }
+  });
+
+  it('elevates modal overlays above docs sidebars and keeps viewport canvas above sticky header', () => {
+    const css = readFileSync(
+      'apps/www/src/components/PrototypePreviewer/preview-material-scene.css',
+      'utf8'
+    );
+    const modalRule = css.match(
+      /:where\(\.main-pane,\s*\[data-material-scene\]\):where\(\s*:has\(\[data-material-overlay-mount\]\s*\[aria-modal='true'\]\[data-is-present\]\)\s*\)\s*\{([^}]*)\}/
+    );
+    const viewportRule = css.match(
+      /:is\(\.docs-shell,\s*\.main-pane,\s*\[data-material-scene\]\):has\(\[data-viewport-canvas\]:not\(\[hidden\]\)\)\s*\{([^}]*)\}/
+    );
+    expect(modalRule).not.toBeNull();
+    expect(viewportRule).not.toBeNull();
+    expect(modalRule![1]).toContain('position: relative');
+    expect(modalRule![1]).toContain('z-index: 40');
+    expect(viewportRule![1]).toContain('position: relative');
+    expect(viewportRule![1]).toContain('z-index: 11000');
+    // :where(...) keeps the modal fallback at zero specificity so the
+    // viewport-canvas rule (z-index: 11000) always wins on .main-pane and [data-material-scene].
+    expect(modalRule!.index!).toBeLessThan(viewportRule!.index!);
   });
 });

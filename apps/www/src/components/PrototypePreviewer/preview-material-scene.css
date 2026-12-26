@@ -7,6 +7,14 @@
   overflow: visible;
 }
 
+/* 模态浮层（Dialog / AlertDialog / Drawer）即使未使用视口画布，也不能被左右文档侧边栏（z-30 / order:2）遮挡或拦截点击。 */
+:where(.main-pane, [data-material-scene]):where(
+  :has([data-material-overlay-mount] [aria-modal='true'][data-is-present])
+) {
+  position: relative;
+  z-index: 40;
+}
+
 /* 只在视口画布可见时把这条层叠上下文链抬到粘性导航之上。 */
 :is(.docs-shell, .main-pane, [data-material-scene]):has([data-viewport-canvas]:not([hidden])) {
   position: relative;
