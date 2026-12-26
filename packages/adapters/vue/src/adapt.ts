@@ -1,4 +1,8 @@
-import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
+import {
+  resolveAdapterAuthoringPrototype,
+  type AdapterAuthoringOptions,
+  type WebShaderHostOptions,
+} from '@proto.ui/adapter-base';
 import {
   notifyPortalSubtreeReadiness,
   registerPortalViewReadiness,
@@ -131,6 +135,8 @@ export type VueAdapterProps<Props extends PropsBaseType> = Props &
 export interface VueAdapterOptions<Props extends PropsBaseType> {
   /** Draft V2 host provider; one fresh sink per physical view. No provider means ordinary style. */
   createVisualSink?: (host: HTMLElement, effects: EffectsPort) => VisualFeedbackSink | null;
+  /** Bind raw 0.4 prototypes and their children. Explicit bindAuthoring hosts take precedence. */
+  authoring?: AdapterAuthoringOptions;
   residentMotion?: WebResidentMotionOptions;
   shader?: WebShaderHostOptions;
   schedule?: (task: () => void) => void;
@@ -220,6 +226,7 @@ export function createVueAdapter(runtime: VueRuntime) {
     overlayLayerScheduler: OverlayLayerScheduler,
     authoredChild: (declaration: Prototype) => ProtoVueComponent<Prototype>
   ): ProtoVueComponent<TProto> {
+    const runtimeProto = resolveAdapterAuthoringPrototype(proto, 'vue3', opt.authoring);
     type Props = ProtoAdapterProps<TProto>;
     const createVisualSink = opt.createVisualSink;
     const schedule = opt.schedule ?? ((task) => queueMicrotask(task));
@@ -507,7 +514,7 @@ export function createVueAdapter(runtime: VueRuntime) {
           initialMount: 'eager' | 'manual'
         ) =>
           createVueHostSession({
-            proto,
+            proto: runtimeProto,
             schedule,
             rawPropsSource,
             getInstanceAssociations: () => props.instanceAssociations ?? {},

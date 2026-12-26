@@ -5,6 +5,7 @@ import {
   withWebComponentOwnedRelocation,
 } from './owned-relocation';
 
+import type { ChildCommit } from './authored-children';
 import { applyTemplateStyle } from './style';
 import { stageOwnedDecoration } from './owned-decoration';
 import type { OwnedDecorationBinding } from '@proto.ui/module-feedback';
@@ -20,14 +21,16 @@ import { isSvgTemplateNode } from '@proto.ui/core';
 
 export type CommitOptions = {
   mode?: 'light' | 'shadow';
+  /** @internal */
+  authoredChildren?: ChildCommit;
   bindDecorations?: (bindings: readonly OwnedDecorationBinding[]) => void;
   recordStagedNode?: (parent: Node, node: ChildNode) => void;
   slotPool?: Node[];
   owned?: WeakSet<Node>; // Tracks template-created nodes separately from caller nodes.
 };
 
-type CommitConfig = Required<Omit<CommitOptions, 'recordStagedNode'>> &
-  Pick<CommitOptions, 'recordStagedNode'>;
+type CommitConfig = Required<Omit<CommitOptions, 'recordStagedNode' | 'authoredChildren'>> &
+  Pick<CommitOptions, 'recordStagedNode' | 'authoredChildren'>;
 
 export type CommitResult = {
   hasSlot: boolean;
@@ -171,6 +174,14 @@ function appendCommittedChild(
     return;
   }
 
+  if (isPrototypeRef(t) && opt.authoredChildren) {
+    const element = opt.authoredChildren.stage(t, parent);
+    if (!element) throw new Error(ERR_TEMPLATE_PROTOTYPE_REF_V0);
+    opt.owned.add(element);
+    opt.recordStagedNode?.(parent, element);
+    return;
+  }
+
   // normal element / prototype
   const node = createElementForType(t, doc);
   if (!node) return;
@@ -243,7 +254,8 @@ function appendSvgChild(
 export function commitChildren(
   hostRoot: Element | DocumentFragment,
   children: TemplateChildren,
-  opt: CommitOptions = {}
+  opt: CommitOptions = {},
+  replaceStagedChildren?: (staging: DocumentFragment) => void
 ): CommitResult {
   const doc = hostRoot.ownerDocument ?? document;
   const container = doc.createDocumentFragment();
@@ -253,6 +265,7 @@ export function commitChildren(
     recordStagedNode: recordStagedNode
       ? (parent, node) => recordStagedNode(parent === container ? hostRoot : parent, node)
       : undefined,
+    authoredChildren: opt.authoredChildren,
     mode: opt.mode ?? 'light',
     slotPool: opt.slotPool ?? [],
     owned: opt.owned ?? new WeakSet<Node>(),
@@ -281,8 +294,12 @@ export function commitChildren(
   // Stage and validate the WHOLE blueprint before moving any caller-owned
   // slot content. A later invalid node must not detach children from the live
   // tree just because an earlier slot was encountered in the traversal.
-  const focus = captureWebComponentCallerFocus(cfg.slotPool);
+  const moving = cfg.authoredChildren?.retained.length
+    ? [...cfg.slotPool, ...cfg.authoredChildren.retained]
+    : cfg.slotPool;
+  const focus = captureWebComponentCallerFocus(moving);
   try {
+    cfg.authoredChildren?.publish();
     if (cfg.mode === 'light' && ctx.slotEnd) {
       const slotParent = ctx.slotEnd.parentNode!;
       withWebComponentOwnedRelocation(cfg.slotPool, slotParent, () => {
@@ -291,12 +308,15 @@ export function commitChildren(
       });
     }
     withWebComponentOwnedRelocation(
-      cfg.slotPool,
+      moving,
       hostRoot,
       () => {
-        withWebComponentCallerDomMove(cfg.slotPool, () =>
-          hostRoot.replaceChildren(...Array.from(container.childNodes))
-        );
+        // Split surfaces own their stable shell. Publish directly to that live
+        // destination while the retained children still have relocation authority.
+        withWebComponentCallerDomMove(moving, () => {
+          if (replaceStagedChildren) replaceStagedChildren(container);
+          else hostRoot.replaceChildren(...Array.from(container.childNodes));
+        });
         focus.restore(isWebComponentOwnedRelocating);
       },
       container

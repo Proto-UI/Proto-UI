@@ -17,6 +17,7 @@ import type { RuntimeCheckpoint, RuntimeLifecycleEvent } from '@proto.ui/runtime
 import { type PropsBaseType } from '@proto.ui/types';
 
 import { commitChildren } from '../commit';
+import { createChildReconciler } from '../authored-children';
 import { hasCurrentOwnedDecorationPaint } from '../owned-decoration';
 import { SlotProjector } from '../slot-projector';
 import { hasCurrentSplitSurfacePaint, hasOwnedSplitZeroOpacity } from '../shadow-split-effects';
@@ -463,6 +464,7 @@ function captureSplitAttributes(element: Element, decoration: boolean): string {
 
 export function createWebComponentHostSession<Props extends PropsBaseType>(args: {
   proto: Prototype<Props>;
+  createChild?: (prototype: Prototype) => HTMLElement;
   tagName: string;
   shadow: boolean;
   host: HTMLElement;
@@ -519,6 +521,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
   } = args;
 
   let capsHub: any = null;
+  const reconcile = args.createChild && createChildReconciler(args.createChild);
   let commitTurn = 0;
   let decorationCommit: {
     blueprint: TemplateChildren;
@@ -530,11 +533,6 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     capsHub?.getPort?.('feedback') as import('@proto.ui/module-feedback').FeedbackPort | undefined;
 
   let portalDecorationGate: ReturnType<typeof createWebOwnedDecorationPortalGate> | null = null;
-  // Stage split Template output without replacing owner-lived Shadow nodes.
-  // Reuse the staging root; its live child list needs no intermediate copy.
-  const shadowCommitRoot =
-    shadowViewTarget && !textControlTarget ? root.ownerDocument.createDocumentFragment() : null;
-
   const splitSurface = shadowViewTarget?.element;
   const decorationRoot = splitSurface ?? root;
   const ownsDecorationRoot = () =>
@@ -680,7 +678,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
             const decoration = element?.hasAttribute('data-pui-owned-decoration') ?? false;
             const record: DecorationNodeRecord = {
               node,
-              parent: parent === shadowCommitRoot ? decorationRoot : parent,
+              parent,
               decoration,
               text: node.nodeType === 3 ? node.nodeValue : null,
             };
@@ -732,7 +730,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         if (!boundLease || !splitRoot || !stagedChildren) return;
         const staged = {
           nodes: stagedNodes,
-          splitRoot: { ...splitRoot, children: stagedChildren.get(staging) ?? [] },
+          splitRoot: { ...splitRoot, children: stagedChildren.get(decorationRoot) ?? [] },
         };
         assertCallerProjection();
         assertDecorationTree(staged, splitRoot.document, staging);
@@ -838,24 +836,32 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         root.replaceChildren(nativeTarget);
       }
     } else if (shadow) {
-      const decorations = shadowCommitRoot ? stageOwnedDecorations(children, turn) : null;
+      const decorations = shadowViewTarget ? stageOwnedDecorations(children, turn) : null;
+      let staged: DecorationTreeRecord | undefined;
       try {
-        commitChildren(shadowCommitRoot ?? root, children, {
-          mode: 'shadow',
-          owned: decorations?.owned,
-          bindDecorations: decorations?.bindDecorations,
-          recordStagedNode: decorations?.recordStagedNode,
-        });
+        commitChildren(
+          decorationRoot,
+          children,
+          {
+            mode: 'shadow',
+            authoredChildren: reconcile?.begin(),
+            owned: decorations?.owned,
+            bindDecorations: decorations?.bindDecorations,
+            recordStagedNode: decorations?.recordStagedNode,
+          },
+          shadowViewTarget &&
+            ((fragment) => {
+              staged = decorations?.captureSplitTree(fragment);
+              shadowViewTarget.replaceRenderedChildren(fragment.childNodes);
+            })
+        );
       } catch (error) {
         decorations?.restoreCallerProjection(error);
         throw error;
       }
-      if (shadowCommitRoot && decorations) {
-        const staged = decorations.captureSplitTree(shadowCommitRoot);
-        shadowViewTarget!.replaceRenderedChildren(shadowCommitRoot.childNodes);
-        decorations.recordCommit(staged);
-      }
+      decorations?.recordCommit(staged);
     } else if (isSlotOnly(children)) {
+      reconcile?.clear();
       const projector = getSlotProjector();
       if (projector) {
         // Preserve caller nodes before dropping the previous owned-node boundary.
@@ -872,6 +878,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
 
       const result = commitChildren(root, children, {
         mode: 'light',
+        authoredChildren: reconcile?.begin(),
         slotPool,
         owned: decorations.owned,
         bindDecorations: decorations.bindDecorations,
@@ -915,6 +922,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
       },
       onUnmountBegin: () => {
         commitTurn++;
+        reconcile?.clear();
         decorationCommit = null;
         portalDecorationGate?.dispose();
         portalDecorationGate = null;

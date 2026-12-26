@@ -92,7 +92,10 @@ class RuleMetaModuleImpl extends ModuleBase {
             )
         )
           return { kind: 'continue' };
-        ctx.readMeta = (key: string) => this.get(key);
+        // A rule compares style support as a boolean (C-RULE-STYLE-SUPPORT-0001).
+        // The 0.4 preference with the same key uses supported/unsupported instead.
+        ctx.readMeta = (key: string) =>
+          isStyleSupportKey(key) ? this.readStyleSupport(key) : this.get(key);
         return { kind: 'continue' };
       },
     });
@@ -165,7 +168,9 @@ class RuleMetaModuleImpl extends ModuleBase {
       lease === (this.preferenceLease as unknown)
         ? [...this.preferenceSubscribers].flatMap((sub) => sub.keys as readonly Key[])
         : lease === (this.colorSchemeLease as unknown) &&
-            [...this.preferenceSubscribers].some((sub) => sub.keys.includes('preference.colorScheme'))
+            [...this.preferenceSubscribers].some((sub) =>
+              sub.keys.includes('preference.colorScheme')
+            )
           ? (['colorScheme'] as unknown as readonly Key[])
           : [];
     const keys = [...new Set([...ruleKeys, ...extraKeys])].sort();
@@ -218,15 +223,17 @@ class RuleMetaModuleImpl extends ModuleBase {
     ]);
   }
 
+  private readStyleSupport(key: StyleSupportKey) {
+    const value = this.styleSupportLease.read(key, this.readCap(RULE_META_GET_CAP));
+    return typeof value === 'boolean' ? value : 'unknown';
+  }
+
   get(key: string): unknown {
     const getter = this.readCap(RULE_META_GET_CAP);
     if (isViewportKey(key)) return normalizeViewportWidth(this.viewportLease.read(key, getter));
     if (isPreferenceKey(key))
       return normalizePreferenceValue(key, this.preferenceLease.read(key, getter));
-    if (isStyleSupportKey(key)) {
-      const value = this.styleSupportLease.read(key, getter);
-      return typeof value === 'boolean' ? value : 'unknown';
-    }
+    if (isStyleSupportKey(key)) return this.readStyleSupport(key);
     return getter ? getter(key) : undefined;
   }
 }

@@ -22,6 +22,7 @@ export const READY_ROUTES = Object.freeze([
 export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/component-consumer-repairs.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
+  'packages/adapters/web-component/test/authoring-children.browser.test.ts',
   'packages/web-conformance/test/menubar-submenu.browser.test.ts',
   'packages/web-conformance/test/menu-extensions-family.browser.test.ts',
   'packages/web-conformance/test/search-grouping.browser.test.ts',
