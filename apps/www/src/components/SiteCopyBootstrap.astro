@@ -1,15 +1,23 @@
 ---
 import '../styles/site-copy-command.css';
 import '../styles/site-note-surface.css';
+
+// Markdown、安装说明和每个代码面板都会渲染这个组件。样式只需随首个实例交付。
+const page = Astro.locals as { codeStartupStyle?: boolean };
+const includeStyle = !page.codeStartupStyle;
+page.codeStartupStyle = true;
 ---
 
-<link rel="stylesheet" href="/styles/site-code-startup.css" />
+{includeStyle && <link rel="stylesheet" href="/styles/site-code-startup.css" />}
 
 <script>
-  import { initSiteCopyCommands } from './site-copy-client';
-  import { initSiteCodeSurfaces } from './site-code-surface';
-  initSiteCodeSurfaces(document);
-  document.addEventListener('astro:page-load', () => initSiteCodeSurfaces(document));
-  initSiteCopyCommands(document);
-  document.addEventListener('astro:page-load', () => initSiteCopyCommands(document));
+  import { enhanceDocumentation } from './docs-preview-startup';
+  enhanceDocumentation(document, async (doc) => {
+    const [{ initSiteCopyCommands }, { initSiteCodeSurfaces }] = await Promise.all([
+      import('./site-copy-client'),
+      import('./site-code-surface'),
+    ]);
+    initSiteCodeSurfaces(doc);
+    initSiteCopyCommands(doc);
+  });
 </script>

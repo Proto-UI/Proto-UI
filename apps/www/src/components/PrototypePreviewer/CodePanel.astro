@@ -194,14 +194,14 @@ const highlighted = await highlightCode(code, lang, { highlightLines });
 </figure>
 
 <script>
-  import { initSiteControls } from '../site-shadcn-controls';
-  import { initCodePanels } from './code-panel-client';
-
-  initSiteControls(document);
-  initCodePanels(document);
-  document.addEventListener('astro:page-load', () => {
-    initSiteControls(document);
-    initCodePanels(document);
+  import { enhanceDocumentation } from '../docs-preview-startup';
+  enhanceDocumentation(document, async (doc) => {
+    const [{ initSiteControls }, { initCodePanels }] = await Promise.all([
+      import('../site-shadcn-controls'),
+      import('./code-panel-client'),
+    ]);
+    initSiteControls(doc);
+    initCodePanels(doc);
   });
 </script>
 

@@ -1,5 +1,7 @@
 <script>
-  import { initDocumentationTypography } from './site-typography-client';
-  initDocumentationTypography(document);
-  document.addEventListener('astro:page-load', () => initDocumentationTypography(document));
+  import { enhanceDocumentation } from './docs-preview-startup';
+  enhanceDocumentation(document, async (doc) => {
+    const { initDocumentationTypography } = await import('./site-typography-client');
+    initDocumentationTypography(doc);
+  });
 </script>

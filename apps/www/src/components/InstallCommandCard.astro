@@ -147,10 +147,11 @@ const activeManager =
 />
 
 <script>
-  import { initInstallCommandCards } from './install-command-card-client';
-
-  initInstallCommandCards(document);
-  document.addEventListener('astro:page-load', () => initInstallCommandCards(document));
+  import { enhanceDocumentation } from './docs-preview-startup';
+  enhanceDocumentation(document, async (doc) => {
+    const { initInstallCommandCards } = await import('./install-command-card-client');
+    initInstallCommandCards(doc);
+  });
 </script>
 
 <script>
