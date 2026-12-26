@@ -41,6 +41,7 @@ export type ResizableHandleAsHookContract = {
     max: State<number>;
     orientation: State<string>;
     disabled: State<boolean>;
+    dragging: State<boolean>;
     focusVisible: ObservedStateHandle<boolean, ResizableHandleProps>;
   };
 };

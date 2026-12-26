@@ -1,31 +1,39 @@
 id: C-TEMPLATE-0001
 type: contract
-title: Template output describes root children
+title: Template output describes Root Surface children
 status: draft
 since: 0.1.0
-summary: Template output describes the structural children rendered inside the host root, not the host root itself.
+summary: Template output describes the structural children rendered inside the explicitly resolved Root Surface, not the Root Node, the Root Surface itself, or an unavoidable host shell.
 statement:
   zh-CN: >-
-    Proto UI template 的 render 输出描述的是 Root Node 内部应渲染的 `TemplateChildren`。Root Node 由 runtime/adapter/host 创建并承载组件级通路；template 不声明 Root Node，template 返回的最外层节点也不得被解释为 Root Node。
+    Proto UI template 的 render 输出只描述 resolved Root Surface 内部应渲染的 `TemplateChildren`。每个 standalone Prototype 都有一个 logical Root Node 和一个由 Root Surface contract 显式解析的 embodied Root Surface；Root Node 承载组件级通路，Root Surface 承载 root element-bound capability。Template 不声明 Root Node、Root Surface 或 unavoidable host shell，返回的最外层节点也不得被解释或折叠为其中任何一个。
 
 
   en: >-
-    Proto UI template render output describes the `TemplateChildren` to render inside the Root Node. The Root Node is created by the runtime/adapter/host and carries component-level channels; template does not declare the Root Node, and the outermost returned template node must not be interpreted as the Root Node.
+    Proto UI template render output describes only the `TemplateChildren` to render inside the resolved Root Surface. Every standalone Prototype has a logical Root Node and an embodied Root Surface resolved explicitly by its Root Surface contract; the Root Node carries component-level channels and the Root Surface carries root element-bound capabilities. Template does not declare the Root Node, the Root Surface, or an unavoidable host shell, and the outermost returned template node must not be interpreted or folded as any of them.
 
 
 criteria:
   - id: C-TEMPLATE-0001-A
     text:
-      zh-CN: Template render 输出必须被消费为 Root Node 内部 children。
-      en: Template render output must be consumed as children inside the Root Node.
+      zh-CN: Template render 输出必须被消费为 resolved Root Surface 的 children。
+      en: Template render output must be consumed as children of the resolved Root Surface.
   - id: C-TEMPLATE-0001-B
     text:
-      zh-CN: Template 不得声明、替换或升级为组件 Root Node。
-      en: Template must not declare, replace, or upgrade into the component Root Node.
+      zh-CN: Template 不得声明、替换或升级为 Root Node、resolved Root Surface 或 unavoidable host shell。
+      en: Template must not declare, replace, or upgrade into the Root Node, the resolved Root Surface, or an unavoidable host shell.
   - id: C-TEMPLATE-0001-C
     text:
-      zh-CN: Template 返回数组时，数组项必须按顺序展开为同一个 Root Node 内部的 sibling children。
-      en: When template returns an array, its items must expand in order as sibling children inside the same Root Node.
+      zh-CN: Template 返回数组时，数组项必须按顺序展开为同一个 resolved Root Surface 内部的 sibling children。
+      en: When template returns an array, its items must expand in order as sibling children inside the same resolved Root Surface.
+  - id: C-TEMPLATE-0001-D
+    text:
+      zh-CN: Template tag、template-local style、children shape、capability presence 或 target-specific folding 不得决定 Root Surface 是否存在、采用何种 resolution 或由哪个节点拥有 root capability。
+      en: Template tag, template-local style, children shape, capability presence, or target-specific folding must not decide whether a Root Surface exists, which resolution it uses, or which node owns a root capability.
+  - id: C-TEMPLATE-0001-E
+    text:
+      zh-CN: 若 standalone Prototype 需要具体 root tag 或 native content model，必须在 Root Surface contract 中声明；template 不得通过返回 `button`、`tr`、`input` 等节点隐式声明 Root Surface。
+      en: If a standalone Prototype needs a concrete root tag or native content model, that requirement must be declared in its Root Surface contract; a template must not implicitly declare the Root Surface by returning a `button`, `tr`, `input`, or similar node.
 sources:
   - path: internal/contracts/template/template-node.md
     sections:
@@ -38,11 +46,21 @@ sources:
 dependsOn:
   contracts:
     - C-CORE-SYNTAX-0005
+    - id: C-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
+relates:
+  decisions:
+    - id: D-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
 revisions:
   - version: 0.1.0
     change: introduced
     summary: Captured the Root Node versus TemplateChildren boundary.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Bound template output to the explicitly resolved Root Surface and prohibited template-shape root selection or host-shell folding.
 tags:
   - template
   - root-node
+  - root-surface
   - render-output

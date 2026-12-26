@@ -3,21 +3,21 @@ type: knowledge
 title: Proto UI excludes prototype-level template composition
 status: draft
 since: 0.1.0
-summary: Proto UI keeps prototype composition outside the core template language to preserve protocol boundaries.
+summary: Proto UI keeps prototype composition outside the core template language and keeps zero-node behavior in hooks, modules, and composition units rather than transparent standalone surfaces.
 statement:
   zh-CN: >-
-    Proto UI 不把“在 template 中嵌套另一个 prototype”作为 core template language 的能力。Prototype 生态负责编写交互主体与语义，Adapter/Compiler 生态负责宿主映射；组件间组合应发生在宿主层或上层框架/编译层，而不是通过 template 直接引用其他 prototype。
+    Proto UI 不把“在 template 中嵌套另一个 prototype”作为 core template language 的能力。Template 只描述已解析 Root Surface 内部的结构，不声明 Root Surface，也不承担组件组合。Prototype 生态负责编写交互主体与语义，Adapter/Compiler 生态负责宿主映射；组件间组合应发生在宿主层或上层框架/编译层，而不是通过 template 直接引用其他 prototype。需要增加零物理节点的可复用行为由 hooks、modules 与 composition units 提供；standalone Prototype 始终 embodied，包括 standalone Context Provider。
 
 
   en: >-
-    Proto UI does not treat "nest another prototype inside template" as a capability of the core template language. The Prototype ecosystem authors interactive subjects and semantics, while the Adapter/Compiler ecosystem maps them to hosts; component composition should happen at the host layer or in upper framework/compilation layers, not by directly referencing other prototypes inside template.
+    Proto UI does not treat "nest another prototype inside template" as a capability of the core template language. Template describes only structure inside a resolved Root Surface; it neither declares the Root Surface nor performs component composition. The Prototype ecosystem authors interactive subjects and semantics, while the Adapter/Compiler ecosystem maps them to hosts; component composition should happen at the host layer or in upper framework or compilation layers, not by directly referencing other prototypes inside template. Reusable behavior that must add zero physical nodes belongs to hooks, modules, and composition units; a standalone Prototype remains embodied, including a standalone Context Provider.
 
 
 criteria:
   - id: K-PROTOTYPE-COMPOSITION-0001-A
     text:
-      zh-CN: Template language 描述 Root Node 内部结构，不描述 prototype-to-prototype composition。
-      en: The template language describes structure inside a Root Node, not prototype-to-prototype composition.
+      zh-CN: Template language 描述 resolved Root Surface 内部结构，不声明 Root Surface，也不描述 prototype-to-prototype composition。
+      en: The template language describes structure inside a resolved Root Surface; it neither declares the Root Surface nor describes prototype-to-prototype composition.
   - id: K-PROTOTYPE-COMPOSITION-0001-B
     text:
       zh-CN: 允许 template 直接嵌套 prototype 会模糊 Prototype 生态与 Adapter/Compiler 生态的边界。
@@ -26,7 +26,13 @@ criteria:
     text:
       zh-CN: 若上层框架提供更方便的组件组合语法，该语法必须在框架/编译/宿主层解决，而不是扩展 core template protocol。
       en: If an upper framework provides more convenient component composition syntax, that syntax must be resolved at the framework, compilation, or host layer rather than by extending the core template protocol.
+  - id: K-PROTOTYPE-COMPOSITION-0001-D
+    text:
+      zh-CN: 需要增加零物理节点的行为属于 hooks、modules 与 composition units，而不是 standalone Prototype surface；作为 hook 安装的 Context Provider 可以增加零节点，而 standalone Context Provider Prototype 仍具有一个 embodied Root Surface。
+      en: Behavior that must add zero physical nodes belongs to hooks, modules, and composition units rather than a standalone Prototype surface; a Context Provider installed as a hook may add zero nodes, while a standalone Context Provider Prototype still has one embodied Root Surface.
 sources:
+  - path: https://github.com/Proto-UI/Proto-UI/issues/3444#issuecomment-8092218166
+    label: Approved owner decision (2026-12-26)
   - path: internal/contracts/template/no-prototype-composition.v0.md
     sections:
       - Summary
@@ -37,6 +43,12 @@ sources:
 explains:
   contracts:
     - C-TEMPLATE-0001
+    - id: C-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
+relates:
+  decisions:
+    - id: D-ROOT-SURFACE-0001
+      since: 0.4.0-alpha.0
 dependsOn:
   knowledge:
     - K-DESIGN-TRADEOFF-0001
@@ -45,8 +57,13 @@ revisions:
   - version: 0.1.0
     change: introduced
     summary: Captured the design rationale behind excluding prototype-level template composition.
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Bound template structure to the resolved Root Surface and placed zero-node behavior in hooks, modules, and composition units.
 tags:
   - philosophy
   - prototype
   - composition
   - template
+  - root-surface
+  - zero-node

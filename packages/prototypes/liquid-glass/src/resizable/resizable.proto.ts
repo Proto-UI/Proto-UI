@@ -6,12 +6,11 @@ import type {
   ResizableHandleProps,
   ResizableHandleExposes,
 } from '@proto.ui/prototypes-base/resizable';
-import { definePrototype, tw, delay, type RunHandle } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core';
 import {
   asResizableRoot,
   asResizablePanel,
   asResizableHandle,
-  RESIZABLE_CONTEXT,
 } from '@proto.ui/prototypes-base/resizable';
 import { COMMAND_DISABLED, COMMAND_FOCUS } from '../interactive-surface';
 export type * from '@proto.ui/prototypes-base/resizable';
@@ -93,78 +92,124 @@ export const resizableHandle = definePrototype<
   setup(def) {
     const behavior = asResizableHandle();
     const states = behavior.stateHandles!;
-    const axis = def.state.string('liquidGlassResizableAxis', 'horizontal');
-    let mounted = false;
-    let pending: { cancel(): void } | null = null;
-    let renderedAxis: string | null = null;
-    let renderedWithHandle: boolean | null = null;
-    let renderedProminence: string | null = null;
-    let renderedMaterial: string | null = null;
-    const refresh = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
-      if (!mounted) return;
-      pending?.cancel();
-      pending = delay(0, () => {
-        pending = null;
-        if (mounted) run.update();
-      });
-    };
-    const flushIfDiverged = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
-      const props = run.props.get();
-      if (
-        renderedAxis !== axis.get() ||
-        renderedWithHandle !== Boolean(props.withHandle) ||
-        renderedProminence !== (props.prominence ?? 'regular') ||
-        renderedMaterial !== (props.material ?? 'auto')
-      ) {
-        refresh(run);
-      }
-    };
-    const syncAxis = (run: RunHandle<LiquidGlassResizableHandleProps>) => {
-      const nextAxis = run.context.read(RESIZABLE_CONTEXT).orientation;
-      if (axis.get() !== nextAxis) {
-        axis.set(nextAxis, 'resizable owner axis');
-        refresh(run);
-      }
-    };
-    def.context.subscribe(RESIZABLE_CONTEXT, syncAxis);
-    def.lifecycle.onCreated(syncAxis);
+    const hovered = def.state.bool('hovered', false);
+    def.event.on('pointer.enter', () => hovered.set(true, '指针进入分隔条'));
+    def.event.on('pointer.leave', () => hovered.set(false, '指针离开分隔条'));
+    def.lifecycle.onUnmounted(() => hovered.set(false, '分隔条卸载'));
     def.props.define({
       withHandle: { type: 'boolean', empty: 'fallback' },
       prominence: { type: 'enum', options: ['regular', 'prominent'], empty: 'fallback' },
       material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
     });
     def.props.setDefaults({ withHandle: false, prominence: 'regular', material: 'auto' });
-    def.props.watch(['withHandle', 'prominence', 'material'], refresh);
     def.feedback.style.use(
       tw(
         'relative flex shrink-0 items-center justify-center bg-border text-foreground outline-none select-none touch-none transition-colors'
       )
     );
+    // iPadOS 26.5 的分屏中缝宽 10pt，中央圆头条为 4×48pt。装饰不参与布局和命中。
+    const seam = def.feedback.style.declareDecoration();
+    const light = def.feedback.style.declareDecoration();
+    const bar = def.feedback.style.declareDecoration();
+    const layer = tw('absolute z-10 pointer-events-none select-none');
+    def.feedback.style.to(seam).use(layer, tw('bg-secondary'));
+    def.feedback.style.to(light).use(layer, tw('rounded-full opacity-0'));
+    def.feedback.style.to(bar).use(layer, tw('rounded-full bg-foreground/60'));
+    def.rule({
+      when: (w) => w.prop('withHandle').eq(false),
+      intent: (i) => {
+        i.feedback.style.to(seam).use(tw('hidden'));
+        i.feedback.style.to(light).use(tw('hidden'));
+        i.feedback.style.to(bar).use(tw('hidden'));
+      },
+    });
+    def.rule({
+      when: (w) => w.state(states.orientation).eq('vertical'),
+      intent: (i) => {
+        i.feedback.style.use(tw('w-px h-full'));
+        i.feedback.style.to(seam).use(tw('w-[10px] h-full'));
+        i.feedback.style.to(light).use(tw('w-[10px] h-[56px]'));
+        i.feedback.style.to(bar).use(tw('w-1 h-12'));
+      },
+    });
+    def.rule({
+      when: (w) => w.state(states.orientation).eq('horizontal'),
+      intent: (i) => {
+        i.feedback.style.use(tw('h-px w-full'));
+        i.feedback.style.to(seam).use(tw('h-[10px] w-full'));
+        i.feedback.style.to(light).use(tw('h-[10px] w-[56px]'));
+        i.feedback.style.to(bar).use(tw('h-1 w-12'));
+      },
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(states.orientation).eq('vertical'), w.state(states.disabled).eq(false)),
+      intent: (i) => i.feedback.style.use(tw('cursor-ew-resize')),
+    });
+    def.rule({
+      when: (w) =>
+        w.all(w.state(states.orientation).eq('horizontal'), w.state(states.disabled).eq(false)),
+      intent: (i) => i.feedback.style.use(tw('cursor-ns-resize')),
+    });
     def.rule({
       when: (w) =>
         w.all(
           w.prop('material').eq('auto'),
           w.state(states.disabled).eq(false),
           w.meta('preference.reducedTransparency').eq('no-preference'),
-          w.meta('preference.forcedColors').eq('none')
+          w.meta('preference.forcedColors').eq('none'),
+          w.not(w.meta('preference.contrast').eq('more'))
         ),
-      intent: (i) => i.feedback.style.use(tw('bg-border/60')),
+      intent: (i) => {
+        i.feedback.style.use(tw('bg-border/60'));
+        i.feedback.style.to(seam).use(tw('bg-foreground/10 backdrop-blur-xs'));
+        i.feedback.style
+          .to(light)
+          .use(
+            tw(
+              'bg-[radial-gradient(ellipse_at_35%_30%,rgb(255_255_255/60%),transparent_72%)] shadow-[0_0.75px_10.5px_rgb(0_0_0/13%)]'
+            )
+          );
+      },
     });
     def.rule({
-      when: (w) => w.state(axis).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('w-px h-full')),
+      when: (w) =>
+        w.all(
+          w.state(states.disabled).eq(false),
+          w.any(w.state(hovered).eq(true), w.state(states.dragging).eq(true))
+        ),
+      intent: (i) => {
+        i.feedback.style.to(bar).use(tw('bg-foreground/80'));
+        i.feedback.style.to(light).use(tw('opacity-70'));
+      },
     });
     def.rule({
-      when: (w) => w.state(axis).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-px w-full')),
+      when: (w) => w.prop('prominence').eq('prominent'),
+      intent: (i) => i.feedback.style.to(bar).use(tw('bg-primary')),
     });
     def.rule({
-      when: (w) => w.all(w.state(axis).eq('horizontal'), w.state(states.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('cursor-ew-resize')),
+      when: (w) => w.state(states.dragging).eq(true),
+      intent: (i) => i.feedback.style.to(light).use(tw('opacity-100')),
+    });
+    // 保留同一装饰节点，松手时只让光晕收回，分隔条始终贴合指针。
+    def.rule({
+      when: (w) => w.meta('preference.reducedMotion').eq('no-preference'),
+      intent: (i) =>
+        i.feedback.style
+          .to(light)
+          .use(
+            tw(
+              'transition-[color,background-color,border-color,box-shadow,transform,opacity] ease-[cubic-bezier(0.2,0.1,0.25,1.09)] duration-350'
+            )
+          ),
     });
     def.rule({
-      when: (w) => w.all(w.state(axis).eq('vertical'), w.state(states.disabled).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('cursor-ns-resize')),
+      when: (w) =>
+        w.all(
+          w.meta('preference.reducedMotion').eq('no-preference'),
+          w.state(states.dragging).eq(true)
+        ),
+      intent: (i) => i.feedback.style.to(light).use(tw('scale-[1.18] duration-200')),
     });
     def.rule({
       when: (w) => w.state(states.focusVisible).eq(true),
@@ -174,71 +219,16 @@ export const resizableHandle = definePrototype<
       when: (w) => w.state(states.disabled).eq(true),
       intent: (i) => i.feedback.style.use(tw(`${COMMAND_DISABLED} bg-muted`)),
     });
-    def.lifecycle.onMounted((run) => {
-      mounted = true;
-      syncAxis(run);
-      flushIfDiverged(run);
-    });
-    def.lifecycle.onUpdated((run) => {
-      syncAxis(run);
-      flushIfDiverged(run);
-    });
-    def.lifecycle.onUnmounted(() => {
-      mounted = false;
-      pending?.cancel();
-      pending = null;
-    });
-    def.lifecycle.onBeforeDispose(() => {
-      mounted = false;
-      pending?.cancel();
-      pending = null;
-    });
     return (r) => {
-      const props = r.read.props.get();
-      const currentAxis = axis.get();
-      const currentWithHandle = Boolean(props.withHandle);
-      const currentProminence = props.prominence ?? 'regular';
-      const currentMaterial = props.material ?? 'auto';
-      renderedAxis = currentAxis;
-      renderedWithHandle = currentWithHandle;
-      renderedProminence = currentProminence;
-      renderedMaterial = currentMaterial;
-      const vertical = currentAxis === 'vertical';
-      const hitArea = r.el('span', {
-        style: vertical
-          ? tw('absolute block left-0 top-1/2 -translate-y-1/2 w-full h-4 z-10 select-none')
-          : tw('absolute block top-0 left-1/2 -translate-x-1/2 h-full w-4 z-10 select-none'),
-      });
-      if (!currentWithHandle) {
-        const base = behavior.render ? behavior.render(r) : r.slot();
-        return Array.isArray(base) ? [hitArea, ...base] : [hitArea, base];
-      }
-      const prominent = currentProminence === 'prominent';
-      const opaque = currentMaterial === 'opaque';
-      const capsuleSurface = prominent
-        ? opaque
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-primary/90 text-primary-foreground ring-1 ring-inset ring-foreground/10'
-        : opaque
-          ? 'bg-secondary text-secondary-foreground'
-          : 'bg-secondary/80 text-secondary-foreground ring-1 ring-inset ring-foreground/10';
-      const barTone = prominent ? 'bg-primary-foreground/80' : 'bg-foreground/30';
+      const content = behavior.render ? behavior.render(r) : r.slot();
       return [
-        hitArea,
-        r.el(
-          'div',
-          {
-            style: tw(
-              `z-10 flex shrink-0 items-center justify-center rounded-full border border-border shadow-md select-none ${
-                vertical ? 'h-2.5 w-8' : 'h-8 w-2.5'
-              } ${capsuleSurface}`
-            ),
-          },
-          r.el('span', {
-            style: tw(`block rounded-full ${vertical ? 'h-0.5 w-4' : 'h-4 w-0.5'} ${barTone}`),
-          })
-        ),
-        r.slot(),
+        r.el('span', {
+          style: tw('absolute block w-full h-full min-w-4 min-h-4 z-10 select-none'),
+        }),
+        r.decoration(seam),
+        r.decoration(light),
+        r.decoration(bar),
+        ...(Array.isArray(content) ? content : [content]),
       ];
     };
   },

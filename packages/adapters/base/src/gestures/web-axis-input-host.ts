@@ -201,7 +201,11 @@ export function createWebAxisInputHost(
         if (
           binding.config.contactBasis === 'cancel-on-extent-change' &&
           (!sameExtent(live.basisSpan!, current.geometry.basisSpan!) ||
-            !sameExtent(live.basisDeltaSpan!, current.geometry.basisDeltaSpan!))
+            !sameExtent(
+              live.basisDeltaSpan!,
+              current.geometry.basisDeltaSpan!,
+              (live.basisDeltaError ?? 0) + (current.geometry.basisDeltaError ?? 0)
+            ))
         ) {
           restart('basis-changed');
           return false;

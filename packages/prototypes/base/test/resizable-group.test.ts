@@ -265,6 +265,27 @@ it.each([
     expect(g.api().sizes.get()[0]).toBe(25);
   }
 );
+it('keeps the press origin across reversals and starts the adjacent drag from the last commit', async () => {
+  const g = await group();
+  const span = geometry(g);
+  pointer(g.handles[0], 'pointerdown', 102);
+  for (const distance of [1, 7, 48, 49, 42, -26, 80]) {
+    pointer(g.handles[0], 'pointermove', 102 + distance, 180);
+    const [first, second, third] = g.api().sizes.get();
+    expect(first).toBeCloseTo(25 + (distance / span) * 100, 8);
+    expect(first + second).toBeCloseTo(60, 8);
+    expect(third).toBe(40);
+  }
+  pointer(g.handles[0], 'pointerup', 182, 180);
+  const [first, second] = g.api().sizes.get();
+  pointer(g.handles[1], 'pointerdown', 360);
+  pointer(g.handles[1], 'pointermove', 318);
+  pointer(g.handles[1], 'pointerup', 333);
+  expect(g.commits).toHaveLength(2);
+  expect(g.commits[1][0]).toBe(first);
+  expect(g.commits[1][1]).toBeCloseTo(second - (27 / span) * 100, 8);
+  expect(g.api().sizes.get()).toEqual(g.commits[1]);
+});
 it('cancellation clears controlled proposal history and a later gesture can retry', async () => {
   const g = await group(base, { sizes: [25, 35, 40] });
   const extent = geometry(g);
