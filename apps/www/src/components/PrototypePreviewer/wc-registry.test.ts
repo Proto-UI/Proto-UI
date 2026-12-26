@@ -7,6 +7,7 @@ import {
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
   EMIT_ONLY_PROTOTYPE_ENTRIES,
+  LINKED_WC_ENTRIES,
   isPreviewEntry,
   previewId,
 } from '../../../scripts/compiled-components-manifest.mjs';
@@ -19,10 +20,13 @@ import {
   getCompiledPreviewWcCtor,
   isCompiledPreviewWc,
   isShadcnPreviewProvider,
+  previewPrototypeIds,
+  usesCompiledWc,
+  wcChildComposition,
 } from './wc-registry';
 import { loadPrototype } from './prototype-modules';
 import { renderDemo } from './demo-renderer';
-import type { DemoRuntimeApi, DemoSpec } from './demo-types';
+import type { DemoNode, DemoRuntimeApi, DemoSpec } from './demo-types';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -47,18 +51,57 @@ describe('generated Previewer WC registry', () => {
       }
     }
     // Only these virtual panels have a complete linked Tabs family in the preview.
-    const linkedPanels = new Set(['brutalist-tabs-content', 'duostrap-tabs-content']);
+    const linkedPanels = new Set(
+      LINKED_WC_ENTRIES.map(({ id }) => id).filter((id) => id.endsWith('-tabs-content'))
+    );
     for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(linkedPanels.has(id));
     for (const id of [
       'liquid-glass-fieldset-rows',
       'liquid-glass-surface-root',
       'base-select-group',
       'base-progress-track',
-      'base-tabs-trigger',
+      'shadcn-tabs-root',
+      'shadcn-tabs-trigger',
     ]) {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
     }
+  });
+
+  it('acquires the entire owner for open Tabs slots and mutable material Lists', () => {
+    const list = 'liquid-glass-tabs-list';
+    const root = (child: DemoNode): Extract<DemoNode, { kind: 'proto' }> => ({
+      kind: 'proto',
+      prototypeId: 'liquid-glass-tabs-root',
+      children: [child, { kind: 'proto', prototypeId: 'liquid-glass-tabs-content' }],
+    });
+    const line = { kind: 'proto', prototypeId: list, props: { variant: 'line' } } as const;
+    const all = new Set(['liquid-glass-tabs-root', list, 'liquid-glass-tabs-content']);
+    expect(previewPrototypeIds(root(line), 'wc')).toEqual(new Set());
+    expect(previewPrototypeIds(root(line), 'react')).toEqual(all);
+    expect(previewPrototypeIds(root({ ...line, ref: 'list' }), 'wc')).toEqual(all);
+    const keyed = wcChildComposition(
+      { kind: 'box', ref: 'groups', dynamicChildren: { prototypeIds: [...all] } },
+      { material: true },
+      false
+    );
+    expect(usesCompiledWc(root(line), keyed)).toBe(false);
+    expect(
+      previewPrototypeIds(
+        root({ kind: 'box', ref: 'slot', dynamicChildren: { prototypeIds: [list] } }),
+        'wc'
+      )
+    ).toEqual(all);
+    const staged = root({
+      kind: 'box',
+      ref: 'scene',
+      materialStage: { mountRef: 'flow', overlayRef: 'overlay' },
+      children: [
+        { kind: 'box', ref: 'flow', children: [{ kind: 'proto', prototypeId: list }] },
+        { kind: 'box', ref: 'overlay' },
+      ],
+    });
+    expect(usesCompiledWc(staged, { material: false })).toBe(false);
   });
 
   it('forwards and clears the authored Liquid Glass separator material', async () => {
