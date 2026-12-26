@@ -270,6 +270,7 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
   input.configure({ anatomy: CAROUSEL_FAMILY, inputRole: 'viewport', geometryRole: 'viewport' });
   let mounted = false;
   let applying = false;
+  let releasing = false;
   let startOffset = 0;
   let startVisible = 1;
   let nativePending = false;
@@ -282,14 +283,15 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
     )
       run.context.tryUpdate(CAROUSEL_CONTEXT, carouselContextPayload(current, patch));
   };
-  const align = (run: RunHandle<CarouselViewportProps>) => {
-    if (!mounted || dragging.get() || applying) return;
+  const align = (run: RunHandle<CarouselViewportProps>, smooth = false) => {
+    if (!mounted || dragging.get() || applying || releasing) return;
     const c = run.context.tryRead(CAROUSEL_CONTEXT);
     if (!c) return;
     applying = true;
     try {
       scroll.request({
         kind: 'to',
+        ...(smooth ? { behavior: 'smooth' as const } : {}),
         axis: c.orientation,
         position: carouselPosition(c.index, c.count, c.visibleSlides),
       });
@@ -311,13 +313,20 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
     });
   };
   const finish = (run: RunHandle<CarouselViewportProps>, proposed: number | null) => {
-    dragging.set(false, 'carousel contact ended');
-    publishViewport(run, { dragging: false });
-    nativePending = false;
-    if (proposed !== null) callOwner(run, CAROUSEL_FAMILY, 'requestIndex', proposed);
+    const smooth = dragging.get() && run.meta?.get('reducedMotion') === 'no-preference';
+    // 同步的 index 更新不能抢在最终对齐请求之前写入滚动位置。
+    releasing = true;
+    try {
+      dragging.set(false, 'carousel contact ended');
+      publishViewport(run, { dragging: false });
+      nativePending = false;
+      if (proposed !== null) callOwner(run, CAROUSEL_FAMILY, 'requestIndex', proposed);
+    } finally {
+      releasing = false;
+    }
     // The owner may synchronously accept, reject, disable or retire this view.
     // Only its current committed index decides the final physical position.
-    align(run);
+    align(run, smooth);
   };
   input.on((run, sample) => {
     if (!mounted) return;
@@ -330,7 +339,7 @@ function setupViewport(def: DefHandle<CarouselViewportProps, CarouselViewportExp
     if (sample.phase === 'start') {
       startVisible = c.visibleSlides;
       startOffset =
-        carouselPosition(c.index, c.count, startVisible) * Math.max(0, c.count - startVisible);
+        scroll.getSnapshot()[c.orientation].position * Math.max(0, c.count - startVisible);
       dragging.set(true, 'carousel contact started');
       publishViewport(run, { dragging: true });
       nativePending = false;

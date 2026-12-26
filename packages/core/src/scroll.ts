@@ -67,7 +67,7 @@ export type ScrollSurfaceSnapshot = Readonly<{
 
 export type ScrollSurfacePositionRequest =
   | Readonly<{ kind: 'by'; axis: ScrollAxis; delta: number }>
-  | Readonly<{ kind: 'to'; axis: ScrollAxis; position: number }>
+  | Readonly<{ kind: 'to'; axis: ScrollAxis; position: number; behavior?: 'smooth' }>
   | Readonly<{ kind: 'page'; axis: ScrollAxis; direction: 'before' | 'after' }>
   | Readonly<{ kind: 'control-drag'; axis: ScrollAxis; position: number }>
   | Readonly<{ kind: 'to-end'; axis: ScrollAxis }>;

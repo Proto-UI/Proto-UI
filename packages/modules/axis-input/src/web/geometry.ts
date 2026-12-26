@@ -1,3 +1,4 @@
+import { webMotionScales } from '@proto.ui/module-base';
 export type AxisGeometry = {
   origin: number;
   span: number;
@@ -134,6 +135,10 @@ export function axisGeometry(
     travelExtent = untransformedHandle;
   }
   let deltaSpan = span;
+  // translate 按布局盒百分比计算，按压放大不改变该分母。
+  const scale = webMotionScales.get(target);
+  if (!travel && scale && computed(target).getPropertyValue('scale') === scale)
+    deltaSpan /= Number(scale);
   if (deltaBasis) {
     if (!deltaBasis.length || !axisAligned(target)) return null;
     deltaSpan = 0;

@@ -176,12 +176,13 @@ function applyRequest(
     if (horizontal) target.scrollLeft = next * dirSign;
     else target.scrollTop = next;
   };
-  if (request.kind !== 'to-end') {
+  const smooth = request.kind === 'to' && request.behavior === 'smooth';
+  if (!smooth && request.kind !== 'to-end' && request.kind !== 'control-drag') {
     write();
     return;
   }
   const authored = readStyleProp(target, 'scroll-behavior');
-  target.style.setProperty('scroll-behavior', 'auto', 'important');
+  target.style.setProperty('scroll-behavior', smooth ? 'smooth' : 'auto', 'important');
   try {
     write();
   } finally {

@@ -467,6 +467,42 @@ describe('Base Toast stacking physics', () => {
     expect(api.open.get()).toBe(false);
   });
 
+  it('settles a refused swipe back to the controlled owner', async () => {
+    const { set, viewport } = await mountFixture({ swipeDirection: 'right' });
+    const root = createRoot(set, 200, 100, { open: true, leaveDuration: 200 });
+    viewport.append(root);
+    await flush();
+    const api = root.getExposes();
+    const requests: unknown[] = [];
+    root.addEventListener('openChange', (event) => requests.push((event as CustomEvent).detail));
+    dispatchPointer(root, 'pointerdown', 100, 50);
+    dispatchPointer(root, 'pointermove', 180, 50);
+    expect(api.swipeOffset.get()).toBe(80);
+    dispatchPointer(root, 'pointerup', 180, 50);
+    await flush();
+    expect(requests).toEqual([{ open: false, reason: 'swipe' }]);
+    expect(api.open.get()).toBe(true);
+    expect(api.swiping.get()).toBe(false);
+    expect(api.swipeOffset.get()).toBe(0);
+  });
+
+  it('retains displacement when a controlled owner accepts the swipe synchronously', async () => {
+    const { set, viewport } = await mountFixture({ swipeDirection: 'right' });
+    const root = createRoot(set, 200, 100, { open: true, leaveDuration: 200 });
+    viewport.append(root);
+    await flush();
+    const api = root.getExposes();
+    root.addEventListener('openChange', () =>
+      setElementProps(root, { open: false, leaveDuration: 200 })
+    );
+    dispatchPointer(root, 'pointerdown', 100, 50);
+    dispatchPointer(root, 'pointermove', 180, 50);
+    dispatchPointer(root, 'pointerup', 180, 50);
+    await flush();
+    expect(api.transitionState.get()).toBe('leaving');
+    expect(api.swipeOffset.get()).toBe(80);
+  });
+
   it('preserves swipeOffset while a swipe-dismiss leaves and resets it at closed', async () => {
     vi.useFakeTimers();
     try {
