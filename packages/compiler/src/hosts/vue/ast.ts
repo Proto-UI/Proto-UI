@@ -83,6 +83,13 @@ export type VueInputFrameBuilder = (
   vue: (name: string, typeOnly?: boolean) => ts.Identifier
 ) => VueInputFrame;
 
+/** The presence reader and its update hook must sample the same raw props. */
+export type VueFallbackSource = {
+  readonly raw: ts.Expression;
+  readonly tick: ts.Identifier;
+  readonly instance: ts.Identifier;
+};
+
 /** Explicit per-component state shared across Vue lowering helpers and component assembly. */
 export interface VueHostState {
   readonly legacy: boolean;
@@ -102,6 +109,7 @@ export interface VueHostState {
   readonly vm: ts.Identifier;
   readonly slots: ts.Identifier;
   readonly frameName: string | undefined;
+  readonly hasFallback: boolean;
   readonly frame: VueInputFrame | undefined;
   readonly rawInputs: ts.Identifier;
   readonly inputSource: ts.Expression;
@@ -136,8 +144,7 @@ export interface VueHostState {
   portalOwnerRef: ts.Identifier | undefined;
   usesWindowSlot: boolean;
   refreshTickRef: ts.Identifier | undefined;
-  vueInst: ts.Identifier | undefined;
-  propTick: ts.Identifier | undefined;
+  fallbackSource?: VueFallbackSource;
   /** A view commit without a revision reads the inputs of the render after it. */
   commitReadsRender: boolean;
   contextProviders: ts.PropertyAssignment[] | undefined;
@@ -168,7 +175,12 @@ export function createVueHostState(
   const h = id(hName);
   const vm = id(names.take('$vm'));
   const slots = id(names.take('$slots'));
-  const frameName = projectsInputs ? names.take('publishedProps') : undefined;
+  const frameName =
+    legacy && context.hasFallback
+      ? names.take('$frame')
+      : projectsInputs
+        ? names.take('publishedProps')
+        : undefined;
   const frame =
     !legacy && frameName && createInputFrame ? createInputFrame(props, frameName, vue) : undefined;
   const rawInputs = legacy ? vm : id(props);
@@ -194,6 +206,7 @@ export function createVueHostState(
     vm,
     slots,
     frameName,
+    hasFallback: context.hasFallback,
     frame,
     rawInputs,
     inputSource,
@@ -225,8 +238,6 @@ export function createVueHostState(
     portalOwnerRef: undefined,
     usesWindowSlot: false,
     refreshTickRef: undefined,
-    vueInst: undefined,
-    propTick: undefined,
     commitReadsRender: false,
     contextProviders: undefined,
     ownerBinding: undefined,
@@ -272,20 +283,21 @@ export function registerInput(state: VueHostState, spec: NativeInput) {
     f.createTypeReferenceNode(state.vue('PropType', true), [spec.type])
   );
   const defaultValue = spec.fallback ? id('undefined') : (spec.defaultValue ?? id('undefined'));
-  state.inputProperties.push(
-    property(
-      name,
-      object([
-        property('type', type),
-        spec.optional
-          ? property(
-              'default',
-              !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
-            )
-          : property('required', f.createTrue()),
-      ])
-    )
-  );
+  // Vue 2 normalizes a bare constructor (including null) to { type }.
+  // An optional fallback must leave defaulting to the admitted input reader.
+  const option =
+    state.legacy && spec.fallback && spec.optional
+      ? type
+      : object([
+          property('type', type),
+          spec.optional
+            ? property(
+                'default',
+                !spec.fallback && spec.defaultFactory ? arrow([], defaultValue) : defaultValue
+              )
+            : property('required', f.createTrue()),
+        ]);
+  state.inputProperties.push(property(name, option));
   return member(state.inputSource, name);
 }
 

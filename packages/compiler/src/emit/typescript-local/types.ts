@@ -103,6 +103,7 @@ export interface LocalHostContext extends DeclarationContext {
   hasOwner: boolean;
   needsRetentionMarker: boolean;
   projectsInputs: boolean;
+  readonly hasFallback: boolean;
   trustedHostTypes: boolean;
 }
 
@@ -383,6 +384,7 @@ export interface LowerLocalBodyInput {
   inputGroups: ReturnType<typeof domInputGroups> | undefined;
   isPublicModule: boolean;
   hasOwnerLease: boolean;
+  readonly hasFallback: boolean;
   hasHandle: boolean;
   names: NameAllocator;
   imports: ImportBag;
@@ -430,7 +432,6 @@ export interface LowerBodyContext extends LowerLocalBodyInput {
   readonly joined: readonly string[] | undefined;
   readonly dynamic: ReadonlyMap<string, readonly string[]>;
   readonly fixed: readonly LoweredUnit['ir']['props'][number][];
-  readonly hasFallback: boolean;
   readonly admitsInputs: boolean;
   readonly prevInput: ts.Identifier | undefined;
   readonly published: ts.Identifier | undefined;
