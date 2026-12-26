@@ -1,13 +1,22 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  AlertDialogTriggerExposes,
+  AlertDialogActionExposes,
+  AlertDialogCancelExposes,
   AlertDialogDescriptionExposes,
   AlertDialogTitleExposes,
 } from '@proto.ui/prototypes-base/alert-dialog';
+import alertDialogTriggerProto from './trigger.proto';
+import alertDialogActionProto from './action.proto';
+import alertDialogCancelProto from './cancel.proto';
 import alertDialogTitleProto from './title.proto';
 import alertDialogDescriptionProto from './description.proto';
 import alertDialogHeaderProto from './header.proto';
 import alertDialogFooterProto from './footer.proto';
 import type {
+  AlertDialogTriggerProps,
+  ShadcnAlertDialogActionProps,
+  ShadcnAlertDialogCancelProps,
   AlertDialogDescriptionProps,
   AlertDialogTitleProps,
   ShadcnAlertDialogFooterExposes,
@@ -17,7 +26,10 @@ import type {
 } from './types';
 
 export { default as alertDialogRoot } from './root.proto';
-export { default as alertDialogTrigger } from './trigger.proto';
+export const alertDialogTrigger = alertDialogTriggerProto as Prototype<
+  AlertDialogTriggerProps,
+  AlertDialogTriggerExposes
+>;
 export { default as alertDialogContent } from './content.proto';
 export const alertDialogTitle: Prototype<AlertDialogTitleProps, AlertDialogTitleExposes> =
   alertDialogTitleProto as Prototype<AlertDialogTitleProps, AlertDialogTitleExposes>;
@@ -28,8 +40,14 @@ export const alertDialogDescription: Prototype<
   AlertDialogDescriptionProps,
   AlertDialogDescriptionExposes
 >;
-export { default as alertDialogCancel } from './cancel.proto';
-export { default as alertDialogAction } from './action.proto';
+export const alertDialogCancel = alertDialogCancelProto as Prototype<
+  ShadcnAlertDialogCancelProps,
+  AlertDialogCancelExposes
+>;
+export const alertDialogAction = alertDialogActionProto as Prototype<
+  ShadcnAlertDialogActionProps,
+  AlertDialogActionExposes
+>;
 export { default as alertDialogMask } from './mask.proto';
 export { default } from './root.proto';
 export type {

@@ -223,6 +223,33 @@ describe('prototypes/base: tooltip', () => {
     expect(content.getAttribute('data-transition-state')).toBe('closed');
   });
 
+  it('retires hover on trigger replacement and starts a fresh delay for the new owner', async () => {
+    vi.useFakeTimers();
+    const { root, trigger } = createTooltip({ openDelay: 20, closeDelay: 10 });
+    await flushViewReconciliation();
+    trigger.dispatchEvent(new Event('pointerenter'));
+    await advance(20);
+    expect(root.getExposes().open.get()).toBe(true);
+
+    const replacement = new TooltipTriggerElement();
+    trigger.replaceWith(replacement);
+    await flushViewReconciliation();
+    await advance(10);
+    expect(root.getExposes().open.get()).toBe(false);
+    expect(replacement.getExposes().hovered.get()).toBe(false);
+
+    replacement.dispatchEvent(new Event('pointerenter'));
+    await advance(19);
+    expect(root.getExposes().open.get()).toBe(false);
+    await advance(1);
+    expect(root.getExposes().open.get()).toBe(true);
+    setElementProps(replacement, { disabled: true });
+    await flushViewReconciliation();
+    await advance(10);
+    expect(replacement.getExposes().hovered.get()).toBe(false);
+    expect(root.getExposes().open.get()).toBe(false);
+  });
+
   it('releases content hover when a keyed content replacement appears', async () => {
     vi.useFakeTimers();
     const root = new TooltipRootElement();

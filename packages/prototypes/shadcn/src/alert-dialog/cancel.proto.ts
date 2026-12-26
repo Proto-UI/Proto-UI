@@ -1,29 +1,15 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asAlertDialogCancel,
-  type AlertDialogCancelExposes,
-} from '@proto.ui/prototypes-base/alert-dialog';
-
-import type { ShadcnAlertDialogCancelProps } from './types';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asAlertDialogCancel } from '@proto.ui/prototypes-base/alert-dialog/authoring';
 import { setupAlertDialogButtonPaint } from './action-paint';
 
-// Passive family Button paint; the inherited AlertDialog command keeps sole action ownership.
-// Keep the valid borrowed getState pattern. Source collector coverage is a separate owner.
-export default definePrototype<ShadcnAlertDialogCancelProps, AlertDialogCancelExposes>({
+const alertDialogCancel = definePrototype({
   name: 'shadcn-alert-dialog-cancel',
   setup(def) {
-    const behavior = asAlertDialogCancel();
-    const state = behavior.getState!;
-    def.feedback.style.use(tw('select-none'));
-    setupAlertDialogButtonPaint(
-      def,
-      {
-        hovered: state('hovered')!,
-        focusVisible: state('focusVisible')!,
-        disabled: state('disabled')!,
-        pressed: state('pressed')!,
-      },
-      'outline'
-    );
+    const command = asAlertDialogCancel();
+    def.rule({ when: () => true, style: tw('select-none') });
+    setupAlertDialogButtonPaint(def, command, 'outline');
+    return (r) => r.slot();
   },
 });
+
+export default alertDialogCancel;

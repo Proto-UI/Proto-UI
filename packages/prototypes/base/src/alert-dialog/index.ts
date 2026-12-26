@@ -1,4 +1,13 @@
 import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import alertDialogActionProto, {
+  asAlertDialogAction as asAlertDialogActionProto,
+} from './action.proto';
+import alertDialogCancelProto, {
+  asAlertDialogCancel as asAlertDialogCancelProto,
+} from './cancel.proto';
+import alertDialogTriggerProto, {
+  asAlertDialogTrigger as asAlertDialogTriggerProto,
+} from './trigger.proto';
 import alertDialogRoot from './root.proto';
 import alertDialogTitleProto, {
   asAlertDialogTitle as asAlertDialogTitleProto,
@@ -7,6 +16,15 @@ import alertDialogDescriptionProto, {
   asAlertDialogDescription as asAlertDialogDescriptionProto,
 } from './description.proto';
 import type {
+  AlertDialogTriggerAsHookContract,
+  AlertDialogTriggerProps,
+  AlertDialogTriggerExposes,
+  AlertDialogCancelAsHookContract,
+  AlertDialogCancelProps,
+  AlertDialogCancelExposes,
+  AlertDialogActionAsHookContract,
+  AlertDialogActionProps,
+  AlertDialogActionExposes,
   AlertDialogDescriptionAsHookContract,
   AlertDialogDescriptionExposes,
   AlertDialogDescriptionProps,
@@ -44,7 +62,15 @@ export type { AlertDialogContextValue } from './shared';
 
 export { ALERT_DIALOG_CONTEXT, ALERT_DIALOG_FAMILY } from './shared';
 export { asAlertDialogRoot, default as alertDialogRoot } from './root.proto';
-export { asAlertDialogTrigger, default as alertDialogTrigger } from './trigger.proto';
+export const asAlertDialogTrigger = asAlertDialogTriggerProto as unknown as AsHookCaller<
+  AlertDialogTriggerProps,
+  AlertDialogTriggerExposes,
+  AlertDialogTriggerAsHookContract
+>;
+export const alertDialogTrigger = alertDialogTriggerProto as Prototype<
+  AlertDialogTriggerProps,
+  AlertDialogTriggerExposes
+>;
 export { asAlertDialogMask, default as alertDialogMask } from './overlay.proto';
 export { asAlertDialogContent, default as alertDialogContent } from './content.proto';
 export const asAlertDialogTitle: AsHookCaller<
@@ -74,11 +100,27 @@ export const alertDialogDescription: Prototype<
   AlertDialogDescriptionProps,
   AlertDialogDescriptionExposes
 >;
-export { asAlertDialogCancel, default as alertDialogCancel } from './cancel.proto';
+export const asAlertDialogCancel = asAlertDialogCancelProto as unknown as AsHookCaller<
+  AlertDialogCancelProps,
+  AlertDialogCancelExposes,
+  AlertDialogCancelAsHookContract
+>;
+export const alertDialogCancel = alertDialogCancelProto as Prototype<
+  AlertDialogCancelProps,
+  AlertDialogCancelExposes
+>;
 
 export default alertDialogRoot;
 
-export { asAlertDialogAction, default as alertDialogAction } from './action.proto';
+export const asAlertDialogAction = asAlertDialogActionProto as unknown as AsHookCaller<
+  AlertDialogActionProps,
+  AlertDialogActionExposes,
+  AlertDialogActionAsHookContract
+>;
+export const alertDialogAction = alertDialogActionProto as Prototype<
+  AlertDialogActionProps,
+  AlertDialogActionExposes
+>;
 export type {
   AlertDialogActionProps,
   AlertDialogActionExposes,

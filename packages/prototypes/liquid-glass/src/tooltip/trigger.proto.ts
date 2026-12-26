@@ -1,26 +1,16 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asTooltipTrigger,
-  type TooltipTriggerProps,
-  type TooltipTriggerExposes,
-} from '@proto.ui/prototypes-base/tooltip';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asTooltipTrigger } from '@proto.ui/prototypes-base/tooltip/trigger/proto';
 import { COMMAND_BLOCKED, COMMAND_FOCUS } from '../interactive-surface';
 
-export default definePrototype<TooltipTriggerProps, TooltipTriggerExposes>({
+const tooltipTrigger = definePrototype({
   name: 'liquid-glass-tooltip-trigger',
   setup(def) {
-    const behavior = asTooltipTrigger();
-    // The described control keeps its own presentation; the projection provides
-    // a pill-aligned outline-safe host with forced-colors-safe keyboard focus.
-    def.feedback.style.use(tw('inline-flex items-center rounded-full outline-none'));
-    const state = behavior.getState!;
-    def.rule({
-      when: (w) => w.state(state('focusVisible')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(state('disabled')!).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_BLOCKED)),
-    });
+    const { disabled, focusVisible } = asTooltipTrigger();
+    def.rule({ when: () => true, style: tw('inline-flex items-center rounded-full outline-none') });
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({ when: (read) => read.get(disabled), style: tw(COMMAND_BLOCKED) });
+    return (r) => r.slot();
   },
 });
+
+export default tooltipTrigger;

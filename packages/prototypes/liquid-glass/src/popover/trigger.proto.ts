@@ -1,23 +1,21 @@
-import { definePrototype } from '@proto.ui/core';
-import { asPopoverTrigger, type PopoverTriggerExposes } from '@proto.ui/prototypes-base/popover';
-import { setupGlassCommand } from '../glass-command';
-import type { PopoverTriggerProps } from './types';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asPopoverTrigger } from '@proto.ui/prototypes-base/popover/trigger/proto';
+import { setupGlassTrigger } from './command-paint';
 
-export default definePrototype<PopoverTriggerProps, PopoverTriggerExposes>({
+const popoverTrigger = definePrototype({
   name: 'liquid-glass-popover-trigger',
-  modules: asPopoverTrigger.modules,
   setup(def) {
-    const behavior = asPopoverTrigger();
-    const state = behavior.getState!;
-    setupGlassCommand(
-      def,
-      {
-        pressed: state('pressed')!,
-        disabled: state('disabled')!,
-        focusVisible: state('focusVisible')!,
+    const props = def.props.define({
+      prominence: {
+        type: 'enum',
+        options: ['regular', 'prominent'],
+        default: 'regular',
+        empty: 'fallback',
       },
-      'prominence'
-    );
-    return behavior.render;
+    });
+    setupGlassTrigger(def, asPopoverTrigger(), props.prominence);
+    return (r) => r.slot();
   },
 });
+
+export default popoverTrigger;
